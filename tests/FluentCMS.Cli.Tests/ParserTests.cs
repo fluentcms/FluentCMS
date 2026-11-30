@@ -176,6 +176,9 @@ public sealed partial class ParserTests : IDisposable
         await RunAsync("backup", "--output", "backup.zip", "--assembly", ToolRun.HostAssembly);
         _launcher.Arguments.ShouldBe(["backup", "--output", Path.GetFullPath("backup.zip")]);
 
+        await RunAsync("backup", "--output", "backup.zip", "--allow-incomplete-media", "--assembly", ToolRun.HostAssembly);
+        _launcher.Arguments.ShouldBe(["backup", "--output", Path.GetFullPath("backup.zip"), "--allow-incomplete-media"]);
+
         await RunAsync("restore", "backup.zip", "--allow-schema-mismatch", "--force", "--assembly", ToolRun.HostAssembly);
         _launcher.Arguments.ShouldBe(["restore", Path.GetFullPath("backup.zip"), "--force", "--allow-schema-mismatch"]);
     }

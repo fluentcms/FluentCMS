@@ -618,9 +618,11 @@ internal sealed partial class CommandLine(TextWriter output, TextWriter error, I
     private Command Backup()
     {
         var file = new Option<string>("--output") { Description = "The archive to write.", HelpName = "file", Required = true };
-        var command = new Command("backup", "Writes a backup of a host on SQLite: an online snapshot of the database and the files of the local media storage, in one archive.") { file };
+        var allowIncomplete = new Option<bool>("--allow-incomplete-media") { Description = "Writes the archive even when a local original named by the database is missing or changed, and lists those originals; refused otherwise." };
+        var command = new Command("backup", "Writes a backup of a host on SQLite: an online snapshot of the database and the files of the local media storage, in one archive.") { file, allowIncomplete };
         var project = ProjectOptions.AddTo(command);
-        command.SetAction((result, cancellationToken) => HandOverAsync(result, project, ["backup", "--output", Path.GetFullPath(result.GetValue(file)!)], cancellationToken));
+        command.SetAction((result, cancellationToken) => HandOverAsync(
+            result, project, ["backup", "--output", Path.GetFullPath(result.GetValue(file)!), .. Flag(result, allowIncomplete)], cancellationToken));
         return command;
     }
 

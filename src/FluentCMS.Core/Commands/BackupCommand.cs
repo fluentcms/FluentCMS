@@ -16,6 +16,9 @@ namespace FluentCMS.Core.Commands;
 internal sealed class BackupCommand : HostCommand
 {
     public const string Output = "--output";
+    public const string AllowIncompleteMedia = "--allow-incomplete-media";
+
+    private const int ListedMissingOriginals = 10;
 
     public override string Name => "backup";
 
@@ -24,6 +27,7 @@ internal sealed class BackupCommand : HostCommand
     public override IReadOnlyList<CommandOption> Options { get; } =
     [
         new(Output, "The archive to write.", "file"),
+        new(AllowIncompleteMedia, "Writes the archive even when a local original named by the database is missing or changed, and lists those originals; refused otherwise."),
     ];
 
     public override async Task<int> RunAsync(CommandContext context, CancellationToken cancellationToken)
@@ -43,10 +47,12 @@ internal sealed class BackupCommand : HostCommand
         var streams = await services.GetRequiredService<MigrationRunner>().ListAsync(cancellationToken);
         var storage = services.GetService<IFileStorage>()?.Name;
 
+        var allowIncomplete = context.Arguments.Has(AllowIncompleteMedia);
         var temporary = $"{path}.{Guid.NewGuid():N}.tmp";
         // Beside the archive rather than in the temporary folder, which may be small or read-only in a container.
         var snapshot = $"{path}.{Guid.NewGuid():N}.db.tmp";
         int files;
+        List<string> missing;
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -78,7 +84,14 @@ internal sealed class BackupCommand : HostCommand
                 await JsonSerializer.SerializeAsync(json, manifest, BackupArchive.Json, cancellationToken);
             }
 
-            await VerifyOriginalsAsync(temporary, originals, cancellationToken);
+            missing = await MissingOriginalsAsync(temporary, originals, cancellationToken);
+            if (missing.Count > 0 && !allowIncomplete)
+            {
+                var more = missing.Count > 1 ? $" and {missing.Count - 1} more" : "";
+                throw new CommandException(TransferCommandErrorCodes.IncompleteBackupMedia,
+                    $"The archive does not contain the local original '{PrintableText.Escape(missing[0])}'{more} with the bytes named by the database snapshot. Check the media files and retry the backup, or pass {AllowIncompleteMedia} to write it without them.");
+            }
+
             File.Move(temporary, path, overwrite: true);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -92,6 +105,17 @@ internal sealed class BackupCommand : HostCommand
         }
 
         await context.Output.WriteLineAsync($"Wrote {path} with the database and {(files == 1 ? "1 media file" : $"{files} media files")}.");
+        foreach (var key in missing.Take(ListedMissingOriginals))
+        {
+            await context.Error.WriteLineAsync(
+                $"{TransferCommandErrorCodes.IncompleteBackupMedia}: warning: the local original '{PrintableText.Escape(key)}' is missing or changed in the archive; written because of {AllowIncompleteMedia}.");
+        }
+
+        if (missing.Count > ListedMissingOriginals)
+        {
+            await context.Error.WriteLineAsync(
+                $"{TransferCommandErrorCodes.IncompleteBackupMedia}: warning: {missing.Count - ListedMissingOriginals} more local originals are missing or changed in the archive.");
+        }
         if (storage is not null && storage != BackupArchive.LocalStorage)
         {
             await context.Output.WriteLineAsync(
@@ -149,8 +173,9 @@ internal sealed class BackupCommand : HostCommand
         await source.CopyToAsync(target, cancellationToken);
     }
 
-    private static async Task VerifyOriginalsAsync(string path, IEnumerable<SnapshotOriginal> originals, CancellationToken cancellationToken)
+    private static async Task<List<string>> MissingOriginalsAsync(string path, IEnumerable<SnapshotOriginal> originals, CancellationToken cancellationToken)
     {
+        List<string> missing = [];
         await using var archive = await ZipFile.OpenReadAsync(path, cancellationToken);
         foreach (var original in originals)
         {
@@ -166,8 +191,9 @@ internal sealed class BackupCommand : HostCommand
                 }
             }
 
-            throw new CommandException(TransferCommandErrorCodes.IncompleteBackupMedia,
-                $"The archive does not contain the local original '{PrintableText.Escape(original.Key)}' with the bytes named by the database snapshot. Check the media file and retry the backup.");
+            missing.Add(original.Key);
         }
+
+        return missing;
     }
 }
