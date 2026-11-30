@@ -45,12 +45,14 @@ internal static class BackupDestination
         {
             var canonical = CanonicalPath(file.FullName);
             var target = file.LinkTarget;
-            if (canonical is null && target is null)
+            // Gone since enumeration, or a dangling link: no media file to copy, and no file the archive could replace.
+            // An original that names it fails the verification of the archive instead.
+            if (canonical is null)
             {
-                return false; // The file disappeared since enumeration.
+                return false;
             }
 
-            if (target is null || canonical is null)
+            if (target is null)
             {
                 throw Uncertain(file.FullName);
             }

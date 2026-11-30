@@ -16,6 +16,9 @@ namespace FluentCMS.Core.Commands;
 internal sealed class BackupCommand : HostCommand
 {
     public const string Output = "--output";
+    public const string AllowIncompleteMedia = "--allow-incomplete-media";
+
+    private const int ListedMissingOriginals = 10;
 
     public override string Name => "backup";
 
@@ -24,6 +27,7 @@ internal sealed class BackupCommand : HostCommand
     public override IReadOnlyList<CommandOption> Options { get; } =
     [
         new(Output, "The archive to write.", "file"),
+        new(AllowIncompleteMedia, "Writes the archive even when a local original named by the database is missing or changed, and lists those originals; refused otherwise."),
     ];
 
     public override async Task<int> RunAsync(CommandContext context, CancellationToken cancellationToken)
@@ -43,10 +47,12 @@ internal sealed class BackupCommand : HostCommand
         var streams = await services.GetRequiredService<MigrationRunner>().ListAsync(cancellationToken);
         var storage = services.GetService<IFileStorage>()?.Name;
 
+        var allowIncomplete = context.Arguments.Has(AllowIncompleteMedia);
         var temporary = $"{path}.{Guid.NewGuid():N}.tmp";
         // Beside the archive rather than in the temporary folder, which may be small or read-only in a container.
         var snapshot = $"{path}.{Guid.NewGuid():N}.db.tmp";
         int files;
+        List<string> missing;
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -55,14 +61,14 @@ internal sealed class BackupCommand : HostCommand
             database.Snapshot(snapshot);
             var createdAt = DateTimeOffset.UtcNow;
             var originals = database.LocalOriginals(snapshot).ToArray();
-            var namedTemporaryKeys = originals.Where(original => original.Key.EndsWith(".tmp", StringComparison.Ordinal))
-                .Select(original => original.Key).ToHashSet(StringComparer.Ordinal);
+            var originalKeys = originals.Select(original => original.Key).ToHashSet(StringComparer.Ordinal);
+            var copied = new Dictionary<string, CopiedOriginal>(StringComparer.Ordinal);
 
             await using (var stream = OwnerOnly(temporary))
             await using (var archive = await ZipArchive.CreateAsync(stream, ZipArchiveMode.Create, leaveOpen: false, entryNameEncoding: null, cancellationToken))
             {
-                await AddFileAsync(archive, BackupArchive.Database, snapshot, cancellationToken);
-                files = root is null ? 0 : await AddMediaAsync(archive, root, mediaFiles, namedTemporaryKeys, cancellationToken);
+                await AddFileAsync(archive, BackupArchive.Database, snapshot, hash: false, cancellationToken);
+                files = root is null ? 0 : await AddMediaAsync(archive, root, mediaFiles, originalKeys, copied, cancellationToken);
 
                 var manifest = new BackupManifest(
                     BackupArchive.FormatVersion,
@@ -78,7 +84,14 @@ internal sealed class BackupCommand : HostCommand
                 await JsonSerializer.SerializeAsync(json, manifest, BackupArchive.Json, cancellationToken);
             }
 
-            await VerifyOriginalsAsync(temporary, originals, cancellationToken);
+            missing = MissingOriginals(originals, copied);
+            if (missing.Count > 0 && !allowIncomplete)
+            {
+                var more = missing.Count > 1 ? $" and {missing.Count - 1} more" : "";
+                throw new CommandException(TransferCommandErrorCodes.IncompleteBackupMedia,
+                    $"The archive does not contain the local original '{PrintableText.Escape(missing[0])}'{more} with the bytes named by the database snapshot. Check the media files and retry the backup, or pass {AllowIncompleteMedia} to write it without them.");
+            }
+
             File.Move(temporary, path, overwrite: true);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -92,6 +105,18 @@ internal sealed class BackupCommand : HostCommand
         }
 
         await context.Output.WriteLineAsync($"Wrote {path} with the database and {(files == 1 ? "1 media file" : $"{files} media files")}.");
+        foreach (var key in missing.Take(ListedMissingOriginals))
+        {
+            await context.Error.WriteLineAsync(
+                $"{TransferCommandErrorCodes.IncompleteBackupMedia}: warning: the local original '{PrintableText.Escape(key)}' is missing or changed in the archive; written because of {AllowIncompleteMedia}.");
+        }
+
+        if (missing.Count > ListedMissingOriginals)
+        {
+            await context.Error.WriteLineAsync(
+                $"{TransferCommandErrorCodes.IncompleteBackupMedia}: warning: {missing.Count - ListedMissingOriginals} more local originals are missing or changed in the archive.");
+        }
+
         if (storage is not null && storage != BackupArchive.LocalStorage)
         {
             await context.Output.WriteLineAsync(
@@ -115,21 +140,28 @@ internal sealed class BackupCommand : HostCommand
         return new FileStream(path, options);
     }
 
-    // Leave out upload scratch files, but an import can name a real original with a .tmp key.
-    private static async Task<int> AddMediaAsync(ZipArchive archive, DirectoryInfo root, IEnumerable<FileInfo> files, HashSet<string> namedTemporaryKeys, CancellationToken cancellationToken)
+    // Leave out upload scratch files, but an import can name a real original with a .tmp key. The originals the snapshot
+    // names are hashed as they are copied, so the archive need not be read again to verify them.
+    private static async Task<int> AddMediaAsync(ZipArchive archive, DirectoryInfo root, IEnumerable<FileInfo> files, HashSet<string> originalKeys, Dictionary<string, CopiedOriginal> copied, CancellationToken cancellationToken)
     {
         var count = 0;
         foreach (var file in files)
         {
             var key = Path.GetRelativePath(root.FullName, file.FullName).Replace(Path.DirectorySeparatorChar, '/');
-            if (key.EndsWith(".tmp", StringComparison.Ordinal) && !namedTemporaryKeys.Contains(key))
+            var isOriginal = originalKeys.Contains(key);
+            if (key.EndsWith(".tmp", StringComparison.Ordinal) && !isOriginal)
             {
                 continue;
             }
 
             try
             {
-                await AddFileAsync(archive, BackupArchive.MediaFolder + key, file.FullName, cancellationToken);
+                var original = await AddFileAsync(archive, BackupArchive.MediaFolder + key, file.FullName, isOriginal, cancellationToken);
+                if (original is not null)
+                {
+                    copied[key] = original;
+                }
+
                 count++;
             }
             catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
@@ -141,33 +173,37 @@ internal sealed class BackupCommand : HostCommand
         return count;
     }
 
-    private static async Task AddFileAsync(ZipArchive archive, string name, string path, CancellationToken cancellationToken)
+    private static async Task<CopiedOriginal?> AddFileAsync(ZipArchive archive, string name, string path, bool hash, CancellationToken cancellationToken)
     {
         await using var source = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 81920, FileOptions.Asynchronous | FileOptions.SequentialScan);
         var entry = archive.CreateEntry(name, CompressionLevel.Fastest);
         await using var target = await entry.OpenAsync(cancellationToken);
-        await source.CopyToAsync(target, cancellationToken);
-    }
-
-    private static async Task VerifyOriginalsAsync(string path, IEnumerable<SnapshotOriginal> originals, CancellationToken cancellationToken)
-    {
-        await using var archive = await ZipFile.OpenReadAsync(path, cancellationToken);
-        foreach (var original in originals)
+        if (!hash)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            var entry = archive.GetEntry(BackupArchive.MediaFolder + original.Key);
-            if (entry is not null && entry.Length == original.Size)
-            {
-                await using var stream = await entry.OpenAsync(cancellationToken);
-                var hash = await SHA256.HashDataAsync(stream, cancellationToken);
-                if (string.Equals(Convert.ToHexStringLower(hash), original.Checksum, StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-            }
-
-            throw new CommandException(TransferCommandErrorCodes.IncompleteBackupMedia,
-                $"The archive does not contain the local original '{PrintableText.Escape(original.Key)}' with the bytes named by the database snapshot. Check the media file and retry the backup.");
+            await source.CopyToAsync(target, cancellationToken);
+            return null;
         }
+
+        using var sha256 = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        var buffer = new byte[81920];
+        long size = 0;
+        int read;
+        while ((read = await source.ReadAsync(buffer, cancellationToken)) > 0)
+        {
+            sha256.AppendData(buffer, 0, read);
+            await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
+            size += read;
+        }
+
+        return new CopiedOriginal(size, Convert.ToHexStringLower(sha256.GetHashAndReset()));
     }
+
+    private static List<string> MissingOriginals(IEnumerable<SnapshotOriginal> originals, Dictionary<string, CopiedOriginal> copied) =>
+        [.. originals
+            .Where(original => !copied.TryGetValue(original.Key, out var copy)
+                || copy.Size != original.Size
+                || !string.Equals(copy.Checksum, original.Checksum, StringComparison.OrdinalIgnoreCase))
+            .Select(original => original.Key)];
+
+    private sealed record CopiedOriginal(long Size, string Checksum);
 }

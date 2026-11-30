@@ -193,6 +193,26 @@ public sealed class BackupDestinationTests : IDisposable
         File.ReadAllText(safe).ShouldBe("backup.zip");
     }
 
+    [Fact]
+    public void ADanglingMediaFileLinkIsLeftOutRatherThanRefused()
+    {
+        var db = Sentinel(_root, "database");
+        var media = _root.CreateSubdirectory("media");
+        var kept = Sentinel(media, "kept.bin");
+        var dangling = Path.Combine(media.FullName, "dangling.bin");
+        try
+        {
+            File.CreateSymbolicLink(dangling, Path.Combine(_root.FullName, "not-created"));
+        }
+        catch (IOException exception) when (OperatingSystem.IsWindows() && (exception.HResult & 0xffff) == 1314)
+        {
+            Assert.Skip("File symlinks require Windows developer mode or the symlink privilege.");
+        }
+
+        var archive = Path.Combine(_root.CreateSubdirectory("backups").FullName, "backup.zip");
+        BackupDestination.Check(archive, db, media, Token).Select(file => file.FullName).ShouldBe([kept]);
+    }
+
     private static string Extended(string path) => path.StartsWith(@"\\", StringComparison.Ordinal) ? @"\\?\UNC\" + path[2..] : @"\\?\" + path;
 
     private static string Sentinel(DirectoryInfo directory, string name)

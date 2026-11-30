@@ -71,6 +71,38 @@ public sealed partial class BackupCommandTests
     }
 
     [SqliteFact("the local originals in a SQLite backup")]
+    public async Task BackupWithAllowIncompleteMediaWritesTheArchiveAndListsTheLostOriginals()
+    {
+        const string lost = "library/lost.bin";
+        var root = _directory.CreateSubdirectory("media");
+        using var host = MediaHost(root);
+        (await RunAsync(host, "migrate")).ExitCode.ShouldBe(0);
+        AddAsset(host, Original, OldBytes);
+        AddAsset(host, lost, NewBytes);
+        root.CreateSubdirectory("library");
+        await File.WriteAllBytesAsync(Path.Combine(root.FullName, Original), OldBytes, Token);
+
+        var refused = await RunAsync(host, "backup", "--output", Archive);
+        refused.ExitCode.ShouldBe(1);
+        refused.Error.ShouldStartWith("FCMS3255: ");
+        refused.Error.ShouldContain(lost);
+        refused.Error.ShouldContain("--allow-incomplete-media");
+        File.Exists(Archive).ShouldBeFalse();
+
+        var (exitCode, output, error) = await RunAsync(host, "backup", "--output", Archive, "--allow-incomplete-media");
+
+        exitCode.ShouldBe(0, error);
+        output.ShouldContain("1 media file");
+        error.ShouldStartWith("FCMS3255: warning: ");
+        error.ShouldContain(lost);
+        error.ShouldNotContain(Original);
+        using var archive = ZipFile.OpenRead(Archive);
+        archive.GetEntry("database/fluentcms.db").ShouldNotBeNull();
+        archive.GetEntry("media/" + Original).ShouldNotBeNull();
+        archive.GetEntry("media/" + lost).ShouldBeNull();
+    }
+
+    [SqliteFact("the local originals in a SQLite backup")]
     public async Task BackupAllowsAnExtraUploadAndDoesNotRequireRemoteFiles()
     {
         var root = _directory.CreateSubdirectory("media");
