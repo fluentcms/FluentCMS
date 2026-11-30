@@ -17,7 +17,7 @@ RUN dotnet publish -c Release -a $TARGETARCH --no-restore -o /app -p:UseAppHost=
 
 # Chiseled: no shell, no package manager, a non-root user. The extra variant adds ICU and time zone data, which
 # localized content and schedules in a time zone need.
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra@sha256:cae5b962bfb786606def03d250c6a645cc98839095c89e806e4bd8978a68115b
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra@sha256:c8dd08a50d8ffd19bd8da72edee05a7ac15b486a5b1869cf46fdb370bf1fbc76
 WORKDIR /app
 COPY --from=build /app .
 COPY --from=build --chown=$APP_UID:$APP_UID /data /data
