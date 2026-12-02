@@ -16,7 +16,7 @@ What the admin did before:
 
 - **Decision 26** put the admin on Fluent UI Blazor, wrapped behind FluentCMS components so that the library could be swapped. `FluentCMS.Admin.Components` held the wrapped set (`CmsButton`, `CmsDataGrid` and the rest) with its theme tokens in `cms.css`, and an architecture test kept every other admin assembly from compiling against the library.
 - **The look was the library's.** The wrappers hid the library's parameters, not its design: the admin could not be drawn in a design of its own without fighting the library's web components, their shadow roots and their script. The wrapped set was used 863 times in 115 Razor files (measured on 26 November 2026).
-- **The cost of the seam.** Each wrapper was a second public contract to keep under semver, with its own tests, and every Fluent UI release was checked through it. Nearly every flaky component or browser test of the admin traced to the library's timers and focus handling.
+- **The cost of the seam.** Each wrapper was a second public contract to keep under semver, with its own tests.
 
 What changed: the admin got a design of its own, and the components that draw it became a library of their own, [FluentCMS.Components](https://github.com/fluentcms/FluentCMS.Components). It has its own repository, tests and releases, renders native HTML with one stylesheet and one small script, works in static rendering, interactive server and WebAssembly, and has no dependency but the framework's. [Section 9 of its plan](https://github.com/fluentcms/FluentCMS.Components/blob/main/docs/planning/implementation-plan.md#9-rebuilding-the-fluentcms-admin) describes the rebuild of the admin on it.
 
@@ -32,7 +32,7 @@ We will build the admin's views on `FluentCMS.Components` directly, and remove `
 - **A gap in the library.** What a generic component library can use is asked for in an issue of that repository, and the admin uses a stand-in until a preview carries it. The stand-ins are listed in the tracking issue of the rebuild and, after it, in the area's follow-up list.
 - **The design comes first.** A screen follows the library's reference screens and design system. A screen they do not show is drawn first, as static HTML on the library's stylesheet. The admin's own stylesheets hold only what the library declines as host CSS, such as the rich text surface and a media thumbnail.
 - **The architecture rule.** The rules about the wrapped set are replaced by one: an admin assembly references no user interface library but `FluentCMS.Components`. The other rules of section 3.3 of the specification hold.
-- **Browsers.** The library needs the last two releases of Chrome, Edge, Firefox and Safari and carries no polyfill ([its record 0003](https://github.com/fluentcms/FluentCMS.Components/blob/main/docs/decisions/0003-script-policy.md)). That is the admin's target of section 1.3 already; it is now a floor, since an older browser loses the placement of menus and the commands of dialogs at once.
+- **Browsers.** The library needs the last two releases of Chrome, Edge, Firefox and Safari and carries no polyfill ([its guide for a host](https://github.com/fluentcms/FluentCMS.Components/blob/main/docs/guides/setting-up-a-host.md#what-you-need); [its record 0003](https://github.com/fluentcms/FluentCMS.Components/blob/main/docs/decisions/0003-script-policy.md) lists the features). That is the admin's target of section 1.3 already; it is now a floor, since an older browser loses the placement of menus and the commands of dialogs at once.
 
 ## Not taken
 
