@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FluentCMS admin mockups · Slice S1</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/fluentcms-components.css">
+<link rel="stylesheet" href="design.css">
+<link rel="stylesheet" href="assets/mockups.css">
+<script src="assets/mockups.js"></script>
+</head>
+<body class="fl-root" data-mock-index>
+<main class="mock-page">
+  <header>
+    <h1>FluentCMS admin: mockups of slice S1</h1>
+    <p>The shell and the dashboard of the rebuilt admin, drawn on the stylesheet of FluentCMS.Components 0.1.0-preview.1 before any of it is coded. The bar at the end of each page sets the theme, the density and the direction. <a class="fl-link" href="README.md">README.md</a> has the sample data, what feeds the dashboard and the questions for the maintainer.</p>
+  </header>
+  <section class="fl-card" aria-labelledby="group-0">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-0">The shell</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="shell.html">shell.html</a><span><code>users</code></span><span>The frame with every entry of the navigation an administrator has, both groups open. The page waits for its part of the admin: “Loading the page…”.</span></li>
+        <li><a class="fl-link" href="shell.html#site-menu">shell.html#site-menu</a><span><code>users</code></span><span>The site switcher, open.</span></li>
+        <li><a class="fl-link" href="shell.html#locale-menu">shell.html#locale-menu</a><span><code>users</code></span><span>The content locale, open.</span></li>
+        <li><a class="fl-link" href="shell.html#user-menu">shell.html#user-menu</a><span><code>users</code></span><span>The user menu, open: account, theme, interface language, sign out.</span></li>
+        <li><a class="fl-link" href="shell.html#palette">shell.html#palette</a><span><code>users</code></span><span>The command palette, open (Ctrl+K): the destinations of the navigation and a new entry of each type.</span></li>
+        <li><a class="fl-link" href="shell.html#sign-out-dialog">shell.html#sign-out-dialog</a><span><code>users</code></span><span>Signing out with an unsaved form asks first.</span></li>
+        <li><a class="fl-link" href="shell.html#switch-site-dialog">shell.html#switch-site-dialog</a><span><code>users</code></span><span>Switching the site with an unsaved form asks first.</span></li>
+        <li><a class="fl-link" href="shell-rail.html">shell-rail.html</a><span><code>content/article/{id}</code></span><span>The sidebar as a rail, on an entry: the trail of three levels.</span></li>
+        <li><a class="fl-link" href="shell-narrow.html">shell-narrow.html</a><span></span><span>The shell at 320 and at 768 CSS pixels: the drawer, the folded header.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-1">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-1">States of the shell</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="state-loading.html">state-loading.html</a><span><code>any</code></span><span>The first load, while /me, the sites, the access, the schema and the plugins are read.</span></li>
+        <li><a class="fl-link" href="state-load-failed.html">state-load-failed.html</a><span><code>any</code></span><span>The first reads failed: “The admin could not load”.</span></li>
+        <li><a class="fl-link" href="state-no-site.html">state-no-site.html</a><span><code>any</code></span><span>A user with no role in any site.</span></li>
+        <li><a class="fl-link" href="state-no-schema.html">state-no-schema.html</a><span><code>(home)</code></span><span>A user without schema.read: no content types in the sidebar, and a notice. With nothing else to show, the home page says so.</span></li>
+        <li><a class="fl-link" href="state-no-access.html">state-no-access.html</a><span><code>users</code></span><span>A route the user may not open.</span></li>
+        <li><a class="fl-link" href="state-not-found.html">state-not-found.html</a><span><code>no-such-page</code></span><span>An address with no page.</span></li>
+        <li><a class="fl-link" href="state-plugin-problems.html">state-plugin-problems.html</a><span><code>system/plugins</code></span><span>The plugin admin parts that could not be loaded.</span></li>
+        <li><a class="fl-link" href="state-config-error.html">state-config-error.html</a><span><code>any</code></span><span>config.json has a problem. No shell: nothing else has run yet.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-2">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-2">Sign-in</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="sign-in.html">sign-in.html</a><span><code>any</code></span><span>Signing in, before the page goes to the sign-in server and while a session is restored. “Signing out…” is the same page.</span></li>
+        <li><a class="fl-link" href="sign-in-callback.html">sign-in-callback.html</a><span><code>authentication/login-callback</code></span><span>Back from the sign-in server, while the code is redeemed.</span></li>
+        <li><a class="fl-link" href="sign-in-ended.html">sign-in-ended.html</a><span><code>any</code></span><span>The server ended the session right after the sign-in. The other failures of the sign-in (the server cannot be reached, the sign-in is not set up correctly, the browser blocks the storage) are this page with their own title and text.</span></li>
+        <li><a class="fl-link" href="sign-in-error.html">sign-in-error.html</a><span><code>authentication/login-callback</code></span><span>The sign-in server answered with an error.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-3">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-3">Dashboard</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="dashboard.html">dashboard.html</a><span><code>(home)</code></span><span>The home page of an administrator: every tile and card, and the widget of the media half.</span></li>
+        <li><a class="fl-link" href="dashboard-limited.html">dashboard-limited.html</a><span><code>(home)</code></span><span>The home page and the navigation of an editor of one site: what the access hides is absent.</span></li>
+        <li><a class="fl-link" href="dashboard-states.html">dashboard-states.html</a><span><code>(home)</code></span><span>The states of the parts: loading, empty, a read that failed, a widget that loads and one that failed, and the notice of plugin admin parts.</span></li>
+      </ul>
+    </div>
+  </section>
+</main>
+</body>
+</html>
