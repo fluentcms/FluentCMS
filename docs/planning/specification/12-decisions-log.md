@@ -36,7 +36,7 @@ All eleven categories are approved. Sixteen decisions are locked; 43 carry a rec
 | 23 | APIs | Draft reads | Recommended | Preview key class for external frontends plus `draft` scope on management tokens. |
 | 24 | APIs | GraphQL library | Recommended | HotChocolate. |
 | 25 | APIs | Default population depth | Recommended | 1, explicit `populate` beyond. |
-| 26 | Admin UI | Component library | Recommended | Fluent UI Blazor wrapped behind FluentCMS components. |
+| 26 | Admin UI | Component library | Replaced | Fluent UI Blazor wrapped behind FluentCMS components. Replaced by decision record [0010](../../decisions/0010-admin-on-fluentcms-components.md): `FluentCMS.Components`, with no wrapper layer. |
 | 27 | Admin UI | Rich text editor engine | Recommended | Tiptap via JS interop (internal implementation, not an extension contract). |
 | 28 | Admin UI | Preview protocol | Recommended | Per-type preview URL template with signed token; define the `postMessage` contract now. |
 | 29 | Admin UI | Lazy loading granularity | Recommended | Per plugin assembly via `LazyAssemblyLoader`. |
