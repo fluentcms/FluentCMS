@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" role="img" aria-label="Sample picture: roofs at dusk">
+  <rect width="320" height="180" fill="#fed7aa"/>
+  <circle cx="72" cy="64" r="26" fill="#fb923c"/>
+  <path d="M0 120h48l24-22 24 22h40l30-30 30 30h44l22-18 22 18h36v60H0z" fill="#c2410c"/>
+  <path d="M0 146h320v34H0z" fill="#7c2d12"/>
+  <path d="M60 146v-18h14v18zm92 0v-24h16v24zm96 0v-16h14v16z" fill="#fef3c7"/>
+</svg>

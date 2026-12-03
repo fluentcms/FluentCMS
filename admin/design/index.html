@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FluentCMS admin mockups · Slices S1 and S2</title>
+<title>FluentCMS admin mockups · Slices S1 to S3</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="assets/fluentcms-components.css">
 <link rel="stylesheet" href="design.css">
@@ -13,8 +13,8 @@
 <body class="fl-root" data-mock-index>
 <main class="mock-page">
   <header>
-    <h1>FluentCMS admin: mockups of slices S1 and S2</h1>
-    <p>The shell, the dashboard and the lists of the rebuilt admin, drawn on the stylesheet of FluentCMS.Components 0.1.0-preview.1 before any of it is coded. The bar at the end of each page sets the theme, the density and the direction, and the state where a page holds several. <a class="fl-link" href="README.md">README.md</a> has the sample data, what feeds each part, and what was decided for S1 and S2.</p>
+    <h1>FluentCMS admin: mockups of slices S1 to S3</h1>
+    <p>The shell, the dashboard, the lists and the entry editor of the rebuilt admin, drawn on the stylesheet of FluentCMS.Components 0.1.0-preview.1 before any of it is coded. The entry editor (slice S3) awaits approval; its questions are in the README. The bar at the end of each page sets the theme, the density and the direction, and the state where a page holds several. <a class="fl-link" href="README.md">README.md</a> has the sample data, what feeds each part, and what was decided for S1 and S2.</p>
   </header>
   <section class="fl-card" aria-labelledby="group-0">
     <header class="fl-card__header"><h2 class="fl-card__title" id="group-0">The shell</h2></header>
@@ -77,12 +77,12 @@
         <li><a class="fl-link" href="list.html#filter-dialog">list.html#filter-dialog</a><span><code>content/article</code></span><span>“Add a filter”: a date field with two operands.</span></li>
         <li><a class="fl-link" href="list.html#columns-menu">list.html#columns-menu</a><span><code>content/article</code></span><span>The choice of columns, open.</span></li>
         <li><a class="fl-link" href="list.html#columns-dialog">list.html#columns-dialog</a><span><code>content/article</code></span><span>The order of the columns.</span></li>
-        <li><a class="fl-link" href="list.html#entry-panel">list.html#entry-panel</a><span><code>content/article</code></span><span>The side panel of an entry. Its form is drawn in slice S3.</span></li>
+        <li><a class="fl-link" href="list.html#entry-panel">list.html#entry-panel</a><span><code>content/article</code></span><span>The side panel of an entry. Its form is in entry-panel.html.</span></li>
         <li><a class="fl-link" href="list.html#panel-leave-dialog">list.html#panel-leave-dialog</a><span><code>content/article</code></span><span>Closing the panel with an unsaved form asks first.</span></li>
         <li><a class="fl-link" href="list-fields.html">list-fields.html</a><span><code>content/event</code></span><span>The cell of each field type and of the system columns, in a type with one locale, sorted by two keys. The table is wider than its card and scrolls inside it.</span></li>
         <li><a class="fl-link" href="list-limited.html">list-limited.html</a><span><code>content/tag</code></span><span>The list for an editor who may only read the type: no “New”, no selection. The type has no search.</span></li>
         <li><a class="fl-link" href="list-limited.html#empty">list-limited.html#empty</a><span><code>content/tag</code></span><span>Empty, without the right to create.</span></li>
-        <li><a class="fl-link" href="list-singleton.html">list-singleton.html</a><span><code>content/homepage</code></span><span>A singleton has no list: its route is the form of its entry.</span></li>
+        <li><a class="fl-link" href="list-singleton.html">list-singleton.html</a><span><code>content/homepage</code></span><span>A singleton has no list: its route is the form of its entry, in entry-singleton.html.</span></li>
         <li><a class="fl-link" href="list-not-found.html">list-not-found.html</a><span><code>content/event</code></span><span>A type that does not exist, or that the user may not read.</span></li>
         <li><a class="fl-link" href="lists-narrow.html">lists-narrow.html</a><span></span><span>The lists at 320 and at 768 CSS pixels.</span></li>
       </ul>
@@ -131,6 +131,118 @@
       </ul>
     </div>
   </section>
+  <!-- slice S3 -->
+  <section class="fl-card" aria-labelledby="group-s3-0">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s3-0">The entry</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="entry.html">entry.html</a><span><code>content/article/{id}</code></span><span>An entry of a localized type for an administrator: the header with its status and its actions, the fields in their groups and tabs, and the details of the entry beside them: status per locale, schedule, versions, facts.</span></li>
+        <li><a class="fl-link" href="entry.html#tab-details">entry.html#tab-details</a><span><code>content/article/{id}</code></span><span>The second tab: a relation to one entry, a select, a relation to several in their order, a file of the media half, and a group with a number, a date and time and a switch.</span></li>
+        <li><a class="fl-link" href="entry.html#publish-menu">entry.html#publish-menu</a><span><code>content/article/{id}</code></span><span>What goes with “Publish”: unpublish, discard the changes.</span></li>
+        <li><a class="fl-link" href="entry.html#entry-menu">entry.html#entry-menu</a><span><code>content/article/{id}</code></span><span>The other actions of the entry: the versions, the keyboard shortcuts, the trash.</span></li>
+        <li><a class="fl-link" href="entry.html#title-actions">entry.html#title-actions</a><span><code>content/article/{id}</code></span><span>The actions the halves add to a field, here the ones of AI assist on a text.</span></li>
+        <li><a class="fl-link" href="entry.html#action-toast">entry.html#action-toast</a><span><code>content/article/{id}</code></span><span>What a field action says when it changed the field.</span></li>
+        <li><a class="fl-link" href="entry.html#unpublish-dialog">entry.html#unpublish-dialog</a><span><code>content/article/{id}</code></span><span>Unpublishing asks first.</span></li>
+        <li><a class="fl-link" href="entry.html#discard-dialog">entry.html#discard-dialog</a><span><code>content/article/{id}</code></span><span>Discarding the changes asks first.</span></li>
+        <li><a class="fl-link" href="entry.html#trash-dialog">entry.html#trash-dialog</a><span><code>content/article/{id}</code></span><span>Moving the entry to the trash asks first.</span></li>
+        <li><a class="fl-link" href="entry.html#shortcuts-dialog">entry.html#shortcuts-dialog</a><span><code>content/article/{id}</code></span><span>The keyboard shortcuts of the form.</span></li>
+        <li><a class="fl-link" href="entry.html#related-panel">entry.html#related-panel</a><span><code>content/article/{id}</code></span><span>An entry a relation holds opens in a side panel.</span></li>
+        <li><a class="fl-link" href="entry-new.html">entry-new.html</a><span><code>content/article/new</code></span><span>A new entry: empty fields, the slug follows the title, only “Save”.</span></li>
+        <li><a class="fl-link" href="entry-new-locale.html">entry-new-locale.html</a><span><code>content/article/{id}</code></span><span>An entry in a locale it does not exist in yet: the notice with “Copy from”, the fields of the locale empty, the fields shared by all locales filled and read-only.</span></li>
+        <li><a class="fl-link" href="entry-new-locale.html#copy-dialog">entry-new-locale.html#copy-dialog</a><span><code>content/article/{id}</code></span><span>Copying another locale over typed values asks first.</span></li>
+        <li><a class="fl-link" href="entry-side-by-side.html">entry-side-by-side.html</a><span><code>content/article/{id}</code></span><span>Two locales side by side: each field with a value per locale beside its read-only value in the other locale.</span></li>
+        <li><a class="fl-link" href="entry-singleton.html">entry-singleton.html</a><span><code>content/homepage</code></span><span>A singleton: no list to go back to and no trash. It is the home of a list of blocks, a component inside a block, a list of components, an empty list and a single component.</span></li>
+        <li><a class="fl-link" href="entry-singleton.html#sections-1-menu">entry-singleton.html#sections-1-menu</a><span><code>content/homepage</code></span><span>The actions of a block: duplicate, move, remove.</span></li>
+        <li><a class="fl-link" href="entry-singleton.html#sections-add-menu">entry-singleton.html#sections-add-menu</a><span><code>content/homepage</code></span><span>“Add a block”: the types the field takes.</span></li>
+        <li><a class="fl-link" href="entry-panel.html#entry-panel">entry-panel.html#entry-panel</a><span><code>content/article</code></span><span>The form in the side panel of the list: the same form at the width of the panel, with Save and Publish at its foot.</span></li>
+        <li><a class="fl-link" href="entry-panel.html#panel-leave-dialog">entry-panel.html#panel-leave-dialog</a><span><code>content/article</code></span><span>Closing the panel with unsaved changes asks first.</span></li>
+        <li><a class="fl-link" href="entry-read-only.html">entry-read-only.html</a><span><code>content/tag/{id}</code></span><span>An entry the user may read and not change, of a type that is the same in every locale: the notice, read-only fields, no Save.</span></li>
+        <li><a class="fl-link" href="entry-narrow.html">entry-narrow.html</a><span></span><span>The entry editor at 320 and at 768 CSS pixels.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s3-1">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s3-1">Field editors</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="entry-fields.html">entry-fields.html</a><span><code>content/event/{id}</code></span><span>One field of every other type, in groups: text, slug, date and time, date, select, switch, whole number, decimal, a choice of several, relations, a file, email, address, long text, JSON, a type without an editor, a read-only field.</span></li>
+        <li><a class="fl-link" href="entry-fields.html#invalid">entry-fields.html#invalid</a><span><code>content/event/{id}</code></span><span>A publish that was refused: the summary with a link to each problem, and each field with its message.</span></li>
+        <li><a class="fl-link" href="entry-fields.html#read-only">entry-fields.html#read-only</a><span><code>content/event/{id}</code></span><span>Every editor read-only.</span></li>
+        <li><a class="fl-link" href="entry-rich-text.html">entry-rich-text.html</a><span><code>content/article/{id}</code></span><span>The rich text: the toolbar, a link, a link to an entry, a list, a quote, an embedded media, a code block, a block, a media that is gone.</span></li>
+        <li><a class="fl-link" href="entry-rich-text.html#body-style-menu">entry-rich-text.html#body-style-menu</a><span><code>content/article/{id}</code></span><span>The text styles, in one menu.</span></li>
+        <li><a class="fl-link" href="entry-rich-text.html#body-link-popover">entry-rich-text.html#body-link-popover</a><span><code>content/article/{id}</code></span><span>A link.</span></li>
+        <li><a class="fl-link" href="entry-rich-text.html#body-link-invalid-popover">entry-rich-text.html#body-link-invalid-popover</a><span><code>content/article/{id}</code></span><span>A link address the editor does not take.</span></li>
+        <li><a class="fl-link" href="entry-rich-text.html#body-entry-popover">entry-rich-text.html#body-entry-popover</a><span><code>content/article/{id}</code></span><span>A link to an entry.</span></li>
+        <li><a class="fl-link" href="entry-rich-text.html#media-dialog">entry-rich-text.html#media-dialog</a><span><code>content/article/{id}</code></span><span>An embedded media: its alternative text, replace, remove.</span></li>
+        <li><a class="fl-link" href="entry-rich-text.html#block-dialog">entry-rich-text.html#block-dialog</a><span><code>content/article/{id}</code></span><span>“Insert a block”: its type.</span></li>
+        <li><a class="fl-link" href="entry-rich-text.html#block-form-dialog">entry-rich-text.html#block-form-dialog</a><span><code>content/article/{id}</code></span><span>The form of a block inside the text.</span></li>
+        <li><a class="fl-link" href="entry-rich-text.html#read-only">entry-rich-text.html#read-only</a><span><code>content/article/{id}</code></span><span>Read-only: the text without the toolbar.</span></li>
+        <li><a class="fl-link" href="entry-rich-text.html#not-loaded">entry-rich-text.html#not-loaded</a><span><code>content/article/{id}</code></span><span>The editor could not be loaded: the text as it is stored.</span></li>
+        <li><a class="fl-link" href="entry-rich-text.html#not-editable">entry-rich-text.html#not-editable</a><span><code>content/article/{id}</code></span><span>Content the editor cannot change: the text as it is stored, read-only.</span></li>
+        <li><a class="fl-link" href="entry-relation.html#author-picker">entry-relation.html#author-picker</a><span><code>content/article/{id}</code></span><span>Choosing one entry: search, filters, one row.</span></li>
+        <li><a class="fl-link" href="entry-relation.html#tags-picker">entry-relation.html#tags-picker</a><span><code>content/article/{id}</code></span><span>Choosing several: checkboxes, the count, “Load more”.</span></li>
+        <li><a class="fl-link" href="entry-relation.html#picker-loading">entry-relation.html#picker-loading</a><span><code>content/article/{id}</code></span><span>The picker while its entries are read.</span></li>
+        <li><a class="fl-link" href="entry-relation.html#picker-empty">entry-relation.html#picker-empty</a><span><code>content/article/{id}</code></span><span>A type with no entry yet.</span></li>
+        <li><a class="fl-link" href="entry-relation.html#picker-no-match">entry-relation.html#picker-no-match</a><span><code>content/article/{id}</code></span><span>Nothing matches the search and the filters.</span></li>
+        <li><a class="fl-link" href="entry-relation.html#picker-failed">entry-relation.html#picker-failed</a><span><code>content/article/{id}</code></span><span>The read failed.</span></li>
+        <li><a class="fl-link" href="entry-relation.html#created-toast">entry-relation.html#created-toast</a><span><code>content/article/{id}</code></span><span>“New Author” saved in its panel: the entry is chosen.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s3-2">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s3-2">Details of an entry</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="entry-inspector.html">entry-inspector.html</a><span><code>content/article/{id}</code></span><span>A scheduled publish: in the header, in the row of the locale, and with “Move” and “Cancel”.</span></li>
+        <li><a class="fl-link" href="entry-inspector.html#both-scheduled">entry-inspector.html#both-scheduled</a><span><code>content/article/{id}</code></span><span>A publish and an unpublish scheduled.</span></li>
+        <li><a class="fl-link" href="entry-inspector.html#never-published">entry-inspector.html#never-published</a><span><code>content/article/{id}</code></span><span>An entry that was never published: nothing to unpublish or to discard.</span></li>
+        <li><a class="fl-link" href="entry.html#schedule-popover">entry.html#schedule-popover</a><span><code>content/article/{id}</code></span><span>Scheduling: the action, the date and time, the time zone, what happens to later saves.</span></li>
+        <li><a class="fl-link" href="entry-inspector.html#schedule-popover">entry-inspector.html#schedule-popover</a><span><code>content/article/{id}</code></span><span>Scheduling an unpublish beside the pending publish.</span></li>
+        <li><a class="fl-link" href="entry-inspector.html#move-publish-popover">entry-inspector.html#move-publish-popover</a><span><code>content/article/{id}</code></span><span>Moving a schedule.</span></li>
+        <li><a class="fl-link" href="entry-inspector.html#versions-panel">entry-inspector.html#versions-panel</a><span><code>content/article/{id}</code></span><span>The versions: who saved each and where from, “Restore”, and the two versions to compare.</span></li>
+        <li><a class="fl-link" href="entry-inspector.html#compare-panel">entry-inspector.html#compare-panel</a><span><code>content/article/{id}</code></span><span>Two versions compared: each field that changed, each change with both values.</span></li>
+        <li><a class="fl-link" href="entry-inspector.html#restore-dialog">entry-inspector.html#restore-dialog</a><span><code>content/article/{id}</code></span><span>Restoring a version asks first.</span></li>
+        <li><a class="fl-link" href="entry-inspector.html#versions-loading-panel">entry-inspector.html#versions-loading-panel</a><span><code>content/article/{id}</code></span><span>The versions while they are read.</span></li>
+        <li><a class="fl-link" href="entry-inspector.html#versions-failed-panel">entry-inspector.html#versions-failed-panel</a><span><code>content/article/{id}</code></span><span>The versions could not be read.</span></li>
+        <li><a class="fl-link" href="entry-inspector.html#versions-empty-panel">entry-inspector.html#versions-empty-panel</a><span><code>content/article/{id}</code></span><span>No version yet.</span></li>
+        <li><a class="fl-link" href="entry-preview.html">entry-preview.html</a><span><code>content/article/{id}</code></span><span>The preview of the page beside the form, at the width of a phone. The details of the entry go under the form.</span></li>
+        <li><a class="fl-link" href="entry-preview.html#tablet">entry-preview.html#tablet</a><span><code>content/article/{id}</code></span><span>A wider preview goes under the form. The page of the site does not answer the preview.</span></li>
+        <li><a class="fl-link" href="entry-preview.html#loading">entry-preview.html#loading</a><span><code>content/article/{id}</code></span><span>The preview while it loads.</span></li>
+        <li><a class="fl-link" href="entry-preview.html#failed">entry-preview.html#failed</a><span><code>content/article/{id}</code></span><span>The preview could not be loaded.</span></li>
+        <li><a class="fl-link" href="entry-preview.html#no-page">entry-preview.html#no-page</a><span><code>content/article/{id}</code></span><span>The site has no preview page for the type.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s3-3">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s3-3">Unsaved work</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="entry-unsaved.html">entry-unsaved.html</a><span><code>content/article/{id}</code></span><span>Changes that are not saved: the header and the bar say so.</span></li>
+        <li><a class="fl-link" href="entry-unsaved.html#leave-dialog">entry-unsaved.html#leave-dialog</a><span><code>content/article/{id}</code></span><span>Leaving the page, or switching the content locale, with unsaved changes asks first.</span></li>
+        <li><a class="fl-link" href="entry-unsaved.html#sign-out-dialog">entry-unsaved.html#sign-out-dialog</a><span><code>content/article/{id}</code></span><span>Signing out with unsaved changes asks first, as in the shell.</span></li>
+        <li><a class="fl-link" href="entry-unsaved.html#switch-site-dialog">entry-unsaved.html#switch-site-dialog</a><span><code>content/article/{id}</code></span><span>Switching the site with unsaved changes asks first, as in the shell.</span></li>
+        <li><a class="fl-link" href="entry-unsaved.html#restored">entry-unsaved.html#restored</a><span><code>content/article/{id}</code></span><span>The changes of the last session were restored.</span></li>
+        <li><a class="fl-link" href="entry-unsaved.html#save-failed">entry-unsaved.html#save-failed</a><span><code>content/article/{id}</code></span><span>The save failed: the server could not be reached.</span></li>
+        <li><a class="fl-link" href="entry-unsaved.html#refused">entry-unsaved.html#refused</a><span><code>content/article/{id}</code></span><span>A publish that was refused: the summary, the fields, and the mark on each tab that holds a problem.</span></li>
+        <li><a class="fl-link" href="entry-unsaved.html#conflict">entry-unsaved.html#conflict</a><span><code>content/article/{id}</code></span><span>Someone saved the entry first.</span></li>
+        <li><a class="fl-link" href="entry-unsaved.html#conflict-dialog">entry-unsaved.html#conflict-dialog</a><span><code>content/article/{id}</code></span><span>The conflict: your values beside the saved ones.</span></li>
+        <li><a class="fl-link" href="entry-unsaved.html#conflict-compare-dialog">entry-unsaved.html#conflict-compare-dialog</a><span><code>content/article/{id}</code></span><span>The conflict, field by field.</span></li>
+        <li><a class="fl-link" href="entry-unsaved.html#warnings">entry-unsaved.html#warnings</a><span><code>content/article/{id}</code></span><span>Published, with warnings about its references.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s3-4">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s3-4">States of an entry</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="entry-states.html#loading">entry-states.html#loading</a><span><code>content/article/{id}</code></span><span>The entry is being read.</span></li>
+        <li><a class="fl-link" href="entry-states.html#not-found">entry-states.html#not-found</a><span><code>content/article/{id}</code></span><span>No entry at this address.</span></li>
+        <li><a class="fl-link" href="entry-states.html#read-failed">entry-states.html#read-failed</a><span><code>content/article/{id}</code></span><span>The read failed.</span></li>
+        <li><a class="fl-link" href="entry-states.html#in-the-trash">entry-states.html#in-the-trash</a><span><code>content/article/{id}</code></span><span>The entry is in the trash: “Restore”.</span></li>
+      </ul>
+    </div>
+  </section>
+  <!-- /slice S3 -->
 </main>
 </body>
 </html>

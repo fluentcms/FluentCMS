@@ -6,26 +6,30 @@ This folder holds slice S1: the shell and the dashboard (issue #3746, part of #3
 
 It also holds slice S2: the lists (issue #3753, part of #3743), approved on 2 December 2026. Its part starts at [The screens of slice S2](#the-screens-of-slice-s2); what was decided is under [Decided in slice S2](#decided-in-slice-s2).
 
+It also holds slice S3: the entry editor (issue #3764, part of #3743), which awaits approval. Its part starts at [The screens of slice S3](#the-screens-of-slice-s3); what the maintainer is asked is under [Questions of slice S3](#questions-of-slice-s3).
+
 ## How to open it
 
 Open `index.html` from the file system. No server, no build, no network: every page links the stylesheet copy in `assets/` and carries its own icons.
 
 - The bar at the end of a page sets the theme (auto follows the system), the density and the direction. The choice is kept, and can be given in the address: `dashboard.html?theme=dark&density=compact&dir=rtl`.
 - An overlay named in the address opens with the page: `shell.html#user-menu`, `shell.html#palette`, `dashboard.html#nav-drawer`.
-- Make the window narrow to see the drawer (below 768 CSS pixels) and the folded header (below 1280). `shell-narrow.html` and `lists-narrow.html` frame the narrow views side by side. Opened from the file system, the browser's console reports for each frame that it blocked the focus a dialog asks for (`autofocus` in a frame of another origin); the frames are drawn right, and the message is gone when the folder is served by a local server.
+- Make the window narrow to see the drawer (below 768 CSS pixels) and the folded header (below 1280). `shell-narrow.html`, `lists-narrow.html` and `entry-narrow.html` frame the narrow views side by side. Opened from the file system, the browser's console reports for each frame that it blocked the focus a dialog asks for (`autofocus` in a frame of another origin); the frames are drawn right, and the message is gone when the folder is served by a local server.
 - A page that holds several states shows one at a time, the one named in the address: `list-states.html#failed`. The bar has a switch for them.
 - In `list-selection.html` the checkboxes, "Select all 64 that match" and the button that clears the selection work, and the confirmation of the action on all that match opens its run.
+- The tabs of an entry work, and a tab named in the address is the one shown: `entry.html#tab-details`. An overlay that belongs to a side panel, or that follows another, opens over it: `entry-panel.html#p-schedule-popover`, `entry-inspector.html#restore-dialog`.
 
 ## What is in the folder
 
 | File | What it is |
 | --- | --- |
 | `assets/fluentcms-components.css` | The stylesheet of FluentCMS.Components 0.1.0-preview.1, unchanged: `staticwebassets/fluentcms-components.css` of the package `fluentcms.components.0.1.0-preview.1.nupkg` from nuget.org (241,142 bytes, SHA-256 `75de6c209c143560aa09c6bd5ac4318e80584dc3cebc512972a3f359763e5d9c`). |
-| `design.css` | What the screens need and the library lacks. Every rule is listed under [Rules of design.css](#rules-of-designcss) and, for the lists, under [Rules of design.css for the lists](#rules-of-designcss-for-the-lists). |
-| `assets/mockups.css`, `assets/mockups.js` | The chrome of the mockup pages: the bar, the index, the frames of the narrow pages, the switch between the states of a page, and the dashed note that stands for a part another slice draws. No part of the admin. |
+| `design.css` | What the screens need and the library lacks. Every rule is listed under [Rules of design.css](#rules-of-designcss) for the lists under [Rules of design.css for the lists](#rules-of-designcss-for-the-lists), and for the entry editor under [Rules of design.css for the editor](#rules-of-designcss-for-the-editor). |
+| `assets/mockups.css`, `assets/mockups.js` | The chrome of the mockup pages: the bar, the index, the frames of the narrow pages, the switch between the states of a page, and the dashed note that stands for a part another slice or another file draws. No part of the admin. |
+| `assets/sample-spring.svg`, `assets/sample-lisbon.svg` | Two invented pictures that stand for files of the media half. |
 | `*.html` | One file per screen or state. |
 
-The script of the library is not used. It is an ES module, which a browser does not load from the file system, and the screens do not need it: the menus are native popovers, the drawer and the dialogs are native dialogs opened by invoker commands. `mockups.js` only adds what makes a mockup pleasant to try: the state of a menu's button and its arrow keys, the theme items of the user menu, Ctrl+K and the filter of the command palette, and the selection of `list-selection.html`.
+The script of the library is not used. It is an ES module, which a browser does not load from the file system, and the screens do not need it: the menus are native popovers, the drawer and the dialogs are native dialogs opened by invoker commands. `mockups.js` only adds what makes a mockup pleasant to try: the state of a menu's button and its arrow keys, the theme items of the user menu, Ctrl+K and the filter of the command palette, the selection of `list-selection.html`, and the tabs of an entry.
 
 The icons are the library's own set (Lucide). A page inlines the symbols it uses, because a browser does not load an external SVG sprite from the file system.
 
@@ -172,7 +176,7 @@ The lists: the list of a content type, its selection and bulk actions, its state
 | `list.html#filter-dialog` | `content/article` | "Add a filter": a date field with "is between" |
 | `list.html#columns-menu` | `content/article` | The choice of columns, open |
 | `list.html#columns-dialog` | `content/article` | The order of the columns |
-| `list.html#entry-panel` | `content/article` | The side panel of an entry. Its form is drawn in slice S3 |
+| `list.html#entry-panel` | `content/article` | The side panel of an entry. Its form is in `entry-panel.html` |
 | `list.html#panel-leave-dialog` | `content/article` | Closing the panel with an unsaved form |
 | `list-selection.html` | `content/article?filter[category][in]=news,guide` | A filtered list, 64 entries, three rows selected: the filter as a button, "Clear filters", the selection bar with the bulk actions |
 | `list-selection.html#filter-dialog` | the same | "Change the filter": a select field with a set of values, "Remove filter" |
@@ -191,7 +195,7 @@ The lists: the list of a content type, its selection and bulk actions, its state
 | `list-states.html#refused` | `content/article` | The API refuses the read of a type that is in the navigation |
 | `list-limited.html#entries` | `content/tag` | The list for an editor who may only read the type: no "New", no selection. The type has no searchable field, so no search |
 | `list-limited.html#empty` | `content/tag` | No entry yet, for a user who may not create one |
-| `list-singleton.html` | `content/homepage` | A singleton has no list: its route is the form of its entry, which slice S3 draws |
+| `list-singleton.html` | `content/homepage` | A singleton has no list: its route is the form of its entry, which `entry-singleton.html` draws |
 | `list-not-found.html` | `content/event` | A type that does not exist in the site, or that the user may not read |
 | `records-users.html` | `users` | The record list with a search: Users |
 | `records-api-keys.html` | `api-keys` | The record list with an introduction, "New key" and a wide table: API keys |
@@ -228,7 +232,7 @@ Every part reads the Management API as it is today, through calls that are on th
 | What a reload and Back keep | The address: `q`, `filter[…]`, `sort`, `page`, `pageSize`, `columns`, `locale` | |
 | "Select all N that match" | The ids are read when an action is asked for: the same query with `pageSize=100`, at most 1,000 entries in the order of the list | |
 | A bulk action | `POST /content/{type}/bulk` with at most 50 ids for each request, each with its own idempotency key; the result of every entry comes back with its warnings and its problem | publish or delete |
-| Side panel | The entry form of slice S3; the list is read again after a save in it | |
+| Side panel | The entry form of slice S3 (`entry-panel.html`); the list is read again after a save in it | |
 | Users | `GET /users?page=1&pageSize=25&search=` | `users.manage` (instance) |
 | API keys | `GET /api-keys` answers every key; the search and the pages are made in the browser | `apikeys.manage` |
 | Jobs | `GET /jobs?page=1&pageSize=25&status=&type=&queue=` | `jobs.manage` (instance) |
@@ -304,3 +308,211 @@ Today's sentences that are described, not drawn as a file: "Reading the entries 
 - The description of a dialog that also has content (the order of the columns, the run) is not a paragraph: inside the stack that the library's dialog puts around both, a paragraph keeps the browser's margins.
 - At 320 pixels the selection bar wraps and its clear button takes a row of its own; this is the library's toolbar.
 - At 320 pixels the table of results in the run's dialog shows the entry; the result and the problem are reached by scrolling the table.
+
+## The screens of slice S3
+
+The entry editor: the form of an entry, the editor of each field type, the details of the entry beside the form, the relation picker, unsaved work and the states of an entry. It awaits the maintainer's approval.
+
+| File | Route | State |
+| --- | --- | --- |
+| `entry.html` | `content/article/{id}` | An entry of a localized type for an administrator: the header with its status and its actions, the fields in their groups and tabs, and the details of the entry beside them: the status in each locale, the schedule, the versions, the facts |
+| `entry.html#tab-details` | the same | The second tab: a relation to one entry, a select, a relation to several in their order, a file of the media half, and a group with a number, a date and time and a switch |
+| `entry.html#publish-menu` | the same | What goes with "Publish": unpublish, discard the changes |
+| `entry.html#entry-menu` | the same | The other actions of the entry: the versions, the keyboard shortcuts, the trash |
+| `entry.html#title-actions` | the same | The actions the halves add to a field, here the ones of AI assist on a text |
+| `entry.html#action-toast` | the same | What a field action says when it changed the field |
+| `entry.html#schedule-popover` | the same | Scheduling: the action, the date and time, the time zone, what happens to later saves |
+| `entry.html#unpublish-dialog` | the same | Unpublishing asks first |
+| `entry.html#discard-dialog` | the same | Discarding the changes asks first |
+| `entry.html#trash-dialog` | the same | Moving the entry to the trash asks first |
+| `entry.html#shortcuts-dialog` | the same | The keyboard shortcuts of the form |
+| `entry.html#related-panel` | the same | An entry a relation holds opens in a side panel |
+| `entry-new.html` | `content/article/new` | A new entry: empty fields, the slug follows the title, only "Save" |
+| `entry-new-locale.html` | `content/article/{id}?locale=de` | An entry in a locale it does not exist in yet: the notice with "Copy from", the fields of the locale empty, the fields shared by all locales filled and read-only |
+| `entry-new-locale.html#copy-dialog` | the same | Copying another locale over typed values asks first |
+| `entry-side-by-side.html` | `content/article/{id}` | Two locales side by side: each field that has a value per locale beside its read-only value in the other locale |
+| `entry-singleton.html` | `content/homepage` | A singleton: no list to go back to and no trash. It is the home of a list of blocks, a component inside a block, a list of components, an empty list and a single component |
+| `entry-singleton.html#sections-1-menu` | the same | The actions of a block: duplicate, move, remove |
+| `entry-singleton.html#sections-add-menu` | the same | "Add a block": the types the field takes |
+| `entry-panel.html#entry-panel` | `content/article` | The form in the side panel of the list: the same form at the width of the panel, with Save and Publish at its foot |
+| `entry-panel.html#panel-leave-dialog` | the same | Closing the panel with unsaved changes asks first |
+| `entry-read-only.html` | `content/tag/{id}` | An entry the user may read and not change, of a type that is the same in every locale: the notice, read-only fields, no Save |
+| `entry-narrow.html` | several | The entry editor at 320 and at 768 CSS pixels |
+| `entry-fields.html#fields` | `content/event/{id}` | One field of every other type, in groups: text, slug, date and time, date, select, switch, whole number, decimal, a choice of several, relations, a file, email, address, long text, JSON, a type without an editor, a read-only field |
+| `entry-fields.html#invalid` | the same | A publish that was refused: the summary with a link to each problem, and each field with its message |
+| `entry-fields.html#read-only` | the same | Every editor read-only |
+| `entry-rich-text.html#editor` | `content/article/{id}` | The rich text: the toolbar, a link, a link to an entry, a list, a quote, an embedded media, a code block, a block, a media that is gone |
+| `entry-rich-text.html#body-style-menu` | the same | The text styles, in one menu |
+| `entry-rich-text.html#body-link-popover` | the same | A link |
+| `entry-rich-text.html#body-link-invalid-popover` | the same | A link address the editor does not take |
+| `entry-rich-text.html#body-entry-popover` | the same | A link to an entry |
+| `entry-rich-text.html#media-dialog` | the same | An embedded media: its alternative text, replace, remove |
+| `entry-rich-text.html#block-dialog` | the same | "Insert a block": its type |
+| `entry-rich-text.html#block-form-dialog` | the same | The form of a block inside the text |
+| `entry-rich-text.html#read-only` | the same | Read-only: the text without the toolbar |
+| `entry-rich-text.html#not-loaded` | the same | The editor could not be loaded: the text as it is stored |
+| `entry-rich-text.html#not-editable` | the same | Content the editor cannot change: the text as it is stored, read-only |
+| `entry-relation.html#author-picker` | the same | Choosing one entry: search, filters, one row |
+| `entry-relation.html#tags-picker` | the same | Choosing several: checkboxes, the count, "Load more" |
+| `entry-relation.html#picker-loading` | the same | The picker while its entries are read |
+| `entry-relation.html#picker-empty` | the same | A type with no entry yet |
+| `entry-relation.html#picker-no-match` | the same | Nothing matches the search and the filters |
+| `entry-relation.html#picker-failed` | the same | The read failed |
+| `entry-relation.html#created-toast` | the same | "New Author" saved in its panel: the entry is chosen |
+| `entry-inspector.html#scheduled` | the same | A scheduled publish: in the header, in the row of the locale, and with "Move" and "Cancel" |
+| `entry-inspector.html#both-scheduled` | the same | A publish and an unpublish scheduled |
+| `entry-inspector.html#never-published` | the same | An entry that was never published: nothing to unpublish or to discard |
+| `entry-inspector.html#schedule-popover` | the same | Scheduling an unpublish beside the pending publish |
+| `entry-inspector.html#move-publish-popover` | the same | Moving a schedule |
+| `entry-inspector.html#versions-panel` | the same | The versions: who saved each and where from, "Restore", and the two versions to compare |
+| `entry-inspector.html#compare-panel` | the same | Two versions compared: each field that changed, each change with both values |
+| `entry-inspector.html#restore-dialog` | the same | Restoring a version asks first |
+| `entry-inspector.html#versions-loading-panel` | the same | The versions while they are read |
+| `entry-inspector.html#versions-failed-panel` | the same | The versions could not be read |
+| `entry-inspector.html#versions-empty-panel` | the same | No version yet |
+| `entry-preview.html#phone` | the same | The preview of the page beside the form, at the width of a phone. The details of the entry go under the form |
+| `entry-preview.html#tablet` | the same | A wider preview goes under the form. The page of the site does not answer the preview |
+| `entry-preview.html#loading` | the same | The preview while it loads |
+| `entry-preview.html#failed` | the same | The preview could not be loaded |
+| `entry-preview.html#no-page` | the same | The site has no preview page for the type |
+| `entry-unsaved.html#unsaved` | the same | Changes that are not saved: the header and the bar say so |
+| `entry-unsaved.html#leave-dialog` | the same | Leaving the page, or switching the content locale, with unsaved changes asks first |
+| `entry-unsaved.html#sign-out-dialog` | the same | Signing out with unsaved changes asks first, as in the shell |
+| `entry-unsaved.html#switch-site-dialog` | the same | Switching the site with unsaved changes asks first, as in the shell |
+| `entry-unsaved.html#restored` | the same | The changes of the last session were restored |
+| `entry-unsaved.html#save-failed` | the same | The save failed: the server could not be reached |
+| `entry-unsaved.html#refused` | the same | A publish that was refused: the summary, the fields, and the mark on each tab that holds a problem |
+| `entry-unsaved.html#conflict` | the same | Someone saved the entry first |
+| `entry-unsaved.html#conflict-dialog` | the same | The conflict: your values beside the saved ones |
+| `entry-unsaved.html#conflict-compare-dialog` | the same | The conflict, field by field |
+| `entry-unsaved.html#warnings` | the same | Published, with warnings about its references |
+| `entry-states.html#loading` | the same | The entry is being read |
+| `entry-states.html#not-found` | the same | No entry at this address |
+| `entry-states.html#read-failed` | the same | The read failed |
+| `entry-states.html#in-the-trash` | the same | The entry is in the trash: "Restore" |
+
+The pages carry more overlays than the table names, so that a button does what it says: the menus, the confirmations and the versions of `entry.html` are on the other pages too, and a result is a toast (`entry.html#saved-toast`, `entry.html#published-toast`, `entry-new-locale.html#copied-toast`, `entry-inspector.html#scheduled-toast`, `entry-inspector.html#restored-toast`, `entry-states.html#restored-toast`). A page that draws one part of the form stands a dashed note in for the rest.
+
+### Sample data of the editor
+
+- The article "What's new in the spring release": Modified in English, Draft in Français, Published in Deutsch; version 14, saved 12 minutes ago by Jonas Weber. Title, Slug, Summary and Body have a value per locale; Author, Category, Tags, Cover, Reading time, Published on and Featured are shared by all locales. The type has the tabs Content and Details and the group Publishing.
+- The article "Designing a content model that lasts" (`entry-new-locale.html`): Published in English, Draft in Français, not in Deutsch yet.
+- The event "Meetup: editors of Lisbon" (`entry-fields.html`): Unpublished, in a type with one locale and a field of every kind, in the groups When, Tickets, People, Media and contact, and More.
+- The singleton Homepage: Sections (blocks of the types Hero, Featured articles, Quote and Newsletter sign-up), Quick links (a list of components), Announcements (an empty list) and Search and sharing (one component).
+- The tag "Releases" (`entry-read-only.html`): global, read by Jonas Weber, who may not change it.
+- The 14 versions of the article were saved by Jonas Weber, Elena Marsh, Ada Lindqvist and Priya Nair, by the API key "Content Agent" through MCP, and by the system in a job.
+- The help under a field, the warnings of a publish and the server's messages are sample data. The messages of the form's own checks are today's.
+
+## What feeds the editor
+
+Every part reads the Management API as it is today; none needs a new endpoint. The paths are under `/content/{type}`.
+
+| Part | Call or stored choice | Needs |
+| --- | --- | --- |
+| The fields, their tabs, groups, widths, labels, help and conditions; which fields the user may set | The schema and the access, which the shell has read | read of the type |
+| The entry: its values, its status, its schedules, its version, the facts of the "Info" card | `GET /{id}?locale={code}`; the `ETag` is the version | read of the type |
+| The status in the other locales | `locale=all` on the same read | read in that locale |
+| "Side by side with", "Copy from" | `GET /{id}?locale={other}`; the copy is made in the browser | read in that locale |
+| A singleton | `GET /content/{type}?pageSize=1&fields=id` finds its entry | |
+| Save | `POST /content/{type}` for a new entry; `PUT /{id}` with `If-Match`, and with `If-Match: "0"` for a new locale. A refusal is a 422 with `errors` (path, code, message); a save on an older version is a 412 that carries the saved entry | create; update |
+| Slug | Made in the browser from the title while it is locked. The server checks that it is unique at the save | |
+| Publish, unpublish, discard | `POST /{id}/publish`, which answers the entry and its warnings; `POST /{id}/unpublish`; `POST /{id}/discard` | publish; unpublish; update |
+| Schedule | `POST /{id}/schedule` with the action, the moment and the time zone; `DELETE /{id}/schedule/{action}`. The zone is the user's (`GET /me/preferences`), else the browser's | publish; unpublish |
+| Versions, comparison, restore | `GET /{id}/versions`, `GET /{id}/versions/{from}/diff/{to}`, `POST /{id}/versions/{n}/restore` | read of drafts; update to restore |
+| Preview | `POST /{id}/preview-token` answers the address of the preview page and of the published page; `config.json` lists the origins the admin may frame | read of drafts |
+| Relation: the labels of the chosen entries | `GET /content/{target}?filter[id][in]=…` | read of the target |
+| Relation picker | `GET /content/{target}?fields=id,status,{label},updatedAt&pageSize=25`, with `q=`, `filter[…]` and `cursor=` for "Load more" | read of the target |
+| "New {type}" at a relation, and an entry opened from a relation | The form in the side panel, as `entry-panel.html` | create or read of the target |
+| A file | `GET /media/{id}`, read by the media half; its picker is the half's | `media.read` |
+| Field actions | The actions the halves declare for the type of a field. AI assist asks `GET /ai/fields` which fields it serves and runs `POST /ai/actions/{action}` | the permission of the half |
+| Restored changes | `sessionStorage`, item `fluentcms-admin/drafts`, per user, site, type, entry and locale. Written when the session ends and when the admin reloads for another interface language, not while typing | |
+| What Back and a reload keep | The address: the entry and `locale` | |
+| "Move to trash" on the entry (question 1) | `DELETE /{id}`. The endpoint is there; the admin's client has only the bulk call | delete |
+| An entry in the trash (question 2) | The read of a trashed entry answers 404. `GET /content/{type}/trash` and `POST /content/{type}/trash/{id}/restore` are there; the admin's client has no method for them yet. The trash keeps an entry for 30 days | delete |
+| The last four versions and "Saved … by" (question 3) | `GET /{id}/versions` with the entry: one request more for each load | read of drafts |
+
+An entry makes one request, one for each relation field whose labels it shows, and one more with question 3; the media half reads its files. The versions panel, the comparison, the picker and the preview read when they open.
+
+The code of the slice adds what the branch does not have yet: the editors of the field types, the relation picker, the forms of blocks and components, the rich text editor, and the client methods that delete and restore one entry.
+
+### What is left out of the editor
+
+The reference screens of the library's design show more than today's editor can do. These are not drawn, because nothing feeds them or today's editor has no such feature:
+
+| Part | Why it is left out |
+| --- | --- |
+| "Duplicate" for an entry | No endpoint copies an entry, and today's editor has no such action. A block can be duplicated, as today |
+| Autosave | A save makes a version. Today nothing is saved while typing, and the changes of a session that ends are kept in the browser |
+| Fields in the side column, groups that fold | The schema gives a field a tab, a group and a width, nothing more |
+| Tabs of the locales on the form | The content locale is in the header (decided in S1); the details show the status of each locale and link to it |
+| Entry actions of the halves | The contract has them, no half declares one and today's editor draws none. When one is declared, its place is the menu "More entry actions" |
+| A check of the slug while typing, the address the slug gives | No call checks a slug before the save, and no response carries the public address of a site |
+| The names of who created and who changed the entry in "Info" | The entry carries the ids of those users. The versions carry the names |
+| A word count and a table in the rich text | Today's rich text has neither |
+| A picture of each entry in the relation picker | A relation is read with the label of its target |
+
+Not drawn, with no loss: the media picker and the dialog of an AI action that asks first belong to the slices of the media and AI halves, so "Choose an asset" opens nothing here; "Content type not found" is `list-not-found.html`.
+
+Today's sentences that are described, not drawn as a file: the problems of a schedule ("Enter a date.", a moment in the past, "The schedule was not set. Try again."), the note of a time that happens twice when the clocks go back, "The scheduled publish was cancelled.", "The versions could not be compared.", "Show {0} more" under more than twenty versions, "The preview could not be refreshed; Reload tries again.", "The preview page is not on an origin the admin may show.", the states of the list of field actions ("Loading the actions…", "No action applies to this field as it is now.") and their failures, "The entry in {0} could not be read, so nothing was copied.", and what the conflict dialog reports after "Keep mine" or "Take theirs".
+
+## Questions of slice S3
+
+Each point departs from today's editor. The mockups draw the recommended answer.
+
+1. **"Move to trash" on the entry?** Today an entry is moved to the trash only from the list, as a bulk action. Drawn: the last item of "More entry actions", with a confirmation (`entry.html#trash-dialog`); a singleton has none. Recommended: yes, the endpoint is there.
+2. **A page for an entry that is in the trash?** Today its address shows "Entry not found". Drawn: "This entry is in the trash", with the day it is removed, "Restore" and "Open the trash" (`entry-states.html#in-the-trash`), for a user who may delete; others keep "Entry not found". It costs one lookup in the trash after a 404. Recommended: yes.
+3. **The last versions beside the form?** Today the versions are read when their panel opens. Drawn: the last four in the details, with "View all", and "Saved 12 min ago by Jonas Weber" in the header. It costs one request more for each load of an entry. Recommended: yes; without it the header says "Saved 12 min ago" and the versions are reached from the menu only.
+4. **The facts of the entry beside the form?** Today the form shows none, and the id only in the trail. Drawn: the card "Info" with the id and a button that copies it, the dates of creation, last change and publish, the version and the type. No request more. Recommended: yes.
+5. **A mark on a field that has a value per locale?** Today such a field and a shared one look the same. Drawn: a globe after the label, with the hidden text "(a value per locale)". Recommended: yes.
+6. **The browser's own date, time and number controls?** Today a date and a time are pickers in the format of the user's culture. Drawn: the library's date, date-time and number inputs, which are the browser's and follow the browser's language. Recommended: yes, until the library has pickers of its own.
+7. **Every problem in the summary, as a link to its field?** Today the summary names only the server's problems that belong to no field on the screen. Drawn: every problem, each a link that moves to its field and opens its tab, and a dot on a tab that holds one. Recommended: yes.
+
+### Changed with the library's parts in the editor
+
+What changes with the library's parts or follows from S1 and S2, with no feature added or dropped:
+
+- **Header.** The page header carries the title, the status of the content locale, a line with the last save, the version and the type, and the actions: Preview, Save, Publish. "Unpublish" and "Discard changes" are in the menu of the Publish button and at the foot of the status card; "Version history" and "Keyboard shortcuts" are in "More entry actions". Today they are three rows of buttons. An action that has nothing to do is absent, as today.
+- **Back.** The page header has a button back to the list; the trail stays. A singleton has none.
+- **Save at narrow width.** Below 768 CSS pixels "Save" moves to a bar at the foot of the screen, with the state of the form beside it.
+- **Details beside the form.** The status of each locale, the schedule and "Side by side with" are one card beside the fields, and under them at narrow width. Today they are badges and rows above the fields. Each other locale is a link to the entry in it.
+- **Schedule.** A notice in the status card with "Schedule", or the pending moment with "Move" and "Cancel"; the form is a popover with one date and time control. A pending moment is also in the header and beside the status of its locale. Today it is a row of buttons, a dialog and badges.
+- **Results.** "Saved.", "Published." and the other results are toasts; today they are a line at the end of the toolbar. The notices that need an answer stay on the page.
+- **Tabs and groups.** A tab of the schema is a tab of the library; a group is a card with the group's name. Fields with no tab stay above the tabs, as today.
+- **Slug.** A lock button inside the input replaces the switch "Keep this slug": locked, the slug follows the title.
+- **Field actions.** "Actions" under a field opens a menu; today it opens a row of buttons.
+- **Rich text.** The text styles are one menu, the link and the link to an entry are popovers at their buttons, and an embedded media or block is a row with its name and a button that opens its dialog. The texts and the shortcuts are today's.
+- **Relations and files.** A chosen entry or file is a row with its remove button; several in an order are a list that is dragged or moved with the arrow buttons, as today. A file shows a thumbnail, its name and its facts.
+- **Relation picker.** A table of the library with the search and the filters of the list (S2: Enter searches, "Status" beside "Add filter"). One entry is chosen with a radio button and "Choose", several with checkboxes; today Enter on a row chooses at once.
+- **Blocks and components.** Each item is a row that opens, with its type and the start of its content as its name and a menu with Duplicate, Move up, Move down and Remove; "Add a block" is a menu of the types. A single component is one section that folds.
+- **Choices.** A choice of several is a row of checkboxes; a read-only select is shown as a read-only input with the label of its value.
+- **Side panel.** The same form at the width of the panel, Save and Publish at its foot, and the title of the entry as its title (decided in S2). As today it has no "Side by side with", no versions, no preview and no shortcuts.
+- **Versions.** The panel keeps today's table and its "Restore". A comparison shows each change as two values side by side, one under the other at narrow width, with the kind of change as a badge; today it is a table with four columns.
+- **Conflict.** The same: each field with "Your version" and "Saved version" as two values, and in "Compare field by field" two radio buttons with the values as their descriptions.
+- **Preview.** The width is a segmented control (Phone, Tablet, Full width); today it is a select. The pane is beside the form at the width of a phone from 68rem, as today, and under it otherwise; today the width of a tablet is beside the form too, from 95rem.
+- **Confirmations.** "Discard changes" and "Move to trash" are confirmed with a danger button.
+- **States.** Loading shows skeletons under "Loading the entry…"; not found and a failed read are the empty state of S1, with "Back to Articles".
+- **Read-only.** The notice has a lock; the inputs are read-only inputs of the library, and "No value" stands in an empty one.
+
+### New texts of the editor
+
+"Saved {0} by {1}", "Unsaved changes", "Not saved yet", "Not saved yet in {0}", "More publishing actions", "More entry actions", "Back to {0}", "Entry details", "Status and schedule", "No schedule", "No schedule for {0}", "Publish or unpublish at a set time.", "An unpublish can be scheduled too.", "A publish can be scheduled too.", "Date and time", "Status", "Locales", "The same in every locale", "Info", "Copy the ID", "View all", "{0} saved version {1}", "The first save makes a draft in {0}. The entry can be published, scheduled and translated once it is saved.", "(a value per locale)", "Lock the slug to the title", "Locked to the title", "Lock to the title", "Generated from the title. Unlock to write your own.", "Lock it to generate it from the title again.", "Text style", "Alternative text: {0}", "Add a block", "{0} {1}: {2}" as the name of a block, "Duplicate", "Move up", "Move down" and "Remove" in the menu of a block, "Reorder {0}", "Chosen", "Choose {0}", "Loading the entries…", "Phone", "Tablet", "Move this entry to the trash?" with "The entry is unpublished in every locale and its schedules are cleared. It stays in the trash for 30 days, with its versions, and can be restored from there.", "This entry is in the trash" with "{0} was moved to the trash on {1}. It is removed for good on {2}." and "Restore it to read it and to change it again.", "Open the trash", "Restored from the trash.". All other texts are today's.
+
+### Rules of design.css for the editor
+
+- **`.admin-fields`** and **`.admin-span-1`** to **`.admin-span-11`** lay the fields of a form on twelve columns, each field as wide as the schema says. A field takes the whole row below 768 CSS pixels and wherever the form itself is narrower than 30rem. They stay the admin's: the library leaves the layout of a page to the host.
+- **`.admin-editor`** is the frame of the rich text: the toolbar, the text and its headings, quote, code, line and embedded rows. It stays the admin's: the library's design has the editor as a pattern of the host.
+- **`.admin-thumb`** is the square picture, or icon, of a file. It stays the admin's until the media half draws its own.
+- **`.admin-preview`** puts the preview beside the form at the width of a phone from 68rem, keeps it in view while the form scrolls, and gives the frame its width. It stays the admin's.
+- **`.admin-facts`**, of S1, also lays out the status of each locale and the facts of "Info".
+
+### Stand-ins of the editor
+
+- **The mark of a field that has a value per locale** is an icon inside the label, with hidden text. The library's field has no place for a mark in its label; it declined one until a second screen needs it, and the editor needs it on every form.
+- **The summary of problems** is a danger alert with a plain list of links. The library has no summary of errors.
+- **A comparison** is a list of values in two columns for each change, because a cell of the library's table does not wrap a long text.
+- **The preview** is a box with a note, where the admin has a frame with the page of the site.
+- **The handle of a block that is open** sits at the middle of its height; the library's sortable list centres it.
+- **The title of the page** is cut at 320 pixels when the status stands beside it; this is the library's page header.
+- **"Loading the entry…"**, "Loading the entries…" and "Loading the preview…" with a spinning icon are composed from a cluster and an icon, as in S1.
+- **Underline and strikethrough** in the toolbar use two icons the library's set does not have; the admin registers them as its own.
+- The table of versions and the table of the picker scroll sideways inside their panel at 320 pixels, as the tables of S2.

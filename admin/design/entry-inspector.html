@@ -1,0 +1,824 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What's new in the spring release · FluentCMS</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/fluentcms-components.css">
+<link rel="stylesheet" href="design.css">
+<link rel="stylesheet" href="assets/mockups.css">
+<script src="assets/mockups.js"></script>
+</head>
+<body class="fl-root">
+<!-- The icons of this page, from the icon set of the library (Lucide, ISC license). -->
+<svg class="mock-sprite" width="0" height="0" aria-hidden="true">
+<symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></symbol>
+<symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14" /><path d="m19 12-7 7-7-7" /></symbol>
+<symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></symbol>
+<symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></symbol>
+<symbol id="i-arrow-up-down" viewBox="0 0 24 24"><path d="m21 16-4 4-4-4" /><path d="M17 20V4" /><path d="m3 8 4-4 4 4" /><path d="M7 4v16" /></symbol>
+<symbol id="i-bot" viewBox="0 0 24 24"><path d="M12 8V4H8" /><rect width="16" height="12" x="4" y="8" rx="2" /><path d="M2 14h2" /><path d="M20 14h2" /><path d="M15 13v2" /><path d="M9 13v2" /></symbol>
+<symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v3" /><path d="M16 2v3" /><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" /></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+<symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+<symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
+<symbol id="i-chevrons-up-down" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5" /><path d="m7 9 5-5 5 5" /></symbol>
+<symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m16 9-5.5 5.5L8 12" /></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></symbol>
+<symbol id="i-columns-3" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" /><path d="M15 3v18" /></symbol>
+<symbol id="i-command" viewBox="0 0 24 24"><path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3" /></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></symbol>
+<symbol id="i-ellipsis-vertical" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" /><circle cx="12" cy="5" r="1" /><circle cx="12" cy="19" r="1" /></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /><circle cx="12" cy="12" r="3" /></symbol>
+<symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" /><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" /><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" /><path d="m2 2 20 20" /></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /></symbol>
+<symbol id="i-file-text" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></symbol>
+<symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l4 2" /></symbol>
+<symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></symbol>
+<symbol id="i-loader-circle" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></symbol>
+<symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" /></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol>
+<symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" /></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" /><path d="m21.854 2.147-10.94 10.939" /></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /></symbol>
+<symbol id="i-sliders-horizontal" viewBox="0 0 24 24"><path d="M10 5H3" /><path d="M12 19H3" /><path d="M14 3v4" /><path d="M16 17v4" /><path d="M21 12h-9" /><path d="M21 19h-5" /><path d="M21 5h-7" /><path d="M8 10v4" /><path d="M8 12H3" /></symbol>
+<symbol id="i-timer" viewBox="0 0 24 24"><line x1="10" x2="14" y1="2" y2="2" /><line x1="12" x2="15" y1="14" y2="11" /><circle cx="12" cy="14" r="8" /></symbol>
+<symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol>
+<symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></symbol>
+<symbol id="i-undo-2" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" /></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+</svg>
+<!-- The frame is the same on every screen: the shell, the navigation, the
+     header and the dialogs after the main region. What is between
+     "frame: start" and "frame: end" is copied as it is. What changes with the
+     screen: the link that carries aria-current="page" (in a group, the group
+     is open), the trail of the breadcrumb, and the main region. What changes
+     with the user: the entries the access hides are absent. -->
+
+<!-- frame: start -->
+<div class="fl-app-shell">
+  <a class="fl-app-shell__skip" href="#main">Skip to main content</a>
+
+  <aside class="fl-app-shell__sidebar">
+    <dialog class="fl-drawer fl-drawer--start fl-app-shell__drawer" id="nav-drawer" closedby="any" aria-labelledby="nav-drawer-title">
+    <header class="fl-drawer__header">
+      <h2 class="fl-drawer__title" id="nav-drawer-title">Navigation</h2>
+      <button class="fl-button fl-button--subtle fl-button--icon fl-drawer__close" type="button" aria-label="Close" command="close" commandfor="nav-drawer"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </header>
+    <div class="fl-drawer__body">
+    <nav class="fl-navigation" aria-label="Main">
+      <a class="fl-navigation__brand" href="dashboard.html"><svg class="fl-icon fl-icon--l fl-navigation__logo" viewBox="12 9 59 62" aria-hidden="true"><g fill="currentColor" stroke="none"><path d="M36.171 36.3545L24.5878 43.0105H24.5855L13 49.6689V62.9856L24.5855 69.644H24.5878V56.3273L36.171 49.6689H36.1733L47.7565 43.0105L36.171 36.3545Z"/><path d="M58.4132 36.3545V49.6689V49.6712L46.8277 56.3296L35.2422 62.9856V62.988L46.8277 69.644L58.4132 62.988H58.4155L69.9987 56.3296V43.0129L58.4132 36.3545Z"/><path d="M35.9381 23.1759H35.9404L47.4072 29.7651L58.8785 36.3542V23.1759L47.4072 16.5891V16.5868L35.9404 10H35.9381L24.4714 16.5868V16.5891L13 23.1759V36.3542L24.4714 29.7651L35.9381 23.1759Z"/></g></svg><span class="fl-navigation__name">FluentCMS</span></a>
+      <div class="fl-navigation__switcher">
+        <button class="fl-button fl-button--l fl-button--block" type="button" popovertarget="site-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-avatar fl-avatar--s fl-avatar--category-6" aria-hidden="true">NJ</span><span class="fl-avatar__text" aria-hidden="true"><span>Northwind Journal</span><small>Site · 3 locales</small></span><span class="fl-visually-hidden">Site: Northwind Journal, 3 locales. Switch site</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevrons-up-down"/></svg></button>
+        <div class="fl-menu" id="site-menu" popover role="menu" aria-label="Site">
+          <div class="fl-menu__group" role="group" aria-label="Site">
+            <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Northwind Journal<span class="fl-menu__description">3 locales</span></span></button>
+            <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Northwind Docs<span class="fl-menu__description">2 locales</span></span></button>
+            <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Northwind Careers<span class="fl-menu__description">1 locale</span></span></button>
+          </div>
+          <hr class="fl-menu__separator">
+          <a class="fl-menu__item" role="menuitem" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-menu__text">Sites and locales</span></a>
+        </div>
+      </div>
+      <div class="fl-navigation__body">
+        <ul class="fl-navigation__list">
+          <li><a class="fl-navigation__link" href="dashboard.html"><svg class="fl-icon" aria-hidden="true"><use href="#i-house"/></svg><span class="fl-navigation__label">Home</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-activity"/></svg><span class="fl-navigation__label">Activity log</span></a></li>
+        </ul>
+        <div class="fl-navigation__heading" id="nav-collections">Collections</div>
+        <ul class="fl-navigation__list" aria-labelledby="nav-collections">
+          <li><a class="fl-navigation__link" href="#" aria-current="page"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Articles</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Authors</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Pages</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Events</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Tags</span><span class="fl-navigation__badge">Global<span class="fl-visually-hidden">, shared by all sites</span></span></a></li>
+        </ul>
+        <div class="fl-navigation__heading" id="nav-singletons">Singletons</div>
+        <ul class="fl-navigation__list" aria-labelledby="nav-singletons">
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-navigation__label">Homepage</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-navigation__label">Navigation</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-navigation__label">Footer</span></a></li>
+        </ul>
+        <div class="fl-navigation__heading" id="nav-media">Media</div>
+        <ul class="fl-navigation__list" aria-labelledby="nav-media">
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-image"/></svg><span class="fl-navigation__label">Media</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-sliders-horizontal"/></svg><span class="fl-navigation__label">Image presets</span></a></li>
+        </ul>
+        <div class="fl-navigation__heading" id="nav-manage">Manage</div>
+        <ul class="fl-navigation__list" aria-labelledby="nav-manage">
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg><span class="fl-navigation__label">Trash</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up-down"/></svg><span class="fl-navigation__label">Export and import</span></a></li>
+          <li>
+            <details class="fl-navigation__group">
+              <summary class="fl-navigation__link"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-navigation__label">Administration</span><svg class="fl-icon fl-icon--s fl-icon--directional fl-navigation__chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg></summary>
+              <ul class="fl-navigation__children">
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Users</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Roles</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">API keys</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Members</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Plugins</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Jobs</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Diagnostics</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">MCP clients</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">MCP instructions</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">MCP prompts</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">AI usage</span></a></li>
+              </ul>
+            </details>
+          </li>
+          <li>
+            <details class="fl-navigation__group">
+              <summary class="fl-navigation__link"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-navigation__label">Settings</span><svg class="fl-icon fl-icon--s fl-icon--directional fl-navigation__chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg></summary>
+              <ul class="fl-navigation__children">
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Site settings</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Sites and locales</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">All sites</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Webhooks</span></a></li>
+              </ul>
+            </details>
+          </li>
+        </ul>
+      </div>
+    </nav>
+    </div>
+    </dialog>
+  </aside>
+
+  <header class="fl-app-shell__header">
+    <button class="fl-button fl-button--subtle fl-button--icon fl-app-shell__menu" type="button" aria-label="Open the navigation" aria-haspopup="dialog" command="show-modal" commandfor="nav-drawer"><svg class="fl-icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+    <div class="fl-app-shell__start">
+      <nav class="fl-breadcrumb" aria-label="Breadcrumb">
+        <ol class="fl-breadcrumb__list">
+          <li class="fl-breadcrumb__item"><span class="fl-breadcrumb__text">Content</span></li>
+          <li class="fl-breadcrumb__item"><svg class="fl-icon fl-icon--s fl-icon--directional fl-breadcrumb__separator" aria-hidden="true"><use href="#i-chevron-right"/></svg><a class="fl-breadcrumb__link" href="list.html">Articles</a></li>
+          <li class="fl-breadcrumb__item"><svg class="fl-icon fl-icon--s fl-icon--directional fl-breadcrumb__separator" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="fl-breadcrumb__current" aria-current="page">What's new in the spring release</span></li>
+        </ol>
+      </nav>
+    </div>
+    <div class="fl-app-shell__end">
+      <button class="fl-button" type="button" command="show-modal" commandfor="palette" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" aria-label="Go to a page"><svg class="fl-icon" aria-hidden="true"><use href="#i-search"/></svg><span class="fl-app-shell__detail">Go to…</span><kbd class="fl-kbd fl-app-shell__detail">Ctrl</kbd><kbd class="fl-kbd fl-app-shell__detail">K</kbd></button>
+      <button class="fl-button" type="button" popovertarget="locale-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Content locale: EN, English"><svg class="fl-icon" aria-hidden="true"><use href="#i-globe"/></svg><span class="fl-app-shell__detail">EN</span><svg class="fl-icon fl-icon--s fl-app-shell__detail" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+      <div class="fl-menu fl-menu--end" id="locale-menu" popover role="menu" aria-labelledby="locale-menu-label">
+        <div class="fl-menu__group" role="group" aria-labelledby="locale-menu-label">
+          <div class="fl-menu__label" id="locale-menu-label">Content locale</div>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">English</span><span class="fl-badge fl-badge--square fl-menu__badge">EN</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Français</span><span class="fl-badge fl-badge--square fl-menu__badge">FR</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Deutsch</span><span class="fl-badge fl-badge--square fl-menu__badge">DE</span></button>
+        </div>
+      </div>
+      <span class="fl-divider fl-divider--vertical fl-app-shell__detail" role="separator" aria-orientation="vertical"></span>
+      <button class="fl-button fl-button--subtle fl-button--l" type="button" popovertarget="user-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-avatar fl-avatar--category-4" aria-hidden="true">EM</span><span class="fl-avatar__text fl-app-shell__detail" aria-hidden="true"><span>Elena Marsh</span><small>Administrator</small></span><span class="fl-visually-hidden">Elena Marsh, Administrator. Open the user menu</span><svg class="fl-icon fl-icon--s fl-app-shell__detail" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+      <div class="fl-menu fl-menu--end" id="user-menu" popover role="menu" aria-label="Elena Marsh">
+        <a class="fl-menu__item" role="menuitem" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-user"/></svg><span class="fl-menu__text">Account<span class="fl-menu__description">elena@northwind.example</span></span></a>
+        <hr class="fl-menu__separator">
+        <div class="fl-menu__group" role="group" aria-label="Theme">
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true" data-mock-theme="auto"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">System theme</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false" data-mock-theme="light"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Light theme</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false" data-mock-theme="dark"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Dark theme</span></button>
+        </div>
+        <hr class="fl-menu__separator">
+        <div class="fl-menu__group" role="group" aria-labelledby="language-menu-label">
+          <div class="fl-menu__label" id="language-menu-label">Interface language</div>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">English</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Deutsch</span></button>
+        </div>
+        <hr class="fl-menu__separator">
+        <a class="fl-menu__item" role="menuitem" href="sign-in.html"><svg class="fl-icon" aria-hidden="true"><use href="#i-log-out"/></svg><span class="fl-menu__text">Sign out</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main class="fl-app-shell__main" id="main" tabindex="-1">
+<!-- frame: end -->
+
+<div class="fl-app-shell__band fl-app-shell__band--sticky">
+      <header class="fl-page-header">
+        <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="list.html" aria-label="Back to Articles"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
+        <div class="fl-page-header__main">
+          <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">What's new in the spring release</h1><span class="fl-page-header__state"><span class="mock-with mock-with-1 mock-with-2"><span class="fl-badge fl-badge--warning fl-badge--dot">Modified</span></span><span class="mock-with mock-with-3"><span class="fl-badge fl-badge--dot">Draft</span></span></span></div>
+          <ul class="fl-page-header__meta mock-with mock-with-1"><li>Saved <time datetime="2026-12-02T08:48">12 min ago</time> by Jonas Weber</li><li>Version 14</li><li>Article</li><li>Publishes 9 Dec, 09:00</li></ul><ul class="fl-page-header__meta mock-with mock-with-2"><li>Saved <time datetime="2026-12-02T08:48">12 min ago</time> by Jonas Weber</li><li>Version 14</li><li>Article</li><li>Publishes 9 Dec, 09:00</li><li>Unpublishes 31 Dec, 23:59</li></ul><ul class="fl-page-header__meta mock-with mock-with-3"><li>Saved <time datetime="2026-12-02T08:48">12 min ago</time> by Jonas Weber</li><li>Version 14</li><li>Article</li></ul>
+        </div>
+        <div class="fl-page-header__actions">
+          <button class="fl-button" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-eye"/></svg>Preview</button>
+          <button class="fl-button fl-app-shell__repeated" type="button" aria-keyshortcuts="Control+S">Save</button>
+          <div class="fl-split-button fl-split-button--primary" role="group" aria-label="Publish"><button class="fl-button fl-button--primary fl-split-button__action" type="button" aria-keyshortcuts="Control+Shift+Enter"><svg class="fl-icon" aria-hidden="true"><use href="#i-send"/></svg>Publish</button><button class="fl-button fl-button--icon fl-button--primary fl-split-button__toggle" type="button" aria-label="More publishing actions" aria-haspopup="menu" popovertarget="publish-menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button></div>
+          <div class="fl-menu fl-menu--end" id="publish-menu" popover role="menu" aria-label="Publishing actions">
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="unpublish-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-eye-off"/></svg><span class="fl-menu__text">Unpublish</span></button>
+  <button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="discard-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-undo-2"/></svg><span class="fl-menu__text">Discard changes</span></button>
+</div>
+          <button class="fl-button fl-button--subtle fl-button--icon" type="button" aria-label="More entry actions" popovertarget="entry-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
+          <div class="fl-menu fl-menu--end" id="entry-menu" popover role="menu" aria-label="Entry actions">
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="versions-panel" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-history"/></svg><span class="fl-menu__text">Version history</span></button>
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="shortcuts-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-command"/></svg><span class="fl-menu__text">Keyboard shortcuts</span><kbd class="fl-menu__shortcut">?</kbd></button>
+  <hr class="fl-menu__separator">
+  <button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="trash-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg><span class="fl-menu__text">Move to trash</span></button>
+</div>
+        </div>
+      </header>
+    </div>
+
+    <div class="fl-app-shell__page mock-state" id="scheduled" data-mock-label="Publish scheduled">
+<div class="fl-columns">
+<div class="fl-stack fl-columns__main">
+<p class="mock-note">The fields of the entry, as <a class="fl-link" href="entry.html">entry.html</a> draws them.</p>
+</div>
+<aside class="fl-stack fl-columns__side" aria-label="Entry details">
+<section class="fl-card" aria-labelledby="card-status">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="card-status">Status and schedule</h2></header>
+  <div class="fl-card__body">
+<div class="fl-stack fl-stack--gap-4">
+
+<dl class="fl-description-list admin-facts">
+  <div class="fl-description-list__item"><dt><span class="fl-badge fl-badge--square">EN</span> English</dt><dd><span class="fl-badge fl-badge--warning fl-badge--dot">Modified</span> <span class="fl-badge fl-badge--pending"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-clock"/></svg>9 Dec, 09:00</span></dd></div>
+  <div class="fl-description-list__item"><dt><span class="fl-badge fl-badge--square">FR</span> <a class="fl-link fl-link--quiet" href="#" hreflang="fr">Français</a></dt><dd><span class="fl-badge fl-badge--dot">Draft</span></dd></div>
+  <div class="fl-description-list__item"><dt><span class="fl-badge fl-badge--square">DE</span> <a class="fl-link fl-link--quiet" href="#" hreflang="de">Deutsch</a></dt><dd><span class="fl-badge fl-badge--success fl-badge--dot">Published</span></dd></div>
+</dl>
+<div class="fl-alert fl-alert--pending" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-clock"/></svg><div class="fl-alert__content"><p class="fl-alert__title">Publishes 9 Dec 2026, 09:00</p><p class="fl-alert__text">Europe/Berlin · In the locale EN.</p><div class="fl-alert__actions"><button class="fl-button fl-button--s" type="button" aria-haspopup="dialog" popovertarget="move-publish-popover" aria-expanded="false">Move the publish</button><button class="fl-button fl-button--s fl-button--subtle" type="button">Cancel the publish</button></div></div></div>
+<div class="fl-popover" id="move-publish-popover" popover role="dialog" aria-labelledby="move-publish-popover-title">
+    <div class="fl-popover__header"><h2 class="fl-popover__title" id="move-publish-popover-title">Move the scheduled publish</h2></div>
+    <div class="fl-popover__body">
+      <div class="fl-stack fl-stack--gap-3">
+
+      <div class="fl-field">
+  <label class="fl-field__label" for="move-publish-popover-at">Date and time <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="datetime-local" id="move-publish-popover-at" value="2026-12-09T09:00" min="2026-12-02T09:00" aria-describedby="move-publish-popover-at-help" required></span>
+  <p class="fl-field__help" id="move-publish-popover-at-help">Time zone: Europe/Berlin</p>
+</div>
+      <div class="fl-field"><p class="fl-field__help">In the locale EN. The draft is published as it is saved now; a later save of this locale cancels the publish.</p></div>
+      </div>
+    </div>
+    <div class="fl-popover__footer">
+      <button class="fl-button" type="button" popovertarget="move-publish-popover" popovertargetaction="hide">Cancel</button>
+      <button class="fl-button fl-button--primary" type="button" popovertarget="move-publish-popover" popovertargetaction="hide">Move</button>
+    </div>
+  </div>
+<div class="fl-alert" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-calendar"/></svg><div class="fl-alert__content"><p class="fl-alert__text">An unpublish can be scheduled too.</p><div class="fl-alert__actions"><button class="fl-button fl-button--s" type="button" aria-haspopup="dialog" popovertarget="schedule-popover" aria-expanded="false">Schedule</button></div></div></div>
+<div class="fl-popover" id="schedule-popover" popover role="dialog" aria-labelledby="schedule-popover-title">
+    <div class="fl-popover__header"><h2 class="fl-popover__title" id="schedule-popover-title">Schedule a publish or an unpublish</h2></div>
+    <div class="fl-popover__body">
+      <div class="fl-stack fl-stack--gap-3">
+      <div class="fl-field" role="radiogroup" aria-labelledby="schedule-popover-action-label">
+        <div class="fl-field__label" id="schedule-popover-action-label">Action</div>
+        <div class="fl-radio-group fl-radio-group--horizontal"><div class="fl-radio-group__item"><input class="fl-radio-group__control" type="radio" name="schedule-popover-action" id="schedule-popover-publish"><label class="fl-radio-group__label" for="schedule-popover-publish">Publish</label></div><div class="fl-radio-group__item"><input class="fl-radio-group__control" type="radio" name="schedule-popover-action" id="schedule-popover-unpublish" checked><label class="fl-radio-group__label" for="schedule-popover-unpublish">Unpublish</label></div></div>
+      </div>
+      <div class="fl-field">
+  <label class="fl-field__label" for="schedule-popover-at">Date and time <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="datetime-local" id="schedule-popover-at" value="2026-12-31T23:59" min="2026-12-02T09:00" aria-describedby="schedule-popover-at-help" required></span>
+  <p class="fl-field__help" id="schedule-popover-at-help">Time zone: Europe/Berlin</p>
+</div>
+      <div class="fl-field"><p class="fl-field__help">In the locale EN.</p></div>
+      </div>
+    </div>
+    <div class="fl-popover__footer">
+      <button class="fl-button" type="button" popovertarget="schedule-popover" popovertargetaction="hide">Cancel</button>
+      <button class="fl-button fl-button--primary" type="button" popovertarget="schedule-popover" popovertargetaction="hide">Schedule</button>
+    </div>
+  </div>
+<div class="fl-field">
+  <label class="fl-field__label" for="side-by-side">Side by side with</label>
+  <span class="fl-select"><select class="fl-select__control" id="side-by-side"><option selected>None</option><option>FR</option><option>DE</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+</div>
+</div>
+  </div>
+  <footer class="fl-card__footer"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="unpublish-dialog" aria-haspopup="dialog">Unpublish</button><button class="fl-button fl-button--subtle fl-button--danger fl-button--s" type="button" command="show-modal" commandfor="discard-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-undo-2"/></svg>Discard changes</button></footer>
+</section>
+<section class="fl-card" aria-labelledby="card-versions">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="card-versions">Version history</h2><div class="fl-card__actions"><button class="fl-link fl-link--standalone" type="button" command="show-modal" commandfor="versions-panel" aria-haspopup="dialog">View all</button></div></header>
+  <div class="fl-card__body">
+<ol class="fl-timeline">
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><span class="fl-avatar fl-avatar--s fl-avatar--category-1" aria-hidden="true">JW</span></span>
+    <p class="fl-timeline__text"><strong>Jonas Weber</strong> saved version 14</p>
+    <span class="fl-timeline__time"><time datetime="2026-12-02T08:48">12 min ago</time> <span class="fl-badge fl-badge--square">Admin</span></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><span class="fl-avatar fl-avatar--s fl-avatar--category-5" aria-hidden="true"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-bot"/></svg></span></span>
+    <p class="fl-timeline__text"><strong>Content Agent</strong> saved version 13</p>
+    <span class="fl-timeline__time"><time datetime="2026-12-02T07:00">2 h ago</time> <span class="fl-badge fl-badge--accent fl-badge--square">MCP</span></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><span class="fl-avatar fl-avatar--s fl-avatar--category-4" aria-hidden="true">EM</span></span>
+    <p class="fl-timeline__text"><strong>Elena Marsh</strong> saved version 12<span class="fl-timeline__detail"><span class="fl-badge fl-badge--success fl-badge--dot">Published</span></span></p>
+    <span class="fl-timeline__time"><time datetime="2026-12-01T16:20">Yesterday</time> <span class="fl-badge fl-badge--square">Admin</span></span>
+  </li>
+  <li class="fl-timeline__item">
+    <span class="fl-timeline__marker"><span class="fl-avatar fl-avatar--s fl-avatar--category-6" aria-hidden="true"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-timer"/></svg></span></span>
+    <p class="fl-timeline__text"><strong>System</strong> saved version 11<span class="fl-timeline__detail"><span class="fl-badge fl-badge--success fl-badge--dot">Published</span></span></p>
+    <span class="fl-timeline__time"><time datetime="2026-11-24T10:00">24 Nov</time> <span class="fl-badge fl-badge--square">Job</span></span>
+  </li>
+</ol>
+  </div>
+</section>
+<section class="fl-card" aria-labelledby="card-info">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="card-info">Info</h2></header>
+  <div class="fl-card__body">
+<div class="fl-stack fl-stack--gap-3">
+<div class="fl-field">
+  <label class="fl-field__label" for="entry-id">ID</label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="entry-id" value="0193a7c4-5e1b-7c2a-9f3d-2b8e6a41d0c7" readonly><button class="fl-input__action" type="button" aria-label="Copy the ID"><svg class="fl-icon" aria-hidden="true"><use href="#i-copy"/></svg></button></span>
+</div>
+<dl class="fl-description-list admin-facts">
+  <div class="fl-description-list__item"><dt>Created</dt><dd><time datetime="2026-11-18T14:10">18 Nov 2026, 14:10</time></dd></div>
+  <div class="fl-description-list__item"><dt>Updated</dt><dd><time datetime="2026-12-02T08:48">2 Dec 2026, 08:48</time></dd></div>
+  <div class="fl-description-list__item"><dt>Published</dt><dd><time datetime="2026-12-01T16:20">1 Dec 2026, 16:20</time></dd></div>
+  <div class="fl-description-list__item"><dt>Version</dt><dd>14</dd></div>
+  <div class="fl-description-list__item"><dt>Type</dt><dd>Article</dd></div>
+</dl>
+</div>
+  </div>
+</section>
+</aside>
+</div>
+    </div>
+
+    <div class="fl-app-shell__page mock-state" id="both-scheduled" data-mock-label="Both scheduled">
+<div class="fl-columns">
+<div class="fl-stack fl-columns__main">
+<p class="mock-note">The fields of the entry, as <a class="fl-link" href="entry.html">entry.html</a> draws them.</p>
+</div>
+<aside class="fl-stack fl-columns__side" aria-label="Entry details">
+<section class="fl-card" aria-labelledby="b-card-status">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="b-card-status">Status and schedule</h2></header>
+  <div class="fl-card__body">
+<div class="fl-stack fl-stack--gap-4">
+
+<dl class="fl-description-list admin-facts">
+  <div class="fl-description-list__item"><dt><span class="fl-badge fl-badge--square">EN</span> English</dt><dd><span class="fl-badge fl-badge--warning fl-badge--dot">Modified</span></dd></div>
+  <div class="fl-description-list__item"><dt><span class="fl-badge fl-badge--square">FR</span> <a class="fl-link fl-link--quiet" href="#" hreflang="fr">Français</a></dt><dd><span class="fl-badge fl-badge--dot">Draft</span></dd></div>
+  <div class="fl-description-list__item"><dt><span class="fl-badge fl-badge--square">DE</span> <a class="fl-link fl-link--quiet" href="#" hreflang="de">Deutsch</a></dt><dd><span class="fl-badge fl-badge--success fl-badge--dot">Published</span></dd></div>
+</dl>
+<div class="fl-alert fl-alert--pending" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-clock"/></svg><div class="fl-alert__content"><p class="fl-alert__title">Publishes 9 Dec 2026, 09:00</p><p class="fl-alert__text">Europe/Berlin · In the locale EN.</p><div class="fl-alert__actions"><button class="fl-button fl-button--s" type="button" aria-haspopup="dialog" popovertarget="b-move-publish-popover" aria-expanded="false">Move the publish</button><button class="fl-button fl-button--s fl-button--subtle" type="button">Cancel the publish</button></div></div></div>
+<div class="fl-popover" id="b-move-publish-popover" popover role="dialog" aria-labelledby="b-move-publish-popover-title">
+    <div class="fl-popover__header"><h2 class="fl-popover__title" id="b-move-publish-popover-title">Move the scheduled publish</h2></div>
+    <div class="fl-popover__body">
+      <div class="fl-stack fl-stack--gap-3">
+
+      <div class="fl-field">
+  <label class="fl-field__label" for="b-move-publish-popover-at">Date and time <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="datetime-local" id="b-move-publish-popover-at" value="2026-12-09T09:00" min="2026-12-02T09:00" aria-describedby="b-move-publish-popover-at-help" required></span>
+  <p class="fl-field__help" id="b-move-publish-popover-at-help">Time zone: Europe/Berlin</p>
+</div>
+      <div class="fl-field"><p class="fl-field__help">In the locale EN. The draft is published as it is saved now; a later save of this locale cancels the publish.</p></div>
+      </div>
+    </div>
+    <div class="fl-popover__footer">
+      <button class="fl-button" type="button" popovertarget="b-move-publish-popover" popovertargetaction="hide">Cancel</button>
+      <button class="fl-button fl-button--primary" type="button" popovertarget="b-move-publish-popover" popovertargetaction="hide">Move</button>
+    </div>
+  </div>
+<div class="fl-alert fl-alert--pending" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-clock"/></svg><div class="fl-alert__content"><p class="fl-alert__title">Unpublishes 31 Dec 2026, 23:59</p><p class="fl-alert__text">Europe/Berlin · In the locale EN.</p><div class="fl-alert__actions"><button class="fl-button fl-button--s" type="button" aria-haspopup="dialog" popovertarget="b-move-unpublish-popover" aria-expanded="false">Move the unpublish</button><button class="fl-button fl-button--s fl-button--subtle" type="button">Cancel the unpublish</button></div></div></div>
+<div class="fl-popover" id="b-move-unpublish-popover" popover role="dialog" aria-labelledby="b-move-unpublish-popover-title">
+    <div class="fl-popover__header"><h2 class="fl-popover__title" id="b-move-unpublish-popover-title">Move the scheduled unpublish</h2></div>
+    <div class="fl-popover__body">
+      <div class="fl-stack fl-stack--gap-3">
+
+      <div class="fl-field">
+  <label class="fl-field__label" for="b-move-unpublish-popover-at">Date and time <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="datetime-local" id="b-move-unpublish-popover-at" value="2026-12-31T23:59" min="2026-12-02T09:00" aria-describedby="b-move-unpublish-popover-at-help" required></span>
+  <p class="fl-field__help" id="b-move-unpublish-popover-at-help">Time zone: Europe/Berlin</p>
+</div>
+      <div class="fl-field"><p class="fl-field__help">In the locale EN.</p></div>
+      </div>
+    </div>
+    <div class="fl-popover__footer">
+      <button class="fl-button" type="button" popovertarget="b-move-unpublish-popover" popovertargetaction="hide">Cancel</button>
+      <button class="fl-button fl-button--primary" type="button" popovertarget="b-move-unpublish-popover" popovertargetaction="hide">Move</button>
+    </div>
+  </div>
+
+<div class="fl-field">
+  <label class="fl-field__label" for="b-side-by-side">Side by side with</label>
+  <span class="fl-select"><select class="fl-select__control" id="b-side-by-side"><option selected>None</option><option>FR</option><option>DE</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+</div>
+</div>
+  </div>
+  <footer class="fl-card__footer"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="unpublish-dialog" aria-haspopup="dialog">Unpublish</button><button class="fl-button fl-button--subtle fl-button--danger fl-button--s" type="button" command="show-modal" commandfor="discard-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-undo-2"/></svg>Discard changes</button></footer>
+</section>
+<section class="fl-card" aria-labelledby="b-card-info">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="b-card-info">Info</h2></header>
+  <div class="fl-card__body">
+<div class="fl-stack fl-stack--gap-3">
+<div class="fl-field">
+  <label class="fl-field__label" for="b-entry-id">ID</label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="b-entry-id" value="0193a7c4-5e1b-7c2a-9f3d-2b8e6a41d0c7" readonly><button class="fl-input__action" type="button" aria-label="Copy the ID"><svg class="fl-icon" aria-hidden="true"><use href="#i-copy"/></svg></button></span>
+</div>
+<dl class="fl-description-list admin-facts">
+  <div class="fl-description-list__item"><dt>Created</dt><dd><time datetime="2026-11-18T14:10">18 Nov 2026, 14:10</time></dd></div>
+  <div class="fl-description-list__item"><dt>Updated</dt><dd><time datetime="2026-12-02T08:48">2 Dec 2026, 08:48</time></dd></div>
+  <div class="fl-description-list__item"><dt>Published</dt><dd><time datetime="2026-12-01T16:20">1 Dec 2026, 16:20</time></dd></div>
+  <div class="fl-description-list__item"><dt>Version</dt><dd>14</dd></div>
+  <div class="fl-description-list__item"><dt>Type</dt><dd>Article</dd></div>
+</dl>
+</div>
+  </div>
+</section>
+</aside>
+</div>
+    </div>
+
+    <div class="fl-app-shell__page mock-state" id="never-published" data-mock-label="Never published">
+<div class="fl-columns">
+<div class="fl-stack fl-columns__main">
+<p class="mock-note">The fields of the entry, as <a class="fl-link" href="entry.html">entry.html</a> draws them.</p>
+</div>
+<aside class="fl-stack fl-columns__side" aria-label="Entry details">
+<section class="fl-card" aria-labelledby="d-card-status">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="d-card-status">Status and schedule</h2></header>
+  <div class="fl-card__body">
+<div class="fl-stack fl-stack--gap-4">
+
+<dl class="fl-description-list admin-facts">
+  <div class="fl-description-list__item"><dt><span class="fl-badge fl-badge--square">EN</span> English</dt><dd><span class="fl-badge fl-badge--dot">Draft</span></dd></div>
+  <div class="fl-description-list__item"><dt><span class="fl-badge fl-badge--square">FR</span> <a class="fl-link fl-link--quiet" href="#" hreflang="fr">Français</a></dt><dd><span class="fl-badge fl-badge--info fl-badge--dot">Not translated</span></dd></div>
+  <div class="fl-description-list__item"><dt><span class="fl-badge fl-badge--square">DE</span> <a class="fl-link fl-link--quiet" href="#" hreflang="de">Deutsch</a></dt><dd><span class="fl-badge fl-badge--info fl-badge--dot">Not translated</span></dd></div>
+</dl>
+
+<div class="fl-alert" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-calendar"/></svg><div class="fl-alert__content"><p class="fl-alert__title">No schedule for EN</p><p class="fl-alert__text">Publish or unpublish at a set time.</p><div class="fl-alert__actions"><button class="fl-button fl-button--s" type="button" aria-haspopup="dialog" popovertarget="d-schedule-popover" aria-expanded="false">Schedule</button></div></div></div>
+<div class="fl-popover" id="d-schedule-popover" popover role="dialog" aria-labelledby="d-schedule-popover-title">
+    <div class="fl-popover__header"><h2 class="fl-popover__title" id="d-schedule-popover-title">Schedule a publish or an unpublish</h2></div>
+    <div class="fl-popover__body">
+      <div class="fl-stack fl-stack--gap-3">
+      <div class="fl-field" role="radiogroup" aria-labelledby="d-schedule-popover-action-label">
+        <div class="fl-field__label" id="d-schedule-popover-action-label">Action</div>
+        <div class="fl-radio-group fl-radio-group--horizontal"><div class="fl-radio-group__item"><input class="fl-radio-group__control" type="radio" name="d-schedule-popover-action" id="d-schedule-popover-publish" checked><label class="fl-radio-group__label" for="d-schedule-popover-publish">Publish</label></div><div class="fl-radio-group__item"><input class="fl-radio-group__control" type="radio" name="d-schedule-popover-action" id="d-schedule-popover-unpublish"><label class="fl-radio-group__label" for="d-schedule-popover-unpublish">Unpublish</label></div></div>
+      </div>
+      <div class="fl-field">
+  <label class="fl-field__label" for="d-schedule-popover-at">Date and time <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="datetime-local" id="d-schedule-popover-at" value="2026-12-09T09:00" min="2026-12-02T09:00" aria-describedby="d-schedule-popover-at-help" required></span>
+  <p class="fl-field__help" id="d-schedule-popover-at-help">Time zone: Europe/Berlin</p>
+</div>
+      <div class="fl-field"><p class="fl-field__help">In the locale EN. The draft is published as it is saved now; a later save of this locale cancels the publish.</p></div>
+      </div>
+    </div>
+    <div class="fl-popover__footer">
+      <button class="fl-button" type="button" popovertarget="d-schedule-popover" popovertargetaction="hide">Cancel</button>
+      <button class="fl-button fl-button--primary" type="button" popovertarget="d-schedule-popover" popovertargetaction="hide">Schedule</button>
+    </div>
+  </div>
+<div class="fl-field">
+  <label class="fl-field__label" for="d-side-by-side">Side by side with</label>
+  <span class="fl-select"><select class="fl-select__control" id="d-side-by-side"><option selected>None</option><option>FR</option><option>DE</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+</div>
+</div>
+  </div>
+</section>
+<section class="fl-card" aria-labelledby="d-card-info">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="d-card-info">Info</h2></header>
+  <div class="fl-card__body">
+<div class="fl-stack fl-stack--gap-3">
+<div class="fl-field">
+  <label class="fl-field__label" for="d-entry-id">ID</label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="d-entry-id" value="0193a7c4-5e1b-7c2a-9f3d-2b8e6a41d0c7" readonly><button class="fl-input__action" type="button" aria-label="Copy the ID"><svg class="fl-icon" aria-hidden="true"><use href="#i-copy"/></svg></button></span>
+</div>
+<dl class="fl-description-list admin-facts">
+  <div class="fl-description-list__item"><dt>Created</dt><dd><time datetime="2026-11-18T14:10">18 Nov 2026, 14:10</time></dd></div>
+  <div class="fl-description-list__item"><dt>Updated</dt><dd><time datetime="2026-12-02T08:48">2 Dec 2026, 08:48</time></dd></div>
+  <div class="fl-description-list__item"><dt>Version</dt><dd>14</dd></div>
+  <div class="fl-description-list__item"><dt>Type</dt><dd>Article</dd></div>
+</dl>
+</div>
+  </div>
+</section>
+</aside>
+</div>
+    </div>
+
+    <div class="fl-app-shell__bar">
+      <button class="fl-button" type="button">Save</button>
+      <span>Saved 12 min ago</span>
+    </div>
+
+<dialog class="fl-dialog fl-dialog--s" id="unpublish-dialog" role="alertdialog" aria-labelledby="unpublish-dialog-title" aria-describedby="unpublish-dialog-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="unpublish-dialog-title">Unpublish this entry?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="unpublish-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <p id="unpublish-dialog-text">The entry is taken off the site in English. Its other locales stay as they are, and its draft is kept, so it can be published again.</p>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="unpublish-dialog" autofocus>Keep it published</button>
+    <button class="fl-button fl-button--primary" type="button" command="close" commandfor="unpublish-dialog">Unpublish</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="discard-dialog" role="alertdialog" aria-labelledby="discard-dialog-title" aria-describedby="discard-dialog-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="discard-dialog-title">Discard the changes?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="discard-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <p id="discard-dialog-text">The draft goes back to the published version. Every change since the last publish is lost, saved or not.</p>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="discard-dialog" autofocus>Keep the changes</button>
+    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="discard-dialog">Discard changes</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="trash-dialog" role="alertdialog" aria-labelledby="trash-dialog-title" aria-describedby="trash-dialog-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="trash-dialog-title">Move this entry to the trash?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="trash-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <p id="trash-dialog-text">The entry is unpublished in every locale and its schedules are cleared. It stays in the trash for 30 days, with its versions, and can be restored from there.</p>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="trash-dialog" autofocus>Cancel</button>
+    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="trash-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg>Move to trash</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="shortcuts-dialog" aria-labelledby="shortcuts-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="shortcuts-dialog-title">Keyboard shortcuts</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="shortcuts-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <dl class="fl-description-list">
+      <div class="fl-description-list__item"><dt>Ctrl+S, or ⌘+S on a Mac</dt><dd>Save the entry</dd></div>
+      <div class="fl-description-list__item"><dt>Ctrl+Shift+Enter, or ⌘+Shift+Enter on a Mac</dt><dd>Publish the entry</dd></div>
+      <div class="fl-description-list__item"><dt>Escape</dt><dd>Close a dialog or a side panel</dd></div>
+      <div class="fl-description-list__item"><dt>?</dt><dd>Show this list</dd></div>
+    </dl>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="shortcuts-dialog" autofocus>Close</button>
+  </footer>
+</dialog>
+<dialog class="fl-drawer fl-drawer--l" id="versions-panel" closedby="any" aria-labelledby="versions-panel-title">
+  <header class="fl-drawer__header">
+    <h2 class="fl-drawer__title" id="versions-panel-title">Version history</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-drawer__close" type="button" aria-label="Close" command="close" commandfor="versions-panel"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-drawer__body">
+<div class="fl-stack">
+<div class="admin-fields">
+<div class="fl-field admin-span-6">
+  <label class="fl-field__label" for="versions-from">Compare from</label>
+  <span class="fl-select"><select class="fl-select__control" id="versions-from"><option>Version 14, 2 Dec 2026, 08:48</option><option>Version 13, 2 Dec 2026, 07:00</option><option selected>Version 12, 1 Dec 2026, 16:20</option><option>Version 11, 24 Nov 2026, 10:00</option><option>Version 10, 23 Nov 2026, 17:42</option><option>Version 9, 21 Nov 2026, 11:05</option><option>Version 8, 20 Nov 2026, 09:30</option><option>Version 7, 19 Nov 2026, 16:12</option><option>Version 6, 19 Nov 2026, 15:40</option><option>Version 5, 19 Nov 2026, 11:02</option><option>Version 4, 18 Nov 2026, 17:25</option><option>Version 3, 18 Nov 2026, 15:03</option><option>Version 2, 18 Nov 2026, 14:31</option><option>Version 1, 18 Nov 2026, 14:10</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+</div>
+<div class="fl-field admin-span-6">
+  <label class="fl-field__label" for="versions-to">To</label>
+  <span class="fl-select"><select class="fl-select__control" id="versions-to"><option selected>Version 14, 2 Dec 2026, 08:48</option><option>Version 13, 2 Dec 2026, 07:00</option><option>Version 12, 1 Dec 2026, 16:20</option><option>Version 11, 24 Nov 2026, 10:00</option><option>Version 10, 23 Nov 2026, 17:42</option><option>Version 9, 21 Nov 2026, 11:05</option><option>Version 8, 20 Nov 2026, 09:30</option><option>Version 7, 19 Nov 2026, 16:12</option><option>Version 6, 19 Nov 2026, 15:40</option><option>Version 5, 19 Nov 2026, 11:02</option><option>Version 4, 18 Nov 2026, 17:25</option><option>Version 3, 18 Nov 2026, 15:03</option><option>Version 2, 18 Nov 2026, 14:31</option><option>Version 1, 18 Nov 2026, 14:10</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+</div>
+</div>
+<div class="fl-cluster"><button class="fl-button" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-columns-3"/></svg>Compare</button></div>
+<div class="fl-table-scroll" role="region" aria-label="Versions in EN, newest first" tabindex="0">
+  <table class="fl-table">
+    <caption class="fl-visually-hidden">Versions in EN, newest first</caption>
+    <thead><tr><th scope="col">Version</th><th scope="col">Author</th><th scope="col">Saved</th><th scope="col">Origin</th><th class="fl-table__actions"><span class="fl-visually-hidden">Actions</span></th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Version 14</th><td>Jonas Weber (user)</td><td><time datetime="2026-12-02T08:48">2 Dec 2026, 08:48</time></td><td>Admin</td><td class="fl-table__actions"></td></tr>
+      <tr><th scope="row">Version 13</th><td>Content Agent (API key)</td><td><time datetime="2026-12-02T07:00">2 Dec 2026, 07:00</time></td><td>MCP</td><td class="fl-table__actions"><button class="fl-button fl-button--s" type="button" aria-label="Restore Version 13" data-mock-next="restore-dialog" aria-haspopup="dialog">Restore</button></td></tr>
+      <tr><th scope="row">Version 12</th><td>Elena Marsh (user)</td><td><time datetime="2026-12-01T16:20">1 Dec 2026, 16:20</time></td><td>Admin</td><td class="fl-table__actions"><button class="fl-button fl-button--s" type="button" aria-label="Restore Version 12" data-mock-next="restore-dialog" aria-haspopup="dialog">Restore</button></td></tr>
+      <tr><th scope="row">Version 11</th><td>system</td><td><time datetime="2026-11-24T10:00">24 Nov 2026, 10:00</time></td><td>Job</td><td class="fl-table__actions"><button class="fl-button fl-button--s" type="button" aria-label="Restore Version 11" data-mock-next="restore-dialog" aria-haspopup="dialog">Restore</button></td></tr>
+      <tr><th scope="row">Version 10</th><td>Jonas Weber (user)</td><td><time datetime="2026-11-23T17:42">23 Nov 2026, 17:42</time></td><td>Admin</td><td class="fl-table__actions"><button class="fl-button fl-button--s" type="button" aria-label="Restore Version 10" data-mock-next="restore-dialog" aria-haspopup="dialog">Restore</button></td></tr>
+      <tr><th scope="row">Version 9</th><td>Ada Lindqvist (user)</td><td><time datetime="2026-11-21T11:05">21 Nov 2026, 11:05</time></td><td>Admin</td><td class="fl-table__actions"><button class="fl-button fl-button--s" type="button" aria-label="Restore Version 9" data-mock-next="restore-dialog" aria-haspopup="dialog">Restore</button></td></tr>
+      <tr><th scope="row">Version 8</th><td>Jonas Weber (user)</td><td><time datetime="2026-11-20T09:30">20 Nov 2026, 09:30</time></td><td>API</td><td class="fl-table__actions"><button class="fl-button fl-button--s" type="button" aria-label="Restore Version 8" data-mock-next="restore-dialog" aria-haspopup="dialog">Restore</button></td></tr>
+      <tr><th scope="row">Version 7</th><td>Jonas Weber (user)</td><td><time datetime="2026-11-19T16:12">19 Nov 2026, 16:12</time></td><td>Admin</td><td class="fl-table__actions"><button class="fl-button fl-button--s" type="button" aria-label="Restore Version 7" data-mock-next="restore-dialog" aria-haspopup="dialog">Restore</button></td></tr>
+      <tr><th scope="row">Version 6</th><td>Jonas Weber (user)</td><td><time datetime="2026-11-19T15:40">19 Nov 2026, 15:40</time></td><td>Admin</td><td class="fl-table__actions"><button class="fl-button fl-button--s" type="button" aria-label="Restore Version 6" data-mock-next="restore-dialog" aria-haspopup="dialog">Restore</button></td></tr>
+      <tr><th scope="row">Version 5</th><td>Priya Nair (user)</td><td><time datetime="2026-11-19T11:02">19 Nov 2026, 11:02</time></td><td>Admin</td><td class="fl-table__actions"><button class="fl-button fl-button--s" type="button" aria-label="Restore Version 5" data-mock-next="restore-dialog" aria-haspopup="dialog">Restore</button></td></tr>
+      <tr><th scope="row">Version 4</th><td>Jonas Weber (user)</td><td><time datetime="2026-11-18T17:25">18 Nov 2026, 17:25</time></td><td>Admin</td><td class="fl-table__actions"><button class="fl-button fl-button--s" type="button" aria-label="Restore Version 4" data-mock-next="restore-dialog" aria-haspopup="dialog">Restore</button></td></tr>
+      <tr><th scope="row">Version 3</th><td>Jonas Weber (user)</td><td><time datetime="2026-11-18T15:03">18 Nov 2026, 15:03</time></td><td>Admin</td><td class="fl-table__actions"><button class="fl-button fl-button--s" type="button" aria-label="Restore Version 3" data-mock-next="restore-dialog" aria-haspopup="dialog">Restore</button></td></tr>
+      <tr><th scope="row">Version 2</th><td>Jonas Weber (user)</td><td><time datetime="2026-11-18T14:31">18 Nov 2026, 14:31</time></td><td>Admin</td><td class="fl-table__actions"><button class="fl-button fl-button--s" type="button" aria-label="Restore Version 2" data-mock-next="restore-dialog" aria-haspopup="dialog">Restore</button></td></tr>
+      <tr><th scope="row">Version 1</th><td>Editorial import (service account)</td><td><time datetime="2026-11-18T14:10">18 Nov 2026, 14:10</time></td><td>Import</td><td class="fl-table__actions"><button class="fl-button fl-button--s" type="button" aria-label="Restore Version 1" data-mock-next="restore-dialog" aria-haspopup="dialog">Restore</button></td></tr>
+    </tbody>
+  </table>
+</div>
+</div>
+  </div>
+  <footer class="fl-drawer__footer">
+    <button class="fl-button" type="button" command="close" commandfor="versions-panel">Close</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="restore-dialog" role="alertdialog" aria-labelledby="restore-dialog-title" aria-describedby="restore-dialog-text" data-mock-under="versions-panel">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="restore-dialog-title">Restore Version 12?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="restore-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <p id="restore-dialog-text">A new draft is made from Version 12, saved by Elena Marsh (user) on 1 Dec 2026, 16:20. The published version does not change.</p>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="restore-dialog" autofocus>Keep the draft</button>
+    <button class="fl-button fl-button--primary" type="button" command="close" commandfor="restore-dialog">Restore Version 12</button>
+  </footer>
+</dialog>
+<dialog class="fl-drawer fl-drawer--l" id="compare-panel" closedby="any" aria-labelledby="compare-panel-title">
+  <header class="fl-drawer__header">
+    <h2 class="fl-drawer__title" id="compare-panel-title">Version history</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-drawer__close" type="button" aria-label="Close" command="close" commandfor="compare-panel"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-drawer__body">
+<div class="fl-stack">
+<div class="admin-fields">
+<div class="fl-field admin-span-6">
+  <label class="fl-field__label" for="compared-from">Compare from</label>
+  <span class="fl-select"><select class="fl-select__control" id="compared-from"><option>Version 14, 2 Dec 2026, 08:48</option><option>Version 13, 2 Dec 2026, 07:00</option><option selected>Version 12, 1 Dec 2026, 16:20</option><option>Version 11, 24 Nov 2026, 10:00</option><option>Version 10, 23 Nov 2026, 17:42</option><option>Version 9, 21 Nov 2026, 11:05</option><option>Version 8, 20 Nov 2026, 09:30</option><option>Version 7, 19 Nov 2026, 16:12</option><option>Version 6, 19 Nov 2026, 15:40</option><option>Version 5, 19 Nov 2026, 11:02</option><option>Version 4, 18 Nov 2026, 17:25</option><option>Version 3, 18 Nov 2026, 15:03</option><option>Version 2, 18 Nov 2026, 14:31</option><option>Version 1, 18 Nov 2026, 14:10</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+</div>
+<div class="fl-field admin-span-6">
+  <label class="fl-field__label" for="compared-to">To</label>
+  <span class="fl-select"><select class="fl-select__control" id="compared-to"><option selected>Version 14, 2 Dec 2026, 08:48</option><option>Version 13, 2 Dec 2026, 07:00</option><option>Version 12, 1 Dec 2026, 16:20</option><option>Version 11, 24 Nov 2026, 10:00</option><option>Version 10, 23 Nov 2026, 17:42</option><option>Version 9, 21 Nov 2026, 11:05</option><option>Version 8, 20 Nov 2026, 09:30</option><option>Version 7, 19 Nov 2026, 16:12</option><option>Version 6, 19 Nov 2026, 15:40</option><option>Version 5, 19 Nov 2026, 11:02</option><option>Version 4, 18 Nov 2026, 17:25</option><option>Version 3, 18 Nov 2026, 15:03</option><option>Version 2, 18 Nov 2026, 14:31</option><option>Version 1, 18 Nov 2026, 14:10</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+</div>
+</div>
+<div class="fl-cluster"><button class="fl-button" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-columns-3"/></svg>Compare</button></div>
+<div class="fl-alert" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-columns-3"/></svg><div class="fl-alert__content"><p class="fl-alert__title">Changes from version 12 to version 14</p><p class="fl-alert__text">Fields changed: 3.</p></div></div>
+<section class="fl-card" aria-labelledby="changes-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="changes-title">Title</h2></header>
+  <div class="fl-card__body">
+<div class="fl-stack fl-stack--gap-3">
+<div class="fl-stack fl-stack--gap-2">
+  <p class="fl-cluster fl-cluster--gap-2"><span class="fl-badge fl-badge--warning">Changed</span></p>
+  <dl class="fl-description-list fl-description-list--columns">
+    <div class="fl-description-list__item"><dt>Version 12</dt><dd>What&#x27;s new this spring</dd></div>
+    <div class="fl-description-list__item"><dt>Version 14</dt><dd>What&#x27;s new in the spring release</dd></div>
+  </dl>
+</div>
+</div>
+  </div>
+</section>
+<section class="fl-card" aria-labelledby="changes-body">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="changes-body">Body</h2></header>
+  <div class="fl-card__body">
+<div class="fl-stack fl-stack--gap-3">
+<div class="fl-stack fl-stack--gap-2">
+  <p class="fl-cluster fl-cluster--gap-2"><strong>Paragraph 1</strong><span class="fl-badge fl-badge--warning">Changed</span></p>
+  <dl class="fl-description-list fl-description-list--columns">
+    <div class="fl-description-list__item"><dt>Version 12</dt><dd>This release brings a <del>new</del> editor and scheduled publishing.</dd></div>
+    <div class="fl-description-list__item"><dt>Version 14</dt><dd>This release brings a <ins>faster</ins> editor<ins>, scheduled publishing per locale,</ins> and a media library that finally understands focal points.</dd></div>
+  </dl>
+</div>
+<hr class="fl-divider">
+<div class="fl-stack fl-stack--gap-2">
+  <p class="fl-cluster fl-cluster--gap-2"><strong>Paragraph 3</strong><span class="fl-badge">Formatting changed</span></p>
+  <dl class="fl-description-list fl-description-list--columns">
+    <div class="fl-description-list__item"><dt>Version 12</dt><dd>We rebuilt the editor around the way teams really publish.</dd></div>
+    <div class="fl-description-list__item"><dt>Version 14</dt><dd>We rebuilt the editor around the way teams really publish.</dd></div>
+  </dl>
+</div>
+<hr class="fl-divider">
+<div class="fl-stack fl-stack--gap-2">
+  <p class="fl-cluster fl-cluster--gap-2"><strong>Paragraph 4</strong><span class="fl-badge fl-badge--success">Added</span></p>
+  <dl class="fl-description-list fl-description-list--columns">
+    <div class="fl-description-list__item"><dt>Version 12</dt><dd>No value</dd></div>
+    <div class="fl-description-list__item"><dt>Version 14</dt><dd>Scheduling is now per locale.</dd></div>
+  </dl>
+</div>
+</div>
+  </div>
+</section>
+<section class="fl-card" aria-labelledby="changes-tags">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="changes-tags">Tags</h2></header>
+  <div class="fl-card__body">
+<div class="fl-stack fl-stack--gap-3">
+<div class="fl-stack fl-stack--gap-2">
+  <p class="fl-cluster fl-cluster--gap-2"><strong>Item 1</strong><span class="fl-badge fl-badge--info">Moved from position 2 to 1</span></p>
+  <dl class="fl-description-list fl-description-list--columns">
+    <div class="fl-description-list__item"><dt>Version 12</dt><dd>Releases</dd></div>
+    <div class="fl-description-list__item"><dt>Version 14</dt><dd>Releases</dd></div>
+  </dl>
+</div>
+<hr class="fl-divider">
+<div class="fl-stack fl-stack--gap-2">
+  <p class="fl-cluster fl-cluster--gap-2"><strong>Item 3</strong><span class="fl-badge fl-badge--success">Added</span></p>
+  <dl class="fl-description-list fl-description-list--columns">
+    <div class="fl-description-list__item"><dt>Version 12</dt><dd>No value</dd></div>
+    <div class="fl-description-list__item"><dt>Version 14</dt><dd>Editor</dd></div>
+  </dl>
+</div>
+</div>
+  </div>
+</section>
+
+</div>
+  </div>
+  <footer class="fl-drawer__footer">
+    <button class="fl-button" type="button" command="close" commandfor="compare-panel">Close</button>
+  </footer>
+</dialog>
+<dialog class="fl-drawer fl-drawer--l" id="versions-loading-panel" closedby="any" aria-labelledby="versions-loading-panel-title">
+  <header class="fl-drawer__header">
+    <h2 class="fl-drawer__title" id="versions-loading-panel-title">Version history</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-drawer__close" type="button" aria-label="Close" command="close" commandfor="versions-loading-panel"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-drawer__body">
+    <div class="fl-stack">
+      <p class="fl-cluster fl-cluster--gap-2" role="status"><svg class="fl-icon fl-icon--spin" aria-hidden="true"><use href="#i-loader-circle"/></svg>Loading the versions…</p>
+      <div class="fl-stack fl-stack--gap-3" aria-hidden="true"><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span></div>
+    </div>
+  </div>
+  <footer class="fl-drawer__footer">
+    <button class="fl-button" type="button" command="close" commandfor="versions-loading-panel">Close</button>
+  </footer>
+</dialog>
+<dialog class="fl-drawer fl-drawer--l" id="versions-failed-panel" closedby="any" aria-labelledby="versions-failed-panel-title">
+  <header class="fl-drawer__header">
+    <h2 class="fl-drawer__title" id="versions-failed-panel-title">Version history</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-drawer__close" type="button" aria-label="Close" command="close" commandfor="versions-failed-panel"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-drawer__body">
+    <div role="alert">
+      <div class="fl-empty-state fl-empty-state--s">
+        <span class="fl-empty-state__icon"><svg class="fl-icon" aria-hidden="true"><use href="#i-triangle-alert"/></svg></span>
+        <p class="fl-empty-state__title">The versions could not be read.</p>
+        <div class="fl-empty-state__actions"><button class="fl-button" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Try again</button></div>
+      </div>
+    </div>
+  </div>
+  <footer class="fl-drawer__footer">
+    <button class="fl-button" type="button" command="close" commandfor="versions-failed-panel">Close</button>
+  </footer>
+</dialog>
+<dialog class="fl-drawer fl-drawer--l" id="versions-empty-panel" closedby="any" aria-labelledby="versions-empty-panel-title">
+  <header class="fl-drawer__header">
+    <h2 class="fl-drawer__title" id="versions-empty-panel-title">Version history</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-drawer__close" type="button" aria-label="Close" command="close" commandfor="versions-empty-panel"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-drawer__body">
+    <div>
+      <div class="fl-empty-state fl-empty-state--s">
+        <span class="fl-empty-state__icon"><svg class="fl-icon" aria-hidden="true"><use href="#i-history"/></svg></span>
+        <p class="fl-empty-state__title">This entry has no versions yet.</p>
+      </div>
+    </div>
+  </div>
+  <footer class="fl-drawer__footer">
+    <button class="fl-button" type="button" command="close" commandfor="versions-empty-panel">Close</button>
+  </footer>
+</dialog>
+<div class="fl-toast-region" id="scheduled-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">Publish scheduled for 9 Dec 2026, 09:00, Europe/Berlin.</p></div><button class="fl-toast__close" type="button" aria-label="Close"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+<div class="fl-toast-region" id="restored-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">Restored version 12 as the draft.</p></div><button class="fl-toast__close" type="button" aria-label="Close"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+
+<!-- frame: start -->
+  </main>
+
+  <dialog class="fl-command-palette" id="palette" closedby="any" aria-label="Go to a page">
+    <div class="fl-command-palette__search">
+      <svg class="fl-icon fl-icon--l" aria-hidden="true"><use href="#i-search"/></svg>
+      <input class="fl-command-palette__input" type="text" role="combobox" aria-label="Go to a page" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" aria-activedescendant="palette-o1" placeholder="Go to a page or start an entry" autocomplete="off" spellcheck="false">
+      <kbd class="fl-kbd">Esc</kbd>
+    </div>
+    <div class="fl-command-palette__list" role="listbox" id="palette-list" aria-label="Results">
+      <div class="fl-command-palette__group" role="group" aria-labelledby="palette-g1">
+        <div class="fl-command-palette__label" id="palette-g1">Go to</div>
+        <a class="fl-command-palette__option" role="option" id="palette-o1" aria-selected="true" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-house"/></svg><span class="fl-command-palette__text">Home</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o2" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-activity"/></svg><span class="fl-command-palette__text">Activity log</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o3" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Articles<span class="fl-command-palette__meta">Collection</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o4" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Authors<span class="fl-command-palette__meta">Collection</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o5" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Pages<span class="fl-command-palette__meta">Collection</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o6" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Events<span class="fl-command-palette__meta">Collection</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o7" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Tags<span class="fl-command-palette__meta">Collection · Global</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o8" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-command-palette__text">Homepage<span class="fl-command-palette__meta">Singleton</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o9" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-command-palette__text">Navigation<span class="fl-command-palette__meta">Singleton</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o10" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-command-palette__text">Footer<span class="fl-command-palette__meta">Singleton</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o11" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-image"/></svg><span class="fl-command-palette__text">Media</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o12" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-sliders-horizontal"/></svg><span class="fl-command-palette__text">Image presets<span class="fl-command-palette__meta">Media</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o13" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg><span class="fl-command-palette__text">Trash</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o14" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up-down"/></svg><span class="fl-command-palette__text">Export and import</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o15" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Users<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o16" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Roles<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o17" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">API keys<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o18" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Members<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o19" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Plugins<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o20" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Jobs<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o21" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Diagnostics<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o22" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">MCP clients<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o23" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">MCP instructions<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o24" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">MCP prompts<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o25" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">AI usage<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o26" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-command-palette__text">Site settings<span class="fl-command-palette__meta">Settings</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o27" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-command-palette__text">Sites and locales<span class="fl-command-palette__meta">Settings</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o28" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-command-palette__text">All sites<span class="fl-command-palette__meta">Settings</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o29" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-command-palette__text">Webhooks<span class="fl-command-palette__meta">Settings</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o30" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-user"/></svg><span class="fl-command-palette__text">Account</span></a>
+      </div>
+      <div class="fl-command-palette__group" role="group" aria-labelledby="palette-g2">
+        <div class="fl-command-palette__label" id="palette-g2">New entry</div>
+        <a class="fl-command-palette__option" role="option" id="palette-o31" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Articles</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o32" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Authors</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o33" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Pages</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o34" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Events</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o35" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Tags</span></a>
+      </div>
+    </div>
+    <p class="fl-command-palette__empty" role="status" hidden><svg class="fl-icon fl-icon--l" aria-hidden="true"><use href="#i-search"/></svg><strong>Nothing matches</strong><span>Try the name of a content type or of a page.</span></p>
+    <footer class="fl-command-palette__footer">
+      <span><kbd class="fl-kbd"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-arrow-up"/></svg></kbd><kbd class="fl-kbd"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-arrow-down"/></svg></kbd> to move</span>
+      <span><kbd class="fl-kbd">Enter</kbd> to open</span>
+      <span><kbd class="fl-kbd">Esc</kbd> to close</span>
+    </footer>
+  </dialog>
+</div>
+<!-- frame: end -->
+</body>
+</html>
