@@ -1,5 +1,21 @@
-@* The start page. The dashboard takes its place (spec 5.1). *@
+@* The start page (spec 5.1): the dashboard of the site and content locale the shell is in. Its view is keyed by them and by
+   the access and the schema read there, so that a switch of either, or a new read of the access, shows the parts of the new
+   one, each read again, and cancels the reads of the view before. *@
 @page "/"
-@inject IStringLocalizer<AdminResources> L
+@implements IDisposable
+@inject AdminContext Context
 
-<PageMessage Heading="@L["Home.Page.Heading"]" />
+@if (Context.AccessCurrent)
+{
+    <DashboardView @key="View" />
+}
+
+@code {
+    private object View => (Context.Site?.Id, Context.ContentLocale, Context.AccessInfo, Context.Schema);
+
+    protected override void OnInitialized() => Context.Changed += OnChanged;
+
+    public void Dispose() => Context.Changed -= OnChanged;
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+}

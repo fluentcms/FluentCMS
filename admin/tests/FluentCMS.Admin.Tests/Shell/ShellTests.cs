@@ -219,7 +219,7 @@ public sealed class ShellTests : AdminTestContext
         app.Find("main progress").GetAttribute("aria-label").ShouldBe("Loading the admin…");
         app.FindAll("main h1").ShouldBeEmpty();
         Management.Hold.SetResult();
-        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("FluentCMS admin"));
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldEndWith(", ada"));
     }
 
     [Fact]
@@ -232,7 +232,7 @@ public sealed class ShellTests : AdminTestContext
         Management.Unavailable = false;
         app.Find("main button").Click();
 
-        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("FluentCMS admin"));
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldEndWith(", ada"));
     }
 
     [Fact]

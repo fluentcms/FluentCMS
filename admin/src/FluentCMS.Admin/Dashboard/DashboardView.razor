@@ -1,0 +1,339 @@
+@* The home page in one site and content locale (spec 5.1; admin/design/dashboard.html, dashboard-limited.html and
+   dashboard-states.html): the greeting and the types the user may create in, the notices, the stat tiles, the cards and the
+   widgets of the admin halves. A part the access does not allow is absent and is not read; each other part loads on its own,
+   from DashboardReads, which the view cancels when it goes. A widget is placed by its size: wide in a row of its own under
+   the tiles, medium in the main column, small in the side column. *@
+@implements IDisposable
+@using System.Globalization
+@inject AdminContext Context
+@inject AdminPlugins Plugins
+@inject ManagementClient Client
+@inject IManagementApi Api
+@inject FormatService Formats
+@inject TimeProvider Time
+@inject IStringLocalizer<AdminResources> L
+
+<div class="fl-stack fl-app-shell__page">
+    <header class="fl-page-header">
+        <div class="fl-page-header__main">
+            <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">@clock.Greeting(Context.User?.Name ?? "")</h1></div>
+            <p class="fl-page-header__subtitle">@L["Home.Page.Subtitle", clock.Today, Context.Site?.Name ?? ""]</p>
+        </div>
+        @if (parts.Creatable.Count > 0)
+        {
+            <div class="fl-page-header__actions">
+                <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" popovertarget="new-menu" aria-haspopup="menu">@L["Home.Page.NewEntry"]<FlIcon Icon="FlIcons.ChevronDown" Size="FlSize.Small" /></FlButton>
+                <FlMenu id="new-menu" Label="@L["Home.Page.NewEntryIn"]" Align="FlMenuAlign.End">
+                    <FlMenuGroup Label="@L["Home.Page.NewEntryIn"]">
+                        @foreach (var type in parts.Creatable)
+                        {
+                            <FlMenuItem @key="type.Name" Icon="FlIcons.FileText" Href="@ContentRoutes.New(type.Name)">@AdminLabels.Type(type, L)</FlMenuItem>
+                        }
+                    </FlMenuGroup>
+                </FlMenu>
+            </div>
+        }
+    </header>
+
+    @if (Context.SchemaRefused)
+    {
+        <FlAlert Tone="FlBadgeTone.Info" Announce="false">@L["Shell.Layout.NoSchema"]</FlAlert>
+    }
+    @if (Plugins.Catalog.Problems.Count > 0)
+    {
+        <FlAlert Tone="FlBadgeTone.Warning" Announce="false">
+            <ChildContent>@L["Home.Page.PluginProblems"]</ChildContent>
+            <Actions><FlButton Size="FlSize.Small" Href="system/plugins">@L["Plugins.Problems.Heading"]</FlButton></Actions>
+        </FlAlert>
+    }
+
+    @if (!parts.Any && widgets.Count == 0)
+    {
+        <FlCard aria-label="@L["Shell.Sidebar.Home"]">
+            <FlEmptyState Icon="FlIcons.LayoutDashboard" Title="@L["Home.Page.Empty"]" />
+        </FlCard>
+    }
+
+    @if (reads.Drafts is not null || reads.Published is not null || reads.Counts is not null)
+    {
+        <div class="fl-stat-tile-group">
+            @if (reads.Drafts is { } drafts)
+            {
+                @(Tile(L["Home.Tile.Drafts"], FlIcons.Pencil, drafts.Status, drafts.Value is { } mine ? clock.Number(mine.Total) : null,
+                    drafts.Value?.Rows.FirstOrDefault()?.Entry.UpdatedAt is { } saved ? L["Home.Tile.DraftsNote", clock.Ago(saved)] : L["Home.Tile.DraftsNone"]))
+            }
+            @if (reads.Published is { } published)
+            {
+                @(Tile(L["Home.Tile.Published"], FlIcons.Send, published.Status, published.Value is { } week ? clock.Number(week.Total) : null,
+                    published.Value?.Last is { } last ? L["Home.Tile.PublishedNote", clock.Ago(last)] : L["Home.Tile.PublishedNone"]))
+            }
+            @if (reads.Counts is { } counts)
+            {
+                @(Tile(L["Home.Tile.Entries"], FlIcons.Layers, counts.Status, counts.Value is { } all ? clock.Number(all.Total) : null,
+                    parts.Readable.Count == 1 ? L["Home.Tile.EntriesNoteOne"] : L["Home.Tile.EntriesNote", clock.Number(parts.Readable.Count)]))
+            }
+        </div>
+    }
+
+    @foreach (var widget in Sized(WidgetSize.Wide))
+    {
+        <PluginWidgetTile @key="(widget.Half.Name, widget.Position)" Half="widget.Half" Widget="widget.Widget" />
+    }
+
+    @if (reads.Drafts is not null || reads.Activity is not null || reads.Counts is not null || reads.System is not null || widgets.Any(widget => widget.Widget.Size != WidgetSize.Wide))
+    {
+        <div class="fl-columns">
+            @if (reads.Drafts is not null || reads.Activity is not null || reads.Counts is not null || Sized(WidgetSize.Medium).Any())
+            {
+                <div class="fl-stack fl-columns__main">
+                    @if (reads.Drafts is { } drafts)
+                    {
+                        <DashboardCard Id="card-drafts" Title="@L["Home.Drafts.Heading"]" Flush IsLoading="@(drafts.Status == PartStatus.Loading)"
+                                       IsFailed="@(drafts.Status == PartStatus.Failed)" IsEmpty="@(drafts.Value?.Rows.Count == 0)" FailedTitle="@L["Home.Drafts.Failed"]"
+                                       EmptyIcon="FlIcons.Pencil" EmptyTitle="@L["Home.Drafts.Empty"]" EmptyText="@L["Home.Drafts.EmptyText"]" OnRetry="drafts.LoadAsync">
+                            <FlTable Label="@L["Home.Drafts.Label"]" Columns="draftColumns" Rows="drafts.Value!.Rows" RowId="@(row => row.Entry.Id.ToString("D"))" Flush />
+                        </DashboardCard>
+                    }
+                    @if (reads.Activity is { } activity)
+                    {
+                        @* The link "Activity log" goes in this card's header once that page is built, after the merge (#3743). *@
+                        <DashboardCard Id="card-activity" Title="@L["Home.Activity.Heading"]" Lines="6" IsLoading="@(activity.Status == PartStatus.Loading)"
+                                       IsFailed="@(activity.Status == PartStatus.Failed)" IsEmpty="@(activity.Value?.Count == 0)" FailedTitle="@L["Home.Activity.Failed"]"
+                                       EmptyIcon="FlIcons.Activity" EmptyTitle="@L["Home.Activity.Empty"]" OnRetry="activity.LoadAsync">
+                            <ol class="fl-timeline">
+                                @foreach (var line in activity.Value!)
+                                {
+                                    <li @key="line.Row.Id" class="fl-timeline__item">
+                                        <span class="fl-timeline__marker">@Marker(line.Row)</span>
+                                        <p class="fl-timeline__text">
+                                            <strong>@Actor(line.Row)</strong>@(" ")@Verb(line.Row)@(" ")
+                                            @if (line.Href is { } href)
+                                            {
+                                                <a class="fl-link" href="@href">@line.Title</a>
+                                            }
+                                            else
+                                            {
+                                                @(line.Title ?? L["Home.Activity.Entry"])
+                                            }
+                                            <span class="fl-timeline__detail">@Detail(line)</span>
+                                        </p>
+                                        <span class="fl-timeline__time"><time datetime="@line.Row.OccurredAt.ToString("O", CultureInfo.InvariantCulture)">@clock.Ago(line.Row.OccurredAt)</time> @Origin(line.Row.Origin)</span>
+                                    </li>
+                                }
+                            </ol>
+                        </DashboardCard>
+                    }
+                    @if (reads.Counts is { } counted)
+                    {
+                        <DashboardCard Id="card-types" Title="@L["Home.Types.Heading"]" IsLoading="@(counted.Status == PartStatus.Loading)"
+                                       IsFailed="@(counted.Status == PartStatus.Failed)" IsEmpty="@(counted.Value?.Total == 0)" FailedTitle="@L["Home.Types.Failed"]"
+                                       EmptyIcon="FlIcons.Layers" EmptyTitle="@L["Home.Types.Empty"]" OnRetry="counted.LoadAsync"
+                                       Actions="@(counted.Value is { } totals ? TotalText(totals.Total) : null)">
+                            <div class="fl-stack fl-stack--gap-3">
+                                @{
+                                    var collections = counted.Value!.Types.Where(item => item.Type.Kind == "collection").ToList();
+                                    var most = Math.Max(1, collections.Select(item => item.Count).DefaultIfEmpty().Max());
+                                }
+                                @foreach (var item in collections)
+                                {
+                                    var id = $"type-{item.Type.Name}";
+                                    <div @key="item.Type.Name" class="fl-field">
+                                        <label class="fl-field__label" for="@id">@AdminLabels.Type(item.Type, L)</label>
+                                        <FlProgress id="@id" Value="item.Count" Max="most" ValueText="@clock.Number(item.Count)" />
+                                        <span class="fl-field__meta">@clock.Number(item.Count)</span>
+                                    </div>
+                                }
+                            </div>
+                        </DashboardCard>
+                    }
+                    @foreach (var widget in Sized(WidgetSize.Medium))
+                    {
+                        <PluginWidgetTile @key="(widget.Half.Name, widget.Position)" Half="widget.Half" Widget="widget.Widget" />
+                    }
+                </div>
+            }
+            @if (reads.System is not null || Sized(WidgetSize.Small).Any())
+            {
+                <div class="fl-stack fl-columns__side">
+                    @foreach (var widget in Sized(WidgetSize.Small))
+                    {
+                        <PluginWidgetTile @key="(widget.Half.Name, widget.Position)" Half="widget.Half" Widget="widget.Widget" />
+                    }
+                    @if (reads.System is { } system)
+                    {
+                        <DashboardCard Id="card-system" Title="@L["Home.System.Heading"]" IsLoading="@(system.Status == PartStatus.Loading)"
+                                       IsFailed="@(system.Status == PartStatus.Failed)" FailedTitle="@L["Home.System.Failed"]" OnRetry="system.LoadAsync"
+                                       Actions="@(system.Value?.Health is { } health ? HealthBadge(health.Status) : null)">
+                            @{
+                                var state = system.Value!;
+                            }
+                            <dl class="fl-description-list admin-facts">
+                                @if (state.Health is { } checks)
+                                {
+                                    @(Fact(L["Home.System.Health"], L["Home.System.HealthValue", clock.Number(checks.Checks.Count(check => check.Status == Healthy)), clock.Number(checks.Checks.Count)]))
+                                }
+                                @if (state.Running is { } running)
+                                {
+                                    @(Fact(L["Home.System.Jobs"], L["Home.System.JobsValue", clock.Number(running)]))
+                                }
+                                @if (state.DeadLettered is { } dead)
+                                {
+                                    @(Fact(L["Home.System.DeadLetters"], clock.Number(dead)))
+                                }
+                                @(Fact(L["Home.System.Plugins"], L["Home.System.PluginsValue", clock.Number(Context.Plugins.Count(plugin => plugin.Enabled))]))
+                                @if (state.Diagnostics is { } diagnostics)
+                                {
+                                    @(Fact(L["Home.System.Database"], $"{diagnostics.DataProvider.Provider} {diagnostics.DataProvider.ProviderVersion}".Trim()))
+                                    @(Fact(L["Home.System.Version"], diagnostics.Version))
+                                }
+                            </dl>
+                        </DashboardCard>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private const string Healthy = "Healthy";
+
+    private DashboardParts parts = null!;
+
+    private DashboardReads reads = null!;
+
+    private DashboardTime clock = null!;
+
+    private IReadOnlyList<FlColumn<DraftRow>> draftColumns = [];
+
+    private IReadOnlyList<PluginWidget> widgets = [];
+
+    protected override void OnInitialized()
+    {
+        clock = new DashboardTime(Formats, Time, L);
+        parts = DashboardParts.For(Context);
+        widgets = Plugins.Widgets();
+        reads = new DashboardReads(Client, Api, parts, Context.User?.Id, clock.WeekStart);
+        reads.Changed += OnChanged;
+        draftColumns =
+        [
+            new("entry", L["Home.Drafts.Entry"], EntryCell) { RowHeader = true },
+            new("status", L["Home.Drafts.Status"], StatusCell),
+            new("updated", L["Home.Drafts.Updated"], UpdatedCell),
+            new("open", L["Home.Drafts.Open"], OpenCell) { Actions = true },
+        ];
+        reads.Start();
+        Context.Changed += OnChanged;
+    }
+
+    public void Dispose()
+    {
+        Context.Changed -= OnChanged;
+        reads.Changed -= OnChanged;
+        reads.Dispose();
+    }
+
+    // The widgets follow the plugins the shell read last, without reading the other parts again.
+    private void OnChanged() => _ = InvokeAsync(() =>
+    {
+        widgets = Plugins.Widgets();
+        StateHasChanged();
+    });
+
+    private IEnumerable<PluginWidget> Sized(WidgetSize size) => widgets.Where(widget => widget.Widget.Size == size);
+
+    private RenderFragment Tile(string label, FlIconDefinition icon, PartStatus status, string? value, string note) => @<div class="fl-stat-tile" aria-busy="@(status == PartStatus.Loading ? "true" : null)">
+        <p class="fl-stat-tile__label">@label</p>
+        <FlIcon Icon="icon" />
+        @if (status == PartStatus.Loading)
+        {
+            <span class="fl-skeleton fl-skeleton--l fl-skeleton--short" aria-hidden="true"></span>
+            <span class="fl-skeleton" aria-hidden="true"></span>
+            <span class="fl-visually-hidden" role="status">@L["Shell.Layout.Busy"]</span>
+        }
+        else if (status == PartStatus.Failed)
+        {
+            <p class="fl-stat-tile__value">—</p>
+            <p class="fl-stat-tile__note">@L["Home.Tile.Failed"]</p>
+        }
+        else
+        {
+            <p class="fl-stat-tile__value">@value</p>
+            <p class="fl-stat-tile__note">@note</p>
+        }
+    </div>;
+
+    private RenderFragment EntryCell(DraftRow row) => @<text>
+        <span class="fl-table__title"><a class="fl-link fl-link--quiet" href="@DashboardReads.EntryRoute(row.Type, row.Entry.Id)">@AdminLabels.Entry(row.Type, row.Entry)</a></span>
+        <span class="fl-table__meta">
+            @AdminLabels.Type(row.Type, L)
+            @if (row.Entry.ScheduledPublishAt is { } publishes)
+            {
+                @(" ")<FlBadge Square Tone="FlBadgeTone.Pending" Icon="FlIcons.Clock">@L["Home.Drafts.Publishes", clock.DayAndTime(publishes)]</FlBadge>
+            }
+        </span>
+    </text>;
+
+    private RenderFragment StatusCell(DraftRow row) =>
+        @<FlBadge Dot Tone="@(row.Entry.Status == EntryStatuses.Modified ? FlBadgeTone.Warning : FlBadgeTone.Neutral)">@L[$"Content.Status.{row.Entry.Status}"]</FlBadge>;
+
+    private RenderFragment UpdatedCell(DraftRow row) => @<text>@(row.Entry.UpdatedAt is { } updated ? clock.Ago(updated) : null)</text>;
+
+    private RenderFragment OpenCell(DraftRow row) => @<FlButton Href="@DashboardReads.EntryRoute(row.Type, row.Entry.Id)" Variant="FlButtonVariant.Subtle" Size="FlSize.Small"
+        IconOnly Icon="FlIcons.ArrowRight" DirectionalIcon Label="@L["Home.Drafts.OpenEntry", AdminLabels.Entry(row.Type, row.Entry)]" />;
+
+    private RenderFragment TotalText(long total) =>
+        @<text>@(total == 1 ? L["Home.Types.TotalOne"] : L["Home.Types.Total", clock.Number(total)])</text>;
+
+    private RenderFragment HealthBadge(string status) => @<FlBadge Dot Tone="@(status switch { Healthy => FlBadgeTone.Success, "Degraded" => FlBadgeTone.Warning, _ => FlBadgeTone.Danger })">@L[$"Home.System.{status}"]</FlBadge>;
+
+    private static RenderFragment Fact(string term, string value) =>
+        @<div class="fl-description-list__item"><dt>@term</dt><dd>@value</dd></div>;
+
+    // A person by initials; a key, a service account and the system by an icon.
+    private static RenderFragment Marker(ActivityRecord row) => row.ActorKind switch
+    {
+        "apiKey" => @<FlAvatar Size="FlAvatarSize.Small" Icon="FlIcons.KeyRound" Category="3" Decorative />,
+        "serviceAccount" => @<FlAvatar Size="FlAvatarSize.Small" Icon="FlIcons.Bot" Category="5" Decorative />,
+        "system" => @<FlAvatar Size="FlAvatarSize.Small" Icon="FlIcons.Timer" Category="6" Decorative />,
+        _ when string.IsNullOrWhiteSpace(row.ActorName) => @<FlAvatar Size="FlAvatarSize.Small" Icon="FlIcons.User" Decorative />,
+        _ => @<FlAvatar Size="FlAvatarSize.Small" Name="@row.ActorName" Decorative />,
+    };
+
+    private string Actor(ActivityRecord row) => row.ActorKind == "system" ? L["Home.Activity.System"] : row.ActorName;
+
+    private string Verb(ActivityRecord row)
+    {
+        var verb = L[$"Home.Activity.Action.{row.Action}"];
+        return verb.ResourceNotFound ? row.Action : verb.Value;
+    }
+
+    // The type and the locale, and what a schedule did.
+    private string Detail(ActivityLine line)
+    {
+        List<string> pieces = [line.Type is { } type ? AdminLabels.Type(type, L) : AdminLabels.Readable(line.Row.TargetType ?? "")];
+        if (!string.IsNullOrEmpty(line.Row.Locale))
+        {
+            pieces.Add(DashboardTime.Code(line.Row.Locale));
+        }
+
+        if (line.Row.Action == "content.scheduled" && line.Row.Details.GetValueOrDefault("schedule") is "publish" or "unpublish"
+            && DateTimeOffset.TryParse(line.Row.Details.GetValueOrDefault("at"), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var at))
+        {
+            pieces.Add(L[$"Home.Activity.Scheduled.{line.Row.Details["schedule"]}", clock.DayAndTime(at)]);
+        }
+        else if (line.Row.Action == "content.published" && line.Row.Origin == "job")
+        {
+            pieces.Add(L["Home.Activity.AsScheduled"]);
+        }
+
+        return string.Join(" · ", pieces.Where(part => part.Length > 0));
+    }
+
+    private RenderFragment Origin(string origin)
+    {
+        var name = L[$"Home.Activity.Origin.{origin}"];
+        var tone = origin switch { "api" => FlBadgeTone.Info, "mcp" => FlBadgeTone.Accent, _ => FlBadgeTone.Neutral };
+        return @<FlBadge Square Tone="tone">@(name.ResourceNotFound ? origin : name.Value)</FlBadge>;
+    }
+}

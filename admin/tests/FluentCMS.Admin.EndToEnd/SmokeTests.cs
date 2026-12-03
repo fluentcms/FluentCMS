@@ -16,7 +16,7 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
         var tab = await SignedInTabAsync(browser, "", editor);
 
         await Expect(tab.Page.GetByRole(AriaRole.Main)).ToBeVisibleAsync();
-        await Expect(tab.Heading("Home.Page.Heading")).ToBeVisibleAsync();
+        await Expect(tab.Page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Level = 1 })).ToBeVisibleAsync();
 
         await tab.Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = editor.Email }).ClickAsync();
         await tab.Page.GetByRole(AriaRole.Menuitem, new PageGetByRoleOptions { Name = Repository.AdminText("Shell.UserMenu.SignOut"), Exact = true }).ClickAsync();
