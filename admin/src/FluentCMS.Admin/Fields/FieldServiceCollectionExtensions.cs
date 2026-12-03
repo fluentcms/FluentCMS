@@ -12,13 +12,18 @@ namespace FluentCMS.Admin.Fields;
 internal static class FieldServiceCollectionExtensions
 {
     // The editors and list cells of the app's admin halves, which load on first use. Scoped, as they are gated by the shell's
-    // site. The list cells of the core field types are here; their editors (spec 4.6), rich text among them, register here
-    // again as they are rebuilt (#3743).
+    // site. The list cells of the core field types are here; their editors (spec 4.6) register here again as they are rebuilt
+    // (#3743). Rich text's loads with its assembly, the first time a form has a rich text field.
     public static IServiceCollection AddFieldEditors(this IServiceCollection services)
     {
         services.TryAddScoped(provider =>
         {
             var editors = new FieldEditorRegistry();
+            if (provider.GetService<IAdminAssemblyLoader>() is { } loader)
+            {
+                editors.AddLazy(RichTextEditorLoader.FieldType, () => true, cancellationToken => RichTextEditorLoader.LoadAsync(loader, cancellationToken));
+            }
+
             provider.GetService<AdminPlugins>()?.Declare(editors);
             return editors;
         });

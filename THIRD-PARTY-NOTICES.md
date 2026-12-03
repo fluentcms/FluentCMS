@@ -219,7 +219,7 @@ THE SOFTWARE.
 ## Lucide
 
 - Source: <https://lucide.dev>, repository <https://github.com/lucide-icons/lucide> (the npm package `lucide-static` 1.81.0), as the NuGet package `FluentCMS.Components` carries a subset of its drawings.
-- Used in: the icons of the admin, which the components of `FluentCMS.Components` draw; the published admin ships them in the assembly of that package.
+- Used in: the icons of the admin, which the components of `FluentCMS.Components` draw; the published admin ships them in the assembly of that package. The rich text editor carries two more drawings of the set, underline and strikethrough, in `admin/src/FluentCMS.Admin.RichText/RichTextIcons.cs`.
 
 The licence, as the third-party notices of FluentCMS.Components give it, kept verbatim:
 
