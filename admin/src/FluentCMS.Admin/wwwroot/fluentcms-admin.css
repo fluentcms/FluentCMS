@@ -14,20 +14,6 @@
   text-overflow: ellipsis;
 }
 
-/* Dashboard (System): the term and its value on one line in a card of the
-   side column. The description list puts them side by side only from 30rem of
-   its own width. It is the rule screen-facts of the library's reference
-   dashboard, which the library decided to leave to the host (CSS patterns
-   guide, open design points). */
-.admin-facts > .fl-description-list__item {
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: baseline;
-
-  & > dd {
-    text-align: end;
-  }
-}
-
 /* Entry editor (entry.html, entry-rich-text.html and every page with a Body):
    the frame of the rich text editor: a bordered region as a text control
    draws it, with a row of the library's buttons over the text. It is the rule
@@ -105,6 +91,15 @@
       color: var(--fl-color-text-muted);
     }
 
+    /* The editor's list item and quote hold paragraphs; the mockup's hold text. */
+    & :is(li, blockquote) > p {
+      margin: 0;
+
+      & + p {
+        margin-block-start: var(--fl-space-3);
+      }
+    }
+
     & :is(code, pre) {
       font-family: var(--fl-font-family-mono);
       font-size: var(--fl-font-size-m);
@@ -138,4 +133,37 @@
       }
     }
   }
+}
+
+/* Dashboard (System): the term and its value on one line in a card of the
+   side column. The description list puts them side by side only from 30rem of
+   its own width. It is the rule screen-facts of the library's reference
+   dashboard, which the library decided to leave to the host (CSS patterns
+   guide, open design points). */
+.admin-facts > .fl-description-list__item {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+
+  & > dd {
+    text-align: end;
+  }
+}
+
+/* Entry editor (the media field, an embedded media of the rich text): the
+   small picture of a file beside its name, or the box of an icon when the
+   file has no picture. The library draws a round avatar, and it leaves a
+   media thumbnail to the host (its plan, section 5: the rule screen-media of
+   the reference entry editor). It stays the admin's until the media half
+   draws its own. */
+.admin-thumb {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--fl-space-12);
+  block-size: var(--fl-space-12);
+  border: var(--fl-border-width) solid var(--fl-color-border);
+  border-radius: var(--fl-radius-m);
+  background-color: var(--fl-color-surface-muted);
+  color: var(--fl-color-text-subtle);
+  object-fit: cover;
 }
