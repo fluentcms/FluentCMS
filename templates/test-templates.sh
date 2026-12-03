@@ -361,6 +361,7 @@ check_admin
 served=$(fetch 200 /admin/fluentcms-admin.plugins.json)
 grep -q "\"assembly\": \"$plugin.Admin\"" <<< "$served" || fail "$host does not serve the manifests of $admin"
 fetch 200 "/admin/_content/FluentCMS.Components/fluentcms-components.css" > /dev/null
+fetch 200 "/admin/_content/FluentCMS.Admin/fluentcms-admin.css" > /dev/null
 stop
 port=$((port + 1))
 end
