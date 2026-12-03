@@ -10,6 +10,7 @@ using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Plugins.Sample;
 using FluentCMS.Admin.Shell;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Shouldly;
@@ -187,6 +188,69 @@ public sealed class BulkRunTests : AdminTestContext
         hold.SetResult();
         app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 60 succeeded, 0 failed."));
         sent.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public void EscapeDuringTheRunAsksFirstThenStopStopsAndEscapeWhileStoppingDoesNothing()
+    {
+        var app = Load();
+        var hold = new TaskCompletionSource();
+        Management.HoldPath = path => path.EndsWith(Bulk, StringComparison.Ordinal) ? hold.Task : null;
+
+        Run(app, Publish(120));
+        app.WaitForAssertion(() => Management.Calls.Count(call => call.Path == Bulk).ShouldBe(1));
+        Escape(app);
+
+        Alert(app, "Stop the run?").GetAttribute("role").ShouldBe("alert");
+        AlertButton(app, "Stop the run?", "Stop").Click();
+        app.WaitForAssertion(() => Alert(app, "Stopping after the entries being sent now."));
+        Escape(app);
+        Titles(app).ShouldNotContain("Stop the run?");
+        hold.SetResult();
+
+        app.WaitForAssertion(() => Outcome(app).ShouldBe("Stopped: 50 of 120 done, 0 failed."), TimeSpan.FromSeconds(5));
+        sent.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public void EscapeAsksAndKeepRunningOrASecondEscapeLetsTheRunGoOn()
+    {
+        var app = Load();
+        var hold = new TaskCompletionSource();
+        Management.HoldPath = path => path.EndsWith(Bulk, StringComparison.Ordinal) ? hold.Task : null;
+
+        Run(app, Publish(60));
+        app.WaitForAssertion(() => Management.Calls.Count(call => call.Path == Bulk).ShouldBe(1));
+        Escape(app);
+        AlertButton(app, "Stop the run?", "Keep running").Click();
+        app.WaitForAssertion(() => Titles(app).ShouldNotContain("Stop the run?"));
+
+        Escape(app);
+        Alert(app, "Stop the run?");
+        Escape(app);
+        app.WaitForAssertion(() => Titles(app).ShouldNotContain("Stop the run?"));
+        Dialog(app).GetAttribute("closedby").ShouldBe("none");
+
+        hold.SetResult();
+        app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 60 succeeded, 0 failed."));
+        sent.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task EscapeAfterTheEndIsTheBrowsersCloseAsCloseIs()
+    {
+        var app = Load();
+        var run = Run(app, Publish(2));
+        app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 2 succeeded, 0 failed."));
+
+        // The dialog no longer requires an action, so the browser closes it on Escape and reports the toggle.
+        Escape(app);
+        Titles(app).ShouldNotContain("Stop the run?");
+        Dialog(app).GetAttribute("closedby").ShouldBe("any");
+        Close(app);
+
+        app.WaitForAssertion(() => app.FindAll("#bulk-run").ShouldBeEmpty());
+        (await Ended(run)).ShouldNotBeNull().Left.ShouldBeEmpty();
     }
 
     [Fact]
@@ -629,6 +693,9 @@ public sealed class BulkRunTests : AdminTestContext
     }
 
     private static IElement FooterButton(IRenderedComponent<AdminApp> app) => Dialog(app).QuerySelector(".fl-dialog__footer button")!;
+
+    // Escape on the footer's button, where the focus is during a run, which the dialog hears as the key bubbles up.
+    private static void Escape(IRenderedComponent<AdminApp> app) => FooterButton(app).KeyDown(new KeyboardEventArgs { Key = "Escape" });
 
     private static IElement ResultRow(IRenderedComponent<AdminApp> app, string entry) =>
         Dialog(app).QuerySelectorAll("tbody tr").Single(row => row.QuerySelector("th")!.TextContent == entry);
