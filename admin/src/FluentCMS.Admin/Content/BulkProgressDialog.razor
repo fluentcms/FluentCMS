@@ -1,0 +1,348 @@
+@* The dialog of a bulk run (spec 4.13), one from the first request to the result: the read of all that match, a progress bar,
+   the results as a table that can be narrowed to the failures, the question when a chunk could not be sent, and Cancel, which
+   asks before the run stops after the chunk in flight. While it runs it has no close button and Escape does nothing; leaving
+   the page asks the same question, and closing the tab asks through the browser. The overlay outlet draws it once. Its
+   description is the first element of its content, not the dialog's Description (fluentcms/FluentCMS.Components#225). *@
+@using FluentCMS.Admin.Actions
+@using FluentCMS.Admin.Forms
+@implements IDisposable
+@inject BulkProgressService Bulk
+@inject NavigationManager Navigation
+@inject DocumentInterop Document
+@inject FormDrafts Drafts
+@inject IStringLocalizer<AdminResources> L
+
+@if (run is { } shown)
+{
+    <FlDialog id="@DialogId" Title="@shown.Title" Size="FlSize.Large" RequireAction="@(!shown.Ended)" Open="true" OpenChanged="OnOpenChanged"
+              aria-describedby="@DescriptionId">
+        <ChildContent>
+            <div class="fl-stack fl-stack--gap-4">
+                @if (shown.ReadFailed)
+                {
+                    <FlAlert id="@DescriptionId" Tone="FlBadgeTone.Danger" Assertive Title="@L["Content.Bulk.ReadFailed"]" />
+                }
+                else if (shown.Progress is not { } progress)
+                {
+                    <div class="fl-stack fl-stack--gap-2">
+                        <FlProgress Label="@L["Content.Bulk.Bar"]" />
+                        <div id="@DescriptionId" role="status">@L["Content.Bulk.Reading"]</div>
+                    </div>
+                }
+                else
+                {
+                    var count = L["Content.Bulk.Count", progress.Processed, progress.Total].Value;
+                    <div class="fl-stack fl-stack--gap-2">
+                        <FlProgress Label="@L["Content.Bulk.Bar"]" Value="progress.Processed" Max="Math.Max(progress.Total, 1)" ValueText="@count" />
+                        <div id="@DescriptionId" role="status">@count</div>
+                    </div>
+
+                    @if (shown.More)
+                    {
+                        <FlAlert Tone="FlBadgeTone.Warning" Title="@L["Content.Bulk.FirstOnly", Number(BulkRunner.MaxEntries)]" />
+                    }
+
+                    @if (progress.Ended)
+                    {
+                        <FlAlert Tone="@(progress.Failed + progress.Unconfirmed > 0 || progress.Stopping ? FlBadgeTone.Warning : FlBadgeTone.Success)"
+                                 Title="@progress.Outcome()" ChildContent="@Text(progress.UnconfirmedText())" />
+                    }
+                    else if (asking)
+                    {
+                        <FlAlert Tone="FlBadgeTone.Warning" Assertive Title="@L["Content.Bulk.StopQuestion.Title"]">
+                            <ChildContent>@L["Content.Bulk.StopQuestion.Text"]</ChildContent>
+                            <Actions>
+                                <FlButton Size="FlSize.Small" OnClick="StopAsked">@L["Content.Bulk.Stop"]</FlButton>
+                                <FlButton Size="FlSize.Small" Variant="FlButtonVariant.Subtle" OnClick="KeepRunning">@L["Content.Bulk.KeepRunning"]</FlButton>
+                            </Actions>
+                        </FlAlert>
+                    }
+                    else if (progress.Asking is { } question)
+                    {
+                        <FlAlert Tone="FlBadgeTone.Warning" Assertive Title="@question.Title">
+                            <ChildContent>@question.Text</ChildContent>
+                            <Actions>
+                                <FlButton Size="FlSize.Small" OnClick="@(() => progress.Answer(true))">@L["Content.Bulk.TryAgain"]</FlButton>
+                                <FlButton Size="FlSize.Small" Variant="FlButtonVariant.Subtle" OnClick="@(() => progress.Answer(false))">@L["Content.Bulk.Stop"]</FlButton>
+                            </Actions>
+                        </FlAlert>
+                    }
+                    else if (progress.Stopping && progress.Problem is null)
+                    {
+                        <FlAlert Tone="FlBadgeTone.Warning" Title="@L["Content.Bulk.Stopping"]" />
+                    }
+
+                    @if (progress.Problem is { } problem)
+                    {
+                        <FlAlert Tone="FlBadgeTone.Danger" Assertive Title="@problem" />
+                    }
+
+                    @if (progress.Results.Count > 0)
+                    {
+                        <FlCheckbox Label="@L["Content.Bulk.FailuresOnly"]" @bind-Value="failuresOnly" />
+                        <FlTable TRow="ResultRow" Label="@L["Content.Bulk.Results"]" Columns="columns" Rows="Rows(progress)" RowId="@(row => row.Index.ToString(System.Globalization.CultureInfo.InvariantCulture))" />
+                    }
+                }
+            </div>
+        </ChildContent>
+        <Footer>
+            @* One button, so that the focus on Cancel stays on Close when the run ends. *@
+            <FlButton Disabled="@(shown.Progress is { Ended: false, Stopping: true })" OnClick="FooterClicked" @attributes="FooterAttributes(shown)">
+                @(shown.Ended ? L["Content.Bulk.Close"] : L["Content.Bulk.Cancel"])
+            </FlButton>
+        </Footer>
+    </FlDialog>
+}
+
+@code {
+    private const string DialogId = "bulk-run";
+    private const string DescriptionId = "bulk-run-status";
+    private const string FooterId = "bulk-run-close";
+
+    private BulkRun? run;
+    private bool asking;
+    private bool failuresOnly;
+
+    // Whether the run has set "Show failures only" itself, once; what the user sets after that stays.
+    private bool failuresOnlySet;
+    private bool endSeen;
+    private bool focusClose;
+    private bool guarded;
+    private int renderQueued;
+    private IDisposable? leaveGuard;
+    private IReadOnlyList<FlColumn<ResultRow>> columns = [];
+
+    // A navigation the user agreed to while the run went on, which then stops after its chunk.
+    private TaskCompletionSource<bool>? leaveAnswer;
+
+    private sealed record ResultRow(int Index, BulkItemResult Result, string Entry);
+
+    protected override void OnInitialized()
+    {
+        columns =
+        [
+            new("entry", L["Content.Bulk.Column.Entry"], EntryCell) { RowHeader = true },
+            new("result", L["Content.Bulk.Column.Result"], ResultCell),
+            new("warnings", L["Content.Bulk.Column.Warnings"], WarningsCell),
+            new("problem", L["Content.Bulk.Column.Problem"], ProblemCell),
+        ];
+        Bulk.Attach();
+        Bulk.Changed += OnRunChanged;
+        leaveGuard = Navigation.RegisterLocationChangingHandler(OnLocationChanging);
+        Follow(Bulk.Current);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // The browser asks before the tab closes while a run goes on; once it ended, only an unsaved form keeps it asking.
+        var running = run is { Ended: false };
+        if (guarded != running)
+        {
+            guarded = running;
+            await Document.GuardUnloadAsync(guarded || Drafts.HasTracked);
+        }
+
+        // An answered question's button is gone with it, which leaves focus on the body; the result's Close takes it then.
+        if (focusClose && run is { Ended: true })
+        {
+            focusClose = false;
+            await Document.FocusInDialogAsync(DialogId, FooterId);
+        }
+    }
+
+    public void Dispose()
+    {
+        Follow(null);
+        Bulk.Changed -= OnRunChanged;
+        Bulk.Detach();
+        leaveGuard?.Dispose();
+    }
+
+    private void OnRunChanged() => _ = InvokeAsync(() =>
+    {
+        Follow(Bulk.Current);
+        StateHasChanged();
+    });
+
+    private void Follow(BulkRun? next)
+    {
+        if (run == next)
+        {
+            return;
+        }
+
+        if (run is not null)
+        {
+            run.Changed -= OnChanged;
+        }
+
+        (run, asking, failuresOnly, failuresOnlySet, endSeen, focusClose) = (next, false, false, false, false, false);
+        leaveAnswer?.TrySetResult(true);
+        if (next is not null)
+        {
+            next.Changed += OnChanged;
+        }
+    }
+
+    private void OnChanged()
+    {
+        if (run is { Ended: true })
+        {
+            asking = false;
+            leaveAnswer?.TrySetResult(true);
+            if (!endSeen)
+            {
+                (endSeen, focusClose) = (true, true);
+            }
+        }
+
+        SetFailuresOnly();
+
+        // A chunk's answer reports each of its entries in one go, outside any event: rendering for each would draw the
+        // growing table once per entry, so the changes until the dispatcher is free make one render.
+        if (Interlocked.Exchange(ref renderQueued, 1) == 1)
+        {
+            return;
+        }
+
+        _ = InvokeAsync(async () =>
+        {
+            await Task.Yield();
+            Volatile.Write(ref renderQueued, 0);
+            StateHasChanged();
+        });
+    }
+
+    // While the run goes on the dialog closes for nothing, so a toggle of the page is the end's close button, Close or Escape.
+    private void OnOpenChanged(bool open)
+    {
+        if (!open)
+        {
+            run?.Close();
+        }
+    }
+
+    private void FooterClicked()
+    {
+        if (run is not { Ended: false } shown)
+        {
+            return;
+        }
+
+        if (shown.Reading)
+        {
+            shown.CancelRead();
+        }
+        else
+        {
+            asking = true;
+            SetFailuresOnly();
+        }
+    }
+
+    // The question, the stop question or the result, once one shows a failure, narrows the table to the failures, as the
+    // mockups draw them; only the first time, so that the user's choice after it stays.
+    private void SetFailuresOnly()
+    {
+        if (!failuresOnlySet && run?.Progress is { } progress && (asking || progress.Asking is not null || progress.Ended)
+            && progress.Results.Any(result => result.Problem is not null))
+        {
+            (failuresOnlySet, failuresOnly) = (true, true);
+        }
+    }
+
+    // Close is the native invoker, so that the browser closes the dialog and gives the focus back.
+    private static IReadOnlyDictionary<string, object> FooterAttributes(BulkRun shown) => shown.Ended
+        ? new Dictionary<string, object> { ["id"] = FooterId, ["command"] = "close", ["commandfor"] = DialogId }
+        : new Dictionary<string, object> { ["id"] = FooterId };
+
+    private void StopAsked()
+    {
+        asking = false;
+        run?.Progress?.Cancel();
+        leaveAnswer?.TrySetResult(true);
+    }
+
+    private void KeepRunning()
+    {
+        asking = false;
+        leaveAnswer?.TrySetResult(false);
+    }
+
+    private async ValueTask OnLocationChanging(LocationChangingContext context)
+    {
+        if (run is not { Ended: false } shown)
+        {
+            return;
+        }
+
+        // Nothing was sent while all that match are read.
+        if (shown.Reading)
+        {
+            await InvokeAsync(shown.CancelRead);
+            return;
+        }
+
+        leaveAnswer?.TrySetResult(false);
+        var answer = leaveAnswer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        asking = true;
+        SetFailuresOnly();
+        await InvokeAsync(StateHasChanged);
+        bool leave;
+        using (context.CancellationToken.Register(() => answer.TrySetResult(false)))
+        {
+            leave = await answer.Task;
+        }
+
+        if (leaveAnswer == answer)
+        {
+            leaveAnswer = null;
+        }
+
+        if (!leave && !context.CancellationToken.IsCancellationRequested)
+        {
+            context.PreventNavigation();
+        }
+    }
+
+    private IReadOnlyList<ResultRow> Rows(BulkProgress progress) =>
+        [.. progress.Results
+            .Select((result, index) => new ResultRow(index, result, progress.Labels.GetValueOrDefault(result.Id) ?? result.Id.ToString("D")))
+            .Where(row => !failuresOnly || row.Result.Problem is not null)];
+
+    private static string Number(int value) => value.ToString("N0", System.Globalization.CultureInfo.CurrentCulture);
+
+    private static RenderFragment? Text(string? text) => text is null ? null : builder => builder.AddContent(0, text);
+
+    private static RenderFragment EntryCell(ResultRow row) => @<text>@row.Entry</text>;
+
+    private RenderFragment ResultCell(ResultRow row) => @<FlBadge Dot Tone="@Tone(row.Result)">@StatusText(row.Result)</FlBadge>;
+
+    private static RenderFragment WarningsCell(ResultRow row) => @<text>@string.Join(" ", row.Result.Warnings)</text>;
+
+    private RenderFragment ProblemCell(ResultRow row) => @<text>@ProblemText(row.Result.Problem)</text>;
+
+    private static FlBadgeTone Tone(BulkItemResult result) => result.Status switch
+    {
+        BulkStatuses.NotConfirmed => FlBadgeTone.Warning,
+        _ when result.Problem is not null => FlBadgeTone.Danger,
+        BulkStatuses.NotRun or BulkStatuses.Duplicate => FlBadgeTone.Neutral,
+        _ => FlBadgeTone.Success,
+    };
+
+    private string StatusText(BulkItemResult result) => result.Status switch
+    {
+        { } status when BulkStatuses.Known.Contains(status) => L[$"Content.Bulk.Status.{status}"],
+        { Length: > 0 } status => status,
+        _ => L[result.Problem is null ? "Content.Bulk.Status.done" : "Content.Bulk.Status.failed"],
+    };
+
+    private string? ProblemText(ApiProblem? problem) => problem switch
+    {
+        null => null,
+        { Detail: { Length: > 0 } detail } => detail,
+        { Title: { Length: > 0 } title } => title,
+        { Code: { Length: > 0 } code } => code,
+        _ => L["Content.Bulk.Unreachable"],
+    };
+}

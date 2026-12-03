@@ -219,8 +219,13 @@
   <data name="Shell.Sidebar.Settings" xml:space="preserve">
     <value>Settings</value>
   </data>
-  <data name="Shell.Sidebar.NoTypesInLocale" xml:space="preserve">
-    <value>You can read no content in {0}. Choose another content locale.</value>
+  <data name="Shell.Sidebar.NoContentIn" xml:space="preserve">
+    <value>No content in {0}</value>
+    <comment>The heading of the navigation's section that offers other content locales: {0} is the code of the content locale, as DE.</comment>
+  </data>
+  <data name="Shell.Sidebar.SwitchTo" xml:space="preserve">
+    <value>Switch to {0}</value>
+    <comment>A link to another content locale: {0} is the name of its language in itself, as Français.</comment>
   </data>
   <data name="Shell.Sidebar.Global" xml:space="preserve">
     <value>Global</value>
@@ -1589,8 +1594,11 @@
   <data name="Content.Bulk.ChunkOfIds" xml:space="preserve">
     <value>Entries {0} to {1}</value>
   </data>
-  <data name="Content.Bulk.ChunkFailed" xml:space="preserve">
-    <value>{0} could not be sent: {1} Try again, or stop here?</value>
+  <data name="Content.Bulk.ChunkFailed.Title" xml:space="preserve">
+    <value>{0} could not be sent</value>
+  </data>
+  <data name="Content.Bulk.ChunkFailed.Text" xml:space="preserve">
+    <value>{0} Try again, or stop here?</value>
   </data>
   <data name="Content.Bulk.RunStopped" xml:space="preserve">
     <value>The run stopped. {0} could not be sent: {1}</value>
@@ -1604,8 +1612,11 @@
   <data name="Content.Bulk.Stop" xml:space="preserve">
     <value>Stop</value>
   </data>
-  <data name="Content.Bulk.StopQuestion" xml:space="preserve">
-    <value>Stop the run? The entries being sent now are still done.</value>
+  <data name="Content.Bulk.StopQuestion.Title" xml:space="preserve">
+    <value>Stop the run?</value>
+  </data>
+  <data name="Content.Bulk.StopQuestion.Text" xml:space="preserve">
+    <value>The entries being sent now are still done.</value>
   </data>
   <data name="Content.Bulk.KeepRunning" xml:space="preserve">
     <value>Keep running</value>

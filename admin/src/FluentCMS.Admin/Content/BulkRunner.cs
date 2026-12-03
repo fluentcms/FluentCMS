@@ -69,12 +69,20 @@ internal sealed class BulkRunner(ManagementClient client, TimeProvider time, ISt
                     progress.Report(Result(operation, item, chunk));
                 }
 
-                return !answer.Cancelled;
+                // The server stopped the run before its end, which then ends as a stopped one.
+                if (answer.Cancelled)
+                {
+                    progress.Cancel();
+                    return false;
+                }
+
+                return true;
             }
 
             var reason = outcome.Problem?.Detail ?? outcome.Problem?.Title ?? localizer["Content.Bulk.Unreachable"];
             var range = localizer["Content.Bulk.ChunkOfIds", sent + 1, sent + chunk.Length].Value;
-            if (!outcome.Final && await progress.AskToContinueAsync(localizer["Content.Bulk.ChunkFailed", range, reason]))
+            var question = new BulkQuestion(localizer["Content.Bulk.ChunkFailed.Title", range], localizer["Content.Bulk.ChunkFailed.Text", reason]);
+            if (!outcome.Final && await progress.AskToContinueAsync(question))
             {
                 continue;
             }
