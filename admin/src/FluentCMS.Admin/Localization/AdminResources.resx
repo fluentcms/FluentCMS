@@ -1969,4 +1969,65 @@
   <data name="Administration.Menu.Sites" xml:space="preserve">
     <value>Sites and locales</value>
   </data>
+  <data name="Content.List.Collection" xml:space="preserve">
+    <value>Collection</value>
+  </data>
+  <data name="Content.List.Singleton" xml:space="preserve">
+    <value>Singleton</value>
+  </data>
+  <data name="Content.List.LocalizedIn" xml:space="preserve">
+    <value>Localized in {0}</value>
+  </data>
+  <data name="Content.List.LocaleList" xml:space="preserve">
+    <value>{0} and {1}</value>
+    <comment>The last two locale codes of a list of them, as "EN, FR and DE"; the others are joined with commas.</comment>
+  </data>
+  <data name="Content.List.Global" xml:space="preserve">
+    <value>Global, shared by all sites</value>
+  </data>
+  <data name="Content.List.Pages" xml:space="preserve">
+    <value>Pages of {0}</value>
+  </data>
+  <data name="Content.List.Toolbar" xml:space="preserve">
+    <value>Search and filters</value>
+  </data>
+  <data name="Content.List.Selection" xml:space="preserve">
+    <value>Selection</value>
+  </data>
+  <data name="Content.List.OpenInPanelHint" xml:space="preserve">
+    <value>Open in a side panel</value>
+  </data>
+  <data name="Content.List.ColumnsOrder" xml:space="preserve">
+    <value>Order of the columns…</value>
+  </data>
+  <data name="Content.List.ColumnsOrderTitle" xml:space="preserve">
+    <value>Order of the columns</value>
+  </data>
+  <data name="Content.List.ColumnsOrderText" xml:space="preserve">
+    <value>{0} is always shown first. Move the other columns up or down; the table follows.</value>
+  </data>
+  <data name="Content.List.ColumnsOrderLabel" xml:space="preserve">
+    <value>Columns, in their order</value>
+  </data>
+  <data name="Content.List.ColumnsDone" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Content.List.ClearSearch" xml:space="preserve">
+    <value>Clear the search</value>
+  </data>
+  <data name="Content.Filter.StatusAny" xml:space="preserve">
+    <value>Any</value>
+  </data>
+  <data name="Content.Filter.RemoveFilter" xml:space="preserve">
+    <value>Remove filter</value>
+  </data>
+  <data name="Content.Bulk.More" xml:space="preserve">
+    <value>More actions</value>
+  </data>
+  <data name="Content.Panel.StandIn" xml:space="preserve">
+    <value>The form of the entry comes here with slice S3 of the admin rebuild.</value>
+  </data>
+  <data name="Content.Singleton.StandIn" xml:space="preserve">
+    <value>A singleton has no list: this address shows the form of its one entry, which comes with slice S3 of the admin rebuild.</value>
+  </data>
 </root>

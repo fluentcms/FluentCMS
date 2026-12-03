@@ -64,6 +64,7 @@ else
     [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(NotFoundPage))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(LoginCallbackPage))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(PluginProblemsPage))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(ContentListPage))]
     public AdminApp()
     {
         navigate = new(null, (Func<NavigationContext, Task>)(context => Plugins.NavigateAsync(context.Path, context.CancellationToken)));

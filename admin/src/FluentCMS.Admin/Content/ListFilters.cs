@@ -117,6 +117,17 @@ internal static class ListFilters
         return filters;
     }
 
+    // The Status filter of a list's toolbar (decided in slice S2): one status, on the system field the API filters by, as
+    // filter[status][eq]=draft. Any other value is dropped.
+    public const string StatusPath = "status";
+
+    public static readonly IReadOnlyList<string> Statuses = ["draft", "published", "modified", "unpublished"];
+
+    public static FieldFilter? ParseStatus(string? query) =>
+        Pairs(query).LastOrDefault(pair => pair.Key == $"{Prefix}{StatusPath}][eq]").Value is { } value && Statuses.Contains(value, StringComparer.Ordinal)
+            ? new FieldFilter(StatusPath, FilterOperator.Equal, value)
+            : null;
+
     // The search of a query string, q=.
     public static string? SearchOf(string? query) => Pairs(query).LastOrDefault(pair => pair.Key == "q").Value;
 

@@ -157,6 +157,18 @@ public sealed class ListFilterTests
     }
 
     [Fact]
+    public void TheStatusFilterReadsAKnownStatusAndWritesBesideTheFields()
+    {
+        ListFilters.ParseStatus("?filter[status][eq]=draft&filter[status][eq]=modified").ShouldBe(new FieldFilter("status", Equal, "modified"));
+        ListFilters.ParseStatus("?filter[status][eq]=archived").ShouldBeNull();
+        ListFilters.ParseStatus("?filter[status][ne]=draft").ShouldBeNull();
+        ListFilters.Parse("filter[status][eq]=draft", Fields()).ShouldBeEmpty();
+
+        ListFilters.Address("content/article?page=2", [new FieldFilter("status", Equal, "published"), new FieldFilter("title", Contains, "a")], null)
+            .ShouldBe("content/article?filter[status][eq]=published&filter[title][contains]=a");
+    }
+
+    [Fact]
     public void ASearchIsTrimmedAndOneTooLongForTheApiIsDropped()
     {
         ListFilters.ParseSearch("  tour ").ShouldBe("tour");

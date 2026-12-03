@@ -108,8 +108,8 @@ public sealed class SignInTests : IAsyncDisposable
         }, ignoreOrder: true);
         tab.Session.User.ShouldBe(new SignedInUser(_authority.Subject, "ada", "ada@example.com"));
         _storage[AdminSession.SignInKey].ShouldBeNull();
-        // The route has no page until the content pages are rebuilt (#3743).
-        app.WaitForAssertion(() => app.Find("main#shell-main h1").TextContent.ShouldBe("Page not found"));
+        // The type is not in the schema, so the list of the route says so.
+        app.WaitForAssertion(() => app.Find("main#shell-main h1").TextContent.ShouldBe("Content type not found"));
     }
 
     [Fact]

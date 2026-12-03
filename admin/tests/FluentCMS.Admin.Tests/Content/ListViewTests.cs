@@ -106,6 +106,22 @@ public sealed class ListViewTests : BunitContext
     }
 
     [Fact]
+    public void TheFirstSingleVisibleSlugIsReadForTheLabelCell()
+    {
+        var type = new SchemaTypeDescription
+        {
+            Name = "page",
+            Kind = "collection",
+            Fields = [Field("title", "text", required: true), Field("hidden", "slug") with { Hidden = true }, Field("path", "slug"), Field("rank", "integer")],
+        };
+        var view = ListView.For(type, new SchemaDescription { Types = [type], Components = [], Blocks = [] }, new ListCellRegistry());
+
+        view.Slug!.Name.ShouldBe("path");
+        view.Query(view.Choose(["rank"]), ListView.DefaultSort, 1, 25).Fields.ShouldBe(["title", "rank", "path"]);
+        View(Article(localized: false), new ListCellRegistry()).Slug.ShouldBeNull();
+    }
+
+    [Fact]
     public void ATypeWithoutALabelFieldIsListedByIdAndStillNamesAField()
     {
         var type = new SchemaTypeDescription { Name = "log", Kind = "collection", Fields = [Field("count", "integer")] };

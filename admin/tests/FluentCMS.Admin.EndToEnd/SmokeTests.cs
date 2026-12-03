@@ -1,3 +1,5 @@
+using System.Net.Http.Json;
+using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using Shouldly;
 using Xunit;
@@ -5,8 +7,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace FluentCMS.Admin.EndToEnd;
 
-// The one browser case while the admin is rebuilt (#3743): the shell after a sign-in on the hosted page, with the home page
-// and a content type in its navigation, the theme of the user menu, and sign-out.
+// The browser cases while the admin is rebuilt (#3743): the shell after a sign-in on the hosted page, with the home page and a
+// content type in its navigation, the theme of the user menu, and sign-out; and the list of a type.
 public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
 {
     [Fact]
@@ -40,6 +42,55 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
         await signOut.ClickAsync();
 
         await Expect(tab.LoginField).ToBeVisibleAsync();
+        browser.PolicyViolations.ShouldBeEmpty();
+    }
+
+    // The list of the Blog sample's authors: a search, a filter added and cleared, a column hidden and two rows selected, each
+    // written to the address.
+    [Fact]
+    public async Task AnEditorSearchesFiltersChoosesColumnsAndSelectsInAList()
+    {
+        using (var api = await Host.ManagementClientAsync())
+        {
+            foreach (var name in new[] { "Ada", "Grace" })
+            {
+                using var created = await api.PostAsJsonAsync("api/management/v1/content/author", new { name = $"{Mark} {name}", slug = $"{Mark}-{name}".ToLowerInvariant() }, TestContext.Current.CancellationToken);
+                created.EnsureSuccessStatusCode();
+            }
+        }
+
+        var browser = await OpenBrowserAsync();
+        var tab = await SignedInTabAsync(browser, "content/author");
+        var page = tab.Page;
+        await Expect(page.Locator("main h1")).ToBeVisibleAsync();
+
+        var search = page.GetByRole(AriaRole.Searchbox, new PageGetByRoleOptions { Name = Repository.AdminText("Content.Search.Label") });
+        await search.FillAsync(Mark);
+        await search.PressAsync("Enter");
+        await Expect(page).ToHaveURLAsync(new Regex($"[?&]q={Mark}"));
+        await search.FillAsync("");
+        await search.PressAsync("Enter");
+        await Expect(page).Not.ToHaveURLAsync(new Regex("[?&]q="));
+
+        await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = Repository.AdminText("Content.Filter.Add"), Exact = true }).ClickAsync();
+        var dialog = page.Locator("#filter-dialog");
+        await dialog.GetByLabel(Repository.AdminText("Content.Filter.Operator")).SelectOptionAsync("contains");
+        await dialog.GetByLabel(Repository.AdminText("Content.Filter.Value"), new LocatorGetByLabelOptions { Exact = true }).FillAsync(Mark);
+        await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.AdminText("Content.Filter.Apply"), Exact = true }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex($"filter\\[name\\]\\[contains\\]={Mark}"));
+        await Expect(page.Locator("main tbody tr")).ToHaveCountAsync(2);
+
+        await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = Repository.AdminText("Content.List.Columns"), Exact = true }).ClickAsync();
+        await page.Locator("#columns-menu").GetByText(Repository.AdminText("Content.List.Column.UpdatedAt"), new LocatorGetByTextOptions { Exact = true }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("[?&]columns=status(&|$)"));
+        await page.Keyboard.PressAsync("Escape");
+
+        await page.Locator("main input[name='selected']").Nth(0).CheckAsync();
+        await page.Locator("main input[name='selected']").Nth(1).CheckAsync();
+        await Expect(page.Locator(".fl-toolbar--selection .fl-toolbar__count")).ToContainTextAsync("2");
+
+        await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = Repository.AdminText("Content.Filter.Clear"), Exact = true }).ClickAsync();
+        await Expect(page).Not.ToHaveURLAsync(new Regex("filter\\["));
         browser.PolicyViolations.ShouldBeEmpty();
     }
 }
