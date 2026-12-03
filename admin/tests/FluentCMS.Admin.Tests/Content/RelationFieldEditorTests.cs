@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Bunit;
 using FluentCMS.Admin.Api;
+using FluentCMS.Admin.Fields;
 using Shouldly;
 using Xunit;
 
@@ -69,6 +70,44 @@ public sealed class RelationFieldEditorTests : RelationTesting
         Button(editor.Find(".fl-field"), Text("Content.Relation.Remove", "a")).Click();
         editor.WaitForAssertion(() => Strings(Written).ShouldBe([b.ToString("D"), c.ToString("D")]));
         editor.WaitForAssertion(() => Labels(editor).ShouldBe(["b", "c"]));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ARemovedEntryLeavesTheFocusOnTheNextEntryOrOnChoose(bool ordered)
+    {
+        var ids = Enumerable.Range(1, 5).Select(n => Content.Add("tag", new JsonObject { ["name"] = $"t{n}" })).ToArray();
+        StartShell();
+        var editor = Editor(Relation("tags", "tag", multiple: true, ordered: ordered), Ids(ids));
+        editor.WaitForAssertion(() => Labels(editor).Count.ShouldBe(5));
+
+        Button(editor.Find(".fl-field"), Text("Content.Relation.Remove", "t1")).Click();
+        editor.WaitForAssertion(() => Labels(editor).ShouldBe(["t2", "t3", "t4", "t5"]));
+        editor.WaitForAssertion(() => FocusedReference.ShouldBe(ButtonReference(editor, Text("Content.Relation.Remove", "t2"))));
+
+        Button(editor.Find(".fl-field"), Text("Content.Relation.Remove", "t5")).Click();
+        editor.WaitForAssertion(() => FocusedReference.ShouldBe(ButtonReference(editor, Text("Content.Relation.Remove", "t4"))));
+
+        foreach (var label in new[] { "t2", "t3", "t4" })
+        {
+            Button(editor.Find(".fl-field"), Text("Content.Relation.Remove", label)).Click();
+        }
+
+        editor.WaitForAssertion(() => FocusedReference.ShouldBe(ButtonReference(editor, Text("Content.Relation.ChooseEntries"))));
+    }
+
+    [Fact]
+    public async Task AFieldWithNothingToPressTakesFocusAsAGroup()
+    {
+        var a = Content.Add("tag", new JsonObject { ["name"] = "a" });
+        StartShell();
+        var editor = Editor(Relation("tags", "tag", multiple: true), Ids(a), readOnly: true);
+
+        await editor.InvokeAsync(() => editor.Instance.FocusAsync().AsTask());
+
+        FocusedReference.ShouldNotBeNull().ShouldBe(ReferenceOf(editor.FindComponent<FieldFrame>().Instance));
+        editor.Find(".fl-field").GetAttribute("tabindex").ShouldBe("-1");
     }
 
     [Fact]

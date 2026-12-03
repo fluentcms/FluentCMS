@@ -1,3 +1,4 @@
+using System.Text.Json;
 using FluentCMS.Admin.Api;
 using FluentCMS.Admin.Pickers;
 
@@ -23,7 +24,18 @@ internal sealed class RelationPickerService(SiteMetadata metadata) : IRelationPi
             throw new InvalidOperationException("The shell draws no relation picker: AdminOverlayOutlet is not rendered.");
         }
 
-        var schema = await metadata.GetSchemaAsync(cancellationToken);
+        // A schema that cannot be read opens no picker, as a type it does not have.
+        SchemaDescription schema;
+        try
+        {
+            schema = await metadata.GetSchemaAsync(cancellationToken);
+        }
+        catch (Exception exception) when (exception is ApiProblemException or HttpRequestException or JsonException
+            || (exception is TaskCanceledException && !cancellationToken.IsCancellationRequested))
+        {
+            return null;
+        }
+
         if (schema.Types.FirstOrDefault(type => type.Name == request.Type) is not { } target)
         {
             return null;

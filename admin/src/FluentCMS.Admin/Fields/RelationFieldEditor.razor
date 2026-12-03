@@ -12,7 +12,7 @@
 @inject IAnnouncer Announcer
 @inject IStringLocalizer<AdminResources> L
 
-<FieldFrame Id="@id" Label="@Label" Group="true" Required="@Required" Error="@ErrorText" Help="@Help">
+<FieldFrame @ref="frame" Id="@id" Label="@Label" Group="true" Required="@Required" Error="@ErrorText" Help="@Help" Focusable="@(ReadOnly || target is null)">
     @if (Ids.Count == 0)
     {
         <p class="fl-field__help">@L["Content.Relation.None"]</p>
@@ -28,7 +28,7 @@
                         @* The library's item has no place for an action after its move buttons, so the remove button ends the content. *@
                         <span class="fl-cluster fl-cluster--nowrap fl-cluster--between">
                             <span lang="@ContentLocale" dir="@TextDirection">@LabelOf(context.Id)</span>
-                            @RemoveButton(context.Position)
+                            @RemoveButton(context)
                         </span>
                     </ItemTemplate>
                 </FlSortableList>
@@ -36,12 +36,11 @@
             else
             {
                 <ul class="fl-sortable-list" aria-label="@Label">
-                    @for (var index = 0; index < Ids.Count; index++)
+                    @foreach (var item in Chosen)
                     {
-                        var position = index;
-                        <li @key="position" class="fl-sortable-list__item">
-                            <div class="fl-sortable-list__content"><span lang="@ContentLocale" dir="@TextDirection">@LabelOf(Ids[position])</span></div>
-                            @RemoveButton(position)
+                        <li @key="item.Key" class="fl-sortable-list__item">
+                            <div class="fl-sortable-list__content"><span lang="@ContentLocale" dir="@TextDirection">@LabelOf(item.Id)</span></div>
+                            @RemoveButton(item)
                         </li>
                     }
                 </ul>
@@ -62,13 +61,16 @@
     private readonly GroupFocus focus = new();
     private readonly CancellationTokenSource disposed = new();
 
-    // The remove buttons by position; a relation to many may hold an entry more than once, which the server keeps.
-    private readonly Dictionary<int, FlButton> removeButtons = [];
+    // The remove buttons by the key of their item, since both lists keep an item's row while it stays; a relation to many may
+    // hold an entry more than once, which the server keeps.
+    private readonly Dictionary<string, FlButton> removeButtons = [];
     private Dictionary<Guid, string> labels = [];
     private HashSet<Guid> asked = [];
     private FlButton? chooseButton;
+    private FieldFrame? frame;
     private SchemaTypeDescription? target;
     private bool picking;
+    private bool refocusing;
     private IReadOnlyList<Guid>? idsRead;
     private JsonNode? idsOf;
     private string? labelsLocale;
@@ -128,18 +130,28 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (focusAfterRender?.Invoke() is { } button)
+        if (focusAfterRender is { } next)
         {
             focusAfterRender = null;
-            await button.FocusAsync();
+            if (next() is { } button)
+            {
+                await button.FocusAsync();
+            }
+
+            refocusing = false;
         }
     }
 
+    // A field with nothing to press, read-only or with a target the caller may not read, takes focus as a group.
     public override async ValueTask FocusAsync()
     {
         if (chooseButton is not null)
         {
             await chooseButton.FocusAsync();
+        }
+        else if (frame is not null)
+        {
+            await frame.FocusAsync();
         }
     }
 
@@ -150,8 +162,8 @@
         disposed.Dispose();
     }
 
-    // Focus that moves into the picker has not left the field.
-    private Task LeftAsync() => picking ? Task.CompletedTask : focus.LeftAsync(OnBlur);
+    // Focus that moves into the picker, or that a removed entry's button lost, has not left the field.
+    private Task LeftAsync() => picking || refocusing ? Task.CompletedTask : focus.LeftAsync(OnBlur);
 
     // Labels are in the content locale, so another locale reads them again.
     private async Task ReadLabelsAsync()
@@ -238,17 +250,19 @@
         var ids = Ids.ToList();
         var removed = ids[position];
         ids.RemoveAt(position);
+        refocusing = true;
         await WriteAsync(ids);
 
-        // Focus goes to the remove button of the entry that took the removed one's place, or to the picker when none is left.
+        // Focus goes to the remove button of the entry that took the removed one's place, or to the picker when none is left;
+        // it has not left the field meanwhile.
         int? next = ids.Count == 0 ? null : Math.Min(position, ids.Count - 1);
-        focusAfterRender = () => next is { } kept ? removeButtons.GetValueOrDefault(kept) : chooseButton;
+        focusAfterRender = () => next is { } kept && kept < Chosen.Count ? removeButtons.GetValueOrDefault(Chosen[kept].Key) : chooseButton;
         Announcer.Announce(L["Content.Relation.Removed", LabelOf(removed)]);
     }
 
-    private RenderFragment? RemoveButton(int position) => ReadOnly ? null : __builder =>
+    private RenderFragment? RemoveButton(ChosenEntry item) => ReadOnly ? null : __builder =>
     {
-        <FlButton @ref="removeButtons[position]" Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.X"
-                  Label="@L["Content.Relation.Remove", LabelOf(Ids[position])]" OnClick="@(() => RemoveAsync(position))" />
+        <FlButton @ref="removeButtons[item.Key]" Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.X"
+                  Label="@L["Content.Relation.Remove", LabelOf(item.Id)]" OnClick="@(() => RemoveAsync(item.Position))" />
     };
 }

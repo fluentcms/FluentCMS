@@ -41,7 +41,7 @@
                 @* The library's item has no place for an action after its move buttons, so the remove button ends the content. *@
                 <span class="fl-cluster fl-cluster--nowrap fl-cluster--between">
                     @Row(context.Id)
-                    @RemoveButton(context.Position)
+                    @RemoveButton(context)
                 </span>
             </ItemTemplate>
         </FlSortableList>
@@ -49,12 +49,11 @@
     else
     {
         <ul class="fl-sortable-list" aria-label="@Label">
-            @for (var index = 0; index < Ids.Count; index++)
+            @foreach (var item in Chosen)
             {
-                var position = index;
-                <li @key="position" class="fl-sortable-list__item">
-                    <div class="fl-sortable-list__content">@Row(Ids[position])</div>
-                    @RemoveButton(position)
+                <li @key="item.Key" class="fl-sortable-list__item">
+                    <div class="fl-sortable-list__content">@Row(item.Id)</div>
+                    @RemoveButton(item)
                 </li>
             }
         </ul>
@@ -84,13 +83,15 @@
     private readonly string listId = "media-field-list-" + Guid.NewGuid().ToString("N");
     private readonly string errorId = "media-field-error-" + Guid.NewGuid().ToString("N");
     private readonly string helpId = "media-field-help-" + Guid.NewGuid().ToString("N");
-    private readonly Dictionary<int, FlButton> removeButtons = [];
+    // The remove buttons by the key of their item, since both lists keep an item's row while it stays.
+    private readonly Dictionary<string, FlButton> removeButtons = [];
     private readonly CancellationTokenSource disposed = new();
     private Dictionary<Guid, MediaAssetInfo> assets = [];
     private HashSet<Guid> asked = [];
     private string? assetsLocale;
     private FlButton? chooseButton;
     private bool picking;
+    private bool refocusing;
     private bool pickerFailed;
     private int focusGeneration;
     private IReadOnlyList<Guid>? idsRead;
@@ -137,10 +138,15 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (focusAfterRender?.Invoke() is { } button)
+        if (focusAfterRender is { } next)
         {
             focusAfterRender = null;
-            await button.FocusAsync();
+            if (next() is { } button)
+            {
+                await button.FocusAsync();
+            }
+
+            refocusing = false;
         }
     }
 
@@ -160,12 +166,12 @@
     }
 
     // Focus that moves between the field's buttons raises focusout before focusin; only leaving the field is a blur, and
-    // focus that moves into the field's own picker has not left it.
+    // focus that moves into the field's own picker, or that a removed asset's button lost, has not left it.
     private async Task LeftAsync()
     {
         var left = ++focusGeneration;
         await Task.Delay(1);
-        if (left == focusGeneration && !picking)
+        if (left == focusGeneration && !picking && !refocusing)
         {
             await OnBlur.InvokeAsync();
         }
@@ -261,11 +267,13 @@
         var ids = Ids.ToList();
         var removed = NameOf(ids[position]);
         ids.RemoveAt(position);
+        refocusing = true;
         await WriteAsync(ids);
 
-        // Focus goes to the remove button of the asset that took the removed one's place, or to the picker when none is left.
+        // Focus goes to the remove button of the asset that took the removed one's place, or to the picker when none is left;
+        // it has not left the field meanwhile.
         int? next = ids.Count == 0 ? null : Math.Min(position, ids.Count - 1);
-        focusAfterRender = () => next is { } kept ? removeButtons.GetValueOrDefault(kept) : chooseButton;
+        focusAfterRender = () => next is { } kept && kept < Chosen.Count ? removeButtons.GetValueOrDefault(Chosen[kept].Key) : chooseButton;
         Announcer.Announce(L["Media.Field.Removed", removed]);
     }
 
@@ -290,9 +298,9 @@
         </span>
     };
 
-    private RenderFragment? RemoveButton(int position) => ReadOnly ? null : __builder =>
+    private RenderFragment? RemoveButton(ChosenAsset item) => ReadOnly ? null : __builder =>
     {
-        <FlButton @ref="removeButtons[position]" Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.X"
-                  Label="@L["Media.Field.Remove", NameOf(Ids[position])]" OnClick="@(() => RemoveAsync(position))" />
+        <FlButton @ref="removeButtons[item.Key]" Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.X"
+                  Label="@L["Media.Field.Remove", NameOf(item.Id)]" OnClick="@(() => RemoveAsync(item.Position))" />
     };
 }

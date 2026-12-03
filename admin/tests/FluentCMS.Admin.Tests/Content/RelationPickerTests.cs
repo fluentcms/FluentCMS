@@ -65,6 +65,33 @@ public sealed class RelationPickerTests : RelationTesting
     }
 
     [Fact]
+    public async Task TheSearchBoxIsEmptiedAtEachOpening()
+    {
+        Content.Add("tag", new JsonObject { ["name"] = "dotnet" });
+        StartShell();
+        var picking = Open(new RelationPickerRequest { Type = "tag" });
+        App.WaitForAssertion(() => Rows().Count.ShouldBe(1));
+        App.Find("dialog#relation-picker input[type='search']").Input("not sent");
+        Button(Footer, Text("Content.Relation.Cancel")).Click();
+        (await picking.WaitAsync(TimeSpan.FromSeconds(10), Token)).ShouldBeNull();
+
+        _ = Open(new RelationPickerRequest { Type = "tag" });
+
+        App.WaitForAssertion(() => Rows().Count.ShouldBe(1));
+        App.Find("dialog#relation-picker input[type='search']").GetAttribute("value").ShouldBeNullOrEmpty();
+    }
+
+    [Fact]
+    public async Task ASchemaThatCannotBeReadOpensNoPicker()
+    {
+        StartShell();
+        Services.GetRequiredService<SiteMetadata>().ForgetSchema();
+        Management.Answer = (method, path) => path == "schema" ? ServerProblem(HttpStatusCode.InternalServerError, "FCMS0001", "Failed", "Failed") : null;
+
+        (await App.InvokeAsync(() => Pickers.PickAsync(new RelationPickerRequest { Type = "tag" }, Token))).ShouldBeNull();
+    }
+
+    [Fact]
     public void LoadMoreReadsTheNextPageByTheCursorOfTheLast()
     {
         for (var n = 1; n <= 30; n++)

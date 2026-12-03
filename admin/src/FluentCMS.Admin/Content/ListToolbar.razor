@@ -62,7 +62,7 @@
     }
 </div>
 
-<FlDialog id="@(IdPrefix + "filter-dialog")"Size="FlSize.Small" Title="@L[editing < 0 ? "Content.Filter.AddTitle" : "Content.Filter.EditTitle"]" Open="@open" OpenChanged="@(value => open = value)">
+<FlDialog id="@(IdPrefix + "filter-dialog")" Size="FlSize.Small" Title="@L[editing < 0 ? "Content.Filter.AddTitle" : "Content.Filter.EditTitle"]" Open="@open" OpenChanged="@(value => open = value)">
     <ChildContent>
         @if (Draft is { } field)
         {

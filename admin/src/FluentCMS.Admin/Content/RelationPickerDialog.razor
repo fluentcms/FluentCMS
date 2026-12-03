@@ -4,8 +4,7 @@
    filter on its label field otherwise. One entry is chosen by a radio button, several by checkboxes, and "Choose" answers;
    "Load more" reads the next page by the cursor of the last. A relation to many keeps the entries in the order they were
    chosen, those chosen before first, and keeps those the pages read do not show. A row is not activated (decided in #3743).
-   The table is the library's markup written by hand: the library's table has no single choice column and names its
-   checkboxes "Select". *@
+   The search box is emptied at each opening. *@
 @implements IDisposable
 @inject RelationPickerService Pickers
 @inject ManagementClient Client
@@ -22,7 +21,7 @@
               Open="@open" OpenChanged="OnOpenChanged">
         <ChildContent>
             <div class="fl-stack fl-stack--gap-3">
-                <ListToolbar Type="@target" Searchable="@Searches" Query="@criteria" QueryChanged="OnCriteriaAsync" Flush IdPrefix="@(DialogId + "-")" />
+                <ListToolbar @key="shown" Type="@target" Searchable="@Searches" Query="@criteria" QueryChanged="OnCriteriaAsync" Flush IdPrefix="@(DialogId + "-")" />
                 @if (failed)
                 {
                     <div role="alert">
@@ -46,8 +45,15 @@
                 {
                     <FlEmptyState Size="FlSize.Small" Icon="FlIcons.FileText" Title="@L["Content.List.Empty"]" />
                 }
+                else if (!multiple)
+                {
+                    <FlTable TRow="ContentEntry" Label="@TypeLabel" Rows="@entries" RowId="@(row => row.Id.ToString("D"))" Columns="@OneColumns" />
+                }
                 else
                 {
+                    @* Written by hand on the library's classes: a selectable FlTable always adds the checkbox of the page and names
+                       each checkbox "Select {0}", and a checkbox in a templated cell gets neither the narrow column nor the
+                       chosen row's colour. *@
                     <div class="fl-table-scroll" role="region" aria-label="@TypeLabel" tabindex="0">
                         <table class="fl-table">
                             <thead>
@@ -61,24 +67,12 @@
                                 @foreach (var entry in entries)
                                 {
                                     var row = entry;
-                                    var label = AdminLabels.Entry(target, row);
-                                    var on = chosen.Contains(row.Id);
                                     <tr @key="row.Id">
                                         <td class="fl-table__select">
-                                            @if (multiple)
-                                            {
-                                                <span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" checked="@on" aria-label="@L["Content.Relation.ChooseRow", label]" @onchange="@(args => Toggle(row, args))" /></span>
-                                            }
-                                            else
-                                            {
-                                                <span class="fl-radio"><input class="fl-radio__control" type="radio" name="@(DialogId + "-choice")" value="@row.Id.ToString("D")" checked="@on" aria-label="@L["Content.Relation.ChooseRow", label]" @onchange="@(() => ChooseOne(row))" /></span>
-                                            }
+                                            <span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" checked="@chosen.Contains(row.Id)" aria-label="@L["Content.Relation.ChooseRow", AdminLabels.Entry(target, row)]" @onchange="@(args => Toggle(row, args))" /></span>
                                         </td>
-                                        <th scope="row"><span lang="@row.Locale">@label</span></th>
-                                        <td>@if (row.Status is { Length: > 0 } state)
-                                        {
-                                            <FlBadge Dot Tone="@Tone(state)">@L[$"Content.Status.{state}"]</FlBadge>
-                                        }</td>
+                                        <th scope="row">@LabelCell(row)</th>
+                                        <td>@StatusCell(row)</td>
                                     </tr>
                                 }
                             </tbody>
@@ -122,6 +116,8 @@
     private FlButton? moreButton;
     private FlButton? chooseButton;
     private bool focusAfterMore;
+    private IReadOnlyList<FlColumn<ContentEntry>> oneColumns = [];
+    private SchemaTypeDescription? oneColumnsOf;
 
     private SchemaTypeDescription Target => pick!.Target;
 
@@ -299,6 +295,45 @@
             Close(null);
         }
     }
+
+    // One entry is chosen by a radio in a templated cell, as the library's table has it; the column of row actions keeps it
+    // narrow and its heading out of sight.
+    private IReadOnlyList<FlColumn<ContentEntry>> OneColumns
+    {
+        get
+        {
+            if (oneColumnsOf != Target)
+            {
+                oneColumns =
+                [
+                    new("choice", L["Content.Relation.ChosenColumn"], ChoiceCell) { Actions = true },
+                    new("label", LabelTitle, LabelCell) { RowHeader = true },
+                    new("status", L["Content.List.Column.Status"], StatusCell),
+                ];
+                oneColumnsOf = Target;
+            }
+
+            return oneColumns;
+        }
+    }
+
+    private RenderFragment ChoiceCell(ContentEntry row) => __builder =>
+    {
+        <span class="fl-radio"><input class="fl-radio__control" type="radio" name="@(DialogId + "-choice")" value="@row.Id.ToString("D")" checked="@chosen.Contains(row.Id)" aria-label="@L["Content.Relation.ChooseRow", AdminLabels.Entry(Target, row)]" @onchange="@(() => ChooseOne(row))" /></span>
+    };
+
+    private RenderFragment LabelCell(ContentEntry row) => __builder =>
+    {
+        <span lang="@row.Locale">@AdminLabels.Entry(Target, row)</span>
+    };
+
+    private RenderFragment StatusCell(ContentEntry row) => __builder =>
+    {
+        @if (row.Status is { Length: > 0 } state)
+        {
+            <FlBadge Dot Tone="@Tone(state)">@L[$"Content.Status.{state}"]</FlBadge>
+        }
+    };
 
     private static FlBadgeTone Tone(string state) => state switch
     {
