@@ -16,7 +16,7 @@
 <header class="fl-page-header">
     <div class="fl-page-header__main">
         <div class="fl-page-header__heading">
-            <h1 class="fl-page-header__title" tabindex="-1">@Label</h1>
+            <h1 class="fl-page-header__title" tabindex="-1" @ref="heading">@Label</h1>
             @if (!loading && problem is null)
             {
                 <span class="fl-page-header__count">@Number(total)@CountHidden</span>
@@ -50,23 +50,23 @@
             @FilterContent
         </div>
     }
-    @if (problem is { } failed)
+    @if (problem is { Problem.Status: 403 } refusal)
     {
         @* The empty state on the library's classes: FlEmptyState has one paragraph of text, and the detail and the trace id
            are two. *@
         <div role="alert">
             <div class="fl-empty-state">
-                <span class="fl-empty-state__icon"><FlIcon Icon="@(failed.Problem is { Status: 403 } ? FlIcons.Lock : FlIcons.TriangleAlert)" Size="FlSize.Large" /></span>
-                <p class="fl-empty-state__title">@Title(failed)</p>
-                @if (failed.Problem?.Detail is { Length: > 0 } detail)
+                <span class="fl-empty-state__icon"><FlIcon Icon="FlIcons.Lock" Size="FlSize.Large" /></span>
+                <p class="fl-empty-state__title">@Title(refusal)</p>
+                @if (refusal.Problem?.Detail is { Length: > 0 } detail)
                 {
                     <p class="fl-empty-state__text">@detail</p>
                 }
-                @if (failed.Problem?.TraceId is { Length: > 0 } trace)
+                @if (refusal.Problem?.TraceId is { Length: > 0 } trace)
                 {
                     <p class="fl-empty-state__text">@L["Common.List.TraceId", trace]</p>
                 }
-                @if (Recovery(failed) is { } recovery)
+                @if (Recovery(refusal) is { } recovery)
                 {
                     <div class="fl-empty-state__actions">@recovery</div>
                 }
@@ -93,6 +93,7 @@
     private bool paging;
     private Failure? problem;
     private CancellationTokenSource? reading;
+    private ElementReference heading;
 
     // The page's heading, and the accessible name of the card and of the table.
     [Parameter, EditorRequired]
@@ -382,8 +383,16 @@
         : @<span class="fl-visually-hidden">@(" " + (NarrowedBy(shown) is not { } by ? counted
             : L[$"Common.List.CountMatch{by}{(total == 1 ? "One" : "")}", counted]))</span>;
 
-    private RenderFragment Nothing => @<div class="admin-table-state">
-        @if (NarrowedBy(shown) is null)
+    private RenderFragment Nothing => __builder =>
+    {
+        if (problem is { } failed)
+        {
+            @* The library's recipe for a failed read: the alert is the content of the table's empty row. *@
+            <div role="alert">
+                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@Title(failed)" Actions="@Recovery(failed)">@ProblemText(failed)</FlEmptyState>
+            </div>
+        }
+        else if (NarrowedBy(shown) is null)
         {
             <FlEmptyState Size="FlSize.Small" Icon="@EmptyIcon" Title="@NothingText(shown)" Actions="@EmptyActions" />
         }
@@ -402,7 +411,7 @@
                 </Actions>
             </FlEmptyState>
         }
-    </div>;
+    };
 
     private RenderFragment Pager => @<FlPagination Label="@L["Common.List.Pages", Label]" Page="@shown.Page" PageSize="@PageSize"
                                                    TotalItems="@total" Href="@(number => Address(shown.Search, number))" />;
@@ -419,13 +428,41 @@
         return @<text>
             @if (retry)
             {
-                <FlButton Icon="FlIcons.RefreshCw" OnClick="ReloadAsync">@L["Common.List.TryAgain"]</FlButton>
+                <FlButton Icon="FlIcons.RefreshCw" OnClick="RetryAsync">@L["Common.List.TryAgain"]</FlButton>
             }
             @if (shown.Page > 1)
             {
                 <FlButton Variant="FlButtonVariant.Subtle" Href="@Address(shown.Search, 1)">@L["Common.List.FirstPage"]</FlButton>
             }
         </text>;
+    }
+
+    // Try again leaves with the alert, so focus goes to the heading above the table while the list reads.
+    private async Task RetryAsync()
+    {
+        var read = ReloadAsync();
+        await heading.FocusAsync();
+        await read;
+    }
+
+    // The detail and the trace id of the answer, each on a line of the empty state's one paragraph.
+    private RenderFragment? ProblemText(Failure failure)
+    {
+        var lines = new[] { failure.Problem?.Detail, failure.Problem?.TraceId is { Length: > 0 } trace ? L["Common.List.TraceId", trace].Value : null }
+            .Where(line => !string.IsNullOrEmpty(line))
+            .ToList();
+        return lines.Count == 0 ? null : __builder =>
+        {
+            for (var index = 0; index < lines.Count; index++)
+            {
+                if (index > 0)
+                {
+                    <br />
+                }
+
+                <text>@lines[index]</text>
+            }
+        };
     }
 
     // A change of the search or of a filter is announced with the number it finds (WCAG 4.1.3); the first read of a list is

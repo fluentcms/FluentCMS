@@ -148,8 +148,8 @@ public sealed class ShellTests : AdminTestContext
 
         app.Find("main#shell-main h1").TextContent.ShouldBe("You have no site");
         app.FindAll("#user-menu-button").ShouldHaveSingleItem();
-        app.Find("#admin-nav .fl-navigation__name").TextContent.ShouldBe("FluentCMS");
-        app.FindAll("#admin-nav a.fl-navigation__link, #site-menu-button, #palette-button, .fl-breadcrumb").ShouldBeEmpty();
+        app.Find(".fl-app-shell__header .fl-app-shell__brand").TextContent.Trim().ShouldBe("FluentCMS");
+        app.FindAll("#admin-nav, .fl-app-shell__menu, #site-menu-button, #palette-button, .fl-breadcrumb").ShouldBeEmpty();
         Management.Count("me/access").ShouldBe(0);
         Management.Count("schema").ShouldBe(0);
     }
