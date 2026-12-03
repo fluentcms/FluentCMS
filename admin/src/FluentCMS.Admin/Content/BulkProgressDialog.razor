@@ -1,7 +1,7 @@
 @* The dialog of a bulk run (spec 4.13), one from the first request to the result: the read of all that match, a progress bar,
    the results as a table that can be narrowed to the failures, the question when a chunk could not be sent, and Cancel, which
-   asks before the run stops after the chunk in flight. While it runs it has no close button and Escape does nothing; leaving
-   the page asks the same question, and closing the tab asks through the browser. The overlay outlet draws it once. Its
+   asks before the run stops after the chunk in flight. While it runs it has no close button and Escape does what Cancel does;
+   leaving the page asks the same question, and closing the tab asks through the browser. The overlay outlet draws it once. Its
    description is the first element of its content, not the dialog's Description (fluentcms/FluentCMS.Components#225). *@
 @using FluentCMS.Admin.Actions
 @using FluentCMS.Admin.Forms
@@ -15,7 +15,7 @@
 @if (run is { } shown)
 {
     <FlDialog id="@DialogId" Title="@shown.Title" Size="FlSize.Large" RequireAction="@(!shown.Ended)" Open="true" OpenChanged="OnOpenChanged"
-              aria-describedby="@DescriptionId">
+              aria-describedby="@DescriptionId" @onkeydown="OnKeyDown">
         <ChildContent>
             <div class="fl-stack fl-stack--gap-4">
                 @if (shown.ReadFailed)
@@ -237,6 +237,25 @@
         {
             asking = true;
             SetFailuresOnly();
+        }
+    }
+
+    // While the run goes on the dialog requires an action and the browser ignores Escape, so the dialog hears the key itself:
+    // it does what Cancel does, or answers the stop question as Keep running does. After the end the browser closes it.
+    private void OnKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key != "Escape" || args.Repeat || run is not { Ended: false } shown || shown.Progress is { Stopping: true })
+        {
+            return;
+        }
+
+        if (asking)
+        {
+            KeepRunning();
+        }
+        else
+        {
+            FooterClicked();
         }
     }
 
