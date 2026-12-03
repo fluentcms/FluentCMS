@@ -29,7 +29,7 @@ The icons are the library's own set (Lucide). A page inlines the symbols it uses
 
 | File | Route | State |
 | --- | --- | --- |
-| `index.html` | | The list of the mockups |
+| `index.html` | none | The list of the mockups |
 | `shell.html` | `users` | The frame for an administrator: every entry of the navigation, both groups open, the page waiting for its part of the admin |
 | `shell.html#site-menu` | `users` | The site switcher, open |
 | `shell.html#locale-menu` | `users` | The content locale, open |
@@ -38,7 +38,7 @@ The icons are the library's own set (Lucide). A page inlines the symbols it uses
 | `shell.html#sign-out-dialog` | `users` | Sign out with an unsaved form |
 | `shell.html#switch-site-dialog` | `users` | Switch site with an unsaved form |
 | `shell-entry.html` | `content/article/{id}` | The frame on an entry: a trail of three levels, the type current in the sidebar |
-| `shell-narrow.html` | | The shell at 320 and at 768 CSS pixels: drawer, folded header, a menu, a state |
+| `shell-narrow.html` | any | The shell at 320 and at 768 CSS pixels: drawer, folded header, a menu, a state |
 | `state-loading.html` | any | First load, while `/me`, the sites, the access, the schema and the plugins are read |
 | `state-load-failed.html` | any | The first reads failed |
 | `state-no-site.html` | any | A user with no role in any site |
@@ -112,7 +112,7 @@ Approved by the maintainer on 2 December 2026. Each point states what holds for 
 
 - **Site switcher.** It is in the sidebar, above the navigation, as a menu. A user with one site sees the site named there with no button. The menu ends with "Sites and locales" for a user with `sites.manage`.
 - **Sections.** Home and Activity log; Collections; Singletons; Media; then "Manage" with Trash, Export and import, and two groups that open: Administration and Settings.
-- **Trash, Activity log, Transfer.** Activity log is under Home; Trash and "Export and import" are under Manage. Each is absent until it is built, not disabled.
+- **Trash, Activity log, Export and import.** Activity log is under Home; Trash and "Export and import" are under Manage. Each is absent until it is built, not disabled.
 - **"Site settings".** The first entry of the group Settings is "Site settings".
 - **Icons.** One icon for every collection and one for every singleton, since the schema gives a type no icon. The links inside a group have none.
 - **No rail for now.** The sidebar is not drawn as a rail and has no collapse button. The rail returns when content types carry an icon.
