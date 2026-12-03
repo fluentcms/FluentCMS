@@ -6,28 +6,6 @@ using Microsoft.Extensions.Localization;
 
 namespace FluentCMS.Admin.Content;
 
-// The bulk progress service of the contract (spec 4.13, 5.1): each operation shows a dialog over the page with a progress
-// bar and the result of each item, and the list's own actions report to it as a half's do.
-internal sealed class BulkProgressService(IAdminOverlays overlays, IAnnouncer announcer, IStringLocalizer<AdminResources> localizer, TimeProvider time) : IBulkProgressService
-{
-    public IBulkProgress Start(string title, int total) => Begin(title, total);
-
-    // A chunked run announces once per chunk it ends; any other, a half's, once per ChunkSize results.
-    public BulkProgress Begin(string title, int total, IReadOnlyDictionary<Guid, string>? labels = null, bool chunked = false)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(title);
-        ArgumentOutOfRangeException.ThrowIfNegative(total);
-        var progress = new BulkProgress(title, total, labels ?? new Dictionary<Guid, string>(), chunked, announcer, localizer, time);
-        progress.Show(overlays.Show(builder =>
-        {
-            builder.OpenComponent<BulkProgressDialog>(0);
-            builder.AddComponentParameter(1, nameof(BulkProgressDialog.State), progress);
-            builder.CloseComponent();
-        }));
-        return progress;
-    }
-}
-
 // One operation's progress. Progress is announced once per chunk of results, not per item, and once at the end, so that a
 // run of hundreds of entries does not flood the live region (WCAG 4.1.3), which keeps the last five. Disposing it ends the
 // operation; the dialog stays until the user closes it, which Closed then tells. A half's operation that has not ended within

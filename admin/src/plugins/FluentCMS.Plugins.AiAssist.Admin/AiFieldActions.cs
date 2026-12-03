@@ -74,7 +74,7 @@ public abstract class AiFieldAction : FieldActionBase
     public override async Task<FieldActionResult> RunAsync(FieldActionContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var accepted = await new AiSuggestions(_overlays).AskAsync(await RequestAsync(context, cancellationToken), cancellationToken);
+        var accepted = await AiSuggestions.AskAsync(_overlays, await RequestAsync(context, cancellationToken), cancellationToken);
         return accepted is null || ForAsset ? FieldActionResult.Unchanged : Result(accepted);
     }
 

@@ -47,7 +47,6 @@
   </Folder>
   <Folder Name="/admin/src/">
     <Project Path="admin/src/FluentCMS.Admin.Abstractions/FluentCMS.Admin.Abstractions.csproj" />
-    <Project Path="admin/src/FluentCMS.Admin.Components/FluentCMS.Admin.Components.csproj" />
     <Project Path="admin/src/FluentCMS.Admin/FluentCMS.Admin.csproj" />
     <Project Path="admin/src/FluentCMS.Admin.Administration/FluentCMS.Admin.Administration.csproj" />
     <Project Path="admin/src/FluentCMS.Admin.RichText/FluentCMS.Admin.RichText.csproj" />
@@ -69,7 +68,6 @@
     <Project Path="admin/tests/FluentCMS.Admin.GatherFixture/FluentCMS.Admin.GatherFixture.csproj" />
     <Project Path="admin/tests/FluentCMS.Admin.Plugins.Careless/FluentCMS.Admin.Plugins.Careless.csproj" />
     <Project Path="admin/tests/FluentCMS.Admin.Plugins.Sample/FluentCMS.Admin.Plugins.Sample.csproj" />
-    <Project Path="admin/tests/FluentCMS.Admin.RichText.Tests/FluentCMS.Admin.RichText.Tests.csproj" />
     <Project Path="admin/tests/FluentCMS.Plugins.AiAssist.Admin.Tests/FluentCMS.Plugins.AiAssist.Admin.Tests.csproj" />
     <Project Path="admin/tests/FluentCMS.Plugins.Mcp.Admin.Tests/FluentCMS.Plugins.Mcp.Admin.Tests.csproj" />
     <Project Path="admin/tests/FluentCMS.Plugins.Media.Admin.Tests/FluentCMS.Plugins.Media.Admin.Tests.csproj" />

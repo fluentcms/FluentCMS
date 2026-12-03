@@ -34,34 +34,17 @@ public sealed record AiTargetLocale(string Code, string Name);
 // The text the user accepted, and for translate the locale it is for.
 public sealed record AiAccepted(string Text, string? Locale);
 
-// The panel of a suggestion (spec 5.5), AiSuggestionDialog over the page through the shell's overlays: it streams the
-// suggestion and answers what the user accepted once it has closed, or null when the user declined it, stopped it or it
-// failed, so that the draft changes only by an acceptance.
-internal sealed class AiSuggestions(IAdminOverlays overlays)
+// The panel of a suggestion (spec 5.5) is shown over the page through the shell's overlays and answers what the user
+// accepted, or null when the user declined it, stopped it or it failed, so that the draft changes only by an acceptance.
+// The panel went with the admin's view layer and comes back in slice S5 of the rebuild (#3743). Until then there is
+// nothing to accept a suggestion in, and every request is answered as declined.
+internal static class AiSuggestions
 {
-    public async Task<AiAccepted?> AskAsync(AiSuggestionRequest request, CancellationToken cancellationToken)
+    public static Task<AiAccepted?> AskAsync(IAdminOverlays overlays, AiSuggestionRequest request, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(overlays);
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
-        var answer = new TaskCompletionSource<AiAccepted?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var shown = overlays.Show(builder =>
-        {
-            builder.OpenComponent<AiSuggestionDialog>(0);
-            builder.AddComponentParameter(1, nameof(AiSuggestionDialog.Request), request);
-            builder.AddComponentParameter(2, nameof(AiSuggestionDialog.OnDone), (Action<AiAccepted?>)(accepted => answer.TrySetResult(accepted)));
-            builder.CloseComponent();
-        });
-
-        try
-        {
-            using (cancellationToken.Register(() => answer.TrySetResult(null)))
-            {
-                return await answer.Task;
-            }
-        }
-        finally
-        {
-            shown.Dispose();
-        }
+        return Task.FromResult<AiAccepted?>(null);
     }
 }

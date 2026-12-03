@@ -12,6 +12,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="FluentCMS.Components" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../FluentCMS.Admin/FluentCMS.Admin.csproj" />
   </ItemGroup>
 

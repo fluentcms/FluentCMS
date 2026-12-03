@@ -4,8 +4,8 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using FluentCMS.Admin.Api;
-using FluentCMS.Admin.Components;
 using FluentCMS.Admin.Lists;
+using FluentCMS.Components;
 
 namespace FluentCMS.Admin.Content;
 
@@ -16,16 +16,16 @@ internal sealed record FilterField(SchemaFieldDescription Field, ListFilterDefin
 
     // The values an option operand takes, with their labels: the options of a select, or the block types of a blocks field.
     // An option is a value, or an object with a value and a label.
-    public IReadOnlyList<CmsOption> Options => Field.Settings[Field.Type == "blocks" ? "blocks" : "options"] is JsonArray options
-        ? [.. options.Select(Option).OfType<CmsOption>()]
+    public IReadOnlyList<FlSelectOption> Options => Field.Settings[Field.Type == "blocks" ? "blocks" : "options"] is JsonArray options
+        ? [.. options.Select(Option).OfType<FlSelectOption>()]
         : [];
 
-    public string Label(string value) => Options.FirstOrDefault(option => option.Value == value)?.Text ?? value;
+    public string Label(string value) => Options.FirstOrDefault(option => option.Value == value)?.Label ?? value;
 
-    private static CmsOption? Option(JsonNode? option) => option switch
+    private static FlSelectOption? Option(JsonNode? option) => option switch
     {
-        JsonValue value when value.GetValueKind() == JsonValueKind.String => new CmsOption(value.GetValue<string>(), value.GetValue<string>()),
-        JsonObject item when Text(item["value"]) is { } value => new CmsOption(value, Text(item["label"]) ?? value),
+        JsonValue value when value.GetValueKind() == JsonValueKind.String => new FlSelectOption(value.GetValue<string>(), value.GetValue<string>()),
+        JsonObject item when Text(item["value"]) is { } value => new FlSelectOption(value, Text(item["label"]) ?? value),
         _ => null,
     };
 
