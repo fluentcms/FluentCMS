@@ -1,0 +1,269 @@
+using System.Text.Json.Nodes;
+using Bunit;
+using FluentCMS.Admin.Content;
+using FluentCMS.Components;
+using Shouldly;
+using Xunit;
+using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
+
+namespace FluentCMS.Admin.Tests.Content;
+
+// The page of an entry (admin/design/entry*.html): its layout, what a save and a publish send, the actions the status and
+// the access give, the summary of a refused save and the states of the page.
+public sealed class ContentFormTests : ContentFormTestContext
+{
+    public ContentFormTests() => Management.SetTypes(MainSite, Article(), Type("settings", "singleton", fields: Field("siteName")));
+
+    [Fact]
+    public void TheFieldsAreCardsOfTheirGroupsInTabsAsWideAsTheirDisplaySays()
+    {
+        var app = Load("content/article/new");
+
+        app.Find("main h1").TextContent.ShouldBe("Article: new entry");
+        app.Find(".fl-columns__main > .fl-card").GetAttribute("aria-label").ShouldBe("Headline, Summary and Views");
+        app.Find("[data-field='slug']").Closest(".fl-card")!.QuerySelector("h2")!.TextContent.ShouldBe("Address");
+        app.FindAll("[data-field='secret']").ShouldBeEmpty();
+        app.FindComponents<FlTab>().Select(tab => tab.Instance.Text).Distinct().ShouldBe(["Content", "SEO"]);
+        app.Find("[data-field='title']").ClassList.ShouldContain("admin-span-8");
+        app.Find("[data-field='slug']").ClassList.ShouldContain("admin-span-4");
+        app.Find("[data-field='summary']").ClassList.ShouldBeEmpty();
+        app.Find("[data-field='title']").ParentElement!.ClassList.ShouldContain("admin-fields");
+    }
+
+    [Fact]
+    public void AFieldWithoutAnEditorShowsItsJsonReadOnlyAndIsSavedUnchanged()
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello", ["seo"] = new JsonObject { ["metaTitle"] = "Meta" } });
+        var app = Load($"content/article/{id:D}");
+
+        var json = app.Find("[data-field='seo'] textarea");
+        json.HasAttribute("readonly").ShouldBeTrue();
+        JsonNode.Parse(json.TextContent)!["metaTitle"]!.GetValue<string>().ShouldBe("Meta");
+        json.GetAttribute("aria-describedby")!.Split(' ').Select(described => app.Find($"#{described}").TextContent)
+            .ShouldContain(Text("Content.Form.NoEditor"));
+        Input(app, "title").Input("Changed");
+        Save(app);
+
+        app.WaitForAssertion(() => Content.Writes.ShouldHaveSingleItem());
+        Content.Writes[0].Body["seo"]!["metaTitle"]!.GetValue<string>().ShouldBe("Meta");
+    }
+
+    [Fact]
+    public void TheFirstSaveCreatesTheEntryAndMovesToItsRoute()
+    {
+        var app = Load("content/article/new");
+        app.Find(".fl-page-header__meta").TextContent.ShouldContain("Not saved yet");
+
+        Input(app, "title").Input("Hello");
+        app.Find(".fl-page-header__meta").TextContent.ShouldContain("Unsaved changes");
+        Save(app);
+
+        app.WaitForAssertion(() => Navigation.Uri.ShouldNotEndWith("/new"));
+        var create = Content.Writes.ShouldHaveSingleItem();
+        (create.Method, create.Path, create.Body["title"]!.GetValue<string>()).ShouldBe((HttpMethod.Post, "content/article", "Hello"));
+        create.IdempotencyKey.ShouldNotBeNullOrEmpty();
+        var id = Guid.Parse(Navigation.Uri.Split('/')[^1]);
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("Hello"));
+        Toasts(app).ShouldContain("Saved.");
+        app.Find(".fl-page-header__meta").TextContent.ShouldContain("Saved");
+        app.Find(".fl-page-header__meta").TextContent.ShouldContain("Version 1");
+
+        Input(app, "title").Input("Hello again");
+        Save(app);
+
+        app.WaitForAssertion(() => Content.Writes.Count.ShouldBe(2));
+        (Content.Writes[1].Method, Content.Writes[1].Path, Content.Writes[1].IfMatch).ShouldBe((HttpMethod.Put, $"content/article/{id:D}", "\"1\""));
+    }
+
+    [Theory]
+    [InlineData("draft", "Draft", new[] { "Save", "Publish", "Keyboard shortcuts" })]
+    [InlineData("published", "Published", new[] { "Save", "Unpublish", "Keyboard shortcuts" })]
+    [InlineData("modified", "Modified", new[] { "Save", "Publish", "Unpublish", "Discard changes", "Keyboard shortcuts" })]
+    public void TheActionsAndTheBadgeFollowTheStatusOfTheLocale(string status, string badge, string[] controls)
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" }, status: status, published: new JsonObject { ["title"] = "Before" });
+
+        var app = Load($"content/article/{id:D}");
+
+        app.Find(".fl-page-header__state").TextContent.ShouldBe(badge);
+        Controls(app).ShouldBe(controls);
+    }
+
+    [Theory]
+    [InlineData("publish", new[] { "Save", "Unpublish", "Discard changes", "Keyboard shortcuts" })]
+    [InlineData("unpublish", new[] { "Save", "Publish", "Discard changes", "Keyboard shortcuts" })]
+    [InlineData("update", new[] { "Publish", "Unpublish", "Keyboard shortcuts" })]
+    public void AnActionIsAbsentWhenTheCallerMayNotDoIt(string denied, string[] controls)
+    {
+        Management.Access[MainSite]["types"]!["article"]![denied] = false;
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" }, status: "modified", published: new JsonObject { ["title"] = "Before" });
+
+        var app = Load($"content/article/{id:D}");
+
+        Controls(app).ShouldBe(controls);
+    }
+
+    [Fact]
+    public void ACallerWhoMayNotChangeTheEntryReadsIt()
+    {
+        Management.Access[MainSite]["types"]!["article"]!["update"] = false;
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+
+        var app = Load($"content/article/{id:D}");
+
+        app.FindAll(".fl-page-header__actions button").Where(button => button.TextContent.Trim() == "Save").ShouldBeEmpty();
+        app.FindAll(".fl-app-shell__bar").ShouldBeEmpty();
+        app.Find(".fl-app-shell__page .fl-alert").TextContent.ShouldContain(Text("Content.Form.MayNotChange"));
+        Input(app, "title").HasAttribute("readonly").ShouldBeTrue();
+    }
+
+    [Fact]
+    public void PublishSavesUnsavedChangesFirstAndPublishesOnTheTagOfThatSave()
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" }, status: "published");
+        var app = Load($"content/article/{id:D}");
+        Input(app, "title").Input("Changed");
+
+        HeaderButton(app, "Publish").Click();
+
+        app.WaitForAssertion(() => Content.Writes.Count.ShouldBe(2));
+        var (save, publish) = (Content.Writes[0], Content.Writes[1]);
+        (save.Method, save.IfMatch, save.Body["title"]!.GetValue<string>()).ShouldBe((HttpMethod.Put, "\"1\"", "Changed"));
+        (publish.Method, publish.Path, publish.IfMatch).ShouldBe((HttpMethod.Post, $"content/article/{id:D}/publish", "\"2\""));
+        app.WaitForAssertion(() => app.Find(".fl-page-header__state").TextContent.ShouldBe("Published"));
+        Toasts(app).ShouldContain("Published.");
+        HeadingFocuses().ShouldBeGreaterThan(0);
+    }
+
+    [Fact]
+    public void DiscardAsksFirstAndThenShowsThePublishedVersion()
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Draft title" }, status: "modified", published: new JsonObject { ["title"] = "Before" });
+        var app = Load($"content/article/{id:D}");
+
+        MenuItem(app, "Discard changes").Click();
+
+        Dialog(app, "Discard the changes?").Instance.Open.ShouldBeTrue();
+        Content.Writes.ShouldBeEmpty();
+        Answer(app, "Discard the changes?", "Discard changes");
+
+        app.WaitForAssertion(() => Content.Writes.ShouldHaveSingleItem().Path.ShouldBe($"content/article/{id:D}/discard"));
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("Before"));
+        Dialog(app, "Discard the changes?").Instance.Open.ShouldBeFalse();
+        Toasts(app).ShouldContain(Text("Content.Form.Discarded"));
+    }
+
+    [Fact]
+    public void UnpublishAsksFirstAndCancelChangesNothing()
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" }, status: "published");
+        var app = Load($"content/article/{id:D}");
+
+        MenuItem(app, "Unpublish").Click();
+        Answer(app, "Unpublish this entry?", "Keep it published");
+
+        Dialog(app, "Unpublish this entry?").Instance.Open.ShouldBeFalse();
+        Content.Writes.ShouldBeEmpty();
+
+        MenuItem(app, "Unpublish").Click();
+        Answer(app, "Unpublish this entry?", "Unpublish");
+
+        app.WaitForAssertion(() => app.Find(".fl-page-header__state").TextContent.ShouldBe("Unpublished"));
+        Content.Writes.ShouldHaveSingleItem().Path.ShouldBe($"content/article/{id:D}/unpublish");
+    }
+
+    [Fact]
+    public void ARefusedSaveListsEveryProblemAsALinkToItsFieldAndMarksItsTab()
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        var app = Load($"content/article/{id:D}");
+        Content.NextWrite = _ => FakeContent.Invalid(("seo.metaTitle", "Too long."), ("title", "Too short."), ("", "The entry is not valid."));
+
+        Save(app);
+
+        app.WaitForAssertion(() => Problems(app).ShouldBe(["Headline: Too short.", "Seo: Too long.", "The entry is not valid."]));
+        app.Find(".fl-app-shell__page .fl-alert--danger .fl-alert__title").TextContent.ShouldBe(Text("Content.Form.NotSavedErrors"));
+        app.WaitForAssertion(() => Focused().ShouldBe(Reference(app.FindComponent<ContentForm>().Instance, "problemRegion")));
+        Input(app, "title").GetAttribute("aria-invalid").ShouldBe("true");
+        var tabs = app.FindComponents<FlTab>().DistinctBy(tab => tab.Instance.Text).ToDictionary(tab => tab.Instance.Text, tab => tab.Instance);
+        (tabs["SEO"].Status, tabs["SEO"].StatusText).ShouldBe((FlTabStatus.Danger, "1 problem"));
+        tabs["Content"].Status.ShouldBeNull();
+
+        // The first problem is above the tabs, so the first tab stays open until the link to the other is followed.
+        app.FindComponent<FlTabs>().Instance.Value.ShouldBe("tab-0");
+        app.FindAll(".fl-alert--danger li a").Single(link => link.TextContent == "Seo").Click();
+
+        app.WaitForAssertion(() => app.FindComponent<FlTabs>().Instance.Value.ShouldBe("tab-1"));
+        app.WaitForAssertion(() => Focused().ShouldBe(Reference(app.FindComponents<NoEditorField>().Single(field => field.Instance.Field.Name == "seo").Instance, "element")));
+    }
+
+    [Fact]
+    public void ASaveTheServerCouldNotReachIsRetriedWithTheSameKeyAndBody()
+    {
+        var app = Load("content/article/new");
+        Input(app, "title").Input("First");
+        Content.NextWrite = _ => throw new HttpRequestException("The connection closed.");
+        Save(app);
+        app.WaitForAssertion(() => app.Find(".fl-app-shell__page .fl-alert--danger").TextContent.ShouldBe(Text("Content.Form.NotSavedUnreachable")));
+
+        Input(app, "title").Input("Second");
+        Save(app);
+
+        app.WaitForAssertion(() => Content.Writes.Count.ShouldBe(2));
+        Content.Writes[1].IdempotencyKey.ShouldBe(Content.Writes[0].IdempotencyKey);
+        Content.Writes[1].Body["title"]!.GetValue<string>().ShouldBe("First");
+        app.WaitForAssertion(() => Navigation.Uri.ShouldNotEndWith("/new"));
+        Input(app, "title").GetAttribute("value").ShouldBe("Second");
+    }
+
+    [Fact]
+    public void ASingletonIsEditedAtTheRouteOfItsType()
+    {
+        var id = Content.Add("settings", new JsonObject { ["siteName"] = "Blog" });
+        var app = Load("content/settings");
+
+        app.WaitForAssertion(() => Input(app, "siteName").GetAttribute("value").ShouldBe("Blog"));
+        app.Find("main h1").TextContent.ShouldBe("Settings");
+        app.FindAll(".fl-page-header__back").ShouldBeEmpty();
+        Input(app, "siteName").Input("My blog");
+        Save(app);
+
+        app.WaitForAssertion(() => Content.Writes.ShouldHaveSingleItem().Path.ShouldBe($"content/settings/{id:D}"));
+        Navigation.Uri.ShouldBe("http://localhost/content/settings");
+    }
+
+    [Theory]
+    [InlineData("content/nothing/new", "Content type not found")]
+    [InlineData("content/article/0193a1b2-0000-7000-8000-00000000ffff", "Entry not found")]
+    public void AnUnknownTypeOrEntryIsSaid(string route, string heading)
+    {
+        var app = Load(route);
+
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe(heading));
+        app.FindAll(".fl-page-header__actions").ShouldBeEmpty();
+    }
+
+    private static JsonObject Article() => Type(
+        "article",
+        fields:
+        [
+            Described("title", "text", new JsonObject { ["label"] = "Headline", ["width"] = 8 }, required: true, defaultValue: "Untitled"),
+            Described("summary", "text"),
+            Described("secret", "text", hidden: true, defaultValue: "kept out"),
+            Described("views", "integer", readOnly: true, defaultValue: 0),
+            Described("body", "richText", new JsonObject { ["tab"] = "Content" }),
+            Described("slug", "text", new JsonObject { ["group"] = "Address", ["width"] = 4 }),
+            Described("seo", "component", new JsonObject { ["tab"] = "SEO" }),
+            Described("rating", "integer", new JsonObject { ["tab"] = "SEO" }, defaultValue: 3),
+        ]);
+
+    private static JsonObject Described(string name, string type, JsonObject? display = null, bool required = false, bool hidden = false, bool readOnly = false, JsonNode? defaultValue = null)
+    {
+        var field = Field(name, type, required);
+        field["display"] = display;
+        field["hidden"] = hidden;
+        field["readOnly"] = readOnly;
+        field["defaultValue"] = defaultValue;
+        return field;
+    }
+}

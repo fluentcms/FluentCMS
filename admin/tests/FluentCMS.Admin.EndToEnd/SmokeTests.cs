@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using Shouldly;
@@ -8,7 +9,8 @@ using static Microsoft.Playwright.Assertions;
 namespace FluentCMS.Admin.EndToEnd;
 
 // The browser cases while the admin is rebuilt (#3743): the shell after a sign-in on the hosted page, with the home page and a
-// content type in its navigation, the theme of the user menu, and sign-out; the list of a type, and a bulk publish from it.
+// content type in its navigation, the theme of the user menu, and sign-out; the list of a type, and a bulk publish from it;
+// the page of an entry, saved and published.
 public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
 {
     [Fact]
@@ -130,6 +132,37 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
         await Expect(run).ToHaveCountAsync(0);
         await Expect(page.Locator(".fl-toolbar--selection")).ToHaveCountAsync(0);
         await Expect(rows.GetByText(Repository.AdminText("Content.Status.published"), new LocatorGetByTextOptions { Exact = true })).ToHaveCountAsync(2);
+        browser.PolicyViolations.ShouldBeEmpty();
+    }
+
+    // An author changed on its page, saved, then published, with the status of its locale in the header.
+    [Fact]
+    public async Task AnEditorChangesSavesAndPublishesAnEntry()
+    {
+        Guid id;
+        using (var api = await Host.ManagementClientAsync())
+        {
+            using var created = await api.PostAsJsonAsync("api/management/v1/content/author", new { name = $"{Mark} Ada", slug = $"{Mark}-ada" }, TestContext.Current.CancellationToken);
+            created.EnsureSuccessStatusCode();
+            id = (await created.Content.ReadFromJsonAsync<JsonObject>(TestContext.Current.CancellationToken))!["id"]!.GetValue<Guid>();
+        }
+
+        var browser = await OpenBrowserAsync();
+        var tab = await SignedInTabAsync(browser, $"content/author/{id:D}");
+        var page = tab.Page;
+        await Expect(page.Locator("main h1")).ToHaveTextAsync($"{Mark} Ada");
+
+        await page.Locator("[data-field='name']").GetByLabel("Name").FillAsync($"{Mark} Grace");
+        await Expect(page.Locator(".fl-page-header__meta")).ToContainTextAsync(Repository.AdminText("Content.Form.Unsaved"));
+        await tab.AnswerAsync(
+            () => page.Locator(".fl-page-header__actions").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.AdminText("Content.Form.Save"), Exact = true }).ClickAsync(),
+            "PUT",
+            tab.ManagementUrl($"content/author/{id:D}"));
+        await Expect(page.Locator("main h1")).ToHaveTextAsync($"{Mark} Grace");
+
+        await page.Locator(".fl-page-header__actions").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.AdminText("Content.Form.Publish"), Exact = true }).ClickAsync();
+
+        await Expect(page.Locator(".fl-page-header__state")).ToHaveTextAsync(Repository.AdminText("Content.Status.published"));
         browser.PolicyViolations.ShouldBeEmpty();
     }
 }

@@ -27,3 +27,44 @@
     text-align: end;
   }
 }
+
+/* Entry editor (entry*.html): the fields of a form in a grid of twelve
+   columns. A field takes the whole row, or the span its schema gives it
+   (display.width) where the form itself is 30rem wide or more, so a form in
+   the side panel or in a block follows its own width; two locales side by
+   side are two spans of six. Below 48rem of the window the grid is one
+   column, since twelve columns and their gaps do not fit a narrow screen. The
+   library lays out a stack, a cluster and two columns of two to one, and a
+   page layout system is out of its scope (its plan, section 3), so the grid
+   of a form stays the admin's. */
+.admin-fields {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--fl-gap-m);
+  align-items: start;
+  min-inline-size: 0;
+
+  & > * {
+    grid-column: 1 / -1;
+    min-inline-size: 0;
+  }
+
+  @media (min-width: 48rem) {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  @container (min-width: 30rem) {
+    & > .admin-span-1 { grid-column: span 1; }
+    & > .admin-span-2 { grid-column: span 2; }
+    & > .admin-span-3 { grid-column: span 3; }
+    & > .admin-span-4 { grid-column: span 4; }
+    & > .admin-span-5 { grid-column: span 5; }
+    & > .admin-span-6 { grid-column: span 6; }
+    & > .admin-span-7 { grid-column: span 7; }
+    & > .admin-span-8 { grid-column: span 8; }
+    & > .admin-span-9 { grid-column: span 9; }
+    & > .admin-span-10 { grid-column: span 10; }
+    & > .admin-span-11 { grid-column: span 11; }
+  }
+}

@@ -1,0 +1,44 @@
+@* A field whose type has no editor in the loaded admin (admin/design/entry-fields.html, Location): its JSON, read-only, with
+   the note. The value is kept as it is and saved back unchanged. The frame is written on the classes of the library's field,
+   whose label takes text only, so that it carries the mark of a value per locale: a globe with hidden text after the label,
+   a stand-in for fluentcms/FluentCMS.Components#231. *@
+@inherits FieldEditorBase
+@inject IStringLocalizer<AdminResources> L
+
+<div class="fl-field">
+    <label class="fl-field__label" for="@id">@Label@if (Required)
+        {
+            <text> </text><span class="fl-field__required" aria-hidden="true">*</span>
+        }@if (PerLocale)
+        {
+            <FlIcon Icon="FlIcons.Globe" Size="FlSize.Small" /><span class="fl-visually-hidden">@L["Content.Form.PerLocale"]</span>
+        }</label>
+    <textarea @ref="element" class="fl-textarea fl-textarea--mono" id="@id" rows="4" readonly spellcheck="false" dir="ltr"
+              aria-describedby="@DescribedBy" aria-invalid="@(ErrorText is null ? null : "true")">@Json</textarea>
+    @if (ErrorText is not null)
+    {
+        <p class="fl-field__error" id="@($"{id}__error")"><FlIcon Icon="FlIcons.CircleAlert" Size="FlSize.Small" />@ErrorText</p>
+    }
+    <p class="fl-field__help" id="@($"{id}__help")">@L["Content.Form.NoEditor"]</p>
+    @if (Help is not null)
+    {
+        <p class="fl-field__help" id="@($"{id}__about")">@Help</p>
+    }
+</div>
+
+@code {
+    private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
+
+    private readonly string id = ElementIds.Next("field");
+    private ElementReference element;
+
+    // Whether the field has a value in each locale of a localized type; the form sets it.
+    [Parameter]
+    public bool PerLocale { get; set; }
+
+    private string Json => Value is null ? "null" : Value.ToJsonString(Indented);
+
+    private string DescribedBy => string.Join(' ', new[] { ErrorText is null ? null : $"{id}__error", $"{id}__help", Help is null ? null : $"{id}__about" }.OfType<string>());
+
+    public override ValueTask FocusAsync() => element.Context is null ? ValueTask.CompletedTask : element.FocusAsync();
+}

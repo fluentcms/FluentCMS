@@ -425,6 +425,7 @@ internal sealed class FakeContent
         document["status"] = _states[(id, locale)].Status;
         document["locale"] = locale;
         document["version"] = version;
+        document["updatedAt"] = Now.ToString("O", System.Globalization.CultureInfo.InvariantCulture);
         foreach (var (action, member) in new[] { ("publish", "scheduledPublishAt"), ("unpublish", "scheduledUnpublishAt") })
         {
             if (_schedules.TryGetValue((id, locale, action), out var at))

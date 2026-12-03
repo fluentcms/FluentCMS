@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json.Nodes;
 using Bunit;
+using FluentCMS.Admin.Content;
 using FluentCMS.Admin.Dashboard;
 using FluentCMS.Admin.Localization;
 using FluentCMS.Admin.Shell;
@@ -138,7 +139,7 @@ public sealed class ContentListPageTests : AdminTestContext
         app.Find("h1").TextContent.ShouldBe(Text("Content.List.NotFoundHeading"));
 
         Navigation.NavigateTo("content/homepage");
-        app.WaitForAssertion(() => app.Find("main p:not(.fl-page-header__subtitle)").TextContent.ShouldBe(Text("Content.Singleton.StandIn")));
+        app.WaitForAssertion(() => app.FindComponent<ContentForm>().Instance.Type.ShouldBe("homepage"));
         app.FindAll("table").ShouldBeEmpty();
     }
 

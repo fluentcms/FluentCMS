@@ -1,4 +1,45 @@
 #nullable enable
+FluentCMS.Admin.Content.ContentEntryPage
+FluentCMS.Admin.Content.ContentEntryPage.ContentEntryPage() -> void
+FluentCMS.Admin.Content.ContentEntryPage.Id.get -> System.Guid?
+FluentCMS.Admin.Content.ContentEntryPage.Id.set -> void
+FluentCMS.Admin.Content.ContentEntryPage.Locale.get -> string?
+FluentCMS.Admin.Content.ContentEntryPage.Locale.set -> void
+override FluentCMS.Admin.Content.ContentEntryPage.OnInitialized() -> void
+override FluentCMS.Admin.Content.ContentEntryPage.OnParametersSetAsync() -> System.Threading.Tasks.Task!
+FluentCMS.Admin.Content.ContentEntryPage.Type.get -> string!
+FluentCMS.Admin.Content.ContentEntryPage.Type.set -> void
+FluentCMS.Admin.Content.ContentForm
+FluentCMS.Admin.Content.ContentForm.CaptureDraft() -> FluentCMS.Admin.Forms.FormDraft!
+FluentCMS.Admin.Content.ContentForm.ContentForm() -> void
+FluentCMS.Admin.Content.ContentForm.DisposeAsync() -> System.Threading.Tasks.ValueTask
+FluentCMS.Admin.Content.ContentForm.Id.get -> System.Guid?
+FluentCMS.Admin.Content.ContentForm.Id.set -> void
+FluentCMS.Admin.Content.ContentForm.Locale.get -> string?
+FluentCMS.Admin.Content.ContentForm.Locale.set -> void
+override FluentCMS.Admin.Content.ContentForm.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
+override FluentCMS.Admin.Content.ContentForm.OnParametersSetAsync() -> System.Threading.Tasks.Task!
+FluentCMS.Admin.Content.ContentForm.Type.get -> string!
+FluentCMS.Admin.Content.ContentForm.Type.set -> void
+FluentCMS.Admin.Content.FieldActionMenu
+FluentCMS.Admin.Content.FieldActionMenu.Actions.get -> System.Collections.Generic.IReadOnlyList<(FluentCMS.Admin.Plugins.AdminPluginManifest! Half, FluentCMS.Admin.Plugins.AdminManifestFieldAction! Declared)>!
+FluentCMS.Admin.Content.FieldActionMenu.Actions.set -> void
+FluentCMS.Admin.Content.FieldActionMenu.Context.get -> System.Func<FluentCMS.Admin.Actions.FieldActionContext!>!
+FluentCMS.Admin.Content.FieldActionMenu.Context.set -> void
+FluentCMS.Admin.Content.FieldActionMenu.Dispose() -> void
+FluentCMS.Admin.Content.FieldActionMenu.FieldActionMenu() -> void
+FluentCMS.Admin.Content.FieldActionMenu.FieldLabel.get -> string!
+FluentCMS.Admin.Content.FieldActionMenu.FieldLabel.set -> void
+override FluentCMS.Admin.Content.FieldActionMenu.OnInitialized() -> void
+FluentCMS.Admin.Content.FieldActionMenu.OnResult.get -> Microsoft.AspNetCore.Components.EventCallback<System.Text.Json.Nodes.JsonNode?>
+FluentCMS.Admin.Content.FieldActionMenu.OnResult.set -> void
+FluentCMS.Admin.Content.FieldActionMenu.OnResultIn.get -> System.Func<string!, string!, System.Text.Json.Nodes.JsonNode?, System.Threading.Tasks.Task<string?>!>?
+FluentCMS.Admin.Content.FieldActionMenu.OnResultIn.set -> void
+FluentCMS.Admin.Content.NoEditorField
+override FluentCMS.Admin.Content.NoEditorField.FocusAsync() -> System.Threading.Tasks.ValueTask
+FluentCMS.Admin.Content.NoEditorField.NoEditorField() -> void
+FluentCMS.Admin.Content.NoEditorField.PerLocale.get -> bool
+FluentCMS.Admin.Content.NoEditorField.PerLocale.set -> void
 const FluentCMS.Admin.Configuration.BrandingHead.AccentProperty = "--fl-color-accent" -> string!
 FluentCMS.Admin.Accessibility.HeadingFocus
 FluentCMS.Admin.Accessibility.HeadingFocus.Enabled.get -> bool
@@ -256,13 +297,17 @@ static FluentCMS.Admin.AdminHostBuilderExtensions.AddFluentCmsAdmin<TResources>(
 ~override FluentCMS.Admin.Configuration.BrandingHead.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Configuration.ConfigurationErrorPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.BooleanListCell.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Content.ContentEntryPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Content.ContentForm.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.ContentListPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.DateListCell.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.DateTimeListCell.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.EntryPanel.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Content.FieldActionMenu.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.JsonListCell.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.ListSelectionBar.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.ListToolbar.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Content.NoEditorField.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.NumberListCell.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.RelationListCell.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.SelectListCell.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void

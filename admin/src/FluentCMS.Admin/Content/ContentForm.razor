@@ -1,0 +1,1690 @@
+@* The page of an entry (spec 4.5, A-13; admin/design/entry*.html): the header with the status of the content locale, the last
+   save, the version and the type and the actions the access allows, and the fields of the type laid out from their display,
+   each with the editor of its field type. The entry is edited as its JSON document, saved with If-Match, and the problems of
+   a refused save are listed in a summary, each a link to its field, and on the field. A new entry is created by its first
+   save and the page moves to its route; a singleton's form stays on the type's route. While it has unsaved changes the form
+   is tracked, so the end of a session keeps them as a draft, and leaving the page asks first.
+   Its behaviours (A-49): conditions evaluated on every change, lengths, range and pattern checked as a field is left and
+   required before a publish, fields the caller may not change read-only, the keyboard shortcuts, and the dialogs of a
+   conflicting save. Its status actions (A-16): save, publish, unpublish and discard in the form's locale, each shown by the
+   status of the locale and what the caller may do with the type, and the warnings of a publish. A result is a toast; a
+   problem stays on the page. A field action's value for another locale moves the form there (A-17) and goes into that
+   locale's draft once it has loaded. *@
+@implements IUnsavedForm
+@implements IAsyncDisposable
+@using System.Net
+@using FluentCMS.Admin.Forms
+@inject ManagementClient Client
+@inject SiteMetadata Metadata
+@inject ICurrentSite CurrentSite
+@inject IContentLocale ContentLocaleSource
+@inject IAdminAccess Access
+@inject AdminContext Context
+@inject IFormDraftStore Drafts
+@inject FieldEditorRegistry Editors
+@inject IAnnouncer Announcer
+@inject IFlToastService Toasts
+@inject NavigationManager Navigation
+@inject NavigationFocus NavigationFocus
+@inject DocumentInterop Document
+@inject FormatService Format
+@inject TimeProvider Time
+@inject IStringLocalizer<AdminResources> L
+@inject FieldActionOffers FieldOffers
+
+@switch (state)
+{
+    case FormState.Loading:
+        <div class="fl-stack fl-app-shell__page">
+            <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Content.Form.Loading"]</p>
+            <div class="fl-columns" aria-hidden="true">
+                <div class="fl-stack fl-columns__main">
+                    <div class="fl-card"><div class="fl-card__body"><div class="fl-stack fl-stack--gap-4"><span class="fl-skeleton fl-skeleton--l fl-skeleton--short"></span><span class="fl-skeleton fl-skeleton--block"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span></div></div></div>
+                    <div class="fl-card"><div class="fl-card__body"><div class="fl-stack fl-stack--gap-4"><span class="fl-skeleton fl-skeleton--block"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span></div></div></div>
+                </div>
+                <div class="fl-stack fl-columns__side">
+                    <div class="fl-card"><div class="fl-card__body"><div class="fl-stack fl-stack--gap-4"><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span></div></div></div>
+                </div>
+            </div>
+        </div>
+        break;
+    case FormState.TypeNotFound:
+        <StateCard Icon="FlIcons.Search" Heading="@L["Content.Form.TypeNotFoundHeading"]" Text="@L["Content.Form.TypeNotFound"]">
+            <Actions><FlButton Href="" Icon="FlIcons.House">@L["Shell.Sidebar.Home"]</FlButton></Actions>
+        </StateCard>
+        break;
+    case FormState.EntryNotFound:
+        <div class="fl-stack fl-app-shell__page">
+            <FlCard aria-labelledby="entry-state-title">
+                <FlEmptyState id="entry-state" HeadingLevel="1" Icon="FlIcons.Search" Title="@L["Content.Form.EntryNotFoundHeading"]" Text="@L["Content.Form.EntryNotFound"]">
+                    <Actions>@BackButton(FlButtonVariant.Secondary)</Actions>
+                </FlEmptyState>
+            </FlCard>
+        </div>
+        break;
+    case FormState.Failed:
+        <div class="fl-stack fl-app-shell__page">
+            <FlCard aria-labelledby="entry-state-title" role="alert">
+                <FlEmptyState id="entry-state" HeadingLevel="1" Icon="FlIcons.TriangleAlert" Title="@L["Content.Form.ReadFailed"]">
+                    <Actions>
+                        <FlButton Icon="FlIcons.RefreshCw" OnClick="ReloadAsync">@L["Shell.Start.TryAgain"]</FlButton>
+                        @BackButton(FlButtonVariant.Subtle)
+                    </Actions>
+                </FlEmptyState>
+            </FlCard>
+        </div>
+        break;
+    default:
+        @if (read?.Entry is { } named && !IsSingleton)
+        {
+            <PageCrumb Text="@AdminLabels.Entry(type!, named)" />
+        }
+        <div class="fl-app-shell__band fl-app-shell__band--sticky">
+            <header class="fl-page-header">
+                @if (!IsSingleton)
+                {
+                    <FlButton class="fl-page-header__back" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.ArrowLeft" DirectionalIcon Label="@BackLabel" Href="@ListRoute" />
+                }
+                <div class="fl-page-header__main">
+                    <div class="fl-page-header__heading">
+                        <h1 class="fl-page-header__title" tabindex="-1">@Heading</h1>
+                        @if (Status is { } status)
+                        {
+                            <span class="fl-page-header__state"><FlBadge Tone="@EntryStatuses.Tone(status)" Dot>@L[$"Content.Status.{status}"]</FlBadge></span>
+                        }
+                    </div>
+                    <ul class="fl-page-header__meta">
+                        <li>@SaveState()</li>
+                        @if (read?.Entry is { } entry)
+                        {
+                            <li>@L["Content.Versions.Version", entry.Version]</li>
+                        }
+                        <li>@AdminLabels.Type(type!, L)</li>
+                    </ul>
+                </div>
+                <div class="fl-page-header__actions">
+                    @* None is disabled while one runs, which would take focus from it; a press meanwhile is ignored. *@
+                    @if (MaySave)
+                    {
+                        <FlButton class="fl-app-shell__repeated" Variant="@(MayPublish ? FlButtonVariant.Secondary : FlButtonVariant.Primary)" aria-keyshortcuts="Control+S" OnClick="SaveAsync">@L["Content.Form.Save"]</FlButton>
+                    }
+                    @if (MayPublish && (MayUnpublish || MayDiscard))
+                    {
+                        <FlSplitButton id="entry-publish" Variant="FlButtonVariant.Primary" Icon="FlIcons.Send" ToggleLabel="@L["Content.Form.MorePublishing"]" ActionAttributes="PublishKeys"
+                                       OnClick="@(() => PublishAsync(fromButton: true))">
+                            <ChildContent>@L["Content.Form.Publish"]</ChildContent>
+                            <Menu>@StatusItems()</Menu>
+                        </FlSplitButton>
+                    }
+                    else if (MayPublish)
+                    {
+                        <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Send" aria-keyshortcuts="Control+Shift+Enter" OnClick="@(() => PublishAsync(fromButton: true))">@L["Content.Form.Publish"]</FlButton>
+                    }
+                    <FlButton Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.EllipsisVertical" Label="@L["Content.Form.MoreEntryActions"]" popovertarget="entry-menu" aria-haspopup="menu" />
+                    <FlMenu id="entry-menu" Label="@L["Content.Form.EntryActions"]" Align="FlMenuAlign.End">
+                        @* With nothing to publish, unpublish and discard have no Publish to go with. *@
+                        @if (!MayPublish && (MayUnpublish || MayDiscard))
+                        {
+                            @StatusItems()
+                            <FlMenuSeparator />
+                        }
+                        <FlMenuItem Icon="FlIcons.Command" Shortcut="?" aria-keyshortcuts="?" aria-haspopup="dialog" OnClick="@(() => showingShortcuts = true)">@L["Content.Form.Shortcuts.Title"]</FlMenuItem>
+                    </FlMenu>
+                </div>
+            </header>
+        </div>
+
+        <div class="fl-stack fl-app-shell__page">
+            @if (!MaySave)
+            {
+                <FlAlert Icon="FlIcons.Lock">@L["Content.Form.MayNotChange"]</FlAlert>
+            }
+            @if (restored)
+            {
+                <FlAlert Tone="FlBadgeTone.Info" Icon="FlIcons.History">@L["Content.Form.Restored"]</FlAlert>
+            }
+            @if (saveFailure is { } failure)
+            {
+                <div @ref="problemRegion" tabindex="-1">@Problem(failure)</div>
+            }
+            @if (warnings.Count > 0)
+            {
+                <FlAlert Tone="FlBadgeTone.Warning" Title="@L["Content.Form.Warnings"]">
+                    <ul>
+                        @foreach (var warning in warnings)
+                        {
+                            <li>
+                                @if (warning is { TargetType: { } targetType, TargetId: { } targetId })
+                                {
+                                    <a class="fl-link" href="@ContentRoutes.Entry(targetType, targetId)">@warning.Message</a>
+                                }
+                                else
+                                {
+                                    @warning.Message
+                                }
+                            </li>
+                        }
+                    </ul>
+                </FlAlert>
+            }
+            <div class="fl-columns">
+                <div class="fl-stack fl-columns__main">
+                    @if (Untabbed is { } main)
+                    {
+                        @Groups(main)
+                    }
+                    @if (ShownTabs.Any())
+                    {
+                        <FlTabs id="entry-tabs" Label="@L["Content.Form.Tabs"]" Value="@ActiveTab" ValueChanged="@(value => activeTab = value)">
+                            @foreach (var index in ShownTabs)
+                            {
+                                var problems = ProblemsIn(tabbed[index]);
+                                <FlTab @key="index" Value="@TabId(index)" Text="@(tabbed[index].Name!)" Status="@(problems > 0 ? FlTabStatus.Danger : null)"
+                                       StatusText="@(problems > 0 ? ProblemCount(problems) : null)">
+                                    <div class="fl-stack">@Groups(tabbed[index])</div>
+                                </FlTab>
+                            }
+                        </FlTabs>
+                    }
+                </div>
+            </div>
+        </div>
+
+        @if (MaySave)
+        {
+            <div class="fl-app-shell__bar">
+                <FlButton OnClick="SaveAsync">@L["Content.Form.Save"]</FlButton>
+                <span>@SaveState()</span>
+            </div>
+        }
+
+        @ConflictDialogs()
+        @Confirmation(EntryAction.Discard, "Content.Form.Discard", danger: true)
+        @Confirmation(EntryAction.Unpublish, "Content.Form.Unpublish", danger: false)
+        <FlDialog id="shortcuts-dialog" Size="FlSize.Small" Title="@L["Content.Form.Shortcuts.Title"]" Open="@showingShortcuts" OpenChanged="@(open => showingShortcuts = open)">
+            <ChildContent>
+                <dl class="fl-description-list">
+                    <div class="fl-description-list__item"><dt>@L["Content.Form.Shortcuts.SaveKeys"]</dt><dd>@L["Content.Form.Shortcuts.Save"]</dd></div>
+                    @if (access?.Publish == true)
+                    {
+                        <div class="fl-description-list__item"><dt>@L["Content.Form.Shortcuts.PublishKeys"]</dt><dd>@L["Content.Form.Shortcuts.Publish"]</dd></div>
+                    }
+                    <div class="fl-description-list__item"><dt>@L["Content.Form.Shortcuts.CloseKeys"]</dt><dd>@L["Content.Form.Shortcuts.Close"]</dd></div>
+                    <div class="fl-description-list__item"><dt>@L["Content.Form.Shortcuts.HelpKeys"]</dt><dd>@L["Content.Form.Shortcuts.Help"]</dd></div>
+                </dl>
+            </ChildContent>
+            <Footer>
+                <FlButton autofocus OnClick="@(() => showingShortcuts = false)">@L["Content.Form.Shortcuts.Done"]</FlButton>
+            </Footer>
+        </FlDialog>
+        break;
+}
+<FlDialog id="leave-dialog" Alert Size="FlSize.Small" Title="@L["Content.Form.Leave.Title"]" aria-describedby="leave-dialog-text"
+          Open="@(leaveAnswer is not null)" OpenChanged="@(open => { if (!open) AnswerLeave(false); })">
+    <ChildContent>
+        <p id="leave-dialog-text">@L["Content.Form.Leave.Text"]</p>
+    </ChildContent>
+    <Footer>
+        <FlButton autofocus OnClick="@(() => AnswerLeave(false))">@L["Content.Form.Leave.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" OnClick="@(() => AnswerLeave(true))">@L["Content.Form.Leave.Confirm"]</FlButton>
+    </Footer>
+</FlDialog>
+
+@code {
+    private enum FormState
+    {
+        Loading,
+        TypeNotFound,
+        EntryNotFound,
+        Failed,
+        Ready,
+    }
+
+    private enum SaveFailureKind
+    {
+        Invalid,
+        Conflict,
+        Problem,
+        Unreachable,
+    }
+
+    private enum EntryAction
+    {
+        Save,
+        Publish,
+        Unpublish,
+        Discard,
+    }
+
+    // Where focus goes once an action is done: a shortcut leaves it, the control that ran is gone with the status it changed.
+    private enum FocusAfter
+    {
+        Shortcut,
+        Button,
+        Dialog,
+    }
+
+    private sealed record SaveFailure(SaveFailureKind Kind, ApiProblem? Problem = null, EntryAction Action = EntryAction.Save);
+
+    // A save that met a newer version: the entry as it is now, the form's values when it was sent, and the fields the user
+    // may change whose value differs from the newer one, each marked when the user changed it.
+    private sealed record Conflict(EntryRead Current, JsonObject Mine, IReadOnlyList<ConflictRow> Rows, bool Publishing);
+
+    private sealed record ConflictRow(SchemaFieldDescription Field, bool ChangedByUser);
+
+    // A value an action of a half gave for another locale of the entry, held until that locale has loaded. Only in the form,
+    // never in storage or the address, so it goes with the form, its entry, a sign-out or the end of the session.
+    private sealed record PendingValue(Guid Entry, string Field, string Locale, JsonNode? Value, string Action);
+
+    private static readonly IReadOnlyDictionary<string, IReadOnlyList<PluginFieldAction>> Empty = new Dictionary<string, IReadOnlyList<PluginFieldAction>>();
+
+    private static readonly IReadOnlyDictionary<string, object> PublishKeys = new Dictionary<string, object> { ["aria-keyshortcuts"] = "Control+Shift+Enter" };
+
+    private readonly Dictionary<string, FieldEditorBase> editors = new(StringComparer.Ordinal);
+    private FormState state;
+
+    // The actions of the admin halves on each field, by its name (spec 5.1), and the reads of their fields, which a load or the
+    // end of the form cancels.
+    private IReadOnlyDictionary<string, IReadOnlyList<PluginFieldAction>> fieldActions = Empty;
+    private CancellationTokenSource? offering;
+    private SchemaTypeDescription? type;
+    private TypeAccessInfo? access;
+    private IReadOnlyList<FormTab> tabs = [];
+
+    // The tabs with a name, in order; the fields that name none are shown above them.
+    private List<FormTab> tabbed = [];
+    private EntryRead? read;
+    private Guid? entryId;
+    private string? site;
+    private string? locale;
+    private JsonObject fields = [];
+    private IDisposable? tracking;
+    private bool restored;
+    private bool saving;
+    private EntryAction? running;
+    private EntryAction? confirming;
+    private IReadOnlyList<PublishWarningInfo> warnings = [];
+    private SaveFailure? saveFailure;
+    private Dictionary<string, List<ApiProblemError>> fieldErrors = new(StringComparer.Ordinal);
+    private List<ApiProblemError> formErrors = [];
+
+    // The form's own findings, by field: lengths, range and pattern as a field is left, and required once a publish was tried.
+    private Dictionary<string, List<ApiProblemError>> ruleErrors = new(StringComparer.Ordinal);
+    private bool publishTried;
+
+    // A create whose answer did not come, with the body it sent: a retry sends both again, so the server answers it as the first.
+    private (UserAction Action, JsonObject Body)? pendingCreate;
+    private string? activeTab;
+    private bool focusProblem;
+    private bool focusAfterDialog;
+    private string? focusField;
+    private ElementReference problemRegion;
+    private int generation;
+    private (string Type, Guid? Id, string? Locale)? shown;
+    private DashboardTime? clock;
+
+    // The entry in every locale it has, by locale, for the shared fields of a new locale; null while unknown, for a new entry
+    // and for a type that is not localized.
+    private IReadOnlyDictionary<string, ContentEntry>? locales;
+    private IDisposable? leaveGuard;
+
+    // The question before unsaved changes are left, answered true to leave; the navigation waits for it.
+    private TaskCompletionSource<bool>? leaveAnswer;
+
+    // The body of the save that is running, so a navigation while it runs, with nothing changed since, does not ask.
+    private JsonObject? inFlight;
+    private bool conflictReopened;
+    private string? allowedNavigation;
+    private IAsyncDisposable? shortcuts;
+    private bool disposed;
+    private bool showingShortcuts;
+    private Conflict? conflict;
+    private bool conflictOpen;
+    private bool comparing;
+    private Dictionary<string, bool> keepMine = new(StringComparer.Ordinal);
+    private PendingValue? pending;
+
+    // The name of the content type, as the route has it.
+    [Parameter, EditorRequired]
+    public string Type { get; set; } = "";
+
+    // The entry; null for a new entry of a collection and for a singleton, whose one entry the form finds.
+    [Parameter]
+    public Guid? Id { get; set; }
+
+    // The content locale to edit; null for the shell's.
+    [Parameter]
+    public string? Locale { get; set; }
+
+    private bool IsSingleton => type?.Kind == "singleton";
+
+    private FormDraftKey Key => new(site, Type, entryId, locale);
+
+    private FormTab? Untabbed => tabs.FirstOrDefault(tab => tab.Name is null);
+
+    // A tab whose fields are all hidden by their conditions is not drawn.
+    private IEnumerable<int> ShownTabs => Enumerable.Range(0, tabbed.Count).Where(index => tabbed[index].Fields.Any(Shows));
+
+    private string? ActiveTab =>
+        ShownTabs.Select(TabId).ToList() is { Count: > 0 } shownTabs ? (activeTab is not null && shownTabs.Contains(activeTab) ? activeTab : shownTabs[0]) : null;
+
+    // The language tag of the form's locale, which a request leaves out when it is the site's default.
+    private string? ContentCode => locale ?? Context.Site?.DefaultLocale;
+
+    private string TextDirectionOfLocale => ContentCode is { } code ? TextDirection.Of(code) : FieldEditorBase.LeftToRight;
+
+    private bool HasLocales => type?.Localized == true && Context.ContentLocales.Count > 1;
+
+    // Save is absent for a caller who may not create entries of the type, or not change them (GET /me/access).
+    private bool MaySave => access is not null && (entryId is null ? access.Create : access.Update);
+
+    private string? Status => read?.Entry?.Status;
+
+    // A publish saves first when the form holds what the server does not: a new entry or locale, or unsaved changes.
+    private bool NeedsSave => entryId is null || read is null || read.IsNewLocale || IsDirty;
+
+    // Each action is absent when the status or the caller's access leaves it nothing to do (spec 4.10). A published locale
+    // with nothing unsaved has nothing to publish; only a published locale has a version to discard to or to withdraw.
+    private bool MayPublish => access?.Publish == true && (NeedsSave ? MaySave : Status != EntryStatuses.Published);
+
+    private bool MayUnpublish => access?.Unpublish == true && entryId is not null && Status is EntryStatuses.Published or EntryStatuses.Modified;
+
+    private bool MayDiscard =>
+        access?.Update == true && entryId is not null && (Status == EntryStatuses.Modified || (Status == EntryStatuses.Published && IsDirty));
+
+    private bool Busy => saving || running is not null;
+
+    // The form's own tracking may have been given up by a confirmed site switch or sign-out.
+    private bool IsDirty => tracking is not null && Drafts.HasUnsavedForms;
+
+    private bool DialogOpen => leaveAnswer is not null || conflictOpen || showingShortcuts || confirming is not null;
+
+    private string Heading => state switch
+    {
+        _ when type is null => L["Content.Form.Heading"],
+        _ when IsSingleton => AdminLabels.Type(type, L),
+        _ when entryId is null => L["Content.Form.NewHeading", AdminLabels.Type(type, L)],
+        _ when read?.Entry is { } entry => AdminLabels.Entry(type, entry),
+        _ => AdminLabels.Type(type, L),
+    };
+
+    private string ListRoute => ContentRoutes.InLocale(ContentRoutes.Type(Type), Context.NamedLocale);
+
+    private string BackLabel => L["Content.Form.BackTo", type is null ? Type : AdminLabels.Type(type, L)];
+
+    public FormDraft CaptureDraft() => new(Key, read?.EntityTag, fields.DeepClone().AsObject());
+
+    public async ValueTask DisposeAsync()
+    {
+        disposed = true;
+        generation++;
+        StopOffering();
+        tracking?.Dispose();
+        leaveAnswer?.TrySetResult(false);
+        leaveGuard?.Dispose();
+        if (shortcuts is not null)
+        {
+            await shortcuts.DisposeAsync();
+        }
+    }
+
+    private void StopOffering()
+    {
+        offering?.Cancel();
+        offering?.Dispose();
+        offering = null;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        clock ??= new DashboardTime(Format, Time, L);
+
+        // The route of an entry this form has just created shows the same entry, which is not read again.
+        if (shown == (Type, Id, Locale)
+            || (Id is { } id && id == entryId && Type == type?.Name && string.Equals(Locale, locale, StringComparison.OrdinalIgnoreCase)))
+        {
+            shown = (Type, Id, Locale);
+            return;
+        }
+
+        shown = (Type, Id, Locale);
+        await LoadAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await ListenForShortcutsAsync();
+        }
+
+        if (focusField is { } name && editors.GetValueOrDefault(name) is { } target)
+        {
+            focusField = null;
+            await target.FocusAsync();
+            return;
+        }
+
+        if (!focusProblem || saveFailure is null)
+        {
+            return;
+        }
+
+        focusProblem = false;
+        if (focusAfterDialog)
+        {
+            // The dialog gives focus back to its opener on a timer once it closed, which would take it from the problem.
+            focusAfterDialog = false;
+            await Task.Delay(DocumentInterop.DialogFocusDelay);
+        }
+
+        if (problemRegion.Context is not null)
+        {
+            await problemRegion.FocusAsync();
+        }
+    }
+
+    // The form works without its shortcuts when the document's script cannot be reached.
+    private async Task ListenForShortcutsAsync()
+    {
+        IAsyncDisposable listening;
+        try
+        {
+            listening = await Document.ListenForShortcutsAsync(RunShortcutAsync);
+        }
+        catch (Microsoft.JSInterop.JSException)
+        {
+            return;
+        }
+
+        if (disposed)
+        {
+            await listening.DisposeAsync();
+        }
+        else
+        {
+            shortcuts = listening;
+        }
+    }
+
+    // The actions of the halves for a form the caller may save, at once for those whose fields are known, and for the others
+    // once their FieldsFrom answers, which the form does not wait for (spec 5.1).
+    private void OfferFieldActions(int current, SchemaTypeDescription found)
+    {
+        if (!MaySave)
+        {
+            return;
+        }
+
+        fieldActions = FieldOffers.Known(found);
+        if (FieldOffers.Reads(found))
+        {
+            _ = ReadFieldActionsAsync(current, found, site, locale, offering!.Token);
+        }
+    }
+
+    private async Task ReadFieldActionsAsync(int current, SchemaTypeDescription found, string? inSite, string? inLocale, CancellationToken cancellationToken)
+    {
+        IReadOnlyDictionary<string, IReadOnlyList<PluginFieldAction>> offered;
+        try
+        {
+            offered = await FieldOffers.ReadAsync(found, inSite, inLocale, cancellationToken);
+        }
+        catch (Exception exception) when (exception is OperationCanceledException or ObjectDisposedException)
+        {
+            return;
+        }
+
+        if (current == generation && !disposed)
+        {
+            fieldActions = offered;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        var current = ++generation;
+        StopOffering();
+        offering = new CancellationTokenSource();
+        tracking?.Dispose();
+        tracking = null;
+        state = FormState.Loading;
+        (type, access, tabs, tabbed, read, entryId, activeTab, fieldActions) = (null, null, [], [], null, null, null, Empty);
+        (restored, saveFailure, pendingCreate, publishTried, warnings, confirming) = (false, null, null, false, [], null);
+        (conflict, conflictOpen, comparing, locales) = (null, false, false, null);
+        ClearErrors();
+        try
+        {
+            var schema = await Metadata.GetSchemaAsync(CancellationToken.None);
+            if (current != generation)
+            {
+                return;
+            }
+
+            if (schema.Types.FirstOrDefault(item => item.Name == Type) is not { } found)
+            {
+                (state, pending) = (FormState.TypeNotFound, null);
+                return;
+            }
+
+            await PluginFieldTypes.LoadAsync(found.Fields, async field => await Editors.FindAsync(field.Type));
+            if (current != generation)
+            {
+                return;
+            }
+
+            var several = found.Localized && Context.ContentLocales.Count > 1;
+            var id = Id;
+            if (id is null && found.Kind == "singleton")
+            {
+                id = await FindSingletonAsync(several);
+            }
+
+            EntryRead? entry = null;
+            IReadOnlyDictionary<string, ContentEntry>? everyLocale = null;
+            if (id is { } existing)
+            {
+                var every = several ? ReadLocalesAsync(existing, CurrentSite.Site) : null;
+                entry = await Client.GetEntryAsync(Type, existing, Locale, CancellationToken.None);
+                everyLocale = every is null ? null : await every;
+            }
+
+            if (current != generation)
+            {
+                return;
+            }
+
+            (type, access, tabs, read, entryId, locales) = (found, Access.ForType(found.Name), ContentFormLayout.Build(found), entry, id, everyLocale);
+            tabbed = [.. tabs.Where(tab => tab.Name is not null)];
+            (site, locale) = entry is not null ? (entry.Site, entry.Locale) : (CurrentSite.Site, Locale ?? ContentLocaleSource.Locale);
+            fields = entry switch
+            {
+                { Entry: { } value } => value.Fields.DeepClone().AsObject(),
+                { IsNewLocale: true } => NewLocaleFields(found),
+                _ => CreatableDefaults(found),
+            };
+            await RestoreDraftAsync(current);
+            if (current == generation)
+            {
+                state = FormState.Ready;
+                OfferFieldActions(current, found);
+                PutPendingIn();
+            }
+        }
+        catch (ApiProblemException problem) when (problem.Problem.Status == (int)HttpStatusCode.NotFound && current == generation)
+        {
+            (state, pending) = (FormState.EntryNotFound, null);
+            type ??= Context.Schema?.Types.FirstOrDefault(item => item.Name == Type);
+        }
+        catch (ApiProblemException problem) when (problem.Problem.Status == (int)HttpStatusCode.Forbidden && current == generation)
+        {
+            (state, pending) = (FormState.TypeNotFound, null);
+        }
+        catch (Exception exception) when (IsFailure(exception) && current == generation)
+        {
+            (state, pending) = (FormState.Failed, null);
+            type ??= Context.Schema?.Types.FirstOrDefault(item => item.Name == Type);
+        }
+    }
+
+    // A value for another locale (spec 5.1): any half may name one, so it is refused unless it is another enabled locale of the
+    // site where the user may change the field of this saved entry. The form then moves there, through the question before
+    // unsaved changes are left; a second value replaces one that waits.
+    private async Task<string?> PutInAsync(SchemaFieldDescription field, string action, string named, JsonNode? value)
+    {
+        var current = generation;
+        var code = Context.ContentLocales.FirstOrDefault(item => string.Equals(item, named, StringComparison.OrdinalIgnoreCase));
+        if (type is not { Localized: true } shownType || entryId is not { } id || code is null
+            || string.Equals(code, ContentCode, StringComparison.OrdinalIgnoreCase)
+            || !await Context.MayUpdateInAsync(shownType.Name, field.Name, code))
+        {
+            return L["Content.FieldActions.LocaleRefused", named];
+        }
+
+        if (current != generation)
+        {
+            return null;
+        }
+
+        pending = new PendingValue(id, field.Name, code, value?.Parent is null ? value : value.DeepClone(), action);
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("locale", code));
+        return null;
+    }
+
+    // Once the locale has loaded, with any draft a past session kept, the value goes in as an unsaved change of the field it
+    // was given for, on the entry it was asked on and where the user may change the field; otherwise it goes, and the form
+    // says why.
+    private void PutPendingIn()
+    {
+        if (pending is not { } waiting)
+        {
+            return;
+        }
+
+        pending = null;
+        if (waiting.Entry != entryId || !string.Equals(waiting.Locale, ContentCode, StringComparison.OrdinalIgnoreCase))
+        {
+            Tell(L["Content.FieldActions.DroppedElsewhere", waiting.Action, waiting.Locale], FlBadgeTone.Warning);
+            return;
+        }
+
+        var field = type!.Fields.FirstOrDefault(item => item.Name == waiting.Field);
+        if (field is null || !Changeable(field))
+        {
+            Tell(L["Content.FieldActions.DroppedReadOnly", waiting.Action, waiting.Locale, field is null ? waiting.Field : FieldEditorBase.LabelOf(field)], FlBadgeTone.Warning);
+            return;
+        }
+
+        Change(field, waiting.Value);
+        Tell(L["Content.FieldActions.ChangedIn", waiting.Action, FieldEditorBase.LabelOf(field), waiting.Locale], FlBadgeTone.Success);
+    }
+
+    // A field the caller may not set at create is left to the server's default, so a create never sends it.
+    private JsonObject CreatableDefaults(SchemaTypeDescription found)
+    {
+        var defaults = ContentFormLayout.Defaults(found);
+        foreach (var name in defaults.Select(member => member.Key).Where(name => access?.CreatableFields.Contains(name, StringComparer.Ordinal) != true).ToList())
+        {
+            defaults.Remove(name);
+        }
+
+        return defaults;
+    }
+
+    // A localized singleton that has no entry in the form's locale may have one in another, which the form then adds the
+    // locale to, since a second create would be refused.
+    private async Task<Guid?> FindSingletonAsync(bool several)
+    {
+        if (await Client.FindSingletonAsync(Type, Locale, CancellationToken.None) is { } found)
+        {
+            return found;
+        }
+
+        foreach (var code in several ? Context.ContentLocales.Where(code => !string.Equals(code, Locale ?? Context.ContentLocale, StringComparison.OrdinalIgnoreCase)) : [])
+        {
+            if (await Client.FindSingletonAsync(Type, code, CancellationToken.None) is { } other)
+            {
+                return other;
+            }
+        }
+
+        return null;
+    }
+
+    // The entry in every locale gives the shared fields of a new locale, so a failed read leaves them at their defaults.
+    private async Task<IReadOnlyDictionary<string, ContentEntry>?> ReadLocalesAsync(Guid id, string? entrySite)
+    {
+        try
+        {
+            return await Client.GetEntryLocalesAsync(Type, id, entrySite, CancellationToken.None);
+        }
+        catch (Exception exception) when (IsFailure(exception))
+        {
+            return null;
+        }
+    }
+
+    // A locale the entry has no translation in starts from the defaults of the fields the caller may change, and the fields
+    // the locales share as the entry has them, which the server keeps as they are when it adds the locale.
+    private JsonObject NewLocaleFields(SchemaTypeDescription found)
+    {
+        var values = ContentFormLayout.Defaults(found);
+        foreach (var name in values.Select(member => member.Key).Where(name => access?.UpdatableFields.Contains(name, StringComparer.Ordinal) != true).ToList())
+        {
+            values.Remove(name);
+        }
+
+        if (locales is not null && Context.ContentLocales.Select(locales.GetValueOrDefault).OfType<ContentEntry>().FirstOrDefault() is { } source)
+        {
+            foreach (var field in found.Fields.Where(field => !field.Localizable && source.Fields.ContainsKey(field.Name)))
+            {
+                values[field.Name] = source.Fields[field.Name]?.DeepClone();
+            }
+        }
+
+        return values;
+    }
+
+    // A draft kept when the session ended; its base version is what the next save sends, so a change made meanwhile is a 412.
+    private async Task RestoreDraftAsync(int current)
+    {
+        if (await Drafts.FindAsync(Key, CancellationToken.None) is not { } draft || current != generation)
+        {
+            return;
+        }
+
+        fields = draft.Fields.DeepClone().AsObject();
+        if (read is not null && draft.BaseVersion is { } baseVersion)
+        {
+            read = read with { EntityTag = baseVersion };
+        }
+
+        restored = true;
+        TrackUnsaved();
+    }
+
+    private static bool IsFailure(Exception exception) =>
+        exception is ApiProblemException or HttpRequestException or TaskCanceledException or JsonException;
+
+    private Task ReloadAsync()
+    {
+        tracking?.Dispose();
+        tracking = null;
+        return RemoveDraftThenLoadAsync();
+    }
+
+    private async Task RemoveDraftThenLoadAsync()
+    {
+        if (state == FormState.Ready)
+        {
+            await Drafts.RemoveAsync(Key, CancellationToken.None);
+        }
+
+        await LoadAsync();
+        await Document.FocusHeadingAsync();
+    }
+
+    // A field the schema marks readOnly is the server's; one the caller may read but not change is read-only for it. A field
+    // shared by the locales keeps its value when a locale is added, so it is read-only in a new locale.
+    private bool Changeable(SchemaFieldDescription field) =>
+        !field.ReadOnly
+        && MaySave
+        && !(read?.IsNewLocale == true && type?.Localized == true && !field.Localizable)
+        && (entryId is null ? access!.CreatableFields : access!.UpdatableFields).Contains(field.Name, StringComparer.Ordinal);
+
+    private bool Shows(SchemaFieldDescription field) => FormConditions.Shows(field, fields);
+
+    // The field as the draft holds it now, for an action of a half, which reads it and changes nothing.
+    private Actions.FieldActionContext ActionContext(SchemaFieldDescription field) => new()
+    {
+        Type = type!,
+        Field = field,
+        Value = fields[field.Name],
+        Document = new System.Collections.ObjectModel.ReadOnlyDictionary<string, JsonNode?>(fields),
+        EntryId = entryId,
+        ContentLocale = type!.Localized ? ContentCode : null,
+    };
+
+    private void Change(SchemaFieldDescription field, JsonNode? value)
+    {
+        fields[field.Name] = value?.Parent is null ? value : value.DeepClone();
+        warnings = [];
+        if (!IsDirty)
+        {
+            tracking?.Dispose();
+            TrackUnsaved();
+        }
+
+        // A field that shows a finding of the form is checked again as it is typed in, so the finding goes once it is fixed.
+        if (ruleErrors.ContainsKey(field.Name))
+        {
+            Check(field);
+        }
+    }
+
+    // As the user leaves a field, without a request.
+    private void Check(SchemaFieldDescription field)
+    {
+        var errors = Changeable(field) && Shows(field) ? Findings(field, publishTried) : [];
+        if (errors.Count > 0)
+        {
+            ruleErrors[field.Name] = errors;
+        }
+        else
+        {
+            ruleErrors.Remove(field.Name);
+        }
+    }
+
+    private List<ApiProblemError> Findings(SchemaFieldDescription field, bool required)
+    {
+        var value = fields[field.Name];
+        var errors = FieldRules.Check(field, value, L);
+        if (required && FormConditions.IsEmpty(value) && FormConditions.Requires(field, fields))
+        {
+            errors.Add(FieldRules.Required(field, L));
+        }
+
+        return errors;
+    }
+
+    // Before a save, and with required before a publish: every field shown that the user may change. A field its condition
+    // hides is not checked, and keeps its value, as on the server.
+    private bool CheckFields(bool publishing)
+    {
+        ClearErrors();
+        publishTried |= publishing;
+        foreach (var field in ContentFormLayout.InOrder(tabs).Where(field => Changeable(field) && Shows(field)))
+        {
+            if (Findings(field, publishing) is { Count: > 0 } errors)
+            {
+                ruleErrors[field.Name] = errors;
+            }
+        }
+
+        if (ruleErrors.Count == 0)
+        {
+            return true;
+        }
+
+        saveFailure = new SaveFailure(SaveFailureKind.Invalid, Action: publishing ? EntryAction.Publish : EntryAction.Save);
+        OpenTabOfFirstError();
+        focusProblem = true;
+        return false;
+    }
+
+    private async Task SaveAsync()
+    {
+        await FlushEditorsAsync();
+        if (Busy || type is null || !MaySave)
+        {
+            return;
+        }
+
+        warnings = [];
+        if (!CheckFields(publishing: false))
+        {
+            return;
+        }
+
+        saving = true;
+        saveFailure = null;
+        var current = generation;
+        var draftKey = Key;
+        JsonObject sent;
+        try
+        {
+            EntryRead saved;
+            if (entryId is { } id)
+            {
+                sent = fields.DeepClone().AsObject();
+                inFlight = sent;
+                saved = await Client.SaveEntryAsync(Type, id, sent, read!, CancellationToken.None);
+            }
+            else
+            {
+                // One key per user action, kept with its body for a retry after the server could not be reached (spec 2.7).
+                pendingCreate ??= (new UserAction(ApiRequest.NewIdempotencyKey(), site, locale), fields.DeepClone().AsObject());
+                sent = pendingCreate.Value.Body;
+                inFlight = sent;
+                saved = await Client.CreateEntryAsync(Type, sent, pendingCreate.Value.Action, CancellationToken.None);
+            }
+
+            await Drafts.RemoveAsync(draftKey, CancellationToken.None);
+            Tell(L["Content.Form.Saved"], FlBadgeTone.Success);
+
+            // The user left the form, or it read another entry, while the save ran: the save is done, but the form is no longer its.
+            if (current != generation)
+            {
+                return;
+            }
+
+            pendingCreate = null;
+            (read, entryId) = (saved, saved.Entry!.Id);
+            locales ??= HasLocales ? new Dictionary<string, ContentEntry>() : null;
+            restored = false;
+
+            // A change typed while the save ran is kept, and the form stays tracked with it.
+            if (JsonNode.DeepEquals(fields, sent))
+            {
+                fields = saved.Entry.Fields.DeepClone().AsObject();
+                tracking?.Dispose();
+                tracking = null;
+            }
+
+            if (draftKey.Entry is null && !IsSingleton)
+            {
+                NavigationFocus.KeepNext();
+                NavigateAway(ContentRoutes.InLocale(RouteOf(saved), locale), replace: true);
+            }
+        }
+        catch (ApiProblemException exception) when (current == generation)
+        {
+            pendingCreate = null;
+            Failed(exception.Problem);
+        }
+        catch (Exception exception) when ((exception is HttpRequestException or TaskCanceledException) && current == generation)
+        {
+            saveFailure = new SaveFailure(SaveFailureKind.Unreachable);
+            focusProblem = true;
+        }
+        catch (JsonException) when (current == generation)
+        {
+            pendingCreate = null;
+            saveFailure = new SaveFailure(SaveFailureKind.Problem);
+            focusProblem = true;
+        }
+        catch (Exception exception) when (IsFailure(exception))
+        {
+            // A save that failed after the form moved on has no form to show it on.
+        }
+        finally
+        {
+            (saving, inFlight) = (false, null);
+        }
+    }
+
+    // An editor that sends its value after a pause, as rich text does, gives it to the form before a save or a publish reads it.
+    private async Task FlushEditorsAsync()
+    {
+        foreach (var editor in editors.Values.ToList())
+        {
+            await editor.FlushAsync();
+        }
+    }
+
+    // Required and requiredWhen are checked first, and nothing is sent while one is missing. Unsaved changes are saved, and
+    // the publish sends the tag of that save, so it publishes exactly what the form showed.
+    private async Task PublishAsync(bool fromButton)
+    {
+        await FlushEditorsAsync();
+        if (Busy || type is null || !MayPublish || !CheckFields(publishing: true))
+        {
+            return;
+        }
+
+        // The save may end after the form left for another entry, which must not be published in its place.
+        var current = generation;
+        if (NeedsSave)
+        {
+            await SaveAsync();
+            if (current != generation || disposed || saveFailure is not null || entryId is null || read is null || read.IsNewLocale)
+            {
+                return;
+            }
+        }
+
+        await RunAsync(EntryAction.Publish, fromButton ? FocusAfter.Button : FocusAfter.Shortcut);
+    }
+
+    // Discard drops the draft and unpublish withdraws the locale, so both ask first.
+    private void Ask(EntryAction action)
+    {
+        if (!Busy)
+        {
+            confirming = action;
+        }
+    }
+
+    private async Task ConfirmAsync(EntryAction action)
+    {
+        confirming = null;
+        await RunAsync(action, FocusAfter.Dialog);
+    }
+
+    // The form goes on with the entry as the answer has it, with its new tag. A discard drops the unsaved changes with the
+    // draft; after a publish or unpublish, changes typed meanwhile stay unsaved.
+    private async Task RunAsync(EntryAction action, FocusAfter focus)
+    {
+        if (Busy || entryId is not { } id || read is not { } basedOn)
+        {
+            return;
+        }
+
+        running = action;
+        (saveFailure, warnings, conflict) = (null, [], null);
+        (fieldErrors, formErrors) = (new(StringComparer.Ordinal), []);
+        var current = generation;
+        try
+        {
+            IReadOnlyList<PublishWarningInfo> found = [];
+            EntryRead answer;
+            switch (action)
+            {
+                case EntryAction.Publish:
+                    (answer, found) = await Client.PublishEntryAsync(Type, id, basedOn, CancellationToken.None);
+                    break;
+                case EntryAction.Unpublish:
+                    answer = await Client.UnpublishEntryAsync(Type, id, basedOn, CancellationToken.None);
+                    break;
+                case EntryAction.Discard:
+                    answer = await Client.DiscardDraftAsync(Type, id, basedOn, CancellationToken.None);
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(action), action, null);
+            }
+
+            if (current != generation)
+            {
+                return;
+            }
+
+            read = answer;
+            if (action == EntryAction.Discard || !IsDirty)
+            {
+                ClearErrors();
+                fields = answer.Entry!.Fields.DeepClone().AsObject();
+                await DropChangesAsync();
+            }
+
+            warnings = found;
+            Tell(action switch
+            {
+                EntryAction.Publish when found.Count > 0 => L["Content.Form.PublishedWithWarnings"],
+                EntryAction.Publish => L["Content.Form.Published"],
+                EntryAction.Unpublish => L["Content.Form.Unpublished"],
+                _ => L["Content.Form.Discarded"],
+            }, found.Count > 0 ? FlBadgeTone.Warning : FlBadgeTone.Success);
+            if (focus != FocusAfter.Shortcut)
+            {
+                await Document.FocusHeadingAsync(focus == FocusAfter.Dialog);
+            }
+        }
+        catch (ApiProblemException exception) when (current == generation)
+        {
+            Failed(exception.Problem, action);
+        }
+        catch (Exception exception) when ((exception is HttpRequestException or TaskCanceledException) && current == generation)
+        {
+            saveFailure = new SaveFailure(SaveFailureKind.Unreachable, Action: action);
+            focusProblem = true;
+        }
+        catch (JsonException) when (current == generation)
+        {
+            saveFailure = new SaveFailure(SaveFailureKind.Problem, Action: action);
+            focusProblem = true;
+        }
+        catch (Exception exception) when (IsFailure(exception))
+        {
+            // An action that failed after the form moved on has no form to show it on.
+        }
+        finally
+        {
+            running = null;
+            focusAfterDialog = focusProblem && focus == FocusAfter.Dialog;
+        }
+    }
+
+    private string NotDone(EntryAction action) => action switch
+    {
+        EntryAction.Publish => L["Content.Form.NotPublished"],
+        EntryAction.Unpublish => L["Content.Form.NotUnpublished"],
+        EntryAction.Discard => L["Content.Form.NotDiscarded"],
+        _ => L["Content.Form.NotSaved"],
+    };
+
+    private string NotDoneErrors(EntryAction action) => action switch
+    {
+        EntryAction.Save => L["Content.Form.NotSavedErrors"],
+        EntryAction.Publish => L["Content.Form.NotPublishedErrors"],
+        _ => NotDone(action),
+    };
+
+    // A 422 puts each error on the field its path is in, and one in no field of the form in the summary only, as a type set to
+    // block unpublished references answers a publish; a 412 of a save or a publish opens the conflict dialog when it holds the
+    // entry as it is now; anything else is shown as the answer.
+    private void Failed(ApiProblem problem, EntryAction action = EntryAction.Save)
+    {
+        if (problem.Status == (int)HttpStatusCode.UnprocessableEntity)
+        {
+            var shownFields = ContentFormLayout.InOrder(tabs).Where(Shows).Select(field => field.Name).ToHashSet(StringComparer.Ordinal);
+            IReadOnlyList<ApiProblemError> errors = problem.Errors.Count > 0 ? problem.Errors : [new ApiProblemError { Message = problem.Detail ?? problem.Title }];
+            foreach (var error in errors)
+            {
+                if (ContentFormLayout.FieldOf(error.Path) is { } name && shownFields.Contains(name))
+                {
+                    (fieldErrors.TryGetValue(name, out var list) ? list : fieldErrors[name] = []).Add(error);
+                }
+                else
+                {
+                    formErrors.Add(error);
+                }
+            }
+
+            saveFailure = new SaveFailure(SaveFailureKind.Invalid, problem, action);
+            OpenTabOfFirstError();
+        }
+        else if (problem.Status == (int)HttpStatusCode.PreconditionFailed)
+        {
+            saveFailure = new SaveFailure(SaveFailureKind.Conflict, problem, action);
+            if (action is EntryAction.Save or EntryAction.Publish && read is not null && ManagementClient.CurrentOf(problem, read) is { } current)
+            {
+                OpenConflict(current, action == EntryAction.Publish);
+                return;
+            }
+        }
+        else
+        {
+            saveFailure = new SaveFailure(SaveFailureKind.Problem, problem, action);
+        }
+
+        focusProblem = true;
+    }
+
+    private void OpenTabOfFirstError()
+    {
+        if (ContentFormLayout.InOrder(tabs).Where(Shows).FirstOrDefault(field => HasErrors(field.Name)) is { } first
+            && tabbed.FindIndex(tab => tab.Fields.Contains(first)) is var index and >= 0)
+        {
+            activeTab = TabId(index);
+        }
+    }
+
+    // A link of the summary opens the tab of its field and moves focus to it (fluentcms/FluentCMS.Components#229).
+    private void GoTo(SchemaFieldDescription field)
+    {
+        if (tabbed.FindIndex(tab => tab.Fields.Contains(field)) is var index and >= 0)
+        {
+            activeTab = TabId(index);
+        }
+
+        focusField = field.Name;
+    }
+
+    private bool HasErrors(string field) => fieldErrors.ContainsKey(field) || ruleErrors.ContainsKey(field);
+
+    private IReadOnlyList<ApiProblemError> ErrorsOf(SchemaFieldDescription field) =>
+        (fieldErrors.GetValueOrDefault(field.Name), ruleErrors.GetValueOrDefault(field.Name)) switch
+        {
+            (null, null) => [],
+            ({ } server, null) => server,
+            (null, { } own) => own,
+            ({ } server, { } own) => [.. own, .. server],
+        };
+
+    // Every field shown that has a problem, in the order of the form, with its messages as one text.
+    private IEnumerable<(SchemaFieldDescription Field, string Message)> FieldProblems =>
+        ContentFormLayout.InOrder(tabs).Where(item => Shows(item) && HasErrors(item.Name))
+            .Select(item => (item, string.Join(" ", ErrorsOf(item).Select(error => error.Message).Where(message => !string.IsNullOrWhiteSpace(message)).Distinct())));
+
+    private int ProblemsIn(FormTab tab) => tab.Fields.Count(field => Shows(field) && HasErrors(field.Name));
+
+    private string ProblemCount(int count) => count == 1 ? L["Content.Form.TabProblem"] : L["Content.Form.TabProblems", count];
+
+    private void ClearErrors()
+    {
+        fieldErrors = new(StringComparer.Ordinal);
+        ruleErrors = new(StringComparer.Ordinal);
+        formErrors = [];
+    }
+
+    private void OpenConflict(EntryRead current, bool publishing)
+    {
+        var mine = fields.DeepClone().AsObject();
+        var before = read?.Entry?.Fields ?? [];
+        var theirs = current.Entry!.Fields;
+        List<ConflictRow> rows =
+        [
+            .. ContentFormLayout.InOrder(tabs)
+                .Where(field => Changeable(field) && !JsonNode.DeepEquals(mine[field.Name], theirs[field.Name]))
+                .Select(field => new ConflictRow(field, !JsonNode.DeepEquals(mine[field.Name], before[field.Name]))),
+        ];
+        conflict = new Conflict(current, mine, rows, publishing);
+        keepMine = rows.ToDictionary(row => row.Field.Name, row => row.ChangedByUser, StringComparer.Ordinal);
+        (comparing, conflictOpen, conflictReopened) = (false, true, false);
+    }
+
+    // The dialog dismissed earlier opens again on the values the form holds now, which the user may have changed meanwhile.
+    private void ReopenConflict()
+    {
+        if (conflict is { } open)
+        {
+            OpenConflict(open.Current, open.Publishing);
+            conflictReopened = true;
+        }
+    }
+
+    // Keep mine, and the choices of the comparison: the entry as it is now with the chosen values of the user's, saved on its
+    // version. A field the user did not change keeps the newer value unless they chose theirs field by field. With no value
+    // of the user's to keep, the form takes the newer version and saves nothing.
+    private async Task ResolveAsync()
+    {
+        if (conflict is not { } open)
+        {
+            return;
+        }
+
+        var reopened = conflictReopened;
+        var merged = open.Current.Entry!.Fields.DeepClone().AsObject();
+        var kept = open.Rows.Where(row => keepMine.GetValueOrDefault(row.Field.Name)).ToList();
+        foreach (var row in kept)
+        {
+            merged[row.Field.Name] = open.Mine[row.Field.Name]?.DeepClone();
+        }
+
+        Rebase(open.Current, merged);
+        if (kept.Count == 0)
+        {
+            await DropChangesAsync();
+            Tell(open.Publishing ? L["Content.Form.Conflict.NotPublished"] : L["Content.Form.Conflict.NothingToSave"], FlBadgeTone.Info);
+        }
+        else
+        {
+            await SaveAsync();
+            if (open.Publishing && saveFailure is null)
+            {
+                Tell(L["Content.Form.Conflict.SavedNotPublished"], FlBadgeTone.Info);
+            }
+        }
+
+        await FocusAfterConflictAsync(reopened);
+    }
+
+    private Task KeepMineAsync()
+    {
+        if (conflict is { } open)
+        {
+            keepMine = open.Rows.ToDictionary(row => row.Field.Name, row => row.ChangedByUser, StringComparer.Ordinal);
+        }
+
+        return ResolveAsync();
+    }
+
+    // Take theirs: the user's changes are dropped and the form shows the entry as it is now, with nothing unsaved.
+    private async Task TakeTheirsAsync()
+    {
+        if (conflict is not { } open)
+        {
+            return;
+        }
+
+        var reopened = conflictReopened;
+        Rebase(open.Current, open.Current.Entry!.Fields.DeepClone().AsObject());
+        await DropChangesAsync();
+        Tell(open.Publishing ? L["Content.Form.Conflict.NotPublished"] : L["Content.Form.Conflict.TookTheirs"], FlBadgeTone.Info);
+        await FocusAfterConflictAsync(reopened);
+    }
+
+    // A result is a toast, which the toast region reads out.
+    private void Tell(string text, FlBadgeTone tone) => Toasts.Show(new FlToastMessage { Title = text, Tone = tone });
+
+    private async Task DropChangesAsync()
+    {
+        tracking?.Dispose();
+        tracking = null;
+        restored = false;
+        await Drafts.RemoveAsync(Key, CancellationToken.None);
+    }
+
+    // The button that opened a dialog it reopened is gone with the problem it was in, so focus goes to the heading.
+    private async Task FocusAfterConflictAsync(bool reopened)
+    {
+        if (reopened && saveFailure is null)
+        {
+            await Document.FocusHeadingAsync(afterDialog: true);
+        }
+    }
+
+    private void Rebase(EntryRead current, JsonObject values)
+    {
+        (read, fields) = (current, values);
+        (conflict, conflictOpen, comparing, conflictReopened, saveFailure) = (null, false, false, false, null);
+        ClearErrors();
+    }
+
+    private string ValueText(JsonNode? value) => value switch
+    {
+        _ when FormConditions.IsEmpty(value) => L["Content.Form.NoValue"],
+        JsonValue text when text.TryGetValue<string>(out var words) => words,
+        _ => value!.ToJsonString(),
+    };
+
+    // A route change asks first while the form is unsaved, and waits for the answer, so a confirmed leave goes on as the
+    // navigation it was, a Back included. The form's own moves pass, and so does one while a save of these very values runs.
+    private async ValueTask OnLocationChanging(LocationChangingContext context)
+    {
+        if (allowedNavigation is { } allowed && Same(allowed, context.TargetLocation))
+        {
+            allowedNavigation = null;
+            return;
+        }
+
+        if (!IsDirty || state != FormState.Ready || (inFlight is not null && JsonNode.DeepEquals(fields, inFlight)))
+        {
+            return;
+        }
+
+        leaveAnswer?.TrySetResult(false);
+        var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        leaveAnswer = answer;
+        await InvokeAsync(StateHasChanged);
+        bool leave;
+        using (context.CancellationToken.Register(() => answer.TrySetResult(false)))
+        {
+            leave = await answer.Task;
+        }
+
+        if (leaveAnswer == answer)
+        {
+            leaveAnswer = null;
+            await InvokeAsync(StateHasChanged);
+        }
+
+        if (context.CancellationToken.IsCancellationRequested)
+        {
+            return;
+        }
+
+        if (!leave)
+        {
+            context.PreventNavigation();
+            if (pending is { } stayed)
+            {
+                pending = null;
+                Tell(L["Content.FieldActions.Stayed", stayed.Action, stayed.Locale], FlBadgeTone.Warning);
+                await InvokeAsync(StateHasChanged);
+            }
+
+            return;
+        }
+
+        // The user leaves the unsaved changes, and any draft of them a past session kept.
+        await DropChangesAsync();
+    }
+
+    private void AnswerLeave(bool leave) => leaveAnswer?.TrySetResult(leave);
+
+    private bool Same(string left, string right) =>
+        string.Equals(Navigation.ToAbsoluteUri(left).AbsoluteUri, Navigation.ToAbsoluteUri(right).AbsoluteUri, StringComparison.Ordinal);
+
+    // The guard is registered at the first unsaved change, not as the form starts: while a location-changing handler is
+    // registered, Blazor takes each Back back, asks and goes again, and a second Back in between lands elsewhere (#3395).
+    private void TrackUnsaved()
+    {
+        tracking = Drafts.Track(this);
+        leaveGuard ??= Navigation.RegisterLocationChangingHandler(OnLocationChanging);
+    }
+
+    private void NavigateAway(string target, bool replace = false)
+    {
+        allowedNavigation = leaveGuard is null ? null : target;
+        Navigation.NavigateTo(target, replace: replace);
+    }
+
+    private Task RunShortcutAsync(FormShortcut shortcut) => InvokeAsync(async () =>
+    {
+        if (state != FormState.Ready || DialogOpen)
+        {
+            return;
+        }
+
+        switch (shortcut)
+        {
+            case FormShortcut.Save:
+                await SaveAsync();
+                break;
+            case FormShortcut.Publish:
+                await PublishAsync(fromButton: false);
+                break;
+            case FormShortcut.Help:
+                showingShortcuts = true;
+                break;
+        }
+
+        StateHasChanged();
+    });
+
+    // The entry's route from the Location of the create, which names it under the Management API; its id otherwise.
+    private string RouteOf(EntryRead created)
+    {
+        if (created.Location is { } location)
+        {
+            var path = (location.IsAbsoluteUri ? location.AbsolutePath : location.OriginalString).Split('?', 2)[0];
+            var start = path.IndexOf(ContentRoutes.ManagementPrefix, StringComparison.Ordinal);
+            if (start >= 0 && path[(start + ContentRoutes.ManagementPrefix.Length)..] is var route && route.StartsWith("content/", StringComparison.Ordinal))
+            {
+                return route;
+            }
+        }
+
+        return ContentRoutes.Entry(Type, created.Entry!.Id);
+    }
+
+    private static string TabId(int index) => $"tab-{index}";
+
+    private static string Anchor(string field) => $"field-{field}";
+
+    // What the form holds against what is saved: the header's line and the bar at the foot say the same.
+    private RenderFragment SaveState() => __builder =>
+    {
+        if (IsDirty)
+        {
+            @L["Content.Form.Unsaved"]
+        }
+        else if (read?.Entry is not { } entry)
+        {
+            @L["Content.Form.NotSavedYet"]
+        }
+        else if (entry.UpdatedAt is { } at)
+        {
+            var parts = L["Content.Form.SavedAt"].Value.Split("{0}", 2);
+            @parts[0]<time datetime="@at.ToString("O", System.Globalization.CultureInfo.InvariantCulture)">@clock!.Ago(at)</time>@(parts.Length > 1 ? parts[1] : null)
+        }
+    };
+
+    private RenderFragment BackButton(FlButtonVariant variant) => __builder =>
+    {
+        if (type is not { Kind: "collection" } shownType)
+        {
+            return;
+        }
+
+        <FlButton Variant="variant" Icon="FlIcons.ArrowLeft" DirectionalIcon Href="@ListRoute">@L["Content.Form.BackTo", AdminLabels.Type(shownType, L)]</FlButton>
+    };
+
+    // Unpublish and discard: in the menu of Publish, or in the menu of the entry when there is nothing to publish.
+    private RenderFragment StatusItems() => __builder =>
+    {
+        if (MayUnpublish)
+        {
+            <FlMenuItem Icon="FlIcons.EyeOff" aria-haspopup="dialog" OnClick="@(() => Ask(EntryAction.Unpublish))">@L["Content.Form.Unpublish"]</FlMenuItem>
+        }
+
+        if (MayDiscard)
+        {
+            <FlMenuItem Icon="FlIcons.Undo2" Danger aria-haspopup="dialog" OnClick="@(() => Ask(EntryAction.Discard))">@L["Content.Form.Discard"]</FlMenuItem>
+        }
+    };
+
+    // The problem of the last action, which stays on the page. A refused save lists every problem, each a link to its field;
+    // an alert with a list of links stands in for a summary of the library (fluentcms/FluentCMS.Components#229).
+    private RenderFragment Problem(SaveFailure failure) => __builder =>
+    {
+        switch (failure.Kind)
+        {
+            case SaveFailureKind.Invalid:
+                <FlAlert Tone="FlBadgeTone.Danger" Assertive Title="@NotDoneErrors(failure.Action)">
+                    <ul>
+                        @foreach (var (problemField, message) in FieldProblems)
+                        {
+                            <li @key="problemField.Name"><a class="fl-link" href="@($"#{Anchor(problemField.Name)}")" @onclick="@(() => GoTo(problemField))" @onclick:preventDefault>@FieldEditorBase.LabelOf(problemField)</a>: @message</li>
+                        }
+                        @foreach (var error in formErrors)
+                        {
+                            <li>@error.Message</li>
+                        }
+                    </ul>
+                </FlAlert>
+                break;
+            case SaveFailureKind.Unreachable when failure.Action == EntryAction.Save:
+                <FlAlert Tone="FlBadgeTone.Danger" Assertive>@L["Content.Form.NotSavedUnreachable"]</FlAlert>
+                break;
+            case SaveFailureKind.Unreachable:
+                <FlAlert Tone="FlBadgeTone.Danger" Assertive Title="@NotDone(failure.Action)">@L["Content.Form.Unreachable"]</FlAlert>
+                break;
+            case SaveFailureKind.Conflict:
+                <FlAlert Tone="FlBadgeTone.Warning" Assertive Title="@L["Content.Form.Conflict.Title"]">
+                    <ChildContent>@failure.Problem?.Detail</ChildContent>
+                    <Actions>
+                        @if (conflict is not null)
+                        {
+                            <FlButton Size="FlSize.Small" aria-haspopup="dialog" OnClick="ReopenConflict">@L["Content.Form.Conflict.Show"]</FlButton>
+                        }
+                        <FlButton Size="FlSize.Small" Variant="FlButtonVariant.Subtle" Icon="FlIcons.RefreshCw" OnClick="ReloadAsync">@L["Content.Form.Reload"]</FlButton>
+                    </Actions>
+                </FlAlert>
+                break;
+            default:
+                <FlAlert Tone="FlBadgeTone.Danger" Assertive Title="@(failure.Problem?.Title ?? NotDone(failure.Action))">@failure.Problem?.Detail</FlAlert>
+                break;
+        }
+    };
+
+    // The fields of a tab: each group a card, named by the group, or by the tab when it has none, or else by its fields.
+    private RenderFragment Groups(FormTab tab) => __builder =>
+    {
+        foreach (var group in tab.Groups.Where(group => group.Fields.Any(Shows)))
+        {
+            if (group.Name is { } name)
+            {
+                <FlCard Title="@name"><div class="admin-fields">@Fields(group)</div></FlCard>
+            }
+            else
+            {
+                <FlCard aria-label="@(tab.Name ?? FieldList(group))"><div class="admin-fields">@Fields(group)</div></FlCard>
+            }
+        }
+    };
+
+    private string FieldList(FormGroup group)
+    {
+        var labels = group.Fields.Where(Shows).Select(FieldEditorBase.LabelOf).ToList();
+        return labels.Count == 1 ? labels[0] : L["Content.List.LocaleList", string.Join(", ", labels.SkipLast(1)), labels[^1]];
+    }
+
+    // A field its condition hides is left out until the condition shows it, and keeps its value meanwhile. The field is as
+    // wide as its display says; "Actions" goes under it.
+    private RenderFragment Fields(FormGroup group) => __builder =>
+    {
+        foreach (var field in group.Fields.Where(Shows))
+        {
+            var span = ContentFormLayout.Span(field);
+            var actions = Changeable(field) ? fieldActions.GetValueOrDefault(field.Name) : null;
+            var classes = string.Join(' ', new[] { span < ContentFormLayout.Columns ? $"admin-span-{span}" : null, actions is null ? null : "fl-stack fl-stack--gap-2" }.OfType<string>());
+            <div class="@(classes.Length == 0 ? null : classes)" id="@Anchor(field.Name)" data-field="@field.Name" @key="field.Name">
+                @Editor(field)
+                @if (actions is not null)
+                {
+                    <FieldActionMenu @key="generation" Actions="@([.. actions.Select(action => (action.Half, action.Declared))])" FieldLabel="@FieldEditorBase.LabelOf(field)" Context="@(() => ActionContext(field))"
+                                     OnResult="@(value => Change(field, value))" OnResultIn="@((action, code, value) => PutInAsync(field, action, code, value))" />
+                }
+            </div>
+        }
+    };
+
+    private RenderFragment Confirmation(EntryAction action, string key, bool danger) => __builder =>
+    {
+        var id = $"{action.ToString().ToLowerInvariant()}-dialog";
+        <FlDialog id="@id" Alert Size="FlSize.Small" Title="@L[$"{key}.Title"]" aria-describedby="@($"{id}-text")"
+                  Open="@(confirming == action)" OpenChanged="@(open => { if (!open && confirming == action) confirming = null; })">
+            <ChildContent>
+                <p id="@($"{id}-text")">@ConfirmationText(action, key)</p>
+            </ChildContent>
+            <Footer>
+                <FlButton autofocus OnClick="@(() => confirming = null)">@L[$"{key}.Cancel"]</FlButton>
+                <FlButton Variant="FlButtonVariant.Primary" Danger="danger" OnClick="@(() => ConfirmAsync(action))">@L[key]</FlButton>
+            </Footer>
+        </FlDialog>
+    };
+
+    private string ConfirmationText(EntryAction action, string key) =>
+        action == EntryAction.Unpublish && type?.Localized == true && (read?.Entry?.Locale ?? locale) is { Length: > 0 } named
+            ? L["Content.Form.Unpublish.LocaleText", named]
+            : L[$"{key}.Text"];
+
+    // Your values beside the saved ones, then, field by field, a choice of the two.
+    private RenderFragment ConflictDialogs() => __builder =>
+    {
+        var open = conflict;
+        <FlDialog id="conflict-dialog" Size="FlSize.Large" Title="@L["Content.Form.Conflict.Title"]" aria-describedby="conflict-dialog-text"
+                  Open="@(conflictOpen && !comparing)" OpenChanged="@(value => { if (!value && !comparing) conflictOpen = false; })">
+            <ChildContent>
+                <div class="fl-stack fl-stack--gap-4">
+                    <div id="conflict-dialog-text">@L["Content.Form.Conflict.Text"]</div>
+                    @if (open is { Rows.Count: 0 })
+                    {
+                        <p>@L["Content.Form.Conflict.NoDifference"]</p>
+                    }
+                    else if (open is not null)
+                    {
+                        for (var index = 0; index < open.Rows.Count; index++)
+                        {
+                            var name = open.Rows[index].Field.Name;
+                            if (index > 0)
+                            {
+                                <hr class="fl-divider" />
+                            }
+
+                            <div class="fl-stack fl-stack--gap-2" @key="name">
+                                <p><strong>@FieldEditorBase.LabelOf(open.Rows[index].Field)</strong></p>
+                                <dl class="fl-description-list fl-description-list--columns">
+                                    <div class="fl-description-list__item"><dt>@L["Content.Form.Conflict.Mine"]</dt><dd lang="@ContentCode" dir="@TextDirectionOfLocale">@ValueText(open.Mine[name])</dd></div>
+                                    <div class="fl-description-list__item"><dt>@L["Content.Form.Conflict.Theirs"]</dt><dd lang="@ContentCode" dir="@TextDirectionOfLocale">@ValueText(open.Current.Entry!.Fields[name])</dd></div>
+                                </dl>
+                            </div>
+                        }
+                    }
+                </div>
+            </ChildContent>
+            <Footer>
+                @if (open is { Rows.Count: > 0 })
+                {
+                    <FlButton Variant="FlButtonVariant.Subtle" aria-haspopup="dialog" OnClick="@(() => comparing = true)">@L["Content.Form.Conflict.Compare"]</FlButton>
+                }
+                <FlButton OnClick="TakeTheirsAsync">@L["Content.Form.Conflict.TakeTheirs"]</FlButton>
+                <FlButton autofocus Variant="FlButtonVariant.Primary" OnClick="KeepMineAsync">@L["Content.Form.Conflict.KeepMine"]</FlButton>
+            </Footer>
+        </FlDialog>
+        <FlDialog id="conflict-compare-dialog" Size="FlSize.Large" Title="@L["Content.Form.Conflict.Title"]" aria-describedby="conflict-compare-dialog-text"
+                  Open="@(conflictOpen && comparing)" OpenChanged="@(value => { if (!value && comparing) (conflictOpen, comparing) = (false, false); })">
+            <ChildContent>
+                <div class="fl-stack fl-stack--gap-4">
+                    <div id="conflict-compare-dialog-text">@L["Content.Form.Conflict.CompareText"]</div>
+                    @if (open is not null && comparing)
+                    {
+                        <div class="fl-stack">
+                            @foreach (var row in open.Rows)
+                            {
+                                var name = row.Field.Name;
+                                <FlField @key="name" Label="@FieldEditorBase.LabelOf(row.Field)">
+                                    <FlRadioGroup Options="@ConflictChoices(open, name)" Value="@(keepMine.GetValueOrDefault(name) ? "mine" : "theirs")" ValueExpression="@(() => ConflictChoice)"
+                                                  ValueChanged="@((string? value) => keepMine[name] = value == "mine")" name="@($"keep-{name}")" />
+                                </FlField>
+                            }
+                        </div>
+                    }
+                </div>
+            </ChildContent>
+            <Footer>
+                <FlButton aria-haspopup="dialog" OnClick="@(() => comparing = false)">@L["Content.Form.Conflict.Back"]</FlButton>
+                <FlButton Variant="FlButtonVariant.Primary" OnClick="ResolveAsync">@L["Content.Form.Conflict.SaveChosen"]</FlButton>
+            </Footer>
+        </FlDialog>
+    };
+
+    // The expression the library's radio group asks for with a one-way value; the choice itself is in keepMine.
+    private string? ConflictChoice { get; set; }
+
+    private IReadOnlyList<FlRadioOption> ConflictChoices(Conflict open, string name) =>
+    [
+        new("mine", L["Content.Form.Conflict.Mine"]) { Description = ValueText(open.Mine[name]) },
+        new("theirs", L["Content.Form.Conflict.Theirs"]) { Description = ValueText(open.Current.Entry!.Fields[name]) },
+    ];
+
+    [return: DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)]
+    private System.Type EditorOf(SchemaFieldDescription field) => Editors.Find(field.Type)?.Editor ?? typeof(NoEditorField);
+
+    private RenderFragment Editor(SchemaFieldDescription field) => builder =>
+    {
+        var editor = EditorOf(field);
+        builder.OpenComponent(0, editor);
+        builder.AddComponentParameter(1, nameof(FieldEditorBase.Field), field);
+        builder.AddComponentParameter(2, nameof(FieldEditorBase.Value), fields[field.Name]);
+        builder.AddComponentParameter(3, nameof(FieldEditorBase.ValueChanged), EventCallback.Factory.Create<JsonNode?>(this, value => Change(field, value)));
+        builder.AddComponentParameter(4, nameof(FieldEditorBase.Errors), ErrorsOf(field));
+        builder.AddComponentParameter(5, nameof(FieldEditorBase.ReadOnly), !Changeable(field));
+        builder.AddComponentParameter(6, nameof(FieldEditorBase.Required), FormConditions.Requires(field, fields));
+        builder.AddComponentParameter(7, nameof(FieldEditorBase.ContentLocale), ContentCode);
+        builder.AddComponentParameter(8, nameof(FieldEditorBase.TextDirection), TextDirectionOfLocale);
+        builder.AddComponentParameter(9, nameof(FieldEditorBase.Document), new System.Collections.ObjectModel.ReadOnlyDictionary<string, JsonNode?>(fields));
+        builder.AddComponentParameter(10, nameof(FieldEditorBase.OnBlur), EventCallback.Factory.Create(this, () => Check(field)));
+        if (editor == typeof(NoEditorField))
+        {
+            builder.AddComponentParameter(11, nameof(NoEditorField.PerLocale), type!.Localized && field.Localizable);
+        }
+
+        builder.AddComponentReferenceCapture(12, instance => editors[field.Name] = (FieldEditorBase)instance);
+        builder.CloseComponent();
+    };
+}
