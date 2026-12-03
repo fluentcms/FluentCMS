@@ -80,10 +80,12 @@ internal static class ShellNavigation
     }
 
     // Whether the content locale shows no type the user may read while the site has others, where another locale may show some.
+    // Without the schema the user reads no type anywhere, and until the access of the locale is read it is not known.
     public static bool NoContentInLocale(AdminContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return context.Status == ShellStatus.Ready && context.ContentLocales.Count > 1 && ReadableTypes(context).Count == 0;
+        return context.Status == ShellStatus.Ready && context.Schema is not null && context.AccessCurrent
+            && context.ContentLocales.Count > 1 && ReadableTypes(context).Count == 0;
     }
 
     // The page shown in another content locale: a route change, so that a form with unsaved changes asks first (A-49).

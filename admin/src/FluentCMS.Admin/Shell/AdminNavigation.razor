@@ -33,7 +33,7 @@
                 <FlNavigationLink Text="@L["Shell.Sidebar.Home"]" Href="@Navigation.BaseUri" Icon="FlIcons.House" />
                 @* The activity log goes here once it is built (#3743). *@
             </FlNavigationSection>
-            @if (elsewhere.Codes.Count > 0 && elsewhere.Locale == Context.ContentLocale && ShellNavigation.NoContentInLocale(Context))
+            @if (elsewhere.Codes.Count > 0 && ElsewhereCurrent && ShellNavigation.NoContentInLocale(Context))
             {
                 @* Plain links on the library's classes: an FlNavigationLink matches the path alone, so one that changes only
                    the locale would be drawn as the current page in place of the page's own link. *@
@@ -105,8 +105,10 @@
         _ => null,
     };
 
-    // The other locales in which the user may read some type, while the content locale, kept beside them, shows none.
-    private (string? Locale, IReadOnlyList<string> Codes) elsewhere = (null, []);
+    // The other locales in which the user may read some type, while the content locale of the site, kept beside them, shows none.
+    private (Guid? Site, string? Locale, IReadOnlyList<string> Codes) elsewhere = (null, null, []);
+
+    private bool ElsewhereCurrent => elsewhere.Site == Context.Site?.Id && elsewhere.Locale == Context.ContentLocale;
 
     private static bool IsGroup(ShellSectionKind kind) => kind is ShellSectionKind.Administration or ShellSectionKind.Settings;
 
@@ -125,11 +127,11 @@
 
     private async Task FindElsewhereAsync()
     {
-        var locale = Context.ContentLocale;
+        var (site, locale) = (Context.Site?.Id, Context.ContentLocale);
         var found = ShellNavigation.NoContentInLocale(Context) ? await Context.LocalesWithContentAsync() : [];
-        if (locale == Context.ContentLocale)
+        if (site == Context.Site?.Id && locale == Context.ContentLocale)
         {
-            elsewhere = (locale, found);
+            elsewhere = (site, locale, found);
         }
     }
 
