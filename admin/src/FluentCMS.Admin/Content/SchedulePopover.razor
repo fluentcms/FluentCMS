@@ -1,0 +1,212 @@
+@* The form of a schedule (spec 4.10, A-27; admin/design/entry.html#schedule-popover, entry-inspector.html#move-publish-popover):
+   the action, one date and time control in the user's time zone, which its help names, and what happens to later saves. The
+   wall-clock time is sent with the zone, so the server applies the zone's rules on the day. A new schedule starts at the next
+   full hour, a move at the pending moment. The server's refusal of the moment is on the control, any other in an alert. *@
+@inject ManagementClient Client
+@inject FormatService Formats
+@inject TimeProvider Time
+@inject IFlToastService Toasts
+@inject IStringLocalizer<AdminResources> L
+
+<FlPopover id="@Id" Title="@(Moving is { } moved ? L[$"Content.Schedule.MoveTitle.{moved}"] : L["Content.Schedule.Title"])" Open="@open" OpenChanged="OpenChanged">
+    <ChildContent>
+        <div class="fl-stack fl-stack--gap-3">
+            @if (Moving is null && Actions.Count > 1)
+            {
+                <FlField Label="@L["Content.Schedule.Action"]">
+                    <FlRadioGroup Options="@ActionOptions" Horizontal Value="@action" ValueExpression="@(() => Chosen)" ValueChanged="@((string? value) => action = value ?? action)" name="@($"{Id}-action")" />
+                </FlField>
+            }
+            else if (Moving is null)
+            {
+                <div class="fl-field"><p class="fl-field__help">@L[$"Content.Schedule.Action.{action}"]</p></div>
+            }
+            <FlField Label="@L["Content.Schedule.At"]" Required Help="@L["Content.Field.TimeZone", Formats.ZoneId]" Error="@error">
+                <FlDateInput TValue="DateTime?" @ref="input" id="@($"{Id}-at")" WithTime Min="@Earliest" Value="@at" ValueExpression="@(() => at)"
+                             ValueChanged="@((DateTime? value) => (at, error, problem) = (value, null, null))" />
+            </FlField>
+            @if (Twice is { } first)
+            {
+                <div class="fl-field"><p class="fl-field__help">@L["Content.Schedule.Twice", Formats.ZoneId, Offset(first)]</p></div>
+            }
+            @if (Note is { Length: > 0 } note)
+            {
+                <div class="fl-field"><p class="fl-field__help">@note</p></div>
+            }
+            @if (problem is not null)
+            {
+                <FlAlert Tone="FlBadgeTone.Danger" Assertive>@problem</FlAlert>
+            }
+        </div>
+    </ChildContent>
+    <Footer>
+        <FlButton popovertarget="@Id" popovertargetaction="hide">@L["Content.Schedule.Close"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" OnClick="ScheduleAsync">@L[Moving is null ? "Content.Schedule.Submit" : "Content.Schedule.MoveSubmit"]</FlButton>
+    </Footer>
+</FlPopover>
+
+@code {
+    private const string Publish = "publish";
+
+    private FlDateInput<DateTime?>? input;
+    private bool open;
+    private bool busy;
+    private bool focusInput;
+    private string action = Publish;
+    private DateTime? at;
+
+    // The server's refusal of the moment is the control's; one of no control, such as the caller's access, is the alert's.
+    private string? error;
+    private string? problem;
+
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string Type { get; set; } = "";
+
+    // The entry as the form read it, in the site and the locale each request is pinned to.
+    [Parameter, EditorRequired]
+    public ContentEntry Entry { get; set; } = null!;
+
+    [Parameter]
+    public string? Site { get; set; }
+
+    [Parameter]
+    public string? Locale { get; set; }
+
+    // The code of the locale the schedule is in, for a localized type.
+    [Parameter]
+    public string? LocaleCode { get; set; }
+
+    // The action of the pending schedule this popover moves; null for a new schedule.
+    [Parameter]
+    public string? Moving { get; set; }
+
+    // The actions a new schedule may take, the first chosen when it opens.
+    [Parameter]
+    public IReadOnlyList<string> Actions { get; set; } = [];
+
+    // A scheduled publish publishes the draft as saved, so the popover says when the form holds more.
+    [Parameter]
+    public bool Unsaved { get; set; }
+
+    // Raised with the entry as it is once the schedule is set.
+    [Parameter]
+    public EventCallback<ContentEntry> OnScheduled { get; set; }
+
+    private string? Chosen { get; set; }
+
+    private IReadOnlyList<FlRadioOption> ActionOptions => [.. Actions.Select(name => new FlRadioOption(name, L[$"Content.Schedule.Action.{name}"]))];
+
+    private string Earliest => Formats.Local(Time.GetUtcNow()).ToString("yyyy-MM-dd'T'HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+
+    private string? Note
+    {
+        get
+        {
+            var locale = LocaleCode is { Length: > 0 } code ? L["Content.Schedule.Locale", DashboardTime.Code(code)].Value : null;
+            var saves = action == Publish ? L[Unsaved ? "Content.Schedule.SavedDraftUnsaved" : "Content.Schedule.SavedDraft"].Value : null;
+            return string.Join(" ", new[] { locale, saves }.OfType<string>());
+        }
+    }
+
+    // The offset the server runs a wall time at that the clocks show twice: the first, which has the larger offset.
+    private TimeSpan? Twice =>
+        at is { } moment && Formats.TimeZone.IsAmbiguousTime(moment) ? Formats.TimeZone.GetAmbiguousTimeOffsets(moment).Max() : null;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusInput && input is not null)
+        {
+            focusInput = false;
+            await input.FocusAsync();
+        }
+    }
+
+    // A move starts from the pending time, a new schedule from the next full hour, in the user's time zone.
+    private void OpenChanged(bool opened)
+    {
+        open = opened;
+        if (!opened)
+        {
+            return;
+        }
+
+        action = Moving ?? Actions.FirstOrDefault() ?? Publish;
+        var pending = Moving == Publish ? Entry.ScheduledPublishAt : Moving is null ? null : Entry.ScheduledUnpublishAt;
+        at = pending is { } start ? Formats.Local(start) : NextHour(Formats.Local(Time.GetUtcNow()));
+        (error, problem) = (null, null);
+    }
+
+    // An hour the clocks skip is no time to start from, so the pre-fill steps past it.
+    private DateTime NextHour(DateTime local)
+    {
+        var next = local.Date.AddHours(local.Hour + 1);
+        while (Formats.TimeZone.IsInvalidTime(next))
+        {
+            next = next.AddHours(1);
+        }
+
+        return next;
+    }
+
+    private async Task ScheduleAsync()
+    {
+        if (busy)
+        {
+            return;
+        }
+
+        if (at is not { } moment)
+        {
+            (error, focusInput) = (L["Content.Schedule.MissingDate"], true);
+            return;
+        }
+
+        busy = true;
+        (error, problem) = (null, null);
+        try
+        {
+            var answer = await Client.ScheduleEntryAsync(Type, Entry.Id, action, moment, Formats.ZoneId, Site, Locale, CancellationToken.None);
+            var entry = action == Publish ? Entry with { ScheduledPublishAt = answer.RunAt } : Entry with { ScheduledUnpublishAt = answer.RunAt };
+            open = false;
+            Toasts.Show(new FlToastMessage
+            {
+                Title = L[$"Content.Schedule.Done.{action}", DashboardTime.FullDayAndTime(Formats, L, answer.RunAt), Formats.ZoneId],
+                Tone = FlBadgeTone.Success,
+            });
+            await OnScheduled.InvokeAsync(entry);
+        }
+        catch (ApiProblemException exception)
+        {
+            // A time in the past or one the clocks skip is the moment's; the rest belongs to no control.
+            var errors = exception.Problem.Errors;
+            if (Message(errors.Where(item => item.Path == "at")) is { } refused)
+            {
+                (error, focusInput) = (refused, true);
+            }
+
+            problem = errors.Count == 0 ? Message(exception.Problem) ?? L["Content.Schedule.Failed"] : Message(errors.Where(item => item.Path != "at"));
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            problem = L["Content.Schedule.Failed"];
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private static string Offset(TimeSpan offset) =>
+        (offset < TimeSpan.Zero ? "-" : "+") + offset.Duration().ToString(@"hh\:mm", System.Globalization.CultureInfo.InvariantCulture);
+
+    // The server's own words: a time in the past, one the clocks skip, a zone it does not know.
+    internal static string? Message(ApiProblem problem) => Message(problem.Errors) ?? problem.Detail ?? problem.Title;
+
+    private static string? Message(IEnumerable<ApiProblemError> errors) =>
+        errors.Select(item => item.Message).Where(text => !string.IsNullOrWhiteSpace(text)).ToList() is { Count: > 0 } messages
+            ? string.Join(' ', messages)
+            : null;
+}

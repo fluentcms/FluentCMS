@@ -80,7 +80,7 @@
         </div>
         break;
     default:
-        @if (read?.Entry is { } named && !IsSingleton && !InPanel)
+        @if ((read?.Entry ?? namedBy) is { } named && !IsSingleton && !InPanel)
         {
             <PageCrumb Text="@AdminLabels.Entry(type!, named)" />
         }
@@ -99,6 +99,10 @@
                         {
                             <span class="fl-page-header__state"><FlBadge Tone="@EntryStatuses.Tone(status)" Dot>@L[$"Content.Status.{status}"]</FlBadge></span>
                         }
+                        else if (read?.IsNewLocale == true)
+                        {
+                            <span class="fl-page-header__state"><FlBadge Tone="FlBadgeTone.Info" Dot>@L["Content.Badge.Missing"]</FlBadge></span>
+                        }
                     </div>
                     <ul class="fl-page-header__meta">
                         <li>@SaveState(by: true)</li>
@@ -107,6 +111,14 @@
                             <li>@L["Content.Versions.Version", entry.Version]</li>
                         }
                         <li>@AdminLabels.Type(type!, L)</li>
+                        @if (read?.Entry is { ScheduledPublishAt: { } publishAt })
+                        {
+                            <li>@($"{L["Content.Badge.PublishAt"]} {clock!.Moment(publishAt)}")</li>
+                        }
+                        @if (read?.Entry is { ScheduledUnpublishAt: { } unpublishAt })
+                        {
+                            <li>@($"{L["Content.Badge.UnpublishAt"]} {clock!.Moment(unpublishAt)}")</li>
+                        }
                     </ul>
                 </div>
                 <div class="fl-page-header__actions">
@@ -133,12 +145,6 @@
                     }
                     <FlButton Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.EllipsisVertical" Label="@L["Content.Form.MoreEntryActions"]" popovertarget="entry-menu" aria-haspopup="menu" />
                     <FlMenu id="entry-menu" Label="@L["Content.Form.EntryActions"]" Align="FlMenuAlign.End">
-                        @* With nothing to publish, unpublish and discard have no Publish to go with. *@
-                        @if (!MayPublish && (MayUnpublish || MayDiscard))
-                        {
-                            @StatusItems()
-                            <FlMenuSeparator />
-                        }
                         @if (MayShowHistory)
                         {
                             <FlMenuItem Icon="FlIcons.History" aria-haspopup="dialog" OnClick="@(() => historyOpen = true)">@L["Content.Versions.Open"]</FlMenuItem>
@@ -185,6 +191,10 @@
                     </ul>
                 </FlAlert>
             }
+            @if (read?.IsNewLocale == true && entryId is { } untranslated && ContentCode is { } newCode)
+            {
+                <NewLocaleNotice Type="@Type" Id="@untranslated" LocaleCode="@newCode" Locales="@locales" MaySave="@MaySave" Unsaved="@IsDirty" OnCopy="@CopyIn(generation)" />
+            }
             @* The preview is beside the form or under it; without one the wrapper has no class and changes nothing. *@
             <div class="@PreviewLayout">
             <div class="fl-columns">
@@ -207,13 +217,20 @@
                         </FlTabs>
                     }
                 </div>
-                @if (MayShowHistory)
-                {
-                    <aside class="fl-stack fl-columns__side" aria-label="@L["Content.Form.Details"]">
+                <aside class="fl-stack fl-columns__side" aria-label="@L["Content.Form.Details"]">
+                    <EntryStatusCard Type="@(type!)" Entry="@read?.Entry" EntryId="@entryId" Site="@site" Locale="@locale" LocaleCode="@ContentCode" Locales="@locales"
+                                     Access="@access" MayUnpublish="@MayUnpublish" MayDiscard="@MayDiscard" Unsaved="@IsDirty" OnScheduleChanged="ScheduleChanged"
+                                     OnUnpublish="@(() => Ask(EntryAction.Unpublish))" OnDiscard="@(() => Ask(EntryAction.Discard))" OnCompare="@CompareIn(generation)" />
+                    @if (MayShowHistory)
+                    {
                         <EntryLastVersions Type="@Type" EntryId="@entryId!.Value" Site="@read!.Site" Locale="@read.Locale" Version="@read.Entry!.Version"
                                            OnViewAll="@(() => historyOpen = true)" OnNewest="@(newest => lastSaved = newest)" />
-                    </aside>
-                }
+                    }
+                    @if (entryId is { } infoId && !InPanel)
+                    {
+                        <EntryInfoCard Type="@(type!)" Id="@infoId" Entry="@read?.Entry" Locales="@locales" />
+                    }
+                </aside>
             </div>
             @if (PreviewShown)
             {
@@ -371,6 +388,12 @@
     // The entry in every locale it has, by locale, for the shared fields of a new locale; null while unknown, for a new entry
     // and for a type that is not localized.
     private IReadOnlyDictionary<string, ContentEntry>? locales;
+
+    // The entry in the locale the status card shows side by side; null for none.
+    private ContentEntry? compare;
+
+    // For a locale the entry has no translation in, the entry in the first other locale the user may read, which names it.
+    private ContentEntry? namedBy;
     private IDisposable? leaveGuard;
 
     // The question before unsaved changes are left, answered true to leave; the navigation waits for it.
@@ -457,7 +480,7 @@
 
     // The history of a saved locale (A-28). Versions hold drafts, so the server reads them only for a caller who may read the
     // type's drafts.
-    private bool MayShowHistory => !InPanel && entryId is not null &&read?.Entry is not null && type is not null && access?.Drafts == true;
+    private bool MayShowHistory => !InPanel && entryId is not null && read?.Entry is not null && type is not null && access?.Drafts == true;
 
     // The preview of a saved locale, while config.json lists a preview origin and the schema does not say the type has no
     // preview page (#3432; a server that does not say it gets the button, and the pane tells). The token reads the draft, so
@@ -482,6 +505,7 @@
         _ when IsSingleton => AdminLabels.Type(type, L),
         _ when entryId is null => L["Content.Form.NewHeading", AdminLabels.Type(type, L)],
         _ when read?.Entry is { } entry => AdminLabels.Entry(type, entry),
+        _ when namedBy is { } other => AdminLabels.Entry(type, other),
         _ => AdminLabels.Type(type, L),
     };
 
@@ -643,7 +667,7 @@
         (type, access, tabs, tabbed, read, entryId, activeTab, fieldActions) = (null, null, [], [], null, null, null, Empty);
         (restored, saveFailure, pendingCreate, publishTried, warnings, confirming) = (false, null, null, false, [], null);
         (conflict, conflictOpen, comparing, locales) = (null, false, false, null);
-        (historyOpen, lastSaved) = (false, null);
+        (compare, namedBy, historyOpen, lastSaved) = (null, null, false, null);
         ClearErrors();
         try
         {
@@ -681,12 +705,13 @@
                 everyLocale = every is null ? null : await every;
             }
 
+            var other = entry is { IsNewLocale: true } && everyLocale is not null ? await NamedByAsync(found, everyLocale) : null;
             if (current != generation)
             {
                 return;
             }
 
-            (type, access, tabs, read, entryId, locales) = (found, Access.ForType(found.Name), ContentFormLayout.Build(found), entry, id, everyLocale);
+            (type, access, tabs, read, entryId, locales, namedBy) = (found, Access.ForType(found.Name), ContentFormLayout.Build(found), entry, id, everyLocale, other);
             previewOpen = previewOpen && id is not null && id == previewEntry;
             tabbed = [.. tabs.Where(tab => tab.Name is not null)];
             (site, locale) = entry is not null ? (entry.Site, entry.Locale) : (CurrentSite.Site, Locale ?? ContentLocaleSource.Locale);
@@ -819,6 +844,17 @@
         {
             return null;
         }
+    }
+
+    // The site's default locale first, then the others in the site's order, of those the user may read.
+    private async Task<ContentEntry?> NamedByAsync(SchemaTypeDescription found, IReadOnlyDictionary<string, ContentEntry> every)
+    {
+        var readable = await Context.ReadableLocalesAsync(found.Name);
+        return readable
+            .OrderBy(code => string.Equals(code, Context.Site?.DefaultLocale, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+            .Select(code => every.FirstOrDefault(pair => string.Equals(pair.Key, code, StringComparison.OrdinalIgnoreCase)).Value)
+            .OfType<ContentEntry>()
+            .FirstOrDefault();
     }
 
     // A locale the entry has no translation in starts from the defaults of the fields the caller may change, and the fields
@@ -1103,6 +1139,53 @@
         {
             confirming = action;
         }
+    }
+
+    // A schedule changes no version, so the read keeps its tag; one that ended after the form left its entry changes nothing.
+    private void ScheduleChanged(ContentEntry entry)
+    {
+        if (read?.Entry?.Id == entry.Id && read.Entry.Locale == entry.Locale)
+        {
+            read = read with { Entry = entry };
+        }
+    }
+
+    // A side by side read that ends after the form loaded another entry or locale is dropped.
+    private EventCallback<ContentEntry?> CompareIn(int at) =>
+        EventCallback.Factory.Create<ContentEntry?>(this, other =>
+        {
+            if (at == generation && (other is null || other.Id == entryId))
+            {
+                compare = other;
+            }
+        });
+
+    private Func<ContentEntry, bool> CopyIn(int at) => source => ApplyCopy(at, source);
+
+    // A copy from another locale fills each field the caller may change in the new one, as an unsaved change the first save adds.
+    // One that ends while a save runs, or after the form loaded another locale, is dropped.
+    private bool ApplyCopy(int at, ContentEntry source)
+    {
+        if (at != generation || Busy || read is not { IsNewLocale: true } || source.Id != entryId)
+        {
+            return false;
+        }
+
+        foreach (var field in ContentFormLayout.InOrder(tabs).Where(Changeable))
+        {
+            fields[field.Name] = source.Fields[field.Name]?.DeepClone();
+        }
+
+        (warnings, saveFailure) = ([], null);
+        ClearErrors();
+        if (!IsDirty)
+        {
+            tracking?.Dispose();
+            TrackUnsaved();
+        }
+
+        StateHasChanged();
+        return true;
     }
 
     private async Task ConfirmAsync(EntryAction action)
@@ -1565,7 +1648,7 @@
         }
         else if (read?.Entry is not { } entry)
         {
-            @L["Content.Form.NotSavedYet"]
+            @(read?.IsNewLocale == true && ContentCode is { } code ? L["Content.Form.NotSavedYetIn", ShellNavigation.LocaleName(code)] : L["Content.Form.NotSavedYet"])
         }
         else if (entry.UpdatedAt is { } at)
         {
@@ -1586,7 +1669,7 @@
         <FlButton Variant="variant" Icon="FlIcons.ArrowLeft" DirectionalIcon Href="@ListRoute">@L["Content.Form.BackTo", AdminLabels.Type(shownType, L)]</FlButton>
     };
 
-    // Unpublish and discard: in the menu of Publish, or in the menu of the entry when there is nothing to publish.
+    // Unpublish and discard in the menu of Publish; the status card has them at its foot.
     private RenderFragment StatusItems() => __builder =>
     {
         if (MayUnpublish)
@@ -1674,17 +1757,29 @@
         foreach (var field in group.Fields.Where(Shows))
         {
             var span = ContentFormLayout.Span(field);
+
+            // Side by side, a field with a value per locale takes half the row and its value in the other locale the other half.
+            var paired = compare is not null && type!.Localized && field.Localizable;
             builder.OpenComponent<CascadingValue<FieldParts?>>(0);
             builder.SetKey(field.Name);
             builder.AddComponentParameter(1, nameof(CascadingValue<FieldParts?>.Value), new FieldParts
             {
-                Class = span < ContentFormLayout.Columns ? $"admin-span-{span}" : null,
+                Class = paired ? "admin-span-6" : span < ContentFormLayout.Columns ? $"admin-span-{span}" : null,
                 Title = field.Name == AdminLabels.LabelField(type!),
                 Mark = type!.Localized && field.Localizable ? PerLocale : null,
                 Actions = ActionsOf(field),
             });
             builder.AddComponentParameter(2, nameof(CascadingValue<FieldParts?>.ChildContent), Editor(field));
             builder.CloseComponent();
+            if (paired)
+            {
+                builder.OpenComponent<SideBySideField>(3);
+                builder.SetKey($"{compare!.Locale}:{field.Name}");
+                builder.AddComponentParameter(4, nameof(SideBySideField.Field), field);
+                builder.AddComponentParameter(5, nameof(SideBySideField.Other), compare);
+                builder.AddComponentParameter(6, nameof(SideBySideField.Title), field.Name == AdminLabels.LabelField(type!));
+                builder.CloseComponent();
+            }
         }
     };
 
@@ -1968,6 +2063,18 @@
         else if (MayPublish)
         {
             <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Send" OnClick="@(() => PublishAsync(fromButton: true))">@L["Content.Form.Publish"]</FlButton>
+        }
+        else if (MayUnpublish || MayDiscard)
+        {
+            // Without Publish there is no menu for them, and the status card leaves them to the foot in the panel.
+            if (MayUnpublish)
+            {
+                <FlButton aria-haspopup="dialog" OnClick="@(() => Ask(EntryAction.Unpublish))">@L["Content.Form.Unpublish"]</FlButton>
+            }
+            if (MayDiscard)
+            {
+                <FlButton Danger Icon="FlIcons.Undo2" aria-haspopup="dialog" OnClick="@(() => Ask(EntryAction.Discard))">@L["Content.Form.Discard"]</FlButton>
+            }
         }
         else if (!MaySave)
         {

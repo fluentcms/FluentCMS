@@ -1,6 +1,7 @@
 // The admin's interop with the document: its language and direction, its theme, the branding's accent as a custom
 // property, the return of focus to a dialog's opener, the close of a dialog, focus inside a dialog, focus on the page's heading, the question
-// before a tab with unsaved forms closes, the keyboard shortcuts of a form, and the drag of an item that orders by drag.
+// before a tab with unsaved forms closes, the keyboard shortcuts of a form, a text put on the clipboard, and the drag of an
+// item that orders by drag.
 
 // Firefox starts a drag only when its data is set, which Blazor's drag events cannot do; the item's order is the page's.
 document.addEventListener("dragstart", event => {
@@ -97,6 +98,16 @@ export function guardUnload(on) {
         window.addEventListener("beforeunload", askBeforeUnload);
     } else {
         window.removeEventListener("beforeunload", askBeforeUnload);
+    }
+}
+
+// The browser refuses a write it does not allow, as outside a secure context or without the page's focus.
+export async function copyText(text) {
+    try {
+        await navigator.clipboard.writeText(text);
+        return true;
+    } catch {
+        return false;
     }
 }
 

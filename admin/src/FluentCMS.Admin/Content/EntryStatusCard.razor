@@ -1,0 +1,272 @@
+@* The status card of an entry's details (spec 4.10, A-16, A-27; admin/design/entry.html#card-status, entry-limited.html):
+   the status in each locale the user may read, each other locale a link to the entry in it, with its pending moments; the
+   schedules of the form's locale; the locale shown side by side; and Unpublish and Discard at its foot. Each part is there
+   only as the caller's access allows. A new entry has only a notice that it can be scheduled and translated once saved. *@
+@inject ManagementClient Client
+@inject AdminContext Context
+@inject NavigationManager Navigation
+@inject FormatService Format
+@inject TimeProvider Time
+@inject IStringLocalizer<AdminResources> L
+@implements IDisposable
+
+<FlCard id="card-status" Title="@L[Plain ? "Content.Details.Status" : "Content.Details.StatusAndSchedule"]" Footer="@(HasFooter ? Foot : null)">
+    <div class="fl-stack fl-stack--gap-4">
+        @if (EntryId is null)
+        {
+            <FlAlert Icon="FlIcons.Info">@L["Content.Details.NotSavedYet"]</FlAlert>
+        }
+        else
+        {
+            <dl class="fl-description-list admin-facts">
+                @if (HasLocales)
+                {
+                    foreach (var row in Rows)
+                    {
+                        var own = string.Equals(row, LocaleCode, StringComparison.OrdinalIgnoreCase);
+                        var entry = own ? Entry : Find(row);
+                        <div class="fl-description-list__item" @key="row">
+                            <dt>
+                                <FlBadge Square>@DashboardTime.Code(row)</FlBadge>@Space@if (own || InPanel)
+                                {
+                                    @ShellNavigation.LocaleName(row)
+                                }
+                                else
+                                {
+                                    <a class="fl-link fl-link--quiet" href="@ShellNavigation.LocaleHref(Navigation, row)" hreflang="@row">@ShellNavigation.LocaleName(row)</a>
+                                }
+                            </dt>
+                            <dd>@StatusOf(entry)</dd>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="fl-description-list__item"><dt>@L["Content.Details.Status"]</dt><dd>@StatusOf(Entry)</dd></div>
+                    @if (!Type.Localized && Context.ContentLocales.Count > 1)
+                    {
+                        <div class="fl-description-list__item"><dt>@L["Content.Details.Locales"]</dt><dd>@L["Content.Details.SameInEveryLocale"]</dd></div>
+                    }
+                }
+            </dl>
+            @if (Entry is { } saved && SchedulesShown)
+            {
+                <EntrySchedule Type="@Type.Name" Entry="@saved" Site="@Site" Locale="@Locale" LocaleCode="@(Type.Localized ? LocaleCode : null)"
+                               MayPublish="@MaySchedulePublish" MayUnpublish="@MayScheduleUnpublish" Unsaved="@Unsaved" OnChanged="OnScheduleChanged" />
+            }
+            @if (MayCompare)
+            {
+                <FlField Label="@L["Content.Form.Compare.Label"]" Help="@compareNote" Error="@compareError">
+                    <FlSelect id="side-by-side" Options="@CompareOptions" Placeholder="@L["Content.Form.Compare.None"]" Value="@compareCode"
+                              ValueExpression="@(() => compareCode)" ValueChanged="CompareWithAsync" />
+                </FlField>
+            }
+        }
+    </div>
+</FlCard>
+
+@code {
+    private IReadOnlyList<string> readable = [];
+    private string? readableFor;
+    private string? compareCode;
+    private string? compareNote;
+    private string? compareError;
+    private int comparing;
+    private (Guid? Id, string? Code) shownFor;
+
+    [Parameter, EditorRequired]
+    public SchemaTypeDescription Type { get; set; } = null!;
+
+    // The entry in the form's locale; null for a new entry or a locale it has no translation in.
+    [Parameter]
+    public ContentEntry? Entry { get; set; }
+
+    // Null for a new entry.
+    [Parameter]
+    public Guid? EntryId { get; set; }
+
+    [Parameter]
+    public string? Site { get; set; }
+
+    // The locale each request is pinned to, which is null for the site's default.
+    [Parameter]
+    public string? Locale { get; set; }
+
+    // The language tag of the form's locale, the default included.
+    [Parameter]
+    public string? LocaleCode { get; set; }
+
+    // The entry in every locale it has; null while unknown.
+    [Parameter]
+    public IReadOnlyDictionary<string, ContentEntry>? Locales { get; set; }
+
+    [Parameter]
+    public TypeAccessInfo? Access { get; set; }
+
+    [Parameter]
+    public bool MayUnpublish { get; set; }
+
+    [Parameter]
+    public bool MayDiscard { get; set; }
+
+    [Parameter]
+    public bool Unsaved { get; set; }
+
+    [Parameter]
+    public EventCallback<ContentEntry> OnScheduleChanged { get; set; }
+
+    [Parameter]
+    public EventCallback OnUnpublish { get; set; }
+
+    [Parameter]
+    public EventCallback OnDiscard { get; set; }
+
+    // Raised with the entry in the locale chosen to show side by side, or null for none, one it has no translation in, or a
+    // failed read.
+    [Parameter]
+    public EventCallback<ContentEntry?> OnCompare { get; set; }
+
+    [CascadingParameter]
+    private EntryPanel? Panel { get; set; }
+
+    // The side panel offers Unpublish and Discard at its foot, and neither leaving its locale nor a side by side.
+    private bool InPanel => Panel is not null;
+
+    private bool HasLocales => Type.Localized && Context.ContentLocales.Count > 1;
+
+    // The locales the user may read, in the site's order, the form's own always among them.
+    private IEnumerable<string> Rows =>
+        readable.Any(code => string.Equals(code, LocaleCode, StringComparison.OrdinalIgnoreCase)) || LocaleCode is null
+            ? readable
+            : Context.ContentLocales.Where(code => readable.Contains(code, StringComparer.OrdinalIgnoreCase) || string.Equals(code, LocaleCode, StringComparison.OrdinalIgnoreCase));
+
+    private List<string> Others => [.. readable.Where(code => !string.Equals(code, LocaleCode, StringComparison.OrdinalIgnoreCase))];
+
+    private IReadOnlyList<FlSelectOption> CompareOptions => [.. Others.Select(code => new FlSelectOption(code, DashboardTime.Code(code)))];
+
+    // A publish is scheduled while there is something to publish, or moved while one is pending (spec 4.10).
+    private bool MaySchedulePublish =>
+        Access?.Publish == true && Entry is { } entry && (entry.Status != EntryStatuses.Published || entry.ScheduledPublishAt is not null);
+
+    private bool MayScheduleUnpublish => Access?.Unpublish == true;
+
+    private bool SchedulesShown => Entry is { } entry && EntrySchedule.Shows(entry, MaySchedulePublish, MayScheduleUnpublish);
+
+    private bool MayCompare => !InPanel && HasLocales && Others.Count > 0;
+
+    private bool HasFooter => !InPanel && EntryId is not null && (MayUnpublish || MayDiscard);
+
+    // "Status" alone for a card with nothing to change: no schedule, no side by side and no actions.
+    private bool Plain => EntryId is not null && !SchedulesShown && !MayCompare && !HasFooter;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (HasLocales && readableFor != Type.Name)
+        {
+            readableFor = Type.Name;
+            readable = await Context.ReadableLocalesAsync(Type.Name);
+        }
+
+        // Another entry or locale starts with nothing side by side.
+        if (shownFor != (EntryId, LocaleCode))
+        {
+            shownFor = (EntryId, LocaleCode);
+            comparing++;
+            (compareCode, compareNote, compareError) = (null, null, null);
+        }
+    }
+
+    private ContentEntry? Find(string code) =>
+        Locales?.FirstOrDefault(pair => string.Equals(pair.Key, code, StringComparison.OrdinalIgnoreCase)).Value;
+
+    // The entry in another locale is read as it is now; a later choice wins over a read that is still running.
+    private async Task CompareWithAsync(string? code)
+    {
+        var current = ++comparing;
+        (compareCode, compareNote, compareError) = (code, null, null);
+        if (code is null || EntryId is not { } id)
+        {
+            await OnCompare.InvokeAsync(null);
+            return;
+        }
+
+        var report = OnCompare;
+        ContentEntry? other;
+        try
+        {
+            other = (await Client.GetEntryAsync(Type.Name, id, code, CancellationToken.None)).Entry;
+        }
+        catch (Exception exception) when (exception is ApiProblemException or HttpRequestException or TaskCanceledException or JsonException)
+        {
+            if (current == comparing)
+            {
+                compareError = L["Content.Form.Compare.Failed", DashboardTime.Code(code)];
+                await report.InvokeAsync(null);
+            }
+
+            return;
+        }
+
+        if (current != comparing)
+        {
+            return;
+        }
+
+        if (other is null)
+        {
+            compareNote = L["Content.Form.Compare.Missing", DashboardTime.Code(code)];
+        }
+
+        await report.InvokeAsync(other);
+    }
+
+    // A read that ends after the card has gone is dropped.
+    public void Dispose() => comparing++;
+
+    // The status in words with its tone, and each pending moment beside it, in the user's time zone.
+    private RenderFragment StatusOf(ContentEntry? entry) => __builder =>
+    {
+        if (entry is null)
+        {
+            <FlBadge Tone="FlBadgeTone.Info" Dot>@L["Content.Badge.Missing"]</FlBadge>
+            return;
+        }
+
+        if (entry.Status is { } status)
+        {
+            <FlBadge Tone="@EntryStatuses.Tone(status)" Dot>@L[$"Content.Status.{status}"]</FlBadge>
+        }
+
+        @Pending(entry.ScheduledPublishAt, publish: true)
+        @Pending(entry.ScheduledUnpublishAt, publish: false)
+    };
+
+    private RenderFragment Pending(DateTimeOffset? at, bool publish) => __builder =>
+    {
+        if (at is not { } moment)
+        {
+            return;
+        }
+
+        <text>@Space<FlBadge Tone="@(publish ? FlBadgeTone.Pending : FlBadgeTone.Danger)" Icon="FlIcons.Clock"><span class="fl-visually-hidden">@($"{L[publish ? "Content.Badge.PublishAt" : "Content.Badge.UnpublishAt"]} ")</span><time datetime="@moment.ToString("O", System.Globalization.CultureInfo.InvariantCulture)">@Clock.Moment(moment)</time></FlBadge></text>
+    };
+
+    private RenderFragment Foot => __builder =>
+    {
+        @if (MayUnpublish)
+        {
+            <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" aria-haspopup="dialog" OnClick="OnUnpublish">@L["Content.Form.Unpublish"]</FlButton>
+        }
+        @if (MayDiscard)
+        {
+            <FlButton Variant="FlButtonVariant.Subtle" Danger Size="FlSize.Small" Icon="FlIcons.Undo2" aria-haspopup="dialog" OnClick="OnDiscard">@L["Content.Form.Discard"]</FlButton>
+        }
+    };
+
+    private DashboardTime Clock => clock ??= new DashboardTime(Format, Time, L);
+
+    private DashboardTime? clock;
+
+    // A space between two parts, which markup of its own would lose to the trimming of white space.
+    private static readonly RenderFragment Space = builder => builder.AddContent(0, " ");
+}

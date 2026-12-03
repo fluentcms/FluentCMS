@@ -186,6 +186,34 @@ public sealed class RelationPanelTests : RelationTesting
         editor.WaitForAssertion(() => editor.Find("dialog.fl-drawer input").GetAttribute("value").ShouldBe("Jonas Weber"));
     }
 
+    // The status card of the panel has no side by side, no link away from its locale and no foot; what its foot offered is
+    // at the panel's foot, and the Info card is left out (admin/design/entry-panel.html).
+    [Fact]
+    public async Task ThePanelsStatusCardLeavesItsActionsToTheFootOfThePanel()
+    {
+        Management.AddLocale(MainSite, "fr", 1);
+        var author = Type("author", fields: Field("name", required: true));
+        author["localized"] = true;
+        Management.SetTypes(MainSite, Type("article", fields: Field("title")), author);
+        var id = Content.Add("author", new JsonObject { ["name"] = "Jonas Weber" }, status: "published");
+        StartShell();
+        var editor = Editor(Relation("author", "author"), JsonValue.Create(id.ToString("D")));
+
+        editor.WaitForAssertion(() => editor.FindAll("button").First(button => button.TextContent.Trim() == "Jonas Weber, open in a side panel").Click());
+        WaitForPanel(editor);
+
+        editor.WaitForAssertion(() => editor.FindAll("dialog.fl-drawer #card-status dt").Count.ShouldBe(2));
+        editor.FindAll("dialog.fl-drawer #card-status a").ShouldBeEmpty();
+        editor.FindAll("dialog.fl-drawer #side-by-side").ShouldBeEmpty();
+        editor.FindAll("dialog.fl-drawer #card-status .fl-card__footer").ShouldBeEmpty();
+        editor.FindAll("dialog.fl-drawer #card-info").ShouldBeEmpty();
+        editor.FindAll("dialog.fl-drawer .fl-drawer__footer button.fl-button:not(.fl-button--icon)").Select(button => button.TextContent.Trim()).ShouldBe(["Save", "Unpublish"]);
+
+        await editor.InvokeAsync(() =>
+            editor.FindComponents<FlButton>().Last(button => button.FindAll("button") is [var element, ..] && element.TextContent.Trim() == "Unpublish").Instance.OnClick.InvokeAsync());
+        editor.WaitForAssertion(() => editor.FindComponents<FlDialog>().Single(dialog => dialog.Instance.Title == "Unpublish this entry?").Instance.Open.ShouldBeTrue());
+    }
+
     // Save at the foot of the panel; its press is not dispatched up through the panel, which the save renders again.
     private static Task SaveInPanel(IRenderedComponent<FluentCMS.Admin.Fields.RelationFieldEditor> editor) => editor.InvokeAsync(() =>
         editor.FindComponents<FlButton>().Single(button => button.FindAll("button") is [var element, ..] && element.TextContent.Trim() == "Save").Instance.OnClick.InvokeAsync());

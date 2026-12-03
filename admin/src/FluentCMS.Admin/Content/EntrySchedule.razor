@@ -1,0 +1,161 @@
+@* The schedules of the form's locale in the status card (spec 4.10, A-27; admin/design/entry.html, entry-inspector.html): each
+   pending moment as a notice, with "Move" and "Cancel" for a caller who may change it, and a notice with "Schedule" while an
+   action is free to schedule. A caller who may not publish, or not unpublish, sees the pending moment and has no control. *@
+@inject ManagementClient Client
+@inject FormatService Formats
+@inject IFlToastService Toasts
+@inject IStringLocalizer<AdminResources> L
+
+@foreach (var (pending, moment) in Pending)
+{
+    var may = pending == Publish ? MayPublish : MayUnpublish;
+    var popover = $"move-{pending}-popover";
+    <FlAlert @key="pending" Tone="FlBadgeTone.Pending" Icon="FlIcons.Clock" Title="@($"{L[pending == Publish ? "Content.Badge.PublishAt" : "Content.Badge.UnpublishAt"]} {DashboardTime.FullDayAndTime(Formats, L, moment)}")"
+             Actions="@(may ? MoveAndCancel(pending, popover) : null)">
+        @Where
+    </FlAlert>
+    @if (may)
+    {
+        <SchedulePopover @key="popover" Id="@popover" Type="@Type" Entry="@Entry" Site="@Site" Locale="@Locale" LocaleCode="@LocaleCode" Moving="@pending" Unsaved="@Unsaved" OnScheduled="OnChanged" />
+    }
+}
+@if (Free.Count > 0)
+{
+    var none = !Pending.Any();
+    <FlAlert Icon="FlIcons.Calendar" Title="@(none ? NoneTitle : null)">
+        <ChildContent>@(none ? L["Content.Schedule.Hint"] : L[Free[0] == Publish ? "Content.Schedule.PublishToo" : "Content.Schedule.UnpublishToo"])</ChildContent>
+        <Actions>
+            <FlButton Size="FlSize.Small" aria-haspopup="dialog" popovertarget="schedule-popover">@L["Content.Schedule.Open"]</FlButton>
+        </Actions>
+    </FlAlert>
+    <SchedulePopover Id="schedule-popover" Type="@Type" Entry="@Entry" Site="@Site" Locale="@Locale" LocaleCode="@LocaleCode" Actions="@Offered" Unsaved="@Unsaved" OnScheduled="OnChanged" />
+}
+
+@code {
+    private const string Publish = "publish";
+    private const string Unpublish = "unpublish";
+
+    private bool busy;
+
+    [Parameter, EditorRequired]
+    public string Type { get; set; } = "";
+
+    // The entry as the form read it, in the site and the locale each request is pinned to.
+    [Parameter, EditorRequired]
+    public ContentEntry Entry { get; set; } = null!;
+
+    [Parameter]
+    public string? Site { get; set; }
+
+    [Parameter]
+    public string? Locale { get; set; }
+
+    // The code of the locale the schedules are in, for a localized type.
+    [Parameter]
+    public string? LocaleCode { get; set; }
+
+    [Parameter]
+    public bool MayPublish { get; set; }
+
+    [Parameter]
+    public bool MayUnpublish { get; set; }
+
+    [Parameter]
+    public bool Unsaved { get; set; }
+
+    // Raised with the entry as it is once a schedule is set, moved or cancelled.
+    [Parameter]
+    public EventCallback<ContentEntry> OnChanged { get; set; }
+
+    // Whether the card has a notice to show at all: a pending moment, or an action the caller may schedule.
+    internal static bool Shows(ContentEntry entry, bool mayPublish, bool mayUnpublish) =>
+        entry.ScheduledPublishAt is not null || entry.ScheduledUnpublishAt is not null || mayPublish || mayUnpublish;
+
+    private IEnumerable<(string Action, DateTimeOffset At)> Pending
+    {
+        get
+        {
+            if (Entry.ScheduledPublishAt is { } publishAt)
+            {
+                yield return (Publish, publishAt);
+            }
+
+            if (Entry.ScheduledUnpublishAt is { } unpublishAt)
+            {
+                yield return (Unpublish, unpublishAt);
+            }
+        }
+    }
+
+    // The actions the caller may schedule that have nothing pending.
+    private List<string> Free
+    {
+        get
+        {
+            var free = new List<string>();
+            if (MayPublish && Entry.ScheduledPublishAt is null)
+            {
+                free.Add(Publish);
+            }
+
+            if (MayUnpublish && Entry.ScheduledUnpublishAt is null)
+            {
+                free.Add(Unpublish);
+            }
+
+            return free;
+        }
+    }
+
+    // A new schedule offers every action the caller may schedule, the free one first; the server replaces one that is pending.
+    private IReadOnlyList<string> Offered
+    {
+        get
+        {
+            var offered = Free;
+            offered.AddRange(new[] { (Publish, MayPublish), (Unpublish, MayUnpublish) }.Where(item => item.Item2 && !offered.Contains(item.Item1)).Select(item => item.Item1).ToList());
+            return offered;
+        }
+    }
+
+    private string NoneTitle => LocaleCode is { Length: > 0 } code ? L["Content.Schedule.NoneFor", DashboardTime.Code(code)] : L["Content.Schedule.None"];
+
+    private string Where => LocaleCode is { Length: > 0 } code ? $"{Formats.ZoneId} · {L["Content.Schedule.Locale", DashboardTime.Code(code)]}" : Formats.ZoneId;
+
+    private async Task CancelAsync(string pending)
+    {
+        if (busy)
+        {
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            await Client.CancelScheduleAsync(Type, Entry.Id, pending, Site, Locale, CancellationToken.None);
+            var entry = pending == Publish ? Entry with { ScheduledPublishAt = null } : Entry with { ScheduledUnpublishAt = null };
+            Tell(L[$"Content.Schedule.Cancelled.{pending}"], FlBadgeTone.Success);
+            await OnChanged.InvokeAsync(entry);
+        }
+        catch (ApiProblemException exception)
+        {
+            Tell(SchedulePopover.Message(exception.Problem) ?? L["Content.Schedule.NotCancelled"], FlBadgeTone.Danger);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
+        {
+            Tell(L["Content.Schedule.NotCancelled"], FlBadgeTone.Danger);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private RenderFragment MoveAndCancel(string pending, string popover) => __builder =>
+    {
+        <FlButton Size="FlSize.Small" aria-haspopup="dialog" popovertarget="@popover">@L[$"Content.Schedule.Move.{pending}"]</FlButton>
+        <FlButton Size="FlSize.Small" Variant="FlButtonVariant.Subtle" OnClick="@(() => CancelAsync(pending))">@L[$"Content.Schedule.Cancel.{pending}"]</FlButton>
+    };
+
+    private void Tell(string text, FlBadgeTone tone) => Toasts.Show(new FlToastMessage { Title = text, Tone = tone });
+}
