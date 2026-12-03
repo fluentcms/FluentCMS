@@ -15,7 +15,14 @@
         @* Written on the library's classes: the library's empty state puts its text in one paragraph, and this one has two. *@
         <div class="fl-empty-state" id="entry-state">
             <span class="fl-empty-state__icon"><FlIcon Icon="FlIcons.Trash2" /></span>
-            <h1 class="fl-empty-state__title" id="entry-state-title" tabindex="-1">@L["Content.Form.InTrash.Title"]</h1>
+            @if (Panel is null)
+            {
+                <h1 class="fl-empty-state__title" id="entry-state-title" tabindex="-1">@L["Content.Form.InTrash.Title"]</h1>
+            }
+            else
+            {
+                <h2 class="fl-empty-state__title" id="entry-state-title" tabindex="-1">@L["Content.Form.InTrash.Title"]</h2>
+            }
             @if (Entry.DeletedAt is { } movedOn && EntryTrash.RemovedOn(Type, Entry) is { } removedOn)
             {
                 <p class="fl-empty-state__text">@L["Content.Form.InTrash.Text", AdminLabels.Entry(Type, Entry), Day(movedOn), Day(removedOn)]</p>
@@ -23,7 +30,10 @@
             <p class="fl-empty-state__text">@L["Content.Form.InTrash.Hint"]</p>
             <div class="fl-empty-state__actions">
                 <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Undo2" OnClick="RestoreAsync">@L["Content.Form.InTrash.Restore"]</FlButton>
-                @Back
+                @if (Panel is null)
+                {
+                    @Back
+                }
             </div>
         </div>
     </FlCard>
@@ -48,8 +58,12 @@
     [Parameter]
     public string? Locale { get; set; }
 
+    // Left out in the side panel, where it would leave the entry under the panel.
     [Parameter]
     public RenderFragment? Back { get; set; }
+
+    [CascadingParameter]
+    private EntryPanel? Panel { get; set; }
 
     // Raised once the entry is back, so the form reads it.
     [Parameter]

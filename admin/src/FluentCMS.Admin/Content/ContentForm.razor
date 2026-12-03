@@ -732,9 +732,10 @@
         catch (ApiProblemException problem) when (problem.Problem.Status == (int)HttpStatusCode.NotFound && current == generation)
         {
             type ??= Context.Schema?.Types.FirstOrDefault(item => item.Name == Type);
-            trashed = await LookInTrashAsync();
+            var found = await LookInTrashAsync();
             if (current == generation)
             {
+                trashed = found;
                 (state, pending) = (trashed is null ? FormState.EntryNotFound : FormState.InTrash, null);
             }
         }
@@ -756,7 +757,7 @@
     {
         var current = generation;
         var code = Context.ContentLocales.FirstOrDefault(item => string.Equals(item, named, StringComparison.OrdinalIgnoreCase));
-        if (type is not { Localized: true } shownType || entryId is not { } id || code is null
+        if (InPanel || type is not { Localized: true } shownType || entryId is not { } id || code is null
             || string.Equals(code, ContentCode, StringComparison.OrdinalIgnoreCase)
             || !await Context.MayUpdateInAsync(shownType.Name, field.Name, code))
         {

@@ -1,7 +1,12 @@
 using System.Text.Json.Nodes;
 using AngleSharp.Dom;
 using Bunit;
+using FluentCMS.Admin.Content;
+using FluentCMS.Admin.Plugins;
+using FluentCMS.Admin.Plugins.Sample;
 using FluentCMS.Components;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
@@ -212,6 +217,48 @@ public sealed class RelationPanelTests : RelationTesting
         await editor.InvokeAsync(() =>
             editor.FindComponents<FlButton>().Last(button => button.FindAll("button") is [var element, ..] && element.TextContent.Trim() == "Unpublish").Instance.OnClick.InvokeAsync());
         editor.WaitForAssertion(() => editor.FindComponents<FlDialog>().Single(dialog => dialog.Instance.Title == "Unpublish this entry?").Instance.Open.ShouldBeTrue());
+    }
+
+    // A field action that answers a value for another locale would move the page under the panel there, so the panel
+    // refuses it: nothing navigates and the panel's value stays.
+    [Fact]
+    public async Task AValueForAnotherLocaleIsRefusedInThePanel()
+    {
+        Management.AddLocale(MainSite, "fr", 1);
+        var name = Field("name", required: true);
+        name["localizable"] = true;
+        var author = Type("author", fields: name);
+        author["localized"] = true;
+        Management.SetTypes(MainSite, Type("article", fields: Field("title")), author);
+        var manifest = AdminPluginManifestJson.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, AdminPluginManifest.FileName)));
+        Services.AddSingleton(new AdminPluginCatalog([manifest with
+        {
+            FieldActions = [new AdminManifestFieldAction { Type = typeof(ElsewhereFieldAction).FullName!, Name = "elsewhere", FieldTypes = ["text"] }],
+        }], []));
+        Services.AddScoped<IAdminAssemblyLoader, SampleLoader>();
+        Management.Plugins[MainSite] = [Plugin("reviews", enabled: true)];
+        ElsewhereFieldAction.Locale = "fr";
+        var id = Content.Add("author", new JsonObject { ["name"] = "Jonas Weber" });
+        StartShell();
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        var address = navigation.Uri;
+        var editor = Editor(Relation("author", "author"), JsonValue.Create(id.ToString("D")));
+        editor.WaitForAssertion(() => editor.FindAll("button").First(button => button.TextContent.Trim() == "Jonas Weber, open in a side panel").Click());
+        WaitForPanel(editor);
+
+        var menu = editor.FindComponent<FieldActionMenu>();
+        await menu.InvokeAsync(() => menu.FindComponents<FlButton>()[0].Instance.OnClick.InvokeAsync());
+        menu.WaitForAssertion(() => menu.FindComponents<FlMenuItem>().ShouldContain(item => item.Markup.Contains("Elsewhere")));
+        await menu.InvokeAsync(() => menu.FindComponents<FlMenuItem>().First(item => item.Markup.Contains("Elsewhere")).Instance.OnClick.InvokeAsync());
+
+        App.WaitForAssertion(() => App.FindAll(".fl-toast").Select(toast => toast.TextContent).ShouldContain(text => text.Contains(Text("Content.FieldActions.LocaleRefused", "fr"))));
+        navigation.Uri.ShouldBe(address);
+        editor.Find("dialog.fl-drawer input").GetAttribute("value").ShouldBe("Jonas Weber");
+    }
+
+    private sealed class SampleLoader : IAdminAssemblyLoader
+    {
+        public Task<System.Reflection.Assembly> LoadAsync(string assemblyName, CancellationToken cancellationToken) => Task.FromResult(typeof(ReviewsAdminPlugin).Assembly);
     }
 
     // Save at the foot of the panel; its press is not dispatched up through the panel, which the save renders again.

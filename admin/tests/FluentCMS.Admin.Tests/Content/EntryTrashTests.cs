@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json.Nodes;
 using Bunit;
+using FluentCMS.Admin.Content;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
@@ -96,6 +97,34 @@ public sealed class EntryTrashTests : ContentFormTestContext
         app.Markup.ShouldNotContain("Secret title");
         app.FindAll("button").ShouldNotContain(button => button.TextContent.Trim() == "Restore");
         Content.Reads.ShouldContain(read => read.Contains("/trash?", StringComparison.Ordinal));
+    }
+
+    // A lookup that ends after the form went to another entry shows nothing there.
+    [Fact]
+    public void ALookupThatEndsAfterTheFormMovedOnIsDropped()
+    {
+        var first = Content.Add("article", new JsonObject { ["title"] = "First" });
+        var second = Content.Add("article", new JsonObject { ["title"] = "Second" });
+        Content.MoveToTrash(first, MovedOn);
+        Content.MoveToTrash(second, MovedOn);
+        var held = new TaskCompletionSource();
+        Management.HoldPath = path => path.Contains("/trash?", StringComparison.Ordinal) && path.Contains(first.ToString("D"), StringComparison.Ordinal) ? held.Task : null;
+
+        Start();
+        Navigation.NavigateTo($"content/article/{first:D}");
+        var app = Render<AdminApp>();
+        app.WaitForAssertion(() => Management.Count("content/article/trash").ShouldBe(1));
+        Navigation.NavigateTo($"content/article/{second:D}");
+        app.WaitForAssertion(() => app.Find("#entry-state").TextContent.ShouldContain("Second"));
+        held.SetResult();
+
+        // The held lookup answers; the form is rendered again once its load has ended.
+        app.WaitForAssertion(() => Content.Reads.Count(read => read.Contains("/trash?", StringComparison.Ordinal) && read.Contains(first.ToString("D"), StringComparison.Ordinal)).ShouldBe(1));
+        SpinWait.SpinUntil(() => false, TimeSpan.FromMilliseconds(200));
+        var form = app.FindComponent<ContentForm>();
+        form.Render();
+        app.Find("#entry-state").TextContent.ShouldContain("Second");
+        app.Find("#entry-state").TextContent.ShouldNotContain("First");
     }
 
     [Fact]
