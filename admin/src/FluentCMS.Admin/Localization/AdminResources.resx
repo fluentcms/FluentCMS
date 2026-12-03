@@ -219,8 +219,13 @@
   <data name="Shell.Sidebar.Settings" xml:space="preserve">
     <value>Settings</value>
   </data>
-  <data name="Shell.Sidebar.NoTypesInLocale" xml:space="preserve">
-    <value>You can read no content in {0}. Choose another content locale.</value>
+  <data name="Shell.Sidebar.NoContentIn" xml:space="preserve">
+    <value>No content in {0}</value>
+    <comment>The heading of the navigation's section that offers other content locales: {0} is the code of the content locale, as DE.</comment>
+  </data>
+  <data name="Shell.Sidebar.SwitchTo" xml:space="preserve">
+    <value>Switch to {0}</value>
+    <comment>A link to another content locale: {0} is the name of its language in itself, as Français.</comment>
   </data>
   <data name="Shell.Sidebar.Global" xml:space="preserve">
     <value>Global</value>

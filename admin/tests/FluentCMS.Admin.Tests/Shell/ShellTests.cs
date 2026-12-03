@@ -230,6 +230,70 @@ public sealed class ShellTests : AdminTestContext
         Management.Count("schema").ShouldBe(0);
     }
 
+    // A grant limited to locales: the user reads content in en and fr and stands in de, which shows none. In the place of the
+    // types the navigation offers the other two, each a link to the page in it; the palette does not.
+    [Fact]
+    public void ALocaleWithNoContentOffersTheLocalesThatHaveSomeInTheNavigationOnly()
+    {
+        LimitContentToEnglishAndFrench();
+
+        var app = Load("?locale=de");
+
+        app.WaitForAssertion(() => Sections(app).ShouldBe(["No content in DE"]));
+        app.FindAll("#admin-nav-elsewhere a.fl-navigation__link").Select(link => (
+            link.QuerySelector(".fl-navigation__label")!.TextContent,
+            link.QuerySelector(".fl-navigation__badge")!.TextContent,
+            link.GetAttribute("hreflang"))).ShouldBe([("Switch to English", "EN", "en"), ("Switch to Français", "FR", "fr")]);
+        Links(app).ShouldBe(["", "?locale=en", "?locale=fr"]);
+        app.FindComponent<FlCommandPalette>().Instance.Items.Select(item => item.Label).ShouldBe(["Home", "Account"]);
+
+        Navigation.NavigateTo(app.FindAll("#admin-nav-elsewhere a")[1].GetAttribute("href")!);
+
+        app.WaitForAssertion(() => Links(app).ShouldBe(["", "content/article"]));
+        Context.ContentLocale.ShouldBe("fr");
+        app.FindAll("#admin-nav-elsewhere").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void ALocaleWithContentOffersNoOtherAndReadsNoOtherLocalesAccess()
+    {
+        LimitContentToEnglishAndFrench();
+
+        var app = Load();
+
+        Links(app).ShouldBe(["", "content/article"]);
+        app.FindAll("#admin-nav-elsewhere").ShouldBeEmpty();
+        Management.Count("me/access").ShouldBe(1);
+    }
+
+    [Fact]
+    public void ASiteWhoseLocalesHaveNoContentOffersNoOtherLocale()
+    {
+        Management.AddLocale(MainSite, "fr", 1);
+        Management.AddLocale(MainSite, "de", 2);
+        Management.Grant(MainSite, ["schema.read"]);
+
+        var app = Load("?locale=de");
+
+        app.WaitForAssertion(() => Context.ContentLocale.ShouldBe("de"));
+        Links(app).ShouldBe([""]);
+        app.FindAll("#admin-nav-elsewhere, #admin-nav .fl-navigation__heading").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void ASiteWithOneLocaleOffersNoOtherLocale()
+    {
+        Management.SetTypes(MainSite, Type("article"));
+        Management.Grant(MainSite, ["schema.read"]);
+        Management.Access[MainSite]["types"]!.AsObject().Clear();
+
+        var app = Load();
+
+        Links(app).ShouldBe([""]);
+        app.FindAll("#admin-nav-elsewhere").ShouldBeEmpty();
+        Management.Count("me/access").ShouldBe(1);
+    }
+
     [Fact]
     public void SwitchingSiteReadsItsAccessSchemaAndPluginsAndKeepsTheRouteWhenTheTypeIsThere()
     {
@@ -648,6 +712,18 @@ public sealed class ShellTests : AdminTestContext
 
     private static IRenderedComponent<FlDialog> Dialog(IRenderedComponent<AdminApp> app, string id) =>
         app.FindComponents<FlDialog>().Single(dialog => dialog.Find("dialog").Id == id);
+
+    // A site in en, fr and de whose one type the user may read in en and fr only.
+    private void LimitContentToEnglishAndFrench()
+    {
+        Management.AddLocale(MainSite, "fr", 1);
+        Management.AddLocale(MainSite, "de", 2);
+        Management.SetTypes(MainSite, Type("article"));
+        Management.Grant(MainSite, ["schema.read"]);
+        var none = Management.Access[MainSite].DeepClone().AsObject();
+        none["types"] = new JsonObject();
+        Management.LocaleAccess[(MainSite, "de")] = none;
+    }
 
     // A second culture, as config.json may offer once one ships.
     private void OfferCultures() => Services.AddSingleton(new InterfaceCultureOptions { Offered = ["en", "fr"], Default = "en" });
