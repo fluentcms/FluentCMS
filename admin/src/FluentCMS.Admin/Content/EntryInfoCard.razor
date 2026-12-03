@@ -1,0 +1,95 @@
+@* The facts of a saved entry (admin/design/entry.html#card-info): its id, which a button copies, when it was created, last
+   saved and last published in the form's locale, its version there and its type. A locale the entry has no translation in
+   has only the time the entry was created and its type. The input is written by hand because FlTextInput has no place for
+   an action of its host inside its box (fluentcms/FluentCMS.Components#235). *@
+@using System.Globalization
+@inject DocumentInterop Document
+@inject FormatService Format
+@inject IFlToastService Toasts
+@inject IStringLocalizer<AdminResources> L
+
+<FlCard id="card-info" Title="@L["Content.Info.Title"]">
+    <div class="fl-stack fl-stack--gap-3">
+        <div class="fl-field">
+            <label class="fl-field__label" for="entry-id">@L["Content.Info.Id"]</label>
+            <span class="fl-input fl-input--mono" dir="ltr">
+                <input class="fl-input__control" type="text" id="entry-id" value="@Id.ToString()" readonly />
+                <button class="fl-input__action" type="button" aria-label="@L["Content.Info.CopyId"]" @onclick="CopyAsync"><FlIcon Icon="FlIcons.Copy" /></button>
+            </span>
+        </div>
+        <dl class="fl-description-list admin-facts">
+            @if (Created is { } created)
+            {
+                @Fact("Content.Info.Created", created)
+            }
+            @if (Entry is { } entry)
+            {
+                @if (entry.UpdatedAt is { } updated)
+                {
+                    @Fact("Content.Info.Updated", updated)
+                }
+                @if (entry.PublishedAt is { } published)
+                {
+                    @Fact("Content.Info.Published", published)
+                }
+                <div class="fl-description-list__item"><dt>@L["Content.Info.Version"]</dt><dd>@entry.Version.ToString(CultureInfo.CurrentCulture)</dd></div>
+            }
+            <div class="fl-description-list__item"><dt>@L["Content.Info.Type"]</dt><dd>@AdminLabels.Type(Type, L)</dd></div>
+        </dl>
+    </div>
+</FlCard>
+
+@code {
+    private bool copying;
+
+    [Parameter, EditorRequired]
+    public SchemaTypeDescription Type { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public Guid Id { get; set; }
+
+    // The entry in the form's locale; null for a locale it has no translation in.
+    [Parameter]
+    public ContentEntry? Entry { get; set; }
+
+    // The entry in every locale it has, which gives a new locale the time the entry was created.
+    [Parameter]
+    public IReadOnlyDictionary<string, ContentEntry>? Locales { get; set; }
+
+    private DateTimeOffset? Created => Entry?.CreatedAt ?? Locales?.Values.Select(entry => entry.CreatedAt).FirstOrDefault(at => at is not null);
+
+    private RenderFragment Fact(string key, DateTimeOffset at) => __builder =>
+    {
+        <div class="fl-description-list__item"><dt>@L[key]</dt><dd><time datetime="@at.ToString("O", CultureInfo.InvariantCulture)">@DashboardTime.FullDayAndTime(Format, L, at)</time></dd></div>
+    };
+
+    // The browser may refuse the clipboard, as outside a secure context, so the toast says which it was.
+    private async Task CopyAsync()
+    {
+        if (copying)
+        {
+            return;
+        }
+
+        copying = true;
+        bool copied;
+        try
+        {
+            copied = await Document.CopyTextAsync(Id.ToString());
+        }
+        catch (Microsoft.JSInterop.JSException)
+        {
+            copied = false;
+        }
+        finally
+        {
+            copying = false;
+        }
+
+        Toasts.Show(new FlToastMessage
+        {
+            Title = L[copied ? "Content.Info.Copied" : "Content.Info.NotCopied"],
+            Tone = copied ? FlBadgeTone.Success : FlBadgeTone.Danger,
+        });
+    }
+}
