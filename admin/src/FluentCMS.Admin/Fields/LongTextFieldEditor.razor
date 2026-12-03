@@ -30,7 +30,7 @@
 
     private string? Shown => ReadOnly && string.IsNullOrEmpty(text) ? L["Content.Form.NoValue"] : text;
 
-    private string? Count => Field.Validation.MaxLength is { } max ? FieldValues.Count(text, max) : null;
+    private string? Count => FieldValues.Counter(text, Field.Validation.MaxLength, ReadOnly);
 
     protected override void OnParametersSet() => text = FieldValues.Text(Value) ?? Value?.ToJsonString();
 

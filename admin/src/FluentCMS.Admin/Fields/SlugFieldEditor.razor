@@ -2,17 +2,19 @@
    there and cannot be typed into; the lock inside the input opens it to be written by hand, and closing the lock makes it
    from the source again. A new entry and a new locale, where the slug is empty, start locked; an entry that has a slug keeps
    it, unlocked, so that a new title does not move a published URL. The first render raises nothing, so that a source with a
-   default value does not make a new form dirty. The input is written by hand because FlTextInput has no place for an action
-   of its host inside its box. *@
+   default value does not make a new form dirty. The texts of the lock name the source by its label, found in the schema's
+   type that holds the field. Its maxLength is not enforced, as for a text. The input is written by hand because FlTextInput
+   has no place for an action of its host inside its box. *@
 @using System.Globalization
 @inherits FieldEditorBase
+@inject IAdminSchema Schema
 @inject IStringLocalizer<AdminResources> L
 
 <FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@ErrorText" Help="@Help" Note="@Note">
     @if (ReadOnly && string.IsNullOrEmpty(Text))
     {
-        <FlTextInput id="@id" ReadOnly="true" Mono="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => shownEmpty)"
-                     dir="@LeftToRight" aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, Help, null, null)" />
+        <FlTextInput id="@id" ReadOnly="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => shownEmpty)"
+                     aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, Help, null, null)" />
     }
     else
     {
@@ -25,7 +27,6 @@
                    @bind:set="TypeAsync"
                    @bind:event="oninput"
                    readonly="@(ReadOnly || locked)"
-                   maxlength="@Field.Validation.MaxLength"
                    placeholder="@Placeholder"
                    autocomplete="off"
                    lang="@ContentLocale"
@@ -57,6 +58,8 @@
     private ElementReference element;
     private bool locked;
     private bool started;
+    private SchemaFieldDescription? sourceField;
+    private SchemaFieldDescription? sourceFor;
 
     // The source text the slug was last made from: a slug is made once per change of the source, so that a parent that does
     // not take the value cannot make the editor raise it again and again.
@@ -70,9 +73,10 @@
 
     private string? Note => Lockable ? L[locked ? "Content.Field.SlugFollows" : "Content.Field.SlugUnlocked", SourceName].Value : null;
 
-    // The source by its name made readable, as the texts of the lock name it: "title" for title.
+    // The source by its label, as the texts of the lock name it: "headline" for a title labelled Headline; by its name made
+    // readable until the schema is read, or where the schema has no type that holds this field, as outside a form.
     private string SourceName => Source is { } source
-        ? LabelOf(new SchemaFieldDescription { Name = source, Type = "text", Validation = new FieldValidationDescription() }).ToLower(CultureInfo.CurrentCulture)
+        ? LabelOf(sourceField ?? new SchemaFieldDescription { Name = source, Type = "text", Validation = new FieldValidationDescription() }).ToLower(CultureInfo.CurrentCulture)
         : "";
 
     private string? SourceText => Source is { } source ? FieldValues.Text(Document?.GetValueOrDefault(source)) : null;
@@ -91,6 +95,28 @@
         }
 
         await FollowAsync();
+        await FindSourceAsync();
+    }
+
+    // The type whose fields hold this very field, at the top of an entry or in a component or block.
+    private async Task FindSourceAsync()
+    {
+        if (ReferenceEquals(sourceFor, Field) || Source is not { } source)
+        {
+            return;
+        }
+
+        sourceFor = Field;
+        try
+        {
+            var schema = await Schema.GetSchemaAsync(CancellationToken.None);
+            sourceField = schema.Types.Concat(schema.Components).Concat(schema.Blocks)
+                .FirstOrDefault(type => type.Fields.Any(field => ReferenceEquals(field, Field)))?.Fields.FirstOrDefault(field => field.Name == source);
+        }
+        catch (Exception exception) when (exception is ApiProblemException or HttpRequestException or TaskCanceledException or JsonException)
+        {
+            // The lock names the source by its name made readable.
+        }
     }
 
     private Task FollowAsync(bool again = false)

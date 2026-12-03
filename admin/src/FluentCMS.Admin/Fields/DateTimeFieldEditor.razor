@@ -1,7 +1,9 @@
 @* The editor of a date and time field: the browser's date and time input, in the user's time zone, which the help names; the
    value is sent as the instant in UTC. Seconds show when the value has them. A time the clock skips, in the hour a change to
-   summer time leaves out, is refused and stays shown to be corrected; one the clock shows twice is the first. *@
+   summer time leaves out, is refused and stays shown to be corrected; one the clock shows twice is the first. A change of the
+   user's time zone while the form is open shows the value again in the new zone. *@
 @inherits FieldEditorBase
+@implements IDisposable
 @inject FormatService Formats
 @inject IStringLocalizer<AdminResources> L
 
@@ -36,6 +38,7 @@
     private DateTime? local;
     private string? skipped;
     private JsonNode? shown;
+    private TimeZoneInfo? zone;
     private bool started;
 
     private string Zone => L["Content.Field.TimeZone", Formats.ZoneId];
@@ -45,14 +48,37 @@
     // A value from outside, such as a restored draft, replaces a time the clock skips that is still shown.
     protected override void OnParametersSet()
     {
-        if (!started || !JsonNode.DeepEquals(Value, shown))
+        if (!started)
         {
             started = true;
-            shown = Value?.DeepClone();
-            skipped = null;
-            local = FieldValues.Moment(Value) is { } moment ? Formats.Local(moment) : null;
+            Formats.Changed += ZoneChanged;
+            Show(Value);
+        }
+        else if (!JsonNode.DeepEquals(Value, shown) || ZoneMoved)
+        {
+            Show(Value);
         }
     }
+
+    private bool ZoneMoved => zone?.Id != Formats.TimeZone.Id;
+
+    public void Dispose() => Formats.Changed -= ZoneChanged;
+
+    private void Show(JsonNode? value)
+    {
+        (shown, skipped, zone) = (value?.DeepClone(), null, Formats.TimeZone);
+        local = FieldValues.Moment(value) is { } moment ? Formats.Local(moment) : null;
+    }
+
+    // The formats change for the user's own choice too, such as a culture; only another zone moves the time shown.
+    private void ZoneChanged() => _ = InvokeAsync(() =>
+    {
+        if (ZoneMoved)
+        {
+            Show(shown);
+            StateHasChanged();
+        }
+    });
 
     public override async ValueTask FocusAsync()
     {

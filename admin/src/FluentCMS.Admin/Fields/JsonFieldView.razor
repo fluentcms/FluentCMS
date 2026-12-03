@@ -6,7 +6,8 @@
 <FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@ErrorText" Help="@Help" Note="@L["Content.Form.NoEditor"]">
     @if (Value is null)
     {
-        <FlTextInput @ref="empty" id="@id" ReadOnly="true" Mono="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => none)" dir="@LeftToRight"
+        <FlTextInput @ref="empty" id="@id" ReadOnly="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => none)"
+                     aria-required="@(Required ? "true" : null)"
                      aria-invalid="@(ErrorText is null ? null : "true")"
                      aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, Help, L["Content.Form.NoEditor"], null)" />
     }
@@ -21,6 +22,7 @@
                     ValueExpression="@(() => none)"
                     spellcheck="false"
                     dir="@LeftToRight"
+                    aria-required="@(Required ? "true" : null)"
                     aria-invalid="@(ErrorText is null ? null : "true")"
                     aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, Help, L["Content.Form.NoEditor"], null)" />
     }

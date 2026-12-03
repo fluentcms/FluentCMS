@@ -14,50 +14,36 @@
 @inject IFlToastService Toasts
 @inject IStringLocalizer<AdminResources> L
 
-<FieldFrame @ref="frame" Id="@id" Label="@Label" Group="true" Required="@Required" Error="@ErrorText" Help="@Help" Focusable="@(ReadOnly || target is null)">
+<FieldFrame @ref="frame" Id="@id" Label="@Label" Group="true" Required="@Required" Error="@ErrorText" Help="@Help" Focusable="@(ReadOnly || target is null)"
+            Buttons="@(!ReadOnly && target is not null ? Buttons : null)" @onfocusin="@focus.Entered" @onfocusout="LeftAsync">
     @if (Ids.Count == 0)
     {
         <p class="fl-field__help">@L["Content.Relation.None"]</p>
     }
+    else if (CanOrder)
+    {
+        <FlSortableList TItem="ChosenEntry" id="@listId" Label="@Label" Items="@Chosen" ItemsChanged="ReorderedAsync"
+                        ItemId="@(item => item.Key)" ItemLabel="@(item => LabelOf(item.Id))">
+            <ItemTemplate>
+                @* The library's item has no place for an action after its move buttons, so the remove button ends the content. *@
+                <span class="fl-cluster fl-cluster--nowrap fl-cluster--between">
+                    @EntryLabel(context.Id)
+                    @RemoveButton(context)
+                </span>
+            </ItemTemplate>
+        </FlSortableList>
+    }
     else
     {
-        <div @onfocusin="@focus.Entered" @onfocusout="LeftAsync">
-            @if (CanOrder)
+        <ul class="fl-sortable-list" aria-label="@Label">
+            @foreach (var item in Chosen)
             {
-                <FlSortableList TItem="ChosenEntry" id="@listId" Label="@Label" Items="@Chosen" ItemsChanged="ReorderedAsync"
-                                ItemId="@(item => item.Key)" ItemLabel="@(item => LabelOf(item.Id))">
-                    <ItemTemplate>
-                        @* The library's item has no place for an action after its move buttons, so the remove button ends the content. *@
-                        <span class="fl-cluster fl-cluster--nowrap fl-cluster--between">
-                            @EntryLabel(context.Id)
-                            @RemoveButton(context)
-                        </span>
-                    </ItemTemplate>
-                </FlSortableList>
+                <li @key="item.Key" class="fl-sortable-list__item">
+                    <div class="fl-sortable-list__content">@EntryLabel(item.Id)</div>
+                    @RemoveButton(item)
+                </li>
             }
-            else
-            {
-                <ul class="fl-sortable-list" aria-label="@Label">
-                    @foreach (var item in Chosen)
-                    {
-                        <li @key="item.Key" class="fl-sortable-list__item">
-                            <div class="fl-sortable-list__content">@EntryLabel(item.Id)</div>
-                            @RemoveButton(item)
-                        </li>
-                    }
-                </ul>
-            }
-        </div>
-    }
-    @if (!ReadOnly && target is not null)
-    {
-        <div class="fl-cluster" @onfocusin="@focus.Entered" @onfocusout="LeftAsync">
-            <FlButton @ref="chooseButton" Icon="FlIcons.Search" aria-haspopup="dialog" OnClick="PickAsync">@L[Field.Multiple ? "Content.Relation.ChooseEntries" : "Content.Relation.ChooseEntry"]</FlButton>
-            @if (MayCreate)
-            {
-                <FlButton Variant="FlButtonVariant.Subtle" Icon="FlIcons.Plus" aria-haspopup="dialog" OnClick="@(() => OpenPanel(null))">@L["Content.Relation.Create", AdminLabels.Type(target, L)]</FlButton>
-            }
-        </div>
+        </ul>
     }
 </FieldFrame>
 @if (panelOpen && target is not null)
@@ -99,7 +85,7 @@
     // The control that gets focus after the next render, since the one that had it left the document.
     private Func<FlButton?>? focusAfterRender;
 
-    // An item of the sortable list: the id, and the key that tells an entry the value holds twice apart.
+    // An item of the sortable list: the id, and the key of its row.
     private sealed record ChosenEntry(Guid Id, string Key, int Position);
 
     // The value's ids, read again only when the form passes another value.
@@ -116,18 +102,27 @@
         }
     }
 
+    // The key of each item follows it through the editor's own changes, so that removing one copy of an entry held twice
+    // removes that copy's row and leaves the other rows, and the focus they hold, in place. Other ids are a value of their own.
+    private List<string> keys = [];
+    private IReadOnlyList<Guid> keyedIds = [];
+    private int nextKey;
+
     private IReadOnlyList<ChosenEntry> Chosen
     {
         get
         {
-            Dictionary<Guid, int> seen = [];
-            return [.. Ids.Select((id, position) =>
+            if (!Ids.SequenceEqual(keyedIds))
             {
-                var occurrence = seen[id] = seen.GetValueOrDefault(id) + 1;
-                return new ChosenEntry(id, $"{id:D}-{occurrence.ToString(System.Globalization.CultureInfo.InvariantCulture)}", position);
-            })];
+                (keys, keyedIds) = (NewKeys(Ids.Count), Ids);
+            }
+
+            return [.. Ids.Select((id, position) => new ChosenEntry(id, keys[position], position))];
         }
     }
+
+    private List<string> NewKeys(int count) =>
+        [.. Enumerable.Range(0, count).Select(_ => "entry-" + (nextKey++).ToString(System.Globalization.CultureInfo.InvariantCulture))];
 
     // A user who may create entries of the target gets "New {type}" beside the picker and in its empty state.
     private bool MayCreate => !ReadOnly && target is not null && Access.ForType(target.Name)?.Create == true;
@@ -219,9 +214,18 @@
 
     private string LabelOf(Guid id) => labels.GetValueOrDefault(id) ?? id.ToString("D");
 
-    private Task WriteAsync(IReadOnlyList<Guid> ids) => ChangeAsync(Field.Multiple
-        ? new JsonArray([.. ids.Select(id => (JsonNode)JsonValue.Create(id.ToString("D")))])
-        : ids.Count > 0 ? JsonValue.Create(ids[^1].ToString("D")) : null);
+    // With the keys of the items written, in their order, when they are items the editor held.
+    private Task WriteAsync(IReadOnlyList<Guid> ids, List<string>? order = null)
+    {
+        if (order is not null)
+        {
+            (keys, keyedIds) = (order, ids);
+        }
+
+        return ChangeAsync(Field.Multiple
+            ? new JsonArray([.. ids.Select(id => (JsonNode)JsonValue.Create(id.ToString("D")))])
+            : ids.Count > 0 ? JsonValue.Create(ids[^1].ToString("D")) : null);
+    }
 
     private async Task PickAsync()
     {
@@ -266,19 +270,30 @@
 
         // The picker chooses each entry once; an entry the value holds more than once keeps its places while it stays chosen.
         var picked = entries.Select(entry => entry.Id).ToList();
-        await WriteAsync(Field.Multiple ? [.. Ids.Where(picked.Contains), .. picked.Where(id => !Ids.Contains(id))] : picked);
+        if (Field.Multiple)
+        {
+            var kept = Chosen.Where(item => picked.Contains(item.Id)).ToList();
+            var added = picked.Where(id => !Ids.Contains(id)).ToList();
+            await WriteAsync([.. kept.Select(item => item.Id), .. added], [.. kept.Select(item => item.Key), .. NewKeys(added.Count)]);
+        }
+        else
+        {
+            await WriteAsync(picked);
+        }
+
         await ReadLabelsAsync();
     }
 
-    private Task ReorderedAsync(IReadOnlyList<ChosenEntry> items) => WriteAsync([.. items.Select(item => item.Id)]);
+    private Task ReorderedAsync(IReadOnlyList<ChosenEntry> items) => WriteAsync([.. items.Select(item => item.Id)], [.. items.Select(item => item.Key)]);
 
     private async Task RemoveAsync(int position)
     {
-        var ids = Ids.ToList();
-        var removed = ids[position];
-        ids.RemoveAt(position);
+        var chosen = Chosen.ToList();
+        var removed = chosen[position].Id;
+        chosen.RemoveAt(position);
+        var ids = chosen.Select(item => item.Id).ToList();
         refocusing = true;
-        await WriteAsync(ids);
+        await WriteAsync(ids, [.. chosen.Select(item => item.Key)]);
 
         // Focus goes to the remove button of the entry that took the removed one's place, or to the picker when none is left;
         // it has not left the field meanwhile.
@@ -286,6 +301,15 @@
         focusAfterRender = () => next is { } kept && kept < Chosen.Count ? removeButtons.GetValueOrDefault(Chosen[kept].Key) : chooseButton;
         Announcer.Announce(L["Content.Relation.Removed", LabelOf(removed)]);
     }
+
+    private RenderFragment Buttons => __builder =>
+    {
+        <FlButton @ref="chooseButton" Icon="FlIcons.Search" aria-haspopup="dialog" OnClick="PickAsync">@L[Field.Multiple ? "Content.Relation.ChooseEntries" : "Content.Relation.ChooseEntry"]</FlButton>
+        @if (MayCreate)
+        {
+            <FlButton Variant="FlButtonVariant.Subtle" Icon="FlIcons.Plus" aria-haspopup="dialog" OnClick="@(() => OpenPanel(null))">@L["Content.Relation.Create", AdminLabels.Type(target!, L)]</FlButton>
+        }
+    };
 
     private RenderFragment? RemoveButton(ChosenEntry item) => ReadOnly ? null : __builder =>
     {
@@ -332,7 +356,7 @@
         }
 
         created = entry.Id;
-        await WriteAsync(Field.Multiple ? [.. Ids, entry.Id] : [entry.Id]);
+        await (Field.Multiple ? WriteAsync([.. Ids, entry.Id], [.. Chosen.Select(item => item.Key), .. NewKeys(1)]) : WriteAsync([entry.Id]));
         Toasts.Show(new FlToastMessage { Title = L["Content.Relation.Created", labels[entry.Id]], Tone = FlBadgeTone.Success });
     }
 }

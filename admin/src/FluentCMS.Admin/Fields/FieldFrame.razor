@@ -2,9 +2,11 @@
    control, the error, the help, the editor's note, what follows them and the counter, on the classes of the library's field,
    with the parts the form gives the editor (FieldParts). It is written by hand because FlField takes its label as text, which
    leaves no place for the form's mark, and has no place after its help for the field's actions. Several controls are a group
-   labelled by a div; a switch carries its own label. The parts are named after the control's id, as the library names them.
-   It is public because Razor finds only a public component in markup. *@
-<div @ref="element"
+   labelled by a div; a switch carries its own label. An editor's own buttons, such as one that opens a picker, follow the
+   control in one cluster with the field's actions (admin/design/entry.html#cover-actions). The parts are named after the
+   control's id, as the library names them. It is public because Razor finds only a public component in markup. *@
+<div @attributes="AdditionalAttributes"
+     @ref="element"
      class="@(Parts?.Class is { Length: > 0 } placed ? "fl-field " + placed : "fl-field")"
      role="@(Group ? "group" : null)"
      aria-labelledby="@(Group ? LabelId(Id) : null)"
@@ -23,6 +25,10 @@
         }
     }
     @ChildContent
+    @if (Buttons is not null)
+    {
+        <div class="fl-cluster">@Buttons@Parts?.Actions</div>
+    }
     @if (Error is not null)
     {
         <p class="fl-field__error" id="@ErrorId(Id)"><FlIcon Icon="FlIcons.CircleAlert" Size="FlSize.Small" />@Error</p>
@@ -36,7 +42,10 @@
         <p class="fl-field__help" id="@NoteId(Id)">@Note</p>
     }
     @After
-    @Parts?.Actions
+    @if (Buttons is null)
+    {
+        @Parts?.Actions
+    }
     @if (Meta is not null)
     {
         <span class="@(MetaOver ? "fl-field__meta fl-field__meta--over" : "fl-field__meta")" id="@MetaId(Id)">@Meta</span>
@@ -81,6 +90,13 @@
 
     [Parameter]
     public RenderFragment? After { get; set; }
+
+    [Parameter]
+    public RenderFragment? Buttons { get; set; }
+
+    // On the field's root, such as the handlers of focus of an editor whose controls are a group.
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 
     [CascadingParameter]
     private FieldParts? Parts { get; set; }

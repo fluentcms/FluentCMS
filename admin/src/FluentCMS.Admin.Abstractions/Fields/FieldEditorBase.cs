@@ -13,8 +13,9 @@ namespace FluentCMS.Admin.Fields;
 /// The form also cascades the <see cref="Parts"/> of the field, which an editor draws in its field as the core editors do:
 /// <see cref="FieldParts.Class"/> on the field's root element, <see cref="FieldParts.Mark"/> after the label's text and its
 /// required mark, and <see cref="FieldParts.Actions"/> after the help and before a counter. An editor with buttons of its own,
-/// such as one that opens a picker, puts the actions beside them instead. Without the parts, as outside a form, the editor
-/// draws none of them.
+/// such as one that opens a picker, draws the actions after them in the same cluster, after its control, rather than after
+/// the help. The core editor of a boolean draws no mark, neither the required mark nor <see cref="FieldParts.Mark"/>: its
+/// switch takes its label as text. Without the parts, as outside a form, the editor draws none of them.
 /// </remarks>
 public abstract class FieldEditorBase : ComponentBase
 {
@@ -79,7 +80,7 @@ public abstract class FieldEditorBase : ComponentBase
     /// mark after its label and its actions; <see langword="null"/> outside a form.
     /// </summary>
     [CascadingParameter]
-    protected FieldParts? Parts { get; set; }
+    protected FieldParts? Parts { get; private set; }
 
     /// <summary>Gets the label of the field.</summary>
     protected string Label => LabelOf(Field);

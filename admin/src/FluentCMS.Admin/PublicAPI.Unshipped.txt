@@ -314,11 +314,16 @@ override FluentCMS.Admin.Fields.DateFieldEditor.FocusAsync() -> System.Threading
 override FluentCMS.Admin.Fields.DateFieldEditor.OnParametersSet() -> void
 FluentCMS.Admin.Fields.DateTimeFieldEditor
 FluentCMS.Admin.Fields.DateTimeFieldEditor.DateTimeFieldEditor() -> void
+FluentCMS.Admin.Fields.DateTimeFieldEditor.Dispose() -> void
 override FluentCMS.Admin.Fields.DateTimeFieldEditor.FocusAsync() -> System.Threading.Tasks.ValueTask
 override FluentCMS.Admin.Fields.DateTimeFieldEditor.OnParametersSet() -> void
 FluentCMS.Admin.Fields.FieldFrame
 FluentCMS.Admin.Fields.FieldFrame.After.get -> Microsoft.AspNetCore.Components.RenderFragment?
 FluentCMS.Admin.Fields.FieldFrame.After.set -> void
+FluentCMS.Admin.Fields.FieldFrame.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Admin.Fields.FieldFrame.AdditionalAttributes.set -> void
+FluentCMS.Admin.Fields.FieldFrame.Buttons.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Admin.Fields.FieldFrame.Buttons.set -> void
 FluentCMS.Admin.Fields.FieldFrame.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
 FluentCMS.Admin.Fields.FieldFrame.ChildContent.set -> void
 FluentCMS.Admin.Fields.FieldFrame.Error.get -> string?

@@ -64,6 +64,26 @@ public sealed class RelationPickerTests : RelationTesting
         Content.Reads.Last().ShouldContain("filter[name][contains]=net");
     }
 
+    // A target with a searchable field, in a site with a search index, is searched by the index rather than by its label.
+    [Fact]
+    public void TheSearchOfASearchableTargetIsSentAsQWhenTheSiteHasAnIndex()
+    {
+        var name = Field("name", required: true);
+        name["searchable"] = true;
+        Management.SetTypes(MainSite, Type("article", fields: Field("title")), Type("author", fields: name));
+        Content.Add("author", new JsonObject { ["name"] = "Ada Lovelace" });
+        Content.Add("author", new JsonObject { ["name"] = "Grace Hopper" });
+        StartShell();
+        Open(new RelationPickerRequest { Type = "author" });
+        App.WaitForAssertion(() => Rows().Count.ShouldBe(2));
+
+        Search("grace");
+
+        App.WaitForAssertion(() => Rows().ShouldBe(["Grace Hopper"]));
+        Content.Reads.Last().ShouldContain("q=grace");
+        Content.Reads.Last().ShouldNotContain("[contains]");
+    }
+
     [Fact]
     public async Task TheSearchBoxIsEmptiedAtEachOpening()
     {

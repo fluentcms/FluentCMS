@@ -1,9 +1,13 @@
+using System.Reflection;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using AngleSharp.Dom;
 using Bunit;
 using FluentCMS.Admin.Fields;
 using FluentCMS.Components;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
@@ -520,6 +524,190 @@ public sealed partial class NestedFieldTests : ContentFormTestContext
         Save(app);
         app.WaitForAssertion(() => Content.Writes.ShouldHaveSingleItem());
         Ids(Content.Writes[0].Body["sections"]).ShouldBe(["aaaaaaaaaaaa", "bbbbbbbbbbbb"]);
+    }
+
+    // An error at a single component itself is the field's own, under its fields; its form does not show it again.
+    [Fact]
+    public void AnErrorOfASingleComponentItselfIsShownOnce()
+    {
+        var id = Page(Hero("aaaaaaaaaaaa", "A"));
+        var app = Load($"content/page/{id:D}");
+        app.WaitForAssertion(() => app.Find(".fl-disclosure--bordered input"));
+        Content.NextWrite = _ => FakeContent.Invalid(("seo", "Fill in the search texts."), ("seo.metaTitle", "Too short."));
+        Input(app, "title").Input("Changed");
+
+        Save(app);
+
+        app.WaitForAssertion(() => app.Find(".fl-disclosure--bordered").TextContent.ShouldContain("Fill in the search texts."));
+        var seo = app.Find(".fl-disclosure--bordered");
+        seo.QuerySelectorAll(".fl-field__error").Count(error => error.TextContent.Contains("Fill in the search texts.", StringComparison.Ordinal)).ShouldBe(1);
+        seo.QuerySelectorAll(".fl-field__error").Count(error => error.TextContent.Contains("Too short.", StringComparison.Ordinal)).ShouldBe(1);
+    }
+
+    // The error opens a closed block whose plugin editor loads only then; the link of the summary takes focus to that editor
+    // once it has loaded.
+    [Fact]
+    public async Task FocusReachesAPluginEditorThatLoadsAsTheBlockWithTheErrorOpens()
+    {
+        var gate = new TaskCompletionSource<Type>(TaskCreationOptions.RunContinuationsAsynchronously);
+        UseProfiles();
+        var id = Page(Profile("aaaaaaaaaaaa"));
+        var app = LoadWith($"content/page/{id:D}", editors => editors.AddLazy("rating", () => true, _ => gate.Task));
+        app.WaitForAssertion(() => Titles(app).Count.ShouldBe(1));
+        var item = app.FindComponents<FlDisclosure>().First(found => !found.Instance.Bordered);
+        await item.InvokeAsync(() => item.Instance.OpenChanged.InvokeAsync(false));
+        app.WaitForAssertion(() => Items(app)[0].QuerySelector(".admin-fields").ShouldBeNull());
+        Content.NextWrite = _ => FakeContent.Invalid(("sections[0].score", "Out of range."));
+        Input(app, "title").Input("Changed");
+
+        Save(app);
+        app.WaitForAssertion(() => Items(app)[0].QuerySelector(".admin-fields").ShouldNotBeNull());
+        app.FindComponents<RatingStub>().ShouldBeEmpty();
+        app.Find(".fl-app-shell__page .fl-alert--danger li a").Click();
+        gate.SetResult(typeof(RatingStub));
+
+        app.WaitForAssertion(() => Focused().ShouldBe(app.FindComponent<RatingStub>().Instance.Element.Id));
+    }
+
+    // Focus goes to the menu of the item that took the removed one's place, or to "Add a block" when none is left.
+    [Fact]
+    public void ARemovalMovesTheFocusToTheItemThatTookItsPlace()
+    {
+        var id = Page(Hero("aaaaaaaaaaaa", "A"), Quote("bbbbbbbbbbbb", "B"), Hero("cccccccccccc", "C"));
+        var app = Load($"content/page/{id:D}");
+        app.WaitForAssertion(() => Titles(app).Count.ShouldBe(3));
+
+        Press(Items(app)[0], "Remove");
+        app.WaitForAssertion(() => Headings(app).ShouldBe([null, "C"]));
+        app.WaitForAssertion(() => Focused().ShouldBe(MenuButtonOf(app, "bbbbbbbbbbbb")));
+
+        Press(Items(app)[1], "Remove");
+        app.WaitForAssertion(() => Titles(app).Count.ShouldBe(1));
+        app.WaitForAssertion(() => Focused().ShouldBe(MenuButtonOf(app, "bbbbbbbbbbbb")));
+
+        Press(Items(app)[0], "Remove");
+        app.WaitForAssertion(() => Focused().ShouldBe(ElementOf((FlButton)Private(SectionsEditor(app), "addButton"))));
+    }
+
+    [Fact]
+    public void ARelationAndAPluginFieldInABlockUseTheirEditors()
+    {
+        UseProfiles();
+        var ada = Content.Add("author", new JsonObject { ["name"] = "Ada Lovelace" });
+        var profile = Profile("aaaaaaaaaaaa");
+        profile["author"] = new JsonObject { ["id"] = ada.ToString("D"), ["type"] = "author" };
+        profile["score"] = 2;
+        var id = Page(profile);
+        var app = LoadWith($"content/page/{id:D}", editors => editors.AddLazy("rating", () => true, _ => Task.FromResult(typeof(RatingStub))));
+
+        app.WaitForAssertion(() => Items(app)[0].QuerySelector("button.fl-link span[lang]")!.TextContent.ShouldBe("Ada Lovelace"));
+        Items(app)[0].QuerySelector("input.rating-stub")!.Change("5");
+        Items(app)[0].QuerySelectorAll("button").Single(button => button.GetAttribute("aria-label") == Text("Content.Relation.Remove", "Ada Lovelace")).Click();
+        Save(app);
+
+        app.WaitForAssertion(() => Content.Writes.ShouldHaveSingleItem());
+        var saved = Content.Writes[0].Body["sections"]![0]!;
+        saved["score"]!.GetValue<int>().ShouldBe(5);
+        saved["author"].ShouldBeNull();
+    }
+
+    // An editor that holds its change back, as rich text does, gives it up before the save.
+    [Fact]
+    public void ASaveTakesTheChangesEditorsInBlocksHoldBack()
+    {
+        UseProfiles();
+        var profile = Profile("aaaaaaaaaaaa");
+        profile["note"] = "Before";
+        var id = Page(profile);
+        var app = LoadWith($"content/page/{id:D}", editors => editors.Add<LaggingStub>("lagging"));
+        app.WaitForAssertion(() => app.Find("input.lagging-stub"));
+
+        app.Find("input.lagging-stub").Input("After");
+        Save(app);
+
+        app.WaitForAssertion(() => Content.Writes.ShouldHaveSingleItem());
+        Content.Writes[0].Body["sections"]![0]!["note"]!.GetValue<string>().ShouldBe("After");
+    }
+
+    // A profile block holds a relation, a field of a plugin's type and one whose editor holds its change back.
+    private void UseProfiles()
+    {
+        var relation = Field("author", "relation");
+        relation["relation"] = new JsonObject { ["target"] = "author" };
+        Management.SetTypes(
+            MainSite,
+            Type("page", fields: [Field("title"), Blocks("sections", "hero", "profile")]),
+            Type("author", fields: Field("name", required: true)));
+        Management.Schemas[MainSite]["blocks"]!.AsArray().Add(Type("profile", "block", fields: [Field("name"), relation, Field("score", "rating"), Field("note", "lagging")]));
+    }
+
+    private static JsonObject Profile(string id) => new() { ["type"] = "profile", ["id"] = id, ["name"] = "Ada" };
+
+    private IRenderedComponent<AdminApp> LoadWith(string route, Action<FieldEditorRegistry> editors)
+    {
+        Start();
+        editors(Services.GetRequiredService<FieldEditorRegistry>());
+        Navigation.NavigateTo(route);
+        var app = Render<AdminApp>();
+        app.WaitForAssertion(() => app.Find("main h1"));
+        return app;
+    }
+
+    private static NestedFieldEditor SectionsEditor(IRenderedComponent<AdminApp> app) =>
+        app.FindComponents<NestedFieldEditor>().Single(found => found.Instance.Field.Name == "sections").Instance;
+
+    private static string? MenuButtonOf(IRenderedComponent<AdminApp> app, string key) =>
+        ElementOf(((Dictionary<string, FlButton>)Private(SectionsEditor(app), "actionButtons"))[key]);
+
+    // The element of a button of the library, which bUnit's markup does not name once it has rendered again.
+    private static string? ElementOf(FlButton button) => button.GetType()
+        .GetFields(BindingFlags.NonPublic | BindingFlags.Instance)
+        .Where(field => field.FieldType == typeof(ElementReference))
+        .Select(field => ((ElementReference)field.GetValue(button)!).Id)
+        .FirstOrDefault();
+
+    private static object Private(object instance, string name) =>
+        instance.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(instance)!;
+
+    // An editor that raises its change only when the form flushes it.
+    private sealed class LaggingStub : FieldEditorBase
+    {
+        private string? held;
+
+        public override async ValueTask FlushAsync()
+        {
+            if (held is { } text)
+            {
+                held = null;
+                await ChangeAsync(JsonValue.Create(text));
+            }
+        }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "input");
+            builder.AddAttribute(1, "class", "lagging-stub");
+            builder.AddAttribute(2, "oninput", EventCallback.Factory.Create<ChangeEventArgs>(this, e => held = (string?)e.Value));
+            builder.CloseElement();
+        }
+    }
+
+    // A plugin's field type, whose editor loads with its admin half.
+    private sealed class RatingStub : FieldEditorBase
+    {
+        public ElementReference Element { get; private set; }
+
+        public override ValueTask FocusAsync() => Element.FocusAsync();
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "input");
+            builder.AddAttribute(1, "class", "rating-stub");
+            builder.AddAttribute(2, "value", Value?.ToJsonString());
+            builder.AddAttribute(3, "onchange", EventCallback.Factory.Create<ChangeEventArgs>(this, e => ChangeAsync(JsonValue.Create(int.Parse((string)e.Value!, System.Globalization.CultureInfo.InvariantCulture)))));
+            builder.AddElementReferenceCapture(4, element => Element = element);
+            builder.CloseElement();
+        }
     }
 
     [GeneratedRegex("^[A-Za-z0-9_-]{12}$")]

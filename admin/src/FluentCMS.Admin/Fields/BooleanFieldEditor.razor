@@ -1,5 +1,7 @@
 @* The editor of a boolean field: a switch that carries the label, with the help as its description. No value is shown as off,
-   and is sent as false once the switch is used. A switch has no read-only state, so a read-only one is disabled. *@
+   and is sent as false once the switch is used. A switch has no read-only state, so a read-only one is disabled. FlSwitch
+   takes its label as text, so a required switch is said to be required by aria-required only, with no mark after its label
+   (nor the form's mark); the native required would refuse off. *@
 @inherits FieldEditorBase
 
 <FieldFrame @ref="frame" Id="@id" Error="@ErrorText" Focusable="@(ErrorText is not null)">
@@ -10,6 +12,7 @@
               Value="@on"
               ValueChanged="@ChangeOnAsync"
               ValueExpression="@(() => on)"
+              aria-required="@(Required ? "true" : null)"
               aria-invalid="@(ErrorText is null ? null : "true")"
               aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, null, null, null)"
               @onblur="OnBlur" />

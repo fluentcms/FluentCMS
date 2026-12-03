@@ -5,6 +5,7 @@ using FluentCMS.Admin.Content;
 using FluentCMS.Admin.Fields;
 using FluentCMS.Admin.Localization;
 using FluentCMS.Admin.Plugins.Sample;
+using FluentCMS.Admin.Tests.Shell;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -112,7 +113,7 @@ public sealed class FieldEditorTests : AdminTestContext
         var editor = RenderEditor(Field("title") with { Validation = new FieldValidationDescription { MaxLength = 120 } }, JsonValue.Create("Meetup"), changed: changed => value = changed, locale: "ar");
 
         var input = editor.Find("input");
-        (input.GetAttribute("lang"), input.GetAttribute("dir"), input.GetAttribute("maxlength")).ShouldBe(("ar", "rtl", "120"));
+        (input.GetAttribute("lang"), input.GetAttribute("dir")).ShouldBe(("ar", "rtl"));
         editor.Find(".fl-field__meta").TextContent.ShouldBe("6 / 120");
         input.GetAttribute("aria-describedby").ShouldBe(editor.Find(".fl-field__meta").Id);
 
@@ -187,6 +188,81 @@ public sealed class FieldEditorTests : AdminTestContext
         editor.Find(".fl-field__meta").ClassList.ShouldContain("fl-field__meta--over");
     }
 
+    // As the long text: a paste over the limit stays whole, to be corrected, and the counter shows it over.
+    [Theory]
+    [InlineData("text")]
+    [InlineData("email")]
+    [InlineData("url")]
+    [InlineData("slug")]
+    public void AOneLineTextCountsWithoutCuttingWhatIsOverItsLimit(string type)
+    {
+        Begin();
+        JsonNode? value = null;
+        var editor = RenderEditor(Field("field", type) with { Validation = new FieldValidationDescription { MaxLength = 5 } }, changed: changed => value = changed);
+
+        editor.Find("input").HasAttribute("maxlength").ShouldBeFalse();
+        editor.Find("input").Input("abcdefg");
+
+        value!.GetValue<string>().ShouldBe("abcdefg");
+        if (type != "slug")
+        {
+            editor.Find(".fl-field__meta").ClassList.ShouldContain("fl-field__meta--over");
+        }
+    }
+
+    [Theory]
+    [InlineData("text")]
+    [InlineData("longText")]
+    public void AReadOnlyTextWithoutAValueCountsNothing(string type)
+    {
+        Begin();
+        var editor = RenderEditor(FieldOf(type) with { Validation = new FieldValidationDescription { MaxLength = 120 } }, readOnly: true);
+
+        editor.FindAll(".fl-field__meta").ShouldBeEmpty();
+        RenderEditor(FieldOf(type) with { Validation = new FieldValidationDescription { MaxLength = 120 } }, JsonValue.Create("Meetup"), readOnly: true)
+            .Find(".fl-field__meta").TextContent.ShouldBe("6 / 120");
+    }
+
+    // "No value" is a text of the admin, not a value, so it is not set as code.
+    [Fact]
+    public void NoValueIsNotInTheFaceOfCode()
+    {
+        Begin();
+        IEnumerable<AngleSharp.Dom.IElement> boxes =
+        [
+            RenderEditor(Slug(), readOnly: true).Find(".fl-input"),
+            RenderEditor(FieldOf("json"), readOnly: true).Find(".fl-input"),
+            Render<EditorHost>(p => p.Add(x => x.Editor, typeof(ReadOnlyFieldView)).Add(x => x.Field, Field("code"))).Find(".fl-input"),
+            Render<EditorHost>(p => p.Add(x => x.Editor, typeof(JsonFieldView)).Add(x => x.Field, Field("location", "geo"))).Find(".fl-input"),
+        ];
+
+        boxes.ShouldAllBe(box => !box.ClassList.Contains("fl-input--mono"));
+        Render<EditorHost>(p => p.Add(x => x.Editor, typeof(ReadOnlyFieldView)).Add(x => x.Field, Field("code")).Add(x => x.Value, JsonValue.Create("EVT-1")))
+            .Find(".fl-input").ClassList.ShouldContain("fl-input--mono");
+    }
+
+    // The browser's number input takes a fraction; the form refuses it, as before the rebuild, rather than the server.
+    [Fact]
+    public void AFractionInAnIntegerIsNotSentAndTheFormSaysToEnterAWholeNumber()
+    {
+        Begin();
+        var raised = 0;
+        JsonNode? value = JsonValue.Create(60);
+        var editor = RenderEditor(FieldOf("integer"), value, changed: changed => { value = changed; raised++; });
+
+        editor.Find("input").Change("2.5");
+
+        raised.ShouldBe(0);
+        editor.Find(".fl-field__error").TextContent.ShouldBe(Text("Content.Field.WholeNumberInvalid", "1234"));
+        editor.Find("input").GetAttribute("aria-invalid").ShouldBe("true");
+        editor.Find("input").GetAttribute("value").ShouldBe("2.5");
+
+        editor.Find("input").Change("3");
+
+        (raised, value!.ToJsonString()).ShouldBe((1, "3"));
+        editor.FindAll(".fl-field__error").ShouldBeEmpty();
+    }
+
     [Fact]
     public void AnIntegerStepsByOneWithinItsRangeAndIsSentAsAWholeNumber()
     {
@@ -241,6 +317,33 @@ public sealed class FieldEditorTests : AdminTestContext
         toggle.Change(true);
 
         value!.GetValue<bool>().ShouldBeTrue();
+    }
+
+    // FlSwitch takes its label as text, so a required switch says so to assistive technology only; the native required would
+    // refuse off.
+    [Fact]
+    public void ARequiredSwitchSaysItIsRequired()
+    {
+        Begin();
+        var toggle = RenderEditor(FieldOf("boolean"), parameters: new() { [nameof(FieldEditorBase.Required)] = true }).Find("input[role=switch]");
+
+        toggle.GetAttribute("aria-required").ShouldBe("true");
+        toggle.HasAttribute("required").ShouldBeFalse();
+        RenderEditor(FieldOf("boolean")).Find("input[role=switch]").HasAttribute("aria-required").ShouldBeFalse();
+    }
+
+    [Fact]
+    public void ADateTimeIsShownAgainWhenTheUsersTimeZoneChanges()
+    {
+        Begin();
+        Formats.Apply(null, null, "Asia/Tokyo");
+        var editor = RenderEditor(FieldOf("dateTime"), JsonValue.Create("2026-11-15T20:00:00Z"));
+        editor.Find("input").GetAttribute("value").ShouldBe("2026-11-16T05:00");
+
+        Formats.Apply(null, null, "Europe/Berlin");
+
+        editor.WaitForAssertion(() => editor.Find("input").GetAttribute("value").ShouldBe("2026-11-15T21:00"));
+        editor.Find(".fl-field__help").TextContent.ShouldBe(Text("Content.Field.TimeZone", "Europe/Berlin"));
     }
 
     [Fact]
@@ -432,6 +535,24 @@ public sealed class FieldEditorTests : AdminTestContext
         editor.Find("input").HasAttribute("readonly").ShouldBeFalse();
     }
 
+    // The field the editor is given is the schema's own, which names the type that holds it and so the source's label.
+    [Fact]
+    public async Task TheLockNamesTheSourceByItsLabel()
+    {
+        var headline = FakeManagementServer.Field("title");
+        headline["display"] = new JsonObject { ["label"] = "Headline" };
+        var slug = FakeManagementServer.Field("slug", "slug", settings: new JsonObject { ["source"] = "title" });
+        Management.SetTypes(FakeManagementServer.MainSite, FakeManagementServer.Type("story", fields: [headline, slug]));
+        Begin();
+        var schema = await Services.GetRequiredService<IAdminSchema>().GetSchemaAsync(Xunit.TestContext.Current.CancellationToken);
+        var field = schema.Types.Single(type => type.Name == "story").Fields.Single(found => found.Name == "slug");
+
+        var editor = RenderEditor(field, document: new JsonObject { ["title"] = "" });
+
+        editor.WaitForAssertion(() => editor.Find(".fl-field__help").TextContent.ShouldBe(Text("Content.Field.SlugFollows", "headline")));
+        editor.Find("button.fl-input__action").GetAttribute("aria-label").ShouldBe(Text("Content.Field.SlugLock", "headline"));
+    }
+
     [Fact]
     public void ANewEntryWhoseSourceHasADefaultIsNotChangedByItsFirstRender()
     {
@@ -484,12 +605,15 @@ public sealed class FieldEditorTests : AdminTestContext
     }
 
     [Fact]
-    public void FormatIndentsTheJson()
+    public void FormatIndentsTheJsonAndWaitsForItToParse()
     {
         Begin();
         var editor = RenderEditor(FieldOf("json"), changed: _ => { });
 
+        editor.Find("textarea").Input("""{"a":[1,2]""");
+        editor.Find("button").HasAttribute("disabled").ShouldBeTrue();
         editor.Find("textarea").Input("""{"a":[1,2]}""");
+        editor.Find("button").HasAttribute("disabled").ShouldBeFalse();
         editor.Find("button").Click();
 
         editor.Find("textarea").GetAttribute("value").ShouldBe("{\n  \"a\": [\n    1,\n    2\n  ]\n}");
@@ -502,10 +626,11 @@ public sealed class FieldEditorTests : AdminTestContext
         var editor = Render<EditorHost>(p => p
             .Add(x => x.Editor, typeof(JsonFieldView))
             .Add(x => x.Field, Field("location", "geo"))
-            .Add(x => x.Value, new JsonObject { ["lat"] = 38.7 }));
+            .Add(x => x.Value, new JsonObject { ["lat"] = 38.7 })
+            .Add(x => x.Parameters, new Dictionary<string, object?> { [nameof(FieldEditorBase.Required)] = true }));
 
         var area = editor.Find("textarea");
-        (area.HasAttribute("readonly"), area.GetAttribute("value")).ShouldBe((true, "{\n  \"lat\": 38.7\n}"));
+        (area.HasAttribute("readonly"), area.GetAttribute("value"), area.GetAttribute("aria-required")).ShouldBe((true, "{\n  \"lat\": 38.7\n}", "true"));
         editor.Find(".fl-field__help").TextContent.ShouldBe(Text("Content.Form.NoEditor"));
     }
 

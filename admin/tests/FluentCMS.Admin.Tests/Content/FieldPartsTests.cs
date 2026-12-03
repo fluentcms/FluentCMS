@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.Json.Nodes;
 using Bunit;
+using FluentCMS.Admin.Api;
 using FluentCMS.Admin.Fields;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Plugins.Sample;
@@ -43,6 +44,22 @@ public sealed class FieldPartsTests : ContentFormTestContext
         var body = app.FindAll(".half-editor")[1];
         body.ClassList.ShouldBe(["fl-field", "half-editor"]);
         body.QuerySelector(".fl-field__label")!.Children.ShouldBeEmpty();
+    }
+
+    // Only the cascade sets the parts: an editor reads them and cannot replace them.
+    [Fact]
+    public void ThePartsAreSetByTheCascadeAlone()
+    {
+        Start();
+        RenderFragment mark = builder => builder.AddMarkupContent(0, "<span class=\"mark\">Mark</span>");
+
+        var editor = Render<HalfEditor>(parameters => parameters
+            .Add(half => half.Field, new SchemaFieldDescription { Name = "title", Type = "text", Validation = new FieldValidationDescription() })
+            .AddCascadingValue(new FieldParts { Class = "admin-span-6", Mark = mark }));
+
+        editor.Find(".half-editor").ClassList.ShouldContain("admin-span-6");
+        editor.Find(".fl-field__label > .mark").TextContent.ShouldBe("Mark");
+        typeof(FieldEditorBase).GetProperty("Parts", BindingFlags.Instance | BindingFlags.NonPublic)!.SetMethod!.IsPrivate.ShouldBeTrue();
     }
 
     // An editor of a half, which sees only the Abstractions: a frame of its own with the parts drawn where the core's are.

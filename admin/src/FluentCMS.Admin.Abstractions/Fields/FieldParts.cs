@@ -8,6 +8,8 @@ namespace FluentCMS.Admin.Fields;
 /// that follows its label and its actions. The mark and the actions are drawn as they are, so an editor needs no text or icon
 /// of the admin's.
 /// </summary>
+// An editor that renders other editors, such as the fields of a block, gives each the parts of its own field or none, never
+// its own: they cascade to every editor inside it.
 public sealed class FieldParts
 {
     /// <summary>

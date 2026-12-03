@@ -87,6 +87,10 @@ internal static class FieldValues
     public static string Count(string? text, int max) =>
         string.Format(CultureInfo.CurrentCulture, "{0} / {1}", text?.Length ?? 0, max);
 
+    // A read-only field without a value says "No value" and counts nothing.
+    public static string? Counter(string? text, int? max, bool readOnly) =>
+        max is not { } limit || (readOnly && string.IsNullOrEmpty(text)) ? null : Count(text, limit);
+
     // An error of the editor and the errors of the last save, which may both stand.
     public static string? Errors(string? own, string? saved) =>
         own is null ? saved : saved is null ? own : own + " " + saved;

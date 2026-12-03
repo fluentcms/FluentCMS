@@ -152,6 +152,9 @@
     private string? OwnErrors =>
         Errors.Where(error => string.IsNullOrEmpty(error.Path) || error.Path == Field.Name).Select(error => error.Message).FirstOrDefault(message => !string.IsNullOrWhiteSpace(message));
 
+    // A single component's form, whose path is the field's name, leaves the field's own errors to the field, which shows them.
+    private IReadOnlyList<ApiProblemError> InComponent => [.. Errors.Where(error => error.Path != Field.Name)];
+
     protected override async Task OnParametersSetAsync()
     {
         // A cascading value that changes before the form has drawn again gives the editor the value its own change replaced,
@@ -375,7 +378,7 @@
                        Value="@item"
                        ValueChanged="@(value => ChangeItemAsync(KeyOf(position), value))"
                        Path="@(path ?? PathOf(position))"
-                       Errors="@(path is null ? NoErrors : Errors)"
+                       Errors="@(path is null ? NoErrors : IsList ? Errors : InComponent)"
                        ReadOnly="@ReadOnly"
                        ContentLocale="@ContentLocale"
                        TextDirection="@TextDirection" />

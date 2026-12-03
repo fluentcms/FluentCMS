@@ -2,8 +2,10 @@ using System.Text.Json.Nodes;
 using Bunit;
 using FluentCMS.Admin.Api;
 using FluentCMS.Admin.Fields;
+using Microsoft.AspNetCore.Components;
 using Shouldly;
 using Xunit;
+using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
 
 namespace FluentCMS.Admin.Tests.Content;
 
@@ -97,6 +99,71 @@ public sealed class RelationFieldEditorTests : RelationTesting
         editor.WaitForAssertion(() => FocusedReference.ShouldBe(ButtonReference(editor, Text("Content.Relation.ChooseEntries"))));
     }
 
+    // The value may hold an entry twice, which the server keeps. Removing its first copy removes that row and leaves the others
+    // where they are, so that no row holding the focus moves; focus goes to the entry that took its place.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RemovingTheFirstCopyOfAnEntryHeldTwiceRemovesItsRowAndKeepsTheFocus(bool ordered)
+    {
+        var a = Content.Add("tag", new JsonObject { ["name"] = "a" });
+        var b = Content.Add("tag", new JsonObject { ["name"] = "b" });
+        StartShell();
+        var editor = Editor(Relation("tags", "tag", multiple: true, ordered: ordered), Ids(a, b, a, b));
+        editor.WaitForAssertion(() => Labels(editor).ShouldBe(["a", "b", "a", "b"]));
+        var rows = Rows(editor);
+
+        RemoveButtons(editor, "a")[0].Click();
+        editor.WaitForAssertion(() => Labels(editor).ShouldBe(["b", "a", "b"]));
+        Strings(Written).ShouldBe([b.ToString("D"), a.ToString("D"), b.ToString("D")]);
+        editor.WaitForAssertion(() => FocusedReference.ShouldBe(RemoveReference(editor, "b", 0)));
+
+        RemoveButtons(editor, "b")[0].Click();
+        editor.WaitForAssertion(() => Labels(editor).ShouldBe(["a", "b"]));
+        editor.WaitForAssertion(() => FocusedReference.ShouldBe(RemoveReference(editor, "a", 0)));
+        if (ordered)
+        {
+            Rows(editor).ShouldBe(rows[2..]);
+        }
+    }
+
+    // As the media field has them (admin/design/entry.html#cover-actions): one cluster, the actions after the field's buttons.
+    [Fact]
+    public void TheFieldsActionsStandInTheClusterOfItsButtons()
+    {
+        StartShell();
+        RenderFragment actions = builder => builder.AddMarkupContent(0, "<button class=\"actions\" type=\"button\">Actions</button>");
+        var editor = Render<RelationFieldEditor>(parameters => parameters
+            .Add(field => field.Field, Relation("author", "author") with { Display = new FieldDisplayDescription { Help = "Who wrote it." } })
+            .AddCascadingValue(new FieldParts { Actions = actions }));
+
+        editor.WaitForAssertion(() => editor.Find(".fl-field > .fl-cluster > button.actions"));
+        var cluster = editor.Find(".fl-field > .fl-cluster").Children;
+        (cluster[0].TextContent.Trim(), cluster[^1].TextContent.Trim()).ShouldBe((Text("Content.Relation.ChooseEntry"), "Actions"));
+        editor.FindAll(".actions").Count.ShouldBe(1);
+        editor.Find(".fl-field > .fl-cluster + .fl-field__help").TextContent.ShouldBe("Who wrote it.");
+    }
+
+    [Fact]
+    public void TheLabelsAreReadInTheContentLocaleAndAgainInAnother()
+    {
+        var tag = Type("tag", fields: Field("name", required: true));
+        tag["localized"] = true;
+        Management.SetTypes(MainSite, Type("article", fields: Field("title")), tag);
+        var id = Content.Add("tag", new JsonObject { ["name"] = "news" });
+        Content.Add("tag", new JsonObject { ["name"] = "actualités" }, id: id, locale: "fr");
+        StartShell();
+        var editor = Editor(Relation("tags", "tag", multiple: true), Ids(id));
+        editor.WaitForAssertion(() => Labels(editor).ShouldBe(["news"]));
+        Content.Reads.Last().ShouldEndWith("&locale=en");
+
+        editor.Render(parameters => parameters.Add(field => field.ContentLocale, "fr"));
+
+        editor.WaitForAssertion(() => Labels(editor).ShouldBe(["actualités"]));
+        Content.Reads.Last().ShouldEndWith("&locale=fr");
+        editor.Find(".fl-sortable-list__content span[lang]").GetAttribute("lang").ShouldBe("fr");
+    }
+
     [Fact]
     public async Task AFieldWithNothingToPressTakesFocusAsAGroup()
     {
@@ -162,4 +229,16 @@ public sealed class RelationFieldEditorTests : RelationTesting
         Labels(editor).ShouldBe([id.ToString("D")]);
         editor.FindAll("button").Select(button => button.GetAttribute("aria-label")).ShouldBe([Text("Content.Relation.Remove", id.ToString("D"))]);
     }
+
+    private List<AngleSharp.Dom.IElement> RemoveButtons(IRenderedComponent<RelationFieldEditor> editor, string label) =>
+        [.. editor.FindAll("button").Where(button => button.GetAttribute("aria-label") == Text("Content.Relation.Remove", label))];
+
+    // The reference of the remove button of the nth copy of an entry.
+    private string? RemoveReference(IRenderedComponent<RelationFieldEditor> editor, string label, int copy) =>
+        ReferenceOf(editor.FindComponents<FluentCMS.Components.FlButton>()
+            .Where(button => button.Find("button").GetAttribute("aria-label") == Text("Content.Relation.Remove", label)).ElementAt(copy).Instance);
+
+    // The key of each row of the library's sortable list, which keeps a row's element while its key stays.
+    private static string?[] Rows(IRenderedComponent<RelationFieldEditor> editor) =>
+        [.. editor.FindAll(".fl-sortable-list__item").Select(row => row.GetAttribute("data-fl-sortable-item"))];
 }
