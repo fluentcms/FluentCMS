@@ -788,6 +788,82 @@
   }
 }
 
+/* Standalone page: a page with no shell around it, such as a sign-in, a
+   sign-up, or an error before the application runs. One column of a readable
+   measure in the middle of the window, with a place for the brand above the
+   content, since no navigation holds it here. On the <main> of the page, or
+   on a <div> around it. */
+
+@layer fl.components {
+  .fl-standalone {
+    /* The page fills the window; a length of the viewport is no token. */
+    --fl-standalone-block-size: 100dvh;
+    --fl-standalone-measure: var(--fl-size-m);
+
+    display: grid;
+    grid-template-columns: minmax(0, var(--fl-standalone-measure));
+    justify-content: center;
+    /* The page is at least as tall as the window and grows with its content, so a tall page scrolls from its top.
+       Where a host gives it a height of its own, the safe form keeps the top in reach. */
+    align-content: center;
+    align-content: safe center;
+    gap: var(--fl-gap-l);
+    min-block-size: var(--fl-standalone-block-size);
+    padding-block: var(--fl-inset-l);
+    padding-inline: var(--fl-inset-m);
+    background-color: var(--fl-color-canvas);
+    color: var(--fl-color-text);
+    font-family: var(--fl-font-family);
+    font-size: var(--fl-font-size-m);
+    line-height: var(--fl-line-height-normal);
+    /* An address or the text of an error breaks where it must, so that the page keeps to the window. */
+    overflow-wrap: anywhere;
+
+    /* A form with more to fill in, such as a sign-up. */
+    &.fl-standalone--wide {
+      --fl-standalone-measure: var(--fl-size-l);
+    }
+
+    /* The brand: a logo and a name, with the look they have in the navigation. */
+    & > .fl-standalone__brand {
+      display: flex;
+      align-items: center;
+      justify-self: center;
+      gap: var(--fl-space-2);
+      min-inline-size: 0;
+      max-inline-size: 100%;
+      min-block-size: var(--fl-target-min);
+      border-radius: var(--fl-radius-s);
+      color: var(--fl-color-text);
+      font-size: var(--fl-font-size-l);
+      font-weight: var(--fl-font-weight-bold);
+      letter-spacing: var(--fl-letter-spacing-tight);
+      line-height: var(--fl-line-height-tight);
+      text-decoration: none;
+      white-space: nowrap;
+
+      /* The logo. */
+      & > :is(.fl-icon, img, svg) {
+        flex: none;
+        color: var(--fl-color-accent);
+      }
+
+      /* The name. */
+      & > span {
+        min-inline-size: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        unicode-bidi: plaintext;
+      }
+
+      &:focus-visible {
+        outline: var(--fl-focus-ring);
+        outline-offset: var(--fl-focus-ring-offset);
+      }
+    }
+  }
+}
+
 /* Stat tile: one figure of a dashboard, with its label, an icon, a trend and
    room for a small chart. On a <div>, or on an <a> that opens the list behind
    the figure. */
@@ -906,6 +982,199 @@
     grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--fl-size-2xs)), 1fr));
     gap: var(--fl-gap-m);
     min-inline-size: 0;
+  }
+}
+
+/* Tile grid: things that are found by their picture, such as files, templates
+   or images, to open or to choose. On a <ul>; a tile is an <li>. The action of
+   a tile is the link or the button that opens it, or the label of its check
+   when a press on the tile chooses it. */
+
+@layer fl.components {
+  .fl-tile-grid {
+    /* The least width of a tile, and the shape of its picture. */
+    --fl-tile-grid-min: var(--fl-size-2xs);
+    --fl-tile-grid-ratio: 4 / 3;
+    --fl-tile-grid-padding: var(--fl-inset-s);
+    --fl-tile-grid-bg: var(--fl-color-surface);
+    /* Hover and pressed are painted over the fill; a chosen tile replaces them. */
+    --fl-tile-grid-hover: var(--fl-color-hover);
+    --fl-tile-grid-pressed: var(--fl-color-pressed);
+    --fl-tile-grid-overlay: transparent;
+    --fl-tile-grid-border: var(--fl-color-border);
+    --fl-tile-grid-ring: transparent;
+    --fl-tile-grid-title: var(--fl-color-text);
+    --fl-tile-grid-meta: var(--fl-color-text-muted);
+
+    display: grid;
+    /* As many columns as fit, and one where a tile is as wide as its place. */
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--fl-tile-grid-min)), 1fr));
+    gap: var(--fl-gap-m);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--fl-color-text);
+    font-family: var(--fl-font-family);
+    font-size: var(--fl-font-size-s);
+    line-height: var(--fl-line-height-normal);
+
+    & > .fl-tile-grid__tile {
+      /* Holds the check, and the action, which covers the tile. */
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-content: start;
+      min-inline-size: 0;
+      padding: var(--fl-tile-grid-padding);
+      border: var(--fl-border-width) solid var(--fl-tile-grid-border);
+      border-radius: var(--fl-radius-l);
+      background: linear-gradient(var(--fl-tile-grid-overlay) 0 0) var(--fl-tile-grid-bg);
+      /* Doubles the border of a chosen tile, inside it. */
+      box-shadow: inset 0 0 0 var(--fl-border-width) var(--fl-tile-grid-ring);
+    }
+
+    /* Media: the picture, whole, or an icon where there is none. */
+    & > .fl-tile-grid__tile > .fl-tile-grid__media {
+      /* Holds the picture, which takes the shape of the media and not its own. */
+      position: relative;
+      display: grid;
+      place-items: center;
+      aspect-ratio: var(--fl-tile-grid-ratio);
+      overflow: hidden;
+      /* Transparent, and drawn by the system in forced colours. */
+      border: var(--fl-border-width) solid transparent;
+      border-radius: var(--fl-radius-m);
+      background-color: var(--fl-color-surface-muted);
+      color: var(--fl-color-text-subtle);
+
+      & > img {
+        position: absolute;
+        inset: 0;
+        inline-size: 100%;
+        block-size: 100%;
+        object-fit: contain;
+      }
+
+      & > .fl-skeleton {
+        block-size: 100%;
+      }
+    }
+
+    /* Check: a lone checkbox or radio in the corner of the media, on a plate
+       that keeps it and its focus ring clear of any picture. */
+    & > .fl-tile-grid__tile > .fl-tile-grid__check {
+      position: absolute;
+      /* Over the action. */
+      z-index: 1;
+      inset-block-start: calc(var(--fl-tile-grid-padding) + var(--fl-space-1-5));
+      inset-inline-start: calc(var(--fl-tile-grid-padding) + var(--fl-space-1-5));
+      display: grid;
+      place-items: center;
+      inline-size: calc(var(--fl-target-min) + var(--fl-space-1));
+      block-size: calc(var(--fl-target-min) + var(--fl-space-1));
+      border: var(--fl-border-width) solid var(--fl-color-border);
+      border-radius: var(--fl-radius-s);
+      background-color: var(--fl-color-surface);
+    }
+
+    & > .fl-tile-grid__tile > .fl-tile-grid__title {
+      margin: 0;
+      margin-block-start: var(--fl-space-2);
+      color: var(--fl-tile-grid-title);
+      font-weight: var(--fl-font-weight-medium);
+      /* A file name has no place to break. */
+      overflow-wrap: anywhere;
+    }
+
+    /* Action: what the tile does. Its text is a name, a value (record 0015). */
+    & > .fl-tile-grid__tile > .fl-tile-grid__title > .fl-tile-grid__action {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      text-align: start;
+      text-decoration: none;
+      unicode-bidi: plaintext;
+      cursor: pointer;
+
+      /* The whole tile is its target, border included. */
+      &::after {
+        position: absolute;
+        inset: calc(-1 * var(--fl-border-width));
+        border-radius: var(--fl-radius-l);
+        content: "";
+      }
+    }
+
+    & > .fl-tile-grid__tile > .fl-tile-grid__meta {
+      margin: 0;
+      color: var(--fl-tile-grid-meta);
+      font-size: var(--fl-font-size-xs);
+      overflow-wrap: anywhere;
+
+      & > * {
+        unicode-bidi: plaintext;
+      }
+    }
+
+    /* States of a tile, once and in this order: a later one wins over an earlier one. */
+
+    & > .fl-tile-grid__tile:has(> .fl-tile-grid__title > .fl-tile-grid__action:hover) {
+      --fl-tile-grid-overlay: var(--fl-tile-grid-hover);
+      --fl-tile-grid-border: var(--fl-color-border-strong);
+    }
+
+    & > .fl-tile-grid__tile:has(> .fl-tile-grid__title > .fl-tile-grid__action:active) {
+      --fl-tile-grid-overlay: var(--fl-tile-grid-pressed);
+    }
+
+    /* A link or a button has focus: the ring is around the tile. A check
+       draws its own, on its plate. */
+    & > .fl-tile-grid__tile > .fl-tile-grid__title > .fl-tile-grid__action:focus-visible::after {
+      outline: var(--fl-focus-ring);
+      outline-offset: var(--fl-focus-ring-offset);
+      box-shadow: var(--fl-focus-halo);
+    }
+
+    & > .fl-tile-grid__tile:has(> .fl-tile-grid__check :checked) {
+      --fl-tile-grid-bg: var(--fl-color-accent-soft);
+      --fl-tile-grid-hover: var(--fl-color-accent-soft-hover);
+      --fl-tile-grid-pressed: var(--fl-color-accent-soft-hover);
+      --fl-tile-grid-border: var(--fl-color-accent);
+      --fl-tile-grid-ring: var(--fl-color-accent);
+      /* The muted text is not measured on the hover of the soft accent. */
+      --fl-tile-grid-meta: var(--fl-color-text);
+    }
+
+    /* A tile that a press would choose, and that cannot be chosen. */
+    & > .fl-tile-grid__tile:has(> .fl-tile-grid__check :disabled):has(> .fl-tile-grid__title > label.fl-tile-grid__action) {
+      --fl-tile-grid-overlay: transparent;
+      --fl-tile-grid-border: var(--fl-color-disabled-border);
+      --fl-tile-grid-title: var(--fl-color-disabled-text);
+      --fl-tile-grid-meta: var(--fl-color-disabled-text);
+
+      & > .fl-tile-grid__title > .fl-tile-grid__action {
+        cursor: not-allowed;
+      }
+    }
+
+    @media (forced-colors: active) {
+      & > .fl-tile-grid__tile:has(> .fl-tile-grid__check :checked) {
+        border-color: Highlight;
+      }
+
+      & > .fl-tile-grid__tile:has(> .fl-tile-grid__check :disabled):has(> .fl-tile-grid__title > label.fl-tile-grid__action) {
+        border-color: GrayText;
+
+        & > :is(.fl-tile-grid__title, .fl-tile-grid__meta) {
+          color: GrayText;
+        }
+      }
+    }
   }
 }
 
@@ -1234,7 +1503,11 @@
    the main region: the page, kept to a measure; bands that span the region, one of which can stay
    at the top from 48rem; and a bar at the foot of a narrow shell. The header
    folds at 80rem: details of its controls leave, and a search button can take
-   the place of the search. */
+   the place of the search.
+
+   A shell with no navigation has no sidebar, no drawer and no menu button:
+   the header and the main region take the width, and the start of the header
+   holds the brand. */
 
 @layer fl.components {
   .fl-app-shell {
@@ -1321,6 +1594,42 @@
         min-inline-size: 0;
       }
 
+      /* The brand, at the start of a shell with no navigation, which holds it elsewhere. It looks as it does there. */
+      & .fl-app-shell__brand {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--fl-space-2);
+        min-inline-size: 0;
+        min-block-size: var(--fl-target-min);
+        border-radius: var(--fl-radius-s);
+        color: var(--fl-color-text);
+        font-size: var(--fl-font-size-l);
+        font-weight: var(--fl-font-weight-bold);
+        letter-spacing: var(--fl-letter-spacing-tight);
+        line-height: var(--fl-line-height-tight);
+        text-decoration: none;
+        white-space: nowrap;
+
+        /* The logo. */
+        & > :is(.fl-icon, img, svg) {
+          flex: none;
+          color: var(--fl-color-accent);
+        }
+
+        /* The name. */
+        & > span {
+          min-inline-size: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          unicode-bidi: plaintext;
+        }
+
+        &:focus-visible {
+          outline: var(--fl-focus-ring);
+          outline-offset: var(--fl-focus-ring-offset);
+        }
+      }
+
       /* The global search. */
       & > .fl-app-shell__center {
         display: flex;
@@ -1345,6 +1654,11 @@
         max-inline-size: 100%;
         margin-inline-start: auto;
       }
+    }
+
+    /* With no navigation the menu button is not there and the start has its room, so it shows at every width. */
+    &:not(:has(> .fl-app-shell__sidebar)) > .fl-app-shell__header > .fl-app-shell__start {
+      display: flex;
     }
 
     & > .fl-app-shell__main {
@@ -2759,6 +3073,30 @@
         visibility: hidden;
       }
 
+      /* The option that takes the typed text as a new value: after the options
+         that match, under a line, with a plus before its text. */
+      &.fl-combobox__option--new {
+        /* Holds the line. */
+        position: relative;
+
+        & > .fl-icon {
+          flex: none;
+          color: var(--fl-color-text-muted);
+        }
+
+        &:not(:first-child) {
+          margin-block-start: calc(2 * var(--fl-space-1) + var(--fl-border-width));
+
+          &::before {
+            position: absolute;
+            inset-block-start: calc(-1 * (var(--fl-space-1) + 2 * var(--fl-border-width)));
+            inset-inline: calc(-1 * var(--fl-border-width));
+            border-block-start: var(--fl-border-width) solid var(--fl-color-border);
+            content: "";
+          }
+        }
+      }
+
       /* States, once and in this order: a later one wins over an earlier one. */
 
       &:hover {
@@ -3673,6 +4011,13 @@
       font-size: var(--fl-empty-state-title);
       font-weight: var(--fl-font-weight-semibold);
       line-height: var(--fl-line-height-tight);
+
+      /* On a page that is only a state the title is the heading of level 1, and the host moves focus to it. */
+      &:focus-visible {
+        outline: var(--fl-focus-ring);
+        outline-offset: var(--fl-focus-ring-offset);
+        border-radius: var(--fl-radius-s);
+      }
     }
 
     & > .fl-empty-state__text {
@@ -6565,6 +6910,14 @@
     & > tbody > tr > .fl-table__empty {
       padding: 0;
       white-space: normal;
+
+      /* What it holds is as wide as the region and stays in it: the cell is as wide as
+         the table, which a narrow region shows a part of. */
+      & > * {
+        position: sticky;
+        inset-inline-start: 0;
+        max-inline-size: 100cqi;
+      }
     }
 
     & .fl-table__empty-text {
@@ -6609,7 +6962,9 @@
   .fl-table-scroll {
     /* Holds what the table hides for sight, so that it scrolls with the table. */
     position: relative;
-    max-inline-size: 100%;
+    /* It measures itself for the cell of an empty table, so it takes the width of its place. */
+    container-type: inline-size;
+    inline-size: 100%;
     overflow-x: auto;
     border: var(--fl-border-width) solid var(--fl-color-border);
     border-radius: var(--fl-radius-l);

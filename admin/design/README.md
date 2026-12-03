@@ -23,8 +23,8 @@ Open `index.html` from the file system. No server, no build, no network: every p
 
 | File | What it is |
 | --- | --- |
-| `assets/fluentcms-components.css` | The stylesheet of FluentCMS.Components 0.1.0-preview.1, unchanged: `staticwebassets/fluentcms-components.css` of the package `fluentcms.components.0.1.0-preview.1.nupkg` from nuget.org (241,142 bytes, SHA-256 `75de6c209c143560aa09c6bd5ac4318e80584dc3cebc512972a3f359763e5d9c`). |
-| `design.css` | What the screens need and the library lacks. Every rule is listed under [Rules of design.css](#rules-of-designcss) for the lists under [Rules of design.css for the lists](#rules-of-designcss-for-the-lists), and for the entry editor under [Rules of design.css for the editor](#rules-of-designcss-for-the-editor). |
+| `assets/fluentcms-components.css` | The stylesheet of FluentCMS.Components 0.1.0-preview.3, the version the admin pins, byte for byte: `staticwebassets/fluentcms-components.css` of the package `fluentcms.components.0.1.0-preview.3.nupkg` from nuget.org (253,861 bytes, SHA-256 `1904ad5022d049aa9a0fffc280396ad751d6345831989fac1cb3b90c078fe81a`). [The stylesheet of the library](#the-stylesheet-of-the-library) says how to replace it. |
+| `design.css` | What the screens need and the library lacks. Every rule is listed under [Rules of design.css](#rules-of-designcss) for the lists under [Rules of design.css for the lists](#rules-of-designcss-for-the-lists), and for the entry editor under [Rules of design.css for the editor](#rules-of-designcss-for-the-editor). The rules that wait for the library are under [The stylesheet of the library](#the-stylesheet-of-the-library). |
 | `assets/mockups.css`, `assets/mockups.js` | The chrome of the mockup pages: the bar, the index, the frames of the narrow pages, the switch between the states of a page, and the dashed note that stands for a part another slice or another file draws. No part of the admin. |
 | `assets/sample-spring.svg`, `assets/sample-lisbon.svg` | Two invented pictures that stand for files of the media half. |
 | `*.html` | One file per screen or state. |
@@ -32,6 +32,40 @@ Open `index.html` from the file system. No server, no build, no network: every p
 The script of the library is not used. It is an ES module, which a browser does not load from the file system, and the screens do not need it: the menus are native popovers, the drawer and the dialogs are native dialogs opened by invoker commands. `mockups.js` only adds what makes a mockup pleasant to try: the state of a menu's button and its arrow keys, the theme items of the user menu, Ctrl+K and the filter of the command palette, the selection of `list-selection.html`, and the tabs of an entry.
 
 The icons are the library's own set (Lucide). A page inlines the symbols it uses, because a browser does not load an external SVG sprite from the file system.
+
+## The stylesheet of the library
+
+The mockups were drawn on 0.1.0-preview.1 and moved to 0.1.0-preview.3 with issue #3809. The copy in `assets/` is never edited.
+
+To replace it at the next preview:
+
+1. Take a screenshot of every page, and of every state the tables below name, at 1440 and at 320 CSS pixels, light and dark.
+2. Restore the package and copy `staticwebassets/fluentcms-components.css` from `%USERPROFILE%\.nuget\packages\fluentcms.components\{version}\` over `assets/fluentcms-components.css`. The SHA-256 of both files must be the same (`Get-FileHash`, `sha256sum`). The file has LF line endings, which `.gitattributes` keeps (`* text=auto eol=lf`), so a checkout does not change it; a file with CRLF would be changed and would need its own line there.
+3. Write the new version, size and hash in the table of [What is in the folder](#what-is-in-the-folder), and the version in the first comment of `design.css` and in the first paragraph of `index.html`.
+4. Read the `docs/` folder of the package for what the version adds. A rule of `design.css` that it now provides is removed and the markup moves to the classes of the library; the same holds for a stand-in without a rule.
+5. Take the screenshots again and compare each pair. A difference is the newer look of the library, or it is fixed.
+
+What still waits for the library. The issues are in `fluentcms/FluentCMS.Components`; the tracking issue #3743 has the whole table.
+
+| Rule or stand-in | Waits for |
+| --- | --- |
+| `.admin-clip` of `design.css`: the cell that cuts a long value | Issue 223 |
+| The description of a dialog that also has content is the first element of the content | Issue 225 |
+| The links "Switch to {locale}" of `shell-no-content-in-locale.html`, written on the classes of the navigation | Issue 227 |
+| The summary of a form's problems: an alert with a plain list of links | Issue 229 |
+| "Loading…" with a spinning icon in a state | Issue 230 |
+| The globe in the label of a field, the actions after the help of a field, the handle of an open block | Issue 231 |
+| The lock inside the slug's input, the remove button of a chosen entry or file, the hidden part of the preview's widths, the picker's table for several entries | Issue 235 |
+
+`.admin-clip` is the only rule of `design.css` that waits. Every other rule is the admin's own and stays: `.admin-facts`, `.admin-fields` with `.admin-span-1` to `.admin-span-11`, `.admin-editor`, `.admin-thumb`, `.admin-preview`, and the rule that lifts the toasts over the bar with "Save".
+
+Moved to the library with 0.1.0-preview.3:
+
+- `.admin-standalone` is the library's `fl-standalone`, without its brand (the sign-in pages, `state-config-error.html`).
+- `.admin-table-state` is gone: the library keeps the empty content of a table inside the region the table scrolls in.
+- A shell without navigation (`state-no-site.html`, `state-load-failed.html`) has no sidebar and no menu button; the brand is at the start of its header.
+- A failed read of a table (`list-states.html#failed`, `records-states.html#failed`) is the library's recipe: the table keeps its header, and the alert is the content of its empty row.
+- The dot of a tab that holds a problem stands after the tab's text, as the library's tab draws it (`entry-unsaved.html#refused`).
 
 ## The screens
 
@@ -149,7 +183,7 @@ Approved by the maintainer on 2 December 2026. Each point states what holds for 
 
 - **A state that is the whole page.** No access, not found, no site and "could not load" are one card with an empty state whose title is the heading of the page.
 - **The notice without `schema.read`.** An info alert on the home page.
-- **No site, and the first load failed.** The frame stays, with the brand and the user menu, so that the user can sign out; the sidebar is empty.
+- **No site, and the first load failed.** The frame stays, with the brand and the user menu, so that the user can sign out. It is the library's shell without navigation: no sidebar and no menu button, the brand at the start of the header.
 - **Pages outside the shell.** The sign-in pages and the configuration error are one centred card, without the logo.
 - **Plugin admin parts not loaded.** One warning alert lists the problems, in today's sentences. On the home page the notice is a warning alert with a button to that page.
 - **First load.** The frame draws at once with skeletons in the sidebar, and the user's name from the sign-in.
@@ -157,15 +191,15 @@ Approved by the maintainer on 2 December 2026. Each point states what holds for 
 
 ### Rules of design.css
 
-- **`.admin-standalone`** centres one card in the window for a page with no shell (sign-in pages, configuration error). A stand-in: it goes when the library has a layout for a page outside the shell, for which an issue is being opened there.
+- **`.admin-standalone`** is gone: the pages with no shell (sign-in pages, configuration error) use the library's `fl-standalone`, which 0.1.0-preview.3 has.
 - **`.admin-facts`** puts a term and its value on one line in the System card. It stays the admin's: the library leaves this rule to the host.
 
 ### Stand-ins without a rule
 
-- An `h1` inside the empty state of a whole-page state is a stand-in until `FlEmptyState` takes heading level 1.
-- The menu button that still shows in a shell without navigation (no site, first load failed) is the library's to fix.
-- "Loading the page…" with a spinning icon is composed from a cluster and an icon.
-- A long entry title makes the table of "Continue editing" scroll sideways at 320 pixels; the library has no wrapping or truncating cell yet.
+- "Loading the page…" with a spinning icon is composed from a cluster and an icon (the library's issue 230).
+- A long entry title makes the table of "Continue editing" scroll sideways at 320 pixels; the library has no wrapping or truncating cell yet (its issue 223).
+
+No longer stand-ins with 0.1.0-preview.3: the `h1` inside the empty state of a whole-page state is what `FlEmptyState` draws at heading level 1, and a shell without navigation has no menu button.
 
 ## The screens of slice S2
 
@@ -299,12 +333,12 @@ Today's sentences that are described, not drawn as a file: "Reading the entries 
 
 ### Rules of design.css for the lists
 
-- **`.admin-clip`** cuts the cell of a long text, a URL or a JSON value at one line of 40 characters. A stand-in: it goes when the table has a truncating cell, which the library declined until a second screen needs it. This list is the second.
-- **`.admin-table-state`** keeps the empty state of a table in view when the table is wider than the region it scrolls in, as at 320 pixels. A stand-in: it goes when the table keeps its empty content inside the region.
+- **`.admin-clip`** cuts the cell of a long text, a URL or a JSON value at one line of 40 characters. A stand-in: it goes when the table has a truncating cell, which the library declined until a second screen needs it. This list is the second (the library's issue 223).
+- **`.admin-table-state`** is gone: from 0.1.0-preview.3 the library's table keeps its empty content inside the region it scrolls in, as at 320 pixels.
 
 ### Stand-ins of the lists
 
-- **A failed read of a table.** The empty-state pattern takes the place of the table, inside `role="alert"`: the stand-in of the tracking issue. The library answers this with a recipe and no new part (its issue 206): the table keeps its name, its header and its frame, and the alert with the empty state and "Try again" is the content of its empty row; the sort links stay and the checkbox of the page is disabled. The recipe is in the library from `v0.1.0-preview.2`. When the admin moves to a package that has it, `list-states.html#failed` and `records-states.html#failed` get their header row back and nothing else changes.
+- **A failed read of a table.** No longer a stand-in: `list-states.html#failed` and `records-states.html#failed` follow the library's recipe (its issue 206, in the library from `v0.1.0-preview.2`). The table keeps its name, its header and its frame, and the alert with a small empty state and "Try again" is the content of its empty row; the sort links stay and the checkbox of the page is disabled. A refused read stays an empty state in place of the table, with no toolbar.
 - The cell of a media field shows an icon and the file name. A thumbnail is the cell of the media half, which the library leaves to the host.
 - A JSON value and the prefix of a key are plain `code` elements; the library has no monospace text outside an input.
 - The description of a dialog that also has content (the order of the columns, the run) is not a paragraph: inside the stack that the library's dialog puts around both, a paragraph keeps the browser's margins.
@@ -485,7 +519,7 @@ Each of these is today's behaviour and stays; no file draws it.
 
 Approved by the maintainer on 3 December 2026. Each point departs from today's editor and holds for the code of the slice.
 
-1. **"Move to trash" on the entry.** Today an entry is moved to the trash only from the list, as a bulk action. Drawn: the last item of "More entry actions", with a confirmation (`entry.html#trash-dialog`); a singleton has none. The endpoint is there.
+1. **"Move to trash" on the entry.** Today an entry is moved to the trash only from the list, as a bulk action. Drawn: the last item of "More entry actions", with a confirmation (`entry.html#trash-dialog`); a singleton has none. The endpoint is there. The text of the confirmation was corrected on 3 December 2026 to what the server does: a trashed entry is not shown in any locale, and it is neither unpublished nor are its schedules cleared, so a restore brings it back as it was and a schedule that falls due meanwhile is skipped.
 2. **A page for an entry that is in the trash.** Today its address shows "Entry not found". Drawn: "This entry is in the trash", with the day it is removed and "Restore" (`entry-states.html#in-the-trash`). It is shown when the lookup in the trash succeeds, which needs restore or purge on the type; every other user keeps "Entry not found". A link to the trash comes with the trash page, which is not built yet. It costs one lookup in the trash after a 404. The trash is read in one locale with no fallback, so an entry that has no row in the content locale is found only by one more lookup for each other locale the user reads; without those it stays "Entry not found" in that locale. The lookups in the other locales are made.
 3. **The last versions beside the form.** Today the versions are read when their panel opens. Drawn: the last four in the details, with "View all", and "Saved 12 min ago by Jonas Weber" in the header. It costs one request more for each load of an entry, on top of the two that an entry of a localized type makes.
 4. **The facts of the entry beside the form.** Today the form shows none, and the id only in the trail. Drawn: the card "Info" with the id and a button that copies it, the dates of creation, last change and publish, the version and the type. No request more.
@@ -524,7 +558,7 @@ What changes with the library's parts or follows from S1 and S2, with no feature
 
 ### New texts of the editor
 
-"Saved {0} by {1}", "Unsaved changes", "Not saved yet", "Not saved yet in {0}", "More publishing actions", "More entry actions", "Back to {0}", "Entry details", "Status and schedule", "No schedule", "No schedule for {0}", "Publish or unpublish at a set time.", "An unpublish can be scheduled too.", "A publish can be scheduled too.", "Date and time", "Status", "Locales", "The same in every locale", "Info", "Copy the ID", "View all", "{0} saved version {1}", "Not saved yet. The entry can be scheduled and translated once it is saved.", "(a value per locale)", "Lock the slug to the title", "Locked to the title", "Lock to the title", "Generated from the title. Unlock to write your own.", "Lock it to generate it from the title again.", "Text style", "Alternative text: {0}", "Add a block", "{0} {1}: {2}" as the name of a block, "Duplicate", "Move up", "Move down" and "Remove" in the menu of a block, "Reorder {0}", "Chosen", "Choose {0}", "Loading the entries…", "Phone", "Tablet", "Move this entry to the trash?" with "The entry is unpublished in every locale and its schedules are cleared. It is kept in the trash for {0} days, with its versions, and removed for good after that.", "This entry is in the trash" with "{0} was moved to the trash on {1}. It is removed for good on {2}." and "Restore it to read it and to change it again.", "Restored from the trash.". All other texts are today's.
+"Saved {0} by {1}", "Unsaved changes", "Not saved yet", "Not saved yet in {0}", "More publishing actions", "More entry actions", "Back to {0}", "Entry details", "Status and schedule", "No schedule", "No schedule for {0}", "Publish or unpublish at a set time.", "An unpublish can be scheduled too.", "A publish can be scheduled too.", "Date and time", "Status", "Locales", "The same in every locale", "Info", "Copy the ID", "View all", "{0} saved version {1}", "Not saved yet. The entry can be scheduled and translated once it is saved.", "(a value per locale)", "Lock the slug to the title", "Locked to the title", "Lock to the title", "Generated from the title. Unlock to write your own.", "Lock it to generate it from the title again.", "Text style", "Alternative text: {0}", "Add a block", "{0} {1}: {2}" as the name of a block, "Duplicate", "Move up", "Move down" and "Remove" in the menu of a block, "Reorder {0}", "Chosen", "Choose {0}", "Loading the entries…", "Phone", "Tablet", "Move this entry to the trash?" with "While it is in the trash the entry is not shown in any locale. A restore brings it back as it was, published or not; a schedule that falls due meanwhile is skipped. It is kept for {0} days, with its versions, and removed for good after that.", "This entry is in the trash" with "{0} was moved to the trash on {1}. It is removed for good on {2}." and "Restore it to read it and to change it again.", "Restored from the trash.". All other texts are today's.
 
 ### Rules of design.css for the editor
 
@@ -537,11 +571,11 @@ What changes with the library's parts or follows from S1 and S2, with no feature
 
 ### Stand-ins of the editor
 
-- **The mark of a field that has a value per locale** is an icon inside the label, with hidden text. The library's field has no place for a mark in its label; it declined one until a second screen needs it, and the editor needs it on every form.
-- **The summary of problems** is a danger alert with a plain list of links. The library has no summary of errors.
+- **The mark of a field that has a value per locale** is an icon inside the label, with hidden text. The library's field has no place for a mark in its label; it declined one until a second screen needs it, and the editor needs it on every form (the library's issue 231).
+- **The summary of problems** is a danger alert with a plain list of links. The library has no summary of errors (its issue 229).
 - **A comparison** is a list of values in two columns for each change, because a cell of the library's table does not wrap a long text.
 - **The preview** is a box with a note, where the admin has a frame with the page of the site.
-- **The handle of a block that is open** sits at the middle of its height; the library's sortable list centres it.
-- **"Loading the entry…"**, "Loading the entries…" and "Loading the preview…" with a spinning icon are composed from a cluster and an icon, as in S1.
+- **The handle of a block that is open** sits at the middle of its height; the library's sortable list centres it (its issue 231).
+- **"Loading the entry…"**, "Loading the entries…" and "Loading the preview…" with a spinning icon are composed from a cluster and an icon, as in S1 (the library's issue 230).
 - **Underline and strikethrough** in the toolbar use two icons the library's set does not have; the admin registers them as its own.
 - The table of versions and the table of the picker scroll sideways inside their panel at 320 pixels, as the tables of S2.

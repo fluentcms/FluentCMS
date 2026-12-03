@@ -236,11 +236,9 @@
           <th scope="col">State</th>
           </tr></thead>
           <tbody><tr><td class="fl-table__empty" colspan="4">
-            <div class="admin-table-state">
-              <div class="fl-empty-state fl-empty-state--s">
-                <span class="fl-empty-state__icon"><svg class="fl-icon" aria-hidden="true"><use href="#i-users"/></svg></span>
-                <p class="fl-empty-state__title">There are no users yet.</p>
-              </div>
+            <div class="fl-empty-state fl-empty-state--s">
+              <span class="fl-empty-state__icon"><svg class="fl-icon" aria-hidden="true"><use href="#i-users"/></svg></span>
+              <p class="fl-empty-state__title">There are no users yet.</p>
             </div>
           </td></tr></tbody>
         </table>
@@ -270,12 +268,10 @@
           <th scope="col">State</th>
           </tr></thead>
           <tbody><tr><td class="fl-table__empty" colspan="4">
-            <div class="admin-table-state">
-              <div class="fl-empty-state fl-empty-state--s">
-                <span class="fl-empty-state__icon"><svg class="fl-icon" aria-hidden="true"><use href="#i-search"/></svg></span>
-                <p class="fl-empty-state__title">Nothing matches the search.</p>
-                <div class="fl-empty-state__actions"><button class="fl-button" type="button">Clear the search</button></div>
-              </div>
+            <div class="fl-empty-state fl-empty-state--s">
+              <span class="fl-empty-state__icon"><svg class="fl-icon" aria-hidden="true"><use href="#i-search"/></svg></span>
+              <p class="fl-empty-state__title">Nothing matches the search.</p>
+              <div class="fl-empty-state__actions"><button class="fl-button" type="button">Clear the search</button></div>
             </div>
           </td></tr></tbody>
         </table>
@@ -296,14 +292,26 @@
       <div class="fl-toolbar" role="group" aria-label="Search and filters">
         <div class="fl-toolbar__search"><span class="fl-input fl-search-field"><svg class="fl-icon fl-input__icon" aria-hidden="true"><use href="#i-search"/></svg><input class="fl-input__control fl-search-field__control" type="search" placeholder="Search by name or email address" aria-label="Search by name or email address" maxlength="256"><button class="fl-input__action fl-search-field__clear" type="button" aria-label="Clear"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></span></div>
       </div>
-      <div role="alert">
-        <div class="fl-empty-state">
-          <span class="fl-empty-state__icon"><svg class="fl-icon fl-icon--l" aria-hidden="true"><use href="#i-triangle-alert"/></svg></span>
-          <p class="fl-empty-state__title">The list could not be read.</p>
-          <p class="fl-empty-state__text">The server did not answer in time.</p>
-          <p class="fl-empty-state__text">Trace id: 4bf92f3577b34da6a3ce929d0e0e4736</p>
-          <div class="fl-empty-state__actions"><button class="fl-button" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Try again</button></div>
-        </div>
+      <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Users" tabindex="0">
+        <table class="fl-table">
+          <thead><tr>
+          <th scope="col">User name</th>
+          <th scope="col">Email address</th>
+          <th scope="col">Roles</th>
+          <th scope="col">State</th>
+          </tr></thead>
+          <tbody><tr><td class="fl-table__empty" colspan="4">
+            <div role="alert">
+              <div class="fl-empty-state fl-empty-state--s">
+                <span class="fl-empty-state__icon"><svg class="fl-icon" aria-hidden="true"><use href="#i-triangle-alert"/></svg></span>
+                <p class="fl-empty-state__title">The list could not be read.</p>
+                <p class="fl-empty-state__text">The server did not answer in time.</p>
+                <p class="fl-empty-state__text">Trace id: 4bf92f3577b34da6a3ce929d0e0e4736</p>
+                <div class="fl-empty-state__actions"><button class="fl-button" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Try again</button></div>
+              </div>
+            </div>
+          </td></tr></tbody>
+        </table>
       </div>
     </div>
   </section>

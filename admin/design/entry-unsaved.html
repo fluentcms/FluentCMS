@@ -955,8 +955,8 @@
 </section>
 <div class="fl-tabs">
   <div class="fl-tabs__list" role="tablist" aria-label="Groups of fields">
-    <button class="fl-tabs__tab" type="button" role="tab" id="x-tab-content" aria-selected="true" aria-controls="x-panel-content"><span class="fl-tabs__dot fl-tabs__dot--danger"></span>Content<span class="fl-visually-hidden">, 1 problem</span></button>
-    <button class="fl-tabs__tab" type="button" role="tab" id="x-tab-details" aria-selected="false" aria-controls="x-panel-details" tabindex="-1"><span class="fl-tabs__dot fl-tabs__dot--danger"></span>Details<span class="fl-visually-hidden">, 1 problem</span></button>
+    <button class="fl-tabs__tab" type="button" role="tab" id="x-tab-content" aria-selected="true" aria-controls="x-panel-content">Content<span class="fl-tabs__dot fl-tabs__dot--danger"></span> <span class="fl-visually-hidden">1 problem</span></button>
+    <button class="fl-tabs__tab" type="button" role="tab" id="x-tab-details" aria-selected="false" aria-controls="x-panel-details" tabindex="-1">Details<span class="fl-tabs__dot fl-tabs__dot--danger"></span> <span class="fl-visually-hidden">1 problem</span></button>
   </div>
   <div class="fl-tabs__panel" role="tabpanel" id="x-panel-content" aria-labelledby="x-tab-content" tabindex="0">
 <div class="fl-stack">
@@ -1753,7 +1753,7 @@
     <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="trash-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
-    <p id="trash-dialog-text">The entry is unpublished in every locale and its schedules are cleared. It is kept in the trash for 30 days, with its versions, and removed for good after that.</p>
+    <p id="trash-dialog-text">While it is in the trash the entry is not shown in any locale. A restore brings it back as it was, published or not; a schedule that falls due meanwhile is skipped. It is kept for 30 days, with its versions, and removed for good after that.</p>
   </div>
   <footer class="fl-dialog__footer">
     <button class="fl-button" type="button" command="close" commandfor="trash-dialog" autofocus>Cancel</button>

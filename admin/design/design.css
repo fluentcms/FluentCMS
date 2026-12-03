@@ -1,48 +1,21 @@
-/* What the mockups of the admin need and FluentCMS.Components 0.1.0-preview.1
+/* What the mockups of the admin need and FluentCMS.Components 0.1.0-preview.3
    lacks. It is the list of gaps, not a second look: every rule reads the
-   tokens of the library, names the screens that need it and says what in the
-   library would make it unnecessary. */
-
-/* Sign-in pages (sign-in.html, sign-in-callback.html, sign-in-ended.html,
-   sign-in-error.html) and the configuration error (state-config-error.html):
-   a page that is shown with no shell holds one card in the middle of the
-   window. The library lays a page out only inside the main region of the app
-   shell. Unnecessary with a layout class for a page outside the shell. */
-.admin-standalone {
-  display: grid;
-  place-content: center;
-  grid-template-columns: minmax(0, var(--fl-size-m));
-  min-block-size: 100dvh;
-  padding: var(--fl-inset-m);
-}
+   tokens of the library and names the screens that need it. A rule that waits
+   for the library names the issue there that would make it unnecessary; every
+   other rule is the admin's own. */
 
 /* Content list (list-fields.html): the cell of a long text, of a JSON value
    and of a URL shows one line of at most 40 characters and cuts the rest; the
    whole value is in its title. A cell of the library's table neither wraps
    nor cuts, so one long value would set the width of its column. Unnecessary
    with a truncating cell in the table, which the library declined until a
-   second screen needs it (its plan, section 5); this list is that screen. */
+   second screen needs it (its plan, section 5); this list is that screen.
+   Waits for fluentcms/FluentCMS.Components#223. */
 .admin-clip {
   display: block;
   max-inline-size: 40ch;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-/* Lists (list-states.html, list-limited.html, records-states.html): the empty
-   state inside a table stays in view when the table is wider than the region
-   it scrolls in, as at 320 pixels. The library centres the empty content on
-   the whole table, so its text and its action are cut until the table is
-   scrolled. Unnecessary when the table keeps its empty content inside the
-   region. */
-.fl-table-scroll:has(.admin-table-state) {
-  container-type: inline-size;
-}
-
-.admin-table-state {
-  position: sticky;
-  inset-inline-start: 0;
-  max-inline-size: 100cqi;
 }
 
 /* Dashboard (System): the term and its value on one line in a card of the
