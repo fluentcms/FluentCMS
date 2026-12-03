@@ -138,12 +138,13 @@ public sealed class FieldEditorTests : AdminTestContext
     public void TheFormsPartsAreDrawnInTheFrameOfTheEditor()
     {
         Begin();
+        RenderFragment mark = builder => builder.AddMarkupContent(0, "<span class=\"mark\">Mark</span>");
         RenderFragment actions = builder => builder.AddMarkupContent(0, "<div class=\"actions\">Actions</div>");
-        var editor = RenderEditor(Field("title"), parts: new FieldParts("admin-span-6", Title: true, PerLocale: true, Actions: actions));
+        var editor = RenderEditor(Field("title"), parts: new FieldParts { Class = "admin-span-6", Title = true, Mark = mark, Actions = actions });
 
         editor.Find(".fl-field").ClassList.ShouldContain("admin-span-6");
         editor.Find(".fl-input").ClassList.ShouldContain("fl-input--l");
-        editor.Find("label .fl-visually-hidden").TextContent.ShouldBe(Text("Content.Field.PerLocale"));
+        editor.Find("label > .mark").ShouldNotBeNull();
         editor.Find(".fl-field > .actions").ShouldNotBeNull();
     }
 

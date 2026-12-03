@@ -372,13 +372,27 @@ public sealed class RichTextFieldEditorTests : BunitContext
         runtime.Module.Disposed.ShouldBeTrue();
     }
 
+    [Fact]
+    public void TheFormsPartsAreDrawnInTheField()
+    {
+        RenderFragment mark = builder => builder.AddMarkupContent(0, "<span class=\"mark\">Mark</span>");
+        RenderFragment actions = builder => builder.AddMarkupContent(0, "<div class=\"actions\">Actions</div>");
+        var cut = Edit(JsonNode.Parse(Document), help: "Shown on the page.", parts: new FieldParts { Class = "admin-span-6", Mark = mark, Actions = actions });
+
+        var field = cut.Find(".fl-field");
+        field.ClassList.ShouldBe(["fl-field", "admin-span-6"]);
+        field.QuerySelector(":scope > .fl-field__label > .mark").ShouldNotBeNull();
+        field.QuerySelector(":scope > .fl-field__help + .actions").ShouldNotBeNull();
+    }
+
     private static IElement StyleButton(IRenderedComponent<RichTextFieldEditor> cut) => cut.Find("[role=toolbar] > button[aria-haspopup=menu]");
 
     private static IElement LinkPopover(IRenderedComponent<RichTextFieldEditor> cut) =>
         cut.FindAll(".fl-popover").Single(popover => popover.QuerySelector(".fl-popover__title")?.TextContent == "Link");
 
-    private IRenderedComponent<RichTextFieldEditor> Edit(JsonNode? value, bool readOnly = false, string locale = "en", string direction = FieldEditorBase.LeftToRight, string? help = null) =>
+    private IRenderedComponent<RichTextFieldEditor> Edit(JsonNode? value, bool readOnly = false, string locale = "en", string direction = FieldEditorBase.LeftToRight, string? help = null, FieldParts? parts = null) =>
         Render<RichTextFieldEditor>(parameters => parameters
+            .AddCascadingValue(parts ?? new FieldParts())
             .Add(editor => editor.Field, new SchemaFieldDescription
             {
                 Name = "body",

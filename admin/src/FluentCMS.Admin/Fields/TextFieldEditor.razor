@@ -31,9 +31,6 @@
     private string? text;
     private string? formatError;
 
-    [CascadingParameter]
-    private FieldParts? Parts { get; set; }
-
     private bool IsText => Field.Type is not ("email" or "url");
 
     private FlTextInputType InputType => Field.Type switch
