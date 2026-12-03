@@ -47,6 +47,7 @@ The icons are the library's own set (Lucide). A page inlines the symbols it uses
 | `state-load-failed.html` | any | The first reads failed |
 | `state-no-site.html` | any | A user with no role in any site |
 | `state-no-schema.html` | home | A user without `schema.read`: no types in the sidebar, a notice, an empty home page. The site has one locale, so the header has no content locale |
+| `shell-no-content-in-locale.html` | home | A user who reads no content type in the content locale and some in another: the navigation names the locale and offers the others |
 | `state-no-access.html` | `users` | A route the user may not open |
 | `state-not-found.html` | `no-such-page` | An address with no page |
 | `state-plugin-problems.html` | `system/plugins` | The plugin admin parts that could not be loaded |
@@ -123,6 +124,7 @@ Approved by the maintainer on 2 December 2026. Each point states what holds for 
 - **Search half.** It has no entry in the sidebar: its manifest declares none. Its page is reached from Plugins.
 - **Drawer.** The sidebar is a drawer below 768 CSS pixels.
 - **An entry the access hides is absent**, as `dashboard-limited.html` shows.
+- **No content in the content locale.** When the content locale shows no type the user can read and another locale does, a section "No content in {locale}" takes the place of the content types, with one link "Switch to {name}" for each locale that has some, the locale's code as its badge (`shell-no-content-in-locale.html`). Today's sidebar says it in a sentence with a locale switcher under it. Decided on 2 December 2026, after the review of the shell.
 
 ### Header
 

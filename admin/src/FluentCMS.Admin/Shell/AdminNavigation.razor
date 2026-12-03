@@ -1,6 +1,8 @@
 @* The navigation of the shell (spec 4.1), which the shell's drawer holds below the library's breakpoint: the brand, the site
    switcher, Home, the collections and the singletons the user may read, the items of the admin halves, then Manage with
-   the areas of administration and of settings as groups. An entry the access does not allow is absent. While the shell
+   the areas of administration and of settings as groups. An entry the access does not allow is absent. A grant may be
+   limited to locales: where the content locale shows no type the user may read and other locales show some, a section
+   in the place of the types offers those, and the palette does not. While the shell
    reads, the switcher and the body are skeletons; without a site to show, as when the first reads failed, it holds the
    brand alone, a stand-in until the library draws a shell without navigation (fluentcms/FluentCMS.Components#214). *@
 @implements IDisposable
@@ -31,6 +33,23 @@
                 <FlNavigationLink Text="@L["Shell.Sidebar.Home"]" Href="@Navigation.BaseUri" Icon="FlIcons.House" />
                 @* The activity log goes here once it is built (#3743). *@
             </FlNavigationSection>
+            @if (elsewhere.Codes.Count > 0 && ElsewhereCurrent && ShellNavigation.NoContentInLocale(Context))
+            {
+                @* Plain links on the library's classes: an FlNavigationLink matches the path alone, so one that changes only
+                   the locale would be drawn as the current page in place of the page's own link. *@
+                <FlNavigationSection id="admin-nav-elsewhere" Title="@L["Shell.Sidebar.NoContentIn", elsewhere.Locale!.ToUpperInvariant()]">
+                    @foreach (var locale in elsewhere.Codes)
+                    {
+                        <li @key="locale">
+                            <a class="fl-navigation__link" href="@ShellNavigation.LocaleHref(Navigation, locale)" hreflang="@locale">
+                                <FlIcon Icon="FlIcons.Globe" />
+                                <span class="fl-navigation__label">@L["Shell.Sidebar.SwitchTo", ShellNavigation.LocaleName(locale)]</span>
+                                <span class="fl-navigation__badge">@locale.ToUpperInvariant()</span>
+                            </a>
+                        </li>
+                    }
+                </FlNavigationSection>
+            }
             @foreach (var section in sections.Where(found => !IsGroup(found.Kind)))
             {
                 <FlNavigationSection @key="section.Kind" id="@($"admin-nav-{section.Kind.ToString().ToLowerInvariant()}")" Title="@L[$"Shell.Sidebar.{section.Kind}"]">
@@ -86,11 +105,49 @@
         _ => null,
     };
 
+    // The other locales in which the user may read some type, while the content locale of the site, kept beside them, shows none.
+    private (Guid? Site, string? Locale, IReadOnlyList<string> Codes) elsewhere = (null, null, []);
+
+    private bool ElsewhereCurrent => elsewhere.Site == Context.Site?.Id && elsewhere.Locale == Context.ContentLocale;
+
     private static bool IsGroup(ShellSectionKind kind) => kind is ShellSectionKind.Administration or ShellSectionKind.Settings;
 
-    protected override void OnInitialized() => Context.Changed += OnChanged;
+    protected override async Task OnInitializedAsync()
+    {
+        Context.Changed += OnChanged;
+        Navigation.LocationChanged += OnLocationChanged;
+        await FindElsewhereAsync();
+    }
 
-    public void Dispose() => Context.Changed -= OnChanged;
+    public void Dispose()
+    {
+        Context.Changed -= OnChanged;
+        Navigation.LocationChanged -= OnLocationChanged;
+    }
 
-    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+    private async Task FindElsewhereAsync()
+    {
+        var (site, locale) = (Context.Site?.Id, Context.ContentLocale);
+        var found = ShellNavigation.NoContentInLocale(Context) ? await Context.LocalesWithContentAsync() : [];
+        if (site == Context.Site?.Id && locale == Context.ContentLocale)
+        {
+            elsewhere = (site, locale, found);
+        }
+    }
+
+    private void OnChanged() => _ = InvokeAsync(async () =>
+    {
+        StateHasChanged();
+        await FindElsewhereAsync();
+        StateHasChanged();
+    });
+
+    // The links of the other locales keep the page shown.
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        if (elsewhere.Codes.Count > 0)
+        {
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
 }
