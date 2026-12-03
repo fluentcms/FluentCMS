@@ -109,6 +109,9 @@ FluentCMS.Admin.Content.SelectListCell
 FluentCMS.Admin.Content.SelectListCell.SelectListCell() -> void
 FluentCMS.Admin.Content.TextValueListCell
 FluentCMS.Admin.Content.TextValueListCell.TextValueListCell() -> void
+FluentCMS.Admin.Content.BulkProgressDialog
+FluentCMS.Admin.Content.BulkProgressDialog.BulkProgressDialog() -> void
+FluentCMS.Admin.Content.BulkProgressDialog.Dispose() -> void
 FluentCMS.Admin.Dashboard.DashboardCard
 FluentCMS.Admin.Dashboard.DashboardCard.Actions.get -> Microsoft.AspNetCore.Components.RenderFragment?
 FluentCMS.Admin.Dashboard.DashboardCard.Actions.set -> void
@@ -186,14 +189,6 @@ FluentCMS.Admin.Shell.PageCrumb.Dispose() -> void
 FluentCMS.Admin.Shell.PageCrumb.PageCrumb() -> void
 FluentCMS.Admin.Shell.PageCrumb.Text.get -> string?
 FluentCMS.Admin.Shell.PageCrumb.Text.set -> void
-FluentCMS.Admin.Shell.PageMessage
-FluentCMS.Admin.Shell.PageMessage.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
-FluentCMS.Admin.Shell.PageMessage.ChildContent.set -> void
-FluentCMS.Admin.Shell.PageMessage.Heading.get -> string!
-FluentCMS.Admin.Shell.PageMessage.Heading.set -> void
-FluentCMS.Admin.Shell.PageMessage.PageMessage() -> void
-FluentCMS.Admin.Shell.PageMessage.Text.get -> string?
-FluentCMS.Admin.Shell.PageMessage.Text.set -> void
 FluentCMS.Admin.Shell.ShellBeforeFirstPage
 FluentCMS.Admin.Shell.ShellBeforeFirstPage.Dispose() -> void
 FluentCMS.Admin.Shell.ShellBeforeFirstPage.ShellBeforeFirstPage() -> void
@@ -234,6 +229,8 @@ override FluentCMS.Admin.AdminApp.OnInitializedAsync() -> System.Threading.Tasks
 override FluentCMS.Admin.Authentication.LoginCallbackPage.OnInitializedAsync() -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.Authentication.SignInGate.OnInitializedAsync() -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.Configuration.BrandingHead.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
+override FluentCMS.Admin.Content.BulkProgressDialog.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
+override FluentCMS.Admin.Content.BulkProgressDialog.OnInitialized() -> void
 override FluentCMS.Admin.Dashboard.DashboardView.OnInitialized() -> void
 override FluentCMS.Admin.Pages.HomePage.OnInitialized() -> void
 override FluentCMS.Admin.Pages.NotFoundPage.OnInitialized() -> void
@@ -242,7 +239,7 @@ override FluentCMS.Admin.Plugins.PluginRouteView.OnInitialized() -> void
 override FluentCMS.Admin.Plugins.PluginWidgetTile.OnInitializedAsync() -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.Shell.AdminCommandPalette.OnInitialized() -> void
 override FluentCMS.Admin.Shell.AdminLayout.OnInitializedAsync() -> System.Threading.Tasks.Task!
-override FluentCMS.Admin.Shell.AdminNavigation.OnInitialized() -> void
+override FluentCMS.Admin.Shell.AdminNavigation.OnInitializedAsync() -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.Shell.AdminOverlayOutlet.OnInitialized() -> void
 override FluentCMS.Admin.Shell.ContentLocaleMenu.OnInitialized() -> void
 override FluentCMS.Admin.Shell.PageCrumb.OnParametersSet() -> void
@@ -270,6 +267,7 @@ static FluentCMS.Admin.AdminHostBuilderExtensions.AddFluentCmsAdmin<TResources>(
 ~override FluentCMS.Admin.Content.RelationListCell.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.SelectListCell.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.TextValueListCell.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Content.BulkProgressDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Dashboard.DashboardCard.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Dashboard.DashboardView.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Pages.HomePage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
@@ -283,7 +281,6 @@ static FluentCMS.Admin.AdminHostBuilderExtensions.AddFluentCmsAdmin<TResources>(
 ~override FluentCMS.Admin.Shell.AdminOverlayOutlet.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Shell.ContentLocaleMenu.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Shell.PageCrumb.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
-~override FluentCMS.Admin.Shell.PageMessage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Shell.ShellBeforeFirstPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Shell.ShellBreadcrumbs.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Shell.SiteSwitcher.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void

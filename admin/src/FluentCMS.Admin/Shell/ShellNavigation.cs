@@ -1,6 +1,7 @@
 using System.Globalization;
 using FluentCMS.Admin.Api;
 using FluentCMS.Components;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
 
 namespace FluentCMS.Admin.Shell;
@@ -76,6 +77,38 @@ internal static class ShellNavigation
         return link.Type is { } type ? AdminLabels.Type(type, localizer)
             : link.Entry!.Item is { } item ? item.LabelFor(CultureInfo.CurrentUICulture)
             : localizer[link.Entry.LabelKey];
+    }
+
+    // Whether the content locale shows no type the user may read while the site has others, where another locale may show some.
+    // Without the schema the user reads no type anywhere, and until the access of the locale is read it is not known.
+    public static bool NoContentInLocale(AdminContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return context.Status == ShellStatus.Ready && context.Schema is not null && context.AccessCurrent
+            && context.ContentLocales.Count > 1 && ReadableTypes(context).Count == 0;
+    }
+
+    // The page shown in another content locale: a route change, so that a form with unsaved changes asks first (A-49).
+    public static string LocaleHref(NavigationManager navigation, string locale)
+    {
+        ArgumentNullException.ThrowIfNull(navigation);
+        return navigation.GetUriWithQueryParameter("locale", locale);
+    }
+
+    // The language in itself, as a speaker of it looks for it.
+    public static string LocaleName(string code)
+    {
+        ArgumentNullException.ThrowIfNull(code);
+        try
+        {
+            var culture = CultureInfo.GetCultureInfo(code, predefinedOnly: true);
+            var native = culture.NativeName;
+            return native.Length == 0 ? code : culture.TextInfo.ToUpper(native[0]) + native[1..];
+        }
+        catch (CultureNotFoundException)
+        {
+            return code;
+        }
     }
 
     // The collections the user may create an entry in, in schema order.
