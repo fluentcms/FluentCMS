@@ -144,8 +144,7 @@ jobs:
 
   # The admin's browser tests (spec 7): the tests publish the reference host and run it, and drive it in Chromium. Chromium is
   # downloaded on every run: it takes seconds, while a cache of it under the NuGet folder cost over 1 GB of the repository's
-  # cache quota and made the job no faster. While the admin is rebuilt (#3743) the project holds one smoke case: sign in, the
-  # shell, sign out.
+  # cache quota and made the job no faster. While the admin is rebuilt (#3743) the project holds the smoke cases of its slices.
   end-to-end:
     name: End-to-end (admin)
     needs: plan
@@ -172,8 +171,8 @@ jobs:
 
       # A skipped test fails here, so that a browser that did not install cannot pass the job. A failed case is run once more,
       # and one that passes then is named as flaky in the job summary (spec 7). A manual run with traces on keeps the masked
-      # trace of each failed test in the uploaded results. The limits are those of the suite before the rebuild, which the one
-      # case is far below.
+      # trace of each failed test in the uploaded results. The limits are those of the suite before the rebuild, which the smoke
+      # cases are far below.
       - name: Test
         env:
           FLUENTCMS_E2E_TRACES: ${{ inputs.traces && format('{0}/artifacts/test-results/traces', github.workspace) || '' }}
