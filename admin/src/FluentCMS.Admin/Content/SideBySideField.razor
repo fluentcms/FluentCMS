@@ -1,0 +1,47 @@
+@* A field as the entry has it in another locale, beside the form's own (admin/design/entry-side-by-side.html): the field's
+   registered editor, read-only, in that locale's language and direction, labelled with the locale's code. *@
+@using System.Diagnostics.CodeAnalysis
+@inject FieldEditorRegistry Editors
+@inject IStringLocalizer<AdminResources> L
+
+<CascadingValue TValue="FieldParts" Value="@(new FieldParts("admin-span-6", Title: Title))">
+    @Editor
+</CascadingValue>
+
+@code {
+    [Parameter, EditorRequired]
+    public SchemaFieldDescription Field { get; set; } = null!;
+
+    // The entry in the other locale.
+    [Parameter, EditorRequired]
+    public ContentEntry Other { get; set; } = null!;
+
+    // Whether the field is the title of its type, which is drawn larger.
+    [Parameter]
+    public bool Title { get; set; }
+
+    private string Code => Other.Locale ?? "";
+
+    private RenderFragment Editor => builder =>
+    {
+        var label = L["Content.Form.Compare.Field", FieldEditorBase.LabelOf(Field), DashboardTime.Code(Code)].Value;
+        // The twin is read only, so it has no help or count of the field's length to show (admin/design/entry-side-by-side.html).
+        var shown = Field with
+        {
+            Display = (Field.Display ?? new()) with { Label = label, Help = null },
+            Validation = Field.Validation with { MaxLength = null },
+        };
+        builder.OpenComponent(0, EditorOf(Field));
+        builder.AddComponentParameter(1, nameof(FieldEditorBase.Field), shown);
+        builder.AddComponentParameter(2, nameof(FieldEditorBase.Value), Other.Fields[Field.Name]);
+        builder.AddComponentParameter(3, nameof(FieldEditorBase.ReadOnly), true);
+        builder.AddComponentParameter(4, nameof(FieldEditorBase.ContentLocale), Code);
+        builder.AddComponentParameter(5, nameof(FieldEditorBase.TextDirection), TextDirection.Of(Code));
+        builder.AddComponentParameter(6, nameof(FieldEditorBase.Document), new System.Collections.ObjectModel.ReadOnlyDictionary<string, JsonNode?>(Other.Fields));
+        builder.CloseComponent();
+    };
+
+    [return: DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)]
+    private System.Type EditorOf(SchemaFieldDescription field) =>
+        field.ReadOnly ? typeof(ReadOnlyFieldView) : Editors.Find(field.Type)?.Editor ?? typeof(JsonFieldView);
+}

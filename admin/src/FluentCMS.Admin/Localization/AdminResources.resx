@@ -733,6 +733,72 @@
   <data name="Content.Schedule.NotCancelled" xml:space="preserve">
     <value>The schedule was not cancelled. Try again.</value>
   </data>
+  <data name="Content.Schedule.None" xml:space="preserve">
+    <value>No schedule</value>
+  </data>
+  <data name="Content.Schedule.NoneFor" xml:space="preserve">
+    <value>No schedule for {0}</value>
+  </data>
+  <data name="Content.Schedule.Hint" xml:space="preserve">
+    <value>Publish or unpublish at a set time.</value>
+  </data>
+  <data name="Content.Schedule.UnpublishToo" xml:space="preserve">
+    <value>An unpublish can be scheduled too.</value>
+  </data>
+  <data name="Content.Schedule.PublishToo" xml:space="preserve">
+    <value>A publish can be scheduled too.</value>
+  </data>
+  <data name="Content.Schedule.At" xml:space="preserve">
+    <value>Date and time</value>
+  </data>
+  <data name="Content.Details.Label" xml:space="preserve">
+    <value>Entry details</value>
+  </data>
+  <data name="Content.Details.StatusAndSchedule" xml:space="preserve">
+    <value>Status and schedule</value>
+  </data>
+  <data name="Content.Details.Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Content.Details.Locales" xml:space="preserve">
+    <value>Locales</value>
+  </data>
+  <data name="Content.Details.SameInEveryLocale" xml:space="preserve">
+    <value>The same in every locale</value>
+  </data>
+  <data name="Content.Details.NotSavedYet" xml:space="preserve">
+    <value>Not saved yet. The entry can be scheduled and translated once it is saved.</value>
+  </data>
+  <data name="Content.Info.Title" xml:space="preserve">
+    <value>Info</value>
+  </data>
+  <data name="Content.Info.Id" xml:space="preserve">
+    <value>ID</value>
+  </data>
+  <data name="Content.Info.CopyId" xml:space="preserve">
+    <value>Copy the ID</value>
+  </data>
+  <data name="Content.Info.Copied" xml:space="preserve">
+    <value>The ID was copied.</value>
+  </data>
+  <data name="Content.Info.NotCopied" xml:space="preserve">
+    <value>The ID could not be copied.</value>
+  </data>
+  <data name="Content.Info.Created" xml:space="preserve">
+    <value>Created</value>
+  </data>
+  <data name="Content.Info.Updated" xml:space="preserve">
+    <value>Updated</value>
+  </data>
+  <data name="Content.Info.Published" xml:space="preserve">
+    <value>Published</value>
+  </data>
+  <data name="Content.Info.Version" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="Content.Info.Type" xml:space="preserve">
+    <value>Type</value>
+  </data>
   <data name="Content.Form.Heading" xml:space="preserve">
     <value>Entry</value>
   </data>
@@ -748,6 +814,9 @@
   </data>
   <data name="Content.Form.NotSavedYet" xml:space="preserve">
     <value>Not saved yet</value>
+  </data>
+  <data name="Content.Form.NotSavedYetIn" xml:space="preserve">
+    <value>Not saved yet in {0}</value>
   </data>
   <data name="Content.Form.SavedAt" xml:space="preserve">
     <value>Saved {0}</value>
