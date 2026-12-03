@@ -15,6 +15,7 @@
 @inject IAnnouncer Announcer
 @inject IStringLocalizer<AdminResources> L
 @inject AdminPlugins Plugins
+@inject DocumentInterop Document
 
 @if (Context.Site is { } current)
 {
@@ -60,6 +61,9 @@
 @code {
     private static readonly AdministrationArea SitesArea = AdministrationAreas.All.Single(area => area.Route == "sites");
 
+    // The drawer of the layout's shell, whose id is "shell".
+    private const string Drawer = "shell-drawer";
+
     // The site the user chose while a form was unsaved, until they confirm or cancel the switch.
     private Guid? pending;
 
@@ -104,6 +108,10 @@
 
     private async Task SwitchToAsync(Guid id)
     {
+        // Below the breakpoint the switch closes the drawer, as a followed link does, and focus goes where the navigation
+        // puts it.
+        await Document.CloseDialogAsync(Drawer);
+
         // The switch enters the new site at once, in its default locale, which the address then names, so that the page does
         // not set the locale of the site before again.
         var switching = Context.SwitchSiteAsync(id);

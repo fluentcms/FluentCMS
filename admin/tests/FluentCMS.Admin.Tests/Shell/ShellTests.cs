@@ -282,6 +282,45 @@ public sealed class ShellTests : AdminTestContext
 
         app.WaitForAssertion(() => Context.Site!.Id.ShouldBe(Shop));
         Services.GetRequiredService<IFormDraftStore>().HasUnsavedForms.ShouldBeFalse();
+        Document.Invocations["closeDialog"].Single().Arguments.ShouldBe(["shell-drawer"]);
+    }
+
+    // "Keep working" closes the question in the browser (command="close"), as Escape does; the dialog then reports it closed.
+    [Fact]
+    public async Task KeepingWorkingOnTheSiteQuestionLeavesTheSiteAndTheFormsAndASecondSwitchAsksAgain()
+    {
+        Management.AddSite(Shop, "Shop", "shop");
+        var app = Load();
+        using var tracking = Services.GetRequiredService<IFormDraftStore>().Track(new UnsavedForm());
+        ChooseSite(app, "Shop");
+        var dialog = Dialog(app, "switch-site-dialog");
+        var keep = dialog.FindAll("footer button").Single(button => button.TextContent.Trim() == "Keep working");
+        (keep.GetAttribute("command"), keep.GetAttribute("commandfor")).ShouldBe(("close", "switch-site-dialog"));
+
+        await app.InvokeAsync(() => dialog.Instance.OpenChanged.InvokeAsync(false));
+
+        dialog.Instance.Open.ShouldBeFalse();
+        Context.Site!.Id.ShouldBe(MainSite);
+        Storage.Items.GetValueOrDefault(TabStorageKeys.Site).ShouldNotBe(Shop.ToString("D"));
+        Services.GetRequiredService<IFormDraftStore>().HasUnsavedForms.ShouldBeTrue();
+        Document.Invocations.Count(call => call.Identifier == "closeDialog").ShouldBe(0);
+
+        ChooseSite(app, "Shop");
+
+        dialog.Instance.Open.ShouldBeTrue();
+        Context.Site!.Id.ShouldBe(MainSite);
+    }
+
+    [Fact]
+    public void SwitchingSiteWithoutUnsavedFormsClosesTheDrawer()
+    {
+        Management.AddSite(Shop, "Shop", "shop");
+        var app = Load();
+
+        ChooseSite(app, "Shop");
+
+        app.WaitForAssertion(() => Context.Site!.Id.ShouldBe(Shop));
+        Document.Invocations["closeDialog"].Single().Arguments.ShouldBe(["shell-drawer"]);
     }
 
     [Fact]
@@ -300,6 +339,8 @@ public sealed class ShellTests : AdminTestContext
     [InlineData("content/article/0193a1b2-0000-7000-8000-000000000009", new[] { "Content", "Article", "0193a1b2-0000-7000-8000-000000000009" })]
     [InlineData("content/site-settings", new[] { "Content", "Site settings" })]
     [InlineData("account", new[] { "Account" })]
+    [InlineData("system/plugins", new[] { "System", "Plugin admin parts" })]
+    [InlineData("system/plugins/more", new string[0])]
     [InlineData("content/secret", new string[0])]
     [InlineData("no/such/page", new string[0])]
     public void TheBreadcrumbsFollowTheRoute(string route, string[] expected)
@@ -537,6 +578,30 @@ public sealed class ShellTests : AdminTestContext
         dialog.FindAll("footer button").Single(button => button.TextContent.Trim() == "Sign out").Click();
 
         Session.SignOuts.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task KeepingWorkingOnTheSignOutQuestionLeavesTheSessionAndTheFormsAndASecondSignOutAsksAgain()
+    {
+        var app = Load();
+        using var tracking = Services.GetRequiredService<IFormDraftStore>().Track(new UnsavedForm());
+        MenuItem(app, "Sign out").Click();
+        var dialog = Dialog(app, "sign-out-dialog");
+        var keep = dialog.FindAll("footer button").Single(button => button.TextContent.Trim() == "Keep working");
+        (keep.GetAttribute("command"), keep.GetAttribute("commandfor")).ShouldBe(("close", "sign-out-dialog"));
+
+        await app.InvokeAsync(() => dialog.Instance.OpenChanged.InvokeAsync(false));
+
+        dialog.Instance.Open.ShouldBeFalse();
+        Session.SignOuts.ShouldBe(0);
+        Session.User.ShouldNotBeNull();
+        Context.Site!.Id.ShouldBe(MainSite);
+        Services.GetRequiredService<IFormDraftStore>().HasUnsavedForms.ShouldBeTrue();
+
+        MenuItem(app, "Sign out").Click();
+
+        dialog.Instance.Open.ShouldBeTrue();
+        Session.SignOuts.ShouldBe(0);
     }
 
     private static string Main => MainSite.ToString("D");

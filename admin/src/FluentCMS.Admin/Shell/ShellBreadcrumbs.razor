@@ -53,17 +53,14 @@
                 return items;
             case ["account"]:
                 return [new(L["Shell.Breadcrumbs.Account"])];
-            case ["system", "plugins"]:
+            case ["system", "plugins"] when Opens(path):
                 return [new(L["Shell.Breadcrumbs.System"]), new(L["Shell.Breadcrumbs.PluginProblems"])];
             default:
-                if (Plugins.Gate(path) is PluginPageGate.NoAccess or PluginPageGate.NotFound)
-                {
-                    return [];
-                }
-
-                return AdministrationAreas.OfRoute(path) is { } area ? Items(area, segments) : [];
+                return Opens(path) && AdministrationAreas.OfRoute(path) is { } area ? Items(area, segments) : [];
         }
     }
+
+    private bool Opens(string path) => Plugins.Gate(path) is not (PluginPageGate.NoAccess or PluginPageGate.NotFound);
 
     // An area of administration under its section, named once where both have one name. A page below the area's own links to
     // the area and is named as it names itself with PageCrumb, and until then by its segment, as an entry is by its id.

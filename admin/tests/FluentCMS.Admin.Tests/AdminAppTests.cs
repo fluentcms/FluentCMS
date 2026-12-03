@@ -155,6 +155,7 @@ public sealed class AdminAppTests : AdminTestContext
         texts.GetText(FlText.OpenNavigation).ShouldBe("Open the navigation");
         texts.GetText(FlText.Close).ShouldBe("Close");
         texts.GetText(FlText.CommandPaletteRun).ShouldBe("to open");
+        texts.GetText(FlText.CommandPaletteEmpty).ShouldBe("Nothing matches “{0}”");
         texts.GetText(FlText.Remove).ShouldBeNull();
     }
 

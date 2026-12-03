@@ -93,9 +93,6 @@
   <data name="Api.RateLimit.WaitShort" xml:space="preserve">
     <value>Too many requests. Wait a moment and try again.</value>
   </data>
-  <data name="Shell.Layout.Home" xml:space="preserve">
-    <value>{0}, home</value>
-  </data>
   <data name="Authentication.Gate.SigningIn" xml:space="preserve">
     <value>Signing in…</value>
   </data>
@@ -241,9 +238,6 @@
   <data name="Shell.Breadcrumbs.System" xml:space="preserve">
     <value>System</value>
   </data>
-  <data name="Shell.Breadcrumbs.Components" xml:space="preserve">
-    <value>Components</value>
-  </data>
   <data name="Shell.SiteSwitcher.Label" xml:space="preserve">
     <value>Site</value>
   </data>
@@ -346,6 +340,9 @@
   </data>
   <data name="Shell.Palette.Placeholder" xml:space="preserve">
     <value>Go to a page or start an entry</value>
+  </data>
+  <data name="Shell.Palette.Empty" xml:space="preserve">
+    <value>Nothing matches “{0}”</value>
   </data>
   <data name="Shell.Palette.EmptyHint" xml:space="preserve">
     <value>Try the name of a content type or of a page.</value>
@@ -766,9 +763,6 @@
   </data>
   <data name="Content.Locale.Label" xml:space="preserve">
     <value>Content locale</value>
-  </data>
-  <data name="Content.Locale.Name" xml:space="preserve">
-    <value>{0} ({1})</value>
   </data>
   <data name="Content.Locale.Switched" xml:space="preserve">
     <value>Content locale: {0}</value>
