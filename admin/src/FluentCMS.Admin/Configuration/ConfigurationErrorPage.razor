@@ -1,17 +1,15 @@
-@* Static on purpose: it shows before anything else runs, so it calls no API and uses no service but the texts. *@
+@* Static on purpose: it shows before anything else runs, so it calls no API and uses no service but the texts. The
+   components it draws need none: the library's services register only from a valid configuration. *@
 @using Microsoft.AspNetCore.Components.Web
 @inject AdminStartup Startup
 @inject IStringLocalizer<AdminResources> L
 
 <PageTitle>@L["Configuration.Error.Title"]</PageTitle>
-<main>
-    <FlCard Title="@L["Configuration.Error.Title"]" HeadingLevel="1">
-        <p>@L["Configuration.Error.Introduction"]</p>
-        <ul>
-            @foreach (var problem in Startup.Problems)
-            {
-                <li data-member="@problem.Member">@ConfigurationTexts.Describe(L, problem)</li>
-            }
-        </ul>
-    </FlCard>
-</main>
+<StateCard Standalone Icon="FlIcons.TriangleAlert" Heading="@L["Configuration.Error.Title"]" Text="@L["Configuration.Error.Introduction"]">
+    <FlAlert Tone="FlBadgeTone.Danger" Announce="false">
+        @foreach (var problem in Startup.Problems)
+        {
+            <p data-member="@problem.Member">@ConfigurationTexts.Describe(L, problem)</p>
+        }
+    </FlAlert>
+</StateCard>

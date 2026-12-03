@@ -244,7 +244,7 @@ public sealed class ShellTests : AdminTestContext
 
         var app = Render<AdminApp>();
 
-        app.WaitForAssertion(() => app.Find("main#shell-main h1").TextContent.ShouldBe("The sign-in did not complete"));
+        app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The sign-in did not complete"));
         app.FindAll("#user-menu-button, #user-menu, nav").ShouldBeEmpty();
         Management.Requests.ShouldBeEmpty();
     }

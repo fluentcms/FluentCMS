@@ -1,0 +1,43 @@
+@* The admin halves the app was built with that the shell does not load, with the reason of each (spec 5.1): the rest of the
+   admin works without them. Linked from the start page while there is one. *@
+@page "/system/plugins"
+@inject AdminPluginCatalog Catalog
+@inject IStringLocalizer<AdminResources> L
+
+<div class="fl-stack fl-app-shell__page">
+    <header class="fl-page-header">
+        <div class="fl-page-header__main">
+            <div class="fl-page-header__heading">
+                <h1 class="fl-page-header__title" tabindex="-1">@L["Plugins.Problems.Heading"]</h1>
+                @if (Catalog.Problems.Count > 0)
+                {
+                    <span class="fl-page-header__count">@Catalog.Problems.Count</span>
+                }
+            </div>
+            <p class="fl-page-header__subtitle">@L[Catalog.Problems.Count == 0 ? "Plugins.Problems.None" : "Plugins.Problems.Intro"]</p>
+        </div>
+    </header>
+    @if (Catalog.Problems.Count > 0)
+    {
+        <FlAlert Tone="FlBadgeTone.Warning" Announce="false">
+            @foreach (var problem in Catalog.Problems)
+            {
+                <p>@Describe(problem)</p>
+            }
+        </FlAlert>
+    }
+</div>
+
+@code {
+    private string Describe(PluginProblem problem) => problem.Kind switch
+    {
+        PluginProblemKind.Unreadable => L["Plugins.Problems.Unreadable"],
+        PluginProblemKind.OutOfRange => L["Plugins.Problems.OutOfRange", Name(problem), problem.AdminRange ?? "", AdminPluginCatalog.RunningVersion.ToString(3)],
+        PluginProblemKind.ReservedName => L["Plugins.Problems.ReservedName", Name(problem)],
+        PluginProblemKind.Duplicate => L["Plugins.Problems.Duplicate", Name(problem)],
+        _ => L["Plugins.Problems.Invalid", Name(problem)],
+    };
+
+    private string Name(PluginProblem problem) =>
+        problem.Name is { } name && problem.Assembly is { } assembly ? $"{name} ({assembly})" : problem.Name ?? problem.Assembly ?? L["Plugins.Problems.Unnamed"];
+}
