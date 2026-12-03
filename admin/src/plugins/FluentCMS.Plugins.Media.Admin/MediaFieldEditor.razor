@@ -2,7 +2,8 @@
    and its facts, read with GET /media/{id} in the content locale, and its remove button; the media picker chooses them. A
    field of several assets is the library's sortable list, dragged or moved with the arrow buttons. The value is written as
    an id, or a list of ids in order. The group is drawn on the classes of the library's field, whose own group needs a
-   control of the library inside it. *@
+   control of the library inside it. The form's parts are drawn as the core editors' frame draws them, except the actions,
+   which stand beside the picker's button as the mockup has them, and after the help when there is no button. *@
 @attribute [FieldEditor("media")]
 @inherits FieldEditorBase
 @implements IDisposable
@@ -23,12 +24,12 @@
 @inject AdminConfiguration Configuration
 @inject IStringLocalizer<MediaResources> L
 
-<div class="fl-field" role="group" aria-labelledby="@labelId" aria-describedby="@DescribedBy" aria-invalid="@(ErrorText is null ? null : "true")"
+<div class="@(Parts?.Class is { Length: > 0 } placed ? "fl-field " + placed : "fl-field")" role="group" aria-labelledby="@labelId" aria-describedby="@DescribedBy" aria-invalid="@(ErrorText is null ? null : "true")"
      @onfocusin="@(() => focusGeneration++)" @onfocusout="LeftAsync">
     <div class="fl-field__label" id="@labelId">@Label@if (Required)
         {
             <text> </text><span class="fl-field__required" aria-hidden="true">*</span>
-        }</div>
+        }@Parts?.Mark</div>
     @if (Ids.Count == 0)
     {
         <p class="fl-field__help">@L["Media.Field.Empty"]</p>
@@ -58,10 +59,11 @@
             }
         </ul>
     }
-    @if (!ReadOnly && Context.Access.AllowsForSomeResources(MediaPermissions.Read))
+    @if (CanChoose)
     {
         <div class="fl-cluster">
             <FlButton @ref="chooseButton" Icon="FlIcons.Image" aria-haspopup="dialog" OnClick="PickAsync">@L[Field.Multiple ? "Media.Field.ChooseMany" : "Media.Field.Choose"]</FlButton>
+            @Parts?.Actions
         </div>
     }
     @if (pickerFailed)
@@ -75,6 +77,10 @@
     @if (Help is not null)
     {
         <p class="fl-field__help" id="@helpId">@Help</p>
+    }
+    @if (!CanChoose)
+    {
+        @Parts?.Actions
     }
 </div>
 
@@ -130,6 +136,8 @@
     }
 
     private bool CanOrder => Field.Multiple && !ReadOnly && Ids.Count > 1;
+
+    private bool CanChoose => !ReadOnly && Context.Access.AllowsForSomeResources(MediaPermissions.Read);
 
     private string? DescribedBy =>
         string.Join(' ', new[] { ErrorText is null ? null : errorId, Help is null ? null : helpId }.OfType<string>()) is { Length: > 0 } ids ? ids : null;
