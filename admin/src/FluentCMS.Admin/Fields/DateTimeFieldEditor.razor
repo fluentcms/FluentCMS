@@ -1,0 +1,90 @@
+@* The editor of a date and time field: the browser's date and time input, in the user's time zone, which the help names; the
+   value is sent as the instant in UTC. Seconds show when the value has them. A time the clock skips, in the hour a change to
+   summer time leaves out, is refused and stays shown to be corrected; one the clock shows twice is the first. *@
+@inherits FieldEditorBase
+@inject FormatService Formats
+@inject IStringLocalizer<AdminResources> L
+
+<FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@Error" Help="@Help" Note="@Zone">
+    @if (ReadOnly && local is null)
+    {
+        <FlTextInput id="@id" ReadOnly="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => empty)"
+                     aria-describedby="@FieldFrame.DescribedBy(id, Error, Help, Zone, null)" />
+    }
+    else
+    {
+        <FlDateInput TValue="DateTime?"
+                     @ref="input"
+                     id="@id"
+                     WithTime="true"
+                     ReadOnly="@ReadOnly"
+                     Value="@local"
+                     ValueChanged="@ChangeMomentAsync"
+                     ValueExpression="@(() => local)"
+                     step="@(local is { Second: not 0 } ? "1" : null)"
+                     required="@Required"
+                     aria-invalid="@(Error is null ? null : "true")"
+                     aria-describedby="@FieldFrame.DescribedBy(id, Error, Help, Zone, null)"
+                     @onblur="OnBlur" />
+    }
+</FieldFrame>
+
+@code {
+    private readonly string id = ElementIds.Next("field");
+    private readonly string? empty = null;
+    private FlDateInput<DateTime?>? input;
+    private DateTime? local;
+    private string? skipped;
+    private JsonNode? shown;
+    private bool started;
+
+    private string Zone => L["Content.Field.TimeZone", Formats.ZoneId];
+
+    private string? Error => FieldValues.Errors(skipped, ErrorText);
+
+    // A value from outside, such as a restored draft, replaces a time the clock skips that is still shown.
+    protected override void OnParametersSet()
+    {
+        if (!started || !JsonNode.DeepEquals(Value, shown))
+        {
+            started = true;
+            shown = Value?.DeepClone();
+            skipped = null;
+            local = FieldValues.Moment(Value) is { } moment ? Formats.Local(moment) : null;
+        }
+    }
+
+    public override async ValueTask FocusAsync()
+    {
+        if (input is not null)
+        {
+            await input.FocusAsync();
+        }
+    }
+
+    private Task ChangeMomentAsync(DateTime? changed)
+    {
+        local = changed;
+        if (changed is not { } typed)
+        {
+            return Raise(null);
+        }
+
+        var time = DateTime.SpecifyKind(typed, DateTimeKind.Unspecified);
+        if (Formats.TimeZone.IsInvalidTime(time))
+        {
+            skipped = L["Content.Field.TimeSkipped"];
+            return Task.CompletedTask;
+        }
+
+        var offset = Formats.TimeZone.IsAmbiguousTime(time) ? Formats.TimeZone.GetAmbiguousTimeOffsets(time).Max() : Formats.TimeZone.GetUtcOffset(time);
+        return Raise(FieldValues.FromMoment(new DateTimeOffset(time, offset)));
+    }
+
+    private Task Raise(JsonNode? value)
+    {
+        skipped = null;
+        shown = value?.DeepClone();
+        return ChangeAsync(value);
+    }
+}

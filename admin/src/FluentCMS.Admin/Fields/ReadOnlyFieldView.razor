@@ -1,0 +1,62 @@
+@* A field the schema marks readOnly, which the server sets: its value in a read-only input, as code, or "No value"; a value
+   that is an object or a list is its JSON in a read-only text area. *@
+@inherits FieldEditorBase
+@inject IStringLocalizer<AdminResources> L
+
+<FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@ErrorText" Help="@Help">
+    @if (Value is JsonObject or JsonArray)
+    {
+        <FlTextArea @ref="area"
+                    id="@id"
+                    Rows="4"
+                    Mono="true"
+                    ReadOnly="true"
+                    Value="@Value.ToJsonString(Indented)"
+                    ValueExpression="@(() => none)"
+                    spellcheck="false"
+                    dir="@LeftToRight"
+                    aria-invalid="@(ErrorText is null ? null : "true")"
+                    aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, Help, null, null)" />
+    }
+    else
+    {
+        <FlTextInput @ref="input"
+                     id="@id"
+                     ReadOnly="true"
+                     Mono="true"
+                     Value="@(Text ?? L["Content.Form.NoValue"])"
+                     ValueExpression="@(() => none)"
+                     lang="@(Text is null ? null : ContentLocale)"
+                     dir="@(Text is null ? null : TextDirection)"
+                     aria-invalid="@(ErrorText is null ? null : "true")"
+                     aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, Help, null, null)" />
+    }
+</FieldFrame>
+
+@code {
+    private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true, NewLine = "\n" };
+
+    private readonly string id = ElementIds.Next("field");
+    private readonly string? none = null;
+    private FlTextInput? input;
+    private FlTextArea? area;
+
+    private string? Text => Value switch
+    {
+        null => null,
+        JsonValue value when value.TryGetValue<string>(out var text) => string.IsNullOrEmpty(text) ? null : text,
+        _ => Value.ToJsonString(),
+    };
+
+    public override async ValueTask FocusAsync()
+    {
+        if (input is not null)
+        {
+            await input.FocusAsync();
+        }
+        else if (area is not null)
+        {
+            await area.FocusAsync();
+        }
+    }
+}
