@@ -60,7 +60,7 @@ internal sealed class BulkProgress : IBulkProgress
     public string? Problem { get; private set; }
 
     // The question asked after a chunk failed as a whole, while it waits for the user.
-    public string? Asking { get; private set; }
+    public BulkQuestion? Asking { get; private set; }
 
     public CancellationToken Cancelled { get; }
 
@@ -120,8 +120,9 @@ internal sealed class BulkProgress : IBulkProgress
     }
 
     // Whether to send a chunk that failed as a whole again; false once the user stops, or cancels the run.
-    public Task<bool> AskToContinueAsync(string question)
+    public Task<bool> AskToContinueAsync(BulkQuestion question)
     {
+        ArgumentNullException.ThrowIfNull(question);
         if (Stopping || Ended)
         {
             return Task.FromResult(false);
@@ -165,14 +166,18 @@ internal sealed class BulkProgress : IBulkProgress
         Changed?.Invoke();
     }
 
-    public string Summary()
+    public string Summary() => UnconfirmedText() is { } unconfirmed ? $"{Outcome()} {unconfirmed}" : Outcome();
+
+    // The first sentence of the summary: how many were done and failed.
+    public string Outcome()
     {
         var done = Processed - Failed - Unconfirmed;
-        string summary = Stopping && Processed < Total
+        return Stopping && Processed < Total
             ? _localizer["Content.Bulk.Stopped", done, Total, Failed]
             : _localizer["Content.Bulk.Ended", done, Failed];
-        return Unconfirmed > 0 ? $"{summary} {_localizer["Content.Bulk.Unconfirmed", Unconfirmed]}" : summary;
     }
+
+    public string? UnconfirmedText() => Unconfirmed > 0 ? _localizer["Content.Bulk.Unconfirmed", Unconfirmed].Value : null;
 
     internal void Show(IDisposable overlay) => _overlay = overlay;
 
@@ -204,6 +209,9 @@ internal sealed class BulkProgress : IBulkProgress
         }
     }
 }
+
+// The question after a chunk failed as a whole: which entries, and why with what the user may answer.
+internal sealed record BulkQuestion(string Title, string Text);
 
 // The statuses of an item the admin writes, besides a half's own.
 internal static class BulkStatuses

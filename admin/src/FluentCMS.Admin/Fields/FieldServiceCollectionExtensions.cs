@@ -22,6 +22,8 @@ internal static class FieldServiceCollectionExtensions
             return editors;
         });
         services.TryAddScoped<PreviewInterop>();
+        services.TryAddScoped<BulkProgressService>();
+        services.TryAddScoped<IBulkProgressService>(provider => provider.GetRequiredService<BulkProgressService>());
         services.TryAddScoped<BulkRunner>();
         services.TryAddScoped<FieldActionOffers>();
         services.TryAddScoped(provider =>
