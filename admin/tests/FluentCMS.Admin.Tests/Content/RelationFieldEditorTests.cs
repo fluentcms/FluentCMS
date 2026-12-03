@@ -1,0 +1,164 @@
+using System.Text.Json.Nodes;
+using Bunit;
+using FluentCMS.Admin.Api;
+using FluentCMS.Admin.Fields;
+using Shouldly;
+using Xunit;
+
+namespace FluentCMS.Admin.Tests.Content;
+
+// The editor of a relation field: the value it writes for one entry and for several, the order, the limits and read-only.
+public sealed class RelationFieldEditorTests : RelationTesting
+{
+    [Fact]
+    public void OneEntryIsChosenInThePickerAndWrittenAsItsId()
+    {
+        Content.Add("author", new JsonObject { ["name"] = "Ada Lovelace" });
+        var grace = Content.Add("author", new JsonObject { ["name"] = "Grace Hopper" });
+        StartShell();
+        var editor = Editor(Relation("author", "author"));
+        editor.Find(".fl-field__help").TextContent.ShouldBe(Text("Content.Relation.None"));
+
+        Button(editor.Find(".fl-field"), Text("Content.Relation.ChooseEntry")).Click();
+        App.WaitForAssertion(() => Rows().ShouldBe(["Ada Lovelace", "Grace Hopper"]));
+        Picker.QuerySelectorAll("input[type='radio']").Length.ShouldBe(2);
+        Choose("Grace Hopper");
+        Button(Footer, Text("Content.Relation.Choose")).Click();
+
+        editor.WaitForAssertion(() => Written!.GetValue<string>().ShouldBe(grace.ToString("D")));
+        editor.WaitForAssertion(() => Labels(editor).ShouldBe(["Grace Hopper"]));
+        editor.FindAll(".fl-sortable-list__handle").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void SeveralEntriesAreWrittenAfterThoseChosenBeforeInTheOrderTheyWereChosen()
+    {
+        var first = Content.Add("tag", new JsonObject { ["name"] = "first" });
+        var second = Content.Add("tag", new JsonObject { ["name"] = "second" });
+        var third = Content.Add("tag", new JsonObject { ["name"] = "third" });
+        StartShell();
+        var editor = Editor(Relation("tags", "tag", multiple: true, ordered: true), Ids(third));
+        editor.WaitForAssertion(() => Labels(editor).ShouldBe(["third"]));
+
+        Button(editor.Find(".fl-field"), Text("Content.Relation.ChooseEntries")).Click();
+        App.WaitForAssertion(() => Rows().Count.ShouldBe(3));
+        Picker.QuerySelectorAll("input[type='checkbox']:checked").Length.ShouldBe(1);
+        Choose("second");
+        Choose("first");
+        App.WaitForAssertion(() => Footer.QuerySelector("[role='status']")!.TextContent.ShouldBe(Text("Content.Relation.Chosen", 3)));
+        Button(Footer, Text("Content.Relation.Choose")).Click();
+
+        editor.WaitForAssertion(() => Strings(Written).ShouldBe([third.ToString("D"), second.ToString("D"), first.ToString("D")]));
+        editor.WaitForAssertion(() => Labels(editor).ShouldBe(["third", "second", "first"]));
+    }
+
+    [Fact]
+    public void AnOrderedRelationIsMovedByTheArrowButtonsAndAnEntryIsRemoved()
+    {
+        var a = Content.Add("tag", new JsonObject { ["name"] = "a" });
+        var b = Content.Add("tag", new JsonObject { ["name"] = "b" });
+        var c = Content.Add("tag", new JsonObject { ["name"] = "c" });
+        StartShell();
+        var editor = Editor(Relation("tags", "tag", multiple: true, ordered: true), Ids(a, b, c));
+        editor.WaitForAssertion(() => Labels(editor).ShouldBe(["a", "b", "c"]));
+        editor.FindAll(".fl-sortable-list__handle").Count.ShouldBe(3);
+
+        editor.FindAll(".fl-sortable-list__item")[0].QuerySelectorAll(".fl-sortable-list__actions button")[1].Click();
+        editor.WaitForAssertion(() => Strings(Written).ShouldBe([b.ToString("D"), a.ToString("D"), c.ToString("D")]));
+        editor.WaitForAssertion(() => Labels(editor).ShouldBe(["b", "a", "c"]));
+
+        Button(editor.Find(".fl-field"), Text("Content.Relation.Remove", "a")).Click();
+        editor.WaitForAssertion(() => Strings(Written).ShouldBe([b.ToString("D"), c.ToString("D")]));
+        editor.WaitForAssertion(() => Labels(editor).ShouldBe(["b", "c"]));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ARemovedEntryLeavesTheFocusOnTheNextEntryOrOnChoose(bool ordered)
+    {
+        var ids = Enumerable.Range(1, 5).Select(n => Content.Add("tag", new JsonObject { ["name"] = $"t{n}" })).ToArray();
+        StartShell();
+        var editor = Editor(Relation("tags", "tag", multiple: true, ordered: ordered), Ids(ids));
+        editor.WaitForAssertion(() => Labels(editor).Count.ShouldBe(5));
+
+        Button(editor.Find(".fl-field"), Text("Content.Relation.Remove", "t1")).Click();
+        editor.WaitForAssertion(() => Labels(editor).ShouldBe(["t2", "t3", "t4", "t5"]));
+        editor.WaitForAssertion(() => FocusedReference.ShouldBe(ButtonReference(editor, Text("Content.Relation.Remove", "t2"))));
+
+        Button(editor.Find(".fl-field"), Text("Content.Relation.Remove", "t5")).Click();
+        editor.WaitForAssertion(() => FocusedReference.ShouldBe(ButtonReference(editor, Text("Content.Relation.Remove", "t4"))));
+
+        foreach (var label in new[] { "t2", "t3", "t4" })
+        {
+            Button(editor.Find(".fl-field"), Text("Content.Relation.Remove", label)).Click();
+        }
+
+        editor.WaitForAssertion(() => FocusedReference.ShouldBe(ButtonReference(editor, Text("Content.Relation.ChooseEntries"))));
+    }
+
+    [Fact]
+    public async Task AFieldWithNothingToPressTakesFocusAsAGroup()
+    {
+        var a = Content.Add("tag", new JsonObject { ["name"] = "a" });
+        StartShell();
+        var editor = Editor(Relation("tags", "tag", multiple: true), Ids(a), readOnly: true);
+
+        await editor.InvokeAsync(() => editor.Instance.FocusAsync().AsTask());
+
+        FocusedReference.ShouldNotBeNull().ShouldBe(ReferenceOf(editor.FindComponent<FieldFrame>().Instance));
+        editor.Find(".fl-field").GetAttribute("tabindex").ShouldBe("-1");
+    }
+
+    [Fact]
+    public void ARelationThatIsNotOrderedHasNoMoveButtons()
+    {
+        var a = Content.Add("tag", new JsonObject { ["name"] = "a" });
+        var b = Content.Add("tag", new JsonObject { ["name"] = "b" });
+        StartShell();
+        var editor = Editor(Relation("tags", "tag", multiple: true), Ids(a, b));
+
+        editor.WaitForAssertion(() => Labels(editor).ShouldBe(["a", "b"]));
+        editor.Find("ul.fl-sortable-list");
+        editor.FindAll(".fl-sortable-list__actions, .fl-sortable-list__handle").ShouldBeEmpty();
+        editor.FindAll("button[aria-label]").Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public void TheLimitsOfTheSchemaAreShownAsTheFieldsError()
+    {
+        var a = Content.Add("tag", new JsonObject { ["name"] = "a" });
+        StartShell();
+        var editor = Editor(Relation("tags", "tag", multiple: true), Ids(a, a, a), errors: [new ApiProblemError { Path = "tags", Message = "Keep at most 2 items. This has 3." }]);
+
+        var group = editor.Find(".fl-field");
+        group.GetAttribute("aria-invalid").ShouldBe("true");
+        var error = editor.Find(".fl-field__error");
+        error.TextContent.ShouldBe("Keep at most 2 items. This has 3.");
+        group.GetAttribute("aria-describedby").ShouldBe(error.Id);
+        editor.WaitForAssertion(() => Labels(editor).ShouldBe(["a", "a", "a"]));
+    }
+
+    [Fact]
+    public void ReadOnlyShowsTheEntriesWithNothingToChangeThem()
+    {
+        var a = Content.Add("tag", new JsonObject { ["name"] = "a" });
+        var b = Content.Add("tag", new JsonObject { ["name"] = "b" });
+        StartShell();
+        var editor = Editor(Relation("tags", "tag", multiple: true, ordered: true), Ids(a, b), readOnly: true);
+
+        editor.WaitForAssertion(() => Labels(editor).ShouldBe(["a", "b"]));
+        editor.FindAll("button").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void ATargetTheUserMayNotReadShowsTheIdsAndNoChoice()
+    {
+        var id = Guid.CreateVersion7();
+        StartShell();
+        var editor = Editor(Relation("owner", "secret"), JsonValue.Create(id.ToString("D")));
+
+        Labels(editor).ShouldBe([id.ToString("D")]);
+        editor.FindAll("button").Select(button => button.GetAttribute("aria-label")).ShouldBe([Text("Content.Relation.Remove", id.ToString("D"))]);
+    }
+}

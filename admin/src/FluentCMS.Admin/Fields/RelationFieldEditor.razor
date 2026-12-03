@@ -1,0 +1,268 @@
+@* The editor of a relation field (spec 4.6, 4.9; admin/design/entry-relation.html): each chosen entry a row with its label
+   (spec 4.1) and its remove button; the relation picker to choose them, offered when the caller may read the target. An
+   ordered relation to many is the library's sortable list, dragged or moved with the arrow buttons; any other is a list of
+   rows on the same classes, since the library's list always has the move buttons. A read gives the value as references and a
+   change writes it as ids, an id or a list of ids, as the Management API takes them. *@
+@inherits FieldEditorBase
+@implements IDisposable
+@using FluentCMS.Admin.Pickers
+@inject SiteMetadata Metadata
+@inject ManagementClient Client
+@inject IRelationPicker Picker
+@inject IAnnouncer Announcer
+@inject IStringLocalizer<AdminResources> L
+
+<FieldFrame @ref="frame" Id="@id" Label="@Label" Group="true" Required="@Required" Error="@ErrorText" Help="@Help" Focusable="@(ReadOnly || target is null)">
+    @if (Ids.Count == 0)
+    {
+        <p class="fl-field__help">@L["Content.Relation.None"]</p>
+    }
+    else
+    {
+        <div @onfocusin="@focus.Entered" @onfocusout="LeftAsync">
+            @if (CanOrder)
+            {
+                <FlSortableList TItem="ChosenEntry" id="@listId" Label="@Label" Items="@Chosen" ItemsChanged="ReorderedAsync"
+                                ItemId="@(item => item.Key)" ItemLabel="@(item => LabelOf(item.Id))">
+                    <ItemTemplate>
+                        @* The library's item has no place for an action after its move buttons, so the remove button ends the content. *@
+                        <span class="fl-cluster fl-cluster--nowrap fl-cluster--between">
+                            <span lang="@ContentLocale" dir="@TextDirection">@LabelOf(context.Id)</span>
+                            @RemoveButton(context)
+                        </span>
+                    </ItemTemplate>
+                </FlSortableList>
+            }
+            else
+            {
+                <ul class="fl-sortable-list" aria-label="@Label">
+                    @foreach (var item in Chosen)
+                    {
+                        <li @key="item.Key" class="fl-sortable-list__item">
+                            <div class="fl-sortable-list__content"><span lang="@ContentLocale" dir="@TextDirection">@LabelOf(item.Id)</span></div>
+                            @RemoveButton(item)
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    }
+    @if (!ReadOnly && target is not null)
+    {
+        <div class="fl-cluster" @onfocusin="@focus.Entered" @onfocusout="LeftAsync">
+            <FlButton @ref="chooseButton" Icon="FlIcons.Search" aria-haspopup="dialog" OnClick="PickAsync">@L[Field.Multiple ? "Content.Relation.ChooseEntries" : "Content.Relation.ChooseEntry"]</FlButton>
+        </div>
+    }
+</FieldFrame>
+
+@code {
+    private readonly string id = ElementIds.Next("relation");
+    private readonly string listId = ElementIds.Next("relation-list");
+    private readonly GroupFocus focus = new();
+    private readonly CancellationTokenSource disposed = new();
+
+    // The remove buttons by the key of their item, since both lists keep an item's row while it stays; a relation to many may
+    // hold an entry more than once, which the server keeps.
+    private readonly Dictionary<string, FlButton> removeButtons = [];
+    private Dictionary<Guid, string> labels = [];
+    private HashSet<Guid> asked = [];
+    private FlButton? chooseButton;
+    private FieldFrame? frame;
+    private SchemaTypeDescription? target;
+    private bool picking;
+    private bool refocusing;
+    private IReadOnlyList<Guid>? idsRead;
+    private JsonNode? idsOf;
+    private string? labelsLocale;
+
+    // The control that gets focus after the next render, since the one that had it left the document.
+    private Func<FlButton?>? focusAfterRender;
+
+    // An item of the sortable list: the id, and the key that tells an entry the value holds twice apart.
+    private sealed record ChosenEntry(Guid Id, string Key, int Position);
+
+    // The value's ids, read again only when the form passes another value.
+    private IReadOnlyList<Guid> Ids
+    {
+        get
+        {
+            if (idsRead is null || !ReferenceEquals(idsOf, Value))
+            {
+                (idsRead, idsOf) = (RelationReads.Ids(Value), Value);
+            }
+
+            return idsRead;
+        }
+    }
+
+    private IReadOnlyList<ChosenEntry> Chosen
+    {
+        get
+        {
+            Dictionary<Guid, int> seen = [];
+            return [.. Ids.Select((id, position) =>
+            {
+                var occurrence = seen[id] = seen.GetValueOrDefault(id) + 1;
+                return new ChosenEntry(id, $"{id:D}-{occurrence.ToString(System.Globalization.CultureInfo.InvariantCulture)}", position);
+            })];
+        }
+    }
+
+    private bool CanOrder => Field.Multiple && Field.Relation?.Ordered == true && !ReadOnly && Ids.Count > 1;
+
+    // The target is absent from the schema when the caller may not read it; the relation then shows its ids.
+    protected override async Task OnParametersSetAsync()
+    {
+        if (target is null && Field.Relation?.Target is { } name)
+        {
+            try
+            {
+                target = (await Metadata.GetSchemaAsync(CancellationToken.None)).Types.FirstOrDefault(type => type.Name == name);
+            }
+            catch (Exception exception) when (exception is ApiProblemException or HttpRequestException or TaskCanceledException or JsonException)
+            {
+                return;
+            }
+        }
+
+        await ReadLabelsAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusAfterRender is { } next)
+        {
+            focusAfterRender = null;
+            if (next() is { } button)
+            {
+                await button.FocusAsync();
+            }
+
+            refocusing = false;
+        }
+    }
+
+    // A field with nothing to press, read-only or with a target the caller may not read, takes focus as a group.
+    public override async ValueTask FocusAsync()
+    {
+        if (chooseButton is not null)
+        {
+            await chooseButton.FocusAsync();
+        }
+        else if (frame is not null)
+        {
+            await frame.FocusAsync();
+        }
+    }
+
+    // A picker still open when the form goes away, as on a navigation, closes without a choice.
+    public void Dispose()
+    {
+        disposed.Cancel();
+        disposed.Dispose();
+    }
+
+    // Focus that moves into the picker, or that a removed entry's button lost, has not left the field.
+    private Task LeftAsync() => picking || refocusing ? Task.CompletedTask : focus.LeftAsync(OnBlur);
+
+    // Labels are in the content locale, so another locale reads them again.
+    private async Task ReadLabelsAsync()
+    {
+        if (ContentLocale != labelsLocale)
+        {
+            (labelsLocale, labels, asked) = (ContentLocale, [], []);
+        }
+
+        if (target is null || Ids.Where(id => !labels.ContainsKey(id) && asked.Add(id)).ToList() is not { Count: > 0 } missing)
+        {
+            return;
+        }
+
+        try
+        {
+            foreach (var (id, entry) in await RelationReads.LabelsAsync(Client, target, missing, ContentLocale, CancellationToken.None))
+            {
+                labels[id] = AdminLabels.Entry(target, entry);
+            }
+        }
+        catch (Exception exception) when (exception is ApiProblemException or HttpRequestException or TaskCanceledException or JsonException)
+        {
+            // An entry whose label could not be read shows its id until a later render reads it again; one the caller may
+            // not read, or that no longer exists, answers without it and is not asked for again.
+            asked.ExceptWith(missing);
+        }
+    }
+
+    private string LabelOf(Guid id) => labels.GetValueOrDefault(id) ?? id.ToString("D");
+
+    private Task WriteAsync(IReadOnlyList<Guid> ids) => ChangeAsync(Field.Multiple
+        ? new JsonArray([.. ids.Select(id => (JsonNode)JsonValue.Create(id.ToString("D")))])
+        : ids.Count > 0 ? JsonValue.Create(ids[^1].ToString("D")) : null);
+
+    private async Task PickAsync()
+    {
+        if (target is null || picking)
+        {
+            return;
+        }
+
+        picking = true;
+        IReadOnlyList<ContentEntry>? entries;
+        try
+        {
+            entries = await Picker.PickAsync(new RelationPickerRequest
+            {
+                Type = target.Name,
+                Multiple = Field.Multiple,
+                Selected = Ids,
+                Locale = ContentLocale,
+            }, disposed.Token);
+        }
+        catch (OperationCanceledException) when (disposed.IsCancellationRequested)
+        {
+            return;
+        }
+        finally
+        {
+            picking = false;
+        }
+
+        if (entries is null || disposed.IsCancellationRequested)
+        {
+            return;
+        }
+
+        foreach (var entry in entries.Where(entry => entry.Fields.Count > 0))
+        {
+            labels[entry.Id] = AdminLabels.Entry(target, entry);
+        }
+
+        // The picker chooses each entry once; an entry the value holds more than once keeps its places while it stays chosen.
+        var picked = entries.Select(entry => entry.Id).ToList();
+        await WriteAsync(Field.Multiple ? [.. Ids.Where(picked.Contains), .. picked.Where(id => !Ids.Contains(id))] : picked);
+        await ReadLabelsAsync();
+    }
+
+    private Task ReorderedAsync(IReadOnlyList<ChosenEntry> items) => WriteAsync([.. items.Select(item => item.Id)]);
+
+    private async Task RemoveAsync(int position)
+    {
+        var ids = Ids.ToList();
+        var removed = ids[position];
+        ids.RemoveAt(position);
+        refocusing = true;
+        await WriteAsync(ids);
+
+        // Focus goes to the remove button of the entry that took the removed one's place, or to the picker when none is left;
+        // it has not left the field meanwhile.
+        int? next = ids.Count == 0 ? null : Math.Min(position, ids.Count - 1);
+        focusAfterRender = () => next is { } kept && kept < Chosen.Count ? removeButtons.GetValueOrDefault(Chosen[kept].Key) : chooseButton;
+        Announcer.Announce(L["Content.Relation.Removed", LabelOf(removed)]);
+    }
+
+    private RenderFragment? RemoveButton(ChosenEntry item) => ReadOnly ? null : __builder =>
+    {
+        <FlButton @ref="removeButtons[item.Key]" Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.X"
+                  Label="@L["Content.Relation.Remove", LabelOf(item.Id)]" OnClick="@(() => RemoveAsync(item.Position))" />
+    };
+}

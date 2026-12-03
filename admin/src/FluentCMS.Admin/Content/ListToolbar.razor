@@ -1,9 +1,10 @@
 @* The toolbar of a list (spec 4.4; admin/design/list.html, list-selection.html): the search, which Enter runs and the cross
    clears; the Status filter; each applied filter as one button that opens "Change the filter"; "Add filter"; "Clear
    filters"; and what the page puts at its end. It reads the filters and the search from the address of the list and writes
-   them back to it, so that the page reads what the address says. A filter is set in a dialog: a field the list may filter
-   on, a condition its type takes, and a value read as the field's type, numbers in the user's format and the entries of a
-   relation from the picker when there is one. *@
+   them back to it, so that the page reads what the address says; the relation picker passes them as a query instead, and
+   takes each change. A filter is set in a dialog: a field the list may filter on, a condition its type takes, and a value
+   read as the field's type, numbers in the user's format and the entries of a relation from the picker when there is one.
+   Inside the picker, which is one dialog, a relation filter takes ids as text. *@
 @using FluentCMS.Admin.Pickers
 @using Microsoft.Extensions.DependencyInjection
 @inject FormatService Format
@@ -14,7 +15,7 @@
 @inject IServiceProvider Services
 @inject IStringLocalizer<AdminResources> L
 
-<div class="fl-toolbar" role="group" aria-label="@L["Content.List.Toolbar"]">
+<div class="@(Flush ? "fl-toolbar fl-toolbar--flush" : "fl-toolbar")" role="group" aria-label="@L["Content.List.Toolbar"]">
     @if (Searchable)
     {
         <div class="fl-toolbar__search" @onkeydown="SearchKeyAsync">
@@ -24,10 +25,10 @@
         </div>
     }
     <div class="fl-toolbar__group">
-        <FlButton IconEnd="FlIcons.ChevronDown" popovertarget="status-menu" aria-haspopup="menu">
+        <FlButton IconEnd="FlIcons.ChevronDown" popovertarget="@(IdPrefix + "status-menu")" aria-haspopup="menu">
             <span class="fl-toolbar__label">@L["Content.List.Column.Status"]</span><span class="fl-toolbar__value">@StatusText(status)</span>
         </FlButton>
-        <FlMenu id="status-menu" Label="@L["Content.List.Column.Status"]">
+        <FlMenu id="@(IdPrefix + "status-menu")" Label="@L["Content.List.Column.Status"]">
             <FlMenuGroup Value="@(status ?? "")" ValueChanged="ChooseStatusAsync" aria-label="@L["Content.List.Column.Status"]">
                 <FlMenuItem Choice="">@L["Content.Filter.StatusAny"]</FlMenuItem>
                 @foreach (var item in ListFilters.Statuses)
@@ -49,16 +50,19 @@
             <FlButton @ref="addButton" Variant="FlButtonVariant.Subtle" Icon="FlIcons.Plus" aria-haspopup="dialog" OnClick="Add">@L["Content.Filter.Add"]</FlButton>
         }
     </div>
-    <div class="fl-toolbar__end">
-        @if (HasFilters)
-        {
-            <FlButton Variant="FlButtonVariant.Subtle" Icon="FlIcons.X" OnClick="Clear">@L["Content.Filter.Clear"]</FlButton>
-        }
-        @End
-    </div>
+    @if (HasFilters || End is not null)
+    {
+        <div class="fl-toolbar__end">
+            @if (HasFilters)
+            {
+                <FlButton Variant="FlButtonVariant.Subtle" Icon="FlIcons.X" OnClick="ClearAsync">@L["Content.Filter.Clear"]</FlButton>
+            }
+            @End
+        </div>
+    }
 </div>
 
-<FlDialog id="filter-dialog" Size="FlSize.Small" Title="@L[editing < 0 ? "Content.Filter.AddTitle" : "Content.Filter.EditTitle"]" Open="@open" OpenChanged="@(value => open = value)">
+<FlDialog id="@(IdPrefix + "filter-dialog")" Size="FlSize.Small" Title="@L[editing < 0 ? "Content.Filter.AddTitle" : "Content.Filter.EditTitle"]" Open="@open" OpenChanged="@(value => open = value)">
     <ChildContent>
         @if (Draft is { } field)
         {
@@ -74,8 +78,8 @@
                 {
                     @if (TargetOf(field) is not null && Picker is not null)
                     {
-                        <div class="fl-field" role="group" aria-labelledby="filter-values-label">
-                            <div class="fl-field__label" id="filter-values-label">@L[ListFilters.TakesList(draftOperator) ? "Content.Filter.Values" : "Content.Filter.Value"]</div>
+                        <div class="fl-field" role="group" aria-labelledby="@(IdPrefix + "filter-values-label")">
+                            <div class="fl-field__label" id="@(IdPrefix + "filter-values-label")">@L[ListFilters.TakesList(draftOperator) ? "Content.Filter.Values" : "Content.Filter.Value"]</div>
                             <p>@(values.Count == 0 ? L["Content.Relation.None"] : string.Join(", ", values.Select(RelatedLabel)))</p>
                             <div><FlButton Icon="FlIcons.Search" OnClick="PickAsync">@L[ListFilters.TakesList(draftOperator) ? "Content.Relation.ChooseEntries" : "Content.Relation.ChooseEntry"]</FlButton></div>
                             @Error
@@ -89,8 +93,8 @@
                     else if (ListFilters.TakesList(draftOperator) && field.Filter.Operand == FilterOperand.Option)
                     {
                         @* A group of checkboxes, which the library has no component for. *@
-                        <div class="fl-field" role="group" aria-labelledby="filter-values-label">
-                            <div class="fl-field__label" id="filter-values-label">@L["Content.Filter.Values"]</div>
+                        <div class="fl-field" role="group" aria-labelledby="@(IdPrefix + "filter-values-label")">
+                            <div class="fl-field__label" id="@(IdPrefix + "filter-values-label")">@L["Content.Filter.Values"]</div>
                             <div class="fl-stack fl-stack--gap-2">
                                 @foreach (var check in checks)
                                 {
@@ -117,7 +121,7 @@
     <Footer>
         @if (editing >= 0)
         {
-            <FlButton Variant="FlButtonVariant.Subtle" Danger Icon="FlIcons.Trash2" OnClick="Remove">@L["Content.Filter.RemoveFilter"]</FlButton>
+            <FlButton Variant="FlButtonVariant.Subtle" Danger Icon="FlIcons.Trash2" OnClick="RemoveAsync">@L["Content.Filter.RemoveFilter"]</FlButton>
         }
         <FlButton OnClick="@(() => open = false)">@L["Content.Filter.Cancel"]</FlButton>
         <FlButton Variant="FlButtonVariant.Primary" OnClick="ApplyAsync">@L["Content.Filter.Apply"]</FlButton>
@@ -177,18 +181,36 @@
     [Parameter]
     public RenderFragment? End { get; set; }
 
+    // With a QueryChanged, the filters and the search are those of this query string, in the grammar of the address, and a
+    // change raises QueryChanged with the new one rather than navigating.
+    [Parameter]
+    public string? Query { get; set; }
+
+    [Parameter]
+    public EventCallback<string> QueryChanged { get; set; }
+
+    // Inside a card or a dialog, which has its own padding.
+    [Parameter]
+    public bool Flush { get; set; }
+
+    // Put before the ids of the toolbar's menu and dialog, so that a second toolbar in the document has ids of its own.
+    [Parameter]
+    public string IdPrefix { get; set; } = "";
+
+    private bool Bound => !QueryChanged.HasDelegate;
+
     private bool HasFilters => filters.Count > 0 || status is not null;
 
     private FilterField? Draft => draftField is null ? null : fields.Find(draftField);
 
-    private IRelationPicker? Picker => Services.GetService<IRelationPicker>();
+    private IRelationPicker? Picker => Bound ? Services.GetService<IRelationPicker>() : null;
 
     private IReadOnlyList<FlSelectOption> FieldOptions => [.. fields.Select(item => new FlSelectOption(item.Name, AdminLabels.Field(item.Field)))];
 
     // The page renders again on every change of its address, which passes the type again.
     protected override async Task OnParametersSetAsync()
     {
-        var query = new Uri(Navigation.Uri).Query;
+        var query = Bound ? new Uri(Navigation.Uri).Query : Query;
         await PluginFieldTypes.LoadAsync(Type.Fields, async field => await FilterTypes.FindAsync(field));
         fields = ListFilters.Fields(Type, FilterTypes);
         filters = ListFilters.Parse(query, fields);
@@ -224,8 +246,16 @@
     private IEnumerable<FieldFilter> Applied(IEnumerable<FieldFilter> fieldFilters, string? statusValue) =>
         statusValue is null ? fieldFilters : fieldFilters.Prepend(new FieldFilter(ListFilters.StatusPath, FilterOperator.Equal, statusValue));
 
-    private void Navigate(IEnumerable<FieldFilter> fieldFilters, string? statusValue, string? text) =>
+    private Task NavigateAsync(IEnumerable<FieldFilter> fieldFilters, string? statusValue, string? text)
+    {
+        if (!Bound)
+        {
+            return QueryChanged.InvokeAsync(ListFilters.Address("", Applied(fieldFilters, statusValue), text));
+        }
+
         Navigation.NavigateTo(ListFilters.Address(Navigation.ToBaseRelativePath(Navigation.Uri), Applied(fieldFilters, statusValue), text));
+        return Task.CompletedTask;
+    }
 
     // Enter runs the search; the form has no button for it (decided in slice S2).
     private Task SearchKeyAsync(KeyboardEventArgs args)
@@ -236,8 +266,7 @@
         }
 
         appliedSearch = ListFilters.ParseSearch(searchText);
-        Navigate(filters, status, appliedSearch);
-        return Task.CompletedTask;
+        return NavigateAsync(filters, status, appliedSearch);
     }
 
     // The cross of the box, or deleting the text, clears the search.
@@ -246,22 +275,18 @@
         if (string.IsNullOrWhiteSpace(searchText) && appliedSearch is not null)
         {
             appliedSearch = null;
-            Navigate(filters, status, null);
+            return NavigateAsync(filters, status, null);
         }
 
         return Task.CompletedTask;
     }
 
-    private Task ChooseStatusAsync(string? value)
-    {
-        Navigate(filters, string.IsNullOrEmpty(value) ? null : value, appliedSearch);
-        return Task.CompletedTask;
-    }
+    private Task ChooseStatusAsync(string? value) => NavigateAsync(filters, string.IsNullOrEmpty(value) ? null : value, appliedSearch);
 
-    private void Clear()
+    private Task ClearAsync()
     {
         focusAdd = true;
-        Navigate([], null, appliedSearch);
+        return NavigateAsync([], null, appliedSearch);
     }
 
     // The target of a relation filter, when the user may read it; a relation to another type takes ids as text.
@@ -463,16 +488,15 @@
         }
 
         open = false;
-        Navigate(next.Distinct(), status, appliedSearch);
-        return Task.CompletedTask;
+        return NavigateAsync(next.Distinct(), status, appliedSearch);
     }
 
     // The removed filter's button leaves the document, so focus goes to "Add filter".
-    private void Remove()
+    private Task RemoveAsync()
     {
         open = false;
         focusAdd = true;
-        Navigate(filters.Where((_, position) => position != editing), status, appliedSearch);
+        return NavigateAsync(filters.Where((_, position) => position != editing), status, appliedSearch);
     }
 
     private RenderFragment? Error => error is null ? null : @<p class="fl-field__error"><FlIcon Icon="FlIcons.CircleAlert" Size="FlSize.Small" />@error</p>;
