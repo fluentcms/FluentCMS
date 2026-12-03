@@ -89,12 +89,26 @@ FluentCMS.Admin.Plugins.PluginWidgetTile.Half.set -> void
 FluentCMS.Admin.Plugins.PluginWidgetTile.PluginWidgetTile() -> void
 FluentCMS.Admin.Plugins.PluginWidgetTile.Widget.get -> FluentCMS.Admin.Plugins.AdminManifestWidget!
 FluentCMS.Admin.Plugins.PluginWidgetTile.Widget.set -> void
+FluentCMS.Admin.Shell.AdminCommandPalette
+FluentCMS.Admin.Shell.AdminCommandPalette.AdminCommandPalette() -> void
+FluentCMS.Admin.Shell.AdminCommandPalette.Dispose() -> void
 FluentCMS.Admin.Shell.AdminLayout
 FluentCMS.Admin.Shell.AdminLayout.AdminLayout() -> void
 FluentCMS.Admin.Shell.AdminLayout.Dispose() -> void
+FluentCMS.Admin.Shell.AdminNavigation
+FluentCMS.Admin.Shell.AdminNavigation.AdminNavigation() -> void
+FluentCMS.Admin.Shell.AdminNavigation.Dispose() -> void
 FluentCMS.Admin.Shell.AdminOverlayOutlet
 FluentCMS.Admin.Shell.AdminOverlayOutlet.AdminOverlayOutlet() -> void
 FluentCMS.Admin.Shell.AdminOverlayOutlet.Dispose() -> void
+FluentCMS.Admin.Shell.ContentLocaleMenu
+FluentCMS.Admin.Shell.ContentLocaleMenu.ContentLocaleMenu() -> void
+FluentCMS.Admin.Shell.ContentLocaleMenu.Dispose() -> void
+FluentCMS.Admin.Shell.PageCrumb
+FluentCMS.Admin.Shell.PageCrumb.Dispose() -> void
+FluentCMS.Admin.Shell.PageCrumb.PageCrumb() -> void
+FluentCMS.Admin.Shell.PageCrumb.Text.get -> string?
+FluentCMS.Admin.Shell.PageCrumb.Text.set -> void
 FluentCMS.Admin.Shell.PageMessage
 FluentCMS.Admin.Shell.PageMessage.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
 FluentCMS.Admin.Shell.PageMessage.ChildContent.set -> void
@@ -106,6 +120,12 @@ FluentCMS.Admin.Shell.PageMessage.Text.set -> void
 FluentCMS.Admin.Shell.ShellBeforeFirstPage
 FluentCMS.Admin.Shell.ShellBeforeFirstPage.Dispose() -> void
 FluentCMS.Admin.Shell.ShellBeforeFirstPage.ShellBeforeFirstPage() -> void
+FluentCMS.Admin.Shell.ShellBreadcrumbs
+FluentCMS.Admin.Shell.ShellBreadcrumbs.Dispose() -> void
+FluentCMS.Admin.Shell.ShellBreadcrumbs.ShellBreadcrumbs() -> void
+FluentCMS.Admin.Shell.SiteSwitcher
+FluentCMS.Admin.Shell.SiteSwitcher.Dispose() -> void
+FluentCMS.Admin.Shell.SiteSwitcher.SiteSwitcher() -> void
 FluentCMS.Admin.Shell.StateCard
 FluentCMS.Admin.Shell.StateCard.Actions.get -> Microsoft.AspNetCore.Components.RenderFragment?
 FluentCMS.Admin.Shell.StateCard.Actions.set -> void
@@ -145,9 +165,15 @@ override FluentCMS.Admin.Pages.NotFoundPage.OnInitialized() -> void
 override FluentCMS.Admin.Pages.NotFoundPage.OnParametersSet() -> void
 override FluentCMS.Admin.Plugins.PluginRouteView.OnInitialized() -> void
 override FluentCMS.Admin.Plugins.PluginWidgetTile.OnInitializedAsync() -> System.Threading.Tasks.Task!
+override FluentCMS.Admin.Shell.AdminCommandPalette.OnInitialized() -> void
 override FluentCMS.Admin.Shell.AdminLayout.OnInitializedAsync() -> System.Threading.Tasks.Task!
+override FluentCMS.Admin.Shell.AdminNavigation.OnInitialized() -> void
 override FluentCMS.Admin.Shell.AdminOverlayOutlet.OnInitialized() -> void
+override FluentCMS.Admin.Shell.ContentLocaleMenu.OnInitialized() -> void
+override FluentCMS.Admin.Shell.PageCrumb.OnParametersSet() -> void
 override FluentCMS.Admin.Shell.ShellBeforeFirstPage.OnInitialized() -> void
+override FluentCMS.Admin.Shell.ShellBreadcrumbs.OnInitialized() -> void
+override FluentCMS.Admin.Shell.SiteSwitcher.OnInitialized() -> void
 override FluentCMS.Admin.Shell.UserMenu.OnInitialized() -> void
 static FluentCMS.Admin.AdminHostBuilderExtensions.AddFluentCmsAdmin(this Microsoft.AspNetCore.Components.WebAssembly.Hosting.WebAssemblyHostBuilder! builder) -> System.Threading.Tasks.Task!
 static FluentCMS.Admin.AdminHostBuilderExtensions.AddFluentCmsAdmin<TResources>(this Microsoft.AspNetCore.Components.WebAssembly.Hosting.WebAssemblyHostBuilder! builder) -> System.Threading.Tasks.Task!
@@ -165,9 +191,15 @@ static FluentCMS.Admin.AdminHostBuilderExtensions.AddFluentCmsAdmin<TResources>(
 ~override FluentCMS.Admin.Plugins.PluginProblemsPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Plugins.PluginRouteView.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Plugins.PluginWidgetTile.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Shell.AdminCommandPalette.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Shell.AdminLayout.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Shell.AdminNavigation.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Shell.AdminOverlayOutlet.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Shell.ContentLocaleMenu.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Shell.PageCrumb.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Shell.PageMessage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Shell.ShellBeforeFirstPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Shell.ShellBreadcrumbs.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Shell.SiteSwitcher.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Shell.StateCard.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Shell.UserMenu.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void

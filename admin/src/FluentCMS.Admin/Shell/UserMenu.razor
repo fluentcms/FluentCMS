@@ -1,23 +1,168 @@
-@* The user menu (spec 4.1): the user's name and sign-out. *@
+@* The user menu (spec 4.1): the account page with the user's address, the theme, the interface language when more than one
+   is offered, and sign-out. The user's name comes from the sign-in until the shell has read /me, and the role once it knows
+   the site. Signing out with unsaved forms asks first: their changes are lost. A language is saved to the preferences and
+   the app reloads in it, as the account page does. *@
 @implements IDisposable
+@using System.Globalization
 @using FluentCMS.Admin.Authentication
+@using FluentCMS.Admin.Forms
+@using Microsoft.Extensions.Logging
 @inject IAdminSession Session
 @inject AdminContext Context
+@inject ShellTheme Theme
+@inject IFormDraftStore Drafts
+@inject InterfaceCulture Culture
+@inject InterfaceCultureOptions Cultures
+@inject IInterfaceLanguage Language
+@inject ManagementClient Client
+@inject IAnnouncer Announcer
+@inject ILogger<UserMenu> Logger
 @inject IStringLocalizer<AdminResources> L
 
-<FlButton id="user-menu-button" Variant="FlButtonVariant.Subtle" Icon="FlIcons.User" IconEnd="FlIcons.ChevronDown" popovertarget="user-menu" aria-haspopup="menu">@Name</FlButton>
+<FlButton id="user-menu-button" Variant="FlButtonVariant.Subtle" Size="FlSize.Large" popovertarget="user-menu" aria-haspopup="menu">
+    <FlAvatar Name="@Name" Decorative />
+    <span class="fl-avatar__text fl-app-shell__detail" aria-hidden="true">
+        <span>@Name</span>
+        @if (Role is { } role)
+        {
+            <small>@role</small>
+        }
+    </span>
+    <span class="fl-visually-hidden">@(Role is { } named ? L["Shell.UserMenu.OpenWithRole", Name, named] : L["Shell.UserMenu.Open", Name])</span>
+    <FlIcon Icon="FlIcons.ChevronDown" Size="FlSize.Small" class="fl-app-shell__detail" />
+</FlButton>
 <FlMenu id="user-menu" Label="@L["Shell.UserMenu.Label", Name]" Align="FlMenuAlign.End">
+    <FlMenuItem Icon="FlIcons.User" Href="@AdministrationAreas.AccountRoute" Description="@Email">@L["Shell.UserMenu.Account"]</FlMenuItem>
+    <FlMenuSeparator />
+    <FlMenuGroup aria-label="@L["Shell.UserMenu.Theme"]" Value="@ThemeChoice" ValueChanged="ChooseThemeAsync">
+        <FlMenuItem Choice="@SystemTheme">@L["Shell.UserMenu.ThemeSystem"]</FlMenuItem>
+        <FlMenuItem Choice="@LightTheme">@L["Shell.UserMenu.ThemeLight"]</FlMenuItem>
+        <FlMenuItem Choice="@DarkTheme">@L["Shell.UserMenu.ThemeDark"]</FlMenuItem>
+    </FlMenuGroup>
+    @if (Cultures.Offered.Count > 1)
+    {
+        <FlMenuSeparator />
+        <FlMenuGroup Label="@L["Shell.UserMenu.Language"]" Value="@CurrentLanguage" ValueChanged="ChooseLanguageAsync">
+            @foreach (var name in Cultures.Offered)
+            {
+                <FlMenuItem @key="name" Choice="@name">@LanguageName(name)</FlMenuItem>
+            }
+        </FlMenuGroup>
+    }
+    <FlMenuSeparator />
     <FlMenuItem Icon="FlIcons.LogOut" OnClick="SignOutAsync">@L["Shell.UserMenu.SignOut"]</FlMenuItem>
 </FlMenu>
+<FlDialog id="sign-out-dialog" Alert Size="FlSize.Small" Title="@L["Shell.SignOut.Title"]" Description="@L["Shell.SignOut.Text"]"
+          Open="@confirming" OpenChanged="@(open => confirming = open)">
+    <Footer>
+        <FlButton autofocus command="close" commandfor="sign-out-dialog">@L["Shell.SignOut.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" OnClick="ConfirmSignOutAsync">@L["Shell.SignOut.Confirm"]</FlButton>
+    </Footer>
+</FlDialog>
 
 @code {
+    private const string SystemTheme = "system";
+    private const string LightTheme = "light";
+    private const string DarkTheme = "dark";
+    private const string CultureKey = "culture";
+
+    private bool confirming;
+
     private string Name => Context.User?.Name ?? Session.User?.Name ?? Session.User?.Email ?? L["Shell.UserMenu.Unnamed"].Value;
 
-    protected override void OnInitialized() => Context.Changed += OnChanged;
+    private string? Email => Context.User?.Email ?? Session.User?.Email;
 
-    public void Dispose() => Context.Changed -= OnChanged;
+    // A role the user holds in the site shown or in every site; none before the shell knows the site.
+    private string? Role => Context.Status == ShellStatus.Ready && Context.Site is { } site
+        ? Context.User?.Roles.FirstOrDefault(role => role.SiteId is null || role.SiteId == site.Id)?.Name
+        : null;
 
-    private Task SignOutAsync() => Session.SignOutAsync(CancellationToken.None);
+    private string ThemeChoice => Theme.Mode switch
+    {
+        FlTheme.Light => LightTheme,
+        FlTheme.Dark => DarkTheme,
+        _ => SystemTheme,
+    };
+
+    // The offered culture the interface is in: the culture itself or one of its parents.
+    private string? CurrentLanguage
+    {
+        get
+        {
+            for (var culture = Culture.Culture; culture.Name.Length > 0; culture = culture.Parent)
+            {
+                if (Cultures.Offered.FirstOrDefault(name => string.Equals(name, culture.Name, StringComparison.OrdinalIgnoreCase)) is { } offered)
+                {
+                    return offered;
+                }
+            }
+
+            return null;
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        Theme.Changed += OnChanged;
+        Context.Changed += OnChanged;
+    }
+
+    public void Dispose()
+    {
+        Theme.Changed -= OnChanged;
+        Context.Changed -= OnChanged;
+    }
+
+    private Task ChooseThemeAsync(string? choice) => Theme.ChooseAsync(choice switch
+    {
+        LightTheme => FlTheme.Light,
+        DarkTheme => FlTheme.Dark,
+        _ => null,
+    });
+
+    // The language in itself, as a speaker of it looks for it.
+    private static string LanguageName(string name)
+    {
+        var culture = CultureInfo.GetCultureInfo(name);
+        var native = culture.NativeName;
+        return native.Length == 0 ? name : culture.TextInfo.ToUpper(native[0]) + native[1..];
+    }
+
+    private async Task ChooseLanguageAsync(string? name)
+    {
+        if (name is null || name == CurrentLanguage)
+        {
+            return;
+        }
+
+        try
+        {
+            var answer = await Client.ChangeMyPreferencesAsync(new Dictionary<string, string?> { [CultureKey] = name }, CancellationToken.None);
+            await Language.FollowAsync(answer.Culture, atStart: false);
+        }
+        catch (Exception exception) when (exception is ApiProblemException or HttpRequestException or System.Text.Json.JsonException or TaskCanceledException)
+        {
+            ShellLog.LanguageNotSaved(Logger, exception);
+            Announcer.Announce(L["Shell.UserMenu.LanguageNotSaved"], AnnouncementPoliteness.Assertive);
+        }
+    }
+
+    private async Task SignOutAsync()
+    {
+        if (Drafts.HasUnsavedForms)
+        {
+            confirming = true;
+            return;
+        }
+
+        await Session.SignOutAsync(CancellationToken.None);
+    }
+
+    private async Task ConfirmSignOutAsync()
+    {
+        confirming = false;
+        await Session.SignOutAsync(CancellationToken.None);
+    }
 
     private void OnChanged() => _ = InvokeAsync(StateHasChanged);
 }
