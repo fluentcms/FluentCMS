@@ -11,11 +11,11 @@
     <SupportedPlatform Include="browser" />
   </ItemGroup>
 
-  <!-- An admin half references the admin's contract and its wrapped components only, never its server half or FluentCMS.Admin:
+  <!-- An admin half references the admin's contract and the component library only, never its server half or FluentCMS.Admin:
        the admin loads it in the browser the first time one of its contributions is used. -->
   <ItemGroup>
     <PackageReference Include="FluentCMS.Admin.Abstractions" Version="{{version:FluentCMS}}" />
-    <PackageReference Include="FluentCMS.Admin.Components" Version="{{version:FluentCMS}}" />
+    <PackageReference Include="FluentCMS.Components" Version="{{version:FluentCMS.Components}}" />
   </ItemGroup>
 
   <!-- IStringLocalizer<T> over the half's own resources; the admin registers the localization services. -->

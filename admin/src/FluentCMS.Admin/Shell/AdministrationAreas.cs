@@ -37,9 +37,8 @@ internal static class AdministrationAreas
     public const string AccountRoute = "account";
 
     // The routes of the assembly's pages that are in no area: any signed-in user may open them, they have no sidebar entry, and
-    // the assembly loads on their first visit as it does for an area's: the component gallery (#3354) and the account page
-    // (A-41, #3457).
-    public static IReadOnlyList<string> OpenRoutes { get; } = ["system/components", AccountRoute];
+    // the assembly loads on their first visit as it does for an area's: the account page (A-41, #3457).
+    public static IReadOnlyList<string> OpenRoutes { get; } = [AccountRoute];
 
     private static readonly ConcurrentDictionary<Type, AdministrationArea?> Pages = new();
 

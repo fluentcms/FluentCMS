@@ -1,13 +1,13 @@
 using System.Globalization;
 using FluentCMS.Admin.Api;
 using FluentCMS.Admin.Authentication;
-using FluentCMS.Admin.Components;
 using FluentCMS.Admin.Configuration;
 using FluentCMS.Admin.Fields;
 using FluentCMS.Admin.Interop;
 using FluentCMS.Admin.Localization;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Shell;
+using FluentCMS.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -57,11 +57,15 @@ public static class AdminHostBuilderExtensions
         builder.Services.AddAdminStartup(startup, culture, new FormatService(browser, TimeZoneInfo.Local, InterfaceCulture.UseFormats));
     }
 
-    // The error page of an invalid configuration needs the culture and the document as well, so these register either way.
+    // The error page of an invalid configuration needs the culture, the document and the component library as well, so
+    // these register either way. The library's texts are answered from the admin's resources.
     internal static IServiceCollection AddAdminStartup(this IServiceCollection services, AdminStartup startup, InterfaceCulture culture, FormatService formats)
     {
         services.AddSingleton(startup);
-        services.AddAdminLocalization(culture, formats).AddAdminAccessibility();
+        services.AddAdminLocalization(culture, formats);
+        services.AddSingleton<IFlTextProvider, LibraryTexts>();
+        services.AddFluentCmsComponents();
+        services.AddAdminAccessibility();
         services.AddSingleton<IThemeStorage, ThemeStorageInterop>();
         services.AddSingleton<ShellTheme>();
         if (startup.Configuration is { } configuration)
@@ -73,15 +77,13 @@ public static class AdminHostBuilderExtensions
     }
 
     // Every service that can call the API registers here, and only from a valid configuration, so that none can run without
-    // one. The wrapped set registers here too: the configuration error page uses none of it.
+    // one.
     internal static IServiceCollection AddAdminServices(this IServiceCollection services, AdminConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddSingleton(configuration);
         services.TryAddSingleton(InterfaceCultureOptions.From(configuration.Cultures));
-        services.AddCmsComponents();
-        services.Replace(ServiceDescriptor.Singleton<ICmsTextSource, CmsTextLocalizer>());
         // Before AddManagementApi, whose signed-out defaults they replace.
         services.AddScoped<IRateLimitNotice, RateLimitNotice>();
         services.AddAdminAuthentication();

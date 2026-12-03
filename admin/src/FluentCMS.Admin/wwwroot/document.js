@@ -1,6 +1,6 @@
-// The admin's interop with the document: its language and direction, the branding's accent as a custom property, the
-// return of focus to a dialog's opener, focus on the page's heading, the question before a tab with unsaved forms closes,
-// the keyboard shortcuts of a form, and the drag of an item that orders by drag.
+// The admin's interop with the document: its language and direction, its theme, the branding's accent as a custom
+// property, the return of focus to a dialog's opener, focus on the page's heading, the question before a tab with unsaved
+// forms closes, the keyboard shortcuts of a form, and the drag of an item that orders by drag.
 
 // Firefox starts a drag only when its data is set, which Blazor's drag events cannot do; the item's order is the page's.
 document.addEventListener("dragstart", event => {
@@ -12,6 +12,14 @@ document.addEventListener("dragstart", event => {
 export function setLanguage(lang, dir) {
     document.documentElement.lang = lang;
     document.documentElement.dir = dir;
+}
+
+export function setTheme(theme) {
+    if (theme) {
+        document.documentElement.dataset.flTheme = theme;
+    } else {
+        delete document.documentElement.dataset.flTheme;
+    }
 }
 
 export function setProperty(name, value) {

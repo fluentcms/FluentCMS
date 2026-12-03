@@ -1,9 +1,10 @@
+using FluentCMS.Components;
 using Microsoft.JSInterop;
 
 namespace FluentCMS.Admin.Interop;
 
-// The allow-listed user of IJSRuntime for the document (spec 3.1): its lang and dir, the branding's accent as a custom
-// property, the return of focus to an opener, focus on the page's heading, the question of a closed tab with unsaved forms,
+// The allow-listed user of IJSRuntime for the document (spec 3.1): its lang and dir, its theme, the branding's accent as a
+// custom property, the return of focus to an opener, focus on the page's heading, the question of a closed tab with unsaved forms,
 // and the keyboard shortcuts of a form.
 internal sealed class DocumentInterop(IJSRuntime js) : IAsyncDisposable
 {
@@ -18,6 +19,18 @@ internal sealed class DocumentInterop(IJSRuntime js) : IAsyncDisposable
     {
         var document = await Module();
         await document.InvokeVoidAsync("setLanguage", lang, dir);
+    }
+
+    // The theme of the component library, which reads it from the document element; null follows the system.
+    public async ValueTask SetThemeAsync(FlTheme? theme)
+    {
+        var document = await Module();
+        await document.InvokeVoidAsync("setTheme", theme switch
+        {
+            FlTheme.Light => "light",
+            FlTheme.Dark => "dark",
+            _ => null,
+        });
     }
 
     // A custom property on the document element, set through the CSS object model rather than a <style> element, which a

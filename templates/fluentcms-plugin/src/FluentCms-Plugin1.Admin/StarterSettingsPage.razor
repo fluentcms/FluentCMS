@@ -12,14 +12,14 @@
 else if (maxNotes is not null)
 {
     <form @onsubmit="SaveAsync">
-        <CmsStack>
-            <CmsNumberInput Label="@Text["Starter.Settings.MaxNotes"]" @bind-Value="maxNotes" WholeNumbers="true" AllowNegative="false" Required="true" Error="@error" />
-            <CmsButton Submit="true" Appearance="CmsButtonAppearance.Primary" Disabled="saving">@Text["Starter.Settings.Save"]</CmsButton>
-            @if (saved)
-            {
-                <p role="status">@Text["Starter.Settings.Saved"]</p>
-            }
-        </CmsStack>
+        <FlField Label="@Text["Starter.Settings.MaxNotes"].Value" Error="@error" Required="true">
+            <FlNumberInput @bind-Value="maxNotes" Min="1" Step="1" />
+        </FlField>
+        <FlButton Type="FlButtonType.Submit" Variant="FlButtonVariant.Primary" Disabled="saving">@Text["Starter.Settings.Save"]</FlButton>
+        @if (saved)
+        {
+            <p role="status">@Text["Starter.Settings.Saved"]</p>
+        }
     </form>
 }
 

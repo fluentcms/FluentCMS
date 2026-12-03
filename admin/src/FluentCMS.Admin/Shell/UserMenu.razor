@@ -1,76 +1,23 @@
-@* The user menu (spec 4.1): the account page (A-09), the theme and sign-out. The interface language joins it once a second
-   culture ships, since English is the only one (AQ14). Signing out with unsaved forms asks first: their changes are lost. *@
+@* The user menu (spec 4.1): the user's name and sign-out. *@
 @implements IDisposable
 @using FluentCMS.Admin.Authentication
-@using FluentCMS.Admin.Forms
 @inject IAdminSession Session
 @inject AdminContext Context
-@inject ShellTheme Theme
-@inject IFormDraftStore Drafts
-@inject NavigationManager Navigation
 @inject IStringLocalizer<AdminResources> L
 
-<CmsMenu Label="@L["Shell.UserMenu.Label", Name]" Icon="CmsIconName.Person">
-    <CmsMenuItem Icon="CmsIconName.Person" OnClick="@(() => Navigation.NavigateTo(AccountRoute))">@L["Shell.UserMenu.Account"]</CmsMenuItem>
-    @foreach (var (mode, key) in Themes)
-    {
-        <CmsMenuItem @key="mode" Checked="@(Theme.Mode == mode)" OnClick="@(() => Theme.ChooseAsync(mode))">@L[key]</CmsMenuItem>
-    }
-    <CmsMenuItem OnClick="SignOutAsync">@L["Shell.UserMenu.SignOut"]</CmsMenuItem>
-</CmsMenu>
-<CmsDialog Title="@L["Shell.SignOut.Title"]" Open="@confirming" OpenChanged="@(open => confirming = open)">
-    <ChildContent>
-        <p>@L["Shell.SignOut.Text"]</p>
-    </ChildContent>
-    <Actions>
-        <CmsButton Appearance="CmsButtonAppearance.Primary" OnClick="ConfirmSignOutAsync">@L["Shell.SignOut.Confirm"]</CmsButton>
-        <CmsButton OnClick="@(() => confirming = false)">@L["Shell.SignOut.Cancel"]</CmsButton>
-    </Actions>
-</CmsDialog>
+<FlButton id="user-menu-button" Variant="FlButtonVariant.Subtle" Icon="FlIcons.User" IconEnd="FlIcons.ChevronDown" popovertarget="user-menu" aria-haspopup="menu">@Name</FlButton>
+<FlMenu id="user-menu" Label="@L["Shell.UserMenu.Label", Name]" Align="FlMenuAlign.End">
+    <FlMenuItem Icon="FlIcons.LogOut" OnClick="SignOutAsync">@L["Shell.UserMenu.SignOut"]</FlMenuItem>
+</FlMenu>
 
 @code {
-    public const string AccountRoute = AdministrationAreas.AccountRoute;
-
-    // Radio items of the wrapped set, which act only on the user's choice (#3178).
-    private static readonly (CmsThemeMode Mode, string Key)[] Themes =
-    [
-        (CmsThemeMode.System, "Shell.UserMenu.ThemeSystem"),
-        (CmsThemeMode.Light, "Shell.UserMenu.ThemeLight"),
-        (CmsThemeMode.Dark, "Shell.UserMenu.ThemeDark"),
-    ];
-
-    private bool confirming;
-
     private string Name => Context.User?.Name ?? Session.User?.Name ?? Session.User?.Email ?? L["Shell.UserMenu.Unnamed"].Value;
 
-    protected override void OnInitialized()
-    {
-        Theme.Changed += OnChanged;
-        Context.Changed += OnChanged;
-    }
+    protected override void OnInitialized() => Context.Changed += OnChanged;
 
-    public void Dispose()
-    {
-        Theme.Changed -= OnChanged;
-        Context.Changed -= OnChanged;
-    }
+    public void Dispose() => Context.Changed -= OnChanged;
 
-    private async Task SignOutAsync()
-    {
-        if (Drafts.HasUnsavedForms)
-        {
-            confirming = true;
-            return;
-        }
-
-        await Session.SignOutAsync(CancellationToken.None);
-    }
-
-    private async Task ConfirmSignOutAsync()
-    {
-        confirming = false;
-        await Session.SignOutAsync(CancellationToken.None);
-    }
+    private Task SignOutAsync() => Session.SignOutAsync(CancellationToken.None);
 
     private void OnChanged() => _ = InvokeAsync(StateHasChanged);
 }

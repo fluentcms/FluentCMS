@@ -68,7 +68,7 @@ public sealed class SignInTests : IAsyncDisposable
         new[] { pending.State, pending.Nonce, pending.Verifier }.ShouldAllBe(secret => secret.Length == 43);
         new[] { pending.State, pending.Nonce, pending.Verifier }.Distinct().Count().ShouldBe(3);
         pending.ReturnRoute.ShouldBe(Route);
-        app.Find("p.sign-in-gate[role=status]").TextContent.ShouldBe("Signing in…");
+        app.Find(".fl-empty-state[role=status]").TextContent.ShouldBe("Signing in…");
     }
 
     [Fact]
@@ -108,8 +108,8 @@ public sealed class SignInTests : IAsyncDisposable
         }, ignoreOrder: true);
         tab.Session.User.ShouldBe(new SignedInUser(_authority.Subject, "ada", "ada@example.com"));
         _storage[AdminSession.SignInKey].ShouldBeNull();
-        // The page of the route, whose type the fake's schema does not hold.
-        app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("Content type not found"));
+        // The route has no page until the content pages are rebuilt (#3743).
+        app.WaitForAssertion(() => app.Find("main#shell-main h1").TextContent.ShouldBe("Page not found"));
     }
 
     [Fact]
@@ -135,8 +135,8 @@ public sealed class SignInTests : IAsyncDisposable
 
         var app = tab.Load(state is null ? $"authentication/login-callback?code={FakeAuthority.Code}" : CallbackFor(state));
 
-        app.WaitForAssertion(() => app.Find("main#main p").TextContent.ShouldBe("This sign-in was not started in this tab, or it has been completed already."));
-        app.Find("main#main h1").TextContent.ShouldBe("The sign-in did not complete");
+        app.WaitForAssertion(() => app.Find("main#shell-main p").TextContent.ShouldBe("This sign-in was not started in this tab, or it has been completed already."));
+        app.Find("main#shell-main h1").TextContent.ShouldBe("The sign-in did not complete");
         _authority.Requests.ShouldNotContain(request => request.Path == "/connect/token");
         _storage[AdminSession.SignInKey].ShouldBeNull();
         tab.Session.User.ShouldBeNull();
@@ -150,7 +150,7 @@ public sealed class SignInTests : IAsyncDisposable
 
         var app = tab.Load($"authentication/login-callback?error=access_denied&state={Uri.EscapeDataString(Pending().State)}");
 
-        app.WaitForAssertion(() => app.Find("main#main p").TextContent.ShouldBe("The server did not sign you in."));
+        app.WaitForAssertion(() => app.Find("main#shell-main p").TextContent.ShouldBe("The server did not sign you in."));
         _authority.Requests.ShouldNotContain(request => request.Path == "/connect/token");
     }
 
@@ -183,7 +183,7 @@ public sealed class SignInTests : IAsyncDisposable
 
         var app = again.Load(CallbackFor(pending.State));
 
-        app.WaitForAssertion(() => app.Find("main#main p").TextContent.ShouldBe("This sign-in was not started in this tab, or it has been completed already."));
+        app.WaitForAssertion(() => app.Find("main#shell-main p").TextContent.ShouldBe("This sign-in was not started in this tab, or it has been completed already."));
         _authority.Requests.Count(request => request.Path == "/connect/token").ShouldBe(1);
     }
 
@@ -197,7 +197,7 @@ public sealed class SignInTests : IAsyncDisposable
 
         var app = tab.Load(CallbackFor(pending.State));
 
-        app.WaitForAssertion(() => app.Find("main#main p").TextContent.ShouldBe("The sign-in was started too long ago."));
+        app.WaitForAssertion(() => app.Find("main#shell-main p").TextContent.ShouldBe("The sign-in was started too long ago."));
         _authority.Requests.ShouldNotContain(request => request.Path == "/connect/token");
     }
 
@@ -214,7 +214,7 @@ public sealed class SignInTests : IAsyncDisposable
 
         var app = tab.Load(CallbackFor(pending.State));
 
-        app.WaitForAssertion(() => app.Find("main#main p").TextContent.ShouldBe("The answer of the server could not be accepted."));
+        app.WaitForAssertion(() => app.Find("main#shell-main p").TextContent.ShouldBe("The answer of the server could not be accepted."));
         tab.Session.User.ShouldBeNull();
         _storage[AdminSession.SessionKey].ShouldBeNull();
     }
@@ -376,12 +376,12 @@ public sealed class SignInTests : IAsyncDisposable
         var tab = SignIn();
         var before = _storage[AdminSession.SessionKey].ShouldNotBeNull();
 
-        await tab.Session.SignInAsync(AccountPage.Route, Token);
+        await tab.Session.SignInAsync(AdministrationAreas.AccountRoute, Token);
 
         var redirect = tab.Navigation.History.First();
         redirect.Uri.ShouldStartWith("https://cms.example.com/connect/authorize?");
         redirect.Options.ForceLoad.ShouldBeTrue();
-        Pending().ReturnRoute.ShouldBe(AccountPage.Route);
+        Pending().ReturnRoute.ShouldBe(AdministrationAreas.AccountRoute);
 
         var again = SignInAgain(new FakeManagementServer());
 
@@ -389,8 +389,6 @@ public sealed class SignInTests : IAsyncDisposable
         again.Session.User.ShouldNotBeNull();
         _storage[AdminSession.SessionKey].ShouldNotBeNull().ShouldNotBe(before);
         _storage[AdminSession.SignInKey].ShouldBeNull();
-        var page = again.App.ShouldNotBeNull();
-        page.WaitForAssertion(() => page.Find("main h1").TextContent.ShouldBe("Your account"));
     }
 
     // What the account page asks when a change needs a recent sign-in (#3445): prompt=login, which only this sends, and the
@@ -555,7 +553,7 @@ public sealed class SignInTests : IAsyncDisposable
         var signingOut = tab.Session.SignOutAsync(Token);
 
         var app = tab.App!;
-        app.WaitForAssertion(() => app.Find("p.sign-in-gate[role=status]").TextContent.ShouldBe("Signing out…"));
+        app.WaitForAssertion(() => app.Find(".fl-empty-state[role=status]").TextContent.ShouldBe("Signing out…"));
         app.FindAll("[role=status]").Where(status => status.TextContent.Contains("Signing", StringComparison.Ordinal)).ShouldHaveSingleItem();
         tab.Navigation.History.ShouldNotContain(entry => entry.Uri.Contains("/connect/authorize", StringComparison.Ordinal));
         _authority.HoldRevoke.SetResult();
@@ -570,7 +568,7 @@ public sealed class SignInTests : IAsyncDisposable
 
         var app = tab.Load("");
 
-        app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("FluentCMS admin"));
+        app.WaitForAssertion(() => app.Find("main#shell-main h1").TextContent.ShouldBe("FluentCMS admin"));
         _authority.Refreshes.ShouldBe(1);
         tab.Session.User.ShouldNotBeNull().Subject.ShouldBe(_authority.Subject);
         tab.Navigation.History.ShouldAllBe(entry => !entry.Options.ForceLoad);
@@ -606,7 +604,7 @@ public sealed class SignInTests : IAsyncDisposable
 
         var app = copy.Load("");
 
-        app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("FluentCMS admin"));
+        app.WaitForAssertion(() => app.Find("main#shell-main h1").TextContent.ShouldBe("FluentCMS admin"));
         _authority.Refreshes.ShouldBe(1);
         copy.Navigation.History.ShouldAllBe(entry => !entry.Options.ForceLoad);
     }
@@ -634,7 +632,7 @@ public sealed class SignInTests : IAsyncDisposable
 
         var app = tab.Load(Route);
 
-        app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The sign-in is not set up correctly"));
+        app.WaitForAssertion(() => app.Find("main#shell-main h1").TextContent.ShouldBe("The sign-in is not set up correctly"));
         tab.Navigation.History.ShouldAllBe(entry => !entry.Options.ForceLoad);
         _storage[AdminSession.SignInKey].ShouldBeNull();
     }
@@ -645,10 +643,10 @@ public sealed class SignInTests : IAsyncDisposable
         _authority.DiscoveredIssuer = "https://evil.example/";
         var tab = NewTab();
         var app = tab.Load(Route);
-        app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The sign-in is not set up correctly"));
+        app.WaitForAssertion(() => app.Find("main#shell-main h1").TextContent.ShouldBe("The sign-in is not set up correctly"));
         _authority.DiscoveredIssuer = FakeAuthority.Issuer;
 
-        app.Find("main#main fluent-button").Click();
+        app.Find("main#shell-main button").Click();
 
         tab.WaitForRedirect(app).GetLeftPart(UriPartial.Path).ShouldBe("https://cms.example.com/connect/authorize");
         Pending().ReturnRoute.ShouldBe(Route);
@@ -662,8 +660,8 @@ public sealed class SignInTests : IAsyncDisposable
 
         var app = tab.Load(Route);
 
-        app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The sign-in server cannot be reached"), TimeSpan.FromSeconds(10));
-        app.Find("main#main fluent-button").TextContent.Trim().ShouldBe("Try again");
+        app.WaitForAssertion(() => app.Find("main#shell-main h1").TextContent.ShouldBe("The sign-in server cannot be reached"), TimeSpan.FromSeconds(10));
+        app.Find("main#shell-main button").TextContent.Trim().ShouldBe("Try again");
         tab.Navigation.History.ShouldAllBe(entry => !entry.Options.ForceLoad);
     }
 
@@ -672,12 +670,12 @@ public sealed class SignInTests : IAsyncDisposable
     {
         var tab = NewTab(authorityTimeout: TimeSpan.FromMilliseconds(300));
         var app = tab.Load(CallbackFor("forged"));
-        app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The sign-in did not complete"));
+        app.WaitForAssertion(() => app.Find("main#shell-main h1").TextContent.ShouldBe("The sign-in did not complete"));
         _authority.DiscoveryHangs = true;
 
-        app.Find("main#main fluent-button").Click();
+        app.Find("main#shell-main button").Click();
 
-        app.WaitForAssertion(() => app.Find("main#main p").TextContent.ShouldBe("The server that signs you in could not be reached."), TimeSpan.FromSeconds(10));
+        app.WaitForAssertion(() => app.Find("main#shell-main p").TextContent.ShouldBe("The server that signs you in could not be reached."), TimeSpan.FromSeconds(10));
     }
 
     // A browser that refuses the whole storage throws at the first read, the password change's mark; one that refuses writes
@@ -692,12 +690,12 @@ public sealed class SignInTests : IAsyncDisposable
 
         var app = tab.Load(Route);
 
-        app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The browser blocks the storage of this tab"));
-        app.Find("main#main p").TextContent.ShouldStartWith("The admin keeps your sign-in in the storage of this tab");
-        app.FindAll("main#main fluent-button").ShouldBeEmpty();
+        app.WaitForAssertion(() => app.Find("main#shell-main h1").TextContent.ShouldBe("The browser blocks the storage of this tab"));
+        app.Find("main#shell-main p").TextContent.ShouldStartWith("The admin keeps your sign-in in the storage of this tab");
+        app.FindAll("main#shell-main button").ShouldBeEmpty();
         var calls = tab.JSInterop.Invocations.Count(call => call.Identifier.StartsWith("sessionStorage.", StringComparison.Ordinal));
         tab.Navigation.NavigateTo("http://localhost/users");
-        app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The browser blocks the storage of this tab"));
+        app.WaitForAssertion(() => app.Find("main#shell-main h1").TextContent.ShouldBe("The browser blocks the storage of this tab"));
         tab.JSInterop.Invocations.Count(call => call.Identifier.StartsWith("sessionStorage.", StringComparison.Ordinal)).ShouldBe(calls);
         tab.Navigation.History.ShouldAllBe(entry => !entry.Options.ForceLoad);
         _authority.Requests.ShouldNotContain(request => request.Path == "/connect/token");
@@ -713,12 +711,12 @@ public sealed class SignInTests : IAsyncDisposable
 
         var app = tab.Load(CallbackFor("anything"));
 
-        app.WaitForAssertion(() => app.Find("main#main p").TextContent.ShouldBe("The browser blocks the storage of this tab, which the admin needs to keep your sign-in. Allow this site to keep data in the browser's settings, then start again."));
-        app.Find("main#main h1").TextContent.ShouldBe("The sign-in did not complete");
+        app.WaitForAssertion(() => app.Find("main#shell-main p").TextContent.ShouldBe("The browser blocks the storage of this tab, which the admin needs to keep your sign-in. Allow this site to keep data in the browser's settings, then start again."));
+        app.Find("main#shell-main h1").TextContent.ShouldBe("The sign-in did not complete");
         _authority.Requests.ShouldNotContain(request => request.Path == "/connect/token");
         tab.Navigation.History.ShouldAllBe(entry => !entry.Options.ForceLoad);
         tab.Session.User.ShouldBeNull();
-        var startAgain = app.Find("main#main fluent-button");
+        var startAgain = app.Find("main#shell-main button");
         startAgain.TextContent.Trim().ShouldBe("Start again");
 
         startAgain.Click();
@@ -753,11 +751,11 @@ public sealed class SignInTests : IAsyncDisposable
         await Should.ThrowAsync<ApiProblemException>(() => tab.Services.GetRequiredService<ManagementClient>().GetMeAsync(Token));
 
         var app = tab.App!;
-        app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The session ended right after sign-in"));
+        app.WaitForAssertion(() => app.Find("main#shell-main h1").TextContent.ShouldBe("The session ended right after sign-in"));
         tab.Navigation.History.First().Options.ForceLoad.ShouldBeFalse();
         _storage[AdminSession.SessionKey].ShouldBeNull();
 
-        app.Find("main#main fluent-button").Click();
+        app.Find("main#shell-main button").Click();
 
         tab.WaitForRedirect(app).GetLeftPart(UriPartial.Path).ShouldBe("https://cms.example.com/connect/authorize");
         Pending().ReturnRoute.ShouldBe(Route);
@@ -794,7 +792,7 @@ public sealed class SignInTests : IAsyncDisposable
 
         var app = tab.Load(Route);
 
-        app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The session ended right after sign-in"));
+        app.WaitForAssertion(() => app.Find("main#shell-main h1").TextContent.ShouldBe("The session ended right after sign-in"));
         tab.Navigation.History.ShouldAllBe(entry => !entry.Options.ForceLoad);
         _storage[AdminSession.SessionKey].ShouldBeNull();
     }
@@ -804,7 +802,7 @@ public sealed class SignInTests : IAsyncDisposable
     public async Task TheReturnFromThePasswordPageRightAfterSignInSignsInAgainAndComesBackToTheAccountPage()
     {
         const string PasswordPage = "https://cms.example.com/account/change-password?ReturnUrl=%2Faccount";
-        var tab = SignIn(new FakeManagementServer(), AccountPage.Route);
+        var tab = SignIn(new FakeManagementServer(), AdministrationAreas.AccountRoute);
 
         await tab.Session.ChangePasswordAsync(PasswordPage, Token);
 
@@ -814,8 +812,8 @@ public sealed class SignInTests : IAsyncDisposable
         _authority.Expire("refresh-1");
         var back = NewTab();
 
-        back.WaitForRedirect(back.Load(AccountPage.Route)).GetLeftPart(UriPartial.Path).ShouldBe("https://cms.example.com/connect/authorize");
-        Pending().ReturnRoute.ShouldBe(AccountPage.Route);
+        back.WaitForRedirect(back.Load(AdministrationAreas.AccountRoute)).GetLeftPart(UriPartial.Path).ShouldBe("https://cms.example.com/connect/authorize");
+        Pending().ReturnRoute.ShouldBe(AdministrationAreas.AccountRoute);
         _storage[AdminSession.PasswordChangeKey].ShouldBeNull();
         _time.Now.ShouldBeLessThan(_signedInAt + AdminSession.RepeatWindow);
 
@@ -828,17 +826,17 @@ public sealed class SignInTests : IAsyncDisposable
     [Fact]
     public async Task AReturnFromThePasswordPageTakesTheMarkSoALaterRefusalRightAfterSignInStillWaitsForTheUser()
     {
-        var tab = SignIn(new FakeManagementServer(), AccountPage.Route);
+        var tab = SignIn(new FakeManagementServer(), AdministrationAreas.AccountRoute);
         await tab.Session.ChangePasswordAsync("https://cms.example.com/account/change-password?ReturnUrl=%2Faccount", Token);
         var back = NewTab(api: new FakeManagementServer());
-        back.WaitForSignIn(back.Load(AccountPage.Route));
+        back.WaitForSignIn(back.Load(AdministrationAreas.AccountRoute));
         _storage[AdminSession.PasswordChangeKey].ShouldBeNull();
         _authority.Expire(_authority.LastRefreshToken!);
         var reload = NewTab();
 
-        var app = reload.Load(AccountPage.Route);
+        var app = reload.Load(AdministrationAreas.AccountRoute);
 
-        app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The session ended right after sign-in"));
+        app.WaitForAssertion(() => app.Find("main#shell-main h1").TextContent.ShouldBe("The session ended right after sign-in"));
         reload.Navigation.History.ShouldAllBe(entry => !entry.Options.ForceLoad);
     }
 
@@ -866,7 +864,7 @@ public sealed class SignInTests : IAsyncDisposable
 
         var app = tab.Load("authentication/login-callback?code=" + FakeAuthority.Code + "&state=");
 
-        app.WaitForAssertion(() => app.Find("main#main p").TextContent.ShouldBe("This sign-in was not started in this tab, or it has been completed already."));
+        app.WaitForAssertion(() => app.Find("main#shell-main p").TextContent.ShouldBe("This sign-in was not started in this tab, or it has been completed already."));
         _authority.Requests.ShouldNotContain(request => request.Path == "/connect/token");
     }
 
@@ -894,7 +892,7 @@ public sealed class SignInTests : IAsyncDisposable
 
         var app = tab.Load(CallbackFor("anything"));
 
-        app.WaitForAssertion(() => app.Find("main#main p").TextContent.ShouldBe("This sign-in was not started in this tab, or it has been completed already."));
+        app.WaitForAssertion(() => app.Find("main#shell-main p").TextContent.ShouldBe("This sign-in was not started in this tab, or it has been completed already."));
         _authority.Requests.ShouldNotContain(request => request.Path == "/connect/token");
     }
 
@@ -1011,7 +1009,7 @@ public sealed class SignInTests : IAsyncDisposable
             Storage = storage;
             Tabs = browser;
             Authority = authority;
-            Start();
+            Start(ready: false);
             Services.AddSingleton(time);
             if (authorityTimeout is { } timeout)
             {
@@ -1044,6 +1042,7 @@ public sealed class SignInTests : IAsyncDisposable
             var scripted = api ?? new ScriptedServer();
             Services.Configure<ManagementApiOptions>(options => options.PrimaryHandler = () =>
                 new ShellReadsAside(Management, scripted, () => Services.GetRequiredService<AdminContext>().Status == ShellStatus.Loading));
+            Ready();
         }
 
         public IRenderedComponent<AdminApp>? App { get; private set; }

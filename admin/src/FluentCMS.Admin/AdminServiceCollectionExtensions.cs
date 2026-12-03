@@ -21,8 +21,8 @@ internal static class AdminServiceCollectionExtensions
     public static IServiceCollection AddAdminAccessibility(this IServiceCollection services)
     {
         services.AddSingleton<DocumentInterop>();
-        services.AddSingleton<Announcer>();
-        services.AddSingleton<IAnnouncer>(provider => provider.GetRequiredService<Announcer>());
+        // Scoped, as the library's toast service is, whose live regions read an announcement out.
+        services.AddScoped<IAnnouncer, Announcer>();
         services.AddSingleton<IFocusService, FocusService>();
         services.AddSingleton<NavigationFocus>();
         return services;

@@ -58,28 +58,6 @@ public sealed class AppCultureTests : AdminTestContext
     }
 
     [Fact]
-    public void TheCountOfAListFollowsTheFormatOfNumbers()
-    {
-        Management.SetTypes(MainSite, Type("article", fields: [Field("title")]));
-        Management.Entries["article"] = [new JsonObject { ["id"] = "0193a1b2-0000-7000-8000-000000000001", ["status"] = "draft", ["locale"] = "en", ["version"] = 1, ["title"] = "Hello" }];
-        Management.Total = 1234567;
-        Management.Preferences["numberFormat"] = "de-DE";
-        try
-        {
-            Start();
-            Services.GetRequiredService<NavigationManager>().NavigateTo("content/article");
-            var app = Render<AdminApp>();
-
-            var total = Text("Content.List.Total", 1234567L.ToString("N0", German));
-            app.WaitForAssertion(() => app.Find("main").TextContent.ShouldContain(total));
-        }
-        finally
-        {
-            CultureInfo.DefaultThreadCurrentCulture = null;
-        }
-    }
-
-    [Fact]
     public void TheLimitInAValidationMessageFollowsTheFormatOfNumbers()
     {
         Start();

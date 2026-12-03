@@ -1,4 +1,4 @@
-using FluentCMS.Admin.Components;
+using FluentCMS.Components;
 using FluentCMS.Admin.Shell;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
@@ -9,9 +9,9 @@ namespace FluentCMS.Admin.Interop;
 // in some private windows, reads as no choice and keeps nothing.
 internal interface IThemeStorage
 {
-    ValueTask<CmsThemeMode> ReadAsync();
+    ValueTask<FlTheme?> ReadAsync();
 
-    ValueTask WriteAsync(CmsThemeMode mode);
+    ValueTask WriteAsync(FlTheme? mode);
 }
 
 // The allow-listed user of IJSRuntime for localStorage (spec 3.1), through the browser's own functions. It writes one key and
@@ -21,32 +21,32 @@ internal sealed class ThemeStorageInterop(IJSRuntime js, ILogger<ThemeStorageInt
 {
     public const string Key = "fluentcms-admin/theme";
 
-    public async ValueTask<CmsThemeMode> ReadAsync()
+    public async ValueTask<FlTheme?> ReadAsync()
     {
         try
         {
             return await js.InvokeAsync<string?>("localStorage.getItem", Key) switch
             {
-                "light" => CmsThemeMode.Light,
-                "dark" => CmsThemeMode.Dark,
-                _ => CmsThemeMode.System,
+                "light" => FlTheme.Light,
+                "dark" => FlTheme.Dark,
+                _ => null,
             };
         }
         catch (JSException exception)
         {
             ShellLog.ThemeNotKept(logger, exception);
-            return CmsThemeMode.System;
+            return null;
         }
     }
 
-    public async ValueTask WriteAsync(CmsThemeMode mode)
+    public async ValueTask WriteAsync(FlTheme? mode)
     {
         try
         {
             await (mode switch
             {
-                CmsThemeMode.Light => js.InvokeVoidAsync("localStorage.setItem", Key, "light"),
-                CmsThemeMode.Dark => js.InvokeVoidAsync("localStorage.setItem", Key, "dark"),
+                FlTheme.Light => js.InvokeVoidAsync("localStorage.setItem", Key, "light"),
+                FlTheme.Dark => js.InvokeVoidAsync("localStorage.setItem", Key, "dark"),
                 _ => js.InvokeVoidAsync("localStorage.removeItem", Key),
             });
         }
