@@ -107,6 +107,29 @@ body:has(> .mock-bar) .mock-page {
   display: none;
 }
 
+/* A part beside the states of a page that belongs to some of them, such as
+   the header of an entry in its band: mock-with-2 shows it with the second
+   state only. */
+:not(:has(> .mock-state:target)):has(> .mock-state) .mock-with:not(.mock-with-1),
+:has(> .mock-state:nth-child(1 of .mock-state):target) .mock-with:not(.mock-with-1),
+:has(> .mock-state:nth-child(2 of .mock-state):target) .mock-with:not(.mock-with-2),
+:has(> .mock-state:nth-child(3 of .mock-state):target) .mock-with:not(.mock-with-3),
+:has(> .mock-state:nth-child(4 of .mock-state):target) .mock-with:not(.mock-with-4),
+:has(> .mock-state:nth-child(5 of .mock-state):target) .mock-with:not(.mock-with-5),
+:has(> .mock-state:nth-child(6 of .mock-state):target) .mock-with:not(.mock-with-6),
+:has(> .mock-state:nth-child(7 of .mock-state):target) .mock-with:not(.mock-with-7),
+:has(> .mock-state:nth-child(8 of .mock-state):target) .mock-with:not(.mock-with-8) {
+  display: none;
+}
+
+/* A part of the frame that follows the state of the page, such as the content
+   locale of the header: mock-frame-2 stands in for mock-frame-1 with the
+   second state. */
+body:not(:has(.mock-state:nth-child(2 of .mock-state):target)) .mock-frame-2,
+body:has(.mock-state:nth-child(2 of .mock-state):target) .mock-frame-1 {
+  display: none;
+}
+
 /* The page stays at its start when the address names a state. */
 .mock-state {
   scroll-margin-block-start: 100vh;
@@ -122,6 +145,17 @@ body:has(> .mock-bar) .mock-page {
   font-size: var(--fl-font-size-s);
 }
 
+/* The stand-in of a page of the site in the frame of the preview. */
+.mock-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+}
+
+.mock-preview > .mock-note {
+  margin: var(--fl-inset-m);
+}
+
 /* In a narrow view the bar is one row that scrolls. */
 @media (max-width: 48rem) {
   .mock-bar {
@@ -132,6 +166,17 @@ body:has(> .mock-bar) .mock-page {
 
   .mock-bar > a {
     flex: none;
+  }
+
+  /* The bar of a form with Save keeps the foot of a narrow screen. */
+  body:has(.fl-app-shell__bar) > .mock-bar {
+    inset-block-end: var(--fl-space-16);
+  }
+
+  /* A toast there stands over both bars: design.css lifts it over the bar of
+     the form, and this over the bar of the mockup. */
+  body:has(.fl-app-shell__bar):has(> .mock-bar) .fl-toast-region {
+    --fl-toast-region-block-end: calc(var(--fl-space-16) + var(--fl-space-14));
   }
 }
 

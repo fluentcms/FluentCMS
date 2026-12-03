@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" role="img" aria-label="Sample picture: hills in spring">
+  <rect width="320" height="180" fill="#dbeafe"/>
+  <circle cx="248" cy="52" r="22" fill="#fde68a"/>
+  <path d="M0 132c40-34 84-40 128-18s92 20 192-22v88H0z" fill="#86efac"/>
+  <path d="M0 150c52-24 100-22 150-6s104 12 170-14v50H0z" fill="#4ade80"/>
+  <path d="M0 166c60-14 120-12 180-4s96 4 140-8v26H0z" fill="#16a34a"/>
+</svg>
