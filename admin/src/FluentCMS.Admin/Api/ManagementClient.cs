@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using FluentCMS.Admin.Content;
+using FluentCMS.Admin.Lists;
 
 namespace FluentCMS.Admin.Api;
 
@@ -198,6 +199,23 @@ internal sealed class ManagementClient(IManagementApi api, ICurrentSite currentS
         var request = Pinned(HttpMethod.Post, $"{Content(type)}/bulk", action.Site, action.Locale, body, idempotencyKey: action.IdempotencyKey);
         return (await api.SendAsync(request, Json.BulkAnswer, cancellationToken)).Value;
     }
+
+    // Moves the entry to the trash in every locale it has (DELETE /content/{type}/{id}), in the site and locale of the read.
+    public async Task DeleteEntryAsync(string type, Guid id, string? site, string? locale, CancellationToken cancellationToken) =>
+        await api.SendAsync(Pinned(HttpMethod.Delete, Entry(type, id), site, locale), cancellationToken);
+
+    // The entry as the trash holds it in one locale, with no fallback, or null when it has no row there. The trash answers
+    // only a caller who may restore or purge entries of the type; anyone else gets the problem.
+    public async Task<ContentEntry?> FindInTrashAsync(string type, Guid id, string? site, string? locale, CancellationToken cancellationToken)
+    {
+        var query = new ContentQuery { Filter = new FieldFilter("id", FilterOperator.Equal, id), PageSize = 1 };
+        var page = await api.SendAsync(Pinned(HttpMethod.Get, $"{Content(type)}/trash?{query.ToQueryString()}", site, locale), Json.ContentPage, cancellationToken);
+        return page.Value.Items.FirstOrDefault(entry => entry.Id == id);
+    }
+
+    // Brings the entry back from the trash with every locale it had, as drafts.
+    public async Task<ContentEntry> RestoreEntryAsync(string type, Guid id, string? site, string? locale, CancellationToken cancellationToken) =>
+        (await api.SendAsync(Pinned(HttpMethod.Post, $"{Content(type)}/trash/{id:D}/restore", site, locale), Json.ContentEntry, cancellationToken)).Value;
 
     // The versions of the entry in the locale of the read, newest first (spec 4.11); the server answers them all at once.
     public async Task<IReadOnlyList<EntryVersionInfo>> GetVersionsAsync(string type, Guid id, string? site, string? locale, CancellationToken cancellationToken) =>

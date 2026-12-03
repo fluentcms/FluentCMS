@@ -152,7 +152,7 @@ else if (view is { } shownView)
         </Footer>
     </FlDialog>
 
-    <EntryPanel Title="@panelTitle" Open="@panelOpen" OnClose="ClosePanelAsync" />
+    <EntryPanel Type="@type" EntryId="@panelEntry" Title="@panelTitle" Open="@panelOpen" OnClose="ClosePanelAsync" OnSaved="@(_ => panelSaved = true)" />
 }
 
 @code {
@@ -193,6 +193,8 @@ else if (view is { } shownView)
     private bool ordering;
     private bool panelOpen;
     private string panelTitle = "";
+    private Guid? panelEntry;
+    private bool panelSaved;
 
     [Parameter]
     public string Type { get; set; } = string.Empty;
@@ -729,18 +731,22 @@ else if (view is { } shownView)
     {
         var name = AdminLabels.Entry(type, entry);
         <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.PanelRight" DirectionalIcon Label="@L["Content.List.OpenInPanel", name]"
-                  aria-haspopup="dialog" interestfor="tip-panel" OnClick="@(() => OpenInPanel(name))" />
+                  aria-haspopup="dialog" interestfor="tip-panel" OnClick="@(() => OpenInPanel(entry.Id, name))" />
     };
 
     private string EntryRoute(ContentEntry entry) => ContentRoutes.InLocale(ContentRoutes.Entry(Type, entry.Id), Context.NamedLocale);
 
-    private void OpenInPanel(string title) => (panelTitle, panelOpen) = (title, true);
+    private void OpenInPanel(Guid id, string title) => (panelEntry, panelTitle, panelOpen, panelSaved) = (id, title, true, false);
 
-    // The form in the panel comes with slice S3; once it saves, the list is read again as it closes.
-    private Task ClosePanelAsync()
+    // An entry saved in the panel may have changed what the list shows of it, so the list is read again as the panel closes.
+    private async Task ClosePanelAsync()
     {
         panelOpen = false;
-        return Task.CompletedTask;
+        if (panelSaved)
+        {
+            panelSaved = false;
+            await TryAgainAsync();
+        }
     }
 
     private static string Number(long value) => value.ToString("N0", System.Globalization.CultureInfo.CurrentCulture);

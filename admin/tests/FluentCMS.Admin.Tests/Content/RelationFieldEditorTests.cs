@@ -147,8 +147,9 @@ public sealed class RelationFieldEditorTests : RelationTesting
         StartShell();
         var editor = Editor(Relation("tags", "tag", multiple: true, ordered: true), Ids(a, b), readOnly: true);
 
+        // Each entry still opens in the side panel, as admin/design/entry-limited.html has it.
         editor.WaitForAssertion(() => Labels(editor).ShouldBe(["a", "b"]));
-        editor.FindAll("button").ShouldBeEmpty();
+        editor.FindAll("button").Select(button => button.TextContent.Trim()).ShouldBe(["a, open in a side panel", "b, open in a side panel"]);
     }
 
     [Fact]

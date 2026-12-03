@@ -261,3 +261,11 @@
     &.admin-preview__frame--tablet { inline-size: 820px; }
   }
 }
+
+/* The side panel of an entry (entry-panel.html): Save and Publish sit at the
+   foot of the open panel, in the corner where the toasts appear, and a toast
+   would take their clicks. As over the bar above, the region is lifted over the
+   foot while a drawer with one is open. */
+body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
+  --fl-toast-region-block-end: calc(var(--fl-space-16) + var(--fl-toast-region-margin));
+}

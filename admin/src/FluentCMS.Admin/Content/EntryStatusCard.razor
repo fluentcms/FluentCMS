@@ -27,7 +27,7 @@
                         var entry = own ? Entry : Find(row);
                         <div class="fl-description-list__item" @key="row">
                             <dt>
-                                <FlBadge Square>@DashboardTime.Code(row)</FlBadge>@Space@if (own)
+                                <FlBadge Square>@DashboardTime.Code(row)</FlBadge>@Space@if (own || InPanel)
                                 {
                                     @ShellNavigation.LocaleName(row)
                                 }
@@ -54,7 +54,7 @@
                 <EntrySchedule Type="@Type.Name" Entry="@saved" Site="@Site" Locale="@Locale" LocaleCode="@(Type.Localized ? LocaleCode : null)"
                                MayPublish="@MaySchedulePublish" MayUnpublish="@MayScheduleUnpublish" Unsaved="@Unsaved" OnChanged="OnScheduleChanged" />
             }
-            @if (HasLocales && Others.Count > 0)
+            @if (MayCompare)
             {
                 <FlField Label="@L["Content.Form.Compare.Label"]" Help="@compareNote" Error="@compareError">
                     <FlSelect id="side-by-side" Options="@CompareOptions" Placeholder="@L["Content.Form.Compare.None"]" Value="@compareCode"
@@ -126,6 +126,12 @@
     [Parameter]
     public EventCallback<ContentEntry?> OnCompare { get; set; }
 
+    [CascadingParameter]
+    private EntryPanel? Panel { get; set; }
+
+    // The side panel offers Unpublish and Discard at its foot, and neither leaving its locale nor a side by side.
+    private bool InPanel => Panel is not null;
+
     private bool HasLocales => Type.Localized && Context.ContentLocales.Count > 1;
 
     // The locales the user may read, in the site's order, the form's own always among them.
@@ -146,10 +152,12 @@
 
     private bool SchedulesShown => Entry is { } entry && EntrySchedule.Shows(entry, MaySchedulePublish, MayScheduleUnpublish);
 
-    private bool HasFooter => EntryId is not null && (MayUnpublish || MayDiscard);
+    private bool MayCompare => !InPanel && HasLocales && Others.Count > 0;
+
+    private bool HasFooter => !InPanel && EntryId is not null && (MayUnpublish || MayDiscard);
 
     // "Status" alone for a card with nothing to change: no schedule, no side by side and no actions.
-    private bool Plain => EntryId is not null && !SchedulesShown && !(HasLocales && Others.Count > 0) && !HasFooter;
+    private bool Plain => EntryId is not null && !SchedulesShown && !MayCompare && !HasFooter;
 
     protected override async Task OnParametersSetAsync()
     {
