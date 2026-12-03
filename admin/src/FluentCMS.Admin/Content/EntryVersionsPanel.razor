@@ -1,0 +1,284 @@
+@* The version history of an entry in the form's locale (spec 4.11, A-28; admin/design/entry-inspector.html#versions-panel), a
+   side panel of the form: the versions newest first, with author, time and origin, twenty at a time; two versions compared,
+   field by field, in place of the list; and "Restore" by access, which asks first, naming the version, over the panel and
+   then hands the version to the form, which restores it. Each opening reads the versions again, since a save adds one. *@
+@implements IDisposable
+@inject ManagementClient Client
+@inject FormatService Format
+@inject IStringLocalizer<AdminResources> L
+
+<FlDrawer id="versions-panel" Size="FlSize.Large" Title="@L["Content.Versions.Title"]" Open="@Open" OpenChanged="OnOpenChangedAsync">
+    <ChildContent>
+        @if (versions is null && failed)
+        {
+            <div role="alert">
+                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@L["Content.Versions.ReadFailed"]">
+                    <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="LoadAsync">@L["Shell.Start.TryAgain"]</FlButton></Actions>
+                </FlEmptyState>
+            </div>
+        }
+        else if (versions is null)
+        {
+            <div class="fl-stack">
+                <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Content.Versions.Loading"]</p>
+                <div class="fl-stack fl-stack--gap-3" aria-hidden="true"><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span></div>
+            </div>
+        }
+        else if (versions.Count == 0)
+        {
+            <div>
+                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.History" Title="@L["Content.Versions.None"]" />
+            </div>
+        }
+        else
+        {
+            <div class="fl-stack">
+                @if (versions.Count > 1)
+                {
+                    <div class="admin-fields">
+                        <FlField class="admin-span-6" Label="@L["Content.Versions.From"]">
+                            <FlSelect Options="@Choices" Value="@from" ValueExpression="@(() => from)" ValueChanged="@((string? value) => from = value)" />
+                        </FlField>
+                        <FlField class="admin-span-6" Label="@L["Content.Versions.To"]">
+                            <FlSelect Options="@Choices" Value="@to" ValueExpression="@(() => to)" ValueChanged="@((string? value) => to = value)" />
+                        </FlField>
+                    </div>
+                    <div class="fl-cluster"><FlButton Icon="FlIcons.Columns3" OnClick="Compare">@L["Content.Versions.Compare"]</FlButton></div>
+                }
+                @if (compared is { } pair)
+                {
+                    <VersionComparison @key="comparisons" Type="@Type" EntryId="@EntryId" Site="@Site" Locale="@Locale" ContentLocale="@ContentLocale" From="@pair.From" To="@pair.To" />
+                }
+                else
+                {
+                    <FlTable TRow="EntryVersionInfo" Label="@Caption" Rows="@([.. versions.Take(showing)])" RowId="@(version => Key(version.Number))" Columns="@Columns" />
+                    @if (versions.Count > showing)
+                    {
+                        <div class="fl-cluster"><FlButton OnClick="@(() => showing += PageSize)">@L["Content.Versions.More", Math.Min(PageSize, versions.Count - showing)]</FlButton></div>
+                    }
+                }
+            </div>
+        }
+    </ChildContent>
+    <Footer>
+        <FlButton OnClick="@(() => OnClose.InvokeAsync())">@L["Content.Panel.Close"]</FlButton>
+    </Footer>
+</FlDrawer>
+<FlDialog id="restore-dialog" Alert Size="FlSize.Small" Title="@(named is { } title ? L["Content.Versions.Ask.Title", Number(title)].Value : L["Content.Versions.Restore"].Value)"
+          aria-describedby="restore-dialog-text" Open="@(asking is not null)" OpenChanged="@(open => { if (!open) asking = null; })">
+    <ChildContent>
+        @if (named is { } version)
+        {
+            <p id="restore-dialog-text">@L["Content.Versions.Ask.Text", Number(version), Author(version), Saved(version)]</p>
+            @if (Unsaved)
+            {
+                <p><strong>@L["Content.Versions.Ask.Unsaved"]</strong></p>
+            }
+        }
+    </ChildContent>
+    <Footer>
+        <FlButton autofocus OnClick="@(() => asking = null)">@L["Content.Versions.Ask.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" OnClick="ConfirmAsync">@(named is { } confirm ? L["Content.Versions.Ask.Confirm", Number(confirm)].Value : L["Content.Versions.Restore"].Value)</FlButton>
+    </Footer>
+</FlDialog>
+
+@code {
+    private const int PageSize = 20;
+
+    private bool wasOpen;
+    private IReadOnlyList<EntryVersionInfo>? versions;
+    private bool failed;
+    private int showing = PageSize;
+    private string? from;
+    private string? to;
+    private EntryVersionInfo? asking;
+
+    // The version asked about last, which the dialog keeps naming as it closes.
+    private EntryVersionInfo? named;
+
+    // The two versions compared, the earlier first; each Compare draws a new comparison, which drops the answer of the last.
+    private (int From, int To)? compared;
+    private int comparisons;
+
+    // The read of the panel while it is open on one entry and locale, cancelled as it closes or moves on.
+    private CancellationTokenSource? session;
+    private (Guid Id, string? Site, string? Locale) openedFor;
+
+    [Parameter, EditorRequired]
+    public SchemaTypeDescription Type { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public Guid EntryId { get; set; }
+
+    // The site and locale of the form's read, which the panel reads in; a null locale is the site's default.
+    [Parameter]
+    public string? Site { get; set; }
+
+    [Parameter]
+    public string? Locale { get; set; }
+
+    // The version the draft is now, which there is nothing to restore from.
+    [Parameter]
+    public int DraftVersion { get; set; }
+
+    // The language tag of the form's locale, which the read leaves out when it is the site's default.
+    [Parameter]
+    public string? ContentLocale { get; set; }
+
+    [Parameter]
+    public bool Open { get; set; }
+
+    // Whether the form has unsaved changes, which a restore replaces.
+    [Parameter]
+    public bool Unsaved { get; set; }
+
+    [Parameter]
+    public bool MayRestore { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    // Raised with the number of the version to restore once the user confirmed it.
+    [Parameter]
+    public EventCallback<int> OnRestore { get; set; }
+
+    private string Caption => ContentLocale is { Length: > 0 } code && Type.Localized ? L["Content.Versions.CaptionLocale", code] : L["Content.Versions.Caption"];
+
+    private IReadOnlyList<FlSelectOption> Choices =>
+        versions is null ? [] : [.. versions.Select(version => new FlSelectOption(Key(version.Number), L["Content.Versions.Choice", Number(version), Saved(version)]))];
+
+    private IReadOnlyList<FlColumn<EntryVersionInfo>> Columns =>
+    [
+        new("number", L["Content.Versions.Number"], version => @<text>@Number(version)</text>) { RowHeader = true },
+        new("author", L["Content.Versions.Author"], version => @<text>@Author(version)</text>),
+        new("saved", L["Content.Versions.Saved"], version => @<time datetime="@version.CreatedAt.ToString("O", System.Globalization.CultureInfo.InvariantCulture)">@Saved(version)</time>),
+        new("origin", L["Content.Versions.Origin"], version => @<text>@Origin(version)</text>),
+        .. MayRestore ? [new FlColumn<EntryVersionInfo>("actions", L["Content.Versions.Actions"], RestoreButton) { Actions = true }] : Array.Empty<FlColumn<EntryVersionInfo>>(),
+    ];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var key = (EntryId, Site, Locale);
+        if (Open && wasOpen && key != openedFor)
+        {
+            openedFor = key;
+            await LoadAsync();
+            return;
+        }
+
+        if (Open == wasOpen)
+        {
+            return;
+        }
+
+        wasOpen = Open;
+        if (!Open)
+        {
+            asking = null;
+            Stop();
+            return;
+        }
+
+        openedFor = key;
+        await LoadAsync();
+    }
+
+    public void Dispose() => Stop();
+
+    private static string Key(int number) => number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    private string Number(EntryVersionInfo version) => L["Content.Versions.Version", Key(version.Number)];
+
+    private string Saved(EntryVersionInfo version) => DashboardTime.FullDayAndTime(Format, L, version.CreatedAt);
+
+    // By kind and name, as the server kept them for the save.
+    private string Author(EntryVersionInfo version)
+    {
+        var kind = Named(L, "Content.Versions.Kind", version.AuthorKind);
+        return string.IsNullOrWhiteSpace(version.AuthorName) ? kind : L["Content.Versions.AuthorOf", version.AuthorName, kind].Value;
+    }
+
+    private string Origin(EntryVersionInfo version) => Named(L, "Content.Versions.Origin", version.Origin);
+
+    // A kind or an origin the admin has no text for is shown as the server names it.
+    internal static string Named(IStringLocalizer localizer, string prefix, string? name)
+    {
+        if (string.IsNullOrEmpty(name))
+        {
+            return "";
+        }
+
+        var text = localizer[$"{prefix}.{name}"];
+        return text.ResourceNotFound ? name : text.Value;
+    }
+
+    private RenderFragment RestoreButton(EntryVersionInfo version) => __builder =>
+    {
+        if (version.Number != DraftVersion)
+        {
+            <FlButton Size="FlSize.Small" aria-label="@L["Content.Versions.RestoreOf", Number(version)]" aria-haspopup="dialog" OnClick="@(() => (asking, named) = (version, version))">@L["Content.Versions.Restore"]</FlButton>
+        }
+    };
+
+    // Whatever the panel still reads is no longer wanted, and its answer or failure is dropped.
+    private void Stop()
+    {
+        (compared, comparisons) = (null, comparisons + 1);
+        session?.Cancel();
+        session?.Dispose();
+        session = null;
+    }
+
+    private async Task LoadAsync()
+    {
+        Stop();
+        session = new CancellationTokenSource();
+        var token = session.Token;
+        (versions, failed, showing) = (null, false, PageSize);
+        try
+        {
+            var read = await Client.GetVersionsAsync(Type.Name, EntryId, Site, Locale, token);
+            if (token.IsCancellationRequested)
+            {
+                return;
+            }
+
+            versions = read;
+            (from, to) = read.Count > 1 ? (Key(read[1].Number), Key(read[0].Number)) : (null, null);
+        }
+        catch (Exception exception) when (IsFailure(exception) && !token.IsCancellationRequested)
+        {
+            failed = true;
+        }
+        catch (Exception exception) when (IsFailure(exception))
+        {
+            // A read the panel no longer waits for, which closing it cancelled.
+        }
+    }
+
+    private static bool IsFailure(Exception exception) =>
+        exception is ApiProblemException or HttpRequestException or OperationCanceledException or System.Text.Json.JsonException;
+
+    private void Compare()
+    {
+        if (!int.TryParse(from, out var left) || !int.TryParse(to, out var right))
+        {
+            return;
+        }
+
+        (compared, comparisons) = (left <= right ? (left, right) : (right, left), comparisons + 1);
+    }
+
+    private Task OnOpenChangedAsync(bool open) => open ? Task.CompletedTask : OnClose.InvokeAsync();
+
+    private async Task ConfirmAsync()
+    {
+        if (asking is not { } version)
+        {
+            return;
+        }
+
+        asking = null;
+        await OnRestore.InvokeAsync(version.Number);
+    }
+}
