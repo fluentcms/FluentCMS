@@ -1,5 +1,6 @@
-/* The chrome of the mockup pages: the bar with the switches, the index and
-   the frames of the narrow views. It is no part of the admin and draws
+/* The chrome of the mockup pages: the bar with the switches, the index, the
+   frames of the narrow views, the states of a page and the note that stands
+   for a part another slice draws. It is no part of the admin and draws
    nothing of a screen. What a screen needs and the library lacks is in
    ../design.css. */
 
@@ -97,6 +98,28 @@
 body:has(> .mock-bar) .fl-app-shell__page,
 body:has(> .mock-bar) .mock-page {
   padding-block-end: var(--fl-space-24);
+}
+
+/* A page that holds several states of one screen shows the one the address
+   names, and the first one when it names none. */
+:has(> .mock-state:target) > .mock-state:not(:target),
+:not(:has(> .mock-state:target)) > .mock-state:not(:nth-child(1 of .mock-state)) {
+  display: none;
+}
+
+/* The page stays at its start when the address names a state. */
+.mock-state {
+  scroll-margin-block-start: 100vh;
+}
+
+/* A note of the mockup inside a screen: what another slice draws there. */
+.mock-note {
+  margin: 0;
+  padding: var(--fl-inset-m);
+  border: 1px dashed var(--fl-color-border-strong);
+  border-radius: var(--fl-radius-l);
+  color: var(--fl-color-text-muted);
+  font-size: var(--fl-font-size-s);
 }
 
 /* In a narrow view the bar is one row that scrolls. */
