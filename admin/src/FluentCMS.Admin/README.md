@@ -19,10 +19,11 @@ The app's project file must load all globalization data. The admin sets the inte
 </PropertyGroup>
 ```
 
-The app's `index.html` links the stylesheet of the component library, [FluentCMS.Components](https://github.com/fluentcms/FluentCMS.Components), and its `<body>` carries the library's class `fl-root`:
+The app's `index.html` links the stylesheet of the component library, [FluentCMS.Components](https://github.com/fluentcms/FluentCMS.Components), then the admin's own, and its `<body>` carries the library's class `fl-root`:
 
 ```html
 <link rel="stylesheet" href="_content/FluentCMS.Components/fluentcms-components.css" />
+<link rel="stylesheet" href="_content/FluentCMS.Admin/fluentcms-admin.css" />
 ```
 
 A plugin's admin half is in the app because the app references it, and it loads the first time one of its contributions is used; the app lists it as lazy, and the build stops when it does not:

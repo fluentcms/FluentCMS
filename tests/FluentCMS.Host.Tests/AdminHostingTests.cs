@@ -173,6 +173,9 @@ public sealed class AdminHostingTests : IAsyncDisposable
         using var styles = await client.GetAsync(new Uri("/admin/_content/FluentCMS.Components/fluentcms-components.css", UriKind.Relative), Token);
         styles.StatusCode.ShouldBe(HttpStatusCode.OK);
 
+        using var ownStyles = await client.GetAsync(new Uri("/admin/_content/FluentCMS.Admin/fluentcms-admin.css", UriKind.Relative), Token);
+        ownStyles.StatusCode.ShouldBe(HttpStatusCode.OK);
+
         foreach (var path in new[] { "/admin/_framework/missing.js", "/admin/_framework/missing", "/admin/_content/missing", "/admin/missing.png", "/admin/config.json.gz", "/_framework/blazor.webassembly.js" })
         {
             using var missing = await client.GetAsync(new Uri(path, UriKind.Relative), Token);

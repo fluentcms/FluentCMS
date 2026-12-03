@@ -12,15 +12,17 @@
 @switch (State)
 {
     case PageState.NoAccess:
-        <PageMessage Heading="@L["Shell.NoAccess.Heading"]" Text="@L["Shell.NoAccess.Text"]" />
+        <StateCard Icon="FlIcons.Lock" Heading="@L["Shell.NoAccess.Heading"]" Text="@L["Shell.NoAccess.Text"]" Actions="Home" />
         break;
     case PageState.LoadFailed:
-        <PageMessage Heading="@L["Plugins.LoadFailed.Heading"]" Text="@L["Plugins.LoadFailed.Text"]">
-            <FlButton Variant="FlButtonVariant.Primary" OnClick="TryAgain">@L["Plugins.LoadFailed.TryAgain"]</FlButton>
-        </PageMessage>
+        <StateCard Icon="FlIcons.TriangleAlert" Heading="@L["Plugins.LoadFailed.Heading"]" Text="@L["Plugins.LoadFailed.Text"]">
+            <Actions>
+                <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.RefreshCw" OnClick="TryAgain">@L["Plugins.LoadFailed.TryAgain"]</FlButton>
+            </Actions>
+        </StateCard>
         break;
     default:
-        <PageMessage Heading="@L["Shell.NotFound.Heading"]" Text="@L["Shell.NotFound.Text"]" />
+        <StateCard Icon="FlIcons.Search" Heading="@L["Shell.NotFound.Heading"]" Text="@L["Shell.NotFound.Text"]" Actions="Home" />
         break;
 }
 
@@ -67,6 +69,8 @@
 
     private AdminContext? context;
     private bool navigatingAgain;
+
+    private RenderFragment Home => @<FlButton Href="" Icon="FlIcons.House">@L["Shell.Sidebar.Home"]</FlButton>;
 
     protected override void OnInitialized()
     {

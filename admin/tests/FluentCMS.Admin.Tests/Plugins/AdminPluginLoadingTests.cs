@@ -91,7 +91,7 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
         Management.AddSite(Shop, "Shop", "shop");
         Management.Grant(Shop, ["schema.read", Permission]);
         var app = Load(enabled: true, route: "reviews");
-        app.WaitForAssertion(() => app.Find("main .fl-card"));
+        app.WaitForAssertion(() => app.Find("main .fl-card__title"));
 
         await app.InvokeAsync(() => Context.SwitchSiteAsync(Shop));
 
@@ -105,7 +105,7 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
         Management.AddSite(Shop, "Shop", "shop");
         Management.Plugins[Shop] = [Plugin("reviews", enabled: true)];
         var app = Load(enabled: true, route: "reviews");
-        app.WaitForAssertion(() => app.Find("main .fl-card"));
+        app.WaitForAssertion(() => app.Find("main .fl-card__title"));
 
         await app.InvokeAsync(() => Context.SwitchSiteAsync(Shop));
 
