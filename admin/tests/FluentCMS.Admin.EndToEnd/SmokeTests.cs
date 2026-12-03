@@ -8,7 +8,7 @@ using static Microsoft.Playwright.Assertions;
 namespace FluentCMS.Admin.EndToEnd;
 
 // The browser cases while the admin is rebuilt (#3743): the shell after a sign-in on the hosted page, with the home page and a
-// content type in its navigation, the theme of the user menu, and sign-out; and the list of a type.
+// content type in its navigation, the theme of the user menu, and sign-out; the list of a type, and a bulk publish from it.
 public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
 {
     [Fact]
@@ -91,6 +91,45 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
 
         await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = Repository.AdminText("Content.Filter.Clear"), Exact = true }).ClickAsync();
         await Expect(page).Not.ToHaveURLAsync(new Regex("filter\\["));
+        browser.PolicyViolations.ShouldBeEmpty();
+    }
+
+    // Two draft authors selected in the list, published after the confirmation in the run's dialog; once it is closed, the
+    // list is read again with both published and nothing left selected.
+    [Fact]
+    public async Task AnEditorPublishesTwoSelectedEntriesFromAList()
+    {
+        using (var api = await Host.ManagementClientAsync())
+        {
+            foreach (var name in new[] { "Ada", "Grace" })
+            {
+                using var created = await api.PostAsJsonAsync("api/management/v1/content/author", new { name = $"{Mark} {name}", slug = $"{Mark}-{name}".ToLowerInvariant() }, TestContext.Current.CancellationToken);
+                created.EnsureSuccessStatusCode();
+            }
+        }
+
+        var browser = await OpenBrowserAsync();
+        var tab = await SignedInTabAsync(browser, $"content/author?filter[name][contains]={Mark}");
+        var page = tab.Page;
+        var rows = page.Locator("main tbody tr");
+        await Expect(rows).ToHaveCountAsync(2);
+
+        await page.Locator("main input[name='selected']").Nth(0).CheckAsync();
+        await page.Locator("main input[name='selected']").Nth(1).CheckAsync();
+        var publish = Repository.AdminText("Content.Bulk.Publish");
+        await page.Locator(".fl-toolbar--selection").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = publish, Exact = true }).ClickAsync();
+        var confirmation = page.Locator("#confirm-bulk");
+        await Expect(confirmation).ToBeVisibleAsync();
+        await confirmation.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = publish, Exact = true }).ClickAsync();
+
+        var run = page.Locator("#bulk-run");
+        await Expect(run.Locator(".fl-alert--success")).ToContainTextAsync(Repository.AdminText("Content.Bulk.Ended").Replace("{0}", "2", StringComparison.Ordinal).Replace("{1}", "0", StringComparison.Ordinal));
+        await Expect(run.Locator("tbody tr")).ToHaveCountAsync(2);
+        await run.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.AdminText("Content.Bulk.Close"), Exact = true }).Last.ClickAsync();
+
+        await Expect(run).ToHaveCountAsync(0);
+        await Expect(page.Locator(".fl-toolbar--selection")).ToHaveCountAsync(0);
+        await Expect(rows.GetByText(Repository.AdminText("Content.Status.published"), new LocatorGetByTextOptions { Exact = true })).ToHaveCountAsync(2);
         browser.PolicyViolations.ShouldBeEmpty();
     }
 }
