@@ -14,10 +14,14 @@ internal sealed record PublishedResult(long Total, DateTimeOffset? Last);
 
 internal sealed record TypeCount(SchemaTypeDescription Type, long Count);
 
-// The types the most entries first.
+// The types the most entries first. The tile counts every type; the card lists, counts and totals the collections.
 internal sealed record CountsResult(IReadOnlyList<TypeCount> Types)
 {
     public long Total => Types.Sum(type => type.Count);
+
+    public IReadOnlyList<TypeCount> Collections { get; } = [.. Types.Where(type => type.Type.Kind == "collection")];
+
+    public long CollectionTotal => Collections.Sum(type => type.Count);
 }
 
 // A row of the activity, with the entry's label when the user may read it and it was found in the content locale.
@@ -33,8 +37,10 @@ internal sealed class DashboardReads : IDisposable
 {
     private const int DraftRows = 5;
     private const int ActivityRows = 6;
+    internal const int ReadsAtOnce = 6;
 
     private readonly CancellationTokenSource _cancellation = new();
+    private readonly SemaphoreSlim _limit = new(ReadsAtOnce);
     private readonly ManagementClient _client;
     private readonly IManagementApi _api;
     private readonly DashboardParts _parts;
@@ -156,12 +162,27 @@ internal sealed class DashboardReads : IDisposable
     private Func<CancellationToken, Task<IReadOnlyList<(SchemaTypeDescription Type, ContentPage Page)>>> PerType(
         IReadOnlyList<SchemaTypeDescription> types, Func<SchemaTypeDescription, ContentQuery> query)
     {
-        var reads = types.Select(type => (Type: type, Read: new Kept<ContentPage>(cancellation => _client.ListEntriesAsync(type.Name, query(type), cancellation)))).ToList();
+        var reads = types.Select(type => (Type: type, Read: new Kept<ContentPage>(cancellation => ListAsync(type, query(type), cancellation)))).ToList();
         return async cancellation =>
         {
             var pages = await Task.WhenAll(reads.Select(read => read.Read.GetAsync(cancellation)));
             return [.. reads.Select((read, index) => (read.Type, pages[index]))];
         };
+    }
+
+    // A read of the entries of one type, under the limit the page's reads share, so that many types do not reach the
+    // Management API's limit of requests per user at once.
+    private async Task<ContentPage> ListAsync(SchemaTypeDescription type, ContentQuery query, CancellationToken cancellation)
+    {
+        await _limit.WaitAsync(cancellation);
+        try
+        {
+            return await _client.ListEntriesAsync(type.Name, query, cancellation);
+        }
+        finally
+        {
+            _limit.Release();
+        }
     }
 
     private static DraftsResult DraftsOf(IReadOnlyList<(SchemaTypeDescription Type, ContentPage Page)> pages) => new(
@@ -216,7 +237,7 @@ internal sealed class DashboardReads : IDisposable
     {
         try
         {
-            var page = await _client.ListEntriesAsync(type.Name, new ContentQuery
+            var page = await ListAsync(type, new ContentQuery
             {
                 Filter = new FieldFilter("id", FilterOperator.In, ids),
                 PageSize = ids.Count,

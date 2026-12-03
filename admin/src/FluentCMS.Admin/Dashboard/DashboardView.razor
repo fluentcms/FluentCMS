@@ -126,12 +126,12 @@
                     @if (reads.Counts is { } counted)
                     {
                         <DashboardCard Id="card-types" Title="@L["Home.Types.Heading"]" IsLoading="@(counted.Status == PartStatus.Loading)"
-                                       IsFailed="@(counted.Status == PartStatus.Failed)" IsEmpty="@(counted.Value?.Total == 0)" FailedTitle="@L["Home.Types.Failed"]"
+                                       IsFailed="@(counted.Status == PartStatus.Failed)" IsEmpty="@(counted.Value?.Collections.Count == 0)" FailedTitle="@L["Home.Types.Failed"]"
                                        EmptyIcon="FlIcons.Layers" EmptyTitle="@L["Home.Types.Empty"]" OnRetry="counted.LoadAsync"
-                                       Actions="@(counted.Value is { } totals ? TotalText(totals.Total) : null)">
+                                       Actions="@(counted.Value is { Collections.Count: > 0 } totals ? TotalText(totals.CollectionTotal) : null)">
                             <div class="fl-stack fl-stack--gap-3">
                                 @{
-                                    var collections = counted.Value!.Types.Where(item => item.Type.Kind == "collection").ToList();
+                                    var collections = counted.Value!.Collections;
                                     var most = Math.Max(1, collections.Select(item => item.Count).DefaultIfEmpty().Max());
                                 }
                                 @foreach (var item in collections)
@@ -183,7 +183,8 @@
                                 @(Fact(L["Home.System.Plugins"], L["Home.System.PluginsValue", clock.Number(Context.Plugins.Count(plugin => plugin.Enabled))]))
                                 @if (state.Diagnostics is { } diagnostics)
                                 {
-                                    @(Fact(L["Home.System.Database"], $"{diagnostics.DataProvider.Provider} {diagnostics.DataProvider.ProviderVersion}".Trim()))
+                                    @* The API serves the version of the provider package, not of the database, so only the provider is named. *@
+                                    @(Fact(L["Home.System.Database"], diagnostics.DataProvider.Provider))
                                     @(Fact(L["Home.System.Version"], diagnostics.Version))
                                 }
                             </dl>
@@ -327,7 +328,7 @@
             pieces.Add(L["Home.Activity.AsScheduled"]);
         }
 
-        return string.Join(" · ", pieces.Where(part => part.Length > 0));
+        return pieces.Where(part => part.Length > 0).Aggregate((joined, next) => L["Home.Page.Subtitle", joined, next]);
     }
 
     private RenderFragment Origin(string origin)

@@ -49,7 +49,7 @@ public sealed class DashboardTests : AdminTestContext
         app.WaitForAssertion(() => app.Find("#card-system dl").TextContent.ShouldContain("5 of 5 pass"));
         Cards(app).ShouldBe(["Continue editing", "Recent activity", "Content by type", "System"]);
         app.Find("#card-system .fl-card__actions").TextContent.Trim().ShouldBe("Healthy");
-        Facts(app).ShouldBe([("Health checks", "5 of 5 pass"), ("Jobs", "2 running"), ("Dead letters", "2"), ("Plugins", "0 enabled"), ("Database", "PostgreSQL 17.2"), ("Version", "1.0.0-preview.2")]);
+        Facts(app).ShouldBe([("Health checks", "5 of 5 pass"), ("Jobs", "2 running"), ("Dead letters", "2"), ("Plugins", "0 enabled"), ("Database", "PostgreSQL"), ("Version", "1.0.0-preview.2")]);
         app.WaitForAssertion(() => app.Find("#card-activity .fl-timeline__text").TextContent.ShouldContain("Jonas Weber saved a draft of"));
         app.Find("#card-activity .fl-timeline__text a").GetAttribute("href").ShouldStartWith($"content/article/{ActivityEntry:D}");
     }
@@ -87,18 +87,54 @@ public sealed class DashboardTests : AdminTestContext
     public async Task EachContentPartReadsEachTypeOnceAndNotAgainWhileThePageStaysOpen()
     {
         var app = Load(["schema.read"]);
-        app.WaitForAssertion(() => app.Find("#card-types .fl-card__actions").TextContent.Trim().ShouldBe("4 entries in this site"));
+        app.WaitForAssertion(() => app.Find("#card-types .fl-card__actions").TextContent.Trim().ShouldBe("3 entries in this site"));
 
         await app.InvokeAsync(() => Services.GetRequiredService<AdminContext>().ReadSitesAsync());
         app.Render();
 
-        app.WaitForAssertion(() => app.Find("#card-types .fl-card__actions").TextContent.Trim().ShouldBe("4 entries in this site"));
+        app.WaitForAssertion(() => app.Find("#card-types .fl-card__actions").TextContent.Trim().ShouldBe("3 entries in this site"));
         var reads = Management.Requests.Where(request => request.Path.StartsWith("content/", StringComparison.Ordinal)).ToList();
         reads.Count(request => request.Path == "content/article").ShouldBe(3);
         reads.Count.ShouldBe(9);
         Management.ContentQueries.Count(query => query.Contains("filter[updatedBy][eq]", StringComparison.Ordinal)).ShouldBe(3);
         Management.ContentQueries.Count(query => query.Contains("filter[publishedAt][gte]", StringComparison.Ordinal)).ShouldBe(3);
         Management.ContentQueries.Count(query => query.Contains("fields=id", StringComparison.Ordinal)).ShouldBe(3);
+    }
+
+    [Fact]
+    public void WithManyTypesNoMoreThanSixReadsAreUnderWayAtOnce()
+    {
+        Management.SetTypes(MainSite, [.. Enumerable.Range(1, 20).Select(number => Type($"type{number}", fields: Field("title")))]);
+        var held = new TaskCompletionSource();
+        var underWay = 0;
+        Management.HoldPath = path => path.Contains("/content/", StringComparison.Ordinal) ? Held() : null;
+
+        var app = Load(["schema.read"], settled: false);
+
+        app.WaitForAssertion(() => Volatile.Read(ref underWay).ShouldBe(6));
+        app.Render();
+        Volatile.Read(ref underWay).ShouldBe(6);
+        held.SetResult();
+        app.WaitForAssertion(() => Management.Requests.Count(request => request.Path.StartsWith("content/", StringComparison.Ordinal)).ShouldBe(60));
+        app.WaitForAssertion(() => app.FindAll("main [aria-busy='true']").ShouldBeEmpty());
+
+        Task Held()
+        {
+            Interlocked.Increment(ref underWay);
+            return held.Task;
+        }
+    }
+
+    [Fact]
+    public void WithOnlySingletonsTheContentCardIsEmptyAndShowsNoTotal()
+    {
+        Management.SetTypes(MainSite, Type("homepage", "singleton", fields: Field("title")));
+
+        var app = Load(["schema.read"]);
+
+        app.WaitForAssertion(() => app.Find("#card-types .fl-empty-state__title").TextContent.ShouldNotBeEmpty());
+        app.FindAll("#card-types .fl-card__actions").ShouldBeEmpty();
+        Tiles(app)[2].ShouldBe(("Entries", "1"));
     }
 
     [Fact]
@@ -157,7 +193,7 @@ public sealed class DashboardTests : AdminTestContext
         app.Find("#card-types .fl-empty-state__actions button").Click();
         app.Find("#card-system .fl-empty-state__actions button").Click();
 
-        app.WaitForAssertion(() => app.Find("#card-types .fl-card__actions").TextContent.Trim().ShouldBe("4 entries in this site"));
+        app.WaitForAssertion(() => app.Find("#card-types .fl-card__actions").TextContent.Trim().ShouldBe("3 entries in this site"));
         app.WaitForAssertion(() => Facts(app).ShouldContain(("Health checks", "5 of 5 pass")));
         Tiles(app)[2].ShouldBe(("Entries", "4"));
         Management.ContentQueries.Count(query => query.Contains("fields=id", StringComparison.Ordinal)).ShouldBe(counts + 1);
@@ -210,12 +246,12 @@ public sealed class DashboardTests : AdminTestContext
             ["status"] = "Healthy",
             ["checks"] = new JsonArray([.. Enumerable.Range(0, 5).Select(_ => (JsonNode)new JsonObject { ["status"] = "Healthy" })]),
         }),
-        "system/diagnostics" => Json(new JsonObject { ["version"] = "1.0.0-preview.2", ["dataProvider"] = new JsonObject { ["provider"] = "PostgreSQL", ["providerVersion"] = "17.2" } }),
+        "system/diagnostics" => Json(new JsonObject { ["version"] = "1.0.0-preview.2", ["dataProvider"] = new JsonObject { ["provider"] = "PostgreSQL", ["providerVersion"] = "1.0.0-dev" } }),
         "jobs" => Json(new JsonObject { ["items"] = new JsonArray(), ["total"] = 2 }),
         _ => null,
     };
 
-    private IRenderedComponent<AdminApp> Load(string[] permissions, string[]? instance = null)
+    private IRenderedComponent<AdminApp> Load(string[] permissions, string[]? instance = null, bool settled = true)
     {
         Management.Grant(MainSite, permissions);
         Management.Access[MainSite]["instancePermissions"] = new JsonArray([.. (instance ?? []).Select(name => (JsonNode)name)]);
@@ -223,7 +259,10 @@ public sealed class DashboardTests : AdminTestContext
         Navigation.NavigateTo("");
         var app = Render<AdminApp>();
         app.WaitForAssertion(() => Services.GetRequiredService<AdminContext>().Status.ShouldBe(ShellStatus.Ready));
-        app.WaitForAssertion(() => app.FindAll("main [aria-busy='true']").ShouldBeEmpty());
+        if (settled)
+        {
+            app.WaitForAssertion(() => app.FindAll("main [aria-busy='true']").ShouldBeEmpty());
+        }
 
         return app;
     }
