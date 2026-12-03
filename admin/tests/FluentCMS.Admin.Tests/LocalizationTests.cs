@@ -87,15 +87,17 @@ public sealed class LocalizationTests : AdminTestContext
             "Ready" => "main h1, #user-menu [role=menuitem]",
             "NoSite" => "main h1",
             "Failed" => "main h1, main button",
-            _ => "main progress",
+            _ => "main [role=status]",
         };
         app.WaitForAssertion(() => shown.Split(", ").ShouldAllBe(selector => app.FindAll(selector).Count > 0));
         OwnTexts(app).ShouldBeEmpty();
     }
 
-    // The user's name, the text of the user menu's button, is data.
+    // The shell's data: the brand's name, the site's name and the user's, with their initials, and the user's email.
+    private static readonly string[] ShellData = ["FluentCMS", "Main", "M", "ada", "A", "ada@example.com"];
+
     private static IEnumerable<string> OwnTexts(IRenderedComponent<AdminApp> app) =>
-        PseudoCulture.Unlocalized(app.Nodes).Where(text => text != "ada");
+        PseudoCulture.Unlocalized(app.Nodes).Where(text => !ShellData.Contains(text));
 
     [Theory]
     [InlineData(PseudoCulture.LeftToRight)]

@@ -31,4 +31,7 @@ internal static partial class ShellLog
 
     [LoggerMessage(EventId = 28, EventName = "AccessNotRead", Level = LogLevel.Warning, Message = "What the user may do in the site could not be read again after a change of its roles; the admin shows it as it was.")]
     public static partial void AccessNotRead(ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 29, EventName = "LanguageNotSaved", Level = LogLevel.Warning, Message = "The interface language chosen in the user menu could not be saved to the preferences; the admin stays in this one.")]
+    public static partial void LanguageNotSaved(ILogger logger, Exception exception);
 }

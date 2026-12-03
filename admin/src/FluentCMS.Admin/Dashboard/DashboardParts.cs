@@ -35,7 +35,7 @@ internal sealed record DashboardParts(
         return new(
             readable,
             context.User is null ? [] : [.. readable.Where(type => context.ForType(type.Name)?.Drafts == true)],
-            [.. readable.Where(type => type.Kind == "collection" && context.ForType(type.Name)?.Create == true)],
+            ShellNavigation.CreatableCollections(context),
             context.Allows(ActivityRead),
             context.AllowsForInstance(SystemRead),
             context.AllowsForInstance(JobsManage));
