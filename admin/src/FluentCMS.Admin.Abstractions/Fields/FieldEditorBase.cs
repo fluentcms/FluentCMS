@@ -12,8 +12,9 @@ namespace FluentCMS.Admin.Fields;
 /// <remarks>
 /// The form also cascades the <see cref="Parts"/> of the field, which an editor draws in its field as the core editors do:
 /// <see cref="FieldParts.Class"/> on the field's root element, <see cref="FieldParts.Mark"/> after the label's text and its
-/// required mark, and <see cref="FieldParts.Actions"/> after the help and before a counter. Without them, as outside a form,
-/// the editor draws none of them.
+/// required mark, and <see cref="FieldParts.Actions"/> after the help and before a counter. An editor with buttons of its own,
+/// such as one that opens a picker, puts the actions beside them instead. Without the parts, as outside a form, the editor
+/// draws none of them.
 /// </remarks>
 public abstract class FieldEditorBase : ComponentBase
 {
