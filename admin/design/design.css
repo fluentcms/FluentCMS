@@ -271,3 +271,14 @@
     &.admin-preview__frame--tablet { inline-size: 820px; }
   }
 }
+
+/* Entry editor: below 48rem the form keeps a bar with Save at the foot of the
+   screen (the bar of the shell), and a toast would cover it. The library puts
+   the toasts in the corner at the end and knows nothing of that bar, so the
+   admin lifts the region over it with the property the region is placed by.
+   A shell that lifted its own toasts would make this rule unnecessary. */
+@media (max-width: 48rem) {
+  body:has(.fl-app-shell__bar) .fl-toast-region {
+    --fl-toast-region-block-end: calc(var(--fl-space-16) + var(--fl-toast-region-margin));
+  }
+}

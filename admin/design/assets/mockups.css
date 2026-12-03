@@ -122,6 +122,14 @@ body:has(> .mock-bar) .mock-page {
   display: none;
 }
 
+/* A part of the frame that follows the state of the page, such as the content
+   locale of the header: mock-frame-2 stands in for mock-frame-1 with the
+   second state. */
+body:not(:has(.mock-state:nth-child(2 of .mock-state):target)) .mock-frame-2,
+body:has(.mock-state:nth-child(2 of .mock-state):target) .mock-frame-1 {
+  display: none;
+}
+
 /* The page stays at its start when the address names a state. */
 .mock-state {
   scroll-margin-block-start: 100vh;
@@ -163,6 +171,12 @@ body:has(> .mock-bar) .mock-page {
   /* The bar of a form with Save keeps the foot of a narrow screen. */
   body:has(.fl-app-shell__bar) > .mock-bar {
     inset-block-end: var(--fl-space-16);
+  }
+
+  /* A toast there stands over both bars: design.css lifts it over the bar of
+     the form, and this over the bar of the mockup. */
+  body:has(.fl-app-shell__bar):has(> .mock-bar) .fl-toast-region {
+    --fl-toast-region-block-end: calc(var(--fl-space-16) + var(--fl-space-14));
   }
 }
 

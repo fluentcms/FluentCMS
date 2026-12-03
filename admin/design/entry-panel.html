@@ -39,7 +39,7 @@
 <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></symbol>
 <symbol id="i-list" viewBox="0 0 24 24"><path d="M3 5h.01" /><path d="M3 12h.01" /><path d="M3 19h.01" /><path d="M8 5h13" /><path d="M8 12h13" /><path d="M8 19h13" /></symbol>
 <symbol id="i-list-ordered" viewBox="0 0 24 24"><path d="M11 5h10" /><path d="M11 12h10" /><path d="M11 19h10" /><path d="M4 4h1v5" /><path d="M4 9h2" /><path d="M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02" /></symbol>
-<symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></symbol>
+<symbol id="i-lock-open" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 9.9-1" /></symbol>
 <symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol>
 <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" /></symbol>
 <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
@@ -569,7 +569,7 @@
 <div class="admin-fields">
 <div class="fl-field">
   <label class="fl-field__label" for="p-title">Title <span class="fl-field__required" aria-hidden="true">*</span><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-globe"/></svg><span class="fl-visually-hidden">(a value per locale)</span></label>
-  <span class="fl-input fl-input--l"><input class="fl-input__control" type="text" id="p-title" value="What's new in the spring release" maxlength="200" lang="en" aria-describedby="p-title-meta" required></span>
+  <span class="fl-input fl-input--l"><input class="fl-input__control" type="text" id="p-title" value="What's new in the spring release" maxlength="200" lang="en" dir="ltr" aria-describedby="p-title-meta" required></span>
   <div class="fl-cluster"><button class="fl-button fl-button--subtle fl-button--s" type="button" popovertarget="p-title-actions" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg>Actions<span class="fl-visually-hidden"> for Title</span></button>
     <div class="fl-menu" id="p-title-actions" popover role="menu" aria-label="Actions for Title">
   <button class="fl-menu__item" type="button" role="menuitem"><svg class="fl-icon" aria-hidden="true"><use href="#i-sparkles"/></svg><span class="fl-menu__text">Rewrite</span></button>
@@ -585,8 +585,8 @@
 </div>
 <div class="fl-field">
   <label class="fl-field__label" for="p-slug">Slug<svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-globe"/></svg><span class="fl-visually-hidden">(a value per locale)</span></label>
-  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="p-slug" value="whats-new-in-the-spring-release" readonly aria-describedby="p-slug-help"><button class="fl-input__action" type="button" aria-pressed="true" aria-label="Lock the slug to the title" interestfor="p-tip-slug"><svg class="fl-icon" aria-hidden="true"><use href="#i-lock"/></svg></button><span class="fl-tooltip" role="tooltip" id="p-tip-slug" popover="hint">Locked to the title</span></span>
-  <p class="fl-field__help" id="p-slug-help">Generated from the title. Unlock to write your own.</p>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="p-slug" value="whats-new-in-the-spring-release" lang="en" dir="ltr" aria-describedby="p-slug-help"><button class="fl-input__action" type="button" aria-pressed="false" aria-label="Lock the slug to the title" interestfor="p-tip-slug"><svg class="fl-icon" aria-hidden="true"><use href="#i-lock-open"/></svg></button><span class="fl-tooltip" role="tooltip" id="p-tip-slug" popover="hint">Lock to the title</span></span>
+  <p class="fl-field__help" id="p-slug-help">Lock it to generate it from the title again.</p>
 </div>
 </div>
   </div>
@@ -603,7 +603,7 @@
 <div class="admin-fields">
 <div class="fl-field">
   <label class="fl-field__label" for="p-summary">Summary<svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-globe"/></svg><span class="fl-visually-hidden">(a value per locale)</span></label>
-  <textarea class="fl-textarea fl-textarea--auto" id="p-summary" rows="2" lang="en" aria-describedby="p-summary-help p-summary-meta">A faster editor, scheduled publishing per locale and a media library that understands focal points: everything that shipped this spring.</textarea>
+  <textarea class="fl-textarea fl-textarea--auto" id="p-summary" rows="2" lang="en" dir="ltr" aria-describedby="p-summary-help p-summary-meta">A faster editor, scheduled publishing per locale and a media library that understands focal points: everything that shipped this spring.</textarea>
   <p class="fl-field__help" id="p-summary-help">Shown in lists and under the title in search results.</p>
   <div class="fl-cluster"><button class="fl-button fl-button--subtle fl-button--s" type="button" popovertarget="p-summary-actions" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg>Actions<span class="fl-visually-hidden"> for Summary</span></button>
     <div class="fl-menu" id="p-summary-actions" popover role="menu" aria-label="Actions for Summary">

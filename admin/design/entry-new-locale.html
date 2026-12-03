@@ -47,6 +47,7 @@
 <symbol id="i-quote" viewBox="0 0 24 24"><path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z" /><path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z" /></symbol>
 <symbol id="i-redo-2" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5" /><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13" /></symbol>
 <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" /><path d="m21.854 2.147-10.94 10.939" /></symbol>
 <symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></symbol>
 <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /></symbol>
 <symbol id="i-sliders-horizontal" viewBox="0 0 24 24"><path d="M10 5H3" /><path d="M12 19H3" /><path d="M14 3v4" /><path d="M16 17v4" /><path d="M21 12h-9" /><path d="M21 19h-5" /><path d="M21 5h-7" /><path d="M8 10v4" /><path d="M8 12H3" /></symbol>
@@ -209,7 +210,8 @@
           <ul class="fl-page-header__meta"><li>Not saved yet in Deutsch</li><li>Article</li></ul>
         </div>
         <div class="fl-page-header__actions">
-          <button class="fl-button fl-button--primary fl-app-shell__repeated" type="button" aria-keyshortcuts="Control+S">Save</button>
+          <button class="fl-button fl-app-shell__repeated" type="button" aria-keyshortcuts="Control+S">Save</button>
+          <button class="fl-button fl-button--primary" type="button" aria-keyshortcuts="Control+Shift+Enter"><svg class="fl-icon" aria-hidden="true"><use href="#i-send"/></svg>Publish</button>
           <button class="fl-button fl-button--subtle fl-button--icon" type="button" aria-label="More entry actions" popovertarget="entry-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
           <div class="fl-menu fl-menu--end" id="entry-menu" popover role="menu" aria-label="Entry actions">
   <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="shortcuts-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-command"/></svg><span class="fl-menu__text">Keyboard shortcuts</span><kbd class="fl-menu__shortcut">?</kbd></button>
@@ -229,7 +231,7 @@
 <div class="admin-fields">
 <div class="fl-field">
   <label class="fl-field__label" for="title">Title <span class="fl-field__required" aria-hidden="true">*</span><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-globe"/></svg><span class="fl-visually-hidden">(a value per locale)</span></label>
-  <span class="fl-input fl-input--l"><input class="fl-input__control" type="text" id="title" maxlength="200" lang="de" aria-describedby="title-meta" required></span>
+  <span class="fl-input fl-input--l"><input class="fl-input__control" type="text" id="title" maxlength="200" lang="de" dir="ltr" aria-describedby="title-meta" required></span>
   <div class="fl-cluster"><button class="fl-button fl-button--subtle fl-button--s" type="button" popovertarget="title-actions" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg>Actions<span class="fl-visually-hidden"> for Title</span></button>
     <div class="fl-menu" id="title-actions" popover role="menu" aria-label="Actions for Title">
   <button class="fl-menu__item" type="button" role="menuitem"><svg class="fl-icon" aria-hidden="true"><use href="#i-sparkles"/></svg><span class="fl-menu__text">Rewrite</span></button>
@@ -245,7 +247,7 @@
 </div>
 <div class="fl-field">
   <label class="fl-field__label" for="slug">Slug<svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-globe"/></svg><span class="fl-visually-hidden">(a value per locale)</span></label>
-  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="slug" readonly aria-describedby="slug-help"><button class="fl-input__action" type="button" aria-pressed="true" aria-label="Lock the slug to the title" interestfor="tip-slug"><svg class="fl-icon" aria-hidden="true"><use href="#i-lock"/></svg></button><span class="fl-tooltip" role="tooltip" id="tip-slug" popover="hint">Locked to the title</span></span>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="slug" lang="de" dir="ltr" readonly aria-describedby="slug-help"><button class="fl-input__action" type="button" aria-pressed="true" aria-label="Lock the slug to the title" interestfor="tip-slug"><svg class="fl-icon" aria-hidden="true"><use href="#i-lock"/></svg></button><span class="fl-tooltip" role="tooltip" id="tip-slug" popover="hint">Locked to the title</span></span>
   <p class="fl-field__help" id="slug-help">Generated from the title. Unlock to write your own.</p>
 </div>
 </div>
@@ -263,7 +265,7 @@
 <div class="admin-fields">
 <div class="fl-field">
   <label class="fl-field__label" for="summary">Summary<svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-globe"/></svg><span class="fl-visually-hidden">(a value per locale)</span></label>
-  <textarea class="fl-textarea fl-textarea--auto" id="summary" rows="2" lang="de" aria-describedby="summary-help summary-meta"></textarea>
+  <textarea class="fl-textarea fl-textarea--auto" id="summary" rows="2" lang="de" dir="ltr" aria-describedby="summary-help summary-meta"></textarea>
   <p class="fl-field__help" id="summary-help">Shown in lists and under the title in search results.</p>
   <div class="fl-cluster"><button class="fl-button fl-button--subtle fl-button--s" type="button" popovertarget="summary-actions" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg>Actions<span class="fl-visually-hidden"> for Summary</span></button>
     <div class="fl-menu" id="summary-actions" popover role="menu" aria-label="Actions for Summary">
@@ -414,7 +416,7 @@
     </div>
 
     <div class="fl-app-shell__bar">
-      <button class="fl-button fl-button--primary" type="button">Save</button>
+      <button class="fl-button" type="button">Save</button>
       <span>Not saved yet in Deutsch</span>
     </div>
 
@@ -424,7 +426,7 @@
     <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="trash-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
-    <p id="trash-dialog-text">The entry is unpublished in every locale and its schedules are cleared. It stays in the trash for 30 days, with its versions, and can be restored from there.</p>
+    <p id="trash-dialog-text">The entry is unpublished in every locale and its schedules are cleared. It is kept in the trash for 30 days, with its versions, and removed for good after that.</p>
   </div>
   <footer class="fl-dialog__footer">
     <button class="fl-button" type="button" command="close" commandfor="trash-dialog" autofocus>Cancel</button>
@@ -439,6 +441,7 @@
   <div class="fl-dialog__body">
     <dl class="fl-description-list">
       <div class="fl-description-list__item"><dt>Ctrl+S, or ⌘+S on a Mac</dt><dd>Save the entry</dd></div>
+      <div class="fl-description-list__item"><dt>Ctrl+Shift+Enter, or ⌘+Shift+Enter on a Mac</dt><dd>Publish the entry</dd></div>
       <div class="fl-description-list__item"><dt>Escape</dt><dd>Close a dialog or a side panel</dd></div>
       <div class="fl-description-list__item"><dt>?</dt><dd>Show this list</dd></div>
     </dl>

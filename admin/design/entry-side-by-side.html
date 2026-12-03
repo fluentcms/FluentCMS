@@ -44,7 +44,7 @@
 <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></symbol>
 <symbol id="i-list" viewBox="0 0 24 24"><path d="M3 5h.01" /><path d="M3 12h.01" /><path d="M3 19h.01" /><path d="M8 5h13" /><path d="M8 12h13" /><path d="M8 19h13" /></symbol>
 <symbol id="i-list-ordered" viewBox="0 0 24 24"><path d="M11 5h10" /><path d="M11 12h10" /><path d="M11 19h10" /><path d="M4 4h1v5" /><path d="M4 9h2" /><path d="M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02" /></symbol>
-<symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></symbol>
+<symbol id="i-lock-open" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 9.9-1" /></symbol>
 <symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol>
 <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" /></symbol>
 <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
@@ -242,7 +242,7 @@
 <div class="admin-fields">
 <div class="fl-field admin-span-6">
   <label class="fl-field__label" for="title">Title <span class="fl-field__required" aria-hidden="true">*</span><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-globe"/></svg><span class="fl-visually-hidden">(a value per locale)</span></label>
-  <span class="fl-input fl-input--l"><input class="fl-input__control" type="text" id="title" value="What's new in the spring release" maxlength="200" lang="en" aria-describedby="title-meta" required></span>
+  <span class="fl-input fl-input--l"><input class="fl-input__control" type="text" id="title" value="What's new in the spring release" maxlength="200" lang="en" dir="ltr" aria-describedby="title-meta" required></span>
   <div class="fl-cluster"><button class="fl-button fl-button--subtle fl-button--s" type="button" popovertarget="title-actions" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg>Actions<span class="fl-visually-hidden"> for Title</span></button>
     <div class="fl-menu" id="title-actions" popover role="menu" aria-label="Actions for Title">
   <button class="fl-menu__item" type="button" role="menuitem"><svg class="fl-icon" aria-hidden="true"><use href="#i-sparkles"/></svg><span class="fl-menu__text">Rewrite</span></button>
@@ -258,16 +258,16 @@
 </div>
 <div class="fl-field admin-span-6">
   <label class="fl-field__label" for="de-title">Title in DE</label>
-  <span class="fl-input fl-input--l"><input class="fl-input__control" type="text" id="de-title" value="Was ist neu im Frühjahrs-Release" maxlength="200" lang="de" readonly></span>
+  <span class="fl-input fl-input--l"><input class="fl-input__control" type="text" id="de-title" value="Was ist neu im Frühjahrs-Release" maxlength="200" lang="de" dir="ltr" readonly></span>
 </div>
 <div class="fl-field admin-span-6">
   <label class="fl-field__label" for="slug">Slug<svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-globe"/></svg><span class="fl-visually-hidden">(a value per locale)</span></label>
-  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="slug" value="whats-new-in-the-spring-release" readonly aria-describedby="slug-help"><button class="fl-input__action" type="button" aria-pressed="true" aria-label="Lock the slug to the title" interestfor="tip-slug"><svg class="fl-icon" aria-hidden="true"><use href="#i-lock"/></svg></button><span class="fl-tooltip" role="tooltip" id="tip-slug" popover="hint">Locked to the title</span></span>
-  <p class="fl-field__help" id="slug-help">Generated from the title. Unlock to write your own.</p>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="slug" value="whats-new-in-the-spring-release" lang="en" dir="ltr" aria-describedby="slug-help"><button class="fl-input__action" type="button" aria-pressed="false" aria-label="Lock the slug to the title" interestfor="tip-slug"><svg class="fl-icon" aria-hidden="true"><use href="#i-lock-open"/></svg></button><span class="fl-tooltip" role="tooltip" id="tip-slug" popover="hint">Lock to the title</span></span>
+  <p class="fl-field__help" id="slug-help">Lock it to generate it from the title again.</p>
 </div>
 <div class="fl-field admin-span-6">
   <label class="fl-field__label" for="de-slug">Slug in DE</label>
-  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="de-slug" value="was-ist-neu-im-fruehjahrs-release" readonly></span>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="de-slug" value="was-ist-neu-im-fruehjahrs-release" lang="de" dir="ltr" readonly></span>
 </div>
 </div>
   </div>
@@ -284,7 +284,7 @@
 <div class="admin-fields">
 <div class="fl-field admin-span-6">
   <label class="fl-field__label" for="summary">Summary<svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-globe"/></svg><span class="fl-visually-hidden">(a value per locale)</span></label>
-  <textarea class="fl-textarea fl-textarea--auto" id="summary" rows="2" lang="en" aria-describedby="summary-help summary-meta">A faster editor, scheduled publishing per locale and a media library that understands focal points: everything that shipped this spring.</textarea>
+  <textarea class="fl-textarea fl-textarea--auto" id="summary" rows="2" lang="en" dir="ltr" aria-describedby="summary-help summary-meta">A faster editor, scheduled publishing per locale and a media library that understands focal points: everything that shipped this spring.</textarea>
   <p class="fl-field__help" id="summary-help">Shown in lists and under the title in search results.</p>
   <div class="fl-cluster"><button class="fl-button fl-button--subtle fl-button--s" type="button" popovertarget="summary-actions" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg>Actions<span class="fl-visually-hidden"> for Summary</span></button>
     <div class="fl-menu" id="summary-actions" popover role="menu" aria-label="Actions for Summary">
@@ -301,7 +301,7 @@
 </div>
 <div class="fl-field admin-span-6">
   <label class="fl-field__label" for="de-summary">Summary in DE</label>
-  <textarea class="fl-textarea fl-textarea--auto" id="de-summary" rows="2" lang="de" readonly>Ein schnellerer Editor, geplantes Veröffentlichen je Sprache und eine Medienbibliothek, die Fokuspunkte versteht: alles, was in diesem Frühjahr erschienen ist.</textarea>
+  <textarea class="fl-textarea fl-textarea--auto" id="de-summary" rows="2" lang="de" dir="ltr" readonly>Ein schnellerer Editor, geplantes Veröffentlichen je Sprache und eine Medienbibliothek, die Fokuspunkte versteht: alles, was in diesem Frühjahr erschienen ist.</textarea>
 </div>
 <div class="fl-field admin-span-6" role="group" aria-labelledby="body-label">
   <div class="fl-field__label" id="body-label">Body<svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-globe"/></svg><span class="fl-visually-hidden">(a value per locale)</span></div>
@@ -549,7 +549,7 @@
     <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="trash-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
-    <p id="trash-dialog-text">The entry is unpublished in every locale and its schedules are cleared. It stays in the trash for 30 days, with its versions, and can be restored from there.</p>
+    <p id="trash-dialog-text">The entry is unpublished in every locale and its schedules are cleared. It is kept in the trash for 30 days, with its versions, and removed for good after that.</p>
   </div>
   <footer class="fl-dialog__footer">
     <button class="fl-button" type="button" command="close" commandfor="trash-dialog" autofocus>Cancel</button>
