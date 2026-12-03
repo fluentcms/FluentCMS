@@ -1,0 +1,29 @@
+@* The question before an entry is moved to the trash (decided in slice S3, point 1; admin/design/entry.html#trash-dialog),
+   which names the days the type keeps its trash, with a danger button. *@
+@inject IStringLocalizer<AdminResources> L
+
+<FlDialog id="trash-dialog" Alert Size="FlSize.Small" Title="@L["Content.Form.Trash.Title"]" aria-describedby="trash-dialog-text"
+          Open="@Open" OpenChanged="@(open => open ? Task.CompletedTask : OnCancel.InvokeAsync())">
+    <ChildContent>
+        <p id="trash-dialog-text">@L["Content.Form.Trash.Text", Days]</p>
+    </ChildContent>
+    <Footer>
+        <FlButton autofocus OnClick="OnCancel">@L["Content.Form.Trash.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Danger Icon="FlIcons.Trash2" OnClick="OnConfirm">@L["Content.Form.Trash"]</FlButton>
+    </Footer>
+</FlDialog>
+
+@code {
+    [Parameter]
+    public bool Open { get; set; }
+
+    // The type's trashRetentionDays.
+    [Parameter]
+    public int Days { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    [Parameter]
+    public EventCallback OnConfirm { get; set; }
+}

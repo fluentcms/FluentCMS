@@ -62,6 +62,9 @@
             </FlCard>
         </div>
         break;
+    case FormState.InTrash when trashed is { } inTrash:
+        <EntryInTrash Type="@(type!)" Entry="@inTrash.Entry" Site="@CurrentSite.Site" Locale="@inTrash.Locale" Back="@BackButton(FlButtonVariant.Subtle)" OnRestored="ReloadAsync" />
+        break;
     case FormState.Failed:
         <div class="fl-stack fl-app-shell__page">
             <FlCard aria-labelledby="entry-state-title" role="alert">
@@ -75,10 +78,12 @@
         </div>
         break;
     default:
-        @if (read?.Entry is { } named && !IsSingleton)
+        @if (read?.Entry is { } named && !IsSingleton && !InPanel)
         {
             <PageCrumb Text="@AdminLabels.Entry(type!, named)" />
         }
+        @if (!InPanel)
+        {
         <div class="fl-app-shell__band fl-app-shell__band--sticky">
             <header class="fl-page-header">
                 @if (!IsSingleton)
@@ -129,12 +134,15 @@
                             <FlMenuSeparator />
                         }
                         <FlMenuItem Icon="FlIcons.Command" Shortcut="?" aria-keyshortcuts="?" aria-haspopup="dialog" OnClick="@(() => showingShortcuts = true)">@L["Content.Form.Shortcuts.Title"]</FlMenuItem>
+                        @TrashItem()
                     </FlMenu>
                 </div>
             </header>
         </div>
+        }
 
         <div class="fl-stack fl-app-shell__page">
+            @PanelStatus()
             @if (!MaySave)
             {
                 <FlAlert Icon="FlIcons.Lock">@L["Content.Form.MayNotChange"]</FlAlert>
@@ -190,17 +198,22 @@
             </div>
         </div>
 
-        @if (MaySave)
+        @if (MaySave && !InPanel)
         {
             <div class="fl-app-shell__bar">
                 <FlButton OnClick="SaveAsync">@L["Content.Form.Save"]</FlButton>
                 <span>@SaveState()</span>
             </div>
         }
+        @PanelFoot()
 
         @ConflictDialogs()
         @Confirmation(EntryAction.Discard, "Content.Form.Discard", danger: true)
         @Confirmation(EntryAction.Unpublish, "Content.Form.Unpublish", danger: false)
+        @if (MayTrash)
+        {
+            <EntryTrashDialog Open="@(confirming == EntryAction.Trash)" Days="@(type!.TrashRetentionDays ?? 0)" OnCancel="@(() => confirming = null)" OnConfirm="TrashAsync" />
+        }
         <FlDialog id="shortcuts-dialog" Size="FlSize.Small" Title="@L["Content.Form.Shortcuts.Title"]" Open="@showingShortcuts" OpenChanged="@(open => showingShortcuts = open)">
             <ChildContent>
                 <dl class="fl-description-list">
@@ -238,6 +251,7 @@
         EntryNotFound,
         Failed,
         Ready,
+        InTrash,
     }
 
     private enum SaveFailureKind
@@ -254,6 +268,7 @@
         Publish,
         Unpublish,
         Discard,
+        Trash,
     }
 
     // Where focus goes once an action is done: a shortcut leaves it, the control that ran is gone with the status it changed.
@@ -358,7 +373,7 @@
 
     private bool IsSingleton => type?.Kind == "singleton";
 
-    private FormDraftKey Key => new(site, Type, entryId, locale);
+    private FormDraftKey Key => new(site, InPanel ? $"panel:{Type}" : Type, entryId, locale);
 
     private FormTab? Untabbed => tabs.FirstOrDefault(tab => tab.Name is null);
 
@@ -453,7 +468,7 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
+        if (firstRender && !InPanel)
         {
             await ListenForShortcutsAsync();
         }
@@ -614,8 +629,12 @@
         }
         catch (ApiProblemException problem) when (problem.Problem.Status == (int)HttpStatusCode.NotFound && current == generation)
         {
-            (state, pending) = (FormState.EntryNotFound, null);
             type ??= Context.Schema?.Types.FirstOrDefault(item => item.Name == Type);
+            trashed = await LookInTrashAsync();
+            if (current == generation)
+            {
+                (state, pending) = (trashed is null ? FormState.EntryNotFound : FormState.InTrash, null);
+            }
         }
         catch (ApiProblemException problem) when (problem.Problem.Status == (int)HttpStatusCode.Forbidden && current == generation)
         {
@@ -933,11 +952,13 @@
                 tracking = null;
             }
 
-            if (draftKey.Entry is null && !IsSingleton)
+            if (draftKey.Entry is null && !IsSingleton && !InPanel)
             {
                 NavigationFocus.KeepNext();
                 NavigateAway(ContentRoutes.InLocale(RouteOf(saved), locale), replace: true);
             }
+
+            await OnSaved.InvokeAsync(saved.Entry);
         }
         catch (ApiProblemException exception) when (current == generation)
         {
@@ -1051,6 +1072,7 @@
             }
 
             read = answer;
+            await OnSaved.InvokeAsync(answer.Entry);
             if (action == EntryAction.Discard || !IsDirty)
             {
                 ClearErrors();
@@ -1101,6 +1123,7 @@
         EntryAction.Publish => L["Content.Form.NotPublished"],
         EntryAction.Unpublish => L["Content.Form.NotUnpublished"],
         EntryAction.Discard => L["Content.Form.NotDiscarded"],
+        EntryAction.Trash => L["Content.Form.NotTrashed"],
         _ => L["Content.Form.NotSaved"],
     };
 
@@ -1694,5 +1717,136 @@
         builder.AddComponentParameter(10, nameof(FieldEditorBase.OnBlur), EventCallback.Factory.Create(this, () => Check(field)));
         builder.AddComponentReferenceCapture(12, instance => editors[field.Name] = (FieldEditorBase)instance);
         builder.CloseComponent();
+    };
+
+    // The entry as a lookup found it in the trash, after its read answered 404.
+    private EntryTrash.Found? trashed;
+
+    // The side panel the form is in (A-15; admin/design/entry-panel.html), which gives it its title and its foot. In a panel
+    // a new entry stays in the panel once created, the document's shortcuts do not run, and there is no header, trail or bar.
+    [CascadingParameter]
+    private EntryPanel? Panel { get; set; }
+
+    // Raised with the entry as each save, publish, unpublish or discard answered it, so that a panel's opener can choose,
+    // relabel or read it again.
+    [Parameter]
+    public EventCallback<ContentEntry> OnSaved { get; set; }
+
+    private bool InPanel => Panel is not null;
+
+    internal bool HasUnsavedChanges => IsDirty;
+
+    // A panel closed on its unsaved changes gives them up, and any draft of them, as a confirmed leave does.
+    internal Task DiscardChangesAsync() => DropChangesAsync();
+
+    // Decided in slice S3, point 1: by the delete access, never on a singleton, and not from a panel.
+    private bool MayTrash => access?.Delete == true && type?.Kind == "collection" && entryId is not null && !InPanel;
+
+    private Task<EntryTrash.Found?> LookInTrashAsync() =>
+        Id is { } id && type is { Kind: "collection" } collection
+            ? EntryTrash.FindAsync(Client, Context, collection, id, CurrentSite.Site, Locale ?? ContentLocaleSource.Locale)
+            : Task.FromResult<EntryTrash.Found?>(null);
+
+    // The entry goes to the trash in every locale, with any unsaved changes, and the page goes back to the list.
+    private async Task TrashAsync()
+    {
+        confirming = null;
+        if (Busy || entryId is not { } id || read is not { } basedOn)
+        {
+            return;
+        }
+
+        running = EntryAction.Trash;
+        saveFailure = null;
+        var (current, name) = (generation, Heading);
+        try
+        {
+            await Client.DeleteEntryAsync(Type, id, basedOn.Site, basedOn.Locale, CancellationToken.None);
+            if (current != generation)
+            {
+                return;
+            }
+
+            await DropChangesAsync();
+            Tell(L["Content.Form.Trashed", name], FlBadgeTone.Success);
+            NavigateAway(ListRoute);
+        }
+        catch (ApiProblemException exception) when (current == generation)
+        {
+            Failed(exception.Problem, EntryAction.Trash);
+        }
+        catch (Exception exception) when ((exception is HttpRequestException or TaskCanceledException) && current == generation)
+        {
+            saveFailure = new SaveFailure(SaveFailureKind.Unreachable, Action: EntryAction.Trash);
+            focusProblem = true;
+        }
+        catch (Exception exception) when (IsFailure(exception))
+        {
+            // A move that failed after the form moved on has no form to show it on.
+        }
+        finally
+        {
+            running = null;
+            focusAfterDialog = focusProblem;
+        }
+    }
+
+    // The last item of "More entry actions" (admin/design/entry.html#entry-menu).
+    private RenderFragment TrashItem() => __builder =>
+    {
+        if (MayTrash)
+        {
+            <FlMenuSeparator />
+            <FlMenuItem Icon="FlIcons.Trash2" Danger aria-haspopup="dialog" OnClick="@(() => Ask(EntryAction.Trash))">@L["Content.Form.Trash"]</FlMenuItem>
+        }
+    };
+
+    // The status of the locale and the last save, which the page header shows elsewhere.
+    private RenderFragment PanelStatus() => __builder =>
+    {
+        if (!InPanel)
+        {
+            return;
+        }
+
+        <p class="fl-cluster fl-cluster--gap-2">
+            @if (Status is { } status)
+            {
+                <FlBadge Tone="@EntryStatuses.Tone(status)" Dot>@L[$"Content.Status.{status}"]</FlBadge>
+            }
+            <span>@SaveState()</span>
+        </p>
+    };
+
+    // Save and Publish at the panel's foot, as in the page header; a form with neither offers the panel's close.
+    private RenderFragment PanelFoot() => __builder =>
+    {
+        if (Panel is not { } panel)
+        {
+            return;
+        }
+
+        <Microsoft.AspNetCore.Components.Sections.SectionContent SectionId="@panel.Foot">
+            @if (MaySave)
+            {
+                <FlButton Variant="@(MayPublish ? FlButtonVariant.Secondary : FlButtonVariant.Primary)" OnClick="SaveAsync">@L["Content.Form.Save"]</FlButton>
+            }
+            @if (MayPublish && (MayUnpublish || MayDiscard))
+            {
+                <FlSplitButton id="@($"{panel.PanelId}-publish")" Variant="FlButtonVariant.Primary" Icon="FlIcons.Send" ToggleLabel="@L["Content.Form.MorePublishing"]"
+                               OnClick="@(() => PublishAsync(fromButton: true))">
+                    <ChildContent>@L["Content.Form.Publish"]</ChildContent>
+                    <Menu>@StatusItems()</Menu>
+                </FlSplitButton>
+            }
+            else if (MayPublish)
+            {
+                <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Send" OnClick="@(() => PublishAsync(fromButton: true))">@L["Content.Form.Publish"]</FlButton>
+            }
+            else if (!MaySave)
+            {
+                <FlButton OnClick="panel.CloseAsync">@L["Content.Panel.Close"]</FlButton>
+            }
+        </Microsoft.AspNetCore.Components.Sections.SectionContent>
     };
 }

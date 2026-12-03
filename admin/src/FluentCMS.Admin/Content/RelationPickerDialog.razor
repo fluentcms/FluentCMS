@@ -41,6 +41,12 @@
                         <Actions><FlButton OnClick="ClearAsync">@L["Content.Filter.Clear"]</FlButton></Actions>
                     </FlEmptyState>
                 }
+                else if (entries.Count == 0 && shown.CanCreate)
+                {
+                    <FlEmptyState Size="FlSize.Small" Icon="FlIcons.FileText" Title="@L["Content.List.Empty"]">
+                        <Actions><FlButton Icon="FlIcons.Plus" OnClick="CreateNew">@L["Content.Relation.Create", TypeLabel]</FlButton></Actions>
+                    </FlEmptyState>
+                }
                 else if (entries.Count == 0)
                 {
                     <FlEmptyState Size="FlSize.Small" Icon="FlIcons.FileText" Title="@L["Content.List.Empty"]" />
@@ -278,6 +284,14 @@
     private void Choose() => Close([.. chosen.Select(id => known.GetValueOrDefault(id) ?? new ContentEntry { Id = id })]);
 
     private void Cancel() => Close(null);
+
+    // The picker closes without a choice, and the field opens the panel of a new entry.
+    private void CreateNew()
+    {
+        open = false;
+        reading?.Cancel();
+        pick?.AnswerCreate();
+    }
 
     // The library closes the dialog on the next render and the browser gives focus back to the control that opened it.
     private void Close(IReadOnlyList<ContentEntry>? answer)

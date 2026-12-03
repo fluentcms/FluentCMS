@@ -1,0 +1,92 @@
+@* The page of an entry that is in the trash (decided in slice S3, point 2; admin/design/entry-states.html#in-the-trash): the
+   day it was moved there, the day it is removed for good, and "Restore", which the form shows only once a lookup in the
+   trash found the entry for this user. A restore that fails stays on the page. *@
+@inject ManagementClient Client
+@inject FormatService Format
+@inject IFlToastService Toasts
+@inject IStringLocalizer<AdminResources> L
+
+<div class="fl-stack fl-app-shell__page">
+    @if (failed)
+    {
+        <FlAlert Tone="FlBadgeTone.Danger" Assertive Title="@(problem?.Title ?? L["Content.Form.InTrash.NotRestored"])">@(problem is null ? L["Content.Form.Unreachable"] : problem.Detail)</FlAlert>
+    }
+    <FlCard aria-labelledby="entry-state-title">
+        @* Written on the library's classes: the library's empty state puts its text in one paragraph, and this one has two. *@
+        <div class="fl-empty-state" id="entry-state">
+            <span class="fl-empty-state__icon"><FlIcon Icon="FlIcons.Trash2" /></span>
+            <h1 class="fl-empty-state__title" id="entry-state-title" tabindex="-1">@L["Content.Form.InTrash.Title"]</h1>
+            @if (Entry.DeletedAt is { } movedOn && EntryTrash.RemovedOn(Type, Entry) is { } removedOn)
+            {
+                <p class="fl-empty-state__text">@L["Content.Form.InTrash.Text", AdminLabels.Entry(Type, Entry), Day(movedOn), Day(removedOn)]</p>
+            }
+            <p class="fl-empty-state__text">@L["Content.Form.InTrash.Hint"]</p>
+            <div class="fl-empty-state__actions">
+                <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Undo2" OnClick="RestoreAsync">@L["Content.Form.InTrash.Restore"]</FlButton>
+                @Back
+            </div>
+        </div>
+    </FlCard>
+</div>
+
+@code {
+    private bool restoring;
+    private bool failed;
+    private ApiProblem? problem;
+
+    [Parameter, EditorRequired]
+    public SchemaTypeDescription Type { get; set; } = null!;
+
+    // The entry as the trash holds it, with its deletedAt.
+    [Parameter, EditorRequired]
+    public ContentEntry Entry { get; set; } = null!;
+
+    [Parameter]
+    public string? Site { get; set; }
+
+    // The locale the lookup found the entry in.
+    [Parameter]
+    public string? Locale { get; set; }
+
+    [Parameter]
+    public RenderFragment? Back { get; set; }
+
+    // Raised once the entry is back, so the form reads it.
+    [Parameter]
+    public EventCallback OnRestored { get; set; }
+
+    private string Day(DateTimeOffset at) => DashboardTime.FullDay(Format, DateOnly.FromDateTime(Format.Local(at)));
+
+    // A press while the restore runs is ignored.
+    private async Task RestoreAsync()
+    {
+        if (restoring)
+        {
+            return;
+        }
+
+        (restoring, failed, problem) = (true, false, null);
+        try
+        {
+            await Client.RestoreEntryAsync(Type.Name, Entry.Id, Site, Locale, CancellationToken.None);
+        }
+        catch (ApiProblemException exception)
+        {
+            (failed, problem) = (true, exception.Problem);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        {
+            failed = true;
+        }
+        finally
+        {
+            restoring = false;
+        }
+
+        if (!failed)
+        {
+            Toasts.Show(new FlToastMessage { Title = L["Content.Form.InTrash.Restored"], Tone = FlBadgeTone.Success });
+            await OnRestored.InvokeAsync();
+        }
+    }
+}

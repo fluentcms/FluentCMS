@@ -10,6 +10,8 @@
 @inject ManagementClient Client
 @inject IRelationPicker Picker
 @inject IAnnouncer Announcer
+@inject IAdminAccess Access
+@inject IFlToastService Toasts
 @inject IStringLocalizer<AdminResources> L
 
 <FieldFrame @ref="frame" Id="@id" Label="@Label" Group="true" Required="@Required" Error="@ErrorText" Help="@Help" Focusable="@(ReadOnly || target is null)">
@@ -27,7 +29,7 @@
                     <ItemTemplate>
                         @* The library's item has no place for an action after its move buttons, so the remove button ends the content. *@
                         <span class="fl-cluster fl-cluster--nowrap fl-cluster--between">
-                            <span lang="@ContentLocale" dir="@TextDirection">@LabelOf(context.Id)</span>
+                            @EntryLabel(context.Id)
                             @RemoveButton(context)
                         </span>
                     </ItemTemplate>
@@ -39,7 +41,7 @@
                     @foreach (var item in Chosen)
                     {
                         <li @key="item.Key" class="fl-sortable-list__item">
-                            <div class="fl-sortable-list__content"><span lang="@ContentLocale" dir="@TextDirection">@LabelOf(item.Id)</span></div>
+                            <div class="fl-sortable-list__content">@EntryLabel(item.Id)</div>
                             @RemoveButton(item)
                         </li>
                     }
@@ -51,9 +53,18 @@
     {
         <div class="fl-cluster" @onfocusin="@focus.Entered" @onfocusout="LeftAsync">
             <FlButton @ref="chooseButton" Icon="FlIcons.Search" aria-haspopup="dialog" OnClick="PickAsync">@L[Field.Multiple ? "Content.Relation.ChooseEntries" : "Content.Relation.ChooseEntry"]</FlButton>
+            @if (MayCreate)
+            {
+                <FlButton Variant="FlButtonVariant.Subtle" Icon="FlIcons.Plus" aria-haspopup="dialog" OnClick="@(() => OpenPanel(null))">@L["Content.Relation.Create", AdminLabels.Type(target, L)]</FlButton>
+            }
         </div>
     }
 </FieldFrame>
+@if (panelOpen && target is not null)
+{
+    <EntryPanel PanelId="@panelId" Type="@target" EntryId="@panelEntry" Locale="@ContentLocale" Title="@((panelEntry ?? created) is { } shown ? LabelOf(shown) : null)" Open
+                OnClose="@(() => panelOpen = false)" OnSaved="SavedInPanelAsync" />
+}
 
 @code {
     private readonly string id = ElementIds.Next("relation");
@@ -74,6 +85,12 @@
     private IReadOnlyList<Guid>? idsRead;
     private JsonNode? idsOf;
     private string? labelsLocale;
+    private readonly string panelId = ElementIds.Next("related-panel");
+    private bool panelOpen;
+    private Guid? panelEntry;
+
+    // The entry the open panel created, chosen at its first save; the form stays on it for the saves after.
+    private Guid? created;
 
     // The control that gets focus after the next render, since the one that had it left the document.
     private Func<FlButton?>? focusAfterRender;
@@ -107,6 +124,9 @@
             })];
         }
     }
+
+    // A user who may create entries of the target gets "New {type}" beside the picker and in its empty state.
+    private bool MayCreate => !ReadOnly && target is not null && Access.ForType(target.Name)?.Create == true;
 
     private bool CanOrder => Field.Multiple && Field.Relation?.Ordered == true && !ReadOnly && Ids.Count > 1;
 
@@ -210,13 +230,16 @@
         IReadOnlyList<ContentEntry>? entries;
         try
         {
-            entries = await Picker.PickAsync(new RelationPickerRequest
+            var request = new RelationPickerRequest
             {
                 Type = target.Name,
                 Multiple = Field.Multiple,
                 Selected = Ids,
                 Locale = ContentLocale,
-            }, disposed.Token);
+            };
+            entries = await (Picker is RelationPickerService own && MayCreate
+                ? own.PickAsync(request, CreateFromPickerAsync, disposed.Token)
+                : Picker.PickAsync(request, disposed.Token));
         }
         catch (OperationCanceledException) when (disposed.IsCancellationRequested)
         {
@@ -265,4 +288,45 @@
         <FlButton @ref="removeButtons[item.Key]" Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.X"
                   Label="@L["Content.Relation.Remove", LabelOf(item.Id)]" OnClick="@(() => RemoveAsync(item.Position))" />
     };
+
+    // An entry the relation holds opens in the panel, a new one opens it with an empty form; a target the caller may not read
+    // shows its ids as text.
+    private RenderFragment EntryLabel(Guid entry) => __builder =>
+    {
+        if (target is null)
+        {
+            <span lang="@ContentLocale" dir="@TextDirection">@LabelOf(entry)</span>
+        }
+        else
+        {
+            <button class="fl-link fl-link--quiet" type="button" aria-haspopup="dialog" @onclick="@(() => OpenPanel(entry))"><span lang="@ContentLocale" dir="@TextDirection">@LabelOf(entry)</span><span class="fl-visually-hidden">@L["Content.Relation.OpenHint"]</span></button>
+        }
+    };
+
+    private void OpenPanel(Guid? entry) => (panelEntry, created, panelOpen) = (entry, null, true);
+
+    // The picker's "New {type}" opens the panel once the picker has given focus back.
+    private async Task CreateFromPickerAsync()
+    {
+        await Task.Delay(DocumentInterop.DialogFocusDelay);
+        await InvokeAsync(() =>
+        {
+            OpenPanel(null);
+            StateHasChanged();
+        });
+    }
+
+    // A new entry is chosen once it is saved; a saved entry the relation holds takes its new label.
+    private async Task SavedInPanelAsync(ContentEntry entry)
+    {
+        labels[entry.Id] = AdminLabels.Entry(target!, entry);
+        if (panelEntry is not null || created is not null)
+        {
+            return;
+        }
+
+        created = entry.Id;
+        await WriteAsync(Field.Multiple ? [.. Ids, entry.Id] : [entry.Id]);
+        Toasts.Show(new FlToastMessage { Title = L["Content.Relation.Created", labels[entry.Id]], Tone = FlBadgeTone.Success });
+    }
 }

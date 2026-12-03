@@ -15,7 +15,12 @@ internal sealed class RelationPickerService(SiteMetadata metadata) : IRelationPi
 
     public RelationPick? Current { get; private set; }
 
-    public async Task<IReadOnlyList<ContentEntry>?> PickAsync(RelationPickerRequest request, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<ContentEntry>?> PickAsync(RelationPickerRequest request, CancellationToken cancellationToken = default) =>
+        PickAsync(request, create: null, cancellationToken);
+
+    // With create, a type with no entry yet offers "New {type}" in the empty picker, which closes it without a choice; create
+    // runs once it has closed. A relation field passes it for a caller who may create entries of the target.
+    internal async Task<IReadOnlyList<ContentEntry>?> PickAsync(RelationPickerRequest request, Func<Task>? create, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         if (_dialogs == 0)
@@ -42,12 +47,20 @@ internal sealed class RelationPickerService(SiteMetadata metadata) : IRelationPi
         }
 
         Current?.Answer(null);
-        var pick = Current = new RelationPick(target, request, () => Changed?.Invoke());
+        var pick = Current = new RelationPick(target, request, () => Changed?.Invoke()) { CanCreate = create is not null };
         Changed?.Invoke();
+        IReadOnlyList<ContentEntry>? answer;
         using (cancellationToken.Register(() => pick.Answer(null)))
         {
-            return await pick.Answered;
+            answer = await pick.Answered;
         }
+
+        if (pick.Creating && create is not null)
+        {
+            await create();
+        }
+
+        return answer;
     }
 
     internal void Attach() => _dialogs++;
@@ -64,6 +77,11 @@ internal sealed class RelationPick(SchemaTypeDescription target, RelationPickerR
 
     public RelationPickerRequest Request => request;
 
+    public bool CanCreate { get; init; }
+
+    // "New {type}" closed the picker.
+    public bool Creating { get; private set; }
+
     public Task<IReadOnlyList<ContentEntry>?> Answered => _answer.Task;
 
     public bool Done => _answer.Task.IsCompleted;
@@ -74,5 +92,11 @@ internal sealed class RelationPick(SchemaTypeDescription target, RelationPickerR
         {
             answered();
         }
+    }
+
+    public void AnswerCreate()
+    {
+        Creating = !Done;
+        Answer(null);
     }
 }

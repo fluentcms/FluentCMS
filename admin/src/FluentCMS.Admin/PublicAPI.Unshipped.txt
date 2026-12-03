@@ -17,6 +17,8 @@ FluentCMS.Admin.Content.ContentForm.Id.get -> System.Guid?
 FluentCMS.Admin.Content.ContentForm.Id.set -> void
 FluentCMS.Admin.Content.ContentForm.Locale.get -> string?
 FluentCMS.Admin.Content.ContentForm.Locale.set -> void
+FluentCMS.Admin.Content.ContentForm.OnSaved.get -> Microsoft.AspNetCore.Components.EventCallback<FluentCMS.Admin.Api.ContentEntry!>
+FluentCMS.Admin.Content.ContentForm.OnSaved.set -> void
 override FluentCMS.Admin.Content.ContentForm.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.Content.ContentForm.OnParametersSetAsync() -> System.Threading.Tasks.Task!
 FluentCMS.Admin.Content.ContentForm.Type.get -> string!
@@ -98,8 +100,42 @@ FluentCMS.Admin.Content.EntryPanel.OnClose.set -> void
 override FluentCMS.Admin.Content.EntryPanel.OnParametersSetAsync() -> System.Threading.Tasks.Task!
 FluentCMS.Admin.Content.EntryPanel.Open.get -> bool
 FluentCMS.Admin.Content.EntryPanel.Open.set -> void
-FluentCMS.Admin.Content.EntryPanel.Title.get -> string!
+FluentCMS.Admin.Content.EntryPanel.Title.get -> string?
 FluentCMS.Admin.Content.EntryPanel.Title.set -> void
+FluentCMS.Admin.Content.EntryPanel.EntryId.get -> System.Guid?
+FluentCMS.Admin.Content.EntryPanel.EntryId.set -> void
+FluentCMS.Admin.Content.EntryPanel.Locale.get -> string?
+FluentCMS.Admin.Content.EntryPanel.Locale.set -> void
+FluentCMS.Admin.Content.EntryPanel.OnSaved.get -> Microsoft.AspNetCore.Components.EventCallback<FluentCMS.Admin.Api.ContentEntry!>
+FluentCMS.Admin.Content.EntryPanel.OnSaved.set -> void
+FluentCMS.Admin.Content.EntryPanel.PanelId.get -> string!
+FluentCMS.Admin.Content.EntryPanel.PanelId.set -> void
+FluentCMS.Admin.Content.EntryPanel.Type.get -> FluentCMS.Admin.Api.SchemaTypeDescription!
+FluentCMS.Admin.Content.EntryPanel.Type.set -> void
+FluentCMS.Admin.Content.EntryInTrash
+FluentCMS.Admin.Content.EntryInTrash.Back.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Admin.Content.EntryInTrash.Back.set -> void
+FluentCMS.Admin.Content.EntryInTrash.Entry.get -> FluentCMS.Admin.Api.ContentEntry!
+FluentCMS.Admin.Content.EntryInTrash.Entry.set -> void
+FluentCMS.Admin.Content.EntryInTrash.EntryInTrash() -> void
+FluentCMS.Admin.Content.EntryInTrash.Locale.get -> string?
+FluentCMS.Admin.Content.EntryInTrash.Locale.set -> void
+FluentCMS.Admin.Content.EntryInTrash.OnRestored.get -> Microsoft.AspNetCore.Components.EventCallback
+FluentCMS.Admin.Content.EntryInTrash.OnRestored.set -> void
+FluentCMS.Admin.Content.EntryInTrash.Site.get -> string?
+FluentCMS.Admin.Content.EntryInTrash.Site.set -> void
+FluentCMS.Admin.Content.EntryInTrash.Type.get -> FluentCMS.Admin.Api.SchemaTypeDescription!
+FluentCMS.Admin.Content.EntryInTrash.Type.set -> void
+FluentCMS.Admin.Content.EntryTrashDialog
+FluentCMS.Admin.Content.EntryTrashDialog.Days.get -> int
+FluentCMS.Admin.Content.EntryTrashDialog.Days.set -> void
+FluentCMS.Admin.Content.EntryTrashDialog.EntryTrashDialog() -> void
+FluentCMS.Admin.Content.EntryTrashDialog.OnCancel.get -> Microsoft.AspNetCore.Components.EventCallback
+FluentCMS.Admin.Content.EntryTrashDialog.OnCancel.set -> void
+FluentCMS.Admin.Content.EntryTrashDialog.OnConfirm.get -> Microsoft.AspNetCore.Components.EventCallback
+FluentCMS.Admin.Content.EntryTrashDialog.OnConfirm.set -> void
+FluentCMS.Admin.Content.EntryTrashDialog.Open.get -> bool
+FluentCMS.Admin.Content.EntryTrashDialog.Open.set -> void
 FluentCMS.Admin.Content.JsonListCell
 FluentCMS.Admin.Content.JsonListCell.JsonListCell() -> void
 FluentCMS.Admin.Content.ListSelectionBar
@@ -367,6 +403,8 @@ static FluentCMS.Admin.AdminHostBuilderExtensions.AddFluentCmsAdmin<TResources>(
 ~override FluentCMS.Admin.Content.DateListCell.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.DateTimeListCell.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.EntryPanel.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Content.EntryInTrash.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Content.EntryTrashDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.FieldActionMenu.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.JsonListCell.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.ListSelectionBar.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
