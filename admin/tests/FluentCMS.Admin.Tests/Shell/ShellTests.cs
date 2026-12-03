@@ -310,13 +310,14 @@ public sealed class ShellTests : AdminTestContext
         Management.Count("me/access").ShouldBe(1);
     }
 
-    // The first site's read of its locales ends after a switch to a site that stands in the same locale: it is not shown there.
+    // The first site's read of its locales, which finds content in fr, ends after a switch to a site that stands in the same
+    // locale and has fr without content: it is not shown there.
     [Fact]
-    public void AnOfferReadForTheSiteBeforeASwitchIsNotShownInTheNext()
+    public async Task AnOfferReadForTheSiteBeforeASwitchIsNotShownInTheNext()
     {
         Management.AddSite(Shop, "Shop", "shop");
         Management.AddLocale(MainSite, "fr", 1);
-        Management.AddLocale(Shop, "de", 1);
+        Management.AddLocale(Shop, "fr", 1);
         Management.SetTypes(MainSite, Type("article"));
         Management.SetTypes(Shop, Type("product"));
         Management.Grant(MainSite, ["schema.read"]);
@@ -330,15 +331,15 @@ public sealed class ShellTests : AdminTestContext
         Management.HoldPath = path => holding && path.EndsWith("/me/access", StringComparison.Ordinal) && Interlocked.Increment(ref accessReads) > 1 ? held.Task : null;
         var app = Load();
         app.WaitForAssertion(() => Management.Count("me/access").ShouldBe(3));
+        var firstSite = app.InvokeAsync(Context.LocalesWithContentAsync);
 
         holding = false;
         ChooseSite(app, "Shop");
         app.WaitForAssertion(() => (Context.Site!.Id, Context.Status, Management.Count("me/access")).ShouldBe((Shop, ShellStatus.Ready, 6)));
-        var navigation = app.FindComponent<AdminNavigation>();
-        var renders = navigation.RenderCount;
         held.SetResult();
 
-        navigation.WaitForState(() => navigation.RenderCount > renders);
+        (await firstSite).ShouldBe(["fr"]);
+        await app.InvokeAsync(() => { });
         app.FindAll("#admin-nav-elsewhere").ShouldBeEmpty();
     }
 
