@@ -9,7 +9,8 @@
    conflicting save. Its status actions (A-16): save, publish, unpublish and discard in the form's locale, each shown by the
    status of the locale and what the caller may do with the type, and the warnings of a publish. A result is a toast; a
    problem stays on the page. A field action's value for another locale moves the form there (A-17) and goes into that
-   locale's draft once it has loaded. *@
+   locale's draft once it has loaded. Its version history (A-28) is a side panel, whose restore the form runs as a status
+   action, and its preview (A-29) a pane beside the form or under it. *@
 @implements IUnsavedForm
 @implements IAsyncDisposable
 @using System.Net
@@ -31,6 +32,7 @@
 @inject TimeProvider Time
 @inject IStringLocalizer<AdminResources> L
 @inject FieldActionOffers FieldOffers
+@inject FluentCMS.Admin.Configuration.AdminConfiguration Configuration
 
 @switch (state)
 {
@@ -94,7 +96,7 @@
                         }
                     </div>
                     <ul class="fl-page-header__meta">
-                        <li>@SaveState()</li>
+                        <li>@SaveState(by: true)</li>
                         @if (read?.Entry is { } entry)
                         {
                             <li>@L["Content.Versions.Version", entry.Version]</li>
@@ -104,6 +106,10 @@
                 </div>
                 <div class="fl-page-header__actions">
                     @* None is disabled while one runs, which would take focus from it; a press meanwhile is ignored. *@
+                    @if (MayPreview)
+                    {
+                        <FlButton @ref="previewButton" Icon="FlIcons.Eye" Pressed="@PreviewShown" aria-controls="@(PreviewShown ? EntryPreview.PaneId : null)" OnClick="TogglePreview">@L["Content.Preview.Open"]</FlButton>
+                    }
                     @if (MaySave)
                     {
                         <FlButton class="fl-app-shell__repeated" Variant="@(MayPublish ? FlButtonVariant.Secondary : FlButtonVariant.Primary)" aria-keyshortcuts="Control+S" OnClick="SaveAsync">@L["Content.Form.Save"]</FlButton>
@@ -127,6 +133,10 @@
                         {
                             @StatusItems()
                             <FlMenuSeparator />
+                        }
+                        @if (MayShowHistory)
+                        {
+                            <FlMenuItem Icon="FlIcons.History" aria-haspopup="dialog" OnClick="@(() => historyOpen = true)">@L["Content.Versions.Open"]</FlMenuItem>
                         }
                         <FlMenuItem Icon="FlIcons.Command" Shortcut="?" aria-keyshortcuts="?" aria-haspopup="dialog" OnClick="@(() => showingShortcuts = true)">@L["Content.Form.Shortcuts.Title"]</FlMenuItem>
                     </FlMenu>
@@ -167,6 +177,8 @@
                     </ul>
                 </FlAlert>
             }
+            @* The preview is beside the form or under it; without one the wrapper has no class and changes nothing. *@
+            <div class="@PreviewLayout">
             <div class="fl-columns">
                 <div class="fl-stack fl-columns__main">
                     @if (Untabbed is { } main)
@@ -187,6 +199,19 @@
                         </FlTabs>
                     }
                 </div>
+                @if (MayShowHistory)
+                {
+                    <aside class="fl-stack fl-columns__side" aria-label="@L["Content.Form.Details"]">
+                        <EntryLastVersions Type="@Type" EntryId="@entryId!.Value" Site="@read!.Site" Locale="@read.Locale" Version="@read.Entry!.Version"
+                                           OnViewAll="@(() => historyOpen = true)" OnNewest="@(newest => lastSaved = newest)" />
+                    </aside>
+                }
+            </div>
+            @if (PreviewShown)
+            {
+                <EntryPreview @ref="preview" Type="@type!.Name" EntryId="@entryId!.Value" Site="@read!.Site" Locale="@read.Locale" TokenLocale="@(type.Localized ? ContentCode : null)"
+                              Version="@read.Entry!.Version" Status="@read.Entry.Status" Width="@previewWidth" WidthChanged="@(value => previewWidth = value)" OnClose="ClosePreview" />
+            }
             </div>
         </div>
 
@@ -201,6 +226,11 @@
         @ConflictDialogs()
         @Confirmation(EntryAction.Discard, "Content.Form.Discard", danger: true)
         @Confirmation(EntryAction.Unpublish, "Content.Form.Unpublish", danger: false)
+        @if (MayShowHistory)
+        {
+            <EntryVersionsPanel Type="@type" EntryId="@entryId!.Value" Site="@read!.Site" Locale="@read.Locale" DraftVersion="@read.Entry!.Version" ContentLocale="@ContentCode"
+                                Open="@historyOpen" Unsaved="@IsDirty" MayRestore="@(access?.Update == true)" OnClose="@(() => historyOpen = false)" OnRestore="RestoreVersionAsync" />
+        }
         <FlDialog id="shortcuts-dialog" Size="FlSize.Small" Title="@L["Content.Form.Shortcuts.Title"]" Open="@showingShortcuts" OpenChanged="@(open => showingShortcuts = open)">
             <ChildContent>
                 <dl class="fl-description-list">
@@ -254,6 +284,7 @@
         Publish,
         Unpublish,
         Discard,
+        Restore,
     }
 
     // Where focus goes once an action is done: a shortcut leaves it, the control that ran is gone with the status it changed.
@@ -343,6 +374,24 @@
     private bool comparing;
     private Dictionary<string, bool> keepMine = new(StringComparer.Ordinal);
     private PendingValue? pending;
+    private bool historyOpen;
+
+    // The version a restore makes the draft from, while it runs.
+    private int restoring;
+
+    // The newest version and who saved it, as the last versions beside the form read them.
+    private (int Version, string By)? lastSaved;
+    private bool previewOpen;
+
+    // The entry the pane was opened for: it stays open through a switch of locale and closes when the form loads another entry.
+    private Guid? previewEntry;
+    private FlButton? previewButton;
+    private EntryPreview? preview;
+
+    // The pane's own Close goes with the pane, so focus goes back to the form's toggle; the toggle's open moves it to the pane.
+    private bool focusPreviewButton;
+    private bool focusPreview;
+    private string previewWidth = EntryPreview.Phone;
 
     // The name of the content type, as the route has it.
     [Parameter, EditorRequired]
@@ -392,12 +441,26 @@
     private bool MayDiscard =>
         access?.Update == true && entryId is not null && (Status == EntryStatuses.Modified || (Status == EntryStatuses.Published && IsDirty));
 
+    // The history of a saved locale (A-28). Versions hold drafts, so the server reads them only for a caller who may read the
+    // type's drafts.
+    private bool MayShowHistory => entryId is not null && read?.Entry is not null && type is not null && access?.Drafts == true;
+
+    // The preview of a saved locale, while config.json lists a preview origin and the schema does not say the type has no
+    // preview page (#3432; a server that does not say it gets the button, and the pane tells). The token reads the draft, so
+    // it is minted only for a caller who may read the type's drafts, and only by the open pane.
+    private bool MayPreview => MayShowHistory && Configuration.PreviewEnabled && type!.Previewable != false;
+
+    private bool PreviewShown => previewOpen && MayPreview;
+
+    // A pane at the width of a phone stands beside the form from 68rem; a wider one goes under it.
+    private string? PreviewLayout => !PreviewShown ? null : previewWidth == EntryPreview.Phone ? "admin-preview admin-preview--phone" : "admin-preview";
+
     private bool Busy => saving || running is not null;
 
     // The form's own tracking may have been given up by a confirmed site switch or sign-out.
     private bool IsDirty => tracking is not null && Drafts.HasUnsavedForms;
 
-    private bool DialogOpen => leaveAnswer is not null || conflictOpen || showingShortcuts || confirming is not null;
+    private bool DialogOpen => leaveAnswer is not null || conflictOpen || showingShortcuts || confirming is not null || historyOpen;
 
     private string Heading => state switch
     {
@@ -456,6 +519,18 @@
         if (firstRender)
         {
             await ListenForShortcutsAsync();
+        }
+
+        if (focusPreviewButton && previewButton is not null)
+        {
+            focusPreviewButton = false;
+            await previewButton.FocusAsync();
+        }
+
+        if (focusPreview && preview is not null)
+        {
+            focusPreview = false;
+            await preview.FocusAsync();
         }
 
         if (focusField is { } name && editors.GetValueOrDefault(name) is { } target)
@@ -553,6 +628,7 @@
         (type, access, tabs, tabbed, read, entryId, activeTab, fieldActions) = (null, null, [], [], null, null, null, Empty);
         (restored, saveFailure, pendingCreate, publishTried, warnings, confirming) = (false, null, null, false, [], null);
         (conflict, conflictOpen, comparing, locales) = (null, false, false, null);
+        (historyOpen, lastSaved) = (false, null);
         ClearErrors();
         try
         {
@@ -596,6 +672,7 @@
             }
 
             (type, access, tabs, read, entryId, locales) = (found, Access.ForType(found.Name), ContentFormLayout.Build(found), entry, id, everyLocale);
+            previewOpen = previewOpen && id is not null && id == previewEntry;
             tabbed = [.. tabs.Where(tab => tab.Name is not null)];
             (site, locale) = entry is not null ? (entry.Site, entry.Locale) : (CurrentSite.Site, Locale ?? ContentLocaleSource.Locale);
             fields = entry switch
@@ -1013,6 +1090,23 @@
         await RunAsync(action, FocusAfter.Dialog);
     }
 
+    // The panel asked first, naming the version and that unsaved changes go; a 412 is shown as for discard.
+    private Task RestoreVersionAsync(int version)
+    {
+        historyOpen = false;
+        if (Busy)
+        {
+            return Task.CompletedTask;
+        }
+
+        restoring = version;
+        return RunAsync(EntryAction.Restore, FocusAfter.Dialog);
+    }
+
+    private void TogglePreview() => (previewOpen, focusPreview, previewEntry) = (!previewOpen, !previewOpen, entryId);
+
+    private void ClosePreview() => (previewOpen, focusPreviewButton) = (false, true);
+
     // The form goes on with the entry as the answer has it, with its new tag. A discard drops the unsaved changes with the
     // draft; after a publish or unpublish, changes typed meanwhile stay unsaved.
     private async Task RunAsync(EntryAction action, FocusAfter focus)
@@ -1041,6 +1135,9 @@
                 case EntryAction.Discard:
                     answer = await Client.DiscardDraftAsync(Type, id, basedOn, CancellationToken.None);
                     break;
+                case EntryAction.Restore:
+                    answer = await Client.RestoreVersionAsync(Type, id, restoring, basedOn, CancellationToken.None);
+                    break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(action), action, null);
             }
@@ -1051,7 +1148,7 @@
             }
 
             read = answer;
-            if (action == EntryAction.Discard || !IsDirty)
+            if (action is EntryAction.Discard or EntryAction.Restore || !IsDirty)
             {
                 ClearErrors();
                 fields = answer.Entry!.Fields.DeepClone().AsObject();
@@ -1064,6 +1161,7 @@
                 EntryAction.Publish when found.Count > 0 => L["Content.Form.PublishedWithWarnings"],
                 EntryAction.Publish => L["Content.Form.Published"],
                 EntryAction.Unpublish => L["Content.Form.Unpublished"],
+                EntryAction.Restore => L["Content.Form.RestoredVersion", restoring],
                 _ => L["Content.Form.Discarded"],
             }, found.Count > 0 ? FlBadgeTone.Warning : FlBadgeTone.Success);
             if (focus != FocusAfter.Shortcut)
@@ -1101,6 +1199,7 @@
         EntryAction.Publish => L["Content.Form.NotPublished"],
         EntryAction.Unpublish => L["Content.Form.NotUnpublished"],
         EntryAction.Discard => L["Content.Form.NotDiscarded"],
+        EntryAction.Restore => L["Content.Form.NotRestored"],
         _ => L["Content.Form.NotSaved"],
     };
 
@@ -1433,8 +1532,9 @@
 
     private static string TabId(int index) => $"tab-{index}";
 
-    // What the form holds against what is saved: the header's line and the bar at the foot say the same.
-    private RenderFragment SaveState() => __builder =>
+    // What the form holds against what is saved: the header's line and the bar at the foot say the same, and the header who
+    // saved the version shown.
+    private RenderFragment SaveState(bool by = false) => __builder =>
     {
         if (IsDirty)
         {
@@ -1446,7 +1546,9 @@
         }
         else if (entry.UpdatedAt is { } at)
         {
-            var parts = L["Content.Form.SavedAt"].Value.Split("{0}", 2);
+            var parts = (by && lastSaved is { } newest && newest.Version == entry.Version
+                ? L["Content.Form.SavedBy", "{0}", newest.By].Value
+                : L["Content.Form.SavedAt"].Value).Split("{0}", 2);
             @parts[0]<time datetime="@at.ToString("O", System.Globalization.CultureInfo.InvariantCulture)">@clock!.Ago(at)</time>@(parts.Length > 1 ? parts[1] : null)
         }
     };

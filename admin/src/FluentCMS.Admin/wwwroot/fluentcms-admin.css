@@ -219,3 +219,45 @@
     --fl-toast-region-block-end: calc(var(--fl-space-16) + var(--fl-toast-region-margin));
   }
 }
+
+/* Entry editor (entry-preview.html): the preview of the page beside the form.
+   From 68rem the pane of a phone stands beside the form and stays in view
+   while the form scrolls; a wider pane, and any pane in a narrower window,
+   goes under the form, as today. The frame has the width that was chosen and
+   scrolls inside the pane when the pane is narrower. A layout of two panes is
+   a page layout, which is out of the scope of the library. */
+.admin-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--fl-gap-m);
+  align-items: start;
+
+  @media (min-width: 68rem) {
+    &.admin-preview--phone {
+      grid-template-columns: minmax(0, 1fr) calc(390px + 2 * var(--fl-inset-m) + 4 * var(--fl-border-width));
+
+      & > .admin-preview__pane {
+        position: sticky;
+        inset-block-start: var(--fl-space-20);
+      }
+    }
+  }
+
+  & .admin-preview__scroll {
+    overflow-x: auto;
+  }
+
+  & .admin-preview__frame {
+    display: block;
+    box-sizing: content-box;
+    inline-size: calc(100% - 2 * var(--fl-border-width));
+    block-size: 36rem;
+    margin-inline: auto;
+    border: var(--fl-border-width) solid var(--fl-color-border-strong);
+    border-radius: var(--fl-radius-m);
+    background-color: var(--fl-color-canvas);
+
+    &.admin-preview__frame--phone { inline-size: 390px; }
+    &.admin-preview__frame--tablet { inline-size: 820px; }
+  }
+}
