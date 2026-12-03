@@ -71,6 +71,24 @@
     [Parameter]
     public EventCallback<ContentEntry> OnSaved { get; set; }
 
+    // Raised with the entry as the form read it, or found it in the trash, so the opener can name it.
+    [Parameter]
+    public EventCallback<ContentEntry> OnRead { get; set; }
+
+    // The opener tells of a new entry once it is created, so the form does not tell of its save as well.
+    [Parameter]
+    public bool TellsCreated { get; set; }
+
+    // An id inside the panel's form, which takes the panel's id first so that it does not repeat the page's, nor the panel's own.
+    internal static string IdIn(EntryPanel? panel, string id) => panel is null ? id : $"{panel.PanelId}-form-{id}";
+
+    internal async Task ReadAsync(ContentEntry entry)
+    {
+        savedTitle = AdminLabels.Entry(Type, entry);
+        StateHasChanged();
+        await OnRead.InvokeAsync(entry);
+    }
+
     // The form's actions changed, which the foot shows.
     internal void RefreshFoot() => StateHasChanged();
 

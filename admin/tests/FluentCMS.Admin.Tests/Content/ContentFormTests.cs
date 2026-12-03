@@ -1,7 +1,10 @@
 using System.Text.Json.Nodes;
 using Bunit;
 using FluentCMS.Admin.Content;
+using FluentCMS.Admin.Forms;
+using FluentCMS.Admin.Interop;
 using FluentCMS.Components;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
@@ -187,6 +190,10 @@ public sealed class ContentFormTests : ContentFormTestContext
         app.Find(".fl-app-shell__page .fl-alert--danger .fl-alert__title").TextContent.ShouldBe(Text("Content.Form.NotSavedErrors"));
         app.WaitForAssertion(() => Focused().ShouldBe(Reference(app.FindComponent<ContentForm>().Instance, "problemRegion")));
         Input(app, "title").GetAttribute("aria-invalid").ShouldBe("true");
+
+        // The link names the field's control on this page, so a Ctrl or middle click opens it in a new tab and not /admin/#.
+        app.FindAll(".fl-alert--danger li a").Single(link => link.TextContent == "Headline").GetAttribute("href")
+            .ShouldBe($"http://localhost/content/article/{id:D}#{Input(app, "title").Id}");
         var tabs = app.FindComponents<FlTab>().DistinctBy(tab => tab.Instance.Text).ToDictionary(tab => tab.Instance.Text, tab => tab.Instance);
         (tabs["SEO"].Status, tabs["SEO"].StatusText).ShouldBe((FlTabStatus.Danger, ", 1 problem"));
         tabs["Content"].Status.ShouldBeNull();
@@ -244,6 +251,168 @@ public sealed class ContentFormTests : ContentFormTestContext
         app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe(heading));
         app.FindAll(".fl-page-header__actions").ShouldBeEmpty();
     }
+
+    // A failure takes away the toast of the save before it, which would say the opposite beside it.
+    [Fact]
+    public void TheToastOfASaveIsClosedWhenTheNextSaveFails()
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        var app = Load($"content/article/{id:D}");
+        Input(app, "title").Input("First");
+        Save(app);
+        app.WaitForAssertion(() => Toasts(app).ShouldContain(Text("Content.Form.Saved")));
+        Content.NextWrite = _ => FakeContent.Invalid(("title", "Too short."));
+
+        Input(app, "title").Input("Second");
+        Save(app);
+
+        app.WaitForAssertion(() => Problems(app).ShouldBe(["Headline: Too short."]));
+        Toasts(app).ShouldNotContain(Text("Content.Form.Saved"));
+    }
+
+    // The trail names the entry once it is read, and reads "Entry" while it loads and when it is not found
+    // (admin/design/entry-states.html), not the end of its id.
+    [Fact]
+    public void TheTrailReadsEntryWhileTheEntryLoadsAndWhenItIsNotFound()
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        var held = new TaskCompletionSource();
+        Management.HoldPath = path => path.Contains(id.ToString("D"), StringComparison.Ordinal) ? held.Task : null;
+        Start();
+        Navigation.NavigateTo($"content/article/{id:D}");
+        var app = Render<AdminApp>();
+
+        app.WaitForAssertion(() => Crumb(app).ShouldBe(Text("Content.Form.Heading")));
+        held.SetResult();
+        app.WaitForAssertion(() => Crumb(app).ShouldBe("Hello"));
+
+        Navigation.NavigateTo($"content/article/{Guid.CreateVersion7():D}");
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("Entry not found"));
+        Crumb(app).ShouldBe(Text("Content.Form.Heading"));
+    }
+
+    [Fact]
+    public void ACreateThatEndsAfterTheUserLeftTheFormDoesNotTakeThemBack()
+    {
+        var app = Load("content/article/new");
+        Input(app, "title").Input("Hello");
+        var held = new TaskCompletionSource();
+        Management.HoldPath = path => path == "/api/management/v1/content/article" ? held.Task : null;
+        Save(app);
+        Navigation.NavigateTo("not-found");
+        app.WaitForAssertion(() => Navigation.Uri.ShouldBe("http://localhost/not-found"));
+
+        held.SetResult();
+
+        app.WaitForAssertion(() => Content.Writes.ShouldHaveSingleItem().Method.ShouldBe(HttpMethod.Post));
+        app.WaitForAssertion(() => Services.GetRequiredService<IFormDraftStore>().HasUnsavedForms.ShouldBeFalse());
+        Navigation.Uri.ShouldBe("http://localhost/not-found");
+    }
+
+    [Fact]
+    public async Task ACallerWhoMayNotPublishHasNoPublishShortcut()
+    {
+        Management.Access[MainSite]["types"]!["article"]!["publish"] = false;
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        var app = Load($"content/article/{id:D}");
+
+        await Shortcut(FormShortcut.Publish);
+        await Shortcut(FormShortcut.Help);
+
+        app.WaitForAssertion(() => Dialog(app, Text("Content.Form.Shortcuts.Title")).Instance.Open.ShouldBeTrue());
+        Dialog(app, Text("Content.Form.Shortcuts.Title")).FindAll("dd").Select(item => item.TextContent).ShouldNotContain(Text("Content.Form.Shortcuts.Publish"));
+        Content.Writes.ShouldBeEmpty();
+    }
+
+    // A form the caller may only read sends nothing on Ctrl+S or Ctrl+Shift+Enter.
+    [Fact]
+    public async Task AReadOnlyFormSendsNothingOnItsShortcuts()
+    {
+        Management.Access[MainSite]["types"]!["article"]!["update"] = false;
+        Management.Access[MainSite]["types"]!["article"]!["publish"] = false;
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        var app = Load($"content/article/{id:D}");
+        Input(app, "title").HasAttribute("readonly").ShouldBeTrue();
+
+        await Shortcut(FormShortcut.Save);
+        await Shortcut(FormShortcut.Publish);
+
+        await app.InvokeAsync(() => { });
+        Content.Writes.ShouldBeEmpty();
+        Content.Status(id).ShouldBe("draft");
+    }
+
+    [Fact]
+    public void TheWarningsOfAPublishAreListedWithLinksToTheEntries()
+    {
+        var author = Guid.CreateVersion7();
+        Content.Warnings =
+        [
+            new JsonObject { ["path"] = "author", ["code"] = "FCMS2403", ["message"] = "The author Ada is not published.", ["targetType"] = "author", ["targetId"] = author },
+            new JsonObject { ["path"] = "related", ["code"] = "FCMS2404", ["message"] = "A related entry cannot be reached." },
+        ];
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        var app = Load($"content/article/{id:D}");
+
+        HeaderButton(app, "Publish").Click();
+
+        app.WaitForAssertion(() => app.Find(".fl-app-shell__page .fl-alert--warning"));
+        var items = app.FindAll(".fl-app-shell__page .fl-alert--warning li");
+        items.Select(item => item.TextContent.Trim()).ShouldBe(["The author Ada is not published.", "A related entry cannot be reached."]);
+        items[0].QuerySelector("a")!.GetAttribute("href").ShouldBe($"content/author/{author:D}");
+        items[1].QuerySelector("a").ShouldBeNull();
+        Toasts(app).ShouldContain(Text("Content.Form.PublishedWithWarnings"));
+        Content.Status(id).ShouldBe("published");
+    }
+
+    [Fact]
+    public void APublishOnAStaleTagOpensTheConflictAndSaysItDidNotPublish()
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        var app = Load($"content/article/{id:D}");
+        Content.ChangeElsewhere(id, "title", "Theirs");
+        var title = Text("Content.Form.Conflict.Title");
+
+        HeaderButton(app, "Publish").Click();
+
+        app.WaitForAssertion(() => Dialog(app, title).Instance.Open.ShouldBeTrue());
+        Content.Writes.ShouldHaveSingleItem().IfMatch.ShouldBe("\"1\"");
+        Answer(app, title, Text("Content.Form.Conflict.KeepMine"));
+
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("Theirs"));
+        app.WaitForAssertion(() => Toasts(app).ShouldContain(Text("Content.Form.Conflict.NotPublished")));
+        Content.Status(id).ShouldBe("draft");
+
+        HeaderButton(app, "Publish").Click();
+        app.WaitForAssertion(() => Content.Status(id).ShouldBe("published"));
+        Content.Writes[^1].IfMatch.ShouldBe("\"2\"");
+    }
+
+    // The save a publish waits on may end after the form read another entry, which is not published in its place.
+    [Fact]
+    public async Task APublishWaitingOnItsSaveDoesNotPublishTheEntryTheFormMovedTo()
+    {
+        var first = Content.Add("article", new JsonObject { ["title"] = "First" });
+        var second = Content.Add("article", new JsonObject { ["title"] = "Second" });
+        var app = Load($"content/article/{first:D}");
+        Input(app, "title").Input("Changed");
+        var save = new TaskCompletionSource();
+        Management.Hold = save;
+
+        HeaderButton(app, "Publish").Click();
+        app.WaitForAssertion(() => Management.Calls.ShouldContain(call => call.Method == HttpMethod.Put));
+        Management.Hold = null;
+        Navigation.NavigateTo($"content/article/{second:D}");
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("Second"));
+        save.SetResult();
+
+        app.WaitForAssertion(() => Content.Version(first).ShouldBe(2));
+        await Task.Delay(200, Xunit.TestContext.Current.CancellationToken);
+        Content.Writes.ShouldHaveSingleItem().Method.ShouldBe(HttpMethod.Put);
+        (Content.Status(first), Content.Status(second)).ShouldBe(("draft", "draft"));
+    }
+
+    private static string Crumb(IRenderedComponent<AdminApp> app) => app.Find("header .fl-breadcrumb [aria-current=page]").TextContent.Trim();
 
     private static JsonObject Article() => Type(
         "article",

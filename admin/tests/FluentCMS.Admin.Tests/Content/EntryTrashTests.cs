@@ -44,6 +44,21 @@ public sealed class EntryTrashTests : ContentFormTestContext
         Toasts(app).ShouldContain("Hello was moved to the trash.");
     }
 
+    // A server that does not say how long the type keeps its trash gets no sentence on days, rather than "0 days".
+    [Fact]
+    public void TheQuestionLeavesOutTheDaysTheServerDoesNotSend()
+    {
+        Management.Schemas[MainSite]["types"]![0]!.AsObject().Remove("trashRetentionDays");
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        var app = Load($"content/article/{id:D}");
+
+        MenuItem(app, "Move to trash").Click();
+
+        var text = Dialog(app, "Move this entry to the trash?").Find("#trash-dialog-text").TextContent;
+        text.ShouldBe(Text("Content.Form.Trash.Text"));
+        text.ShouldNotContain("days");
+    }
+
     [Fact]
     public void MoveToTrashNeedsTheDeleteAccessAndIsNeverOnASingleton()
     {
@@ -68,6 +83,7 @@ public sealed class EntryTrashTests : ContentFormTestContext
         var app = Load($"content/article/{id:D}");
 
         app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("This entry is in the trash"));
+        app.Find("header .fl-breadcrumb [aria-current=page]").TextContent.Trim().ShouldBe(Text("Content.Form.Heading"));
         var text = app.Find("#entry-state").TextContent;
         text.ShouldContain("Hello");
         text.ShouldContain("Nov 19, 2026");
@@ -79,6 +95,28 @@ public sealed class EntryTrashTests : ContentFormTestContext
         (restore.Method, restore.Path).ShouldBe((HttpMethod.Post, $"content/article/trash/{id:D}/restore"));
         Content.InTrash(id).ShouldBeFalse();
         Toasts(app).ShouldContain("Restored from the trash.");
+    }
+
+    // A refused restore, as for a caller who may only purge (403) or an entry whose slug was taken meanwhile (409), stays on the
+    // page with the server's words, and the entry stays in the trash.
+    [Theory]
+    [InlineData(HttpStatusCode.Forbidden, "FCMS1000", "Forbidden", "The caller may not restore this entry.")]
+    [InlineData(HttpStatusCode.Conflict, "FCMS3105", "Conflict", "Another entry has the slug hello.")]
+    public void ARefusedRestoreStaysOnThePageWithTheServersWords(HttpStatusCode status, string code, string title, string detail)
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        Content.MoveToTrash(id, MovedOn);
+        var app = Load($"content/article/{id:D}");
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("This entry is in the trash"));
+        Content.NextWrite = _ => ServerProblem(status, code, title, detail);
+
+        app.FindAll("#entry-state button").Single(button => button.TextContent.Trim() == "Restore").Click();
+
+        app.WaitForAssertion(() => app.Find(".fl-app-shell__page .fl-alert--danger").TextContent.ShouldContain(detail));
+        app.Find(".fl-app-shell__page .fl-alert--danger").TextContent.ShouldContain(title);
+        app.Find("main h1").TextContent.ShouldBe("This entry is in the trash");
+        Content.InTrash(id).ShouldBeTrue();
+        Toasts(app).ShouldNotContain("Restored from the trash.");
     }
 
     [Theory]

@@ -101,6 +101,9 @@ internal sealed class FakeContent
     // The clock a schedule must be after.
     public DateTimeOffset Now { get; set; } = new(2026, 11, 19, 12, 20, 0, TimeSpan.Zero);
 
+    // The createdAt an entry is sent with in every locale, for the entries a test gives one.
+    public Dictionary<Guid, DateTimeOffset> CreatedAt { get; } = [];
+
     public DateTimeOffset? Scheduled(Guid id, string action, string locale = DefaultLocale) =>
         _schedules.TryGetValue((id, locale, action), out var at) ? at : null;
 
@@ -480,6 +483,10 @@ internal sealed class FakeContent
         document["locale"] = locale;
         document["version"] = version;
         document["updatedAt"] = Now.ToString("O", System.Globalization.CultureInfo.InvariantCulture);
+        if (CreatedAt.TryGetValue(id, out var created))
+        {
+            document["createdAt"] = created.ToString("O", System.Globalization.CultureInfo.InvariantCulture);
+        }
         foreach (var (action, member) in new[] { ("publish", "scheduledPublishAt"), ("unpublish", "scheduledUnpublishAt") })
         {
             if (_schedules.TryGetValue((id, locale, action), out var at))

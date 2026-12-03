@@ -9,7 +9,7 @@
 @foreach (var (pending, moment) in Pending)
 {
     var may = pending == Publish ? MayPublish : MayUnpublish;
-    var popover = $"move-{pending}-popover";
+    var popover = EntryPanel.IdIn(Panel, $"move-{pending}-popover");
     <FlAlert @key="pending" Tone="FlBadgeTone.Pending" Icon="FlIcons.Clock" Title="@($"{L[pending == Publish ? "Content.Badge.PublishAt" : "Content.Badge.UnpublishAt"]} {DashboardTime.FullDayAndTime(Formats, L, moment)}")"
              Actions="@(may ? MoveAndCancel(pending, popover) : null)">
         @Where
@@ -25,10 +25,10 @@
     <FlAlert Icon="FlIcons.Calendar" Title="@(none ? NoneTitle : null)">
         <ChildContent>@(none ? L["Content.Schedule.Hint"] : L[Free[0] == Publish ? "Content.Schedule.PublishToo" : "Content.Schedule.UnpublishToo"])</ChildContent>
         <Actions>
-            <FlButton Size="FlSize.Small" aria-haspopup="dialog" popovertarget="schedule-popover">@L["Content.Schedule.Open"]</FlButton>
+            <FlButton Size="FlSize.Small" aria-haspopup="dialog" popovertarget="@EntryPanel.IdIn(Panel, "schedule-popover")">@L["Content.Schedule.Open"]</FlButton>
         </Actions>
     </FlAlert>
-    <SchedulePopover Id="schedule-popover" Type="@Type" Entry="@Entry" Site="@Site" Locale="@Locale" LocaleCode="@LocaleCode" Actions="@Offered" Unsaved="@Unsaved" OnScheduled="OnChanged" />
+    <SchedulePopover Id="@EntryPanel.IdIn(Panel, "schedule-popover")" Type="@Type" Entry="@Entry" Site="@Site" Locale="@Locale" LocaleCode="@LocaleCode" Actions="@Offered" Unsaved="@Unsaved" OnScheduled="OnChanged" />
 }
 
 @code {
@@ -66,6 +66,9 @@
     // Raised with the entry as it is once a schedule is set, moved or cancelled.
     [Parameter]
     public EventCallback<ContentEntry> OnChanged { get; set; }
+
+    [CascadingParameter]
+    private EntryPanel? Panel { get; set; }
 
     // Whether the card has a notice to show at all: a pending moment, or an action the caller may schedule.
     internal static bool Shows(ContentEntry entry, bool mayPublish, bool mayUnpublish) =>

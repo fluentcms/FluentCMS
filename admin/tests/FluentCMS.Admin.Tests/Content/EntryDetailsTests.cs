@@ -105,7 +105,8 @@ public sealed class EntryDetailsTests : ContentFormTestContext
         app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("Hello"));
         Content.Writes.ShouldBeEmpty();
         Services.GetRequiredService<IFormDraftStore>().HasUnsavedForms.ShouldBeTrue();
-        Toasts(app).ShouldContain(Text("Content.Form.Copied", "English"));
+        ToastTitles(app).ShouldContain(Text("Content.Form.Copied", "English"));
+        app.Find(".fl-toast--success .fl-toast__text").TextContent.Trim().ShouldBe(Text("Content.Form.Copied.Text"));
 
         Input(app, "title").Input("Mine");
         NoticeButton(app, copy).Click();
@@ -142,7 +143,7 @@ public sealed class EntryDetailsTests : ContentFormTestContext
 
         Input(app, "title").GetAttribute("value").ShouldBeNullOrEmpty();
         Services.GetRequiredService<IFormDraftStore>().HasUnsavedForms.ShouldBeFalse();
-        Toasts(app).ShouldNotContain(Text("Content.Form.Copied", "English"));
+        ToastTitles(app).ShouldNotContain(Text("Content.Form.Copied", "English"));
     }
 
     [Fact]
@@ -162,7 +163,7 @@ public sealed class EntryDetailsTests : ContentFormTestContext
 
         app.WaitForAssertion(() => app.FindAll(".fl-app-shell__page > .fl-alert--info").ShouldBeEmpty());
         Content.Writes.ShouldHaveSingleItem();
-        Toasts(app).ShouldNotContain(Text("Content.Form.Copied", "English"));
+        ToastTitles(app).ShouldNotContain(Text("Content.Form.Copied", "English"));
         Input(app, "title").GetAttribute("value").ShouldNotBe("Hello");
         Services.GetRequiredService<IFormDraftStore>().HasUnsavedForms.ShouldBeFalse();
     }
@@ -182,6 +183,48 @@ public sealed class EntryDetailsTests : ContentFormTestContext
         app.Find(".fl-page-header__title").TextContent.ShouldBe("Hallo");
         app.Find("header .fl-breadcrumb [aria-current=page]").TextContent.ShouldBe("Hallo");
         app.Find(".fl-page-header__state").TextContent.ShouldBe(Text("Content.Badge.Missing"));
+    }
+
+    // The Info card of a locale without a translation has the time the entry was created and its type, as
+    // admin/design/entry-new-locale.html draws it.
+    [Fact]
+    public void TheInfoOfANewLocaleHasWhenTheEntryWasCreatedAndItsType()
+    {
+        var id = Content.Add("post", new JsonObject { ["title"] = "Hello" });
+        Content.CreatedAt[id] = new DateTimeOffset(2026, 10, 9, 11, 24, 0, TimeSpan.Zero);
+
+        var app = Load($"content/post/{id:D}?locale=fr");
+
+        app.WaitForAssertion(() => app.FindAll("#card-info dt").Select(term => term.TextContent.Trim()).ShouldBe([Text("Content.Info.Created"), Text("Content.Info.Type")]));
+        DateTimeOffset.Parse(app.Find("#card-info dd time").GetAttribute("datetime")!, System.Globalization.CultureInfo.InvariantCulture).ShouldBe(Content.CreatedAt[id]);
+    }
+
+    // The link to another locale is a navigation of the form, so unsaved changes ask first.
+    [Fact]
+    public void SwitchingTheLocaleOfAFormWithUnsavedChangesAsksFirst()
+    {
+        var id = Content.Add("post", new JsonObject { ["title"] = "Hello" });
+        Content.Add("post", new JsonObject { ["title"] = "Bonjour" }, id: id, locale: "fr");
+        var app = Load($"content/post/{id:D}");
+        var french = Rows(app)[1].Href!;
+        var leave = Text("Content.Form.Leave.Title");
+        var english = Navigation.Uri;
+        Input(app, "title").Input("Mine");
+
+        Navigation.NavigateTo(french);
+
+        app.WaitForAssertion(() => Dialog(app, leave).Instance.Open.ShouldBeTrue());
+        Answer(app, leave, Text("Content.Form.Leave.Cancel"));
+        app.WaitForAssertion(() => Dialog(app, leave).Instance.Open.ShouldBeFalse());
+        Navigation.Uri.ShouldBe(english);
+        Input(app, "title").GetAttribute("value").ShouldBe("Mine");
+
+        Navigation.NavigateTo(french);
+        app.WaitForAssertion(() => Dialog(app, leave).Instance.Open.ShouldBeTrue());
+        Answer(app, leave, Text("Content.Form.Leave.Confirm"));
+
+        app.WaitForAssertion(() => Navigation.Uri.ShouldBe($"http://localhost/content/post/{id:D}?locale=fr"));
+        Services.GetRequiredService<IFormDraftStore>().HasUnsavedForms.ShouldBeFalse();
     }
 
     [Fact]
@@ -217,9 +260,12 @@ public sealed class EntryDetailsTests : ContentFormTestContext
         OwnFrame(app, "code").ClassList.ShouldNotContain("admin-span-6");
         (OwnInput(app, "title").GetAttribute("value"), OwnInput(app, "title").GetAttribute("dir")).ShouldBe(("Hello", "ltr"));
 
+        // A locale without a translation says so in its row of the status card, and nothing under the select
+        // (admin/design/entry-side-by-side.html).
         Compare(app, "fr");
         app.WaitForAssertion(() => Twins(app).ShouldBeEmpty());
-        app.Find("#card-status").TextContent.ShouldContain(Text("Content.Form.Compare.Missing", "FR"));
+        Rows(app).ShouldContain(row => row.Locale == $"FR {ShellNavigation.LocaleName("fr")}" && row.Status == Text("Content.Badge.Missing"));
+        app.Find("#side-by-side").Closest(".fl-field")!.QuerySelectorAll(".fl-field__help").ShouldBeEmpty();
         OwnFrame(app, "title").ClassList.ShouldNotContain("admin-span-6");
     }
 
@@ -380,6 +426,8 @@ public sealed class EntryDetailsTests : ContentFormTestContext
             row.QuerySelector("dt a")?.GetAttribute("href")?.Replace("http://localhost/", "", StringComparison.Ordinal),
             Normalize(string.Join(' ', row.QuerySelectorAll("dd .fl-badge").Select(badge => badge.QuerySelector(".fl-visually-hidden")?.TextContent ?? badge.TextContent))))),
     ];
+
+    private static string[] ToastTitles(IRenderedComponent<AdminApp> app) => [.. app.FindAll(".fl-toast__title").Select(title => title.TextContent.Trim())];
 
     private static IElement Notice(IRenderedComponent<AdminApp> app) => app.Find(".fl-app-shell__page > .fl-alert--info");
 

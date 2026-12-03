@@ -472,7 +472,7 @@ public sealed class ShellTests : AdminTestContext
     [InlineData("", new[] { "Home" })]
     [InlineData("content/article", new[] { "Content", "Article" })]
     [InlineData("content/article/new", new[] { "Content", "Article", "New entry" })]
-    [InlineData("content/article/0193a1b2-0000-7000-8000-000000000009", new[] { "Content", "Article", "0193a1b2-0000-7000-8000-000000000009" })]
+    [InlineData("content/article/0193a1b2-0000-7000-8000-000000000009", new[] { "Content", "Article", "Entry" })]
     [InlineData("content/site-settings", new[] { "Content", "Site settings" })]
     [InlineData("account", new[] { "Account" })]
     [InlineData("system/plugins", new[] { "System", "Plugin admin parts" })]

@@ -63,8 +63,10 @@
 @if (panelOpen && target is not null)
 {
     var shownOpening = opening;
-    <EntryPanel @key="shownOpening" PanelId="@panelId" Type="@target" EntryId="@panelEntry" Locale="@ContentLocale" Title="@((panelEntry ?? created) is { } shown ? LabelOf(shown) : null)" Open
-                OnClose="@(() => ClosePanel(shownOpening))" OnSaved="SavedInPanelAsync" />
+    <EntryPanel @key="shownOpening" PanelId="@panelId" Type="@target" EntryId="@panelEntry" Locale="@ContentLocale"
+                Title="@((panelEntry ?? created.GetValueOrDefault(shownOpening)) is { } shown ? labels.GetValueOrDefault(shown) : null)" Open
+                TellsCreated="@(panelEntry is null)" OnClose="@(() => ClosePanel(shownOpening))"
+                OnSaved="@(entry => SavedInPanelAsync(shownOpening, entry))" OnRead="ReadInPanel" />
 }
 
 @code {
@@ -90,8 +92,9 @@
     private bool panelOpen;
     private Guid? panelEntry;
 
-    // The entry the open panel created, chosen at its first save; the form stays on it for the saves after.
-    private Guid? created;
+    // The entry each panel for a new entry created, by its opening, chosen at its first save; the form stays on it for the
+    // saves after. An opening for a new entry is here from the start, so a save that ends after its panel closed still counts.
+    private readonly Dictionary<int, Guid?> created = [];
 
     // Each opening is a panel of its own, so that a panel still closing does not close the next.
     private int opening;
@@ -307,7 +310,14 @@
         }
     };
 
-    private void OpenPanel(Guid? entry) => (panelEntry, created, panelOpen, opening) = (entry, null, true, opening + 1);
+    private void OpenPanel(Guid? entry)
+    {
+        (panelEntry, panelOpen, opening) = (entry, true, opening + 1);
+        if (entry is null)
+        {
+            created[opening] = null;
+        }
+    }
 
     private void ClosePanel(int closed) => panelOpen = panelOpen && closed != opening;
 
@@ -322,16 +332,24 @@
         });
     }
 
+    // An entry the panel read takes the label it has there, which a list of live entries does not give one in the trash.
+    private void ReadInPanel(ContentEntry entry) => labels[entry.Id] = AdminLabels.Entry(target!, entry);
+
     // A new entry is chosen once it is saved; a saved entry the relation holds takes its new label.
-    private async Task SavedInPanelAsync(ContentEntry entry)
+    private async Task SavedInPanelAsync(int saved, ContentEntry entry)
     {
-        labels[entry.Id] = AdminLabels.Entry(target!, entry);
-        if (panelEntry is not null || created is not null)
+        if (disposed.IsCancellationRequested)
         {
             return;
         }
 
-        created = entry.Id;
+        labels[entry.Id] = AdminLabels.Entry(target!, entry);
+        if (!created.TryGetValue(saved, out var made) || made is not null)
+        {
+            return;
+        }
+
+        created[saved] = entry.Id;
         await WriteAsync(Field.Multiple ? [.. Ids, entry.Id] : [entry.Id]);
         Toasts.Show(new FlToastMessage { Title = L["Content.Relation.Created", labels[entry.Id]], Tone = FlBadgeTone.Success });
     }

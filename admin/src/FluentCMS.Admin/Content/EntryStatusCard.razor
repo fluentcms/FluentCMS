@@ -10,7 +10,7 @@
 @inject IStringLocalizer<AdminResources> L
 @implements IDisposable
 
-<FlCard id="card-status" Title="@L[Plain ? "Content.Details.Status" : "Content.Details.StatusAndSchedule"]" Footer="@(HasFooter ? Foot : null)">
+<FlCard id="@EntryPanel.IdIn(Panel, "card-status")" Title="@L[Plain ? "Content.Details.Status" : "Content.Details.StatusAndSchedule"]" Footer="@(HasFooter ? Foot : null)">
     <div class="fl-stack fl-stack--gap-4">
         @if (EntryId is null)
         {
@@ -56,7 +56,7 @@
             }
             @if (MayCompare)
             {
-                <FlField Label="@L["Content.Form.Compare.Label"]" Help="@compareNote" Error="@compareError">
+                <FlField Label="@L["Content.Form.Compare.Label"]" Error="@compareError">
                     <FlSelect id="side-by-side" Options="@CompareOptions" Placeholder="@L["Content.Form.Compare.None"]" Value="@compareCode"
                               ValueExpression="@(() => compareCode)" ValueChanged="CompareWithAsync" />
                 </FlField>
@@ -69,7 +69,6 @@
     private IReadOnlyList<string> readable = [];
     private string? readableFor;
     private string? compareCode;
-    private string? compareNote;
     private string? compareError;
     private int comparing;
     private (Guid? Id, string? Code) shownFor;
@@ -172,7 +171,7 @@
         {
             shownFor = (EntryId, LocaleCode);
             comparing++;
-            (compareCode, compareNote, compareError) = (null, null, null);
+            (compareCode, compareError) = (null, null);
         }
     }
 
@@ -183,7 +182,7 @@
     private async Task CompareWithAsync(string? code)
     {
         var current = ++comparing;
-        (compareCode, compareNote, compareError) = (code, null, null);
+        (compareCode, compareError) = (code, null);
         if (code is null || EntryId is not { } id)
         {
             await OnCompare.InvokeAsync(null);
@@ -212,11 +211,7 @@
             return;
         }
 
-        if (other is null)
-        {
-            compareNote = L["Content.Form.Compare.Missing", DashboardTime.Code(code)];
-        }
-
+        // A locale without a translation is "Not translated" in its row above, as admin/design/entry-side-by-side.html has it.
         await report.InvokeAsync(other);
     }
 

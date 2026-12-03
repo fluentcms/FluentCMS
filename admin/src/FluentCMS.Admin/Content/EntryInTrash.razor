@@ -11,17 +11,17 @@
     {
         <FlAlert Tone="FlBadgeTone.Danger" Assertive Title="@(problem?.Title ?? L["Content.Form.InTrash.NotRestored"])">@(problem is null ? L["Content.Form.Unreachable"] : problem.Detail)</FlAlert>
     }
-    <FlCard aria-labelledby="entry-state-title">
+    <FlCard aria-labelledby="@EntryPanel.IdIn(Panel, "entry-state-title")">
         @* Written on the library's classes: the library's empty state puts its text in one paragraph, and this one has two. *@
-        <div class="fl-empty-state" id="entry-state">
+        <div class="fl-empty-state" id="@EntryPanel.IdIn(Panel, "entry-state")">
             <span class="fl-empty-state__icon"><FlIcon Icon="FlIcons.Trash2" /></span>
             @if (Panel is null)
             {
-                <h1 class="fl-empty-state__title" id="entry-state-title" tabindex="-1">@L["Content.Form.InTrash.Title"]</h1>
+                <h1 class="fl-empty-state__title" id="@EntryPanel.IdIn(Panel, "entry-state-title")" tabindex="-1">@L["Content.Form.InTrash.Title"]</h1>
             }
             else
             {
-                <h2 class="fl-empty-state__title" id="entry-state-title" tabindex="-1">@L["Content.Form.InTrash.Title"]</h2>
+                <h2 class="fl-empty-state__title" id="@EntryPanel.IdIn(Panel, "entry-state-title")" tabindex="-1">@L["Content.Form.InTrash.Title"]</h2>
             }
             @if (Entry.DeletedAt is { } movedOn && EntryTrash.RemovedOn(Type, Entry) is { } removedOn)
             {

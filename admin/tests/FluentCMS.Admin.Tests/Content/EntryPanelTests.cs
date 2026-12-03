@@ -26,6 +26,10 @@ public sealed class EntryPanelTests : ContentFormTestContext
         var app = Open("Hello");
         app.Find("dialog#entry-panel .fl-drawer__title").TextContent.ShouldBe("Hello");
         app.FindAll("dialog#entry-panel .fl-page-header").ShouldBeEmpty();
+
+        // The cards and the status card stand in one column, without the page's columns (admin/design/entry-panel.html).
+        app.FindAll("dialog#entry-panel .fl-columns").ShouldBeEmpty();
+        app.Find("dialog#entry-panel #entry-panel-form-card-status").ParentElement!.ClassList.ShouldContain("fl-stack");
         FootButtons(app).ShouldBe(["Save", "Publish"]);
         Input(app, "title").Input("Changed");
         FootButton(app, "Save").Click();
@@ -36,7 +40,7 @@ public sealed class EntryPanelTests : ContentFormTestContext
         var lists = ListReads();
         Close(app);
 
-        app.WaitForAssertion(() => Drawer(app).Instance.Open.ShouldBeFalse());
+        app.WaitForAssertion(() => PanelShown(app).ShouldBeFalse());
         app.WaitForAssertion(() => ListReads().ShouldBeGreaterThan(lists));
     }
 
@@ -72,21 +76,73 @@ public sealed class EntryPanelTests : ContentFormTestContext
         app.WaitForAssertion(() => Dialog(app, "Close with unsaved changes?").Instance.Open.ShouldBeTrue());
         Answer(app, "Close with unsaved changes?", "Close without saving");
 
-        app.WaitForAssertion(() => Drawer(app).Instance.Open.ShouldBeFalse());
+        app.WaitForAssertion(() => PanelShown(app).ShouldBeFalse());
         Content.Writes.ShouldBeEmpty();
     }
 
+    // Back, or any navigation, with unsaved changes in the panel asks first, as the page's form does.
     [Fact]
-    public void SigningOutWithAnUnsavedPanelAsksFirst()
+    public void LeavingThePageWithAnUnsavedPanelAsksFirst()
     {
         Content.Add("article", new JsonObject { ["title"] = "Hello" });
         var app = Open("Hello");
+        var list = Navigation.Uri;
+        var leave = Text("Content.Form.Leave.Title");
         Input(app, "title").Input("Changed");
 
-        MenuItem(app, "Sign out").Click();
+        Navigation.NavigateTo("not-found");
 
-        app.WaitForAssertion(() => app.Find("dialog#sign-out-dialog"));
-        app.FindComponents<FlDialog>().Single(dialog => dialog.Instance.Title == "Sign out with unsaved changes?").Instance.Open.ShouldBeTrue();
+        app.WaitForAssertion(() => Dialog(app, leave).Instance.Open.ShouldBeTrue());
+        Answer(app, leave, Text("Content.Form.Leave.Cancel"));
+        app.WaitForAssertion(() => Dialog(app, leave).Instance.Open.ShouldBeFalse());
+        Navigation.Uri.ShouldBe(list);
+        Input(app, "title").GetAttribute("value").ShouldBe("Changed");
+        Content.Writes.ShouldBeEmpty();
+    }
+
+    // A panel still closing, as its close ends after another row's panel button was pressed, closes only itself; a save in
+    // it still reads the list again.
+    [Fact]
+    public async Task APanelThatEndsClosingAfterTheNextOpenedLeavesTheNextOpen()
+    {
+        Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        Content.Add("article", new JsonObject { ["title"] = "World" });
+        var app = Open("Hello");
+        Input(app, "title").Input("Changed");
+        FootButton(app, "Save").Click();
+        app.WaitForAssertion(() => app.Find("dialog#entry-panel .fl-drawer__title").TextContent.ShouldBe("Changed"));
+        var close = app.FindComponent<EntryPanel>().Instance.OnClose;
+        var lists = ListReads();
+
+        app.Find("button[aria-label='Open World in a side panel']").Click();
+        app.WaitForAssertion(() => app.Find("dialog#entry-panel .fl-drawer__title").TextContent.ShouldBe("World"));
+        await app.InvokeAsync(() => close.InvokeAsync());
+
+        app.WaitForAssertion(() => ListReads().ShouldBeGreaterThan(lists));
+        PanelShown(app).ShouldBeTrue();
+        app.Find("dialog#entry-panel .fl-drawer__title").TextContent.ShouldBe("World");
+    }
+
+    // A save still running when the panel is closed without saving reads the list again once it ends.
+    [Fact]
+    public void ASaveThatEndsAfterThePanelClosedReadsTheListAgain()
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        var app = Open("Hello");
+        Input(app, "title").Input("Changed");
+        var held = new TaskCompletionSource();
+        Management.HoldPath = path => path == $"/api/management/v1/content/article/{id:D}" ? held.Task : null;
+        FootButton(app, "Save").Click();
+        Close(app);
+        app.WaitForAssertion(() => Dialog(app, "Close with unsaved changes?").Instance.Open.ShouldBeTrue());
+        Answer(app, "Close with unsaved changes?", "Close without saving");
+        app.WaitForAssertion(() => PanelShown(app).ShouldBeFalse());
+        var lists = ListReads();
+
+        held.SetResult();
+
+        app.WaitForAssertion(() => Content.Version(id).ShouldBe(2));
+        app.WaitForAssertion(() => ListReads().ShouldBeGreaterThan(lists));
     }
 
     private IRenderedComponent<AdminApp> Open(string title)
@@ -99,6 +155,10 @@ public sealed class EntryPanelTests : ContentFormTestContext
 
     private static IRenderedComponent<FlDrawer> Drawer(IRenderedComponent<AdminApp> app) =>
         app.FindComponents<FlDrawer>().Single(drawer => drawer.Find("dialog").Id == "entry-panel");
+
+    // The list draws its panel only while it is open.
+    private static bool PanelShown(IRenderedComponent<AdminApp> app) =>
+        app.FindComponents<FlDrawer>().SingleOrDefault(drawer => drawer.Find("dialog").Id == "entry-panel")?.Instance.Open == true;
 
     // Escape, the backdrop or the close button, as the browser reports them.
     private static void Close(IRenderedComponent<AdminApp> app)
@@ -140,6 +200,50 @@ public sealed class RelationPanelTests : RelationTesting
         (created.Method, created.Path).ShouldBe((HttpMethod.Post, "content/author"));
         Content.Fields(Guid.Parse(Written!.GetValue<string>()))["name"]!.GetValue<string>().ShouldBe("Marco Rossi");
         App.WaitForAssertion(() => App.FindAll(".fl-toast").Select(toast => toast.TextContent.Trim()).ShouldContain("Marco Rossi created and chosen."));
+
+        // One toast tells of the create, as admin/design/entry-relation.html has it; the form's own "Saved." is left out.
+        App.FindAll(".fl-toast").ShouldHaveSingleItem();
+    }
+
+    // A create still running when its panel is closed without saving chooses the entry once it ends.
+    [Fact]
+    public async Task ACreateThatEndsAfterThePanelClosedIsStillChosen()
+    {
+        StartShell();
+        var editor = Editor(Relation("author", "author"));
+        editor.WaitForAssertion(() => Button(editor.Find(".fl-cluster"), "New Author").Click());
+        WaitForPanel(editor);
+        editor.Find("dialog.fl-drawer input").Input("Marco Rossi");
+        var held = new TaskCompletionSource();
+        Management.HoldPath = path => path == "/api/management/v1/content/author" ? held.Task : null;
+        _ = SaveInPanel(editor);
+        var drawer = editor.FindComponent<FlDrawer>();
+        await drawer.InvokeAsync(() => drawer.Instance.OpenChanged.InvokeAsync(false));
+        editor.WaitForAssertion(() => editor.FindComponents<FlDialog>().Single(dialog => dialog.Instance.Title == "Close with unsaved changes?").Instance.Open.ShouldBeTrue());
+        editor.FindComponents<FlDialog>().Single(dialog => dialog.Instance.Title == "Close with unsaved changes?").FindAll("button").Single(button => button.TextContent.Trim() == "Close without saving").Click();
+        editor.WaitForAssertion(() => editor.FindAll("dialog.fl-drawer").ShouldBeEmpty());
+
+        held.SetResult();
+
+        editor.WaitForAssertion(() => Written.ShouldNotBeNull());
+        Content.Fields(Guid.Parse(Written!.GetValue<string>()))["name"]!.GetValue<string>().ShouldBe("Marco Rossi");
+    }
+
+    // An entry the relation holds that is in the trash is named by the panel that found it there, not by its id.
+    [Fact]
+    public void AnEntryInTheTrashIsNamedOnceItsPanelFoundIt()
+    {
+        var id = Content.Add("author", new JsonObject { ["name"] = "Jonas Weber" });
+        Content.MoveToTrash(id, new DateTimeOffset(2026, 11, 19, 12, 0, 0, TimeSpan.Zero));
+        StartShell();
+        var editor = Editor(Relation("author", "author"), JsonValue.Create(id.ToString("D")));
+        editor.WaitForAssertion(() => editor.FindAll("button").ShouldContain(button => button.TextContent.Contains(id.ToString("D"), StringComparison.Ordinal)));
+
+        editor.FindAll("button").First(button => button.TextContent.Contains(id.ToString("D"), StringComparison.Ordinal)).Click();
+
+        editor.WaitForAssertion(() => editor.Find("dialog.fl-drawer .fl-drawer__title").TextContent.ShouldBe("Jonas Weber"));
+        editor.WaitForAssertion(() => editor.Find(".fl-sortable-list__content span[lang]").TextContent.ShouldBe("Jonas Weber"));
+        editor.Markup.ShouldNotContain($">{id:D}<");
     }
 
     [Fact]
@@ -207,10 +311,10 @@ public sealed class RelationPanelTests : RelationTesting
         editor.WaitForAssertion(() => editor.FindAll("button").First(button => button.TextContent.Trim() == "Jonas Weber, open in a side panel").Click());
         WaitForPanel(editor);
 
-        editor.WaitForAssertion(() => editor.FindAll("dialog.fl-drawer #card-status dt").Count.ShouldBe(2));
-        editor.FindAll("dialog.fl-drawer #card-status a").ShouldBeEmpty();
+        editor.WaitForAssertion(() => editor.FindAll("dialog.fl-drawer [id$='-card-status'] dt").Count.ShouldBe(2));
+        editor.FindAll("dialog.fl-drawer [id$='-card-status'] a").ShouldBeEmpty();
         editor.FindAll("dialog.fl-drawer #side-by-side").ShouldBeEmpty();
-        editor.FindAll("dialog.fl-drawer #card-status .fl-card__footer").ShouldBeEmpty();
+        editor.FindAll("dialog.fl-drawer [id$='-card-status'] .fl-card__footer").ShouldBeEmpty();
         editor.FindAll("dialog.fl-drawer #card-info").ShouldBeEmpty();
         editor.FindAll("dialog.fl-drawer .fl-drawer__footer button.fl-button:not(.fl-button--icon)").Select(button => button.TextContent.Trim()).ShouldBe(["Save", "Unpublish"]);
 
@@ -267,4 +371,74 @@ public sealed class RelationPanelTests : RelationTesting
 
     private static void WaitForPanel(IRenderedComponent<FluentCMS.Admin.Fields.RelationFieldEditor> editor) =>
         editor.WaitForAssertion(() => editor.Find("dialog.fl-drawer input"), TimeSpan.FromSeconds(3));
+}
+
+// The panel of a relation on the page of an entry: its form shares the page's question before leaving, and its ids do not
+// repeat the page's.
+public sealed class RelationPanelOnThePageTests : ContentFormTestContext
+{
+    private static readonly string[] Referring = ["for", "aria-labelledby", "aria-describedby", "aria-controls", "popovertarget"];
+
+    public RelationPanelOnThePageTests()
+    {
+        var author = Field("author", "relation");
+        author["relation"] = new JsonObject { ["target"] = "author" };
+        Management.SetTypes(MainSite, Type("article", fields: [Field("title"), author]), Type("author", fields: Field("name", required: true)));
+    }
+
+    // Back with the page and its panel both changed asks once, and the answer is both forms'.
+    [Fact]
+    public void LeavingWithThePageAndItsPanelChangedAsksOnce()
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        var app = OpenNewAuthor(id);
+        var entry = Navigation.Uri;
+        var leave = Text("Content.Form.Leave.Title");
+        Input(app, "title").Input("Mine");
+        app.Find("dialog.fl-drawer[id^='related-panel'] input").Input("Marco Rossi");
+
+        Navigation.NavigateTo("not-found");
+
+        app.WaitForAssertion(() => OpenQuestions(app, leave).ShouldBe(1));
+        Answer(app, leave, Text("Content.Form.Leave.Cancel"));
+        app.WaitForAssertion(() => OpenQuestions(app, leave).ShouldBe(0));
+        Navigation.Uri.ShouldBe(entry);
+        app.Find("dialog.fl-drawer[id^='related-panel'] input").GetAttribute("value").ShouldBe("Marco Rossi");
+
+        Navigation.NavigateTo("not-found");
+        app.WaitForAssertion(() => OpenQuestions(app, leave).ShouldBe(1));
+        Answer(app, leave, Text("Content.Form.Leave.Confirm"));
+
+        app.WaitForAssertion(() => Navigation.Uri.ShouldBe("http://localhost/not-found"));
+        Services.GetRequiredService<FluentCMS.Admin.Forms.IFormDraftStore>().HasUnsavedForms.ShouldBeFalse();
+        Content.Writes.ShouldBeEmpty();
+    }
+
+    // The ids of the panel's form take the panel's id first, and what refers to them still finds them.
+    [Fact]
+    public void TheIdsOfThePanelsFormDoNotRepeatThePagesAndItsReferencesResolve()
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        var app = OpenNewAuthor(id);
+
+        app.FindAll("[id]").GroupBy(element => element.Id).Where(group => group.Count() > 1).Select(group => group.Key).ShouldBeEmpty();
+        var panel = app.Find("dialog.fl-drawer[id^='related-panel']");
+        panel.QuerySelector("[id$='-card-status']").ShouldNotBeNull();
+        var references = panel.QuerySelectorAll("[for], [aria-labelledby], [aria-describedby], [aria-controls], [popovertarget]")
+            .SelectMany(element => Referring.Select(element.GetAttribute).OfType<string>().SelectMany(value => value.Split(' ', StringSplitOptions.RemoveEmptyEntries)))
+            .ToList();
+        references.ShouldNotBeEmpty();
+        references.Where(reference => app.FindAll($"[id='{reference}']").Count == 0).ShouldBeEmpty();
+    }
+
+    private IRenderedComponent<AdminApp> OpenNewAuthor(Guid id)
+    {
+        var app = Load($"content/article/{id:D}");
+        app.WaitForAssertion(() => app.FindAll("button").First(button => button.TextContent.Trim() == "New Author").Click());
+        app.WaitForAssertion(() => app.Find("dialog.fl-drawer[id^='related-panel'] input"), TimeSpan.FromSeconds(3));
+        return app;
+    }
+
+    private static int OpenQuestions(IRenderedComponent<AdminApp> app, string title) =>
+        app.FindComponents<FlDialog>().Count(dialog => dialog.Instance.Title == title && dialog.Instance.Open);
 }

@@ -195,6 +195,10 @@ FluentCMS.Admin.Content.EntryPanel.Locale.get -> string?
 FluentCMS.Admin.Content.EntryPanel.Locale.set -> void
 FluentCMS.Admin.Content.EntryPanel.OnSaved.get -> Microsoft.AspNetCore.Components.EventCallback<FluentCMS.Admin.Api.ContentEntry!>
 FluentCMS.Admin.Content.EntryPanel.OnSaved.set -> void
+FluentCMS.Admin.Content.EntryPanel.OnRead.get -> Microsoft.AspNetCore.Components.EventCallback<FluentCMS.Admin.Api.ContentEntry!>
+FluentCMS.Admin.Content.EntryPanel.OnRead.set -> void
+FluentCMS.Admin.Content.EntryPanel.TellsCreated.get -> bool
+FluentCMS.Admin.Content.EntryPanel.TellsCreated.set -> void
 FluentCMS.Admin.Content.EntryPanel.PanelId.get -> string!
 FluentCMS.Admin.Content.EntryPanel.PanelId.set -> void
 FluentCMS.Admin.Content.EntryPanel.Type.get -> FluentCMS.Admin.Api.SchemaTypeDescription!
@@ -214,7 +218,7 @@ FluentCMS.Admin.Content.EntryInTrash.Site.set -> void
 FluentCMS.Admin.Content.EntryInTrash.Type.get -> FluentCMS.Admin.Api.SchemaTypeDescription!
 FluentCMS.Admin.Content.EntryInTrash.Type.set -> void
 FluentCMS.Admin.Content.EntryTrashDialog
-FluentCMS.Admin.Content.EntryTrashDialog.Days.get -> int
+FluentCMS.Admin.Content.EntryTrashDialog.Days.get -> int?
 FluentCMS.Admin.Content.EntryTrashDialog.Days.set -> void
 FluentCMS.Admin.Content.EntryTrashDialog.EntryTrashDialog() -> void
 FluentCMS.Admin.Content.EntryTrashDialog.OnCancel.get -> Microsoft.AspNetCore.Components.EventCallback
@@ -324,6 +328,7 @@ FluentCMS.Admin.Fields.FieldFrame.ChildContent.set -> void
 FluentCMS.Admin.Fields.FieldFrame.Error.get -> string?
 FluentCMS.Admin.Fields.FieldFrame.Error.set -> void
 FluentCMS.Admin.Fields.FieldFrame.FieldFrame() -> void
+override FluentCMS.Admin.Fields.FieldFrame.OnParametersSet() -> void
 FluentCMS.Admin.Fields.FieldFrame.FocusAsync() -> System.Threading.Tasks.ValueTask
 FluentCMS.Admin.Fields.FieldFrame.Focusable.get -> bool
 FluentCMS.Admin.Fields.FieldFrame.Focusable.set -> void

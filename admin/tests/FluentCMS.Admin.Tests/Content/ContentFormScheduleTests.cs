@@ -186,6 +186,38 @@ public sealed class ContentFormScheduleTests : ContentFormTestContext
         popover.Instance.Open.ShouldBeTrue();
     }
 
+    // A bare 403, without a detail, is the alert too, with the server's title.
+    [Fact]
+    public void ABare403IsThePopoversAlert()
+    {
+        var id = Content.Add("post", new JsonObject { ["title"] = "Hello" });
+        var app = Load($"content/post/{id:D}");
+        var popover = Open(app, NewTitle);
+        Content.NextWrite = _ => Problem(System.Net.HttpStatusCode.Forbidden, "FCMS1403");
+
+        Submit(popover, "Schedule");
+
+        app.WaitForAssertion(() => popover.Find(".fl-alert--danger[role=alert]").TextContent.ShouldNotBeNullOrWhiteSpace());
+        popover.FindAll(".fl-field__error").ShouldBeEmpty();
+        popover.Instance.Open.ShouldBeTrue();
+    }
+
+    // A moment already past is refused on its control, in the server's words, and nothing is sent.
+    [Fact]
+    public void AMomentInThePastIsRefusedBeforeTheRequest()
+    {
+        var id = Content.Add("post", new JsonObject { ["title"] = "Hello" });
+        var app = Load($"content/post/{id:D}");
+        var popover = Open(app, NewTitle);
+        Enter(popover, Formats.Local(_time.Now).AddMinutes(-5));
+
+        Submit(popover, "Schedule");
+
+        app.WaitForAssertion(() => popover.Find(".fl-field__error").TextContent.Trim().ShouldBe(Text("Content.Schedule.NotInFuture")));
+        Content.Writes.ShouldBeEmpty();
+        popover.Instance.Open.ShouldBeTrue();
+    }
+
     [Fact]
     public void CancelRemovesThePendingScheduleOfTheFormsLocale()
     {

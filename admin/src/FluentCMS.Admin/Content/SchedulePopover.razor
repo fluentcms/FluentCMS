@@ -164,6 +164,13 @@
             return;
         }
 
+        // A moment already past is refused here, in the server's words, without a request.
+        if (moment <= Formats.Local(Time.GetUtcNow()))
+        {
+            (error, focusInput) = (L["Content.Schedule.NotInFuture"], true);
+            return;
+        }
+
         busy = true;
         (error, problem) = (null, null);
         try

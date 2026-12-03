@@ -85,10 +85,22 @@
     [CascadingParameter]
     private FieldParts? Parts { get; set; }
 
+    // The form's record of the field's control, which the outermost frame of the field names.
+    [CascadingParameter]
+    private FieldControl? Control { get; set; }
+
     private RenderFragment LabelMarks => @<text>@if (Required)
         {
             @(" ")<span class="fl-field__required" aria-hidden="true">*</span>
         }@Parts?.Mark</text>;
+
+    protected override void OnParametersSet()
+    {
+        if (Control is not null)
+        {
+            Control.Id ??= Group ? LabelId(Id) : Id;
+        }
+    }
 
     public ValueTask FocusAsync() => Focusable && element.Context is not null ? element.FocusAsync() : ValueTask.CompletedTask;
 
