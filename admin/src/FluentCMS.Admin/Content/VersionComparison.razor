@@ -1,0 +1,224 @@
+@* Two versions of an entry compared (spec 4.11, A-28; admin/design/entry-inspector.html#compare-panel): each field that
+   changed is a card, and each change in it is its place, its kind as a badge and the two values side by side, one under the
+   other at narrow width. A block is named by its type and position, a moved block by its positions, and rich text by the
+   words of its paragraphs. A list of values in two columns stands in for a table, whose cells do not wrap a long text. It
+   reads as it is drawn; the panel draws a new one for each Compare, and one that is gone drops its answer. *@
+@implements IDisposable
+@inject ManagementClient Client
+@inject SiteMetadata Metadata
+@inject IStringLocalizer<AdminResources> L
+
+@if (failed)
+{
+    <FlAlert Tone="FlBadgeTone.Danger" Assertive>@L["Content.Versions.CompareFailed"]</FlAlert>
+}
+else if (diff is null)
+{
+    <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Content.Versions.Comparing"]</p>
+}
+else
+{
+    <FlAlert Icon="FlIcons.Columns3" Title="@L["Content.Versions.DiffHeading", Key(From), Key(To)]">
+        @(diff.Count == 0 ? L["Content.Versions.NoChanges"] : L["Content.Versions.Changed", diff.Count])
+    </FlAlert>
+    @foreach (var field in diff)
+    {
+        <FlCard @key="field.Field.Name" id="@($"changes-{field.Field.Name}")" Title="@AdminLabels.Field(field.Field)" data-field="@field.Field.Name">
+            <div class="fl-stack fl-stack--gap-3">
+                @for (var index = 0; index < field.Rows.Count; index++)
+                {
+                    var row = field.Rows[index];
+                    if (index > 0)
+                    {
+                        <hr class="fl-divider" />
+                    }
+
+                    <div class="fl-stack fl-stack--gap-2">
+                        <p class="fl-cluster fl-cluster--gap-2">
+                            @if (row.Where.Count > 0)
+                            {
+                                <strong>@Where(row.Where)</strong>
+                            }
+                            <FlBadge Tone="@Tone(row)">@Change(row)</FlBadge>
+                        </p>
+                        @* A move and a change of formatting carry no values of their own. *@
+                        @if (row.Words is not null || (row.Kind != DiffKind.Moved && !row.Formatting))
+                        {
+                            <dl class="fl-description-list fl-description-list--columns">
+                                <div class="fl-description-list__item"><dt>@L["Content.Versions.Version", Key(From)]</dt><dd lang="@ContentLocale" dir="@Direction">@Value(row, before: true)</dd></div>
+                                <div class="fl-description-list__item"><dt>@L["Content.Versions.Version", Key(To)]</dt><dd lang="@ContentLocale" dir="@Direction">@Value(row, before: false)</dd></div>
+                            </dl>
+                        }
+                    </div>
+                }
+            </div>
+        </FlCard>
+    }
+}
+
+@code {
+    private readonly CancellationTokenSource reading = new();
+    private IReadOnlyList<DiffField>? diff;
+    private DiffValueText? values;
+    private bool failed;
+
+    [Parameter, EditorRequired]
+    public SchemaTypeDescription Type { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public Guid EntryId { get; set; }
+
+    // The site and locale of the form's read, which the comparison reads in; a null locale is the site's default.
+    [Parameter]
+    public string? Site { get; set; }
+
+    [Parameter]
+    public string? Locale { get; set; }
+
+    // The language tag of the form's locale, which the values are in.
+    [Parameter]
+    public string? ContentLocale { get; set; }
+
+    // The earlier version and the later one.
+    [Parameter, EditorRequired]
+    public int From { get; set; }
+
+    [Parameter, EditorRequired]
+    public int To { get; set; }
+
+    private string Direction => ContentLocale is { } code ? TextDirection.Of(code) : FieldEditorBase.LeftToRight;
+
+    public void Dispose()
+    {
+        reading.Cancel();
+        reading.Dispose();
+    }
+
+    // The diff, and both versions as read for the names of blocks and the text of rich text.
+    protected override async Task OnInitializedAsync()
+    {
+        var token = reading.Token;
+        try
+        {
+            var changes = Client.DiffVersionsAsync(Type.Name, EntryId, From, To, Site, Locale, token);
+            var before = Client.GetVersionAsync(Type.Name, EntryId, From, Site, Locale, token);
+            var after = Client.GetVersionAsync(Type.Name, EntryId, To, Site, Locale, token);
+            var schema = await Metadata.GetSchemaAsync(token);
+            var rows = VersionDiffRows.Build(schema, Type, (await changes).Changes, (await before).Fields, (await after).Fields);
+            var text = await NamesAsync(schema, rows, token);
+            if (!token.IsCancellationRequested)
+            {
+                (diff, values) = (rows, text);
+            }
+        }
+        catch (Exception exception) when (IsFailure(exception) && !token.IsCancellationRequested)
+        {
+            failed = true;
+        }
+        catch (Exception exception) when (IsFailure(exception))
+        {
+            // A comparison the next one, or closing the panel, took the place of.
+        }
+    }
+
+    // The labels of the entries the shown values relate to, one read per target for the ids of this diff only; an id whose
+    // read failed stays an id, and one the read did not answer is named as an entry the caller may not read.
+    private async Task<DiffValueText> NamesAsync(SchemaDescription schema, IReadOnlyList<DiffField> rows, CancellationToken token)
+    {
+        var text = new DiffValueText(
+            schema,
+            L["Content.Versions.ValueSeparator"],
+            L["Content.Versions.ListSeparator"],
+            (label, value) => L["Content.Versions.FieldValue", label, value],
+            id => L["Content.Versions.Unreadable", id.ToString("D")]);
+        foreach (var row in rows.SelectMany(field => field.Rows))
+        {
+            text.Describe(row.Before, row.Field, row.Holder);
+            text.Describe(row.After, row.Field, row.Holder);
+        }
+
+        foreach (var (target, ids) in text.Wanted)
+        {
+            var type = schema.Types.First(item => item.Name == target);
+            try
+            {
+                foreach (var (id, entry) in await RelationReads.LabelsAsync(Client, type, ids, ContentLocale, token))
+                {
+                    text.Names[id] = AdminLabels.Entry(type, entry);
+                }
+
+                text.Read.Add(target);
+            }
+            catch (Exception exception) when (IsFailure(exception) && !token.IsCancellationRequested)
+            {
+                // The ids stay as they are.
+            }
+        }
+
+        return text;
+    }
+
+    private static bool IsFailure(Exception exception) =>
+        exception is ApiProblemException or HttpRequestException or OperationCanceledException or System.Text.Json.JsonException;
+
+    private static string Key(int number) => number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    private string Where(IReadOnlyList<DiffStep> steps) => string.Join(L["Content.Versions.PathSeparator"], steps.Select(step => step.Kind switch
+    {
+        DiffStepKind.Block => L["Content.Versions.Block", AdminLabels.Type(step.Block!, L), step.Position].Value,
+        DiffStepKind.Item => L["Content.Versions.Item", step.Position].Value,
+        DiffStepKind.Paragraph => L["Content.Versions.Paragraph", step.Position].Value,
+        _ => step.Field is { } field ? AdminLabels.Field(field) : step.Name,
+    }));
+
+    private string Change(DiffRow row) => row switch
+    {
+        { Formatting: true } => L["Content.Versions.Formatting"],
+        { Kind: DiffKind.Moved } => L["Content.Versions.Moved", row.FromPosition, row.ToPosition],
+        { Kind: DiffKind.Added } => L["Content.Versions.Added"],
+        { Kind: DiffKind.Removed } => L["Content.Versions.Removed"],
+        _ => L["Content.Versions.ChangedValue"],
+    };
+
+    private static FlBadgeTone Tone(DiffRow row) => row switch
+    {
+        { Formatting: true } => FlBadgeTone.Neutral,
+        { Kind: DiffKind.Moved } => FlBadgeTone.Info,
+        { Kind: DiffKind.Added } => FlBadgeTone.Success,
+        { Kind: DiffKind.Removed } => FlBadgeTone.Danger,
+        _ => FlBadgeTone.Warning,
+    };
+
+    // Changed words are marked by del and ins with their kind named for a screen reader, so that colour is not the only sign.
+    private RenderFragment Value(DiffRow row, bool before) => __builder =>
+    {
+        if (row.Words is { } words)
+        {
+            foreach (var piece in words.Where(piece => piece.Kind is null || piece.Kind == (before ? DiffKind.Removed : DiffKind.Added)))
+            {
+                if (piece.Kind == DiffKind.Removed)
+                {
+                    <del><span class="fl-visually-hidden">@L["Content.Versions.RemovedWords"]</span>@piece.Text</del>
+                }
+                else if (piece.Kind == DiffKind.Added)
+                {
+                    <ins><span class="fl-visually-hidden">@L["Content.Versions.AddedWords"]</span>@piece.Text</ins>
+                }
+                else
+                {
+                    @piece.Text
+                }
+            }
+
+            return;
+        }
+
+        if ((before ? row.Before : row.After) is not { } value)
+        {
+            @L["Content.Form.NoValue"]
+            return;
+        }
+
+        @values?.Describe(value, row.Field, row.Holder)
+    };
+}
