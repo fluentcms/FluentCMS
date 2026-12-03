@@ -145,6 +145,75 @@ FluentCMS.Admin.Dashboard.DashboardCard.Title.set -> void
 FluentCMS.Admin.Dashboard.DashboardView
 FluentCMS.Admin.Dashboard.DashboardView.DashboardView() -> void
 FluentCMS.Admin.Dashboard.DashboardView.Dispose() -> void
+FluentCMS.Admin.Fields.BooleanFieldEditor
+FluentCMS.Admin.Fields.BooleanFieldEditor.BooleanFieldEditor() -> void
+override FluentCMS.Admin.Fields.BooleanFieldEditor.FocusAsync() -> System.Threading.Tasks.ValueTask
+override FluentCMS.Admin.Fields.BooleanFieldEditor.OnParametersSet() -> void
+FluentCMS.Admin.Fields.DateFieldEditor
+FluentCMS.Admin.Fields.DateFieldEditor.DateFieldEditor() -> void
+override FluentCMS.Admin.Fields.DateFieldEditor.FocusAsync() -> System.Threading.Tasks.ValueTask
+override FluentCMS.Admin.Fields.DateFieldEditor.OnParametersSet() -> void
+FluentCMS.Admin.Fields.DateTimeFieldEditor
+FluentCMS.Admin.Fields.DateTimeFieldEditor.DateTimeFieldEditor() -> void
+override FluentCMS.Admin.Fields.DateTimeFieldEditor.FocusAsync() -> System.Threading.Tasks.ValueTask
+override FluentCMS.Admin.Fields.DateTimeFieldEditor.OnParametersSet() -> void
+FluentCMS.Admin.Fields.FieldFrame
+FluentCMS.Admin.Fields.FieldFrame.After.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Admin.Fields.FieldFrame.After.set -> void
+FluentCMS.Admin.Fields.FieldFrame.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Admin.Fields.FieldFrame.ChildContent.set -> void
+FluentCMS.Admin.Fields.FieldFrame.Error.get -> string?
+FluentCMS.Admin.Fields.FieldFrame.Error.set -> void
+FluentCMS.Admin.Fields.FieldFrame.FieldFrame() -> void
+FluentCMS.Admin.Fields.FieldFrame.FocusAsync() -> System.Threading.Tasks.ValueTask
+FluentCMS.Admin.Fields.FieldFrame.Focusable.get -> bool
+FluentCMS.Admin.Fields.FieldFrame.Focusable.set -> void
+FluentCMS.Admin.Fields.FieldFrame.Group.get -> bool
+FluentCMS.Admin.Fields.FieldFrame.Group.set -> void
+FluentCMS.Admin.Fields.FieldFrame.Help.get -> string?
+FluentCMS.Admin.Fields.FieldFrame.Help.set -> void
+FluentCMS.Admin.Fields.FieldFrame.Id.get -> string!
+FluentCMS.Admin.Fields.FieldFrame.Id.set -> void
+FluentCMS.Admin.Fields.FieldFrame.Label.get -> string?
+FluentCMS.Admin.Fields.FieldFrame.Label.set -> void
+FluentCMS.Admin.Fields.FieldFrame.Meta.get -> string?
+FluentCMS.Admin.Fields.FieldFrame.Meta.set -> void
+FluentCMS.Admin.Fields.FieldFrame.MetaOver.get -> bool
+FluentCMS.Admin.Fields.FieldFrame.MetaOver.set -> void
+FluentCMS.Admin.Fields.FieldFrame.Note.get -> string?
+FluentCMS.Admin.Fields.FieldFrame.Note.set -> void
+FluentCMS.Admin.Fields.FieldFrame.Required.get -> bool
+FluentCMS.Admin.Fields.FieldFrame.Required.set -> void
+FluentCMS.Admin.Fields.JsonFieldEditor
+override FluentCMS.Admin.Fields.JsonFieldEditor.FocusAsync() -> System.Threading.Tasks.ValueTask
+FluentCMS.Admin.Fields.JsonFieldEditor.JsonFieldEditor() -> void
+override FluentCMS.Admin.Fields.JsonFieldEditor.OnParametersSet() -> void
+FluentCMS.Admin.Fields.JsonFieldView
+override FluentCMS.Admin.Fields.JsonFieldView.FocusAsync() -> System.Threading.Tasks.ValueTask
+FluentCMS.Admin.Fields.JsonFieldView.JsonFieldView() -> void
+FluentCMS.Admin.Fields.LongTextFieldEditor
+override FluentCMS.Admin.Fields.LongTextFieldEditor.FocusAsync() -> System.Threading.Tasks.ValueTask
+FluentCMS.Admin.Fields.LongTextFieldEditor.LongTextFieldEditor() -> void
+override FluentCMS.Admin.Fields.LongTextFieldEditor.OnParametersSet() -> void
+FluentCMS.Admin.Fields.NumberFieldEditor
+override FluentCMS.Admin.Fields.NumberFieldEditor.FocusAsync() -> System.Threading.Tasks.ValueTask
+FluentCMS.Admin.Fields.NumberFieldEditor.NumberFieldEditor() -> void
+override FluentCMS.Admin.Fields.NumberFieldEditor.OnParametersSet() -> void
+FluentCMS.Admin.Fields.ReadOnlyFieldView
+override FluentCMS.Admin.Fields.ReadOnlyFieldView.FocusAsync() -> System.Threading.Tasks.ValueTask
+FluentCMS.Admin.Fields.ReadOnlyFieldView.ReadOnlyFieldView() -> void
+FluentCMS.Admin.Fields.SelectFieldEditor
+override FluentCMS.Admin.Fields.SelectFieldEditor.FocusAsync() -> System.Threading.Tasks.ValueTask
+override FluentCMS.Admin.Fields.SelectFieldEditor.OnParametersSet() -> void
+FluentCMS.Admin.Fields.SelectFieldEditor.SelectFieldEditor() -> void
+FluentCMS.Admin.Fields.SlugFieldEditor
+override FluentCMS.Admin.Fields.SlugFieldEditor.FocusAsync() -> System.Threading.Tasks.ValueTask
+override FluentCMS.Admin.Fields.SlugFieldEditor.OnParametersSetAsync() -> System.Threading.Tasks.Task!
+FluentCMS.Admin.Fields.SlugFieldEditor.SlugFieldEditor() -> void
+FluentCMS.Admin.Fields.TextFieldEditor
+override FluentCMS.Admin.Fields.TextFieldEditor.FocusAsync() -> System.Threading.Tasks.ValueTask
+override FluentCMS.Admin.Fields.TextFieldEditor.OnParametersSet() -> void
+FluentCMS.Admin.Fields.TextFieldEditor.TextFieldEditor() -> void
 FluentCMS.Admin.Pages.HomePage
 FluentCMS.Admin.Pages.HomePage.Dispose() -> void
 FluentCMS.Admin.Pages.HomePage.HomePage() -> void
@@ -270,6 +339,18 @@ static FluentCMS.Admin.AdminHostBuilderExtensions.AddFluentCmsAdmin<TResources>(
 ~override FluentCMS.Admin.Content.BulkProgressDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Dashboard.DashboardCard.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Dashboard.DashboardView.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Fields.BooleanFieldEditor.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Fields.DateFieldEditor.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Fields.DateTimeFieldEditor.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Fields.FieldFrame.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Fields.JsonFieldEditor.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Fields.JsonFieldView.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Fields.LongTextFieldEditor.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Fields.NumberFieldEditor.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Fields.ReadOnlyFieldView.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Fields.SelectFieldEditor.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Fields.SlugFieldEditor.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Fields.TextFieldEditor.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Pages.HomePage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Pages.NotFoundPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Plugins.PluginProblemsPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void

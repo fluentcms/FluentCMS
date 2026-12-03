@@ -83,6 +83,10 @@ internal static class FieldValues
         static JsonValueKind Kind(JsonNode node) => node is JsonValue scalar ? scalar.GetValueKind() : JsonValueKind.Object;
     }
 
+    // The counter of a text with a maxLength, as the library's field writes it.
+    public static string Count(string? text, int max) =>
+        string.Format(CultureInfo.CurrentCulture, "{0} / {1}", text?.Length ?? 0, max);
+
     // An error of the editor and the errors of the last save, which may both stand.
     public static string? Errors(string? own, string? saved) =>
         own is null ? saved : saved is null ? own : own + " " + saved;
