@@ -195,9 +195,8 @@ jobs:
   # The admin's browser tests in Firefox and WebKit (spec 7), against the publish as End-to-end (admin) runs them, on the
   # nightly run and on a manual run with the browsers input, not on a push or a pull request. Each job installs its browser
   # with the system libraries it needs, which the runner's image does not hold for WebKit. The cases a browser cannot run
-  # carry the trait NotOn with its name and are left out, so a skip still fails the job. On a Windows PC, with the axe-core
-  # sweep and other builds running, the whole project took 37 min in Firefox and 40 min in WebKit; the limits leave room
-  # for the install with its system libraries and a retry until the first nightly runs give the runner's times.
+  # carry the trait NotOn with its name and are left out, so a skip still fails the job. The limits are those of the suite
+  # before the rebuild, and are set again from a run when the job is back on.
   end-to-end-browsers:
     name: End-to-end (admin, ${{ matrix.browser }})
     needs: plan
