@@ -1,0 +1,100 @@
+@* The breadcrumbs of the route (spec 4.1): section, type, entry, view; the start page names itself. A route the user may not
+   open, or one with no page, has none, as its page is the state that says so. *@
+@implements IDisposable
+@inject AdminContext Context
+@inject AdminPlugins Plugins
+@inject PageCrumbs Crumbs
+@inject NavigationManager Navigation
+@inject IStringLocalizer<AdminResources> L
+
+@if (Items() is { Count: > 0 } items)
+{
+    <FlBreadcrumb Label="@L["Shell.Breadcrumbs.Label"]" Items="@items" />
+}
+
+@code {
+    protected override void OnInitialized()
+    {
+        Context.Changed += OnChanged;
+        Crumbs.Changed += OnChanged;
+        Navigation.LocationChanged += OnLocationChanged;
+    }
+
+    public void Dispose()
+    {
+        Context.Changed -= OnChanged;
+        Crumbs.Changed -= OnChanged;
+        Navigation.LocationChanged -= OnLocationChanged;
+    }
+
+    // An entry is named by its id until its page, which reads it, names it with PageCrumb (A2).
+    private List<FlBreadcrumbItem> Items()
+    {
+        var segments = Segments();
+        var path = string.Join('/', segments);
+        switch (segments)
+        {
+            case []:
+                return [new(L["Shell.Sidebar.Home"])];
+            case ["content", var type, ..]:
+                var name = Uri.UnescapeDataString(type);
+                if (Context.Schema?.Types.FirstOrDefault(item => item.Name == name) is not { } described || !Context.MayRead(name))
+                {
+                    return [];
+                }
+
+                // The list stays in the content locale of the entry.
+                List<FlBreadcrumbItem> items = [new(L["Shell.Breadcrumbs.Content"]), new(AdminLabels.Type(described, L), ContentRoutes.InLocale(ShellNavigation.ContentRoute(name), Context.NamedLocale))];
+                if (segments.Length > 2)
+                {
+                    items.Add(new(segments[2] == "new" ? L["Shell.Breadcrumbs.New"] : Crumbs.For(path) ?? Uri.UnescapeDataString(segments[2])));
+                }
+
+                return items;
+            case ["account"]:
+                return [new(L["Shell.Breadcrumbs.Account"])];
+            case ["system", "plugins"] when Opens(path):
+                return [new(L["Shell.Breadcrumbs.System"]), new(L["Shell.Breadcrumbs.PluginProblems"])];
+            default:
+                return Opens(path) && AdministrationAreas.OfRoute(path) is { } area ? Items(area, segments) : [];
+        }
+    }
+
+    private bool Opens(string path) => Plugins.Gate(path) is not (PluginPageGate.NoAccess or PluginPageGate.NotFound);
+
+    // An area of administration under its section, named once where both have one name. A page below the area's own links to
+    // the area and is named as it names itself with PageCrumb, and until then by its segment, as an entry is by its id.
+    private List<FlBreadcrumbItem> Items(AdministrationArea area, string[] segments)
+    {
+        var (section, label) = (L[$"Shell.Sidebar.{area.Section}"].Value, L[area.LabelKey].Value);
+        var depth = area.Route.Split('/').Length;
+        List<FlBreadcrumbItem> items = section == label ? [] : [new(section)];
+        if (segments.Length > depth)
+        {
+            items.AddRange([new(label, area.Route), new(Crumbs.For(string.Join('/', segments)) ?? Uri.UnescapeDataString(segments[depth]))]);
+        }
+        else
+        {
+            items.Add(new(label));
+        }
+
+        return items;
+    }
+
+    private string[] Segments()
+    {
+        var uri = Navigation.Uri;
+        if (!uri.StartsWith(Navigation.BaseUri, StringComparison.Ordinal))
+        {
+            return [];
+        }
+
+        var path = Navigation.ToBaseRelativePath(uri);
+        var end = path.IndexOfAny(['?', '#']);
+        return (end < 0 ? path : path[..end]).Split('/', StringSplitOptions.RemoveEmptyEntries);
+    }
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => OnChanged();
+}

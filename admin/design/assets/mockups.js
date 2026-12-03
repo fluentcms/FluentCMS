@@ -8,6 +8,9 @@
 //   focus on the first item and the arrow keys
 // - the three theme items of the user menu set the theme of the page
 // - Ctrl+K opens the command palette, and typing filters its list
+// - a page that holds several states of one screen gets a switch in the bar
+// - the checkboxes of a list show its selection bar, and a button of a dialog
+//   can open the next one
 (() => {
   const root = document.documentElement;
   const options = {
@@ -38,7 +41,7 @@
         localStorage.setItem('fluentcms-admin-mockups', JSON.stringify(settings));
       } catch { /* storage may be blocked */ }
     }
-    for (const button of document.querySelectorAll('.mock-switch button')) {
+    for (const button of document.querySelectorAll('.mock-switch button[data-key]')) {
       button.setAttribute('aria-pressed', String(settings[button.dataset.key] === button.value));
     }
     for (const item of document.querySelectorAll('[data-mock-theme]')) {
@@ -74,13 +77,45 @@
       }
       all.append(group);
     }
+    const states = document.querySelectorAll('.mock-state[data-mock-label]');
+    if (states.length) {
+      const group = element('div', { class: 'mock-switch', role: 'group', 'aria-label': 'state' });
+      for (const state of states) {
+        const button = element('button', { type: 'button', 'data-state': state.id }, state.dataset.mockLabel);
+        button.addEventListener('click', () => {
+          location.hash = state.id;
+        });
+        group.append(button);
+      }
+      all.append(group);
+    }
     document.body.append(all);
+  }
+
+  // The state the address names, or the first one.
+  function markState() {
+    const buttons = [...document.querySelectorAll('.mock-switch button[data-state]')];
+    const named = buttons.find(button => button.dataset.state === location.hash.slice(1));
+    for (const button of buttons) button.setAttribute('aria-pressed', String(button === (named || buttons[0])));
+  }
+
+  // The selection of a list: one bar for some rows, one for all that match.
+  function select(mode) {
+    const boxes = [...document.querySelectorAll('.fl-table__select input')];
+    if (mode !== 'some') for (const box of boxes) box.checked = mode === 'all';
+    const chosen = boxes.filter(box => box.closest('tbody') && box.checked).length;
+    for (const bar of document.querySelectorAll('[data-mock-bar]')) {
+      bar.hidden = bar.dataset.mockBar !== (mode === 'all' ? 'all' : 'some') || chosen === 0;
+    }
+    const count = document.querySelector('[data-mock-count]');
+    if (count) count.textContent = `${chosen} selected.`;
   }
 
   // The overlay the address names, opened as its own button would open it.
   function openNamed() {
     const target = location.hash && document.getElementById(location.hash.slice(1));
     if (!target) return;
+    if (target.hasAttribute('data-mock-select-all')) select('all');
     if (target.matches('dialog')) {
       if (!target.open) target.showModal();
     } else if (target.matches('[popover]')) {
@@ -101,6 +136,11 @@
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
     invoker = target.closest('[popovertarget]') || invoker;
+
+    const choice = target.closest('[data-mock-select]');
+    if (choice) select(choice.dataset.mockSelect);
+    const next = target.closest('[data-mock-next]');
+    if (next) document.getElementById(next.dataset.mockNext).showModal();
 
     // An item of a menu: a choice is marked, an action closes the menu.
     const item = target.closest('.fl-menu[popover] .fl-menu__item');
@@ -124,6 +164,16 @@
     for (const button of buttons) button.setAttribute('aria-expanded', String(open && (button === invoker || buttons.length === 1)));
     if (open && popover.matches('.fl-menu')) popover.querySelector('.fl-menu__item').focus({ focusVisible: false });
   }, true);
+
+  document.addEventListener('change', event => {
+    const box = event.target instanceof Element && event.target.closest('.fl-table__select input');
+    if (!box || !document.querySelector('[data-mock-bar]')) return;
+    const rows = [...document.querySelectorAll('tbody .fl-table__select input')];
+    const page = document.querySelector('thead .fl-table__select input');
+    if (box === page) for (const row of rows) row.checked = page.checked;
+    else page.checked = rows.every(row => row.checked);
+    select('some');
+  });
 
   document.addEventListener('keydown', event => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
@@ -203,6 +253,10 @@
       });
     }
     openNamed();
-    addEventListener('hashchange', openNamed);
+    markState();
+    addEventListener('hashchange', () => {
+      openNamed();
+      markState();
+    });
   });
 })();

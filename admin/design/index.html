@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FluentCMS admin mockups · Slice S1</title>
+<title>FluentCMS admin mockups · Slices S1 and S2</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="assets/fluentcms-components.css">
 <link rel="stylesheet" href="design.css">
@@ -13,8 +13,8 @@
 <body class="fl-root" data-mock-index>
 <main class="mock-page">
   <header>
-    <h1>FluentCMS admin: mockups of slice S1</h1>
-    <p>The shell and the dashboard of the rebuilt admin, drawn on the stylesheet of FluentCMS.Components 0.1.0-preview.1 before any of it is coded. The bar at the end of each page sets the theme, the density and the direction. <a class="fl-link" href="README.md">README.md</a> has the sample data, what feeds the dashboard and what was decided.</p>
+    <h1>FluentCMS admin: mockups of slices S1 and S2</h1>
+    <p>The shell, the dashboard and the lists of the rebuilt admin, drawn on the stylesheet of FluentCMS.Components 0.1.0-preview.1 before any of it is coded. The bar at the end of each page sets the theme, the density and the direction, and the state where a page holds several. <a class="fl-link" href="README.md">README.md</a> has the sample data, what feeds each part, and what was decided for S1 and S2.</p>
   </header>
   <section class="fl-card" aria-labelledby="group-0">
     <header class="fl-card__header"><h2 class="fl-card__title" id="group-0">The shell</h2></header>
@@ -65,6 +65,69 @@
         <li><a class="fl-link" href="dashboard.html">dashboard.html</a><span><code>(home)</code></span><span>The home page of an administrator: every tile and card, and the widget of the media half.</span></li>
         <li><a class="fl-link" href="dashboard-limited.html">dashboard-limited.html</a><span><code>(home)</code></span><span>The home page and the navigation of an editor of one site: what the access hides is absent.</span></li>
         <li><a class="fl-link" href="dashboard-states.html">dashboard-states.html</a><span><code>(home)</code></span><span>The states of the parts: loading, empty, a read that failed, a widget that loads and one that failed, and the notice of plugin admin parts.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-4">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-4">Content list</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="list.html">list.html</a><span><code>content/article</code></span><span>The list of a localized type for an administrator: search, the Status filter, the columns, the status in the content locale and in the other locales, a schedule, paging, “New”.</span></li>
+        <li><a class="fl-link" href="list.html#status-menu">list.html#status-menu</a><span><code>content/article</code></span><span>The Status filter, open.</span></li>
+        <li><a class="fl-link" href="list.html#filter-dialog">list.html#filter-dialog</a><span><code>content/article</code></span><span>“Add a filter”: a date field with two operands.</span></li>
+        <li><a class="fl-link" href="list.html#columns-menu">list.html#columns-menu</a><span><code>content/article</code></span><span>The choice of columns, open.</span></li>
+        <li><a class="fl-link" href="list.html#columns-dialog">list.html#columns-dialog</a><span><code>content/article</code></span><span>The order of the columns.</span></li>
+        <li><a class="fl-link" href="list.html#entry-panel">list.html#entry-panel</a><span><code>content/article</code></span><span>The side panel of an entry. Its form is drawn in slice S3.</span></li>
+        <li><a class="fl-link" href="list.html#panel-leave-dialog">list.html#panel-leave-dialog</a><span><code>content/article</code></span><span>Closing the panel with an unsaved form asks first.</span></li>
+        <li><a class="fl-link" href="list-fields.html">list-fields.html</a><span><code>content/event</code></span><span>The cell of each field type and of the system columns, in a type with one locale, sorted by two keys. The table is wider than its card and scrolls inside it.</span></li>
+        <li><a class="fl-link" href="list-limited.html">list-limited.html</a><span><code>content/tag</code></span><span>The list for an editor who may only read the type: no “New”, no selection. The type has no search.</span></li>
+        <li><a class="fl-link" href="list-limited.html#empty">list-limited.html#empty</a><span><code>content/tag</code></span><span>Empty, without the right to create.</span></li>
+        <li><a class="fl-link" href="list-singleton.html">list-singleton.html</a><span><code>content/homepage</code></span><span>A singleton has no list: its route is the form of its entry.</span></li>
+        <li><a class="fl-link" href="list-not-found.html">list-not-found.html</a><span><code>content/event</code></span><span>A type that does not exist, or that the user may not read.</span></li>
+        <li><a class="fl-link" href="lists-narrow.html">lists-narrow.html</a><span></span><span>The lists at 320 and at 768 CSS pixels.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-5">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-5">Selection and bulk actions</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="list-selection.html">list-selection.html</a><span><code>content/article</code></span><span>A filtered list with three rows selected: the filter as a button, “Clear filters”, the selection bar with the bulk actions. The checkboxes and “Select all 64 that match” work.</span></li>
+        <li><a class="fl-link" href="list-selection.html#filter-dialog">list-selection.html#filter-dialog</a><span><code>content/article</code></span><span>“Change the filter”: a select field with a set of values, and “Remove filter”.</span></li>
+        <li><a class="fl-link" href="list-selection.html#confirm-publish">list-selection.html#confirm-publish</a><span><code>content/article</code></span><span>Confirming an action on the selected entries, in one locale.</span></li>
+        <li><a class="fl-link" href="list-selection.html#confirm-trash">list-selection.html#confirm-trash</a><span><code>content/article</code></span><span>Confirming an action that reaches every locale.</span></li>
+        <li><a class="fl-link" href="list-selection.html#confirm-publish-all">list-selection.html#confirm-publish-all</a><span><code>content/article</code></span><span>Confirming an action on all the entries that match, with the filters it is bound to.</span></li>
+        <li><a class="fl-link" href="list-selection.html#progress">list-selection.html#progress</a><span><code>content/article</code></span><span>The run: the progress and the results so far.</span></li>
+        <li><a class="fl-link" href="list-selection.html#progress-question">list-selection.html#progress-question</a><span><code>content/article</code></span><span>A part of the run could not be sent: try again, or stop.</span></li>
+        <li><a class="fl-link" href="list-selection.html#progress-stop">list-selection.html#progress-stop</a><span><code>content/article</code></span><span>"Cancel" during the run asks "Stop the run?".</span></li>
+        <li><a class="fl-link" href="list-selection.html#progress-done">list-selection.html#progress-done</a><span><code>content/article</code></span><span>The result, with the entries that failed.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-6">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-6">States of the content list</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="list-states.html#loading">list-states.html#loading</a><span><code>content/article</code></span><span>The rows are being read.</span></li>
+        <li><a class="fl-link" href="list-states.html#empty">list-states.html#empty</a><span><code>content/article</code></span><span>No entry yet, with the right to create one.</span></li>
+        <li><a class="fl-link" href="list-states.html#no-match">list-states.html#no-match</a><span><code>content/article</code></span><span>Nothing matches the search and the filters.</span></li>
+        <li><a class="fl-link" href="list-states.html#failed">list-states.html#failed</a><span><code>content/article</code></span><span>The read failed. A stand-in: the empty state takes the place of the table.</span></li>
+        <li><a class="fl-link" href="list-states.html#refused">list-states.html#refused</a><span><code>content/article</code></span><span>The API refuses the read of a type that is in the navigation.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-7">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-7">Record lists of administration</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="records-users.html">records-users.html</a><span><code>users</code></span><span>The shared record list with a search: Users.</span></li>
+        <li><a class="fl-link" href="records-api-keys.html">records-api-keys.html</a><span><code>api-keys</code></span><span>With an introduction, “New key” and a wide table: API keys.</span></li>
+        <li><a class="fl-link" href="records-jobs.html">records-jobs.html</a><span><code>jobs</code></span><span>With filters of the page and no search, and many pages: Jobs.</span></li>
+        <li><a class="fl-link" href="records-states.html#loading">records-states.html#loading</a><span><code>users</code></span><span>The rows are being read.</span></li>
+        <li><a class="fl-link" href="records-states.html#empty">records-states.html#empty</a><span><code>users</code></span><span>Nothing yet.</span></li>
+        <li><a class="fl-link" href="records-states.html#no-match">records-states.html#no-match</a><span><code>users</code></span><span>Nothing matches the search.</span></li>
+        <li><a class="fl-link" href="records-states.html#failed">records-states.html#failed</a><span><code>users</code></span><span>The read failed. The same stand-in as in the content list.</span></li>
+        <li><a class="fl-link" href="records-states.html#refused">records-states.html#refused</a><span><code>users</code></span><span>The API refuses the read.</span></li>
       </ul>
     </div>
   </section>

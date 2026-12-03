@@ -1,5 +1,7 @@
 using System.Globalization;
 using FluentCMS.Admin.Api;
+using FluentCMS.Components;
+using Microsoft.Extensions.Localization;
 
 namespace FluentCMS.Admin.Shell;
 
@@ -66,6 +68,59 @@ internal static class ShellNavigation
 
         return [.. sections.Where(section => section.Links.Count > 0)];
     }
+
+    public static string Label(ShellLink link, IStringLocalizer localizer)
+    {
+        ArgumentNullException.ThrowIfNull(link);
+        ArgumentNullException.ThrowIfNull(localizer);
+        return link.Type is { } type ? AdminLabels.Type(type, localizer)
+            : link.Entry!.Item is { } item ? item.LabelFor(CultureInfo.CurrentUICulture)
+            : localizer[link.Entry.LabelKey];
+    }
+
+    // The collections the user may create an entry in, in schema order.
+    public static List<SchemaTypeDescription> CreatableCollections(AdminContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return [.. ReadableTypes(context).Where(type => type.Kind == "collection" && context.ForType(type.Name)?.Create == true)];
+    }
+
+    // The schema gives a type no icon, so every collection has one and every singleton another. A half's item may name an
+    // icon of the library's set, in its own spelling or in kebab case; one the admin does not know takes its section's.
+    public static FlIconDefinition IconOf(ShellSectionKind kind, ShellLink link)
+    {
+        ArgumentNullException.ThrowIfNull(link);
+        return kind switch
+        {
+            ShellSectionKind.Collections => FlIcons.FileText,
+            ShellSectionKind.Singletons => FlIcons.File,
+            ShellSectionKind.Administration => FlIcons.Shield,
+            ShellSectionKind.Settings => FlIcons.Settings,
+            _ => Named(link.Entry?.Item?.Icon) ?? (kind == ShellSectionKind.Media ? FlIcons.Image : FlIcons.FileText),
+        };
+    }
+
+    private static FlIconDefinition? Named(string? name) =>
+        name?.Replace("-", "", StringComparison.Ordinal).ToUpperInvariant() switch
+        {
+            "IMAGE" => FlIcons.Image,
+            "IMAGES" => FlIcons.Images,
+            "SLIDERSHORIZONTAL" => FlIcons.SlidersHorizontal,
+            "FILE" => FlIcons.File,
+            "FILETEXT" => FlIcons.FileText,
+            "FOLDER" => FlIcons.Folder,
+            "TAG" => FlIcons.Tag,
+            "SEARCH" => FlIcons.Search,
+            "SPARKLES" => FlIcons.Sparkles,
+            "BOT" => FlIcons.Bot,
+            "PLUG" => FlIcons.Plug,
+            "GLOBE" => FlIcons.Globe,
+            "LAYERS" => FlIcons.Layers,
+            "USERS" => FlIcons.Users,
+            "KEYROUND" => FlIcons.KeyRound,
+            "SEND" => FlIcons.Send,
+            _ => null,
+        };
 
     private static ShellLink Link(SchemaTypeDescription type) => new(ContentRoute(type.Name), type);
 }

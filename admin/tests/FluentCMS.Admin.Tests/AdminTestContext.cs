@@ -40,6 +40,7 @@ public abstract class AdminTestContext : BunitContext
         Document.SetupVoid("setTheme", _ => true).SetVoidResult();
         Document.SetupVoid("setProperty", _ => true).SetVoidResult();
         Document.SetupVoid("focusHeading", _ => true).SetVoidResult();
+        Document.SetupVoid("closeDialog", _ => true).SetVoidResult();
         Document.SetupVoid("guardUnload", _ => true).SetVoidResult();
         Document.SetupModule(invocation => invocation.Identifier == "listenForShortcuts");
 

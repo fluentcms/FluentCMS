@@ -18,6 +18,12 @@ internal sealed class LibraryTexts(IStringLocalizer<AdminResources> texts) : IFl
         FlText.CloseNavigation => "Shell.Layout.CloseNavigation",
         FlText.Notifications => "Shell.Layout.Notifications",
         FlText.Loading => "Shell.Layout.Busy",
+        FlText.Close => "Shell.Layout.Close",
+        FlText.CommandPaletteResults => "Shell.Palette.Results",
+        FlText.CommandPaletteEmpty => "Shell.Palette.Empty",
+        FlText.CommandPaletteMove => "Shell.Palette.Move",
+        FlText.CommandPaletteRun => "Shell.Palette.Run",
+        FlText.CommandPaletteClose => "Shell.Palette.Close",
         _ => null,
     };
 }
