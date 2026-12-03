@@ -105,6 +105,9 @@
     private IReadOnlyList<(PluginBulkAction Declared, BulkActionBase Action)> pluginActions = [];
     private BulkItem? asked;
 
+    // The site, content locale and type the ask was made in; a confirmation is never sent in another.
+    private string? askedScope;
+
     // The ids of all that match, read when an action on them is asked for.
     private IReadOnlyList<(Guid Id, string Label)>? matching;
     private bool more;
@@ -182,19 +185,23 @@
         }
     }
 
+    private string Scope => $"{Context.Site?.Id}/{Context.ContentLocale}/{Type.Name}";
+
     // The bulk actions a list offers for a type before any is made: those of the caller's access and those the halves declare.
     internal static bool AnyFor(AdminContext context, AdminPlugins plugins, string type) =>
         context.ForType(type) is { } access && (access.Publish || access.Unpublish || access.Delete) || plugins.BulkActions(type).Count > 0;
 
     // A half's actions are made once the type has a selection, which loads their halves; one that cannot be made is left out.
+    // Another site, content locale or type closes the confirmation, and drops its read of all that match.
     protected override async Task OnParametersSetAsync()
     {
-        var scope = $"{Context.Site?.Id}/{Context.ContentLocale}/{Type.Name}";
+        var scope = Scope;
         if (pluginsOf == scope)
         {
             return;
         }
 
+        CloseAsk();
         pluginsOf = scope;
         pluginActions = [];
         List<(PluginBulkAction, BulkActionBase)> made = [];
@@ -247,7 +254,7 @@
     private async Task AskAsync(BulkItem item)
     {
         CancelRead();
-        (asked, matching, more, readFailed) = (item, null, false, false);
+        (asked, askedScope, matching, more, readFailed) = (item, Scope, null, false, false);
         if (!AllMatching || ReadMatching is null)
         {
             return;
@@ -317,8 +324,9 @@
         }
 
         var targets = Targets;
+        var sameScope = askedScope == Scope;
         CloseAsk();
-        if (targets.Count == 0)
+        if (targets.Count == 0 || !sameScope)
         {
             return;
         }

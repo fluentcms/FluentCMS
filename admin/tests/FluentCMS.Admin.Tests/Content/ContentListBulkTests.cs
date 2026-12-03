@@ -17,7 +17,7 @@ namespace FluentCMS.Admin.Tests.Content;
 
 // The content list starts the run of a confirmed bulk action: the entries the confirmation named, in the site and content
 // locale of the list, all that match read once as the action is asked; after the run the entries left stay selected, and a
-// confirmation closed while all that match are read sends nothing.
+// confirmation closed while all that match are read, or open when the site, locale or type changes, sends nothing.
 public sealed class ContentListBulkTests : AdminTestContext
 {
     private const string Bulk = "content/article/bulk";
@@ -191,7 +191,120 @@ public sealed class ContentListBulkTests : AdminTestContext
         app.WaitForAssertion(() => app.FindAll(".fl-toolbar--selection").ShouldBeEmpty());
     }
 
+    [Fact]
+    public void AConfirmationOpenWhenTheLocaleOrTheTypeChangesClosesAndSendsNothing()
+    {
+        Localized("de");
+        Management.Entries["article"] = [EveryLocale(1), EveryLocale(3)];
+        var app = Load("content/article");
+        Check(app, 0);
+        Check(app, 1);
+        Ask(app, Text("Content.Bulk.Publish"));
+
+        // The access and the schema of the new locale are held: the window in which the old ask could be confirmed.
+        var hold = new TaskCompletionSource();
+        Management.HoldPath = path => path.EndsWith("/me/access", StringComparison.Ordinal) || path.EndsWith("/schema", StringComparison.Ordinal) ? hold.Task : null;
+        Go(app, "content/article?locale=de", wait: false);
+        app.WaitForAssertion(() => app.FindAll("#confirm-bulk-text").ShouldBeEmpty());
+        Management.HoldPath = null;
+        hold.SetResult();
+
+        Go(app, "content/article");
+        Check(app, 0);
+        Ask(app, Text("Content.Bulk.Delete"));
+        Go(app, "content/review", wait: false);
+        app.WaitForAssertion(() => app.FindAll("#confirm-bulk-text").ShouldBeEmpty());
+
+        Management.Calls.ShouldNotContain(call => call.Path.EndsWith("/bulk", StringComparison.Ordinal));
+        app.FindAll("#bulk-run").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void TheConfirmationNamesTheLocaleOfAPublishInOneLocaleAndEveryLocaleForAMoveToTrash()
+    {
+        Localized("de");
+        Management.Entries["article"] = [Entry(1, "de"), Entry(2, "de")];
+        Management.LocaleEntries[("article", "en")] = [Entry(1), Entry(2)];
+        var app = Load("content/article?locale=de");
+        Check(app, 0);
+        Ask(app, Text("Content.Bulk.Publish"));
+        Paragraphs(app.Find("#confirm-bulk")).ShouldContain("In Deutsch only. The other locales stay as they are.");
+        CancelAsk(app);
+
+        Management.Entries["article"] = [EveryLocale(1), EveryLocale(3)];
+        Go(app, "content/article");
+        Check(app, 0);
+        Ask(app, Text("Content.Bulk.Delete"));
+        Paragraphs(app.Find("#confirm-bulk")).ShouldContain("In every locale: each entry goes to the trash with all its translations.");
+    }
+
+    [Fact]
+    public void ASelectionMadeOnTwoPagesSendsExactlyItsIds()
+    {
+        Management.Total = 60;
+        var app = Load("content/article");
+        Check(app, 0);
+        Management.Entries["article"] = [Entry(4), Entry(5)];
+        Go(app, "content/article?page=2");
+        app.WaitForAssertion(() => app.Find("tbody tr").TextContent.ShouldContain("Entry 4"));
+        Check(app, 1);
+        app.WaitForAssertion(() => app.Find(".fl-toolbar__count").TextContent.ShouldBe(Text("Content.List.Selected", "2")));
+
+        Ask(app, Text("Content.Bulk.Publish"));
+        Confirm(app);
+
+        app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 2 succeeded, 0 failed."));
+        Ids(sent.ShouldHaveSingleItem().Body).ShouldBe([Id(1), Id(5)]);
+    }
+
+    [Fact]
+    public async Task ARunThatSendsNothingLeavesTheListAndTheSelectionAsTheyAre()
+    {
+        var app = Load("content/article");
+        Check(app, 0);
+        Check(app, 1);
+        app.WaitForAssertion(() => app.Find(".fl-toolbar__count").TextContent.ShouldBe(Text("Content.List.Selected", "2")));
+        var service = Services.GetRequiredService<BulkProgressService>();
+
+        // Another run goes on, so the service answers null.
+        await app.InvokeAsync(() => { service.Start("Elsewhere", 1); });
+        var reads = Management.ContentQueries.Count;
+        var focused = Focused();
+        Ask(app, Text("Content.Bulk.Publish"));
+        app.FindAll("#confirm-bulk button")[^1].Click();
+
+        app.WaitForAssertion(() => app.FindAll("#confirm-bulk-text").ShouldBeEmpty());
+        sent.ShouldBeEmpty();
+        service.Current.ShouldNotBeNull().Title.ShouldBe("Elsewhere");
+        app.Find(".fl-toolbar__count").TextContent.ShouldBe(Text("Content.List.Selected", "2"));
+        Checked(app).ShouldBe(["Entry 1", "Entry 2"]);
+        Management.ContentQueries.Count.ShouldBe(reads);
+        Focused().ShouldBe(focused);
+    }
+
     private static AdminPluginManifest Reviews => AdminPluginManifestJson.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, AdminPluginManifest.FileName)));
+
+    private void Localized(string other)
+    {
+        Management.Schemas[MainSite]["types"]![0]!["localized"] = true;
+        Management.AddLocale(MainSite, other, 1);
+    }
+
+    private void Go(IRenderedComponent<AdminApp> app, string address, bool wait = true)
+    {
+        app.InvokeAsync(() => Services.GetRequiredService<NavigationManager>().NavigateTo(address)).GetAwaiter().GetResult();
+        if (wait)
+        {
+            app.WaitForAssertion(() => app.FindAll("main [aria-busy='true']").ShouldBeEmpty());
+            app.WaitForAssertion(() => app.FindAll("input[name='selected']").ShouldNotBeEmpty());
+        }
+    }
+
+    private void CancelAsk(IRenderedComponent<AdminApp> app)
+    {
+        app.FindAll("#confirm-bulk button").Single(button => button.TextContent.Trim() == Text("Content.Bulk.ConfirmCancel")).Click();
+        app.WaitForAssertion(() => app.FindAll("#confirm-bulk-text").ShouldBeEmpty());
+    }
 
     private int Focused() => Document.Invocations.Count(call => call.Identifier == "focusHeading");
 
