@@ -4,7 +4,7 @@ The approved look of each slice of the admin rebuild, drawn before the code. A s
 
 This folder holds slice S1: the shell and the dashboard (issue #3746, part of #3743), approved on 2 December 2026. What was decided is under [Decided](#decided).
 
-It also holds slice S2: the lists (issue #3753, part of #3743), which awaits approval. Its part starts at [The screens of slice S2](#the-screens-of-slice-s2); what the maintainer is asked is under [Questions of slice S2](#questions-of-slice-s2).
+It also holds slice S2: the lists (issue #3753, part of #3743), approved on 2 December 2026. Its part starts at [The screens of slice S2](#the-screens-of-slice-s2); what was decided is under [Decided in slice S2](#decided-in-slice-s2).
 
 ## How to open it
 
