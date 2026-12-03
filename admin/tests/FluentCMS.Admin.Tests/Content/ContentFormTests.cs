@@ -255,7 +255,7 @@ public sealed class ContentFormTests : ContentFormTestContext
             Described("views", "integer", readOnly: true, defaultValue: 0),
             Described("body", "richText", new JsonObject { ["tab"] = "Content" }),
             Described("slug", "text", new JsonObject { ["group"] = "Address", ["width"] = 4 }),
-            Described("seo", "component", new JsonObject { ["tab"] = "SEO" }),
+            Described("seo", "location", new JsonObject { ["tab"] = "SEO" }),
             Described("rating", "integer", new JsonObject { ["tab"] = "SEO" }, defaultValue: 3),
         ]);
 

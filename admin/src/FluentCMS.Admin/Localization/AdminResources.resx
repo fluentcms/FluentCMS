@@ -1221,8 +1221,11 @@
   <data name="Content.Nested.ExpandAll" xml:space="preserve">
     <value>Expand all</value>
   </data>
-  <data name="Content.Nested.OrderHint" xml:space="preserve">
-    <value>Drag an item by its title, or press Alt with the up or down arrow on its title, to change the order.</value>
+  <data name="Content.Nested.AddBlock" xml:space="preserve">
+    <value>Add a block</value>
+  </data>
+  <data name="Content.Nested.ItemText" xml:space="preserve">
+    <value>{0} {1}: {2}</value>
   </data>
   <data name="Content.Nested.Moved" xml:space="preserve">
     <value>{0} moved to position {1} of {2}.</value>
