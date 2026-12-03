@@ -14,6 +14,22 @@
   padding: var(--fl-inset-m);
 }
 
+/* Lists (list-states.html, list-limited.html, records-states.html): the empty
+   state inside a table stays in view when the table is wider than the region
+   it scrolls in, as at 320 pixels. The library centres the empty content on
+   the whole table, so its text and its action are cut until the table is
+   scrolled. Unnecessary when the table keeps its empty content inside the
+   region, fluentcms/FluentCMS.Components#224. */
+.fl-table-scroll:has(.admin-table-state) {
+  container-type: inline-size;
+}
+
+.admin-table-state {
+  position: sticky;
+  inset-inline-start: 0;
+  max-inline-size: 100cqi;
+}
+
 /* Dashboard (System): the term and its value on one line in a card of the
    side column. The description list puts them side by side only from 30rem of
    its own width. It is the rule screen-facts of the library's reference
