@@ -163,7 +163,7 @@ Approved by the maintainer on 2 December 2026. Each point states what holds for 
 
 ## The screens of slice S2
 
-The lists: the list of a content type, its selection and bulk actions, its states, and the record list that the pages of administration share. Not approved yet.
+The lists: the list of a content type, its selection and bulk actions, its states, and the record list that the pages of administration share. Approved by the maintainer on 2 December 2026.
 
 | File | Route | State |
 | --- | --- | --- |
@@ -254,20 +254,20 @@ The reference screen of the library's design shows more than today's admin can d
 
 Not drawn, with no loss: the record lists of Roles, Members and the halves are the pattern of the three drawn; the invitations of Users and the dead letters of Jobs belong to their pages in slice S4.
 
-## Questions of slice S2
+## Decided in slice S2
 
-Each is drawn as recommended. An answer of "no" returns that part to what today's admin does.
+Approved by the maintainer on 2 December 2026. Each point departs from today's admin and holds for the code of the slice.
 
-1. **Search without a button.** Enter searches and the cross clears, in the content list and in the record lists; today each has a "Search" button. Recommended: yes.
-2. **A Status filter in the toolbar.** Every content list offers "Status" beside "Add filter"; today a filter is set on a field of the type only. The API filters by status already. Recommended: yes.
-3. **An applied filter is one button.** The button names the field, the condition and the value and opens "Change the filter", which has "Remove filter"; "Clear filters" removes all. Today each filter has a button to change it and one to remove it. Recommended: yes.
-4. **Columns in a menu.** The menu shows and hides a column at once; "Order of the columns…" opens a list to drag or move with the keyboard, and "Reset to default" is in the menu. Today one dialog does all three and waits for "Apply". Recommended: yes.
-5. **The other locales as codes.** The status of the content locale is written out; each other locale is its code in the colour of its status, with the status as hidden text and a key under the table. Today every locale is written out. Recommended: yes.
-6. **The slug under the title.** The first slug field of the type is shown under the label, without being a column. Recommended: yes.
-7. **Bulk actions as buttons.** Publish, Unpublish and Move to trash are buttons of the selection bar, the actions of the halves are under "More actions", and "Select all N that match" is offered as soon as a row is selected. Today all actions are in one menu, and "Select all" appears when the whole page is selected. Recommended: yes.
-8. **No selection without an action.** A user who has no bulk action for the type gets no checkboxes, as `list-limited.html` shows; today the checkboxes are always there. Recommended: yes.
+1. **Search without a button.** Enter searches and the cross clears, in the content list and in the record lists; today each has a "Search" button.
+2. **A Status filter in the toolbar.** Every content list offers "Status" beside "Add filter"; today a filter is set on a field of the type only. The API filters by status already.
+3. **An applied filter is one button.** The button names the field, the condition and the value and opens "Change the filter", which has "Remove filter"; "Clear filters" removes all. Today each filter has a button to change it and one to remove it.
+4. **Columns in a menu.** The menu shows and hides a column at once; "Order of the columns…" opens a list to drag or move with the keyboard, and "Reset to default" is in the menu. Today one dialog does all three and waits for "Apply".
+5. **The other locales as codes.** The status of the content locale is written out; each other locale is its code in the colour of its status, with the status as hidden text and a key under the table. Today every locale is written out.
+6. **The slug under the title.** The first slug field of the type is shown under the label, without being a column.
+7. **Bulk actions as buttons.** Publish, Unpublish and Move to trash are buttons of the selection bar, the actions of the halves are under "More actions", and "Select all N that match" is offered as soon as a row is selected. Today all actions are in one menu, and "Select all" appears when the whole page is selected.
+8. **No selection without an action.** A user who has no bulk action for the type gets no checkboxes, as `list-limited.html` shows; today the checkboxes are always there.
 
-### Drawn without a question
+### Changed with the library's parts
 
 What changes with the library's parts, with no feature added or dropped:
 
