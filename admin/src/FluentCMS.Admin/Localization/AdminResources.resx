@@ -766,11 +766,11 @@
     <value>Groups of fields</value>
   </data>
   <data name="Content.Form.TabProblem" xml:space="preserve">
-    <value>1 problem</value>
+    <value>, 1 problem</value>
     <comment>Read out after the name of a tab whose fields have one problem.</comment>
   </data>
   <data name="Content.Form.TabProblems" xml:space="preserve">
-    <value>{0} problems</value>
+    <value>, {0} problems</value>
     <comment>Read out after the name of a tab whose fields have more than one problem.</comment>
   </data>
   <data name="Content.Form.TypeNotFoundHeading" xml:space="preserve">
@@ -1007,9 +1007,6 @@
   <data name="Content.Form.Conflict.NoDifference" xml:space="preserve">
     <value>No field you can change differs from the saved version.</value>
   </data>
-  <data name="Content.Form.Conflict.Field" xml:space="preserve">
-    <value>Field</value>
-  </data>
   <data name="Content.Form.Conflict.Mine" xml:space="preserve">
     <value>Your version</value>
   </data>
@@ -1039,12 +1036,6 @@
   </data>
   <data name="Content.Form.Conflict.NothingToSave" xml:space="preserve">
     <value>Your values match the saved version, which is shown now. There was nothing to save.</value>
-  </data>
-  <data name="Content.Form.Conflict.MineOf" xml:space="preserve">
-    <value>Your version of {0}: </value>
-  </data>
-  <data name="Content.Form.Conflict.TheirsOf" xml:space="preserve">
-    <value>Saved version of {0}: </value>
   </data>
   <data name="Content.Form.Conflict.NotPublished" xml:space="preserve">
     <value>The entry was not published, since it was saved after you read it. The saved version is shown now; publish again to publish it.</value>

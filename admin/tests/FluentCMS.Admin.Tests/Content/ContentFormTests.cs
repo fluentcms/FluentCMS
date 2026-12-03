@@ -188,7 +188,7 @@ public sealed class ContentFormTests : ContentFormTestContext
         app.WaitForAssertion(() => Focused().ShouldBe(Reference(app.FindComponent<ContentForm>().Instance, "problemRegion")));
         Input(app, "title").GetAttribute("aria-invalid").ShouldBe("true");
         var tabs = app.FindComponents<FlTab>().DistinctBy(tab => tab.Instance.Text).ToDictionary(tab => tab.Instance.Text, tab => tab.Instance);
-        (tabs["SEO"].Status, tabs["SEO"].StatusText).ShouldBe((FlTabStatus.Danger, "1 problem"));
+        (tabs["SEO"].Status, tabs["SEO"].StatusText).ShouldBe((FlTabStatus.Danger, ", 1 problem"));
         tabs["Content"].Status.ShouldBeNull();
 
         // The first problem is above the tabs, so the first tab stays open until the link to the other is followed.
