@@ -8,8 +8,8 @@ using FluentCMS.Admin.Configuration;
 namespace FluentCMS.Admin.RichText;
 
 // What the editor shows of an asset: its preview, or a placeholder when the media plugin is not enabled in the site or the
-// asset is gone. The JSON names are those the module reads.
-public sealed record MediaPreview(string State, string? Preview, string? Name, string? Alt)
+// asset is gone. The JSON names are those the module reads; the media type, dimensions and size are the dialog's.
+public sealed record MediaPreview(string State, string? Preview, string? Name, string? Alt, string? MimeType = null, long? Width = null, long? Height = null, long? Size = null)
 {
     public const string Ready = "ready";
     public const string Missing = "missing";
@@ -43,7 +43,8 @@ internal sealed class RichTextReferences(IManagementApi api, AdminConfiguration?
             var mimeType = Text(asset, "mimeType") ?? "";
             var preview = Text(urls, "thumbnail") ?? (mimeType.StartsWith("image/", StringComparison.Ordinal) ? Text(urls, "original") : null);
             var name = Text(asset, "title") is { Length: > 0 } title ? title : Text(asset, "fileName");
-            return new MediaPreview(MediaPreview.Ready, preview is null ? null : Resolve(preview), name, Text(asset, "alt"));
+            return new MediaPreview(MediaPreview.Ready, preview is null ? null : Resolve(preview), name, Text(asset, "alt"), mimeType,
+                Number(asset, "width"), Number(asset, "height"), Number(asset, "size"));
         }
         catch (ApiProblemException problem) when (problem.Problem.Status == (int)HttpStatusCode.NotFound)
         {
@@ -124,6 +125,9 @@ internal sealed class RichTextReferences(IManagementApi api, AdminConfiguration?
 
     private static string? Text(JsonObject? item, string name) =>
         item?[name] is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+
+    private static long? Number(JsonObject? item, string name) =>
+        item?[name] is JsonValue value && value.TryGetValue<long>(out var number) && number >= 0 ? number : null;
 }
 
 // For each block and component type of the schema, its fields that hold blocks, which the module renews the ids of in a
