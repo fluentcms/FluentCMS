@@ -15,9 +15,6 @@
   <data name="Common.List.Search" xml:space="preserve">
     <value>Search</value>
   </data>
-  <data name="Common.List.SearchSubmit" xml:space="preserve">
-    <value>Search</value>
-  </data>
   <data name="Common.List.Empty" xml:space="preserve">
     <value>Nothing here yet.</value>
   </data>
@@ -27,29 +24,29 @@
   <data name="Common.List.NoMatchFilters" xml:space="preserve">
     <value>Nothing matches the search and filters.</value>
   </data>
+  <data name="Common.List.SearchAndFilters" xml:space="preserve">
+    <value>Search and filters</value>
+  </data>
+  <data name="Common.List.Filters" xml:space="preserve">
+    <value>Filters</value>
+  </data>
+  <data name="Common.List.ClearSearch" xml:space="preserve">
+    <value>Clear the search</value>
+  </data>
+  <data name="Common.List.CountMatchSearch" xml:space="preserve">
+    <value>{0} match the search</value>
+  </data>
+  <data name="Common.List.CountMatchFilters" xml:space="preserve">
+    <value>{0} match the search and filters</value>
+  </data>
+  <data name="Common.List.Pages" xml:space="preserve">
+    <value>Pages of {0}</value>
+  </data>
   <data name="Common.List.Found" xml:space="preserve">
     <value>{0} found.</value>
   </data>
   <data name="Common.List.FoundOne" xml:space="preserve">
     <value>1 found.</value>
-  </data>
-  <data name="Common.List.Paging" xml:space="preserve">
-    <value>Pages</value>
-  </data>
-  <data name="Common.List.Total" xml:space="preserve">
-    <value>{0} in all</value>
-  </data>
-  <data name="Common.List.TotalOne" xml:space="preserve">
-    <value>1 in all</value>
-  </data>
-  <data name="Common.List.Previous" xml:space="preserve">
-    <value>Previous page</value>
-  </data>
-  <data name="Common.List.Next" xml:space="preserve">
-    <value>Next page</value>
-  </data>
-  <data name="Common.List.PageOf" xml:space="preserve">
-    <value>Page {0} of {1}</value>
   </data>
   <data name="Common.List.Forbidden" xml:space="preserve">
     <value>Your roles do not let you read this list.</value>
