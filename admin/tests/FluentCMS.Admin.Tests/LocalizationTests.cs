@@ -110,7 +110,7 @@ public sealed class LocalizationTests : AdminTestContext
 
         var app = Render<AdminApp>();
 
-        app.FindAll("li").Count.ShouldBe(4);
+        app.FindAll(".fl-alert p").Count.ShouldBe(4);
         PseudoCulture.Unlocalized(app.Nodes).ShouldBeEmpty();
         PseudoCulture.Unlocalized(head.Nodes).ShouldBeEmpty();
         head.Find("title").TextContent.ShouldBe(Text("Configuration.Error.Title"));

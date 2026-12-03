@@ -30,8 +30,8 @@ public sealed class AdminAppTests : AdminTestContext
 
         var app = Render<AdminApp>();
 
-        app.Find("main#shell-main h1").TextContent.ShouldBe("FluentCMS admin");
-        app.FindAll("li[data-member]").ShouldBeEmpty();
+        app.Find("main#shell-main h1").TextContent.ShouldEndWith(", ada");
+        app.FindAll("p[data-member]").ShouldBeEmpty();
         Services.GetRequiredService<AdminConfiguration>().ApiBaseUrl.ShouldBe(new Uri("https://cms.example.com/"));
         handler.Requests.ShouldHaveSingleItem().RequestUri.ShouldBe(new Uri(FakeHandler.AppBase, "config.json"));
     }
@@ -49,7 +49,7 @@ public sealed class AdminAppTests : AdminTestContext
 
         app.Find("h1").TextContent.ShouldBe("The admin cannot start");
         head.Find("title").TextContent.ShouldBe("The admin cannot start");
-        app.Find("li[data-member='apiBaseUrl']").TextContent.ShouldStartWith(text);
+        app.Find("p[data-member='apiBaseUrl']").TextContent.ShouldStartWith(text);
         app.FindAll(".fl-app-shell").ShouldBeEmpty();
         Services.GetService<AdminConfiguration>().ShouldBeNull();
         handler.Requests.ShouldHaveSingleItem().RequestUri.ShouldBe(new Uri(FakeHandler.AppBase, "config.json"));
@@ -62,7 +62,7 @@ public sealed class AdminAppTests : AdminTestContext
 
         var app = Render<AdminApp>();
 
-        app.Find("li").TextContent.ShouldBe("config.json could not be read: the server answered with status 404.");
+        app.Find(".fl-alert p").TextContent.ShouldBe("config.json could not be read: the server answered with status 404.");
     }
 
     [Fact]

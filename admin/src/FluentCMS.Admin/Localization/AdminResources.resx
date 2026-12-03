@@ -15,12 +15,6 @@
   <data name="Shell.Layout.SkipToContent" xml:space="preserve">
     <value>Skip to main content</value>
   </data>
-  <data name="Home.Page.Heading" xml:space="preserve">
-    <value>FluentCMS admin</value>
-  </data>
-  <data name="Home.Page.Intro" xml:space="preserve">
-    <value>The admin is being built. Its pages appear here as they are added.</value>
-  </data>
   <data name="Shell.NotFound.Heading" xml:space="preserve">
     <value>Page not found</value>
   </data>
@@ -101,9 +95,6 @@
   </data>
   <data name="Shell.Layout.Home" xml:space="preserve">
     <value>{0}, home</value>
-  </data>
-  <data name="Home.Page.ComponentGallery" xml:space="preserve">
-    <value>Component gallery</value>
   </data>
   <data name="Authentication.Gate.SigningIn" xml:space="preserve">
     <value>Signing in…</value>
@@ -1253,9 +1244,6 @@
   <data name="Home.Page.Empty" xml:space="preserve">
     <value>There is nothing to show you in this site yet.</value>
   </data>
-  <data name="Home.Content.Heading" xml:space="preserve">
-    <value>Content</value>
-  </data>
   <data name="Home.Widget.Loading" xml:space="preserve">
     <value>Loading the widget…</value>
   </data>
@@ -1264,6 +1252,234 @@
   </data>
   <data name="Home.Widget.Failed" xml:space="preserve">
     <value>A widget of the plugin {0} could not be shown.</value>
+  </data>
+  <data name="Home.Page.Morning" xml:space="preserve">
+    <value>Good morning, {0}</value>
+  </data>
+  <data name="Home.Page.Afternoon" xml:space="preserve">
+    <value>Good afternoon, {0}</value>
+  </data>
+  <data name="Home.Page.Evening" xml:space="preserve">
+    <value>Good evening, {0}</value>
+  </data>
+  <data name="Home.Page.Subtitle" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="Home.Page.NewEntry" xml:space="preserve">
+    <value>New entry</value>
+  </data>
+  <data name="Home.Page.NewEntryIn" xml:space="preserve">
+    <value>New entry in</value>
+  </data>
+  <data name="Home.Tile.Drafts" xml:space="preserve">
+    <value>Your drafts</value>
+  </data>
+  <data name="Home.Tile.DraftsNote" xml:space="preserve">
+    <value>Last saved {0}</value>
+  </data>
+  <data name="Home.Tile.DraftsNone" xml:space="preserve">
+    <value>Nothing waits for you</value>
+  </data>
+  <data name="Home.Tile.Published" xml:space="preserve">
+    <value>Published this week</value>
+  </data>
+  <data name="Home.Tile.PublishedNote" xml:space="preserve">
+    <value>Last published {0}</value>
+  </data>
+  <data name="Home.Tile.PublishedNone" xml:space="preserve">
+    <value>Nothing yet this week</value>
+  </data>
+  <data name="Home.Tile.Entries" xml:space="preserve">
+    <value>Entries</value>
+  </data>
+  <data name="Home.Tile.EntriesNote" xml:space="preserve">
+    <value>In {0} content types</value>
+  </data>
+  <data name="Home.Tile.EntriesNoteOne" xml:space="preserve">
+    <value>In 1 content type</value>
+  </data>
+  <data name="Home.Tile.Failed" xml:space="preserve">
+    <value>Could not be read</value>
+  </data>
+  <data name="Home.Drafts.Heading" xml:space="preserve">
+    <value>Continue editing</value>
+  </data>
+  <data name="Home.Drafts.Label" xml:space="preserve">
+    <value>Your drafts, the last changed first</value>
+  </data>
+  <data name="Home.Drafts.Entry" xml:space="preserve">
+    <value>Entry</value>
+  </data>
+  <data name="Home.Drafts.Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Home.Drafts.Updated" xml:space="preserve">
+    <value>Updated</value>
+  </data>
+  <data name="Home.Drafts.Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Home.Drafts.OpenEntry" xml:space="preserve">
+    <value>Open {0}</value>
+  </data>
+  <data name="Home.Drafts.Publishes" xml:space="preserve">
+    <value>Publishes {0}</value>
+  </data>
+  <data name="Home.Drafts.Empty" xml:space="preserve">
+    <value>You have no drafts</value>
+  </data>
+  <data name="Home.Drafts.EmptyText" xml:space="preserve">
+    <value>An entry you save without publishing shows here, so that you can go on with it.</value>
+  </data>
+  <data name="Home.Drafts.Failed" xml:space="preserve">
+    <value>Your drafts could not be read</value>
+  </data>
+  <data name="Home.Activity.Heading" xml:space="preserve">
+    <value>Recent activity</value>
+  </data>
+  <data name="Home.Activity.Empty" xml:space="preserve">
+    <value>Nothing has happened in this site yet</value>
+  </data>
+  <data name="Home.Activity.Failed" xml:space="preserve">
+    <value>The recent activity could not be read</value>
+  </data>
+  <data name="Home.Activity.Entry" xml:space="preserve">
+    <value>an entry</value>
+  </data>
+  <data name="Home.Activity.System" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="Home.Activity.Action.content.draft_saved" xml:space="preserve">
+    <value>saved a draft of</value>
+  </data>
+  <data name="Home.Activity.Action.content.published" xml:space="preserve">
+    <value>published</value>
+  </data>
+  <data name="Home.Activity.Action.content.unpublished" xml:space="preserve">
+    <value>unpublished</value>
+  </data>
+  <data name="Home.Activity.Action.content.draft_discarded" xml:space="preserve">
+    <value>discarded the draft of</value>
+  </data>
+  <data name="Home.Activity.Action.content.version_restored" xml:space="preserve">
+    <value>restored a version of</value>
+  </data>
+  <data name="Home.Activity.Action.content.trashed" xml:space="preserve">
+    <value>moved to the trash</value>
+  </data>
+  <data name="Home.Activity.Action.content.restored" xml:space="preserve">
+    <value>restored from the trash</value>
+  </data>
+  <data name="Home.Activity.Action.content.purged" xml:space="preserve">
+    <value>deleted</value>
+  </data>
+  <data name="Home.Activity.Action.content.scheduled" xml:space="preserve">
+    <value>scheduled</value>
+  </data>
+  <data name="Home.Activity.Action.content.schedule_cancelled" xml:space="preserve">
+    <value>cancelled the schedule of</value>
+  </data>
+  <data name="Home.Activity.Scheduled.publish" xml:space="preserve">
+    <value>publishes {0}</value>
+  </data>
+  <data name="Home.Activity.Scheduled.unpublish" xml:space="preserve">
+    <value>unpublishes {0}</value>
+  </data>
+  <data name="Home.Activity.AsScheduled" xml:space="preserve">
+    <value>as scheduled</value>
+  </data>
+  <data name="Home.Activity.Origin.admin" xml:space="preserve">
+    <value>Admin</value>
+  </data>
+  <data name="Home.Activity.Origin.api" xml:space="preserve">
+    <value>API</value>
+  </data>
+  <data name="Home.Activity.Origin.mcp" xml:space="preserve">
+    <value>MCP</value>
+  </data>
+  <data name="Home.Activity.Origin.job" xml:space="preserve">
+    <value>Job</value>
+  </data>
+  <data name="Home.Activity.Origin.cli" xml:space="preserve">
+    <value>CLI</value>
+  </data>
+  <data name="Home.Activity.Origin.seed" xml:space="preserve">
+    <value>Seed</value>
+  </data>
+  <data name="Home.Activity.Origin.import" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="Home.Types.Heading" xml:space="preserve">
+    <value>Content by type</value>
+  </data>
+  <data name="Home.Types.Total" xml:space="preserve">
+    <value>{0} entries in this site</value>
+  </data>
+  <data name="Home.Types.TotalOne" xml:space="preserve">
+    <value>1 entry in this site</value>
+  </data>
+  <data name="Home.Types.Empty" xml:space="preserve">
+    <value>This site has no entries yet</value>
+  </data>
+  <data name="Home.Types.Failed" xml:space="preserve">
+    <value>The content types could not be counted</value>
+  </data>
+  <data name="Home.System.Heading" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="Home.System.Healthy" xml:space="preserve">
+    <value>Healthy</value>
+  </data>
+  <data name="Home.System.Degraded" xml:space="preserve">
+    <value>Degraded</value>
+  </data>
+  <data name="Home.System.Unhealthy" xml:space="preserve">
+    <value>Unhealthy</value>
+  </data>
+  <data name="Home.System.Health" xml:space="preserve">
+    <value>Health checks</value>
+  </data>
+  <data name="Home.System.HealthValue" xml:space="preserve">
+    <value>{0} of {1} pass</value>
+  </data>
+  <data name="Home.System.Jobs" xml:space="preserve">
+    <value>Jobs</value>
+  </data>
+  <data name="Home.System.JobsValue" xml:space="preserve">
+    <value>{0} running</value>
+  </data>
+  <data name="Home.System.DeadLetters" xml:space="preserve">
+    <value>Dead letters</value>
+  </data>
+  <data name="Home.System.Plugins" xml:space="preserve">
+    <value>Plugins</value>
+  </data>
+  <data name="Home.System.PluginsValue" xml:space="preserve">
+    <value>{0} enabled</value>
+  </data>
+  <data name="Home.System.Database" xml:space="preserve">
+    <value>Database</value>
+  </data>
+  <data name="Home.System.Version" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="Home.System.Failed" xml:space="preserve">
+    <value>The state of the system could not be read</value>
+  </data>
+  <data name="Home.Time.Now" xml:space="preserve">
+    <value>just now</value>
+  </data>
+  <data name="Home.Time.Minutes" xml:space="preserve">
+    <value>{0} min ago</value>
+  </data>
+  <data name="Home.Time.Hours" xml:space="preserve">
+    <value>{0} h ago</value>
+  </data>
+  <data name="Home.Time.Yesterday" xml:space="preserve">
+    <value>Yesterday</value>
+  </data>
+  <data name="Home.Time.DayAndTime" xml:space="preserve">
+    <value>{0}, {1}</value>
   </data>
   <data name="Content.List.Selected" xml:space="preserve">
     <value>{0} selected.</value>

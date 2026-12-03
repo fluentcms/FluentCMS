@@ -1,0 +1,64 @@
+@* A page that is only a state: one card whose empty state carries the page's heading, in the shell's main region or, for a
+   page outside the shell, in the middle of the window. The empty state is written on the library's classes, as FlEmptyState
+   takes no h1 (fluentcms/FluentCMS.Components#213). The heading takes focus on a route change (HeadingFocus), which an h1
+   does only with a tabindex. It uses no service, so the configuration error can draw it before any is registered. *@
+@if (Standalone)
+{
+    <main class="admin-standalone" id="main" tabindex="-1">@Card</main>
+}
+else
+{
+    <div class="fl-stack fl-app-shell__page">@Card</div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public string Heading { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? Text { get; set; }
+
+    [Parameter, EditorRequired]
+    public FlIconDefinition Icon { get; set; }
+
+    [Parameter]
+    public bool Spin { get; set; }
+
+    // A state on its way to the next, as "Signing in…": the title is a status, not a heading.
+    [Parameter]
+    public bool Announce { get; set; }
+
+    // Outside the shell: the page's main region, which centres the card.
+    [Parameter]
+    public bool Standalone { get; set; }
+
+    [Parameter]
+    public RenderFragment? Actions { get; set; }
+
+    // What follows the empty state in the card, as the problems of the configuration.
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    private RenderFragment Card => @<FlCard aria-labelledby="state-title">
+        <div class="fl-empty-state">
+            <span class="fl-empty-state__icon"><FlIcon Icon="Icon" Spin="Spin" /></span>
+            @if (Announce)
+            {
+                <p class="fl-empty-state__title" id="state-title" role="status">@Heading</p>
+            }
+            else
+            {
+                <h1 class="fl-empty-state__title" id="state-title" tabindex="-1">@Heading</h1>
+            }
+            @if (Text is not null)
+            {
+                <p class="fl-empty-state__text">@Text</p>
+            }
+            @if (Actions is not null)
+            {
+                <div class="fl-empty-state__actions">@Actions</div>
+            }
+        </div>
+        @ChildContent
+    </FlCard>;
+}

@@ -276,7 +276,7 @@ public sealed class AdministrationGateTests : AdminTestContext
 
         app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("/reviews"));
         app.WaitForAssertion(() => Heading(app).ShouldBe("Page not found"));
-        app.FindAll("main .fl-card").ShouldBeEmpty();
+        app.FindAll("main .fl-card__title").ShouldBeEmpty();
     }
 
     // The app trims only the assemblies that opt in, so the pages of this one, which nothing references, are kept whole.

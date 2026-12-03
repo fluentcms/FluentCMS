@@ -29,7 +29,41 @@ FluentCMS.Admin.Configuration.BrandingHead.Branding.set -> void
 FluentCMS.Admin.Configuration.BrandingHead.BrandingHead() -> void
 FluentCMS.Admin.Configuration.ConfigurationErrorPage
 FluentCMS.Admin.Configuration.ConfigurationErrorPage.ConfigurationErrorPage() -> void
+FluentCMS.Admin.Dashboard.DashboardCard
+FluentCMS.Admin.Dashboard.DashboardCard.Actions.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Admin.Dashboard.DashboardCard.Actions.set -> void
+FluentCMS.Admin.Dashboard.DashboardCard.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Admin.Dashboard.DashboardCard.ChildContent.set -> void
+FluentCMS.Admin.Dashboard.DashboardCard.DashboardCard() -> void
+FluentCMS.Admin.Dashboard.DashboardCard.EmptyIcon.get -> FluentCMS.Components.FlIconDefinition?
+FluentCMS.Admin.Dashboard.DashboardCard.EmptyIcon.set -> void
+FluentCMS.Admin.Dashboard.DashboardCard.EmptyText.get -> string?
+FluentCMS.Admin.Dashboard.DashboardCard.EmptyText.set -> void
+FluentCMS.Admin.Dashboard.DashboardCard.EmptyTitle.get -> string!
+FluentCMS.Admin.Dashboard.DashboardCard.EmptyTitle.set -> void
+FluentCMS.Admin.Dashboard.DashboardCard.FailedTitle.get -> string!
+FluentCMS.Admin.Dashboard.DashboardCard.FailedTitle.set -> void
+FluentCMS.Admin.Dashboard.DashboardCard.Flush.get -> bool
+FluentCMS.Admin.Dashboard.DashboardCard.Flush.set -> void
+FluentCMS.Admin.Dashboard.DashboardCard.Id.get -> string!
+FluentCMS.Admin.Dashboard.DashboardCard.Id.set -> void
+FluentCMS.Admin.Dashboard.DashboardCard.IsEmpty.get -> bool
+FluentCMS.Admin.Dashboard.DashboardCard.IsEmpty.set -> void
+FluentCMS.Admin.Dashboard.DashboardCard.IsFailed.get -> bool
+FluentCMS.Admin.Dashboard.DashboardCard.IsFailed.set -> void
+FluentCMS.Admin.Dashboard.DashboardCard.IsLoading.get -> bool
+FluentCMS.Admin.Dashboard.DashboardCard.IsLoading.set -> void
+FluentCMS.Admin.Dashboard.DashboardCard.Lines.get -> int
+FluentCMS.Admin.Dashboard.DashboardCard.Lines.set -> void
+FluentCMS.Admin.Dashboard.DashboardCard.OnRetry.get -> Microsoft.AspNetCore.Components.EventCallback
+FluentCMS.Admin.Dashboard.DashboardCard.OnRetry.set -> void
+FluentCMS.Admin.Dashboard.DashboardCard.Title.get -> string!
+FluentCMS.Admin.Dashboard.DashboardCard.Title.set -> void
+FluentCMS.Admin.Dashboard.DashboardView
+FluentCMS.Admin.Dashboard.DashboardView.DashboardView() -> void
+FluentCMS.Admin.Dashboard.DashboardView.Dispose() -> void
 FluentCMS.Admin.Pages.HomePage
+FluentCMS.Admin.Pages.HomePage.Dispose() -> void
 FluentCMS.Admin.Pages.HomePage.HomePage() -> void
 FluentCMS.Admin.Pages.NotFoundPage
 FluentCMS.Admin.Pages.NotFoundPage.Address.get -> string?
@@ -38,11 +72,20 @@ FluentCMS.Admin.Pages.NotFoundPage.Dispose() -> void
 FluentCMS.Admin.Pages.NotFoundPage.NoAccess.get -> bool?
 FluentCMS.Admin.Pages.NotFoundPage.NoAccess.set -> void
 FluentCMS.Admin.Pages.NotFoundPage.NotFoundPage() -> void
+FluentCMS.Admin.Plugins.PluginProblemsPage
+FluentCMS.Admin.Plugins.PluginProblemsPage.PluginProblemsPage() -> void
 FluentCMS.Admin.Plugins.PluginRouteView
 FluentCMS.Admin.Plugins.PluginRouteView.Dispose() -> void
 FluentCMS.Admin.Plugins.PluginRouteView.PluginRouteView() -> void
 FluentCMS.Admin.Plugins.PluginRouteView.RouteData.get -> Microsoft.AspNetCore.Components.RouteData!
 FluentCMS.Admin.Plugins.PluginRouteView.RouteData.set -> void
+FluentCMS.Admin.Plugins.PluginWidgetTile
+FluentCMS.Admin.Plugins.PluginWidgetTile.Dispose() -> void
+FluentCMS.Admin.Plugins.PluginWidgetTile.Half.get -> FluentCMS.Admin.Plugins.AdminPluginManifest!
+FluentCMS.Admin.Plugins.PluginWidgetTile.Half.set -> void
+FluentCMS.Admin.Plugins.PluginWidgetTile.PluginWidgetTile() -> void
+FluentCMS.Admin.Plugins.PluginWidgetTile.Widget.get -> FluentCMS.Admin.Plugins.AdminManifestWidget!
+FluentCMS.Admin.Plugins.PluginWidgetTile.Widget.set -> void
 FluentCMS.Admin.Shell.AdminCommandPalette
 FluentCMS.Admin.Shell.AdminCommandPalette.AdminCommandPalette() -> void
 FluentCMS.Admin.Shell.AdminCommandPalette.Dispose() -> void
@@ -80,6 +123,24 @@ FluentCMS.Admin.Shell.ShellBreadcrumbs.ShellBreadcrumbs() -> void
 FluentCMS.Admin.Shell.SiteSwitcher
 FluentCMS.Admin.Shell.SiteSwitcher.Dispose() -> void
 FluentCMS.Admin.Shell.SiteSwitcher.SiteSwitcher() -> void
+FluentCMS.Admin.Shell.StateCard
+FluentCMS.Admin.Shell.StateCard.Actions.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Admin.Shell.StateCard.Actions.set -> void
+FluentCMS.Admin.Shell.StateCard.Announce.get -> bool
+FluentCMS.Admin.Shell.StateCard.Announce.set -> void
+FluentCMS.Admin.Shell.StateCard.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Admin.Shell.StateCard.ChildContent.set -> void
+FluentCMS.Admin.Shell.StateCard.Heading.get -> string!
+FluentCMS.Admin.Shell.StateCard.Heading.set -> void
+FluentCMS.Admin.Shell.StateCard.Icon.get -> FluentCMS.Components.FlIconDefinition
+FluentCMS.Admin.Shell.StateCard.Icon.set -> void
+FluentCMS.Admin.Shell.StateCard.Spin.get -> bool
+FluentCMS.Admin.Shell.StateCard.Spin.set -> void
+FluentCMS.Admin.Shell.StateCard.Standalone.get -> bool
+FluentCMS.Admin.Shell.StateCard.Standalone.set -> void
+FluentCMS.Admin.Shell.StateCard.StateCard() -> void
+FluentCMS.Admin.Shell.StateCard.Text.get -> string?
+FluentCMS.Admin.Shell.StateCard.Text.set -> void
 FluentCMS.Admin.Shell.UserMenu
 FluentCMS.Admin.Shell.UserMenu.Dispose() -> void
 FluentCMS.Admin.Shell.UserMenu.UserMenu() -> void
@@ -93,9 +154,12 @@ override FluentCMS.Admin.AdminApp.OnInitializedAsync() -> System.Threading.Tasks
 override FluentCMS.Admin.Authentication.LoginCallbackPage.OnInitializedAsync() -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.Authentication.SignInGate.OnInitializedAsync() -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.Configuration.BrandingHead.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
+override FluentCMS.Admin.Dashboard.DashboardView.OnInitialized() -> void
+override FluentCMS.Admin.Pages.HomePage.OnInitialized() -> void
 override FluentCMS.Admin.Pages.NotFoundPage.OnInitialized() -> void
 override FluentCMS.Admin.Pages.NotFoundPage.OnParametersSet() -> void
 override FluentCMS.Admin.Plugins.PluginRouteView.OnInitialized() -> void
+override FluentCMS.Admin.Plugins.PluginWidgetTile.OnInitializedAsync() -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.Shell.AdminCommandPalette.OnInitialized() -> void
 override FluentCMS.Admin.Shell.AdminLayout.OnInitializedAsync() -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.Shell.AdminNavigation.OnInitialized() -> void
@@ -114,9 +178,13 @@ static FluentCMS.Admin.AdminHostBuilderExtensions.AddFluentCmsAdmin<TResources>(
 ~override FluentCMS.Admin.Authentication.SignInGate.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Configuration.BrandingHead.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Configuration.ConfigurationErrorPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Dashboard.DashboardCard.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Dashboard.DashboardView.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Pages.HomePage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Pages.NotFoundPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Plugins.PluginProblemsPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Plugins.PluginRouteView.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Plugins.PluginWidgetTile.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Shell.AdminCommandPalette.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Shell.AdminLayout.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Shell.AdminNavigation.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
@@ -127,4 +195,5 @@ static FluentCMS.Admin.AdminHostBuilderExtensions.AddFluentCmsAdmin<TResources>(
 ~override FluentCMS.Admin.Shell.ShellBeforeFirstPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Shell.ShellBreadcrumbs.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Shell.SiteSwitcher.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Shell.StateCard.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Shell.UserMenu.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void

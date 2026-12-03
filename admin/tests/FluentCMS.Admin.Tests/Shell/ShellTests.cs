@@ -414,7 +414,7 @@ public sealed class ShellTests : AdminTestContext
         app.Find("main [role=status]").TextContent.ShouldBe("Loading the admin…");
         app.FindAll("main h1, #admin-nav a.fl-navigation__link").ShouldBeEmpty();
         Management.Hold.SetResult();
-        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("FluentCMS admin"));
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldEndWith(", ada"));
     }
 
     [Fact]
@@ -427,7 +427,7 @@ public sealed class ShellTests : AdminTestContext
         Management.Unavailable = false;
         app.Find("main button").Click();
 
-        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("FluentCMS admin"));
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldEndWith(", ada"));
     }
 
     [Fact]
@@ -439,7 +439,7 @@ public sealed class ShellTests : AdminTestContext
 
         var app = Render<AdminApp>();
 
-        app.WaitForAssertion(() => app.Find("main#shell-main h1").TextContent.ShouldBe("The sign-in did not complete"));
+        app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The sign-in did not complete"));
         app.FindAll("#user-menu-button, #user-menu, nav").ShouldBeEmpty();
         Management.Requests.ShouldBeEmpty();
     }

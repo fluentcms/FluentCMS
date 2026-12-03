@@ -5,8 +5,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace FluentCMS.Admin.EndToEnd;
 
-// The one browser case while the admin is rebuilt (#3743): the shell after a sign-in on the hosted page, its navigation with
-// a content type, the theme of the user menu, and sign-out.
+// The one browser case while the admin is rebuilt (#3743): the shell after a sign-in on the hosted page, with the home page
+// and a content type in its navigation, the theme of the user menu, and sign-out.
 public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
 {
     [Fact]
@@ -18,6 +18,7 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
         var page = tab.Page;
 
         await Expect(page.GetByRole(AriaRole.Main)).ToBeVisibleAsync();
+        await Expect(page.Locator("main .fl-stat-tile__label").GetByText(Repository.AdminText("Home.Tile.Drafts"), new LocatorGetByTextOptions { Exact = true })).ToBeVisibleAsync();
         var navigation = page.GetByRole(AriaRole.Navigation, new PageGetByRoleOptions { Name = Repository.AdminText("Shell.Sidebar.Label"), Exact = true });
         await Expect(navigation.GetByRole(AriaRole.Link, new LocatorGetByRoleOptions { Name = "Memo", Exact = true })).ToHaveAttributeAsync("href", "content/memo");
 

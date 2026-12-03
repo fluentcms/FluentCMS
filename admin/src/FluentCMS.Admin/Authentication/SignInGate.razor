@@ -14,23 +14,14 @@
 }
 else if (failure is { } reason)
 {
-    @* The shell without a user, as the layout draws the callback of the sign-in. *@
-    <FlAppShell id="shell">
-        @if (reason == GateFailure.StorageRefused)
-        {
-            <PageMessage Heading="@L[$"Authentication.Gate.{reason}Heading"]" Text="@L[$"Authentication.Gate.{reason}Text"]" />
-        }
-        else
-        {
-            <PageMessage Heading="@L[$"Authentication.Gate.{reason}Heading"]" Text="@L[$"Authentication.Gate.{reason}Text"]">
-                <FlButton Variant="FlButtonVariant.Primary" OnClick="TryAgainAsync">@L["Authentication.Gate.TryAgain"]</FlButton>
-            </PageMessage>
-        }
-    </FlAppShell>
+    @* Outside the shell, as the callback of the sign-in. *@
+    <StateCard Standalone Icon="FlIcons.Lock" Heading="@L[$"Authentication.Gate.{reason}Heading"]" Text="@L[$"Authentication.Gate.{reason}Text"]"
+               Actions="@(reason == GateFailure.StorageRefused ? null : TryAgain)" />
 }
 else
 {
-    <FlEmptyState Announce Title="@L[Session.SigningOut ? "Authentication.Gate.SigningOut" : "Authentication.Gate.SigningIn"]" />
+    <StateCard Standalone Announce Spin Icon="FlIcons.LoaderCircle"
+               Heading="@L[Session.SigningOut ? "Authentication.Gate.SigningOut" : "Authentication.Gate.SigningIn"]" />
 }
 
 @code {
@@ -54,6 +45,8 @@ else
 
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
+
+    private RenderFragment TryAgain => @<FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.RefreshCw" OnClick="TryAgainAsync">@L["Authentication.Gate.TryAgain"]</FlButton>;
 
     private bool OnSignInPage
     {

@@ -1,0 +1,75 @@
+@* A card of the home page with the states of its part (admin/design/dashboard-states.html): a skeleton while it loads, a
+   failed state with a retry, an empty state, and else its content, with the header's actions. *@
+@inject IStringLocalizer<AdminResources> L
+
+<FlCard id="@Id" Title="@Title" Flush="@(Flush && !IsLoading && !IsFailed && !IsEmpty)" aria-busy="@(IsLoading ? "true" : null)" Actions="@(IsLoading || IsFailed ? null : Actions)">
+    @if (IsLoading)
+    {
+        <div class="fl-stack fl-stack--gap-4" aria-hidden="true">
+            @for (var line = 0; line < Lines; line++)
+            {
+                <span class="@(line % 2 == 1 ? "fl-skeleton fl-skeleton--short" : "fl-skeleton")"></span>
+            }
+        </div>
+        <span class="fl-visually-hidden" role="status">@L["Shell.Layout.Busy"]</span>
+    }
+    else if (IsFailed)
+    {
+        <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@FailedTitle">
+            <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="@(() => OnRetry.InvokeAsync())">@L["Shell.Start.TryAgain"]</FlButton></Actions>
+        </FlEmptyState>
+    }
+    else if (IsEmpty)
+    {
+        <FlEmptyState Size="FlSize.Small" Icon="EmptyIcon" Title="@EmptyTitle" Text="@EmptyText" />
+    }
+    else
+    {
+        @ChildContent
+    }
+</FlCard>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "";
+
+    [Parameter]
+    public bool IsLoading { get; set; }
+
+    [Parameter]
+    public bool IsFailed { get; set; }
+
+    [Parameter]
+    public bool IsEmpty { get; set; }
+
+    [Parameter]
+    public bool Flush { get; set; }
+
+    // The rows of the skeleton.
+    [Parameter]
+    public int Lines { get; set; } = 4;
+
+    [Parameter, EditorRequired]
+    public string FailedTitle { get; set; } = "";
+
+    [Parameter]
+    public FlIconDefinition? EmptyIcon { get; set; }
+
+    [Parameter]
+    public string EmptyTitle { get; set; } = "";
+
+    [Parameter]
+    public string? EmptyText { get; set; }
+
+    [Parameter]
+    public EventCallback OnRetry { get; set; }
+
+    [Parameter]
+    public RenderFragment? Actions { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}
