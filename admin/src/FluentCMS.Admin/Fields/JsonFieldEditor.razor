@@ -1,0 +1,127 @@
+@* The editor of a JSON field: a text area, left to right, without spelling checks. Text that does not parse names its line
+   and is not sent: the form keeps the last value that parsed until the text does again. Format indents the text that parses. *@
+@inherits FieldEditorBase
+@inject IStringLocalizer<AdminResources> L
+
+<FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@Error" Help="@Help" After="@(ReadOnly ? null : FormatButton)">
+    @if (ReadOnly && Value is null)
+    {
+        <FlTextInput id="@id" ReadOnly="true" Mono="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => empty)" dir="@LeftToRight"
+                     aria-describedby="@FieldFrame.DescribedBy(id, Error, Help, null, null)" />
+    }
+    else
+    {
+        <FlTextArea @ref="input"
+                    id="@id"
+                    Rows="6"
+                    Mono="true"
+                    ReadOnly="@ReadOnly"
+                    UpdateOnInput="true"
+                    Value="@text"
+                    ValueChanged="@TypeAsync"
+                    ValueExpression="@(() => text)"
+                    placeholder="@Placeholder"
+                    spellcheck="false"
+                    dir="@LeftToRight"
+                    required="@Required"
+                    aria-invalid="@(Error is null ? null : "true")"
+                    aria-describedby="@FieldFrame.DescribedBy(id, Error, Help, null, null)"
+                    @onblur="OnBlur" />
+    }
+</FieldFrame>
+
+@code {
+    private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true, NewLine = "\n" };
+
+    // A name twice in one object is refused, as the server refuses it; System.Text.Json would otherwise keep the last.
+    private static readonly JsonDocumentOptions Strict = new() { AllowDuplicateProperties = false };
+
+    private readonly string id = ElementIds.Next("field");
+    private readonly string? empty = null;
+    private FlTextArea? input;
+    private string text = "";
+    private string? parseError;
+
+    // The value the text stands for, so that a value from outside, such as a restored draft, replaces the text.
+    private JsonNode? shown;
+    private bool started;
+
+    private string? Error => FieldValues.Errors(parseError, ErrorText);
+
+    private RenderFragment FormatButton => @<div class="fl-cluster">
+        <FlButton Size="FlSize.Small" Icon="FlIcons.Code" OnClick="Format">@L["Content.Field.JsonFormat"]<span class="fl-visually-hidden">@(" " + L["Content.Field.JsonFormatOf", Label])</span></FlButton>
+    </div>;
+
+    protected override void OnParametersSet()
+    {
+        if (!started || !Same(Value, shown))
+        {
+            started = true;
+            (text, shown, parseError) = (Value is null ? "" : Value.ToJsonString(Indented), Value?.DeepClone(), null);
+        }
+    }
+
+    public override async ValueTask FocusAsync()
+    {
+        if (input is not null)
+        {
+            await input.FocusAsync();
+        }
+    }
+
+    private Task TypeAsync(string? typed)
+    {
+        text = typed ?? "";
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            parseError = null;
+            shown = null;
+            return ChangeAsync(null);
+        }
+
+        JsonNode? node;
+        try
+        {
+            // Written once here, so that what cannot be written, such as a lone surrogate (an InvalidOperationException), never
+            // reaches the form.
+            node = JsonNode.Parse(text, documentOptions: Strict);
+            _ = node?.ToJsonString();
+        }
+        catch (JsonException exception)
+        {
+            parseError = exception.LineNumber is { } line ? L["Content.Field.JsonInvalid", line + 1] : L["Content.Field.JsonInvalidNoLine"];
+            return Task.CompletedTask;
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+        {
+            parseError = L["Content.Field.JsonInvalidNoLine"];
+            return Task.CompletedTask;
+        }
+
+        parseError = null;
+        shown = node?.DeepClone();
+        return ChangeAsync(node);
+    }
+
+    // A value DeepEquals cannot compare, such as one with a name twice or a lone surrogate, is taken as a new value.
+    private static bool Same(JsonNode? value, JsonNode? other)
+    {
+        try
+        {
+            return JsonNode.DeepEquals(value, other);
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    // Text that does not parse is left as it is, to be corrected first.
+    private void Format()
+    {
+        if (parseError is null)
+        {
+            text = shown is null ? "" : shown.ToJsonString(Indented);
+        }
+    }
+}

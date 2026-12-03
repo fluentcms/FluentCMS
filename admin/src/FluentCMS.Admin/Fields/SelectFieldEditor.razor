@@ -1,0 +1,129 @@
+@* The editor of a select field, from the options of its settings. One value: a select, whose empty option, "None" unless the
+   field has a placeholder, an optional field keeps to clear it; read-only, the value in a read-only input. Several: a row of
+   checkboxes, one per option; the values are sent in the order of the options. A value the options no longer list, which the
+   server refuses on every save, is shown, marked so, and can be taken off. *@
+@inherits FieldEditorBase
+@inject IStringLocalizer<AdminResources> L
+
+@if (!Field.Multiple)
+{
+    <FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@ErrorText" Help="@Help">
+        @if (ReadOnly)
+        {
+            <FlTextInput id="@id"
+                         ReadOnly="true"
+                         Value="@(Single is { } value ? OptionLabel(value) : L["Content.Form.NoValue"])"
+                         ValueExpression="@(() => empty)"
+                         aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, Help, null, null)" />
+        }
+        else
+        {
+            <FlSelect @ref="select"
+                      id="@id"
+                      Options="@Choices"
+                      Placeholder="@(Required ? Placeholder : Placeholder ?? L["Content.Field.None"])"
+                      Value="@Single"
+                      ValueChanged="@ChangeSingleAsync"
+                      ValueExpression="@(() => empty)"
+                      required="@Required"
+                      aria-invalid="@(ErrorText is null ? null : "true")"
+                      aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, Help, null, null)"
+                      @onblur="OnBlur" />
+        }
+    </FieldFrame>
+}
+else
+{
+    <FieldFrame Id="@id" Label="@Label" Group="true" Required="@Required" Error="@ErrorText" Help="@Help">
+        <div class="fl-cluster fl-cluster--gap-4" @onfocusin="@focus.Entered" @onfocusout="@(() => focus.LeftAsync(OnBlur))">
+            @for (var index = 0; index < boxes.Count; index++)
+            {
+                var box = boxes[index];
+                <FlCheckbox @key="box.Value"
+                            @ref="box.Input"
+                            id="@($"{id}-{index + 1}")"
+                            Label="@box.Text"
+                            Disabled="@ReadOnly"
+                            Value="@box.On"
+                            ValueChanged="@(on => ToggleAsync(box.Value, on))"
+                            ValueExpression="@(() => box.On)" />
+            }
+        </div>
+    </FieldFrame>
+}
+
+@code {
+    private readonly string id = ElementIds.Next("field");
+    private readonly string? empty = null;
+    private readonly GroupFocus focus = new();
+    private FlSelect? select;
+    private SchemaFieldDescription? optionsOf;
+    private IReadOnlyList<string> options = [];
+    private List<Box> boxes = [];
+
+    private string? Single => FieldValues.Text(Value);
+
+    private IReadOnlyList<string> Chosen => FieldValues.Strings(Value);
+
+    private IEnumerable<string> Unlisted => Chosen.Where(value => value.Length > 0 && !options.Contains(value)).Distinct(StringComparer.Ordinal);
+
+    private IReadOnlyList<FlSelectOption> Choices => [.. options.Concat(Unlisted).Select(value => new FlSelectOption(value, OptionLabel(value)))];
+
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(optionsOf, Field))
+        {
+            optionsOf = Field;
+            options = [.. FieldValues.Options(Field).Where(option => option.Length > 0).Distinct(StringComparer.Ordinal)];
+        }
+
+        if (Field.Multiple)
+        {
+            var chosen = Chosen;
+            boxes = [.. options.Concat(Unlisted).Select(value => new Box(value, OptionLabel(value), chosen.Contains(value)))];
+        }
+    }
+
+    public override async ValueTask FocusAsync()
+    {
+        if (select is not null)
+        {
+            await select.FocusAsync();
+        }
+        else if (boxes.FirstOrDefault()?.Input is { } first)
+        {
+            await first.FocusAsync();
+        }
+    }
+
+    private string OptionLabel(string value) => options.Contains(value) ? value : L["Content.Field.NotAnOption", value];
+
+    private Task ChangeSingleAsync(string? value) => ChangeAsync(FieldValues.FromText(value));
+
+    private Task ToggleAsync(string option, bool on)
+    {
+        var chosen = Chosen.ToHashSet(StringComparer.Ordinal);
+        if (on)
+        {
+            chosen.Add(option);
+        }
+        else
+        {
+            chosen.Remove(option);
+        }
+
+        var ordered = options.Where(chosen.Contains).Concat(Chosen.Where(value => !options.Contains(value) && chosen.Contains(value)));
+        return ChangeAsync(new JsonArray([.. ordered.Select(value => (JsonNode)JsonValue.Create(value))]));
+    }
+
+    private sealed class Box(string value, string text, bool on)
+    {
+        public string Value { get; } = value;
+
+        public string Text { get; } = text;
+
+        public bool On { get; } = on;
+
+        public FlCheckbox? Input { get; set; }
+    }
+}

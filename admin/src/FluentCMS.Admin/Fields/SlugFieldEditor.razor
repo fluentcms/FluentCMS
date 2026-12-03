@@ -1,0 +1,115 @@
+@* The editor of a slug field. Locked to its source field (settings.source), the slug is made from that field as the user types
+   there and cannot be typed into; the lock inside the input opens it to be written by hand, and closing the lock makes it
+   from the source again. A new entry and a new locale, where the slug is empty, start locked; an entry that has a slug keeps
+   it, unlocked, so that a new title does not move a published URL. The first render raises nothing, so that a source with a
+   default value does not make a new form dirty. The input is written by hand because FlTextInput has no place for an action
+   of its host inside its box. *@
+@using System.Globalization
+@inherits FieldEditorBase
+@inject IStringLocalizer<AdminResources> L
+
+<FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@ErrorText" Help="@Help" Note="@Note">
+    @if (ReadOnly && string.IsNullOrEmpty(Text))
+    {
+        <FlTextInput id="@id" ReadOnly="true" Mono="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => shownEmpty)"
+                     dir="@LeftToRight" aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, Help, null, null)" />
+    }
+    else
+    {
+        <span class="fl-input fl-input--mono" dir="@LeftToRight">
+            <input @ref="element"
+                   class="fl-input__control"
+                   type="text"
+                   id="@id"
+                   @bind:get="Text"
+                   @bind:set="TypeAsync"
+                   @bind:event="oninput"
+                   readonly="@(ReadOnly || locked)"
+                   maxlength="@Field.Validation.MaxLength"
+                   placeholder="@Placeholder"
+                   autocomplete="off"
+                   lang="@ContentLocale"
+                   dir="@TextDirection"
+                   required="@Required"
+                   aria-invalid="@(ErrorText is null ? null : "true")"
+                   aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, Help, Note, null)"
+                   @onblur="OnBlur" />
+            @if (Lockable)
+            {
+                <FlTooltip Text="@L[locked ? "Content.Field.SlugLocked" : "Content.Field.SlugLockTip", SourceName]" RepeatsName="true" Context="tip">
+                    <button class="fl-input__action"
+                            type="button"
+                            aria-pressed="@(locked ? "true" : "false")"
+                            aria-label="@L["Content.Field.SlugLock", SourceName]"
+                            @attributes="tip.Attributes"
+                            @onclick="ToggleAsync">
+                        <FlIcon Icon="@(locked ? FlIcons.Lock : FlIcons.LockOpen)" />
+                    </button>
+                </FlTooltip>
+            }
+        </span>
+    }
+</FieldFrame>
+
+@code {
+    private readonly string id = ElementIds.Next("field");
+    private readonly string? shownEmpty = null;
+    private ElementReference element;
+    private bool locked;
+    private bool started;
+
+    // The source text the slug was last made from: a slug is made once per change of the source, so that a parent that does
+    // not take the value cannot make the editor raise it again and again.
+    private string? followed;
+
+    private string? Text => FieldValues.Text(Value);
+
+    private string? Source => FieldValues.Text(Field.Settings["source"]);
+
+    private bool Lockable => Source is not null && !ReadOnly;
+
+    private string? Note => Lockable ? L[locked ? "Content.Field.SlugFollows" : "Content.Field.SlugUnlocked", SourceName].Value : null;
+
+    // The source by its name made readable, as the texts of the lock name it: "title" for title.
+    private string SourceName => Source is { } source
+        ? LabelOf(new SchemaFieldDescription { Name = source, Type = "text", Validation = new FieldValidationDescription() }).ToLower(CultureInfo.CurrentCulture)
+        : "";
+
+    private string? SourceText => Source is { } source ? FieldValues.Text(Document?.GetValueOrDefault(source)) : null;
+
+    private string FromSource => Slugs.Slugify(SourceText ?? "", Field.Validation.MaxLength);
+
+    public override ValueTask FocusAsync() => element.Context is null ? ValueTask.CompletedTask : element.FocusAsync();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!started)
+        {
+            started = true;
+            locked = Source is not null && string.IsNullOrEmpty(Text);
+            followed = SourceText;
+        }
+
+        await FollowAsync();
+    }
+
+    private Task FollowAsync(bool again = false)
+    {
+        if (!locked || ReadOnly || Source is null || (!again && SourceText == followed))
+        {
+            return Task.CompletedTask;
+        }
+
+        followed = SourceText;
+        var slug = FromSource;
+        return slug == (Text ?? "") ? Task.CompletedTask : ChangeAsync(FieldValues.FromText(slug));
+    }
+
+    private Task TypeAsync(string? typed) => ChangeAsync(FieldValues.FromText(typed));
+
+    private Task ToggleAsync()
+    {
+        locked = !locked;
+        return FollowAsync(again: true);
+    }
+}
