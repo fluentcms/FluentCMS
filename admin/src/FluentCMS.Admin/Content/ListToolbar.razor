@@ -1,0 +1,644 @@
+@* The toolbar of a list (spec 4.4; admin/design/list.html, list-selection.html): the search, which Enter runs and the cross
+   clears; the Status filter; each applied filter as one button that opens "Change the filter"; "Add filter"; "Clear
+   filters"; and what the page puts at its end. It reads the filters and the search from the address of the list and writes
+   them back to it, so that the page reads what the address says. A filter is set in a dialog: a field the list may filter
+   on, a condition its type takes, and a value read as the field's type, numbers in the user's format and the entries of a
+   relation from the picker when there is one. *@
+@using FluentCMS.Admin.Pickers
+@using Microsoft.Extensions.DependencyInjection
+@inject FormatService Format
+@inject ManagementClient Client
+@inject AdminContext Context
+@inject NavigationManager Navigation
+@inject ListFilterRegistry FilterTypes
+@inject IServiceProvider Services
+@inject IStringLocalizer<AdminResources> L
+
+<div class="fl-toolbar" role="group" aria-label="@L["Content.List.Toolbar"]">
+    @if (Searchable)
+    {
+        <div class="fl-toolbar__search" @onkeydown="SearchKeyAsync">
+            <FlTextInput Type="FlTextInputType.Search" Icon="FlIcons.Search" Clearable UpdateOnInput MaxLength="ListFilters.MaxSearchLength"
+                         placeholder="@L["Content.Search.Label"]" aria-label="@L["Content.Search.Label"]"
+                         @bind-Value="searchText" @bind-Value:after="SearchTypedAsync" />
+        </div>
+    }
+    <div class="fl-toolbar__group">
+        <FlButton IconEnd="FlIcons.ChevronDown" popovertarget="status-menu" aria-haspopup="menu">
+            <span class="fl-toolbar__label">@L["Content.List.Column.Status"]</span><span class="fl-toolbar__value">@StatusText(status)</span>
+        </FlButton>
+        <FlMenu id="status-menu" Label="@L["Content.List.Column.Status"]">
+            <FlMenuGroup Value="@(status ?? "")" ValueChanged="ChooseStatusAsync" aria-label="@L["Content.List.Column.Status"]">
+                <FlMenuItem Choice="">@L["Content.Filter.StatusAny"]</FlMenuItem>
+                @foreach (var item in ListFilters.Statuses)
+                {
+                    <FlMenuItem @key="item" Choice="@item">@L[$"Content.Status.{item}"]</FlMenuItem>
+                }
+            </FlMenuGroup>
+        </FlMenu>
+        @for (var index = 0; index < filters.Count; index++)
+        {
+            var position = index;
+            var filter = filters[position];
+            <FlButton @key="position" aria-haspopup="dialog" OnClick="@(() => Edit(position))">
+                <span class="fl-toolbar__label">@FieldLabel(filter)</span><span class="fl-toolbar__value">@Condition(filter)</span>
+            </FlButton>
+        }
+        @if (fields.Count > 0)
+        {
+            <FlButton @ref="addButton" Variant="FlButtonVariant.Subtle" Icon="FlIcons.Plus" aria-haspopup="dialog" OnClick="Add">@L["Content.Filter.Add"]</FlButton>
+        }
+    </div>
+    <div class="fl-toolbar__end">
+        @if (HasFilters)
+        {
+            <FlButton Variant="FlButtonVariant.Subtle" Icon="FlIcons.X" OnClick="Clear">@L["Content.Filter.Clear"]</FlButton>
+        }
+        @End
+    </div>
+</div>
+
+<FlDialog id="filter-dialog" Size="FlSize.Small" Title="@L[editing < 0 ? "Content.Filter.AddTitle" : "Content.Filter.EditTitle"]" Open="@open" OpenChanged="@(value => open = value)">
+    <ChildContent>
+        @if (Draft is { } field)
+        {
+            <div class="fl-stack fl-stack--gap-4">
+                <FlField Label="@L["Content.Filter.Field"]">
+                    <FlSelect Options="@FieldOptions" @bind-Value="draftField" @bind-Value:after="ChooseField" />
+                </FlField>
+                <FlField Label="@L["Content.Filter.Operator"]">
+                    <FlSelect Options="@([.. field.Filter.Operators.Select(item => new FlSelectOption(ListFilters.Name(item), OperatorText(field, item)))])"
+                              @bind-Value="draftOperatorName" @bind-Value:after="ChooseOperator" />
+                </FlField>
+                @if (!ListFilters.TakesNoValue(draftOperator))
+                {
+                    @if (TargetOf(field) is not null && Picker is not null)
+                    {
+                        <div class="fl-field" role="group" aria-labelledby="filter-values-label">
+                            <div class="fl-field__label" id="filter-values-label">@L[ListFilters.TakesList(draftOperator) ? "Content.Filter.Values" : "Content.Filter.Value"]</div>
+                            <p>@(values.Count == 0 ? L["Content.Relation.None"] : string.Join(", ", values.Select(RelatedLabel)))</p>
+                            <div><FlButton Icon="FlIcons.Search" OnClick="PickAsync">@L[ListFilters.TakesList(draftOperator) ? "Content.Relation.ChooseEntries" : "Content.Relation.ChooseEntry"]</FlButton></div>
+                            @Error
+                        </div>
+                    }
+                    else if (draftOperator == FilterOperator.Between)
+                    {
+                        @Input(field, 0, L["Content.Filter.From"], error)
+                        @Input(field, 1, L["Content.Filter.To"], null)
+                    }
+                    else if (ListFilters.TakesList(draftOperator) && field.Filter.Operand == FilterOperand.Option)
+                    {
+                        @* A group of checkboxes, which the library has no component for. *@
+                        <div class="fl-field" role="group" aria-labelledby="filter-values-label">
+                            <div class="fl-field__label" id="filter-values-label">@L["Content.Filter.Values"]</div>
+                            <div class="fl-stack fl-stack--gap-2">
+                                @foreach (var check in checks)
+                                {
+                                    <FlCheckbox @key="check.Value" Label="@check.Label" @bind-Value="check.On" />
+                                }
+                            </div>
+                            @Error
+                        </div>
+                    }
+                    else if (ListFilters.TakesList(draftOperator))
+                    {
+                        <FlField Label="@L["Content.Filter.Values"]" Help="@L[field.Filter.Operand == FilterOperand.Id ? "Content.Filter.IdsHelp" : "Content.Filter.ValuesHelp"]" Error="@error">
+                            <FlTextInput @bind-Value="listText" />
+                        </FlField>
+                    }
+                    else
+                    {
+                        @Input(field, 0, L["Content.Filter.Value"], error)
+                    }
+                }
+            </div>
+        }
+    </ChildContent>
+    <Footer>
+        @if (editing >= 0)
+        {
+            <FlButton Variant="FlButtonVariant.Subtle" Danger Icon="FlIcons.Trash2" OnClick="Remove">@L["Content.Filter.RemoveFilter"]</FlButton>
+        }
+        <FlButton OnClick="@(() => open = false)">@L["Content.Filter.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" OnClick="ApplyAsync">@L["Content.Filter.Apply"]</FlButton>
+    </Footer>
+</FlDialog>
+
+@code {
+    private IReadOnlyList<FilterField> fields = [];
+    private IReadOnlyList<FieldFilter> filters = [];
+    private string? status;
+    private string? search;
+    private string? searchText;
+    private string? appliedSearch;
+    private bool open;
+    private int editing = -1;
+    private string? draftField;
+    private string? draftOperatorName;
+    private FilterOperator draftOperator;
+    private List<string> values = [];
+    private List<OptionCheck> checks = [];
+    private string? listText;
+    private string? text0;
+    private string? text1;
+    private string? choice0;
+    private string? choice1;
+    private decimal? number0;
+    private decimal? number1;
+    private DateOnly? day0;
+    private DateOnly? day1;
+    private TimeOnly? time0;
+    private TimeOnly? time1;
+    private string? error;
+    private FlButton? addButton;
+    private bool focusAdd;
+
+    // The labels of the entries of relation filters, by id, as the picker or a read gave them.
+    private readonly Dictionary<Guid, string> labels = [];
+    private readonly HashSet<Guid> asked = [];
+
+    private sealed class OptionCheck(string value, string label, bool on)
+    {
+        public string Value { get; } = value;
+
+        public string Label { get; } = label;
+
+        public bool On { get; set; } = on;
+    }
+
+    [Parameter, EditorRequired]
+    public SchemaTypeDescription Type { get; set; } = null!;
+
+    // Whether the search box is shown: the type is searchable and the site has a search index.
+    [Parameter]
+    public bool Searchable { get; set; }
+
+    // What follows "Clear filters" at the end of the toolbar, as the choice of columns.
+    [Parameter]
+    public RenderFragment? End { get; set; }
+
+    private bool HasFilters => filters.Count > 0 || status is not null;
+
+    private FilterField? Draft => draftField is null ? null : fields.Find(draftField);
+
+    private IRelationPicker? Picker => Services.GetService<IRelationPicker>();
+
+    private IReadOnlyList<FlSelectOption> FieldOptions => [.. fields.Select(item => new FlSelectOption(item.Name, AdminLabels.Field(item.Field)))];
+
+    // The page renders again on every change of its address, which passes the type again.
+    protected override async Task OnParametersSetAsync()
+    {
+        var query = new Uri(Navigation.Uri).Query;
+        await PluginFieldTypes.LoadAsync(Type.Fields, async field => await FilterTypes.FindAsync(field));
+        fields = ListFilters.Fields(Type, FilterTypes);
+        filters = ListFilters.Parse(query, fields);
+        status = ListFilters.ParseStatus(query)?.Value as string;
+        search = Searchable ? ListFilters.ParseSearch(ListFilters.SearchOf(query)) : null;
+
+        // The box shows the search of the address, unless the user is typing another.
+        if (search != appliedSearch)
+        {
+            (searchText, appliedSearch) = (search, search);
+        }
+
+        await ReadLabelsAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusAdd && addButton is not null)
+        {
+            focusAdd = false;
+            await Task.Delay(DocumentInterop.DialogFocusDelay);
+            await addButton.FocusAsync();
+        }
+    }
+
+    // The applied filters in words, the Status filter first, for the confirmation of an action on all that match them.
+    public IReadOnlyList<string> Summaries() =>
+    [
+        .. status is { } chosen ? [L["Content.Filter.Summary", L["Content.List.Column.Status"], L["Content.Filter.Operator.Equal"], L[$"Content.Status.{chosen}"]].Value] : Array.Empty<string>(),
+        .. filters.Select(Describe),
+    ];
+
+    private IEnumerable<FieldFilter> Applied(IEnumerable<FieldFilter> fieldFilters, string? statusValue) =>
+        statusValue is null ? fieldFilters : fieldFilters.Prepend(new FieldFilter(ListFilters.StatusPath, FilterOperator.Equal, statusValue));
+
+    private void Navigate(IEnumerable<FieldFilter> fieldFilters, string? statusValue, string? text) =>
+        Navigation.NavigateTo(ListFilters.Address(Navigation.ToBaseRelativePath(Navigation.Uri), Applied(fieldFilters, statusValue), text));
+
+    // Enter runs the search; the form has no button for it (decided in slice S2).
+    private Task SearchKeyAsync(KeyboardEventArgs args)
+    {
+        if (args.Key != "Enter")
+        {
+            return Task.CompletedTask;
+        }
+
+        appliedSearch = ListFilters.ParseSearch(searchText);
+        Navigate(filters, status, appliedSearch);
+        return Task.CompletedTask;
+    }
+
+    // The cross of the box, or deleting the text, clears the search.
+    private Task SearchTypedAsync()
+    {
+        if (string.IsNullOrWhiteSpace(searchText) && appliedSearch is not null)
+        {
+            appliedSearch = null;
+            Navigate(filters, status, null);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private Task ChooseStatusAsync(string? value)
+    {
+        Navigate(filters, string.IsNullOrEmpty(value) ? null : value, appliedSearch);
+        return Task.CompletedTask;
+    }
+
+    private void Clear()
+    {
+        focusAdd = true;
+        Navigate([], null, appliedSearch);
+    }
+
+    // The target of a relation filter, when the user may read it; a relation to another type takes ids as text.
+    private SchemaTypeDescription? TargetOf(FilterField field) =>
+        field.Field is { Type: "relation", Relation.Target: var target } ? Context.Schema?.Types.FirstOrDefault(type => type.Name == target) : null;
+
+    private string RelatedLabel(string value) => Guid.TryParse(value, out var id) && labels.TryGetValue(id, out var label) ? label : value;
+
+    private async Task PickAsync()
+    {
+        if (Draft is not { } field || TargetOf(field) is not { } target || Picker is not { } picker)
+        {
+            return;
+        }
+
+        var picked = await picker.PickAsync(new RelationPickerRequest
+        {
+            Type = target.Name,
+            Multiple = ListFilters.TakesList(draftOperator),
+            Selected = [.. values.Select(value => Guid.TryParse(value, out var id) ? id : Guid.Empty).Where(id => id != Guid.Empty)],
+        });
+        if (picked is null)
+        {
+            return;
+        }
+
+        foreach (var entry in picked.Where(entry => entry.Fields.Count > 0))
+        {
+            labels[entry.Id] = AdminLabels.Entry(target, entry);
+        }
+
+        values = [.. picked.Select(entry => entry.Id.ToString("D"))];
+        error = null;
+    }
+
+    // The labels of the entries that relation filters of the address name, read once each.
+    private async Task ReadLabelsAsync()
+    {
+        foreach (var group in filters.GroupBy(filter => filter.Path))
+        {
+            if (fields.Find(group.Key) is not { } field || TargetOf(field) is not { } target)
+            {
+                continue;
+            }
+
+            var missing = group.SelectMany(filter => ListFilters.Texts(filter.Value))
+                .Select(text => Guid.TryParse(text, out var id) ? id : Guid.Empty)
+                .Where(id => id != Guid.Empty && !labels.ContainsKey(id) && asked.Add(id))
+                .ToList();
+            if (missing.Count == 0)
+            {
+                continue;
+            }
+
+            try
+            {
+                foreach (var (id, entry) in await RelationReads.LabelsAsync(Client, target, missing, null, CancellationToken.None))
+                {
+                    labels[id] = AdminLabels.Entry(target, entry);
+                }
+            }
+            catch (Exception exception) when (exception is ApiProblemException or HttpRequestException or TaskCanceledException or JsonException)
+            {
+                // The filter shows the ids it has.
+            }
+        }
+    }
+
+    private void Add()
+    {
+        editing = -1;
+        Start(fields[0], null);
+    }
+
+    private void Edit(int index)
+    {
+        if (fields.Find(filters[index].Path) is { } field)
+        {
+            editing = index;
+            Start(field, filters[index]);
+        }
+    }
+
+    private void Start(FilterField field, FieldFilter? filter)
+    {
+        draftField = field.Name;
+        draftOperator = filter?.Operator ?? field.Filter.Operators[0];
+        draftOperatorName = ListFilters.Name(draftOperator);
+        values = [.. ListFilters.Texts(filter?.Value)];
+        checks = [.. field.Options.Select(option => new OptionCheck(option.Value, option.Label, values.Contains(option.Value)))];
+        listText = ListFilters.Join(field.Filter.Operand is FilterOperand.WholeNumber or FilterOperand.DecimalNumber
+            ? values.Select(value => Number(value) is { } number ? number.ToString(Format.NumberCulture) : value)
+            : values);
+        (text0, text1) = (Slot(0), Slot(1));
+        (choice0, choice1) = (Slot(0), Slot(1));
+        (number0, number1) = (Number(Slot(0)), Number(Slot(1)));
+        if (field.Filter.Operand == FilterOperand.DateTime)
+        {
+            (day0, time0) = Local(Slot(0));
+            (day1, time1) = Local(Slot(1));
+        }
+        else
+        {
+            (day0, day1, time0, time1) = (Day(Slot(0)), Day(Slot(1)), null, null);
+        }
+
+        error = null;
+        open = true;
+    }
+
+    private string? Slot(int slot) => slot < values.Count ? values[slot] : null;
+
+    private (DateOnly?, TimeOnly?) Local(string? text) =>
+        ListFilters.Moment(text) is { } moment && TimeZoneInfo.ConvertTime(moment, Format.TimeZone) is var at
+            ? (DateOnly.FromDateTime(at.DateTime), TimeOnly.FromDateTime(at.DateTime))
+            : (null, null);
+
+    private void ChooseField()
+    {
+        if (draftField is not null && fields.Find(draftField) is { } field)
+        {
+            Start(field, null);
+        }
+    }
+
+    private void ChooseOperator()
+    {
+        if (Draft?.Filter.Operators.FirstOrDefault(item => ListFilters.Name(item) == draftOperatorName) is not { } chosen || chosen == draftOperator)
+        {
+            return;
+        }
+
+        // A value is kept from one condition that takes one to another, and a list to another list; any other change starts empty.
+        var keep = (TakesOne(chosen) && TakesOne(draftOperator)) || (ListFilters.TakesList(chosen) && ListFilters.TakesList(draftOperator));
+        (draftOperator, error) = (chosen, null);
+        if (!keep)
+        {
+            values = [];
+            listText = null;
+            (text0, text1, choice0, choice1, number0, number1, day0, day1, time0, time1) = (null, null, null, null, null, null, null, null, null, null);
+            checks.ForEach(check => check.On = false);
+        }
+    }
+
+    private static bool TakesOne(FilterOperator filterOperator) =>
+        !ListFilters.TakesNoValue(filterOperator) && !ListFilters.TakesList(filterOperator) && filterOperator != FilterOperator.Between;
+
+    // The text of each input of the dialog, as the address writes it.
+    private List<string> Texts(FilterField field)
+    {
+        var count = draftOperator == FilterOperator.Between ? 2 : 1;
+        if (ListFilters.TakesList(draftOperator))
+        {
+            return TargetOf(field) is not null && Picker is not null ? values
+                : field.Filter.Operand == FilterOperand.Option ? [.. checks.Where(check => check.On).Select(check => check.Value)]
+                : [.. ListFilters.Items(listText ?? "").Select(item => item.Trim()).Where(item => item.Length > 0).Select(item => Invariant(field, item))];
+        }
+
+        if (TargetOf(field) is not null && Picker is not null)
+        {
+            return values;
+        }
+
+        return [.. Enumerable.Range(0, count).Select(slot => field.Filter.Operand switch
+        {
+            FilterOperand.Date => (slot == 0 ? day0 : day1)?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) ?? "",
+            FilterOperand.DateTime => Moment(slot),
+            FilterOperand.Boolean => (slot == 0 ? choice0 : choice1) ?? "true",
+            FilterOperand.Option => (slot == 0 ? choice0 : choice1) ?? field.Options.FirstOrDefault()?.Value ?? "",
+            FilterOperand.WholeNumber or FilterOperand.DecimalNumber => (slot == 0 ? number0 : number1)?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "",
+            _ => (slot == 0 ? text0 : text1) ?? "",
+        })];
+    }
+
+    private Task ApplyAsync()
+    {
+        if (Draft is not { } field)
+        {
+            return Task.CompletedTask;
+        }
+
+        var texts = ListFilters.TakesNoValue(draftOperator) ? [] : Texts(field);
+        var (valid, operand) = ListFilters.Operand(field, draftOperator, texts);
+        if (!valid)
+        {
+            error = L[ListFilters.TakesList(draftOperator) && texts.Count == 0 ? "Content.Filter.NeedsValue" : "Content.Filter.Invalid"];
+            return Task.CompletedTask;
+        }
+
+        var filter = new FieldFilter(field.Name, draftOperator, operand);
+        List<FieldFilter> next = [.. filters];
+        if (editing >= 0 && editing < next.Count)
+        {
+            next[editing] = filter;
+        }
+        else
+        {
+            next.Add(filter);
+        }
+
+        open = false;
+        Navigate(next.Distinct(), status, appliedSearch);
+        return Task.CompletedTask;
+    }
+
+    // The removed filter's button leaves the document, so focus goes to "Add filter".
+    private void Remove()
+    {
+        open = false;
+        focusAdd = true;
+        Navigate(filters.Where((_, position) => position != editing), status, appliedSearch);
+    }
+
+    private RenderFragment? Error => error is null ? null : @<p class="fl-field__error"><FlIcon Icon="FlIcons.CircleAlert" Size="FlSize.Small" />@error</p>;
+
+    private RenderFragment Input(FilterField field, int slot, string label, string? message) => __builder =>
+    {
+        var first = slot == 0;
+        switch (field.Filter.Operand)
+        {
+            case FilterOperand.Date:
+                <FlField Label="@label" Error="@message">
+                    @if (first)
+                    {
+                        <FlDateInput TValue="DateOnly?" @bind-Value="day0" />
+                    }
+                    else
+                    {
+                        <FlDateInput TValue="DateOnly?" @bind-Value="day1" />
+                    }
+                </FlField>
+                break;
+            case FilterOperand.DateTime:
+                <FlField Label="@label" Error="@message">
+                    @if (first)
+                    {
+                        <FlDateInput TValue="DateOnly?" @bind-Value="day0" />
+                    }
+                    else
+                    {
+                        <FlDateInput TValue="DateOnly?" @bind-Value="day1" />
+                    }
+                </FlField>
+                <FlField Label="@L["Content.Filter.Time", label]">
+                    @if (first)
+                    {
+                        <FlTimeInput TValue="TimeOnly?" @bind-Value="time0" />
+                    }
+                    else
+                    {
+                        <FlTimeInput TValue="TimeOnly?" @bind-Value="time1" />
+                    }
+                </FlField>
+                break;
+            case FilterOperand.Boolean or FilterOperand.Option:
+                var options = field.Filter.Operand == FilterOperand.Boolean
+                    ? (IReadOnlyList<FlSelectOption>)[new("true", L["Content.Filter.Yes"]), new("false", L["Content.Filter.No"])]
+                    : field.Options;
+                <FlField Label="@label" Error="@message">
+                    @if (first)
+                    {
+                        <FlSelect Options="options" @bind-Value="choice0" />
+                    }
+                    else
+                    {
+                        <FlSelect Options="options" @bind-Value="choice1" />
+                    }
+                </FlField>
+                break;
+            case FilterOperand.WholeNumber or FilterOperand.DecimalNumber:
+                <FlField Label="@label" Error="@message">
+                    @if (first)
+                    {
+                        <FlNumberInput TValue="decimal?" Step="@(field.Filter.Operand == FilterOperand.WholeNumber ? 1 : null)" @bind-Value="number0" />
+                    }
+                    else
+                    {
+                        <FlNumberInput TValue="decimal?" Step="@(field.Filter.Operand == FilterOperand.WholeNumber ? 1 : null)" @bind-Value="number1" />
+                    }
+                </FlField>
+                break;
+            default:
+                <FlField Label="@label" Help="@(field.Filter.Operand == FilterOperand.Id ? L["Content.Filter.IdHelp"].Value : null)" Error="@message">
+                    @if (first)
+                    {
+                        <FlTextInput @bind-Value="text0" />
+                    }
+                    else
+                    {
+                        <FlTextInput @bind-Value="text1" />
+                    }
+                </FlField>
+                break;
+        }
+    };
+
+    // A moment is entered as a day and a time in the user's time zone. A day without a time is its start, or its end where
+    // the moment is an upper bound or is passed (on or before, after, the end of a range), so that the day is the one meant.
+    private string Moment(int slot)
+    {
+        if ((slot == 0 ? day0 : day1) is not { } day)
+        {
+            return "";
+        }
+
+        var ends = draftOperator is FilterOperator.LessThanOrEqual or FilterOperator.GreaterThan || (draftOperator == FilterOperator.Between && slot == 1);
+        var wall = day.ToDateTime((slot == 0 ? time0 : time1) ?? (ends ? TimeOnly.MaxValue : TimeOnly.MinValue));
+        return ContentQuery.Text(new DateTimeOffset(wall, Format.TimeZone.GetUtcOffset(wall)));
+    }
+
+    private static DateOnly? Day(string? text) =>
+        DateOnly.TryParseExact(text, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var day) ? day : null;
+
+    private static decimal? Number(string? text) =>
+        decimal.TryParse(text, System.Globalization.NumberStyles.AllowLeadingSign | System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var number) ? number : null;
+
+    // A number of a list as the API takes it, from the user's format; any other value as it was typed.
+    private string Invariant(FilterField field, string text) =>
+        field.Filter.Operand is FilterOperand.WholeNumber or FilterOperand.DecimalNumber
+        && decimal.TryParse(text, System.Globalization.NumberStyles.AllowLeadingSign | System.Globalization.NumberStyles.AllowDecimalPoint, Format.NumberCulture, out var number)
+            ? number.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            : text;
+
+    private string OperatorText(FilterField field, FilterOperator filterOperator)
+    {
+        var dated = field.Filter.Operand is FilterOperand.Date or FilterOperand.DateTime
+            && filterOperator is FilterOperator.LessThan or FilterOperator.LessThanOrEqual or FilterOperator.GreaterThan or FilterOperator.GreaterThanOrEqual;
+        return L[$"Content.Filter.Operator.{filterOperator}{(dated ? ".Date" : "")}"];
+    }
+
+    private string StatusText(string? value) => value is null ? L["Content.Filter.StatusAny"] : L[$"Content.Status.{value}"];
+
+    private string FieldLabel(FieldFilter filter) => fields.Find(filter.Path) is { } field ? AdminLabels.Field(field.Field) : filter.Path;
+
+    // The condition and the value of a filter, as its button shows them beside the field: "is one of News, Guide".
+    private string Condition(FieldFilter filter)
+    {
+        if (fields.Find(filter.Path) is not { } field)
+        {
+            return "";
+        }
+
+        var operatorText = OperatorText(field, filter.Operator);
+        return ListFilters.TakesNoValue(filter.Operator) ? operatorText : $"{operatorText} {ValueText(field, filter)}";
+    }
+
+    // What a filter says in words, such as "Title contains news" or "Published on is after 1/1/2026 12:00 AM".
+    private string Describe(FieldFilter filter)
+    {
+        if (fields.Find(filter.Path) is not { } field)
+        {
+            return filter.Path;
+        }
+
+        var label = AdminLabels.Field(field.Field);
+        var operatorText = OperatorText(field, filter.Operator);
+        return ListFilters.TakesNoValue(filter.Operator)
+            ? L["Content.Filter.SummaryNoValue", label, operatorText]
+            : L["Content.Filter.Summary", label, operatorText, ValueText(field, filter)];
+    }
+
+    private string ValueText(FilterField field, FieldFilter filter)
+    {
+        var texts = ListFilters.Texts(filter.Value).Select(text => ValueText(field, text)).ToList();
+        return filter.Operator == FilterOperator.Between && texts.Count == 2
+            ? L["Content.Filter.Range", texts[0], texts[1]].Value
+            : string.Join(", ", texts);
+    }
+
+    private string ValueText(FilterField field, string text) => field.Filter.Operand switch
+    {
+        FilterOperand.WholeNumber or FilterOperand.DecimalNumber when decimal.TryParse(text, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var number) => Format.Number(number),
+        FilterOperand.Date when Day(text) is { } day => Format.Date(day),
+        FilterOperand.DateTime when ListFilters.Moment(text) is { } moment => Format.DateTime(moment),
+        FilterOperand.Boolean => L[text == "true" ? "Content.Filter.Yes" : "Content.Filter.No"],
+        FilterOperand.Option => field.Label(text),
+        FilterOperand.Id => RelatedLabel(text),
+        _ => text,
+    };
+}

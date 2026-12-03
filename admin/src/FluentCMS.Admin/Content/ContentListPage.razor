@@ -1,0 +1,857 @@
+@* The generated list of a collection (spec 4.4; admin/design/list*.html): the columns the user chose, sort by several keys,
+   the Status filter and the filters of the fields, search, paging with a total, the status of each locale, and selection for
+   the bulk actions of 4.13, kept across pages until the filters change. The address holds q, filter[…], sort, page,
+   pageSize, columns and locale, so a reload and Back keep them; the column choice is also kept in the browser per user,
+   site and type. A page is one read of the API, and one more per other locale the user may read when the address names a
+   locale. The server decides what the user may read: a 403 or 404 of the list is shown as the answer. A singleton has no
+   list: its route is the form of its entry, which slice S3 draws. *@
+@page "/content/{Type}"
+@implements IDisposable
+@inject AdminContext Context
+@inject AdminPlugins Plugins
+@inject ManagementClient Client
+@inject NavigationManager Navigation
+@inject ListCellRegistry Cells
+@inject ListFilterRegistry FilterTypes
+@inject IColumnStorage ColumnStorage
+@inject FormatService Format
+@inject TimeProvider Time
+@inject IAnnouncer Announcer
+@inject DocumentInterop Document
+@inject IStringLocalizer<AdminResources> L
+
+@if (Described is not { } type)
+{
+    <StateCard Icon="FlIcons.Search" Heading="@L["Content.List.NotFoundHeading"]" Text="@L["Content.List.NotFoundText"]">
+        <Actions><FlButton Href="" Icon="FlIcons.House">@L["Shell.Sidebar.Home"]</FlButton></Actions>
+    </StateCard>
+}
+else if (type.Kind == "singleton")
+{
+    <div class="fl-stack fl-app-shell__page">
+        @Header(type, counted: false)
+        <p>@L["Content.Singleton.StandIn"]</p>
+    </div>
+}
+else if (view is { } shownView)
+{
+    var label = AdminLabels.Type(type, L);
+    <div class="fl-stack fl-app-shell__page">
+        @Header(type, counted: !loading && problem is null)
+
+        <FlCard aria-label="@label" Flush Footer="@Footer(label)">
+            <ListToolbar @ref="toolbar" Type="@type" Searchable="@Searchable(shownView)" End="@ColumnsChoice(shownView)" />
+            @if (problem is { } failed)
+            {
+                @* The stand-in of a failed read of a table (#3743): the empty state in place of the table, which gets its
+                   header row back with the library's recipe of its issue 206. *@
+                <div role="alert">
+                    <FlEmptyState Icon="@(failed.Problem is { Status: 403 } ? FlIcons.Lock : FlIcons.TriangleAlert)" Title="@ProblemTitle(failed)">
+                        <ChildContent>@ProblemText(failed)</ChildContent>
+                        <Actions>
+                            @* A refusal answers the same again; anything else, a page past the server's last one too, may not. *@
+                            @if (failed.Problem is not { Status: 403 or 404 })
+                            {
+                                <FlButton Icon="FlIcons.RefreshCw" OnClick="TryAgainAsync">@L["Content.List.TryAgain"]</FlButton>
+                            }
+                            @if (page > 1)
+                            {
+                                <FlButton Variant="FlButtonVariant.Subtle" Href="@PageAddress(1)">@L["Content.List.FirstPage"]</FlButton>
+                            }
+                        </Actions>
+                    </FlEmptyState>
+                </div>
+            }
+            else
+            {
+                @if (selectable && (picked.Count > 0 || allMatching))
+                {
+                    <ListSelectionBar Type="@type"
+                                      Selected="@picked"
+                                      AllMatching="@allMatching"
+                                      Total="@total"
+                                      FilterSummaries="@(allMatching ? toolbar?.Summaries() ?? [] : [])"
+                                      Search="@search"
+                                      ReadMatching="ReadMatchingAsync"
+                                      OnSelectAllMatching="SelectAllMatching"
+                                      OnClear="ClearSelection"
+                                      OnRan="RanAsync" />
+                }
+                <FlTable TRow="ContentEntry" Label="@label" Rows="@entries" RowId="@(entry => entry.Id.ToString("D"))" Columns="@Columns(type, shownView)" Flush
+                         Loading="@loading" Sort="@TableSort" SortChanged="OnSortChanged" SortHref="SortAddress"
+                         SelectionName="@(selectable ? "selected" : null)" RowLabel="@(entry => AdminLabels.Entry(type, entry))"
+                         SelectedIds="@SelectedIds" SelectedIdsChanged="OnSelected">
+                    <EmptyContent>
+                        <div class="admin-table-state">
+                            @if (Criteria)
+                            {
+                                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Search" Title="@L["Content.List.NoMatch"]">
+                                    <Actions>
+                                        @if (filters.Count > 0 || status is not null)
+                                        {
+                                            <FlButton Href="@ListFilters.Address(Navigation.ToBaseRelativePath(Navigation.Uri), [], search)">@L["Content.Filter.Clear"]</FlButton>
+                                        }
+                                        else
+                                        {
+                                            <FlButton Href="@ListFilters.Address(Navigation.ToBaseRelativePath(Navigation.Uri), [], null)">@L["Content.List.ClearSearch"]</FlButton>
+                                        }
+                                    </Actions>
+                                </FlEmptyState>
+                            }
+                            else
+                            {
+                                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.FileText" Title="@L["Content.List.Empty"]">
+                                    <Actions>
+                                        @if (MayCreate(type))
+                                        {
+                                            <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" Href="@NewRoute">@L["Content.List.New"]</FlButton>
+                                        }
+                                    </Actions>
+                                </FlEmptyState>
+                            }
+                        </div>
+                    </EmptyContent>
+                </FlTable>
+                @* One tooltip for the panel button of every row, which the library's tooltip, one per control, does not share. *@
+                <div class="fl-tooltip fl-tooltip--start" role="tooltip" id="tip-panel" popover="hint">@L["Content.List.OpenInPanelHint"]</div>
+            }
+        </FlCard>
+    </div>
+
+    <FlDialog id="columns-dialog" Size="FlSize.Small" Title="@L["Content.List.ColumnsOrderTitle"]" aria-describedby="columns-dialog-text"
+              Open="@ordering" OpenChanged="@(open => ordering = open)">
+        <ChildContent>
+            @* The text is the first element of the content, not the dialog's description: the library puts a description
+               and content in a stack that keeps a paragraph's margins (fluentcms/FluentCMS.Components#225). *@
+            <div class="fl-stack fl-stack--gap-4">
+                <div id="columns-dialog-text">@L["Content.List.ColumnsOrderText", Title(shownView.Label)]</div>
+                @if (ordering)
+                {
+                    <FlSortableList TItem="ListColumn" id="columns-order" Label="@L["Content.List.ColumnsOrderLabel"]" Items="@shown" ItemId="@(column => column.Name)"
+                                    ItemLabel="Title" ItemsChanged="ReorderAsync">
+                        <ItemTemplate Context="column">@Title(column)</ItemTemplate>
+                    </FlSortableList>
+                }
+            </div>
+        </ChildContent>
+        <Footer>
+            <FlButton autofocus OnClick="@(() => ordering = false)">@L["Content.List.ColumnsDone"]</FlButton>
+        </Footer>
+    </FlDialog>
+
+    <EntryPanel Title="@panelTitle" Open="@panelOpen" OnClose="ClosePanelAsync" />
+}
+
+@code {
+    private ContentLocaleAddress? address;
+    private CancellationTokenSource? reading;
+    private bool disposed;
+    private string? storedKey;
+    private IReadOnlyList<string>? stored;
+    private string? readKey;
+
+    // The site, type, filters and search of the last read that answered, so that a change of the filters or the search is
+    // announced with the number it finds (WCAG 4.1.3), and the first read of a list is not.
+    private (string Scope, string Criteria)? answered;
+    private ListView? view;
+    private IReadOnlyList<ListColumn> shown = [];
+    private IReadOnlyList<SortField> sort = ListView.DefaultSort;
+    private int page = 1;
+    private int pageSize = ListView.DefaultPageSize;
+    private IReadOnlyList<ContentEntry> entries = [];
+    private IReadOnlyList<FieldFilter> filters = [];
+    private string? status;
+    private string? search;
+    private DashboardTime? clock;
+
+    // Each row's entry in every locale it has, by the entry's id: under locale=all, or from a read of each other locale.
+    private IReadOnlyDictionary<Guid, IReadOnlyDictionary<string, ContentEntry>> localesById = new Dictionary<Guid, IReadOnlyDictionary<string, ContentEntry>>();
+    private long total;
+    private bool loading = true;
+    private ApiFailure? problem;
+
+    // The selected entries by id with their labels, in the order selected, on this page and on the others the user went to.
+    private List<(Guid Id, string Label)> picked = [];
+    private bool allMatching;
+    private bool selectable;
+    private string? selectionScope;
+    private ContentQuery? shownQuery;
+    private ListToolbar? toolbar;
+    private bool ordering;
+    private bool panelOpen;
+    private string panelTitle = "";
+
+    [Parameter]
+    public string Type { get; set; } = string.Empty;
+
+    [SupplyParameterFromQuery(Name = "sort")]
+    public string? SortQuery { get; set; }
+
+    // Text, so that an address such as ?page=abc reads as the first page instead of failing the binding.
+    [SupplyParameterFromQuery(Name = "page")]
+    public string? PageQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "pageSize")]
+    public string? PageSizeQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "columns")]
+    public string? ColumnsQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "q")]
+    public string? SearchQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "locale")]
+    public string? LocaleQuery { get; set; }
+
+    // A failed read: the problem the API answered, or none when it did not answer.
+    private sealed record ApiFailure(ApiProblem? Problem);
+
+    private SchemaTypeDescription? Described => Context.Schema?.Types.FirstOrDefault(item => item.Name == Type);
+
+    private long Pages => Math.Max(1, (total + pageSize - 1) / pageSize);
+
+    // The enabled locales of the site, in its order, which the badges of a localized type follow.
+    private IReadOnlyList<string> SiteLocales => Context.ContentLocales;
+
+    // The locales the badges show: those of the site in which the user may read the type, since a read of every locale
+    // leaves out the others, which would look untranslated.
+    private IReadOnlyList<string> badgeLocales = [];
+
+    private bool Criteria => filters.Count > 0 || status is not null || search is not null;
+
+    private IReadOnlyList<FieldFilter> AllFilters => status is null ? filters : [new FieldFilter(ListFilters.StatusPath, FilterOperator.Equal, status), .. filters];
+
+    private IReadOnlyList<FlSortKey> TableSort => [.. sort.Select(key => new FlSortKey(key.Path, key.Descending))];
+
+    // All that match shows every row of the page selected; a row unchecked then leaves the others selected on their own.
+    private IReadOnlyList<string> SelectedIds => allMatching
+        ? [.. entries.Select(entry => entry.Id.ToString("D"))]
+        : [.. picked.Select(row => row.Id.ToString("D"))];
+
+    private string NewRoute => ContentRoutes.InLocale(ContentRoutes.New(Type), Context.NamedLocale);
+
+    private bool MayCreate(SchemaTypeDescription type) => Context.ForType(type.Name)?.Create == true;
+
+    // While the router waits for the next page, this page gets that address's query and stays drawn: it neither follows nor
+    // reads it, and is not drawn again with it. The address is checked again after every wait, since it may change meanwhile.
+    protected override bool ShouldRender() => AtRoute();
+
+    private bool AtRoute() => ContentRoutes.IsList(Navigation, Type);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        clock = new DashboardTime(Format, Time, L);
+
+        // The access and the schema are those of the content locale, so they are read in it before anything else.
+        address ??= new ContentLocaleAddress(Context, Navigation, Announcer, Document, L);
+        if (!AtRoute() || !await address.FollowAsync(Type, LocaleQuery, AtRoute))
+        {
+            return;
+        }
+
+        if (Described is not { Kind: "collection" } type || Context.Schema is not { } schema)
+        {
+            (view, readKey) = (null, null);
+            return;
+        }
+
+        if (view?.Type != type)
+        {
+            await PluginFieldTypes.LoadAsync(type.Fields, async field =>
+            {
+                await Cells.CellForAsync(field.Type);
+                await FilterTypes.FindAsync(field);
+            });
+
+            // A later change of the parameters, or of the site, runs on its own.
+            if (Described != type || Context.Schema != schema || !AtRoute())
+            {
+                return;
+            }
+
+            view = ListView.For(type, schema, Cells, FilterTypes);
+        }
+
+        var names = ColumnsQuery is not null
+            ? ColumnsQuery.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            : await StoredColumnsAsync(type.Name);
+        if (!AtRoute())
+        {
+            return;
+        }
+
+        var query = new Uri(Navigation.Uri).Query;
+        shown = view.Choose(names);
+        sort = view.ParseSort(SortQuery);
+        page = ListView.ParsePage(PageQuery);
+        pageSize = ListView.ParsePageSize(PageSizeQuery);
+        filters = ListFilters.Parse(query, view.Filters);
+        status = ListFilters.ParseStatus(query)?.Value as string;
+        search = Searchable(view) ? ListFilters.ParseSearch(SearchQuery) : null;
+        selectable = ListSelectionBar.AnyFor(Context, Plugins, type.Name);
+        await ReadAsync(Query(view));
+    }
+
+    // Each locale's status needs every locale of the entries, so a localized type in a site of several locales is read with
+    // locale=all while its status is shown. The engine then lists each entry once by its row in the first locale the caller may
+    // read, which is the content locale only while that is the site's default; another content locale reads its own, and the
+    // status in each other locale after it.
+    private ContentQuery Query(ListView list) =>
+        list.Query(shown, sort, page, pageSize, AllFilters, search, everyLocale: EveryLocaleStatus(list) && Context.NamedLocale is null);
+
+    private bool EveryLocaleStatus(ListView list) =>
+        list.Type.Localized && SiteLocales.Count > 1 && shown.Any(column => column.Kind == ListColumnKind.Status);
+
+    // A search needs a searchable type and an index in the site: one is registered and the search plugin, when it is the one,
+    // is not disabled there (FCMS2211).
+    private bool Searchable(ListView list) => list.Searchable && Context.SearchIndex;
+
+    // A read that ends after the page is gone may still run its continuation, which then reads nothing.
+    public void Dispose()
+    {
+        disposed = true;
+        reading?.Cancel();
+        reading?.Dispose();
+        reading = null;
+    }
+
+    // Read once per user, site and type: only this page writes the choice, and it keeps what it writes.
+    private async Task<IReadOnlyList<string>?> StoredColumnsAsync(string type)
+    {
+        if (Context.User is not { } user || Context.Site is not { } site)
+        {
+            return null;
+        }
+
+        var key = $"{user.Id}/{site.Id}/{type}";
+        if (key != storedKey)
+        {
+            (storedKey, stored) = (key, await ColumnStorage.ReadAsync(user.Id, site.Id, type));
+        }
+
+        return stored;
+    }
+
+    // A read that a later one overtook is dropped; the same read twice, as a render with the same query, is made once.
+    private async Task ReadAsync(ContentQuery query, bool again = false)
+    {
+        var key = $"{Context.Site?.Id}/{Context.ContentLocale}/{Type}?{query.ToQueryString()}";
+        if (disposed || (key == readKey && !again))
+        {
+            return;
+        }
+
+        // Paging keeps the selection; another site, locale, type, filter or search clears it.
+        var scope = $"{Context.Site?.Id}/{Context.ContentLocale}/{Type}?{new ContentQuery { Filter = query.Filter, Search = query.Search }.ToQueryString()}";
+        if (scope != selectionScope)
+        {
+            (picked, allMatching, selectionScope) = ([], false, scope);
+        }
+
+        shownQuery = query;
+        readKey = key;
+        reading?.Cancel();
+        reading?.Dispose();
+        var current = reading = new CancellationTokenSource();
+        (loading, problem) = (true, null);
+        StateHasChanged();
+        try
+        {
+            var readable = view is { } shownList && EveryLocaleStatus(shownList) ? Context.ReadableLocalesAsync(Type) : null;
+            var result = await Client.ListEntriesAsync(Type, query, current.Token);
+            var badges = readable is null ? SiteLocales : await readable;
+            if (current.IsCancellationRequested)
+            {
+                return;
+            }
+
+            (entries, localesById) = query.Locale == ListView.EveryLocale ? EveryLocaleRows.Read(result.Items, Context.ContentLocale, SiteLocales) : (result.Items, new Dictionary<Guid, IReadOnlyDictionary<string, ContentEntry>>());
+            if (readable is not null && query.Locale is null && entries.Count > 0)
+            {
+                (localesById, badges) = await OtherLocalesAsync(entries, badges, current.Token);
+                if (current.IsCancellationRequested)
+                {
+                    return;
+                }
+            }
+
+            badgeLocales = badges;
+            total = result.Total ?? result.Items.Count;
+            AnnounceFound(query);
+            if (entries.Count == 0 && total > 0 && page > Pages && AtRoute())
+            {
+                // A page past the end, as after entries were deleted or another site was chosen: its last page instead.
+                Navigation.NavigateTo(PageAddress(Pages), replace: true);
+            }
+        }
+        catch (OperationCanceledException) when (current.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (ApiProblemException failure)
+        {
+            (entries, total, problem) = ([], 0, new ApiFailure(failure.Problem));
+        }
+        catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            (entries, total, problem) = ([], 0, new ApiFailure(null));
+        }
+
+        loading = false;
+    }
+
+    // The status of the page's entries in each other locale, beside their own: a read of each locale by their ids, in batches
+    // under the server's limit of filter nodes. A locale whose read was refused or failed gets no badge, rather than show a
+    // translation the entry has as missing, and does not cost the others theirs.
+    private async Task<(IReadOnlyDictionary<Guid, IReadOnlyDictionary<string, ContentEntry>> Locales, IReadOnlyList<string> Badges)> OtherLocalesAsync(
+        IReadOnlyList<ContentEntry> rows,
+        IReadOnlyList<string> readable,
+        CancellationToken cancellationToken)
+    {
+        var contentLocale = Context.ContentLocale!;
+        var ids = rows.Select(row => row.Id).ToList();
+        var others = readable.Where(code => !string.Equals(code, contentLocale, StringComparison.OrdinalIgnoreCase)).ToList();
+        var reads = await Task.WhenAll(others.Select(code => StatusesAsync(code, ids, cancellationToken)));
+        var byId = rows.ToDictionary(row => row.Id, row => new Dictionary<string, ContentEntry>(StringComparer.Ordinal) { [contentLocale] = row });
+        for (var index = 0; index < others.Count; index++)
+        {
+            foreach (var item in reads[index] ?? [])
+            {
+                if (byId.TryGetValue(item.Id, out var locales))
+                {
+                    locales[others[index]] = item with { Locale = others[index] };
+                }
+            }
+        }
+
+        IReadOnlyList<string> badges = [.. readable.Where(code => code == contentLocale || reads[others.IndexOf(code)] is not null)];
+        return (byId.ToDictionary(pair => pair.Key, pair => (IReadOnlyDictionary<string, ContentEntry>)pair.Value), badges);
+    }
+
+    private async Task<IReadOnlyList<ContentEntry>?> StatusesAsync(string locale, IReadOnlyList<Guid> ids, CancellationToken cancellationToken)
+    {
+        try
+        {
+            List<ContentEntry> found = [];
+            foreach (var batch in ids.Chunk(ListView.MaxStatusIds))
+            {
+                found.AddRange((await Client.ListEntriesAsync(Type, ListView.StatusQuery(locale, batch), cancellationToken)).Items);
+            }
+
+            return found;
+        }
+        catch (Exception failure) when (failure is ApiProblemException or HttpRequestException or TaskCanceledException or JsonException)
+        {
+            return null;
+        }
+    }
+
+    private void AnnounceFound(ContentQuery query)
+    {
+        var now = ($"{Context.Site?.Id}/{Type}", new ContentQuery { Filter = query.Filter, Search = query.Search }.ToQueryString());
+        if (answered is { } before && before.Scope == now.Item1 && before.Criteria != now.Item2)
+        {
+            Announcer.Announce(total switch
+            {
+                0 => L[now.Item2.Length > 0 ? "Content.List.NoMatch" : "Content.List.Empty"],
+                1 => L["Content.List.TotalOne"],
+                _ => L["Content.List.Total", Number(total)],
+            });
+        }
+
+        answered = now;
+    }
+
+    private Task TryAgainAsync() => view is null ? Task.CompletedTask : ReadAsync(Query(view), again: true);
+
+    private string ProblemTitle(ApiFailure failure) => failure.Problem switch
+    {
+        { Status: 403 } => L["Content.List.Forbidden"],
+        { Status: 404 } => L["Content.List.NotFoundText"],
+        { Title: { Length: > 0 } title } => title,
+        _ => L["Content.List.Failed"],
+    };
+
+    // The detail and the trace id of the answer, each on a line of the empty state's one paragraph.
+    private RenderFragment? ProblemText(ApiFailure failure)
+    {
+        var lines = new[] { failure.Problem?.Detail, failure.Problem?.TraceId is { Length: > 0 } trace ? L["Content.List.TraceId", trace].Value : null }
+            .Where(line => !string.IsNullOrEmpty(line))
+            .ToList();
+        return lines.Count == 0 ? null : __builder =>
+        {
+            for (var index = 0; index < lines.Count; index++)
+            {
+                if (index > 0)
+                {
+                    <br />
+                }
+
+                <text>@lines[index]</text>
+            }
+        };
+    }
+
+    // The heading of the page: the type, the number of entries the query finds, its kind, locales and scope, and "New".
+    private RenderFragment Header(SchemaTypeDescription type, bool counted) => __builder =>
+    {
+        <header class="fl-page-header">
+            <div class="fl-page-header__main">
+                <div class="fl-page-header__heading">
+                    <h1 class="fl-page-header__title" tabindex="-1">@AdminLabels.Type(type, L)</h1>
+                    @if (counted)
+                    {
+                        <span class="fl-page-header__count"><span aria-hidden="true">@Number(total)</span><span class="fl-visually-hidden">@(total == 1 ? L["Content.List.TotalOne"] : L["Content.List.Total", Number(total)])</span></span>
+                    }
+                </div>
+                <p class="fl-page-header__subtitle">@Subtitle(type)</p>
+            </div>
+            @if (type.Kind == "collection" && MayCreate(type))
+            {
+                <div class="fl-page-header__actions">
+                    <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" Href="@NewRoute">@L["Content.List.New"]</FlButton>
+                </div>
+            }
+        </header>
+    };
+
+    private string Subtitle(SchemaTypeDescription type)
+    {
+        List<string> parts = [L[type.Kind == "singleton" ? "Content.List.Singleton" : "Content.List.Collection"]];
+        if (type.Localized && SiteLocales.Count > 0)
+        {
+            var codes = SiteLocales.Select(DashboardTime.Code).ToList();
+            var list = codes.Count == 1 ? codes[0] : L["Content.List.LocaleList", string.Join(", ", codes.SkipLast(1)), codes[^1]].Value;
+            parts.Add(L["Content.List.LocalizedIn", list]);
+        }
+
+        if (type.Scope == "global")
+        {
+            parts.Add(L["Content.List.Global"]);
+        }
+
+        return string.Join(" · ", parts);
+    }
+
+    // The key of the colours of the status column, under the table while it shows the other locales as codes, and the pager.
+    // An empty list, a list that finds nothing and a failed read have neither.
+    private RenderFragment? Footer(string label) => problem is not null || (!loading && entries.Count == 0) ? null : __builder =>
+    {
+        if (localesById.Count > 0 && shown.Any(column => column.Kind == ListColumnKind.Status))
+        {
+            <div class="fl-cluster fl-cluster--gap-1" aria-hidden="true">
+                <FlBadge Square Tone="FlBadgeTone.Success">@L["Content.Status.published"]</FlBadge>
+                <FlBadge Square Tone="FlBadgeTone.Warning">@L["Content.Status.modified"]</FlBadge>
+                <FlBadge Square>@L["Content.Status.draft"]</FlBadge>
+                <FlBadge Square Tone="FlBadgeTone.Danger">@L["Content.Status.unpublished"]</FlBadge>
+                <FlBadge Square Tone="FlBadgeTone.Info">@L["Content.Badge.Missing"]</FlBadge>
+            </div>
+        }
+        <FlPagination Label="@L["Content.List.Pages", label]" Page="@(page)" PageSize="@pageSize" TotalItems="@total" Href="PageAddress" ShowRange="@(!loading)"
+                      PageSizes="@ListView.PageSizes" PageSizeChanged="ChangePageSize" />
+    };
+
+    // The choice of columns at the end of the toolbar: each column shown or hidden at once, the order in a dialog, and the
+    // default (decided in slice S2).
+    private RenderFragment ColumnsChoice(ListView list) => __builder =>
+    {
+        <FlTooltip Text="@L["Content.List.Columns"]" RepeatsName Context="tip">
+            <FlButton IconOnly Icon="FlIcons.Columns3" Label="@L["Content.List.Columns"]" popovertarget="columns-menu" aria-haspopup="menu" @attributes="tip.Attributes" />
+        </FlTooltip>
+        <FlMenu id="columns-menu" Label="@L["Content.List.Columns"]" Align="FlMenuAlign.End">
+            <FlMenuItem Checked="true" Disabled>@Title(list.Label)</FlMenuItem>
+            @foreach (var column in shown.Concat(list.Available.Where(column => !shown.Contains(column))))
+            {
+                var on = shown.Contains(column);
+                <FlMenuItem @key="column.Name" Checked="@on" Disabled="@(on && shown.Count == 1)" CheckedChanged="@(value => ToggleColumnAsync(column, value))">@Title(column)</FlMenuItem>
+            }
+            <FlMenuSeparator />
+            <FlMenuItem Icon="FlIcons.ArrowUpDown" aria-haspopup="dialog" OnClick="@(() => ordering = true)">@L["Content.List.ColumnsOrder"]</FlMenuItem>
+            <FlMenuItem Icon="FlIcons.RefreshCw" OnClick="ResetColumnsAsync">@L["Content.List.ColumnsReset"]</FlMenuItem>
+        </FlMenu>
+    };
+
+    private IReadOnlyList<FlColumn<ContentEntry>> Columns(SchemaTypeDescription type, ListView list) =>
+    [
+        new(list.Label.Name, Title(list.Label), entry => LabelCell(type, list, entry)) { RowHeader = true, Sortable = list.Label.Sortable },
+        .. shown.Select(column => new FlColumn<ContentEntry>(column.Name, Title(column), entry => Cell(column, entry))
+        {
+            Sortable = column.Sortable,
+            Numeric = column.Field?.Type is "integer" or "decimal",
+        }),
+        new("actions", L["Content.List.Column.Actions"], entry => PanelButton(type, entry)) { Actions = true },
+    ];
+
+    private string Title(ListColumn column) => column.Kind switch
+    {
+        ListColumnKind.Status => L["Content.List.Column.Status"],
+        ListColumnKind.Locale => L["Content.List.Column.Locale"],
+        ListColumnKind.UpdatedAt => L["Content.List.Column.UpdatedAt"],
+        ListColumnKind.UpdatedBy => L["Content.List.Column.UpdatedBy"],
+        _ when column.Field is { } field => AdminLabels.Field(field),
+        _ => L["Content.List.Column.Id"],
+    };
+
+    // The label of the entry, which opens it, and under it the slug and the pending schedules (decided in slice S2).
+    private RenderFragment LabelCell(SchemaTypeDescription type, ListView list, ContentEntry entry) => __builder =>
+    {
+        var slug = list.Slug is { } field ? FieldValues.Text(entry.Fields[field.Name]) : null;
+        var schedules = Schedules(entry).ToList();
+        <span class="fl-table__title"><a class="fl-link fl-link--quiet" href="@EntryRoute(entry)">@AdminLabels.Entry(type, entry)</a></span>
+        if (slug is { Length: > 0 } || schedules.Count > 0)
+        {
+            <span class="fl-table__meta">
+                @slug
+                @foreach (var (locale, publish, at) in schedules)
+                {
+                    <text>@Space<FlBadge Square Tone="@(publish ? FlBadgeTone.Pending : FlBadgeTone.Danger)" Icon="FlIcons.Clock">@if (locale is not null)
+                        {
+                            <span>@DashboardTime.Code(locale)</span>
+                        }@($"{L[publish ? "Content.Badge.PublishAt" : "Content.Badge.UnpublishAt"]} {clock!.DayAndTime(at)}")</FlBadge></text>
+                }
+            </span>
+        }
+    };
+
+    // A space between two parts of a cell, which markup of its own would lose to the trimming of white space.
+    private static readonly RenderFragment Space = builder => builder.AddContent(0, " ");
+
+    // The pending schedules of the entry in each locale the badges show, the content locale's without its code.
+    private IEnumerable<(string? Locale, bool Publish, DateTimeOffset At)> Schedules(ContentEntry entry)
+    {
+        IEnumerable<(string? Locale, ContentEntry Entry)> rows = localesById.GetValueOrDefault(entry.Id) is { } locales
+            ? badgeLocales.Where(locales.ContainsKey).Select(code => (code == Context.ContentLocale ? null : (string?)code, locales[code]))
+            : [(null, entry)];
+        foreach (var (locale, row) in rows)
+        {
+            if (row.ScheduledPublishAt is { } publish)
+            {
+                yield return (locale, true, publish);
+            }
+
+            if (row.ScheduledUnpublishAt is { } unpublish)
+            {
+                yield return (locale, false, unpublish);
+            }
+        }
+    }
+
+    private RenderFragment Cell(ListColumn column, ContentEntry entry) => column.Kind switch
+    {
+        ListColumnKind.Status => StatusCell(entry),
+        ListColumnKind.Locale => builder => builder.AddContent(0, entry.Locale is { } locale ? DashboardTime.Code(locale) : null),
+        ListColumnKind.UpdatedAt => builder =>
+        {
+            if (entry.UpdatedAt is { } moment)
+            {
+                builder.OpenElement(0, "time");
+                builder.AddAttribute(1, "datetime", moment.ToString("O", System.Globalization.CultureInfo.InvariantCulture));
+                builder.AddContent(2, clock!.Ago(moment));
+                builder.CloseElement();
+            }
+        },
+        ListColumnKind.UpdatedBy => builder => builder.AddContent(0, entry.UpdatedBy is { } by
+            ? by == Context.User?.Id ? L["Content.List.You"].Value : by.ToString("D")
+            : null),
+        _ => builder =>
+        {
+            builder.OpenComponent(0, Cells.CellFor(column.Field!.Type));
+            builder.AddComponentParameter(1, nameof(ListCellBase.Field), column.Field);
+            builder.AddComponentParameter(2, nameof(ListCellBase.Entry), entry);
+            builder.CloseComponent();
+        },
+    };
+
+    // The status in the content locale written out; under the status of every locale, each other locale as its code in the
+    // colour of its status, with the status as hidden text (decided in slice S2).
+    private RenderFragment StatusCell(ContentEntry entry) => __builder =>
+    {
+        if (localesById.GetValueOrDefault(entry.Id) is not { } locales)
+        {
+            if (entry.Status is { } own)
+            {
+                <FlBadge Square Tone="@Tone(own)">@L[$"Content.Status.{own}"]</FlBadge>
+            }
+
+            return;
+        }
+
+        <span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1">
+            @foreach (var locale in badgeLocales)
+            {
+                var localeCode = DashboardTime.Code(locale);
+                if (!locales.TryGetValue(locale, out var row) || row.Status is not { } state)
+                {
+                    <FlBadge @key="locale" Square Tone="FlBadgeTone.Info">@localeCode<span class="fl-visually-hidden">@(" " + L["Content.Badge.Missing"])</span></FlBadge>
+                }
+                else if (string.Equals(locale, Context.ContentLocale, StringComparison.OrdinalIgnoreCase))
+                {
+                    <FlBadge @key="locale" Square Tone="@Tone(state)"><span>@localeCode</span>@L[$"Content.Status.{state}"]</FlBadge>
+                }
+                else
+                {
+                    <FlBadge @key="locale" Square Tone="@Tone(state)">@localeCode<span class="fl-visually-hidden">@(" " + L[$"Content.Status.{state}"])</span></FlBadge>
+                }
+            }
+        </span>
+    };
+
+    private static FlBadgeTone Tone(string state) => state switch
+    {
+        "published" => FlBadgeTone.Success,
+        "modified" => FlBadgeTone.Warning,
+        "unpublished" => FlBadgeTone.Danger,
+        _ => FlBadgeTone.Neutral,
+    };
+
+    private RenderFragment PanelButton(SchemaTypeDescription type, ContentEntry entry) => __builder =>
+    {
+        var name = AdminLabels.Entry(type, entry);
+        <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.PanelRight" DirectionalIcon Label="@L["Content.List.OpenInPanel", name]"
+                  aria-haspopup="dialog" interestfor="tip-panel" OnClick="@(() => OpenInPanel(name))" />
+    };
+
+    private string EntryRoute(ContentEntry entry) => ContentRoutes.InLocale(ContentRoutes.Entry(Type, entry.Id), Context.NamedLocale);
+
+    private void OpenInPanel(string title) => (panelTitle, panelOpen) = (title, true);
+
+    // The form in the panel comes with slice S3; once it saves, the list is read again as it closes.
+    private Task ClosePanelAsync()
+    {
+        panelOpen = false;
+        return Task.CompletedTask;
+    }
+
+    private static string Number(long value) => value.ToString("N0", System.Globalization.CultureInfo.CurrentCulture);
+
+    private string Address(params (string Name, object? Value)[] values) =>
+        Navigation.GetUriWithQueryParameters(values.ToDictionary(value => value.Name, value => value.Value));
+
+    private string PageAddress(long number) => Address(("page", number <= 1 ? null : (int)number));
+
+    // A new sort starts at the first page; the default sort is left out of the address.
+    private string SortAddress(IReadOnlyList<FlSortKey> keys)
+    {
+        var text = ListView.WriteSort(keys.Select(key => new SortField(key.Key, key.Descending)));
+        return Address(("sort", keys.Count == 0 || text == ListView.WriteSort(ListView.DefaultSort) ? null : text), ("page", null));
+    }
+
+    private void OnSortChanged(IReadOnlyList<FlSortKey> keys) => Navigation.NavigateTo(SortAddress(keys));
+
+    private void ChangePageSize(int size) =>
+        Navigation.NavigateTo(Address(("pageSize", size == ListView.DefaultPageSize ? null : size), ("page", null)));
+
+    // The table tells the whole selection; the rows of other pages keep their labels, those of this page take theirs.
+    private void OnSelected(IReadOnlyList<string> ids)
+    {
+        var labels = picked.ToDictionary(row => row.Id, row => row.Label);
+        foreach (var entry in entries)
+        {
+            labels[entry.Id] = Described is { } type ? AdminLabels.Entry(type, entry) : entry.Id.ToString("D");
+        }
+
+        picked = [.. ids.Select(text => Guid.TryParse(text, out var id) ? id : Guid.Empty)
+            .Where(id => id != Guid.Empty && labels.ContainsKey(id))
+            .Select(id => (id, labels[id]))];
+        allMatching = false;
+    }
+
+    // The list is read again with its filters and sort, and the selection holds the entries that failed, did not run or are
+    // not confirmed.
+    private async Task RanAsync(IReadOnlyList<(Guid Id, string Label)> kept)
+    {
+        picked = [.. kept];
+        allMatching = false;
+        await TryAgainAsync();
+    }
+
+    // All that match as ids with their labels, in the list's order, one more than a bulk run takes, so that the confirmation
+    // can tell a set the limit cut. It pages by the engine's cursor, which goes on after the last row read, so an edit between
+    // two pages neither skips nor repeats an entry. A list of every locale is read as it is shown, so that an entry without a
+    // row in the default locale is among them.
+    private async Task<IReadOnlyList<(Guid Id, string Label)>> ReadMatchingAsync(CancellationToken cancellationToken)
+    {
+        if (shownQuery is not { } query || Described is not { } type || view is not { } list)
+        {
+            return [];
+        }
+
+        List<(Guid, string)> found = [];
+        string? cursor = null;
+        do
+        {
+            var read = query with
+            {
+                Page = null,
+                Cursor = cursor,
+                PageSize = ListView.MaxPageSize,
+                Fields = [.. new[] { "id", list.Label.Name }.Distinct(StringComparer.Ordinal)],
+                Populate = [],
+                WithTotal = false,
+            };
+            var answer = await Client.ListEntriesAsync(Type, read, cancellationToken);
+            var rows = query.Locale == ListView.EveryLocale ? EveryLocaleRows.Read(answer.Items, Context.ContentLocale, SiteLocales).Rows : answer.Items;
+            found.AddRange(rows.Take(BulkRunner.MaxEntries + 1 - found.Count).Select(entry => (entry.Id, AdminLabels.Entry(type, entry))));
+            cursor = answer.NextCursor;
+        }
+        while (cursor is not null && found.Count <= BulkRunner.MaxEntries);
+
+        return found;
+    }
+
+    private void SelectAllMatching()
+    {
+        allMatching = true;
+        Announcer.Announce(L["Content.List.AllMatchingSelected", Number(total)]);
+    }
+
+    private void ClearSelection()
+    {
+        (picked, allMatching) = ([], false);
+        Announcer.Announce(L["Content.List.SelectionCleared"]);
+    }
+
+    // A column is shown or hidden at once: one shown goes after the others. The choice is kept in the browser and in the address.
+    private Task ToggleColumnAsync(ListColumn column, bool on) =>
+        ApplyColumnsAsync(on ? [.. shown.Where(item => item != column), column] : [.. shown.Where(item => item != column)]);
+
+    private Task ReorderAsync(IReadOnlyList<ListColumn> order) => ApplyColumnsAsync(order);
+
+    private async Task ApplyColumnsAsync(IReadOnlyList<ListColumn> columns)
+    {
+        if (columns.Count == 0)
+        {
+            return;
+        }
+
+        var names = columns.Select(column => column.Name).ToList();
+        if (Context.User is { } user && Context.Site is { } site)
+        {
+            await ColumnStorage.WriteAsync(user.Id, site.Id, Type, names);
+            (storedKey, stored) = ($"{user.Id}/{site.Id}/{Type}", names);
+        }
+
+        shown = columns;
+        Navigation.NavigateTo(Address(("columns", string.Join(',', names))));
+    }
+
+    private async Task ResetColumnsAsync()
+    {
+        if (Context.User is { } user && Context.Site is { } site)
+        {
+            await ColumnStorage.RemoveAsync(user.Id, site.Id, Type);
+            (storedKey, stored) = ($"{user.Id}/{site.Id}/{Type}", null);
+        }
+
+        if (ColumnsQuery is null)
+        {
+            // Nothing in the address changes, so the page reads its columns again itself.
+            readKey = null;
+            await OnParametersSetAsync();
+        }
+        else
+        {
+            Navigation.NavigateTo(Address(("columns", null)));
+        }
+    }
+}

@@ -29,6 +29,86 @@ FluentCMS.Admin.Configuration.BrandingHead.Branding.set -> void
 FluentCMS.Admin.Configuration.BrandingHead.BrandingHead() -> void
 FluentCMS.Admin.Configuration.ConfigurationErrorPage
 FluentCMS.Admin.Configuration.ConfigurationErrorPage.ConfigurationErrorPage() -> void
+FluentCMS.Admin.Content.BooleanListCell
+FluentCMS.Admin.Content.BooleanListCell.BooleanListCell() -> void
+FluentCMS.Admin.Content.ContentListPage
+FluentCMS.Admin.Content.ContentListPage.ColumnsQuery.get -> string?
+FluentCMS.Admin.Content.ContentListPage.ColumnsQuery.set -> void
+FluentCMS.Admin.Content.ContentListPage.ContentListPage() -> void
+FluentCMS.Admin.Content.ContentListPage.Dispose() -> void
+FluentCMS.Admin.Content.ContentListPage.LocaleQuery.get -> string?
+FluentCMS.Admin.Content.ContentListPage.LocaleQuery.set -> void
+override FluentCMS.Admin.Content.ContentListPage.OnParametersSetAsync() -> System.Threading.Tasks.Task!
+FluentCMS.Admin.Content.ContentListPage.PageQuery.get -> string?
+FluentCMS.Admin.Content.ContentListPage.PageQuery.set -> void
+FluentCMS.Admin.Content.ContentListPage.PageSizeQuery.get -> string?
+FluentCMS.Admin.Content.ContentListPage.PageSizeQuery.set -> void
+FluentCMS.Admin.Content.ContentListPage.SearchQuery.get -> string?
+FluentCMS.Admin.Content.ContentListPage.SearchQuery.set -> void
+override FluentCMS.Admin.Content.ContentListPage.ShouldRender() -> bool
+FluentCMS.Admin.Content.ContentListPage.SortQuery.get -> string?
+FluentCMS.Admin.Content.ContentListPage.SortQuery.set -> void
+FluentCMS.Admin.Content.ContentListPage.Type.get -> string!
+FluentCMS.Admin.Content.ContentListPage.Type.set -> void
+FluentCMS.Admin.Content.DateListCell
+FluentCMS.Admin.Content.DateListCell.DateListCell() -> void
+FluentCMS.Admin.Content.DateTimeListCell
+FluentCMS.Admin.Content.DateTimeListCell.DateTimeListCell() -> void
+FluentCMS.Admin.Content.EntryPanel
+FluentCMS.Admin.Content.EntryPanel.DisposeAsync() -> System.Threading.Tasks.ValueTask
+FluentCMS.Admin.Content.EntryPanel.EntryPanel() -> void
+FluentCMS.Admin.Content.EntryPanel.OnClose.get -> Microsoft.AspNetCore.Components.EventCallback
+FluentCMS.Admin.Content.EntryPanel.OnClose.set -> void
+override FluentCMS.Admin.Content.EntryPanel.OnParametersSetAsync() -> System.Threading.Tasks.Task!
+FluentCMS.Admin.Content.EntryPanel.Open.get -> bool
+FluentCMS.Admin.Content.EntryPanel.Open.set -> void
+FluentCMS.Admin.Content.EntryPanel.Title.get -> string!
+FluentCMS.Admin.Content.EntryPanel.Title.set -> void
+FluentCMS.Admin.Content.JsonListCell
+FluentCMS.Admin.Content.JsonListCell.JsonListCell() -> void
+FluentCMS.Admin.Content.ListSelectionBar
+FluentCMS.Admin.Content.ListSelectionBar.AllMatching.get -> bool
+FluentCMS.Admin.Content.ListSelectionBar.AllMatching.set -> void
+FluentCMS.Admin.Content.ListSelectionBar.Dispose() -> void
+FluentCMS.Admin.Content.ListSelectionBar.FilterSummaries.get -> System.Collections.Generic.IReadOnlyList<string!>!
+FluentCMS.Admin.Content.ListSelectionBar.FilterSummaries.set -> void
+FluentCMS.Admin.Content.ListSelectionBar.ListSelectionBar() -> void
+FluentCMS.Admin.Content.ListSelectionBar.OnClear.get -> Microsoft.AspNetCore.Components.EventCallback
+FluentCMS.Admin.Content.ListSelectionBar.OnClear.set -> void
+override FluentCMS.Admin.Content.ListSelectionBar.OnParametersSetAsync() -> System.Threading.Tasks.Task!
+FluentCMS.Admin.Content.ListSelectionBar.OnRan.get -> Microsoft.AspNetCore.Components.EventCallback<System.Collections.Generic.IReadOnlyList<(System.Guid Id, string! Label)>!>
+FluentCMS.Admin.Content.ListSelectionBar.OnRan.set -> void
+FluentCMS.Admin.Content.ListSelectionBar.OnSelectAllMatching.get -> Microsoft.AspNetCore.Components.EventCallback
+FluentCMS.Admin.Content.ListSelectionBar.OnSelectAllMatching.set -> void
+FluentCMS.Admin.Content.ListSelectionBar.ReadMatching.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<(System.Guid Id, string! Label)>!>!>?
+FluentCMS.Admin.Content.ListSelectionBar.ReadMatching.set -> void
+FluentCMS.Admin.Content.ListSelectionBar.Search.get -> string?
+FluentCMS.Admin.Content.ListSelectionBar.Search.set -> void
+FluentCMS.Admin.Content.ListSelectionBar.Selected.get -> System.Collections.Generic.IReadOnlyList<(System.Guid Id, string! Label)>!
+FluentCMS.Admin.Content.ListSelectionBar.Selected.set -> void
+FluentCMS.Admin.Content.ListSelectionBar.Total.get -> long
+FluentCMS.Admin.Content.ListSelectionBar.Total.set -> void
+FluentCMS.Admin.Content.ListSelectionBar.Type.get -> FluentCMS.Admin.Api.SchemaTypeDescription!
+FluentCMS.Admin.Content.ListSelectionBar.Type.set -> void
+FluentCMS.Admin.Content.ListToolbar
+FluentCMS.Admin.Content.ListToolbar.End.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Admin.Content.ListToolbar.End.set -> void
+FluentCMS.Admin.Content.ListToolbar.ListToolbar() -> void
+override FluentCMS.Admin.Content.ListToolbar.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
+override FluentCMS.Admin.Content.ListToolbar.OnParametersSetAsync() -> System.Threading.Tasks.Task!
+FluentCMS.Admin.Content.ListToolbar.Searchable.get -> bool
+FluentCMS.Admin.Content.ListToolbar.Searchable.set -> void
+FluentCMS.Admin.Content.ListToolbar.Summaries() -> System.Collections.Generic.IReadOnlyList<string!>!
+FluentCMS.Admin.Content.ListToolbar.Type.get -> FluentCMS.Admin.Api.SchemaTypeDescription!
+FluentCMS.Admin.Content.ListToolbar.Type.set -> void
+FluentCMS.Admin.Content.NumberListCell
+FluentCMS.Admin.Content.NumberListCell.NumberListCell() -> void
+FluentCMS.Admin.Content.RelationListCell
+FluentCMS.Admin.Content.RelationListCell.RelationListCell() -> void
+FluentCMS.Admin.Content.SelectListCell
+FluentCMS.Admin.Content.SelectListCell.SelectListCell() -> void
+FluentCMS.Admin.Content.TextValueListCell
+FluentCMS.Admin.Content.TextValueListCell.TextValueListCell() -> void
 FluentCMS.Admin.Dashboard.DashboardCard
 FluentCMS.Admin.Dashboard.DashboardCard.Actions.get -> Microsoft.AspNetCore.Components.RenderFragment?
 FluentCMS.Admin.Dashboard.DashboardCard.Actions.set -> void
@@ -152,6 +232,18 @@ static FluentCMS.Admin.AdminHostBuilderExtensions.AddFluentCmsAdmin<TResources>(
 ~override FluentCMS.Admin.Authentication.SignInGate.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Configuration.BrandingHead.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Configuration.ConfigurationErrorPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Content.BooleanListCell.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Content.ContentListPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Content.DateListCell.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Content.DateTimeListCell.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Content.EntryPanel.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Content.JsonListCell.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Content.ListSelectionBar.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Content.ListToolbar.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Content.NumberListCell.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Content.RelationListCell.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Content.SelectListCell.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Content.TextValueListCell.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Dashboard.DashboardCard.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Dashboard.DashboardView.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Pages.HomePage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void

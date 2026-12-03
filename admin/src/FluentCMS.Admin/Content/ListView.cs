@@ -67,6 +67,9 @@ internal sealed class ListView
     // The fields a filter may be set on.
     public IReadOnlyList<FilterField> Filters { get; }
 
+    // The first slug field of the type, shown under the label of each row without being a column (decided in slice S2).
+    public SchemaFieldDescription? Slug => Type.Fields.FirstOrDefault(candidate => candidate.Type == "slug" && !candidate.Hidden && !candidate.Multiple && candidate.Name != Label.Name);
+
     // Whether a search box is offered: the type has a field the index holds (FCMS1700 otherwise).
     public bool Searchable => Type.Fields.Any(item => item.Searchable && !item.Hidden);
 
@@ -148,7 +151,7 @@ internal sealed class ListView
     private static int? Number(string? text) =>
         int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var value) ? value : null;
 
-    // fields= names the label and the shown columns, system members included, since a read with fields= has only what it
+    // fields= names the label, the slug under it and the shown columns, system members included, since a read with fields= has only what it
     // names, and the pending schedules with the status; populate= names the relations among them, and the fields whose
     // half's cell asks for it (ListCellAttribute.Populate), such as media, so that a page needs no read per row (spec 2.7). A list that shows nothing else still names
     // the id, since a read without fields= has every field. Under locale=all the engine lists each entry once by its row in the
@@ -157,6 +160,7 @@ internal sealed class ListView
     {
         ArgumentNullException.ThrowIfNull(shown);
         var paths = new[] { Label }.Concat(shown).Select(column => column.ReadPath).OfType<string>()
+            .Concat(Slug is { } slug ? [slug.Name] : [])
             .Concat(shown.Any(column => column.Kind == ListColumnKind.Status) ? [ScheduledPublishAt, ScheduledUnpublishAt] : [])
             .Distinct(StringComparer.Ordinal)
             .ToList();

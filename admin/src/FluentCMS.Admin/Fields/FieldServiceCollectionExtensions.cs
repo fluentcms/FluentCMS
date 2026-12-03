@@ -12,7 +12,8 @@ namespace FluentCMS.Admin.Fields;
 internal static class FieldServiceCollectionExtensions
 {
     // The editors and list cells of the app's admin halves, which load on first use. Scoped, as they are gated by the shell's
-    // site. Those of the core field types (spec 4.6), rich text among them, register here again as they are rebuilt (#3743).
+    // site. The list cells of the core field types are here; their editors (spec 4.6), rich text among them, register here
+    // again as they are rebuilt (#3743).
     public static IServiceCollection AddFieldEditors(this IServiceCollection services)
     {
         services.TryAddScoped(provider =>
@@ -27,6 +28,19 @@ internal static class FieldServiceCollectionExtensions
         services.TryAddScoped(provider =>
         {
             var cells = new ListCellRegistry();
+            cells.Add<TextValueListCell>("text");
+            cells.Add<TextValueListCell>("longText");
+            cells.Add<TextValueListCell>("slug");
+            cells.Add<TextValueListCell>("email");
+            cells.Add<TextValueListCell>("url");
+            cells.Add<NumberListCell>("integer");
+            cells.Add<NumberListCell>("decimal");
+            cells.Add<BooleanListCell>("boolean");
+            cells.Add<DateListCell>("date");
+            cells.Add<DateTimeListCell>("dateTime");
+            cells.Add<SelectListCell>("select");
+            cells.Add<JsonListCell>("json");
+            cells.Add<RelationListCell>("relation");
             provider.GetService<AdminPlugins>()?.Declare(cells);
             return cells;
         });
