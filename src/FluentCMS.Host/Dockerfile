@@ -8,7 +8,8 @@ FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0@sha256:8c6edfb2
 ARG TARGETARCH
 WORKDIR /src
 
-COPY global.json nuget.config Directory.Build.props Directory.Packages.props ./
+# Directory.Build.targets too: the one of admin/src imports it.
+COPY global.json nuget.config Directory.Build.props Directory.Build.targets Directory.Packages.props ./
 COPY docs/resources/icon.png docs/resources/
 # Every project the host references, directly or not; restore skips one that is missing, and the publish then fails.
 COPY src/FluentCMS.Sdk/FluentCMS.Sdk.csproj src/FluentCMS.Sdk/
