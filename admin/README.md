@@ -13,7 +13,7 @@ The Blazor WebAssembly admin of FluentCMS, a pure client of the Management API. 
 | `src/plugins/FluentCMS.Plugins.{Media,Webhooks,Mcp,AiAssist,MultiSite,Search}.Admin` | The admin halves of the first-party plugins, loaded lazily |
 | `tests/FluentCMS.Admin.Tests` | Component tests on bUnit, in the fast checks |
 | `tests/FluentCMS.Admin.ApiTests` | The admin's client against `FluentCmsTestHost`, in full CI |
-| `tests/FluentCMS.Admin.EndToEnd` | The browser harness against the reference host, with one smoke case, in full CI |
+| `tests/FluentCMS.Admin.EndToEnd` | The browser harness against the reference host, with its smoke cases, in full CI |
 | `tests/FluentCMS.Plugins.*.Admin.Tests` | The tests of each half, with its manifest test |
 
 The view layer is being rebuilt on [FluentCMS.Components](https://github.com/fluentcms/FluentCMS.Components), the `Fl*` components, slice by slice ([#3743](https://github.com/fluentcms/FluentCMS/issues/3743)). The wrapped set `FluentCMS.Admin.Components`, the Fluent UI packages and every page went first; what has no look stayed: the API client, the sign-in, `AdminContext`, configuration, localization, the plugin loader and the draft store. Until a slice brings a page back its route answers the not-found page, and the manifest of each half lists no contribution. The shell, administration, the rich text editor and the halves reference the library directly, with no wrapper layer.

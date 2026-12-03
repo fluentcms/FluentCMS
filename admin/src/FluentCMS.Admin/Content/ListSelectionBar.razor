@@ -3,17 +3,15 @@
    the type in the content locale, and the actions of the admin halves under "More actions" (decided in slice S2). A
    selection of all that match is read as ids first, at most 1000 in the list's order, so that the confirmation names exactly
    what is acted on. Each action is confirmed with its name, the type, the count and the locales it acts in, the safe choice
-   first and focused, and is then handed to the bulk progress service, which runs it in its dialog. *@
+   first and focused, and is then handed with exactly the entries it names to the bulk progress service, which runs it in
+   its dialog. *@
 @using FluentCMS.Admin.Actions
-@using Microsoft.Extensions.DependencyInjection
 @using Microsoft.Extensions.Logging
 @implements IDisposable
 @inject AdminContext Context
 @inject AdminPlugins Plugins
-@inject ManagementClient Client
-@inject BulkRunner Runner
+@inject BulkProgressService Bulk
 @inject DocumentInterop Document
-@inject IServiceProvider Services
 @inject ILogger<ListSelectionBar> Logger
 @inject IStringLocalizer<AdminResources> L
 
@@ -107,6 +105,9 @@
     private IReadOnlyList<(PluginBulkAction Declared, BulkActionBase Action)> pluginActions = [];
     private BulkItem? asked;
 
+    // The site, content locale and type the ask was made in; a confirmation is never sent in another.
+    private string? askedScope;
+
     // The ids of all that match, read when an action on them is asked for.
     private IReadOnlyList<(Guid Id, string Label)>? matching;
     private bool more;
@@ -184,19 +185,23 @@
         }
     }
 
+    private string Scope => $"{Context.Site?.Id}/{Context.ContentLocale}/{Type.Name}";
+
     // The bulk actions a list offers for a type before any is made: those of the caller's access and those the halves declare.
     internal static bool AnyFor(AdminContext context, AdminPlugins plugins, string type) =>
         context.ForType(type) is { } access && (access.Publish || access.Unpublish || access.Delete) || plugins.BulkActions(type).Count > 0;
 
     // A half's actions are made once the type has a selection, which loads their halves; one that cannot be made is left out.
+    // Another site, content locale or type closes the confirmation, and drops its read of all that match.
     protected override async Task OnParametersSetAsync()
     {
-        var scope = $"{Context.Site?.Id}/{Context.ContentLocale}/{Type.Name}";
+        var scope = Scope;
         if (pluginsOf == scope)
         {
             return;
         }
 
+        CloseAsk();
         pluginsOf = scope;
         pluginActions = [];
         List<(PluginBulkAction, BulkActionBase)> made = [];
@@ -249,7 +254,7 @@
     private async Task AskAsync(BulkItem item)
     {
         CancelRead();
-        (asked, matching, more, readFailed) = (item, null, false, false);
+        (asked, askedScope, matching, more, readFailed) = (item, Scope, null, false, false);
         if (!AllMatching || ReadMatching is null)
         {
             return;
@@ -309,80 +314,38 @@
         ContentLocale = Type.Localized ? Context.ContentLocale : null,
     };
 
-    // The confirmed action goes to the bulk progress service, which shows the run in its dialog. Without one, the
-    // confirmation closes, nothing is sent and the selection stays.
+    // The run gets the entries the confirmation named: the selection, or the ids of all that match read for this ask, so
+    // the run reads nothing again. Null from the service means nothing was sent, and the list and its selection stay.
     private async Task RunAsync(BulkItem item)
     {
+        if (asked != item)
+        {
+            return;
+        }
+
+        var targets = Targets;
+        var sameScope = askedScope == Scope;
         CloseAsk();
-        var targets = Targets.DistinctBy(row => row.Id).ToList();
-        var ids = targets.Select(row => row.Id).ToList();
-        if (Services.GetService<IBulkProgressService>() is not { } bulk || ids.Count == 0)
+        if (targets.Count == 0 || !sameScope)
         {
             return;
         }
 
-        var title = L["Content.Bulk.Title", item.Label, AdminLabels.Type(Type, L)];
-        var progress = bulk.Start(title, ids.Count);
-        var own = progress as BulkProgress;
-        try
+        var result = await Bulk.RunAsync(new BulkRunRequest
         {
-            if (item.Action is { } action)
-            {
-                // An action that ignores its cancel is ended by the progress after its grace, and the list goes on without it.
-                var run = RunPluginAsync(item, action, ActionContext(), progress);
-                await (own is null ? run : Task.WhenAny(run, own.Closed));
-            }
-            else if (own is not null)
-            {
-                // The site and the locale are fixed as the run starts, so a switch meanwhile does not move its later chunks.
-                var start = Client.StartAction();
-                await Runner.RunAsync(Type.Name, item.Operation!.Value, ids, start.Site, start.Locale, own);
-            }
-        }
-        finally
-        {
-            progress.Dispose();
-        }
-
-        if (own is not null)
-        {
-            await own.Closed;
-        }
-
-        if (disposed)
+            Type = Type,
+            Label = item.Label,
+            Operation = item.Operation,
+            Action = item.Action,
+            Declared = item.Declared,
+            Selected = targets,
+        });
+        if (result is null || disposed)
         {
             return;
         }
 
-        var results = own?.Results ?? [];
-        var left = results
-            .Where(result => result.Problem is not null || result.Status is BulkStatuses.NotRun or BulkStatuses.NotConfirmed)
-            .Select(result => result.Id)
-            .ToHashSet();
-        foreach (var id in ids.Where(id => !results.Any(result => result.Id == id)))
-        {
-            left.Add(id);
-        }
-
-        await OnRan.InvokeAsync([.. targets.Where(row => left.Contains(row.Id))]);
+        await OnRan.InvokeAsync(result.Left);
         await Document.FocusHeadingAsync(afterDialog: true);
-    }
-
-    private async Task RunPluginAsync(BulkItem item, BulkActionBase action, BulkActionContext context, IBulkProgress progress)
-    {
-        try
-        {
-            await action.RunAsync(context, progress, progress.Cancelled);
-        }
-        catch (OperationCanceledException) when (progress.Cancelled.IsCancellationRequested)
-        {
-        }
-#pragma warning disable CA1031 // What a half's action throws is shown in its dialog, and the list goes on.
-        catch (Exception exception)
-#pragma warning restore CA1031
-        {
-            PluginLog.BulkActionFailed(Logger, item.Declared!.Half.Name, item.Declared.Declared.Type, exception);
-            (progress as BulkProgress)?.Fail(exception is ApiProblemException problem && problem.Problem.Detail is { Length: > 0 } detail ? detail : L["Content.Bulk.PluginFailed"]);
-        }
     }
 }

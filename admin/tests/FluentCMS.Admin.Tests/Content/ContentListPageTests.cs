@@ -1,7 +1,6 @@
 using System.Net;
 using System.Text.Json.Nodes;
 using Bunit;
-using FluentCMS.Admin.Actions;
 using FluentCMS.Admin.Dashboard;
 using FluentCMS.Admin.Localization;
 using FluentCMS.Admin.Shell;
@@ -14,8 +13,8 @@ using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
 
 namespace FluentCMS.Admin.Tests.Content;
 
-// The list of a collection: its address is its state and is one read, its actions follow the access, a failed read is shown in
-// place of the table, and a confirmed bulk action goes to the bulk progress service.
+// The list of a collection: its address is its state and is one read, its actions follow the access, and a failed read is
+// shown in place of the table.
 public sealed class ContentListPageTests : AdminTestContext
 {
     private static readonly DateTimeOffset Saved = new(2026, 11, 30, 9, 0, 0, TimeSpan.Zero);
@@ -84,24 +83,6 @@ public sealed class ContentListPageTests : AdminTestContext
         app.WaitForAssertion(() => app.Find(".fl-toolbar--selection").ShouldNotBeNull());
         app.FindAll(".fl-toolbar--selection .fl-toolbar__group button").Select(button => button.TextContent.Trim()).ShouldBe([Text("Content.Bulk.Delete")]);
         app.Find(".fl-page-header__actions a").GetAttribute("href").ShouldEndWith("content/article/new");
-    }
-
-    [Fact]
-    public void AConfirmedActionOnTheSelectionGoesToTheBulkProgressService()
-    {
-        var bulk = new RecordingBulk();
-        Services.AddSingleton<IBulkProgressService>(bulk);
-
-        var app = Load("content/article");
-        app.FindAll("input[name='selected']")[0].Change(true);
-        app.FindAll("input[name='selected']")[1].Change(true);
-        app.WaitForAssertion(() => app.Find(".fl-toolbar__count").TextContent.ShouldBe(Text("Content.List.Selected", "2")));
-        app.FindAll(".fl-toolbar--selection .fl-toolbar__group button").First(button => button.TextContent.Trim() == Text("Content.Bulk.Publish")).Click();
-        app.WaitForAssertion(() => app.Find("#confirm-bulk-text").TextContent.ShouldContain("2"));
-        app.FindAll("#confirm-bulk button")[^1].Click();
-
-        app.WaitForAssertion(() => bulk.Started.ShouldHaveSingleItem().Total.ShouldBe(2));
-        bulk.Started[0].Title.ShouldContain(Text("Content.Bulk.Publish"));
     }
 
     [Fact]
@@ -328,29 +309,5 @@ public sealed class ContentListPageTests : AdminTestContext
         app.WaitForAssertion(() => app.FindAll("main [aria-busy='true']").ShouldBeEmpty());
         app.WaitForAssertion(() => app.FindAll("main h1").ShouldNotBeEmpty());
         return app;
-    }
-
-    private sealed class RecordingBulk : IBulkProgressService
-    {
-        public List<(string Title, int Total)> Started { get; } = [];
-
-        public IBulkProgress Start(string title, int total)
-        {
-            Started.Add((title, total));
-            return new Progress();
-        }
-
-        private sealed class Progress : IBulkProgress
-        {
-            public CancellationToken Cancelled => CancellationToken.None;
-
-            public void Report(BulkItemResult result)
-            {
-            }
-
-            public void Dispose()
-            {
-            }
-        }
     }
 }

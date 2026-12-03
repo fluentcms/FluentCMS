@@ -23,6 +23,8 @@ public sealed class ApproveAllAction(ReviewsApi api) : BulkActionBase
 {
     public override string Label => "Approve";
 
+    public override string? ConfirmationText(BulkActionContext context) => $"Approve {context.Ids.Count} reviews?";
+
     public override Task RunAsync(BulkActionContext context, IBulkProgress progress, CancellationToken cancellationToken)
     {
         foreach (var id in context.Ids)
