@@ -429,8 +429,8 @@
         {
             FilterOperand.Date => (slot == 0 ? day0 : day1)?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) ?? "",
             FilterOperand.DateTime => Moment(slot),
-            FilterOperand.Boolean => (slot == 0 ? choice0 : choice1) ?? "true",
-            FilterOperand.Option => (slot == 0 ? choice0 : choice1) ?? field.Options.FirstOrDefault()?.Value ?? "",
+            FilterOperand.Boolean => (slot == 0 ? choice0 : choice1) ?? "",
+            FilterOperand.Option => (slot == 0 ? choice0 : choice1) ?? "",
             FilterOperand.WholeNumber or FilterOperand.DecimalNumber => (slot == 0 ? number0 : number1)?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "",
             _ => (slot == 0 ? text0 : text1) ?? "",
         })];

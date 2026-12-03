@@ -298,7 +298,7 @@
     private string? LocaleText(BulkItem item) => (Type.Localized, item.Operation) switch
     {
         (true, BulkOperation.Delete) => L["Content.Bulk.EveryLocale"].Value,
-        (true, BulkOperation.Publish or BulkOperation.Unpublish) when Context.ContentLocale is { Length: > 0 } locale => L["Content.Bulk.OneLocale", DashboardTime.Code(locale)].Value,
+        (true, BulkOperation.Publish or BulkOperation.Unpublish) when Context.ContentLocale is { Length: > 0 } locale => L["Content.Bulk.OneLocale", ShellNavigation.LocaleName(locale)].Value,
         _ => null,
     };
 

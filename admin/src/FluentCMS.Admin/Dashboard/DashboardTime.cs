@@ -68,6 +68,26 @@ internal sealed class DashboardTime(FormatService formats, TimeProvider time, IS
 
     public string DayAndTime(DateTimeOffset at) => localizer["Home.Time.DayAndTime", Day(at), formats.Time(at)];
 
+    // The day of a date field in a list, always with its year and the short month, as 24 Nov 2026: the culture's long date
+    // without the weekday (decided in slice S2).
+    public static string FullDay(FormatService formats, DateOnly day)
+    {
+        ArgumentNullException.ThrowIfNull(formats);
+        var pattern = formats.Culture.DateTimeFormat.LongDatePattern
+            .Replace("dddd", "", StringComparison.Ordinal)
+            .Replace("MMMM", "MMM", StringComparison.Ordinal)
+            .Trim(' ', ',');
+        return day.ToString(pattern, formats.Culture);
+    }
+
+    // The moment of a date and time field in a list, as 26 Nov 2026, 18:00, in the user's time zone.
+    public static string FullDayAndTime(FormatService formats, IStringLocalizer localizer, DateTimeOffset at)
+    {
+        ArgumentNullException.ThrowIfNull(formats);
+        ArgumentNullException.ThrowIfNull(localizer);
+        return localizer["Home.Time.DayAndTime", FullDay(formats, DateOnly.FromDateTime(formats.Local(at))), formats.Time(at)];
+    }
+
     public string Number(long value) => formats.Number(value);
 
     public static string Code(string? locale) => (locale ?? "").ToUpper(CultureInfo.InvariantCulture);

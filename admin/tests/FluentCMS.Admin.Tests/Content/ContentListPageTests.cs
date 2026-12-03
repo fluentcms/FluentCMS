@@ -2,9 +2,12 @@ using System.Net;
 using System.Text.Json.Nodes;
 using Bunit;
 using FluentCMS.Admin.Actions;
+using FluentCMS.Admin.Dashboard;
+using FluentCMS.Admin.Localization;
 using FluentCMS.Admin.Shell;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
@@ -24,7 +27,8 @@ public sealed class ContentListPageTests : AdminTestContext
         UseNeutralResources();
         var title = Field("title", required: true);
         title["searchable"] = true;
-        Management.SetTypes(MainSite, Type("article", fields: [title, Field("rank", "integer")]), Type("homepage", "singleton", fields: Field("title")));
+        Management.SetTypes(MainSite, Type("article", fields: [title, Field("rank", "integer"), Field("online", "boolean")]), Type("author", fields: Field("name")), Type("homepage", "singleton", fields: Field("title")));
+        Management.Entries["author"] = [];
         Management.Entries["article"] = [Row(First, "Release notes", "draft"), Row(Second, "Winter events", "published")];
     }
 
@@ -156,6 +160,144 @@ public sealed class ContentListPageTests : AdminTestContext
         app.WaitForAssertion(() => app.Find("main p:not(.fl-page-header__subtitle)").TextContent.ShouldBe(Text("Content.Singleton.StandIn")));
         app.FindAll("table").ShouldBeEmpty();
     }
+
+    [Fact]
+    public void AUserLimitedToOneLocaleSeesNoBadgeOfTheOthers()
+    {
+        Management.AddLocale(MainSite, "fr", 1);
+        Management.AddLocale(MainSite, "de", 2);
+        Management.Schemas[MainSite]["types"]![0]!["localized"] = true;
+        var english = Management.Access[MainSite].DeepClone().AsObject();
+        Management.LocaleAccess[(MainSite, "en")] = english;
+        foreach (var locale in new[] { "fr", "de" })
+        {
+            var other = english.DeepClone().AsObject();
+            other["types"]!.AsObject().Remove("article");
+            Management.LocaleAccess[(MainSite, locale)] = other;
+        }
+
+        Management.Entries["article"] = [EveryLocale(First, "Release notes")];
+
+        var app = Load("content/article");
+
+        app.WaitForAssertion(() => app.Find("tbody tr .fl-cluster").TextContent.ShouldContain("EN"));
+        app.Find("tbody tr .fl-cluster").TextContent.ShouldNotContain("FR");
+        app.Find("tbody tr .fl-cluster").TextContent.ShouldNotContain("DE");
+    }
+
+    [Fact]
+    public void AllThatMatchAreCountedAndReadOnceAsTheActionIsAsked()
+    {
+        Management.Total = 120;
+
+        var app = Load("content/article");
+        app.FindAll("input[name='selected']")[0].Change(true);
+        var all = app.Find(".fl-toolbar--selection .fl-link");
+        all.TextContent.ShouldBe(Text("Content.List.SelectAllMatching", "120"));
+        all.Click();
+
+        app.WaitForAssertion(() => app.Find(".fl-toolbar__count").TextContent.ShouldBe(Text("Content.List.AllMatchingSelected", "120")));
+        app.FindAll("input[name='selected']").ShouldAllBe(box => box.HasAttribute("checked"));
+        app.FindAll(".fl-toolbar--selection .fl-toolbar__group button").First(button => button.TextContent.Trim() == Text("Content.Bulk.Delete")).Click();
+        app.WaitForAssertion(() => app.Find("#confirm-bulk-text").TextContent.ShouldContain("2"));
+        Management.ContentQueries.Count(query => query.Contains("fields=id,title", StringComparison.Ordinal)).ShouldBe(1);
+    }
+
+    [Fact]
+    public void PagingAndSortingKeepTheSelectionAndAnotherCriterionLocaleOrTypeClearsIt()
+    {
+        Management.AddLocale(MainSite, "fr", 1);
+        Management.Total = 120;
+        var app = Load("content/article");
+
+        Select(app);
+        Go(app, "content/article?page=2");
+        app.FindAll(".fl-toolbar--selection").ShouldNotBeEmpty();
+        Go(app, "content/article?page=2&sort=title");
+        app.FindAll(".fl-toolbar--selection").ShouldNotBeEmpty();
+
+        foreach (var address in new[] { "content/article?q=winter", "content/article?filter[rank][gt]=1", "content/article?locale=fr", "content/author" })
+        {
+            Go(app, "content/article");
+            Select(app);
+            Go(app, address);
+            app.FindAll(".fl-toolbar--selection").ShouldBeEmpty(address);
+        }
+
+        Go(app, "content/article");
+        app.FindAll(".fl-toolbar--selection").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void ARefusedReadShowsNeitherTheToolbarNorNew()
+    {
+        Management.Answer = (method, path) => path == "content/article" ? Problem(HttpStatusCode.Forbidden, "FCMS1000") : null;
+
+        var app = Load("content/article");
+
+        app.Find("[role='alert'] .fl-empty-state").TextContent.ShouldContain(Text("Content.List.Forbidden"));
+        app.FindAll(".fl-page-header__actions").ShouldBeEmpty();
+        app.FindAll("main .fl-toolbar").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void AFilterValueNobodyChoseIsNotApplied()
+    {
+        var app = Load("content/article");
+        var before = Navigation.Uri;
+
+        app.FindAll("main .fl-toolbar button").First(button => button.TextContent.Trim() == Text("Content.Filter.Add")).Click();
+        app.Find("#filter-dialog select").Change("online");
+        app.WaitForAssertion(() => app.FindAll("#filter-dialog select").Count.ShouldBe(3));
+        app.FindAll("#filter-dialog select")[2].GetAttribute("value").ShouldBeNullOrEmpty();
+        app.FindAll("#filter-dialog button").First(button => button.TextContent.Trim() == Text("Content.Filter.Apply")).Click();
+
+        app.WaitForAssertion(() => app.Find("#filter-dialog").TextContent.ShouldContain(Text("Content.Filter.Invalid")));
+        Navigation.Uri.ShouldBe(before);
+    }
+
+    [Fact]
+    public void ASortLinkWritesTheNextSortAndTheDefaultTurnsToTheOldestFirst()
+    {
+        var app = Load("content/article");
+
+        SortHref(app, "Updated").ShouldEndWith("content/article?sort=updatedAt");
+        SortHref(app, "Title").ShouldEndWith("content/article?sort=title");
+
+        Go(app, "content/article?sort=updatedAt&page=2");
+        SortHref(app, "Updated").ShouldEndWith("content/article");
+        SortHref(app, "Title").ShouldEndWith("content/article?sort=title");
+    }
+
+    [Fact]
+    public void ADateFieldShowsItsDayWithTheShortMonthAndTheYear()
+    {
+        var british = new FormatService(System.Globalization.CultureInfo.GetCultureInfo("en-GB"), TimeZoneInfo.Utc);
+        var american = new FormatService(System.Globalization.CultureInfo.GetCultureInfo("en-US"), TimeZoneInfo.Utc);
+
+        DashboardTime.FullDay(british, new DateOnly(2026, 11, 24)).ShouldBe("24 Nov 2026");
+        DashboardTime.FullDay(american, new DateOnly(2026, 11, 24)).ShouldBe("Nov 24, 2026");
+        Start();
+        var text = Services.GetRequiredService<IStringLocalizer<AdminResources>>();
+        DashboardTime.FullDayAndTime(british, text, new DateTimeOffset(2026, 11, 26, 18, 0, 0, TimeSpan.Zero)).ShouldBe("26 Nov 2026, 18:00");
+    }
+
+    private static void Select(IRenderedComponent<AdminApp> app)
+    {
+        app.WaitForAssertion(() => app.FindAll("input[name='selected']").ShouldNotBeEmpty());
+        app.FindAll("input[name='selected']")[0].Change(true);
+        app.WaitForAssertion(() => app.FindAll(".fl-toolbar--selection").ShouldNotBeEmpty());
+    }
+
+    private void Go(IRenderedComponent<AdminApp> app, string address)
+    {
+        Navigation.NavigateTo(address);
+        app.WaitForAssertion(() => app.FindAll("main [aria-busy='true']").ShouldBeEmpty());
+        app.WaitForAssertion(() => app.FindAll("main h1").ShouldNotBeEmpty());
+    }
+
+    private static string SortHref(IRenderedComponent<AdminApp> app, string column) =>
+        app.FindAll("thead a.fl-table__sort").First(link => link.TextContent.StartsWith(column, StringComparison.Ordinal)).GetAttribute("href")!;
 
     private static JsonObject Row(Guid id, string title, string status, string locale = "en") => new()
     {

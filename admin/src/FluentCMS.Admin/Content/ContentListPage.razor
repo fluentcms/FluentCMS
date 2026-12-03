@@ -29,18 +29,23 @@
 else if (type.Kind == "singleton")
 {
     <div class="fl-stack fl-app-shell__page">
-        @Header(type, counted: false)
+        @Header(type, counted: false, creatable: true)
         <p>@L["Content.Singleton.StandIn"]</p>
     </div>
 }
 else if (view is { } shownView)
 {
     var label = AdminLabels.Type(type, L);
+    @* A refused read offers nothing to do with the type: no "New" and no toolbar (list-states.html#refused). *@
+    var refused = problem is { Problem.Status: 403 };
     <div class="fl-stack fl-app-shell__page">
-        @Header(type, counted: !loading && problem is null)
+        @Header(type, counted: !loading && problem is null, creatable: !refused)
 
         <FlCard aria-label="@label" Flush Footer="@Footer(label)">
-            <ListToolbar @ref="toolbar" Type="@type" Searchable="@Searchable(shownView)" End="@ColumnsChoice(shownView)" />
+            @if (!refused)
+            {
+                <ListToolbar @ref="toolbar" Type="@type" Searchable="@Searchable(shownView)" End="@ColumnsChoice(shownView)" />
+            }
             @if (problem is { } failed)
             {
                 @* The stand-in of a failed read of a table (#3743): the empty state in place of the table, which gets its
@@ -493,7 +498,7 @@ else if (view is { } shownView)
     }
 
     // The heading of the page: the type, the number of entries the query finds, its kind, locales and scope, and "New".
-    private RenderFragment Header(SchemaTypeDescription type, bool counted) => __builder =>
+    private RenderFragment Header(SchemaTypeDescription type, bool counted, bool creatable) => __builder =>
     {
         <header class="fl-page-header">
             <div class="fl-page-header__main">
@@ -506,7 +511,7 @@ else if (view is { } shownView)
                 </div>
                 <p class="fl-page-header__subtitle">@Subtitle(type)</p>
             </div>
-            @if (type.Kind == "collection" && MayCreate(type))
+            @if (creatable && type.Kind == "collection" && MayCreate(type))
             {
                 <div class="fl-page-header__actions">
                     <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" Href="@NewRoute">@L["Content.List.New"]</FlButton>
@@ -729,11 +734,15 @@ else if (view is { } shownView)
 
     private string PageAddress(long number) => Address(("page", number <= 1 ? null : (int)number));
 
-    // A new sort starts at the first page; the default sort is left out of the address.
+    // A new sort starts at the first page; the default sort is left out of the address. The table clears the last key on the
+    // third click, which on the default sort would be the default again, so the newest first turns to the oldest first.
     private string SortAddress(IReadOnlyList<FlSortKey> keys)
     {
-        var text = ListView.WriteSort(keys.Select(key => new SortField(key.Key, key.Descending)));
-        return Address(("sort", keys.Count == 0 || text == ListView.WriteSort(ListView.DefaultSort) ? null : text), ("page", null));
+        var byDefault = ListView.WriteSort(ListView.DefaultSort);
+        var text = keys.Count == 0 && ListView.WriteSort(sort) == byDefault
+            ? ListView.WriteSort([.. ListView.DefaultSort.Select(key => key with { Descending = !key.Descending })])
+            : ListView.WriteSort(keys.Select(key => new SortField(key.Key, key.Descending)));
+        return Address(("sort", text.Length == 0 || text == byDefault ? null : text), ("page", null));
     }
 
     private void OnSortChanged(IReadOnlyList<FlSortKey> keys) => Navigation.NavigateTo(SortAddress(keys));
