@@ -11,6 +11,9 @@
 // - a page that holds several states of one screen gets a switch in the bar
 // - the checkboxes of a list show its selection bar, and a button of a dialog
 //   can open the next one
+// - a tab shows its panel, and a tab named in the address is the selected one
+// - an overlay inside a drawer, or one that names the overlay under it
+//   (data-mock-under), opens over it
 (() => {
   const root = document.documentElement;
   const options = {
@@ -111,15 +114,36 @@
     if (count) count.textContent = `${chosen} selected.`;
   }
 
+  // A tab and its panel, as the script of the library selects them.
+  function selectTab(tab) {
+    for (const other of tab.closest('[role="tablist"]').querySelectorAll('[role="tab"]')) {
+      const selected = other === tab;
+      other.setAttribute('aria-selected', String(selected));
+      other.tabIndex = selected ? 0 : -1;
+      const panel = document.getElementById(other.getAttribute('aria-controls'));
+      if (panel) panel.hidden = !selected;
+    }
+  }
+
   // The overlay the address names, opened as its own button would open it.
   function openNamed() {
     const target = location.hash && document.getElementById(location.hash.slice(1));
     if (!target) return;
+    if (target.matches('[role="tab"]')) selectTab(target);
+    // An overlay that opens from another one shows over it: a part of a drawer,
+    // or a dialog that names the overlay under it. A part of a tab shows its tab.
+    const under = target.dataset.mockUnder ? document.getElementById(target.dataset.mockUnder) : target.parentElement.closest('dialog');
+    if (under && !under.open) under.showModal();
+    const panel = target.closest('[role="tabpanel"][hidden]');
+    if (panel) selectTab(document.getElementById(panel.getAttribute('aria-labelledby')));
     if (target.hasAttribute('data-mock-select-all')) select('all');
     if (target.matches('dialog')) {
       if (!target.open) target.showModal();
     } else if (target.matches('[popover]')) {
-      const source = document.querySelector(`[popovertarget="${target.id}"]`);
+      // The button that opens it; a state of a popover that no button opens names its button.
+      const source = [...document.querySelectorAll(`[popovertarget="${target.id}"]`)].find(el => !target.contains(el))
+        || document.getElementById(target.dataset.mockSource || '');
+      if (source) source.scrollIntoView({ block: 'center' });
       try {
         target.showPopover({ source });
       } catch {
@@ -137,6 +161,8 @@
     if (!target) return;
     invoker = target.closest('[popovertarget]') || invoker;
 
+    const tab = target.closest('[role="tab"]');
+    if (tab) selectTab(tab);
     const choice = target.closest('[data-mock-select]');
     if (choice) select(choice.dataset.mockSelect);
     const next = target.closest('[data-mock-next]');
@@ -182,6 +208,14 @@
       event.preventDefault();
       if (palette.open) palette.close();
       else palette.showModal();
+      return;
+    }
+    const tab = event.target instanceof Element && event.target.closest('[role="tab"]');
+    if (tab && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
+      const tabs = [...tab.closest('[role="tablist"]').querySelectorAll('[role="tab"]')];
+      const next = tabs[(tabs.indexOf(tab) + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
+      selectTab(next);
+      next.focus();
       return;
     }
     const menu = event.target instanceof Element && event.target.closest('.fl-menu[popover]');
