@@ -13,6 +13,7 @@ internal static class FieldServiceCollectionExtensions
 {
     // The editors and list cells of the core field types (spec 4.6), and those of the app's admin halves, which load on first
     // use. Scoped, as the halves' are gated by the shell's site. The editors not yet rebuilt register here as they are (#3743).
+    // Rich text's loads with its assembly, the first time a form has a rich text field.
     public static IServiceCollection AddFieldEditors(this IServiceCollection services)
     {
         services.TryAddScoped(provider =>
@@ -30,6 +31,11 @@ internal static class FieldServiceCollectionExtensions
             editors.Add<SelectFieldEditor>("select");
             editors.Add<SlugFieldEditor>("slug");
             editors.Add<JsonFieldEditor>("json");
+            if (provider.GetService<IAdminAssemblyLoader>() is { } loader)
+            {
+                editors.AddLazy(RichTextEditorLoader.FieldType, () => true, cancellationToken => RichTextEditorLoader.LoadAsync(loader, cancellationToken));
+            }
+
             provider.GetService<AdminPlugins>()?.Declare(editors);
             return editors;
         });

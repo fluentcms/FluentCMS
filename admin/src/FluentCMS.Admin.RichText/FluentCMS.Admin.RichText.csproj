@@ -24,6 +24,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="FluentCMS.Admin.RichText.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../FluentCMS.Admin.Abstractions/FluentCMS.Admin.Abstractions.csproj" />
   </ItemGroup>
 

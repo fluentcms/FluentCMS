@@ -59,6 +59,7 @@
     <InternalsVisibleTo Include="FluentCMS.Admin.Administration" />
     <InternalsVisibleTo Include="FluentCMS.Admin.Tests" />
     <InternalsVisibleTo Include="FluentCMS.Admin.ApiTests" />
+    <InternalsVisibleTo Include="FluentCMS.Admin.RichText.Tests" />
   </ItemGroup>
 
 </Project>

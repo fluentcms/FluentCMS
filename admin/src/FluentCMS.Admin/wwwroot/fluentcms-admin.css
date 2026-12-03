@@ -14,6 +14,127 @@
   text-overflow: ellipsis;
 }
 
+/* Entry editor (entry.html, entry-rich-text.html and every page with a Body):
+   the frame of the rich text editor: a bordered region as a text control
+   draws it, with a row of the library's buttons over the text. It is the rule
+   screen-editor of the library's reference entry editor, without its footer.
+   A rich text editor is out of the scope of the library (its plan, section
+   3), which leaves this rule to the host (section 5). The text inside is what
+   the Tiptap bundle writes: paragraphs, headings, lists, a quote, code, a
+   line, and the two kinds of node the admin draws itself, an embedded media
+   and a block. */
+.admin-editor {
+  --admin-editor-radius: calc(var(--fl-control-radius) - var(--fl-border-width));
+
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  border: var(--fl-border-width) solid var(--fl-color-border-control);
+  border-radius: var(--fl-control-radius);
+  background-color: var(--fl-color-surface);
+
+  &:has(> .admin-editor__body:focus-visible) {
+    outline: var(--fl-focus-ring);
+    outline-offset: calc(-1 * var(--fl-border-width));
+  }
+
+  &[aria-invalid="true"] {
+    border-color: var(--fl-color-danger-border);
+  }
+
+  & > .admin-editor__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--fl-space-1);
+    padding: var(--fl-space-1-5);
+    border-block-end: var(--fl-border-width) solid var(--fl-color-border);
+    border-start-start-radius: var(--admin-editor-radius);
+    border-start-end-radius: var(--admin-editor-radius);
+    background-color: var(--fl-color-surface-subtle);
+  }
+
+  & > .admin-editor__body {
+    min-block-size: var(--fl-size-2xs);
+    padding: var(--fl-inset-m);
+    outline: 0;
+    font-size: var(--fl-font-size-l);
+    line-height: var(--fl-line-height-relaxed);
+    overflow-wrap: anywhere;
+
+    &[aria-readonly="true"] {
+      border-radius: var(--admin-editor-radius);
+      background-color: var(--fl-color-surface-subtle);
+    }
+
+    & > * {
+      margin: 0;
+    }
+
+    & > * + * {
+      margin-block-start: var(--fl-space-3);
+    }
+
+    & > :is(h1, h2, h3) {
+      font-size: var(--fl-font-size-xl);
+      font-weight: var(--fl-font-weight-semibold);
+      line-height: var(--fl-line-height-tight);
+    }
+
+    & > * + :is(h1, h2, h3) {
+      margin-block-start: var(--fl-space-5);
+    }
+
+    & > blockquote {
+      padding-inline-start: var(--fl-inset-m);
+      border-inline-start: var(--fl-border-width-strong) solid var(--fl-color-border-strong);
+      color: var(--fl-color-text-muted);
+    }
+
+    /* The editor's list item and quote hold paragraphs; the mockup's hold text. */
+    & :is(li, blockquote) > p {
+      margin: 0;
+
+      & + p {
+        margin-block-start: var(--fl-space-3);
+      }
+    }
+
+    & :is(code, pre) {
+      font-family: var(--fl-font-family-mono);
+      font-size: var(--fl-font-size-m);
+    }
+
+    & > pre {
+      white-space: pre-wrap;
+    }
+
+    & > hr {
+      border: 0;
+      border-block-start: var(--fl-border-width) solid var(--fl-color-border-strong);
+    }
+
+    /* A node the admin draws: an embedded media or a block. The node the
+       caret is on carries the focus ring of a control. */
+    & .admin-editor__node {
+      display: flex;
+      align-items: center;
+      gap: var(--fl-space-3);
+      padding: var(--fl-inset-s);
+      border: var(--fl-border-width) solid var(--fl-color-border-strong);
+      border-radius: var(--fl-radius-m);
+      background-color: var(--fl-color-surface-subtle);
+      font-size: var(--fl-font-size-s);
+      line-height: var(--fl-line-height-normal);
+
+      &[aria-selected="true"] {
+        outline: var(--fl-focus-ring);
+        outline-offset: var(--fl-focus-ring-offset);
+      }
+    }
+  }
+}
+
 /* Dashboard (System): the term and its value on one line in a card of the
    side column. The description list puts them side by side only from 30rem of
    its own width. It is the rule screen-facts of the library's reference
@@ -26,6 +147,25 @@
   & > dd {
     text-align: end;
   }
+}
+
+/* Entry editor (the media field, an embedded media of the rich text): the
+   small picture of a file beside its name, or the box of an icon when the
+   file has no picture. The library draws a round avatar, and it leaves a
+   media thumbnail to the host (its plan, section 5: the rule screen-media of
+   the reference entry editor). It stays the admin's until the media half
+   draws its own. */
+.admin-thumb {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--fl-space-12);
+  block-size: var(--fl-space-12);
+  border: var(--fl-border-width) solid var(--fl-color-border);
+  border-radius: var(--fl-radius-m);
+  background-color: var(--fl-color-surface-muted);
+  color: var(--fl-color-text-subtle);
+  object-fit: cover;
 }
 
 /* Entry editor (entry*.html): the fields of a form in a grid of twelve
