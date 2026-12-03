@@ -30,7 +30,7 @@ public sealed class AdminAppTests : AdminTestContext
 
         var app = Render<AdminApp>();
 
-        app.Find("main#shell-main h1").TextContent.ShouldBe("FluentCMS admin");
+        app.Find("main#shell-main h1").TextContent.ShouldEndWith(", ada");
         app.FindAll("p[data-member]").ShouldBeEmpty();
         Services.GetRequiredService<AdminConfiguration>().ApiBaseUrl.ShouldBe(new Uri("https://cms.example.com/"));
         handler.Requests.ShouldHaveSingleItem().RequestUri.ShouldBe(new Uri(FakeHandler.AppBase, "config.json"));

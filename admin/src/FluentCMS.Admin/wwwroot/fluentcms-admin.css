@@ -13,3 +13,17 @@
   min-block-size: 100dvh;
   padding: var(--fl-inset-m);
 }
+
+/* Dashboard (System): the term and its value on one line in a card of the
+   side column. The description list puts them side by side only from 30rem of
+   its own width. It is the rule screen-facts of the library's reference
+   dashboard, which the library decided to leave to the host (CSS patterns
+   guide, open design points). */
+.admin-facts > .fl-description-list__item {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+
+  & > dd {
+    text-align: end;
+  }
+}

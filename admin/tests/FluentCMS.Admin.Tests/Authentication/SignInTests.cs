@@ -568,7 +568,7 @@ public sealed class SignInTests : IAsyncDisposable
 
         var app = tab.Load("");
 
-        app.WaitForAssertion(() => app.Find("main#shell-main h1").TextContent.ShouldBe("FluentCMS admin"));
+        app.WaitForAssertion(() => app.Find("main#shell-main h1").TextContent.ShouldEndWith(", ada"));
         _authority.Refreshes.ShouldBe(1);
         tab.Session.User.ShouldNotBeNull().Subject.ShouldBe(_authority.Subject);
         tab.Navigation.History.ShouldAllBe(entry => !entry.Options.ForceLoad);
@@ -604,7 +604,7 @@ public sealed class SignInTests : IAsyncDisposable
 
         var app = copy.Load("");
 
-        app.WaitForAssertion(() => app.Find("main#shell-main h1").TextContent.ShouldBe("FluentCMS admin"));
+        app.WaitForAssertion(() => app.Find("main#shell-main h1").TextContent.ShouldEndWith(", ada"));
         _authority.Refreshes.ShouldBe(1);
         copy.Navigation.History.ShouldAllBe(entry => !entry.Options.ForceLoad);
     }
