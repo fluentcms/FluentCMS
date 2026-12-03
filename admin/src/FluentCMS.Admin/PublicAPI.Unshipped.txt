@@ -29,6 +29,9 @@ FluentCMS.Admin.Configuration.BrandingHead.Branding.set -> void
 FluentCMS.Admin.Configuration.BrandingHead.BrandingHead() -> void
 FluentCMS.Admin.Configuration.ConfigurationErrorPage
 FluentCMS.Admin.Configuration.ConfigurationErrorPage.ConfigurationErrorPage() -> void
+FluentCMS.Admin.Content.BulkProgressDialog
+FluentCMS.Admin.Content.BulkProgressDialog.BulkProgressDialog() -> void
+FluentCMS.Admin.Content.BulkProgressDialog.Dispose() -> void
 FluentCMS.Admin.Dashboard.DashboardCard
 FluentCMS.Admin.Dashboard.DashboardCard.Actions.get -> Microsoft.AspNetCore.Components.RenderFragment?
 FluentCMS.Admin.Dashboard.DashboardCard.Actions.set -> void
@@ -134,6 +137,8 @@ override FluentCMS.Admin.AdminApp.OnInitializedAsync() -> System.Threading.Tasks
 override FluentCMS.Admin.Authentication.LoginCallbackPage.OnInitializedAsync() -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.Authentication.SignInGate.OnInitializedAsync() -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.Configuration.BrandingHead.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
+override FluentCMS.Admin.Content.BulkProgressDialog.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
+override FluentCMS.Admin.Content.BulkProgressDialog.OnInitialized() -> void
 override FluentCMS.Admin.Dashboard.DashboardView.OnInitialized() -> void
 override FluentCMS.Admin.Pages.HomePage.OnInitialized() -> void
 override FluentCMS.Admin.Pages.NotFoundPage.OnInitialized() -> void
@@ -152,6 +157,7 @@ static FluentCMS.Admin.AdminHostBuilderExtensions.AddFluentCmsAdmin<TResources>(
 ~override FluentCMS.Admin.Authentication.SignInGate.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Configuration.BrandingHead.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Configuration.ConfigurationErrorPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Content.BulkProgressDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Dashboard.DashboardCard.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Dashboard.DashboardView.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Pages.HomePage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void

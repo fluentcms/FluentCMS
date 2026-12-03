@@ -74,7 +74,8 @@ internal sealed class BulkRunner(ManagementClient client, TimeProvider time, ISt
 
             var reason = outcome.Problem?.Detail ?? outcome.Problem?.Title ?? localizer["Content.Bulk.Unreachable"];
             var range = localizer["Content.Bulk.ChunkOfIds", sent + 1, sent + chunk.Length].Value;
-            if (!outcome.Final && await progress.AskToContinueAsync(localizer["Content.Bulk.ChunkFailed", range, reason]))
+            var question = new BulkQuestion(localizer["Content.Bulk.ChunkFailed.Title", range], localizer["Content.Bulk.ChunkFailed.Text", reason]);
+            if (!outcome.Final && await progress.AskToContinueAsync(question))
             {
                 continue;
             }

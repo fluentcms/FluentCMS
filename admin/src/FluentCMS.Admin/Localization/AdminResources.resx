@@ -1511,8 +1511,11 @@
   <data name="Content.Bulk.ChunkOfIds" xml:space="preserve">
     <value>Entries {0} to {1}</value>
   </data>
-  <data name="Content.Bulk.ChunkFailed" xml:space="preserve">
-    <value>{0} could not be sent: {1} Try again, or stop here?</value>
+  <data name="Content.Bulk.ChunkFailed.Title" xml:space="preserve">
+    <value>{0} could not be sent</value>
+  </data>
+  <data name="Content.Bulk.ChunkFailed.Text" xml:space="preserve">
+    <value>{0} Try again, or stop here?</value>
   </data>
   <data name="Content.Bulk.RunStopped" xml:space="preserve">
     <value>The run stopped. {0} could not be sent: {1}</value>
@@ -1526,8 +1529,11 @@
   <data name="Content.Bulk.Stop" xml:space="preserve">
     <value>Stop</value>
   </data>
-  <data name="Content.Bulk.StopQuestion" xml:space="preserve">
-    <value>Stop the run? The entries being sent now are still done.</value>
+  <data name="Content.Bulk.StopQuestion.Title" xml:space="preserve">
+    <value>Stop the run?</value>
+  </data>
+  <data name="Content.Bulk.StopQuestion.Text" xml:space="preserve">
+    <value>The entries being sent now are still done.</value>
   </data>
   <data name="Content.Bulk.KeepRunning" xml:space="preserve">
     <value>Keep running</value>
