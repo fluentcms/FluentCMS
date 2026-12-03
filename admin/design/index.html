@@ -14,7 +14,7 @@
 <main class="mock-page">
   <header>
     <h1>FluentCMS admin: mockups of slice S1</h1>
-    <p>The shell and the dashboard of the rebuilt admin, drawn on the stylesheet of FluentCMS.Components 0.1.0-preview.1 before any of it is coded. The bar at the end of each page sets the theme, the density and the direction. <a class="fl-link" href="README.md">README.md</a> has the sample data, what feeds the dashboard and the questions for the maintainer.</p>
+    <p>The shell and the dashboard of the rebuilt admin, drawn on the stylesheet of FluentCMS.Components 0.1.0-preview.1 before any of it is coded. The bar at the end of each page sets the theme, the density and the direction. <a class="fl-link" href="README.md">README.md</a> has the sample data, what feeds the dashboard and what was decided.</p>
   </header>
   <section class="fl-card" aria-labelledby="group-0">
     <header class="fl-card__header"><h2 class="fl-card__title" id="group-0">The shell</h2></header>
@@ -27,7 +27,7 @@
         <li><a class="fl-link" href="shell.html#palette">shell.html#palette</a><span><code>users</code></span><span>The command palette, open (Ctrl+K): the destinations of the navigation and a new entry of each type.</span></li>
         <li><a class="fl-link" href="shell.html#sign-out-dialog">shell.html#sign-out-dialog</a><span><code>users</code></span><span>Signing out with an unsaved form asks first.</span></li>
         <li><a class="fl-link" href="shell.html#switch-site-dialog">shell.html#switch-site-dialog</a><span><code>users</code></span><span>Switching the site with an unsaved form asks first.</span></li>
-        <li><a class="fl-link" href="shell-rail.html">shell-rail.html</a><span><code>content/article/{id}</code></span><span>The sidebar as a rail, on an entry: the trail of three levels.</span></li>
+        <li><a class="fl-link" href="shell-entry.html">shell-entry.html</a><span><code>content/article/{id}</code></span><span>The frame on an entry: the trail of three levels, and the type current in the sidebar.</span></li>
         <li><a class="fl-link" href="shell-narrow.html">shell-narrow.html</a><span></span><span>The shell at 320 and at 768 CSS pixels: the drawer, the folded header.</span></li>
       </ul>
     </div>
@@ -39,7 +39,7 @@
         <li><a class="fl-link" href="state-loading.html">state-loading.html</a><span><code>any</code></span><span>The first load, while /me, the sites, the access, the schema and the plugins are read.</span></li>
         <li><a class="fl-link" href="state-load-failed.html">state-load-failed.html</a><span><code>any</code></span><span>The first reads failed: “The admin could not load”.</span></li>
         <li><a class="fl-link" href="state-no-site.html">state-no-site.html</a><span><code>any</code></span><span>A user with no role in any site.</span></li>
-        <li><a class="fl-link" href="state-no-schema.html">state-no-schema.html</a><span><code>(home)</code></span><span>A user without schema.read: no content types in the sidebar, and a notice. With nothing else to show, the home page says so.</span></li>
+        <li><a class="fl-link" href="state-no-schema.html">state-no-schema.html</a><span><code>(home)</code></span><span>A user without schema.read: no content types in the sidebar, and a notice. With nothing else to show, the home page says so. The site has one locale, so the header has no content locale.</span></li>
         <li><a class="fl-link" href="state-no-access.html">state-no-access.html</a><span><code>users</code></span><span>A route the user may not open.</span></li>
         <li><a class="fl-link" href="state-not-found.html">state-not-found.html</a><span><code>no-such-page</code></span><span>An address with no page.</span></li>
         <li><a class="fl-link" href="state-plugin-problems.html">state-plugin-problems.html</a><span><code>system/plugins</code></span><span>The plugin admin parts that could not be loaded.</span></li>

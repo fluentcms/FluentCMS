@@ -8,7 +8,6 @@
 //   focus on the first item and the arrow keys
 // - the three theme items of the user menu set the theme of the page
 // - Ctrl+K opens the command palette, and typing filters its list
-// - the button of the sidebar draws it as a rail
 (() => {
   const root = document.documentElement;
   const options = {
@@ -103,18 +102,6 @@
     if (!target) return;
     invoker = target.closest('[popovertarget]') || invoker;
 
-    // The sidebar as a rail. A native title stands for the tooltip of a link.
-    const toggle = target.closest('[data-mock="collapse"]');
-    if (toggle) collapse(!document.querySelector('.fl-app-shell').classList.contains('fl-app-shell--collapsed'));
-
-    // A group that is opened in the rail opens the sidebar.
-    const summary = target.closest('.fl-navigation--collapsed summary');
-    if (summary && !summary.closest(':modal')) {
-      event.preventDefault();
-      collapse(false);
-      summary.parentElement.open = true;
-    }
-
     // An item of a menu: a choice is marked, an action closes the menu.
     const item = target.closest('.fl-menu[popover] .fl-menu__item');
     const role = item && item.getAttribute('role');
@@ -128,18 +115,6 @@
       item.closest('.fl-menu').hidePopover();
     }
   }, true);
-
-  function collapse(on) {
-    const shell = document.querySelector('.fl-app-shell');
-    const sidebar = shell.querySelector('.fl-navigation');
-    sidebar.classList.toggle('fl-navigation--collapsed', on);
-    shell.classList.toggle('fl-app-shell--collapsed', on);
-    sidebar.querySelector('[data-mock="collapse"]').setAttribute('aria-label', on ? 'Expand sidebar' : 'Collapse sidebar');
-    for (const link of sidebar.querySelectorAll('.fl-navigation__link')) {
-      if (on) link.title = link.querySelector('.fl-navigation__label').textContent;
-      else link.removeAttribute('title');
-    }
-  }
 
   document.addEventListener('toggle', event => {
     const popover = event.target;

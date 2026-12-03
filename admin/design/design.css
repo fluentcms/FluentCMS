@@ -16,15 +16,6 @@
   padding: var(--fl-inset-m);
 }
 
-/* Shell, narrow (shell-narrow.html, and any screen below 48rem): the footer
-   of the navigation holds the button that draws the sidebar as a rail, and
-   the drawer has no rail, so the button would do nothing there. The library
-   keeps the footer in the drawer. Unnecessary if the navigation hid its
-   collapse control while it is in a modal drawer. */
-.fl-app-shell__drawer:modal .admin-rail-footer {
-  display: none;
-}
-
 /* Dashboard (System): the term and its value on one line in a card of the
    side column. The description list puts them side by side only from 30rem of
    its own width. It is the rule screen-facts of the library's reference

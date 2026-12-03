@@ -23,11 +23,9 @@
 <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></symbol>
 <symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
 <symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></symbol>
-<symbol id="i-languages" viewBox="0 0 24 24"><path d="m5 8 6 6" /><path d="m4 14 6-6 2-3" /><path d="M2 5h12" /><path d="M7 2h1" /><path d="m22 22-5-10-5 10" /><path d="M14 18h6" /></symbol>
 <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></symbol>
 <symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol>
 <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" /></symbol>
-<symbol id="i-panel-left" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" /></symbol>
 <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /><path d="m15 5 4 4" /></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol>
 <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></symbol>
@@ -76,9 +74,6 @@
         <ul class="fl-navigation__list" aria-labelledby="nav-media">
           <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-image"/></svg><span class="fl-navigation__label">Media</span></a></li>
         </ul>
-      </div>
-      <div class="fl-navigation__footer admin-rail-footer">
-        <button class="fl-button fl-button--subtle fl-button--icon" type="button" aria-label="Collapse sidebar" data-mock="collapse"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-panel-left"/></svg></button>
       </div>
     </nav>
     </div>
@@ -167,12 +162,6 @@
           <p class="fl-stat-tile__value">179</p>
           <p class="fl-stat-tile__note">In 4 content types</p>
         </div>
-        <div class="fl-stat-tile">
-          <p class="fl-stat-tile__label">Missing translations</p>
-          <svg class="fl-icon" aria-hidden="true"><use href="#i-languages"/></svg>
-          <p class="fl-stat-tile__value">11</p>
-          <p class="fl-stat-tile__note">FR 4 · DE 7</p>
-        </div>
       </div>
 
       <div class="fl-columns">
@@ -222,17 +211,6 @@
 
         </div>
         <div class="fl-stack fl-columns__side">
-
-          <section class="fl-card" aria-labelledby="card-coverage">
-            <header class="fl-card__header"><h2 class="fl-card__title" id="card-coverage">Translation coverage</h2><div class="fl-card__actions">11 missing</div></header>
-            <div class="fl-card__body">
-              <div class="fl-stack fl-stack--gap-3">
-                <div class="fl-field"><label class="fl-field__label" for="coverage-en">EN</label><progress class="fl-progress fl-progress--s" id="coverage-en" value="100" max="100">100%</progress><span class="fl-field__meta">100%</span></div>
-                <div class="fl-field"><label class="fl-field__label" for="coverage-fr">FR</label><progress class="fl-progress fl-progress--s" id="coverage-fr" value="96" max="100">96%</progress><span class="fl-field__meta">96%</span></div>
-                <div class="fl-field"><label class="fl-field__label" for="coverage-de">DE</label><progress class="fl-progress fl-progress--s" id="coverage-de" value="92" max="100">92%</progress><span class="fl-field__meta">92%</span></div>
-              </div>
-            </div>
-          </section>
 
           <section class="fl-card" aria-labelledby="widget-uploads">
             <header class="fl-card__header"><h2 class="fl-card__title" id="widget-uploads">Latest uploads</h2></header>
