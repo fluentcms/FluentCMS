@@ -79,7 +79,7 @@ public sealed class ContentFormTests : ContentFormTestContext
 
     [Theory]
     [InlineData("draft", "Draft", new[] { "Save", "Publish", "Version history", "Keyboard shortcuts" })]
-    [InlineData("published", "Published", new[] { "Save", "Unpublish", "Version history", "Keyboard shortcuts" })]
+    [InlineData("published", "Published", new[] { "Save", "Version history", "Keyboard shortcuts" })]
     [InlineData("modified", "Modified", new[] { "Save", "Publish", "Unpublish", "Discard changes", "Version history", "Keyboard shortcuts" })]
     public void TheActionsAndTheBadgeFollowTheStatusOfTheLocale(string status, string badge, string[] controls)
     {
@@ -92,7 +92,7 @@ public sealed class ContentFormTests : ContentFormTestContext
     }
 
     [Theory]
-    [InlineData("publish", new[] { "Save", "Unpublish", "Discard changes", "Version history", "Keyboard shortcuts" })]
+    [InlineData("publish", new[] { "Save", "Version history", "Keyboard shortcuts" })]
     [InlineData("unpublish", new[] { "Save", "Publish", "Discard changes", "Version history", "Keyboard shortcuts" })]
     [InlineData("update", new[] { "Publish", "Unpublish", "Version history", "Keyboard shortcuts" })]
     public void AnActionIsAbsentWhenTheCallerMayNotDoIt(string denied, string[] controls)
@@ -161,13 +161,13 @@ public sealed class ContentFormTests : ContentFormTestContext
         var id = Content.Add("article", new JsonObject { ["title"] = "Hello" }, status: "published");
         var app = Load($"content/article/{id:D}");
 
-        MenuItem(app, "Unpublish").Click();
+        CardButton(app, "Unpublish").Click();
         Answer(app, "Unpublish this entry?", "Keep it published");
 
         Dialog(app, "Unpublish this entry?").Instance.Open.ShouldBeFalse();
         Content.Writes.ShouldBeEmpty();
 
-        MenuItem(app, "Unpublish").Click();
+        CardButton(app, "Unpublish").Click();
         Answer(app, "Unpublish this entry?", "Unpublish");
 
         app.WaitForAssertion(() => app.Find(".fl-page-header__state").TextContent.ShouldBe("Unpublished"));

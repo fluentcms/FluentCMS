@@ -48,6 +48,10 @@ public abstract class ContentFormTestContext : AdminTestContext
     protected static IElement MenuItem(IRenderedComponent<AdminApp> app, string text) =>
         app.FindAll(".fl-menu__item").Single(item => item.QuerySelector(".fl-menu__text")?.TextContent.Trim() == text);
 
+    // A button at the foot of the status card of the entry's details.
+    protected static IElement CardButton(IRenderedComponent<AdminApp> app, string text) =>
+        app.FindAll("#card-status .fl-card__footer button").Single(button => button.TextContent.Trim() == text);
+
     protected static IRenderedComponent<FlDialog> Dialog(IRenderedComponent<AdminApp> app, string title) =>
         app.FindComponents<FlDialog>().Where(found => found.Instance.Title == title).OrderByDescending(found => found.Instance.Open).First();
 

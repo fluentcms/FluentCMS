@@ -5,7 +5,7 @@ namespace FluentCMS.Admin.Interop;
 
 // The allow-listed user of IJSRuntime for the document (spec 3.1): its lang and dir, its theme, the branding's accent as a
 // custom property, the return of focus to an opener, the close of a dialog, focus inside a dialog, focus on the page's heading, the question of a closed tab with unsaved forms,
-// and the keyboard shortcuts of a form.
+// the keyboard shortcuts of a form, and a text put on the clipboard.
 internal sealed class DocumentInterop(IJSRuntime js) : IAsyncDisposable
 {
     public const string ModulePath = "./_content/FluentCMS.Admin/document.js";
@@ -68,6 +68,13 @@ internal sealed class DocumentInterop(IJSRuntime js) : IAsyncDisposable
     {
         var document = await Module();
         await document.InvokeVoidAsync("focusHeading", afterDialog ? DialogFocusDelay : 0);
+    }
+
+    // Whether the browser took the text onto the clipboard, which it may refuse.
+    public async ValueTask<bool> CopyTextAsync(string text)
+    {
+        var document = await Module();
+        return await document.InvokeAsync<bool>("copyText", text);
     }
 
     // While on, closing or reloading the tab asks first (beforeunload); the browser words the question.
