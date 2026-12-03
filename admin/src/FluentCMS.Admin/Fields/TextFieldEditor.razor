@@ -1,0 +1,87 @@
+@* The editor of a one-line text, email or URL field. Text is in the content locale's language and direction, and the title of
+   its type is large; an email or URL is left to right, with its own keyboard, and its form is checked as the user leaves it,
+   as the server checks it. The counter follows the field's maxLength. *@
+@inherits FieldEditorBase
+@inject IStringLocalizer<AdminResources> L
+
+<FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@Error" Help="@Help" Meta="@Count" MetaOver="@(text?.Length > Field.Validation.MaxLength)">
+    <FlTextInput @ref="input"
+                 id="@id"
+                 Type="@InputType"
+                 Size="@(Parts?.Title == true ? FlSize.Large : FlSize.Medium)"
+                 ReadOnly="@ReadOnly"
+                 MaxLength="@Field.Validation.MaxLength"
+                 UpdateOnInput="true"
+                 Value="@Shown"
+                 ValueChanged="@ChangeTextAsync"
+                 ValueExpression="@(() => text)"
+                 placeholder="@Placeholder"
+                 autocomplete="@(IsText ? null : "off")"
+                 lang="@(IsText ? ContentLocale : null)"
+                 dir="@(IsText ? TextDirection : LeftToRight)"
+                 required="@Required"
+                 aria-invalid="@(Error is null ? null : "true")"
+                 aria-describedby="@FieldFrame.DescribedBy(id, Error, Help, null, Count)"
+                 @onblur="BlurAsync" />
+</FieldFrame>
+
+@code {
+    private readonly string id = ElementIds.Next("field");
+    private FlTextInput? input;
+    private string? text;
+    private string? formatError;
+
+    [CascadingParameter]
+    private FieldParts? Parts { get; set; }
+
+    private bool IsText => Field.Type is not ("email" or "url");
+
+    private FlTextInputType InputType => Field.Type switch
+    {
+        "email" => FlTextInputType.Email,
+        "url" => FlTextInputType.Url,
+        _ => FlTextInputType.Text,
+    };
+
+    private string? Error => FieldValues.Errors(formatError, ErrorText);
+
+    // A read-only field without a value says so.
+    private string? Shown => ReadOnly && string.IsNullOrEmpty(text) ? L["Content.Form.NoValue"] : text;
+
+    private string? Count => Field.Validation.MaxLength is { } max ? FieldValues.Count(text, max) : null;
+
+    protected override void OnParametersSet() => text = FieldValues.Text(Value) ?? Value?.ToJsonString();
+
+    public override async ValueTask FocusAsync()
+    {
+        if (input is not null)
+        {
+            await input.FocusAsync();
+        }
+    }
+
+    // An error of the form is taken back as soon as the value is right, and not raised while the user types.
+    private Task ChangeTextAsync(string? typed)
+    {
+        text = typed;
+        if (formatError is not null)
+        {
+            formatError = FormatError(typed);
+        }
+
+        return ChangeAsync(FieldValues.FromText(typed));
+    }
+
+    private Task BlurAsync()
+    {
+        formatError = FormatError(FieldValues.Text(Value));
+        return OnBlur.InvokeAsync();
+    }
+
+    private string? FormatError(string? typed) => string.IsNullOrEmpty(typed) ? null : Field.Type switch
+    {
+        "email" when !FieldValues.IsEmail(typed) => L["Content.Field.EmailInvalid"].Value,
+        "url" when !FieldValues.IsUrl(typed) => L["Content.Field.UrlInvalid"].Value,
+        _ => null,
+    };
+}

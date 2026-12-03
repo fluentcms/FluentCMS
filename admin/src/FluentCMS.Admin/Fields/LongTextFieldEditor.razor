@@ -1,0 +1,50 @@
+@* The editor of a long text field: a text area that grows with its text, in the content locale's language and direction.
+   Its maxLength is counted, not enforced, so that a longer paste stays whole to be corrected; the form's check says by how
+   much it is over. *@
+@inherits FieldEditorBase
+@inject IStringLocalizer<AdminResources> L
+
+<FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@ErrorText" Help="@Help" Meta="@Count" MetaOver="@(text?.Length > Field.Validation.MaxLength)">
+    <FlTextArea @ref="input"
+                id="@id"
+                Rows="2"
+                AutoGrow="true"
+                ReadOnly="@ReadOnly"
+                UpdateOnInput="true"
+                Value="@Shown"
+                ValueChanged="@ChangeTextAsync"
+                ValueExpression="@(() => text)"
+                placeholder="@Placeholder"
+                lang="@ContentLocale"
+                dir="@TextDirection"
+                required="@Required"
+                aria-invalid="@(ErrorText is null ? null : "true")"
+                aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, Help, null, Count)"
+                @onblur="OnBlur" />
+</FieldFrame>
+
+@code {
+    private readonly string id = ElementIds.Next("field");
+    private FlTextArea? input;
+    private string? text;
+
+    private string? Shown => ReadOnly && string.IsNullOrEmpty(text) ? L["Content.Form.NoValue"] : text;
+
+    private string? Count => Field.Validation.MaxLength is { } max ? FieldValues.Count(text, max) : null;
+
+    protected override void OnParametersSet() => text = FieldValues.Text(Value) ?? Value?.ToJsonString();
+
+    public override async ValueTask FocusAsync()
+    {
+        if (input is not null)
+        {
+            await input.FocusAsync();
+        }
+    }
+
+    private Task ChangeTextAsync(string? typed)
+    {
+        text = typed;
+        return ChangeAsync(FieldValues.FromText(typed));
+    }
+}
