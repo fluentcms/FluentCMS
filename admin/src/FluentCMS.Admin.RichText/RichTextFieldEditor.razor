@@ -22,13 +22,13 @@
 }
 else
 {
-    @* As the core editors' frame draws a group (FieldFrame of FluentCMS.Admin): the form's span class, the globe of a value per
-       locale and its actions are not given to an editor of another assembly. *@
-    <div class="fl-field" role="group" aria-labelledby="@labelId" aria-describedby="@FieldDescribedBy" aria-invalid="@(ErrorText is null ? null : "true")">
+    @* As the core editors' frame draws a group (FieldFrame of FluentCMS.Admin), with the parts the form gives: the class of the
+       field's place in the grid, the mark after the label and the actions after the help. *@
+    <div class="@(Parts?.Class is { Length: > 0 } placed ? "fl-field " + placed : "fl-field")" role="group" aria-labelledby="@labelId" aria-describedby="@FieldDescribedBy" aria-invalid="@(ErrorText is null ? null : "true")">
         <div class="fl-field__label" id="@labelId">@Label@if (Required)
             {
                 <text> <span class="fl-field__required" aria-hidden="true">*</span></text>
-            }</div>
+            }@Parts?.Mark</div>
         <div class="admin-editor" aria-invalid="@(ErrorText is null ? null : "true")">
             @if (HasToolbar)
             {
@@ -75,6 +75,7 @@ else
         {
             <p class="fl-field__help" id="@helpId">@Help</p>
         }
+        @Parts?.Actions
     </div>
     @if (HasToolbar)
     {

@@ -542,6 +542,8 @@ FluentCMS.Admin.Fields.FieldEditorBase.Help.get -> string?
 FluentCMS.Admin.Fields.FieldEditorBase.Label.get -> string!
 FluentCMS.Admin.Fields.FieldEditorBase.OnBlur.get -> Microsoft.AspNetCore.Components.EventCallback
 FluentCMS.Admin.Fields.FieldEditorBase.OnBlur.set -> void
+FluentCMS.Admin.Fields.FieldEditorBase.Parts.get -> FluentCMS.Admin.Fields.FieldParts?
+FluentCMS.Admin.Fields.FieldEditorBase.Parts.set -> void
 FluentCMS.Admin.Fields.FieldEditorBase.Placeholder.get -> string?
 FluentCMS.Admin.Fields.FieldEditorBase.ReadOnly.get -> bool
 FluentCMS.Admin.Fields.FieldEditorBase.ReadOnly.set -> void
@@ -560,6 +562,16 @@ FluentCMS.Admin.Fields.FieldEditorRegistry
 FluentCMS.Admin.Fields.FieldEditorRegistry.Add<TEditor>(string! fieldType) -> void
 FluentCMS.Admin.Fields.FieldEditorRegistry.FieldEditorRegistry() -> void
 FluentCMS.Admin.Fields.FieldEditorRegistry.Find(string! fieldType) -> FluentCMS.Admin.Fields.FieldEditorRegistration?
+FluentCMS.Admin.Fields.FieldParts
+FluentCMS.Admin.Fields.FieldParts.Actions.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Admin.Fields.FieldParts.Actions.init -> void
+FluentCMS.Admin.Fields.FieldParts.Class.get -> string?
+FluentCMS.Admin.Fields.FieldParts.Class.init -> void
+FluentCMS.Admin.Fields.FieldParts.FieldParts() -> void
+FluentCMS.Admin.Fields.FieldParts.Mark.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Admin.Fields.FieldParts.Mark.init -> void
+FluentCMS.Admin.Fields.FieldParts.Title.get -> bool
+FluentCMS.Admin.Fields.FieldParts.Title.init -> void
 FluentCMS.Admin.Forms.FormDraft
 FluentCMS.Admin.Forms.FormDraft.<Clone>$() -> FluentCMS.Admin.Forms.FormDraft!
 FluentCMS.Admin.Forms.FormDraft.BaseVersion.get -> string?

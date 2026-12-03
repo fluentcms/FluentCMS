@@ -9,6 +9,12 @@ namespace FluentCMS.Admin.Fields;
 /// The base class of the editor of a field type in a generated form. The form gives it the field's description, its value,
 /// its errors, whether it is read-only, and the content locale with its text direction; the editor raises each change.
 /// </summary>
+/// <remarks>
+/// The form also cascades the <see cref="Parts"/> of the field, which an editor draws in its field as the core editors do:
+/// <see cref="FieldParts.Class"/> on the field's root element, <see cref="FieldParts.Mark"/> after the label's text and its
+/// required mark, and <see cref="FieldParts.Actions"/> after the help and before a counter. Without them, as outside a form,
+/// the editor draws none of them.
+/// </remarks>
 public abstract class FieldEditorBase : ComponentBase
 {
     /// <summary>The text direction of a left-to-right locale.</summary>
@@ -66,6 +72,13 @@ public abstract class FieldEditorBase : ComponentBase
     /// <summary>Gets or sets the callback the editor raises when focus leaves its input, such as for validation as the user leaves a field.</summary>
     [Parameter]
     public EventCallback OnBlur { get; set; }
+
+    /// <summary>
+    /// Gets or sets what the form gives the editor to draw in its field: its place in the grid, whether it is the title, the
+    /// mark after its label and its actions; <see langword="null"/> outside a form.
+    /// </summary>
+    [CascadingParameter]
+    protected FieldParts? Parts { get; set; }
 
     /// <summary>Gets the label of the field.</summary>
     protected string Label => LabelOf(Field);
