@@ -1739,11 +1739,13 @@
             var paired = compare is not null && type!.Localized && field.Localizable;
             builder.OpenComponent<CascadingValue<FieldParts?>>(0);
             builder.SetKey(field.Name);
-            builder.AddComponentParameter(1, nameof(CascadingValue<FieldParts?>.Value), new FieldParts(
-                paired ? "admin-span-6" : span < ContentFormLayout.Columns ? $"admin-span-{span}" : null,
-                Title: field.Name == AdminLabels.LabelField(type!),
-                PerLocale: type!.Localized && field.Localizable,
-                Actions: ActionsOf(field)));
+            builder.AddComponentParameter(1, nameof(CascadingValue<FieldParts?>.Value), new FieldParts
+            {
+                Class = paired ? "admin-span-6" : span < ContentFormLayout.Columns ? $"admin-span-{span}" : null,
+                Title = field.Name == AdminLabels.LabelField(type!),
+                Mark = type!.Localized && field.Localizable ? PerLocale : null,
+                Actions = ActionsOf(field),
+            });
             builder.AddComponentParameter(2, nameof(CascadingValue<FieldParts?>.ChildContent), Editor(field));
             builder.CloseComponent();
             if (paired)
@@ -1756,6 +1758,12 @@
                 builder.CloseComponent();
             }
         }
+    };
+
+    // The mark of a field with a value per locale, after its label.
+    private RenderFragment PerLocale => __builder =>
+    {
+        <FlIcon Icon="FlIcons.Globe" Size="FlSize.Small" /><span class="fl-visually-hidden">@L["Content.Field.PerLocale"]</span>
     };
 
     private RenderFragment? ActionsOf(SchemaFieldDescription field)

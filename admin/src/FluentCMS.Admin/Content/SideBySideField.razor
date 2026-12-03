@@ -4,9 +4,7 @@
 @inject FieldEditorRegistry Editors
 @inject IStringLocalizer<AdminResources> L
 
-<CascadingValue TValue="FieldParts" Value="@(new FieldParts("admin-span-6", Title: Title))">
-    @Editor
-</CascadingValue>
+@Twin
 
 @code {
     [Parameter, EditorRequired]
@@ -21,6 +19,15 @@
     public bool Title { get; set; }
 
     private string Code => Other.Locale ?? "";
+
+    // Half the row, with no mark of a value per locale and no actions (admin/design/entry-side-by-side.html).
+    private RenderFragment Twin => builder =>
+    {
+        builder.OpenComponent<CascadingValue<FieldParts?>>(0);
+        builder.AddComponentParameter(1, nameof(CascadingValue<FieldParts?>.Value), new FieldParts { Class = "admin-span-6", Title = Title });
+        builder.AddComponentParameter(2, nameof(CascadingValue<FieldParts?>.ChildContent), Editor);
+        builder.CloseComponent();
+    };
 
     private RenderFragment Editor => builder =>
     {
