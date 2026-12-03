@@ -1,8 +1,9 @@
 {
-  // Beside the Blog sample: the smallest type with blocks and components to depth 3 (decision 20), for BlockTests, and memo,
-  // whose entries BulkTests makes by the hundred, so that they crowd no list another case reads, and showcase, the one type with
-  // a preview template, for PreviewTests, so that no other case's form shows a Preview button (every form still mints a token),
-  // with the field types the Blog sample has not, whose editors the accessibility sweep checks on its form.
+  // Beside the Blog sample: the smallest type with blocks and components to depth 3 (decision 20), for BlockTests, with a
+  // relation to the sample's authors for the smoke case of the entry editor, and memo, whose entries BulkTests makes by the
+  // hundred, so that they crowd no list another case reads, and showcase, the one type with a preview template, for
+  // PreviewTests, so that no other case's form shows a Preview button (every form still mints a token), with the field types
+  // the Blog sample has not, whose editors the accessibility sweep checks on its form.
   "collections": [
     {
       "name": "memo",
@@ -27,6 +28,7 @@
       "name": "landing",
       "fields": [
         { "name": "title", "type": "text" },
+        { "name": "author", "type": "relation", "target": "author" },
         { "name": "sections", "type": "blocks", "blocks": ["band", "note"] }
       ]
     }

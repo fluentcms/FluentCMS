@@ -10,7 +10,7 @@ namespace FluentCMS.Admin.EndToEnd;
 
 // The browser cases while the admin is rebuilt (#3743): the shell after a sign-in on the hosted page, with the home page and a
 // content type in its navigation, the theme of the user menu, and sign-out; the list of a type, and a bulk publish from it;
-// the page of an entry, saved and published.
+// the page of an entry, saved and published; and the entry editor once through, from the list to the trash and back.
 public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
 {
     [Fact]
@@ -164,5 +164,114 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
 
         await Expect(page.Locator(".fl-page-header__state")).ToHaveTextAsync(Repository.AdminText("Content.Status.published"));
         browser.PolicyViolations.ShouldBeEmpty();
+    }
+
+    // A landing page opened from its list by the link in its first cell: its title changed, an author chosen in the picker and
+    // a note added, saved, then published; the version history shows the save's version; a leave with a change not saved is
+    // taken back; and the entry, moved to the trash, is opened by its address and restored.
+    [Fact]
+    public async Task AnEditorEditsAnEntryThenTrashesAndRestoresIt()
+    {
+        Guid id;
+        using (var api = await Host.ManagementClientAsync())
+        {
+            using var author = await api.PostAsJsonAsync("api/management/v1/content/author", new { name = $"{Mark} Ada", slug = $"{Mark}-ada" }, TestContext.Current.CancellationToken);
+            author.EnsureSuccessStatusCode();
+            using var created = await api.PostAsJsonAsync("api/management/v1/content/landing", new { title = $"{Mark} Landing" }, TestContext.Current.CancellationToken);
+            created.EnsureSuccessStatusCode();
+            id = (await created.Content.ReadFromJsonAsync<JsonObject>(TestContext.Current.CancellationToken))!["id"]!.GetValue<Guid>();
+        }
+
+        var browser = await OpenBrowserAsync();
+        var tab = await SignedInTabAsync(browser, $"content/landing?filter[title][contains]={Mark}");
+        var page = tab.Page;
+        var main = page.Locator("main");
+        var actions = page.Locator(".fl-page-header__actions");
+        var entryAddress = new Regex($"/admin/content/landing/{id:D}$");
+
+        await main.Locator("tbody tr").GetByRole(AriaRole.Link, new LocatorGetByRoleOptions { Name = $"{Mark} Landing", Exact = true }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(entryAddress);
+        await Expect(page.Locator("main h1")).ToHaveTextAsync($"{Mark} Landing");
+
+        await main.GetByRole(AriaRole.Textbox, new LocatorGetByRoleOptions { Name = "Title", Exact = true }).FillAsync($"{Mark} Home");
+        await Expect(page.Locator(".fl-page-header__meta")).ToContainTextAsync(Repository.AdminText("Content.Form.Unsaved"));
+
+        await main.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.AdminText("Content.Relation.ChooseEntry"), Exact = true }).ClickAsync();
+        var picker = page.Locator("#relation-picker");
+        var search = picker.GetByRole(AriaRole.Searchbox, new LocatorGetByRoleOptions { Name = Repository.AdminText("Content.Search.Label") });
+        var choice = picker.GetByRole(AriaRole.Radio, new LocatorGetByRoleOptions { Name = Ui.Format(Repository.AdminText("Content.Relation.ChooseRow"), $"{Mark} Ada"), Exact = true });
+        await search.FillAsync(Mark);
+        await search.PressAsync("Enter");
+
+        // The search index takes the new author a moment after its write, so a search that missed it is sent again.
+        await Ui.UntilAsync(
+            async () =>
+            {
+                if (await choice.CountAsync() == 1)
+                {
+                    return true;
+                }
+
+                await search.PressAsync("Enter");
+                return false;
+            },
+            "the picker never found the author made for the case");
+        await choice.CheckAsync();
+        await picker.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.AdminText("Content.Relation.Choose"), Exact = true }).ClickAsync();
+        await Expect(picker).ToBeHiddenAsync();
+        await Expect(main.GetByText($"{Mark} Ada", new LocatorGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+
+        await main.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.AdminText("Content.Nested.AddBlock"), Exact = true }).ClickAsync();
+        await page.GetByRole(AriaRole.Menuitem, new PageGetByRoleOptions { Name = "Note", Exact = true }).ClickAsync();
+        await main.GetByRole(AriaRole.Textbox, new LocatorGetByRoleOptions { Name = "Text", Exact = true }).FillAsync($"{Mark} note");
+
+        await tab.AnswerAsync(
+            () => actions.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.AdminText("Content.Form.Save"), Exact = true }).ClickAsync(),
+            "PUT",
+            tab.ManagementUrl($"content/landing/{id:D}"));
+        await Expect(page.Locator("main h1")).ToHaveTextAsync($"{Mark} Home");
+        var version = Ui.Format(Repository.AdminText("Content.Versions.Version"), "2");
+        await Expect(page.Locator(".fl-page-header__meta")).ToContainTextAsync(version);
+
+        await actions.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.AdminText("Content.Form.Publish"), Exact = true }).ClickAsync();
+        await Expect(page.Locator(".fl-page-header__state")).ToHaveTextAsync(Repository.AdminText("Content.Status.published"));
+
+        await OpenEntryActionAsync(page, "Content.Versions.Open");
+        var history = page.Locator("#versions-panel");
+        await Expect(history.Locator("tbody tr").First.Locator("th")).ToHaveTextAsync(version);
+        // The panel's own Close, not its close icon or those of the toasts it shows over the page.
+        var close = Repository.AdminText("Content.Panel.Close");
+        await history.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = close, Exact = true }).Filter(Ui.Exactly(close)).ClickAsync();
+        await Expect(history).ToBeHiddenAsync();
+
+        var title = main.GetByRole(AriaRole.Textbox, new LocatorGetByRoleOptions { Name = "Title", Exact = true });
+        await title.FillAsync($"{Mark} Unsaved");
+        await Expect(page.Locator(".fl-page-header__meta")).ToContainTextAsync(Repository.AdminText("Content.Form.Unsaved"));
+        await page.Locator(".fl-page-header__back").ClickAsync();
+        var leave = page.Locator("#leave-dialog");
+        await Expect(leave).ToBeVisibleAsync();
+        await leave.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.AdminText("Content.Form.Leave.Cancel"), Exact = true }).ClickAsync();
+        await Expect(leave).ToBeHiddenAsync();
+        await Expect(page).ToHaveURLAsync(entryAddress);
+        await Expect(title).ToHaveValueAsync($"{Mark} Unsaved");
+
+        await OpenEntryActionAsync(page, "Content.Form.Trash");
+        var trash = page.Locator("#trash-dialog");
+        await trash.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.AdminText("Content.Form.Trash"), Exact = true }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/admin/content/landing$"));
+
+        await page.GotoAsync(new Uri(Host.Admin, $"content/landing/{id:D}").AbsoluteUri);
+        await Expect(tab.Heading("Content.Form.InTrash.Title")).ToBeVisibleAsync();
+        await main.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.AdminText("Content.Form.InTrash.Restore"), Exact = true }).ClickAsync();
+        await Expect(page.Locator("main h1")).ToHaveTextAsync($"{Mark} Home");
+        await Expect(main.GetByText($"{Mark} Ada", new LocatorGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await Expect(main.GetByRole(AriaRole.Textbox, new LocatorGetByRoleOptions { Name = "Text", Exact = true })).ToHaveValueAsync($"{Mark} note");
+        browser.PolicyViolations.ShouldBeEmpty();
+    }
+
+    private static async Task OpenEntryActionAsync(IPage page, string resourceKey)
+    {
+        await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = Repository.AdminText("Content.Form.MoreEntryActions"), Exact = true }).ClickAsync();
+        await page.Locator("#entry-menu").GetByRole(AriaRole.Menuitem, new LocatorGetByRoleOptions { Name = Repository.AdminText(resourceKey), Exact = true }).ClickAsync();
     }
 }
