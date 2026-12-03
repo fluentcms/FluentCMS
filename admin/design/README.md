@@ -6,7 +6,7 @@ This folder holds slice S1: the shell and the dashboard (issue #3746, part of #3
 
 It also holds slice S2: the lists (issue #3753, part of #3743), approved on 2 December 2026. Its part starts at [The screens of slice S2](#the-screens-of-slice-s2); what was decided is under [Decided in slice S2](#decided-in-slice-s2).
 
-It also holds slice S3: the entry editor (issue #3764, part of #3743), which awaits approval. Its part starts at [The screens of slice S3](#the-screens-of-slice-s3); what the maintainer is asked is under [Questions of slice S3](#questions-of-slice-s3).
+It also holds slice S3: the entry editor (issue #3764, part of #3743), approved on 3 December 2026. Its part starts at [The screens of slice S3](#the-screens-of-slice-s3); what was decided is under [Decided in slice S3](#decided-in-slice-s3).
 
 ## How to open it
 
@@ -313,7 +313,7 @@ Today's sentences that are described, not drawn as a file: "Reading the entries 
 
 ## The screens of slice S3
 
-The entry editor: the form of an entry, the editor of each field type, the details of the entry beside the form, the relation picker, unsaved work and the states of an entry. It awaits the maintainer's approval.
+The entry editor: the form of an entry, the editor of each field type, the details of the entry beside the form, the relation picker, unsaved work and the states of an entry. Approved on 3 December 2026.
 
 | File | Route | State |
 | --- | --- | --- |
@@ -332,7 +332,7 @@ The entry editor: the form of an entry, the editor of each field type, the detai
 | `entry-new.html` | `content/article/new` | A new entry: each field starts from its default (Category and Reading time, under "Details"), a placeholder in the title, the slug follows the title, "Save" and "Publish" |
 | `entry-new-locale.html` | `content/article/{id}?locale=de` | An entry in a locale it does not exist in yet: the notice with "Copy from", the fields of the locale at their defaults, the fields shared by all locales filled and read-only, "Save" and "Publish" |
 | `entry-new-locale.html#copy-dialog` | the same | Copying another locale over typed values asks first |
-| `entry-side-by-side.html` | `content/article/{id}` | Two locales side by side: each field that has a value per locale beside its read-only value in the other locale (question 8) |
+| `entry-side-by-side.html` | `content/article/{id}` | Two locales side by side: each field that has a value per locale beside its read-only value in the other locale (decided, point 8) |
 | `entry-singleton.html` | `content/homepage` | A singleton: no list to go back to and no trash. It is the home of a list of blocks, a component inside a block, a list of components, an empty list and a single component |
 | `entry-singleton.html#sections-1-menu` | the same | The actions of a block: duplicate, move, remove |
 | `entry-singleton.html#sections-add-menu` | the same | "Add a block": the types the field takes |
@@ -393,7 +393,7 @@ The entry editor: the form of an entry, the editor of each field type, the detai
 | `entry-states.html#loading` | the same | The entry is being read |
 | `entry-states.html#not-found` | the same | No entry at this address |
 | `entry-states.html#read-failed` | the same | The read failed: the sentence and "Try again", as today |
-| `entry-states.html#in-the-trash` | the same | The entry is in the trash: "Restore" (question 2) |
+| `entry-states.html#in-the-trash` | the same | The entry is in the trash: "Restore" (decided, point 2) |
 
 The pages carry more overlays than the table names, so that a button does what it says: the menus, the confirmations and the versions of `entry.html` are on the other pages too, and a result is a toast (`entry.html#saved-toast`, `entry.html#published-toast`, `entry-new-locale.html#copied-toast`, `entry-inspector.html#scheduled-toast`, `entry-inspector.html#restored-toast`, `entry-states.html#restored-toast`). A page that draws one part of the form stands a dashed note in for the rest.
 
@@ -436,11 +436,11 @@ Every part reads the Management API as it is today; none needs a new endpoint. T
 | Field actions | The actions the halves declare for the type of a field. AI assist asks `GET /ai/fields` which fields it serves and runs `POST /ai/actions/{action}` | the permission of the half |
 | Restored changes | `sessionStorage`, item `fluentcms-admin/drafts`, per user, site, type, entry and locale. Written when the session ends and when the admin reloads for another interface language, not while typing | |
 | What Back and a reload keep | The address: the entry and `locale` | |
-| "Move to trash" on the entry (question 1) | `DELETE /{id}`. The endpoint is there; the admin's client has only the bulk call. The days the confirmation names are the type's `trashRetentionDays`, from the schema | delete |
-| An entry in the trash (question 2) | The read of a trashed entry answers 404. `GET /content/{type}/trash`, filtered by the id, and `POST /content/{type}/trash/{id}/restore` are there; the admin's client has no method for them yet. The trash is read in one locale, with no fallback. The day the entry is removed is its `deletedAt` and the type's `trashRetentionDays`. `/me/access` has no flag for restore, so the admin learns it from the lookup: "Restore" is offered after the lookup succeeded | restore (purge also lets it look) |
-| The last four versions and "Saved … by" (question 3) | `GET /{id}/versions` with the entry: one request more for each load | read of drafts |
+| "Move to trash" on the entry (decided, point 1) | `DELETE /{id}`. The endpoint is there; the admin's client has only the bulk call. The days the confirmation names are the type's `trashRetentionDays`, from the schema | delete |
+| An entry in the trash (decided, point 2) | The read of a trashed entry answers 404. `GET /content/{type}/trash`, filtered by the id, and `POST /content/{type}/trash/{id}/restore` are there; the admin's client has no method for them yet. The trash is read in one locale, with no fallback. The day the entry is removed is its `deletedAt` and the type's `trashRetentionDays`. `/me/access` has no flag for restore, so the admin learns it from the lookup: "Restore" is offered after the lookup succeeded | restore (purge also lets it look) |
+| The last four versions and "Saved … by" (decided, point 3) | `GET /{id}/versions` with the entry: one request more for each load | read of drafts |
 
-An entry of a localized type, in a site with several locales, makes two requests side by side: the entry in the content locale, and the entry in every locale for the status of the others. Any other entry makes one. A locale the entry does not have yet costs a third, and a singleton first finds its entry. On top of those come one for each relation field whose labels it shows and one more with question 3; the media half reads its files. The versions panel, the comparison, the picker, "Side by side with" and the preview read when they open.
+An entry of a localized type, in a site with several locales, makes two requests side by side: the entry in the content locale, and the entry in every locale for the status of the others. Any other entry makes one. A locale the entry does not have yet costs a third, and a singleton first finds its entry. On top of those come one for each relation field whose labels it shows and one more for the last versions; the media half reads its files. The versions panel, the comparison, the picker, "Side by side with" and the preview read when they open.
 
 The code of the slice adds what the branch does not have yet: the editors of the field types, the relation picker, the forms of blocks and components, the rich text editor, and the client methods that delete and restore one entry.
 
@@ -481,18 +481,18 @@ Each of these is today's behaviour and stays; no file draws it.
 - **Versions**: "Comparing the versions…", "No field you may read changed.", "an entry you may not read ({0})" for a target that cannot be read, the path of a change inside blocks joined with " › ", and the badge "Removed".
 - **Singleton**: with no entry in the content locale the form adds the locale to the entry another locale has; with no entry at all it is the form of a new entry.
 
-## Questions of slice S3
+## Decided in slice S3
 
-Each point departs from today's editor. The mockups draw the recommended answer.
+Approved by the maintainer on 3 December 2026. Each point departs from today's editor and holds for the code of the slice.
 
-1. **"Move to trash" on the entry?** Today an entry is moved to the trash only from the list, as a bulk action. Drawn: the last item of "More entry actions", with a confirmation (`entry.html#trash-dialog`); a singleton has none. Recommended: yes, the endpoint is there.
-2. **A page for an entry that is in the trash?** Today its address shows "Entry not found". Drawn: "This entry is in the trash", with the day it is removed and "Restore" (`entry-states.html#in-the-trash`). It is shown when the lookup in the trash succeeds, which needs restore or purge on the type; every other user keeps "Entry not found". A link to the trash comes with the trash page, which is not built yet. It costs one lookup in the trash after a 404. The trash is read in one locale with no fallback, so an entry that has no row in the content locale is found only by one more lookup for each other locale the user reads; without those it stays "Entry not found" in that locale. Recommended: yes, with the lookups in the other locales.
-3. **The last versions beside the form?** Today the versions are read when their panel opens. Drawn: the last four in the details, with "View all", and "Saved 12 min ago by Jonas Weber" in the header. It costs one request more for each load of an entry, on top of the two that an entry of a localized type makes. Recommended: yes; without it the header says "Saved 12 min ago" and the versions are reached from the menu only.
-4. **The facts of the entry beside the form?** Today the form shows none, and the id only in the trail. Drawn: the card "Info" with the id and a button that copies it, the dates of creation, last change and publish, the version and the type. No request more. Recommended: yes.
-5. **A mark on a field that has a value per locale?** Today such a field and a shared one look the same. Drawn: a globe after the label, with the hidden text "(a value per locale)". Recommended: yes.
-6. **The browser's own date, time and number controls?** Today a date and a time are pickers in the format of the user's culture. Drawn: the library's date, date-time and number inputs, which are the browser's and follow the browser's language. Recommended: yes, until the library has pickers of its own.
-7. **Every problem in the summary, as a link to its field?** Today the summary names only the server's problems that belong to no field on the screen. Drawn: every problem, each a link that moves to its field and opens its tab, and a dot on a tab that holds one. Recommended: yes.
-8. **Side by side: only the fields that have a value per locale?** Today every field is shown twice, a field shared by all locales too, with the same value on both sides. Drawn: only a field with a value per locale stands beside its value in the other locale; a shared field is shown once, since it has one value (`entry-side-by-side.html`). Recommended: yes.
+1. **"Move to trash" on the entry.** Today an entry is moved to the trash only from the list, as a bulk action. Drawn: the last item of "More entry actions", with a confirmation (`entry.html#trash-dialog`); a singleton has none. The endpoint is there.
+2. **A page for an entry that is in the trash.** Today its address shows "Entry not found". Drawn: "This entry is in the trash", with the day it is removed and "Restore" (`entry-states.html#in-the-trash`). It is shown when the lookup in the trash succeeds, which needs restore or purge on the type; every other user keeps "Entry not found". A link to the trash comes with the trash page, which is not built yet. It costs one lookup in the trash after a 404. The trash is read in one locale with no fallback, so an entry that has no row in the content locale is found only by one more lookup for each other locale the user reads; without those it stays "Entry not found" in that locale. The lookups in the other locales are made.
+3. **The last versions beside the form.** Today the versions are read when their panel opens. Drawn: the last four in the details, with "View all", and "Saved 12 min ago by Jonas Weber" in the header. It costs one request more for each load of an entry, on top of the two that an entry of a localized type makes.
+4. **The facts of the entry beside the form.** Today the form shows none, and the id only in the trail. Drawn: the card "Info" with the id and a button that copies it, the dates of creation, last change and publish, the version and the type. No request more.
+5. **A mark on a field that has a value per locale.** Today such a field and a shared one look the same. Drawn: a globe after the label, with the hidden text "(a value per locale)".
+6. **The browser's own date, time and number controls.** Today a date and a time are pickers in the format of the user's culture. Drawn: the library's date, date-time and number inputs, which are the browser's and follow the browser's language. They stay until the library has pickers of its own.
+7. **Every problem in the summary, as a link to its field.** Today the summary names only the server's problems that belong to no field on the screen. Drawn: every problem, each a link that moves to its field and opens its tab, and a dot on a tab that holds one.
+8. **Side by side: only the fields that have a value per locale.** Today every field is shown twice, a field shared by all locales too, with the same value on both sides. Drawn: only a field with a value per locale stands beside its value in the other locale; a shared field is shown once, since it has one value (`entry-side-by-side.html`).
 
 ### Changed with the library's parts in the editor
 
