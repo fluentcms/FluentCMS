@@ -65,8 +65,9 @@ internal static partial class PseudoCulture
 
     private static void Collect(INode node, List<string> found)
     {
-        // A style or script element holds code, not text; the library's drawer renders a style element.
-        if (node is IElement { LocalName: "style" or "script" })
+        // A style or script element holds code, not text; the library's drawer renders a style element. A kbd element names a
+        // key as the keyboard prints it, as the library's command palette writes Esc and Enter.
+        if (node is IElement { LocalName: "style" or "script" or "kbd" })
         {
             return;
         }
