@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The admin cannot start</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/fluentcms-components.css">
+<link rel="stylesheet" href="design.css">
+<link rel="stylesheet" href="assets/mockups.css">
+<script src="assets/mockups.js"></script>
+</head>
+<body class="fl-root">
+<!-- The icons of this page, from the icon set of the library (Lucide, ISC license). -->
+<svg class="mock-sprite" width="0" height="0" aria-hidden="true">
+<symbol id="i-circle-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><line x1="12" x2="12" y1="8" y2="12" /><line x1="12" x2="12.01" y1="16" y2="16" /></symbol>
+<symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></symbol>
+</svg>
+<main class="admin-standalone" id="main" tabindex="-1">
+  <section class="fl-card" aria-labelledby="state-title">
+    <div class="fl-card__body">
+      <div class="fl-empty-state">
+        <span class="fl-empty-state__icon"><svg class="fl-icon" aria-hidden="true"><use href="#i-triangle-alert"/></svg></span>
+        <h1 class="fl-empty-state__title" id="state-title" tabindex="-1">The admin cannot start</h1>
+        <p class="fl-empty-state__text">The configuration file config.json of this admin has a problem. Correct the file and reload the page.</p>
+      </div>
+      <div class="fl-alert fl-alert--danger"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><div class="fl-alert__text"><p>apiBaseUrl is required.</p><p>branding.accentColor must be a hex color such as #0f6cbd.</p></div></div></div>
+    </div>
+  </section>
+</main>
+</body>
+</html>
