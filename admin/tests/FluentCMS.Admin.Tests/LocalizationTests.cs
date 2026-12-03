@@ -93,9 +93,9 @@ public sealed class LocalizationTests : AdminTestContext
         OwnTexts(app).ShouldBeEmpty();
     }
 
-    // The user's name, in the button of the user menu and in the menu's name, is data.
+    // The user's name, the text of the user menu's button, is data.
     private static IEnumerable<string> OwnTexts(IRenderedComponent<AdminApp> app) =>
-        PseudoCulture.Unlocalized(app.Nodes).Where(text => !text.Contains("ada", StringComparison.Ordinal));
+        PseudoCulture.Unlocalized(app.Nodes).Where(text => text != "ada");
 
     [Theory]
     [InlineData(PseudoCulture.LeftToRight)]
