@@ -8,6 +8,7 @@
 @inject FormatService Format
 @inject TimeProvider Time
 @inject IStringLocalizer<AdminResources> L
+@implements IDisposable
 
 <FlCard id="card-status" Title="@L[Plain ? "Content.Details.Status" : "Content.Details.StatusAndSchedule"]" Footer="@(HasFooter ? Foot : null)">
     <div class="fl-stack fl-stack--gap-4">
@@ -181,6 +182,7 @@
             return;
         }
 
+        var report = OnCompare;
         ContentEntry? other;
         try
         {
@@ -191,7 +193,7 @@
             if (current == comparing)
             {
                 compareError = L["Content.Form.Compare.Failed", DashboardTime.Code(code)];
-                await OnCompare.InvokeAsync(null);
+                await report.InvokeAsync(null);
             }
 
             return;
@@ -207,8 +209,11 @@
             compareNote = L["Content.Form.Compare.Missing", DashboardTime.Code(code)];
         }
 
-        await OnCompare.InvokeAsync(other);
+        await report.InvokeAsync(other);
     }
+
+    // A read that ends after the card has gone is dropped.
+    public void Dispose() => comparing++;
 
     // The status in words with its tone, and each pending moment beside it, in the user's time zone.
     private RenderFragment StatusOf(ContentEntry? entry) => __builder =>
@@ -235,7 +240,7 @@
             return;
         }
 
-        <text>@Space<FlBadge Tone="@(publish ? FlBadgeTone.Pending : FlBadgeTone.Danger)" Icon="FlIcons.Clock"><span class="fl-visually-hidden">@($"{L[publish ? "Content.Badge.PublishAt" : "Content.Badge.UnpublishAt"]} ")</span><time datetime="@moment.ToString("O", System.Globalization.CultureInfo.InvariantCulture)">@Clock.DayAndTime(moment)</time></FlBadge></text>
+        <text>@Space<FlBadge Tone="@(publish ? FlBadgeTone.Pending : FlBadgeTone.Danger)" Icon="FlIcons.Clock"><span class="fl-visually-hidden">@($"{L[publish ? "Content.Badge.PublishAt" : "Content.Badge.UnpublishAt"]} ")</span><time datetime="@moment.ToString("O", System.Globalization.CultureInfo.InvariantCulture)">@Clock.Moment(moment)</time></FlBadge></text>
     };
 
     private RenderFragment Foot => __builder =>

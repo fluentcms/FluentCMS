@@ -5,6 +5,7 @@
 @inject AdminContext Context
 @inject IFlToastService Toasts
 @inject IStringLocalizer<AdminResources> L
+@implements IDisposable
 
 <FlAlert Tone="FlBadgeTone.Info" Icon="FlIcons.Languages" Actions="@(MaySave && Sources.Any() ? CopyButtons : null)">
     @L[MaySave ? "Content.Form.NewLocale" : "Content.Form.NoLocale", ShellNavigation.LocaleName(LocaleCode)]
@@ -25,6 +26,9 @@
     private string? readableFor;
     private string? asked;
     private bool copying;
+
+    // A read that ends after the notice has gone tells nothing.
+    private bool gone;
 
     [Parameter, EditorRequired]
     public string Type { get; set; } = "";
@@ -47,9 +51,10 @@
     [Parameter]
     public bool Unsaved { get; set; }
 
-    // Raised with the entry in the locale to copy from, read as it is now; the form takes the values it may change.
+    // Given the entry in the locale to copy from, read as it is now; the form takes the values it may change, and says whether
+    // it took them, as it does not during a save or once it shows another locale.
     [Parameter]
-    public EventCallback<ContentEntry> OnCopy { get; set; }
+    public Func<ContentEntry, bool>? OnCopy { get; set; }
 
     // The locales the user may read that the entry has, in the site's order.
     private IEnumerable<string> Sources =>
@@ -102,20 +107,30 @@
 
         copying = true;
         var name = ShellNavigation.LocaleName(source);
+        var take = OnCopy;
         try
         {
-            if ((await Client.GetEntryAsync(Type, Id, source, CancellationToken.None)).Entry is not { } entry)
+            var entry = (await Client.GetEntryAsync(Type, Id, source, CancellationToken.None)).Entry;
+            if (gone)
             {
-                Tell(L["Content.Form.NotCopied", name], FlBadgeTone.Danger);
                 return;
             }
 
-            await OnCopy.InvokeAsync(entry);
-            Tell(L["Content.Form.Copied", name], FlBadgeTone.Success);
+            if (entry is null)
+            {
+                Tell(L["Content.Form.NotCopied", name], FlBadgeTone.Danger);
+            }
+            else if (take?.Invoke(entry) == true)
+            {
+                Tell(L["Content.Form.Copied", name], FlBadgeTone.Success);
+            }
         }
         catch (Exception exception) when (exception is ApiProblemException or HttpRequestException or TaskCanceledException or JsonException)
         {
-            Tell(L["Content.Form.NotCopied", name], FlBadgeTone.Danger);
+            if (!gone)
+            {
+                Tell(L["Content.Form.NotCopied", name], FlBadgeTone.Danger);
+            }
         }
         finally
         {
@@ -124,4 +139,6 @@
     }
 
     private void Tell(string text, FlBadgeTone tone) => Toasts.Show(new FlToastMessage { Title = text, Tone = tone });
+
+    public void Dispose() => gone = true;
 }

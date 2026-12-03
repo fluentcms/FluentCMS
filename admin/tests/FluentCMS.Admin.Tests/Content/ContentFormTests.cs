@@ -78,9 +78,9 @@ public sealed class ContentFormTests : ContentFormTestContext
     }
 
     [Theory]
-    [InlineData("draft", "Draft", new[] { "Save", "Publish", "Keyboard shortcuts" })]
-    [InlineData("published", "Published", new[] { "Save", "Keyboard shortcuts" })]
-    [InlineData("modified", "Modified", new[] { "Save", "Publish", "Unpublish", "Discard changes", "Keyboard shortcuts" })]
+    [InlineData("draft", "Draft", new[] { "Save", "Publish", "Version history", "Keyboard shortcuts" })]
+    [InlineData("published", "Published", new[] { "Save", "Version history", "Keyboard shortcuts" })]
+    [InlineData("modified", "Modified", new[] { "Save", "Publish", "Unpublish", "Discard changes", "Version history", "Keyboard shortcuts" })]
     public void TheActionsAndTheBadgeFollowTheStatusOfTheLocale(string status, string badge, string[] controls)
     {
         var id = Content.Add("article", new JsonObject { ["title"] = "Hello" }, status: status, published: new JsonObject { ["title"] = "Before" });
@@ -92,9 +92,9 @@ public sealed class ContentFormTests : ContentFormTestContext
     }
 
     [Theory]
-    [InlineData("publish", new[] { "Save", "Keyboard shortcuts" })]
-    [InlineData("unpublish", new[] { "Save", "Publish", "Discard changes", "Keyboard shortcuts" })]
-    [InlineData("update", new[] { "Publish", "Unpublish", "Keyboard shortcuts" })]
+    [InlineData("publish", new[] { "Save", "Version history", "Keyboard shortcuts" })]
+    [InlineData("unpublish", new[] { "Save", "Publish", "Discard changes", "Version history", "Keyboard shortcuts" })]
+    [InlineData("update", new[] { "Publish", "Unpublish", "Version history", "Keyboard shortcuts" })]
     public void AnActionIsAbsentWhenTheCallerMayNotDoIt(string denied, string[] controls)
     {
         Management.Access[MainSite]["types"]!["article"]![denied] = false;

@@ -68,6 +68,10 @@ internal sealed class DashboardTime(FormatService formats, TimeProvider time, IS
 
     public string DayAndTime(DateTimeOffset at) => localizer["Home.Time.DayAndTime", Day(at), formats.Time(at)];
 
+    // A moment of this year by its day and month, as Dec 9, 3:00 AM; one of another year as FullDayAndTime gives it.
+    public string Moment(DateTimeOffset at) =>
+        formats.Local(at).Year == formats.Local(Now).Year ? DayAndTime(at) : FullDayAndTime(formats, localizer, at);
+
     // The day of a date field in a list, always with its year and the short month, as 24 Nov 2026: the culture's long date
     // without the weekday (decided in slice S2).
     public static string FullDay(FormatService formats, DateOnly day)
