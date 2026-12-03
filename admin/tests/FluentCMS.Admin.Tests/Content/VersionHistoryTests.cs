@@ -1,7 +1,10 @@
 using System.Text.Json.Nodes;
 using AngleSharp.Dom;
 using Bunit;
+using FluentCMS.Admin.Api;
+using FluentCMS.Admin.Content;
 using FluentCMS.Components;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
@@ -255,6 +258,110 @@ public sealed class VersionHistoryTests : ContentFormTestContext
         panel.WaitForAssertion(() => DiffRows(panel, "title").ShouldBe([["", "Changed", "Allo", "Salut"]]));
         Content.ReadLocales.Where(read => read.Read.Contains("/versions", StringComparison.Ordinal)).Select(read => read.Locale).Distinct().ShouldBe(["fr"]);
         panel.Find("[data-field='title'] dd").GetAttribute("lang").ShouldBe("fr");
+    }
+
+    [Fact]
+    public void ARestoreOverADraftChangedElsewhereShowsTheConflict()
+    {
+        var id = TwoVersions();
+        var app = Load($"content/post/{id:D}");
+        Content.ChangeElsewhere(id, "title", "Theirs");
+        var panel = OpenHistory(app);
+        panel.WaitForAssertion(() => Rows(panel).Count.ShouldBe(2));
+        Rows(panel)[1].QuerySelector("button")!.Click();
+        app.WaitForAssertion(() => Dialog(app, "Restore Version 1?").Instance.Open.ShouldBeTrue());
+
+        Answer(app, "Restore Version 1?", "Restore Version 1");
+
+        app.WaitForAssertion(() => app.Find(".fl-app-shell__page .fl-alert--warning .fl-alert__title").TextContent.ShouldBe("Someone saved this entry first"));
+        app.FindAll(".fl-app-shell__page .fl-alert--warning button").Select(button => button.TextContent.Trim()).ShouldBe(["Reload the entry"]);
+        Content.Writes.ShouldHaveSingleItem().IfMatch.ShouldBe("\"2\"");
+        Input(app, "title").GetAttribute("value").ShouldBe("Now");
+    }
+
+    // Each Compare draws a new comparison, and the answer of the one before it is dropped when it comes.
+    [Fact]
+    public async Task ASlowCompareIsOvertakenByTheNextOne()
+    {
+        var id = Content.Add("post", new JsonObject { ["title"] = "Three" }, version: 3);
+        for (var number = 1; number <= 3; number++)
+        {
+            Content.AddVersion(id, number, new JsonObject { ["title"] = $"Title {number}" });
+        }
+
+        Content.Diffs[("en", 2, 3)] = new JsonArray(Change("title", "changed", "Title 2", "Title 3"));
+        Content.Diffs[("en", 1, 3)] = new JsonArray(Change("title", "changed", "Title 1", "Title 3"));
+        var held = new TaskCompletionSource();
+        Management.HoldPath = path => path.Contains("/versions/2/diff/3", StringComparison.Ordinal) ? held.Task : null;
+        var app = Load($"content/post/{id:D}");
+        var panel = OpenHistory(app);
+        panel.WaitForAssertion(() => Rows(panel).Count.ShouldBe(3));
+        Button(panel, "Compare").Click();
+        panel.WaitForAssertion(() => panel.Find("p[role='status']").TextContent.ShouldContain("Comparing"));
+
+        panel.FindAll("select")[0].Change("1");
+        Button(panel, "Compare").Click();
+
+        panel.WaitForAssertion(() => panel.Find(".fl-alert__title").TextContent.ShouldBe("Changes from version 1 to version 3"));
+        await panel.InvokeAsync(held.SetResult);
+        DiffRows(panel, "title").ShouldBe([["", "Changed", "Title 1", "Title 3"]]);
+        panel.FindAll(".fl-alert__title").ShouldHaveSingleItem().TextContent.ShouldBe("Changes from version 1 to version 3");
+        Management.Requests.Select(request => request.Path).ShouldContain($"content/post/{id:D}/versions/2/diff/3");
+    }
+
+    [Fact]
+    public void AfterCompareTheFocusGoesToTheHeadingOfTheComparisonAndTheCountIsReadOut()
+    {
+        var id = TwoVersions();
+        Content.Diffs[("en", 1, 2)] = new JsonArray(Change("title", "changed", "First", "Now"));
+        var app = Load($"content/post/{id:D}");
+        var panel = OpenHistory(app);
+        panel.WaitForAssertion(() => Rows(panel).Count.ShouldBe(2));
+
+        Button(panel, "Compare").Click();
+
+        panel.WaitForAssertion(() => Focused().ShouldBe(Reference(app.FindComponent<VersionComparison>().Instance, "heading")));
+        panel.Find(".fl-alert__title").TextContent.ShouldBe("Changes from version 1 to version 2");
+        panel.Find(".fl-alert__title").GetAttribute("tabindex").ShouldBe("-1");
+        app.WaitForAssertion(() => app.FindAll("[aria-live=polite] > .fl-toast-region__announcement").Select(message => message.TextContent).ShouldContain("Fields changed: 1."));
+    }
+
+    // The three reads start once the schema is read, so that none is left unobserved when the schema fails.
+    [Fact]
+    public void AComparisonWhoseSchemaFailsSendsNoReadAndSaysItFailed()
+    {
+        var id = TwoVersions();
+        var app = Load($"content/post/{id:D}");
+        var panel = OpenHistory(app);
+        panel.WaitForAssertion(() => Rows(panel).Count.ShouldBe(2));
+        Services.GetRequiredService<SiteMetadata>().ForgetSchema();
+        Management.Answer = (_, path) => path == "schema" ? Problem(System.Net.HttpStatusCode.InternalServerError, "FCMS1000") : null;
+
+        Button(panel, "Compare").Click();
+
+        panel.WaitForAssertion(() => panel.Find(".fl-alert--danger").TextContent.ShouldContain("The versions could not be compared."));
+        Management.Requests.Select(request => request.Path).ShouldNotContain(path => path.Contains("/versions/", StringComparison.Ordinal));
+    }
+
+    // A relation is named by its entry, one read per target type for the ids of the diff; a block by the labels of its fields.
+    [Fact]
+    public void RelationsAreNamedByTheirEntriesAndABlockByTheLabelsOfItsFields()
+    {
+        var ada = Content.Add("author", new JsonObject { ["name"] = "Ada Lovelace" });
+        var hidden = Guid.CreateVersion7();
+        var id = TwoVersions();
+        Content.Diffs[("en", 1, 2)] = new JsonArray(
+            Change("sections[0]", "added", null, new JsonObject { ["type"] = "hero", ["id"] = "h1", ["heading"] = "Welcome" }),
+            Change("author", "changed", ada.ToString("D"), hidden.ToString("D")));
+        var app = Load($"content/post/{id:D}");
+        var panel = OpenHistory(app);
+        panel.WaitForAssertion(() => Rows(panel).Count.ShouldBe(2));
+
+        Button(panel, "Compare").Click();
+
+        panel.WaitForAssertion(() => DiffRows(panel, "author").ShouldBe([["", "Changed", "Ada Lovelace", $"an entry you may not read ({hidden:D})"]]));
+        DiffRows(panel, "sections").ShouldBe([["Hero 1", "Added", "No value", "Heading: Welcome"]]);
+        Content.Reads.Count(read => read.StartsWith("/api/management/v1/content/author?", StringComparison.Ordinal)).ShouldBe(1);
     }
 
     private Guid TwoVersions()

@@ -218,6 +218,159 @@ public sealed class EntryPreviewTests : ContentFormTestContext
         HeaderButton(app, "Preview").GetAttribute("aria-pressed").ShouldBe("false");
     }
 
+    // The Reload of a conflict reads the same entry, site and locale again: the pane stays through the read with its page and
+    // its token, and the newer draft is refreshed in the ready page without a mint.
+    [Fact]
+    public async Task TheReloadOfAConflictKeepsThePaneAndItsToken()
+    {
+        var id = Content.Add("post", new JsonObject { ["title"] = "Hello" });
+        var app = Open(Load($"content/post/{id:D}"));
+        Post(app, FrontEnd, Message("ready"));
+        app.WaitForAssertion(() => Pane(app).GetAttribute("data-ready").ShouldBe("true"));
+        Conflict(app, id);
+        var held = new TaskCompletionSource();
+        Management.HoldPath = path => path.Contains($"/content/post/{id:D}?", StringComparison.Ordinal) ? held.Task : null;
+
+        ReloadButton(app).Click();
+
+        app.WaitForAssertion(() => app.Find(".fl-app-shell__page p[role='status']").TextContent.ShouldContain("Loading"));
+        Frame(app).GetAttribute("src").ShouldBe($"{FrontEnd}/posts/{id:D}?preview=token-1");
+        app.Find(".admin-preview--phone > .fl-columns[aria-hidden='true']").ShouldNotBeNull();
+        await app.InvokeAsync(held.SetResult);
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("Theirs"));
+        app.WaitForAssertion(() => _preview.Invocations.Count(call => call.Identifier == "post").ShouldBe(1));
+        JsonNode.Parse((string)_preview.Invocations.Single(call => call.Identifier == "post").Arguments[2]!)!["entry"]!["version"]!.GetValue<int>().ShouldBe(2);
+        Frame(app).GetAttribute("src").ShouldBe($"{FrontEnd}/posts/{id:D}?preview=token-1");
+        Content.PreviewMints.ShouldBe(1);
+    }
+
+    // A read that failed keeps the pane, and Try again shows the entry beside it with the token it has; the pane's Close then
+    // gives focus to the heading, since the form's toggle is not drawn.
+    [Fact]
+    public void TryAgainAfterAFailedReadKeepsThePaneAndItsToken()
+    {
+        var id = Content.Add("post", new JsonObject { ["title"] = "Hello" });
+        var app = Open(Load($"content/post/{id:D}"));
+        Conflict(app, id);
+        Management.Answer = (method, path) => method == HttpMethod.Get && path == $"content/post/{id:D}" ? Problem(System.Net.HttpStatusCode.InternalServerError, "FCMS1000") : null;
+
+        ReloadButton(app).Click();
+
+        app.WaitForAssertion(() => app.Find("#entry-state").TextContent.ShouldContain("The entry could not be read."));
+        Frame(app).GetAttribute("src").ShouldBe($"{FrontEnd}/posts/{id:D}?preview=token-1");
+        Management.Answer = null;
+        app.Find("#entry-state").QuerySelectorAll("button").Single(button => button.TextContent.Trim() == "Try again").Click();
+
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("Theirs"));
+        Frame(app).GetAttribute("src").ShouldBe($"{FrontEnd}/posts/{id:D}?preview=token-1");
+        Content.PreviewMints.ShouldBe(1);
+    }
+
+    [Fact]
+    public void ClosingAPaneKeptByAFailedReadFocusesTheHeading()
+    {
+        var id = Content.Add("post", new JsonObject { ["title"] = "Hello" });
+        var app = Open(Load($"content/post/{id:D}"));
+        Conflict(app, id);
+        Management.Answer = (method, path) => method == HttpMethod.Get && path == $"content/post/{id:D}" ? Problem(System.Net.HttpStatusCode.InternalServerError, "FCMS1000") : null;
+        ReloadButton(app).Click();
+        app.WaitForAssertion(() => app.Find("#entry-state").TextContent.ShouldContain("The entry could not be read."));
+        var focuses = HeadingFocuses();
+
+        Pane(app).QuerySelectorAll("button").Single(button => button.GetAttribute("aria-label") == "Close preview").Click();
+
+        app.WaitForAssertion(() => app.FindAll("#preview-pane").ShouldBeEmpty());
+        app.FindAll(".admin-preview").ShouldBeEmpty();
+        HeadingFocuses().ShouldBe(focuses + 1);
+        Management.Answer = null;
+        app.Find("#entry-state").QuerySelectorAll("button").Single(button => button.TextContent.Trim() == "Try again").Click();
+        app.WaitForAssertion(() => HeaderButton(app, "Preview").GetAttribute("aria-pressed").ShouldBe("false"));
+        app.FindAll("#preview-pane").ShouldBeEmpty();
+    }
+
+    // The pane kept through a read goes as soon as the form loads another entry, before either read answers.
+    [Fact]
+    public async Task APaneKeptThroughAReadGoesAtOnceForAnotherEntry()
+    {
+        var (first, second) = (Content.Add("post", new JsonObject { ["title"] = "Hello" }), Content.Add("post", new JsonObject { ["title"] = "World" }));
+        var app = Open(Load($"content/post/{first:D}"));
+        Conflict(app, first);
+        var held = new TaskCompletionSource();
+        Management.HoldPath = path => path.Contains("/content/post/", StringComparison.Ordinal) && !path.Contains("/preview-token", StringComparison.Ordinal) ? held.Task : null;
+        ReloadButton(app).Click();
+        app.WaitForAssertion(() => app.Find(".fl-app-shell__page p[role='status']"));
+        Frame(app);
+
+        Navigation.NavigateTo($"content/post/{second:D}");
+
+        app.WaitForAssertion(() => app.FindAll("#preview-pane").ShouldBeEmpty());
+        await app.InvokeAsync(held.SetResult);
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("World"));
+        app.FindAll("#preview-pane").ShouldBeEmpty();
+        Content.PreviewMints.ShouldBe(1);
+    }
+
+    // A frame of the admin's own origin with scripts and the same origin allowed would reach its sessionStorage.
+    [Fact]
+    public void APageOfTheAdminsOwnOriginIsRefused()
+    {
+        Content.Preview = (id, _) => ($"http://localhost/posts/{id:D}?preview={{token}}", null);
+        var id = Content.Add("post", new JsonObject { ["title"] = "Hello" });
+        var app = Load($"content/post/{id:D}", """{ "apiBaseUrl": "https://cms.example.com", "previewOrigins": ["http://localhost"] }""");
+
+        HeaderButton(app, "Preview").Click();
+
+        app.WaitForAssertion(() => Alert(app).TextContent.ShouldContain("The preview page is not on an origin the admin may show."));
+        Pane(app).QuerySelector("iframe").ShouldBeNull();
+    }
+
+    // config.json and the server's templates take ASCII alone, so an internationalized host comes in punycode, as the browser
+    // writes the origin of a message; an address in Unicode is compared in that form too.
+    [Fact]
+    public void AnInternationalizedHostIsMatchedInItsAsciiForm()
+    {
+        Content.Preview = (id, _) => ($"https://bücher.example/posts/{id:D}?preview={{token}}", null);
+        var id = Content.Add("post", new JsonObject { ["title"] = "Hello" });
+        var app = Open(Load($"content/post/{id:D}", """{ "apiBaseUrl": "https://cms.example.com", "previewOrigins": ["https://xn--bcher-kva.example"] }"""));
+
+        Post(app, "https://xn--bcher-kva.example", Message("ready"));
+
+        app.WaitForAssertion(() => Pane(app).GetAttribute("data-ready").ShouldBe("true"));
+        Post(app, "https://xn--bcher-kva.example", Message("navigated", url: "https://xn--bcher-kva.example/about"));
+        app.WaitForAssertion(() => Shown(app).ShouldBe("Showing xn--bcher-kva.example/about"));
+    }
+
+    [Fact]
+    public void ATokenATemplatePutsInThePathIsNotShown()
+    {
+        Content.Preview = (id, _) => ($"{FrontEnd}/preview/{{token}}/posts/{id:D}", null);
+        var id = Content.Add("post", new JsonObject { ["title"] = "Hello" });
+        var app = Open(Load($"content/post/{id:D}"));
+        Shown(app).ShouldBe($"Showing www.example.com/preview/…/posts/{id:D}");
+
+        Post(app, FrontEnd, Message("navigated", url: $"{FrontEnd}/preview/token-1/about"));
+
+        app.WaitForAssertion(() => Shown(app).ShouldBe("Showing www.example.com/preview/…/about"));
+    }
+
+    // The form keeps a reference to a closed pane, which holds no token or address of it then.
+    [Fact]
+    public async Task AClosedPaneLetsGoOfItsTokenAndAddress()
+    {
+        Start(Previewing);
+        var id = Content.Add("post", new JsonObject { ["title"] = "Hello" });
+        var pane = Render<EntryPreview>(parameters => parameters.Add(p => p.Type, "post").Add(p => p.EntryId, id).Add(p => p.Version, 1));
+        pane.WaitForAssertion(() => pane.Find("iframe").GetAttribute("src").ShouldBe($"{FrontEnd}/posts/{id:D}?preview=token-1"));
+        var instance = pane.Instance;
+
+        await DisposeComponentsAsync();
+
+        foreach (var name in (string[])["answer", "answerDeadline", "frameUrl", "frameToken", "frameDeadline"])
+        {
+            typeof(EntryPreview).GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(instance).ShouldBeNull(name);
+        }
+    }
+
     private IRenderedComponent<AdminApp> Load(string route, string configuration = Previewing)
     {
         Start(configuration);
@@ -234,6 +387,18 @@ public sealed class EntryPreviewTests : ContentFormTestContext
         return app;
     }
 
+    // Another tab's save makes the form's save a 412, whose problem offers to read the entry again.
+    private void Conflict(IRenderedComponent<AdminApp> app, Guid id)
+    {
+        Content.ChangeElsewhere(id, "title", "Theirs");
+        Input(app, "title").Input("Mine");
+        Save(app);
+        app.WaitForAssertion(() => ReloadButton(app));
+    }
+
+    private static IElement ReloadButton(IRenderedComponent<AdminApp> app) =>
+        app.FindAll(".fl-app-shell__page .fl-alert--warning button").Single(button => button.TextContent.Trim() == "Reload the entry");
+
     private PreviewInterop.MessageTarget Target() =>
         _preview.Invocations.Last(call => call.Identifier == "listen").Arguments[1].ShouldBeOfType<Microsoft.JSInterop.DotNetObjectReference<PreviewInterop.MessageTarget>>().Value;
 
@@ -248,6 +413,8 @@ public sealed class EntryPreviewTests : ContentFormTestContext
     private static IElement Frame(IRenderedComponent<AdminApp> app) => app.Find("#preview-pane iframe");
 
     private static IElement Alert(IRenderedComponent<AdminApp> app) => app.Find("#preview-pane .fl-alert");
+
+    private static string Shown(IRenderedComponent<AdminApp> app) => Pane(app).QuerySelector("p[role='status']")!.TextContent;
 
     private static List<IElement> Widths(IRenderedComponent<AdminApp> app) => [.. app.FindAll("#preview-pane [role='radiogroup'] input")];
 

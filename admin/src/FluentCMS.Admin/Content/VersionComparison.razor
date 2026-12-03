@@ -2,10 +2,12 @@
    changed is a card, and each change in it is its place, its kind as a badge and the two values side by side, one under the
    other at narrow width. A block is named by its type and position, a moved block by its positions, and rich text by the
    words of its paragraphs. A list of values in two columns stands in for a table, whose cells do not wrap a long text. It
-   reads as it is drawn; the panel draws a new one for each Compare, and one that is gone drops its answer. *@
+   reads as it is drawn; the panel draws a new one for each Compare, and one that is gone drops its answer. Once read, the
+   focus goes to its heading and the count is read out. *@
 @implements IDisposable
 @inject ManagementClient Client
 @inject SiteMetadata Metadata
+@inject IAnnouncer Announcer
 @inject IStringLocalizer<AdminResources> L
 
 @if (failed)
@@ -18,9 +20,14 @@ else if (diff is null)
 }
 else
 {
-    <FlAlert Icon="FlIcons.Columns3" Title="@L["Content.Versions.DiffHeading", Key(From), Key(To)]">
-        @(diff.Count == 0 ? L["Content.Versions.NoChanges"] : L["Content.Versions.Changed", diff.Count])
-    </FlAlert>
+    @* FlAlert's markup, written out: the library's alert gives no hold on its title, which takes the focus. *@
+    <div class="fl-alert" role="status">
+        <FlIcon Icon="FlIcons.Columns3" />
+        <div class="fl-alert__content">
+            <p @ref="heading" class="fl-alert__title" tabindex="-1">@L["Content.Versions.DiffHeading", Key(From), Key(To)]</p>
+            <div class="fl-alert__text">@Count</div>
+        </div>
+    </div>
     @foreach (var field in diff)
     {
         <FlCard @key="field.Field.Name" id="@($"changes-{field.Field.Name}")" Title="@AdminLabels.Field(field.Field)" data-field="@field.Field.Name">
@@ -61,6 +68,8 @@ else
     private IReadOnlyList<DiffField>? diff;
     private DiffValueText? values;
     private bool failed;
+    private ElementReference heading;
+    private bool focusHeading;
 
     [Parameter, EditorRequired]
     public SchemaTypeDescription Type { get; set; } = null!;
@@ -88,27 +97,41 @@ else
 
     private string Direction => ContentLocale is { } code ? TextDirection.Of(code) : FieldEditorBase.LeftToRight;
 
+    private string Count => diff is { Count: > 0 } changed ? L["Content.Versions.Changed", changed.Count] : L["Content.Versions.NoChanges"];
+
     public void Dispose()
     {
         reading.Cancel();
         reading.Dispose();
     }
 
-    // The diff, and both versions as read for the names of blocks and the text of rich text.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusHeading && heading.Context is not null)
+        {
+            focusHeading = false;
+            await heading.FocusAsync();
+        }
+    }
+
+    // The diff, and both versions as read for the names of blocks and the text of rich text. The schema, which the form has
+    // read already, comes first and the three reads are awaited together, so that none is left unobserved when another fails.
     protected override async Task OnInitializedAsync()
     {
         var token = reading.Token;
         try
         {
+            var schema = await Metadata.GetSchemaAsync(token);
             var changes = Client.DiffVersionsAsync(Type.Name, EntryId, From, To, Site, Locale, token);
             var before = Client.GetVersionAsync(Type.Name, EntryId, From, Site, Locale, token);
             var after = Client.GetVersionAsync(Type.Name, EntryId, To, Site, Locale, token);
-            var schema = await Metadata.GetSchemaAsync(token);
+            await Task.WhenAll(changes, before, after);
             var rows = VersionDiffRows.Build(schema, Type, (await changes).Changes, (await before).Fields, (await after).Fields);
             var text = await NamesAsync(schema, rows, token);
             if (!token.IsCancellationRequested)
             {
-                (diff, values) = (rows, text);
+                (diff, values, focusHeading) = (rows, text, true);
+                Announcer.Announce(Count);
             }
         }
         catch (Exception exception) when (IsFailure(exception) && !token.IsCancellationRequested)

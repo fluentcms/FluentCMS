@@ -36,18 +36,10 @@
 
 @switch (state)
 {
-    case FormState.Loading:
+    case FormState.Loading when keptPreview is null:
         <div class="fl-stack fl-app-shell__page">
             <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Content.Form.Loading"]</p>
-            <div class="fl-columns" aria-hidden="true">
-                <div class="fl-stack fl-columns__main">
-                    <div class="fl-card"><div class="fl-card__body"><div class="fl-stack fl-stack--gap-4"><span class="fl-skeleton fl-skeleton--l fl-skeleton--short"></span><span class="fl-skeleton fl-skeleton--block"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span></div></div></div>
-                    <div class="fl-card"><div class="fl-card__body"><div class="fl-stack fl-stack--gap-4"><span class="fl-skeleton fl-skeleton--block"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span></div></div></div>
-                </div>
-                <div class="fl-stack fl-columns__side">
-                    <div class="fl-card"><div class="fl-card__body"><div class="fl-stack fl-stack--gap-4"><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span></div></div></div>
-                </div>
-            </div>
+            @LoadingColumns()
         </div>
         break;
     case FormState.TypeNotFound:
@@ -67,24 +59,16 @@
     case FormState.InTrash when trashed is { } inTrash:
         <EntryInTrash Type="@(type!)" Entry="@inTrash.Entry" Site="@CurrentSite.Site" Locale="@inTrash.Locale" Back="@BackButton(FlButtonVariant.Subtle)" OnRestored="ReloadAsync" />
         break;
-    case FormState.Failed:
-        <div class="fl-stack fl-app-shell__page">
-            <FlCard aria-labelledby="entry-state-title" role="alert">
-                <FlEmptyState id="entry-state" HeadingLevel="1" Icon="FlIcons.TriangleAlert" Title="@L["Content.Form.ReadFailed"]">
-                    <Actions>
-                        <FlButton Icon="FlIcons.RefreshCw" OnClick="ReloadAsync">@L["Shell.Start.TryAgain"]</FlButton>
-                        @BackButton(FlButtonVariant.Subtle)
-                    </Actions>
-                </FlEmptyState>
-            </FlCard>
-        </div>
+    case FormState.Failed when keptPreview is null:
+        <div class="fl-stack fl-app-shell__page">@ReadFailed()</div>
         break;
     default:
+        @* Also a read of the entry shown in the open preview, which keeps the pane, its page and its token through it. *@
         @if ((read?.Entry ?? namedBy) is { } named && !IsSingleton && !InPanel)
         {
             <PageCrumb Text="@AdminLabels.Entry(type!, named)" />
         }
-        @if (!InPanel)
+        @if (!InPanel && state == FormState.Ready)
         {
         <div class="fl-app-shell__band fl-app-shell__band--sticky">
             <header class="fl-page-header">
@@ -159,7 +143,11 @@
 
         <div class="fl-stack fl-app-shell__page">
             @PanelStatus()
-            @if (!MaySave)
+            @if (state == FormState.Loading)
+            {
+                <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Content.Form.Loading"]</p>
+            }
+            @if (!MaySave && state == FormState.Ready)
             {
                 <FlAlert Icon="FlIcons.Lock">@L["Content.Form.MayNotChange"]</FlAlert>
             }
@@ -197,6 +185,16 @@
             }
             @* The preview is beside the form or under it; without one the wrapper has no class and changes nothing. *@
             <div class="@PreviewLayout">
+            @if (state == FormState.Loading)
+            {
+                @LoadingColumns()
+            }
+            else if (state == FormState.Failed)
+            {
+                @ReadFailed()
+            }
+            else
+            {
             <div class="fl-columns">
                 <div class="fl-stack fl-columns__main">
                     @if (Untabbed is { } main)
@@ -232,10 +230,11 @@
                     }
                 </aside>
             </div>
-            @if (PreviewShown)
+            }
+            @if (Previewed is { } previewed)
             {
-                <EntryPreview @ref="preview" Type="@type!.Name" EntryId="@entryId!.Value" Site="@read!.Site" Locale="@read.Locale" TokenLocale="@(type.Localized ? ContentCode : null)"
-                              Version="@read.Entry!.Version" Status="@read.Entry.Status" Width="@previewWidth" WidthChanged="@(value => previewWidth = value)" OnClose="ClosePreview" />
+                <EntryPreview @ref="preview" Type="@previewed.Type" EntryId="@previewed.EntryId" Site="@previewed.Site" Locale="@previewed.Locale" TokenLocale="@previewed.TokenLocale"
+                              Version="@previewed.Version" Status="@previewed.Status" Width="@previewWidth" WidthChanged="@(value => previewWidth = value)" OnClose="ClosePreviewAsync" />
             }
             </div>
         </div>
@@ -430,6 +429,11 @@
     private bool focusPreview;
     private string previewWidth = EntryPreview.Phone;
 
+    // The pane shown when a read of its entry, site and locale started, which keeps it while the form has no entry.
+    private PreviewTarget? keptPreview;
+
+    private sealed record PreviewTarget(string Type, Guid EntryId, string? Site, string? Locale, string? TokenLocale, int Version, string? Status);
+
     // The name of the content type, as the route has it.
     [Parameter, EditorRequired]
     public string Type { get; set; } = "";
@@ -489,8 +493,12 @@
 
     private bool PreviewShown => previewOpen && MayPreview;
 
+    private PreviewTarget? Previewed => !previewOpen ? null
+        : MayPreview ? new(type!.Name, entryId!.Value, read!.Site, read.Locale, type.Localized ? ContentCode : null, read.Entry!.Version, read.Entry.Status)
+        : keptPreview;
+
     // A pane at the width of a phone stands beside the form from 68rem; a wider one goes under it.
-    private string? PreviewLayout => !PreviewShown ? null : previewWidth == EntryPreview.Phone ? "admin-preview admin-preview--phone" : "admin-preview";
+    private string? PreviewLayout => Previewed is null ? null : previewWidth == EntryPreview.Phone ? "admin-preview admin-preview--phone" : "admin-preview";
 
     private bool Busy => saving || running is not null;
 
@@ -659,6 +667,10 @@
     private async Task LoadAsync()
     {
         var current = ++generation;
+        var previewed = Previewed;
+        keptPreview = previewed is not null && previewed.Type == Type && previewed.EntryId == (Id ?? (IsSingleton ? entryId : null))
+            && previewed.Site == CurrentSite.Site && string.Equals(previewed.Locale, Locale ?? ContentLocaleSource.Locale, StringComparison.OrdinalIgnoreCase)
+            ? previewed : null;
         StopOffering();
         offering = new CancellationTokenSource();
         tracking?.Dispose();
@@ -679,7 +691,7 @@
 
             if (schema.Types.FirstOrDefault(item => item.Name == Type) is not { } found)
             {
-                (state, pending) = (FormState.TypeNotFound, null);
+                (state, keptPreview, pending) = (FormState.TypeNotFound, null, null);
                 return;
             }
 
@@ -712,7 +724,7 @@
             }
 
             (type, access, tabs, read, entryId, locales, namedBy) = (found, Access.ForType(found.Name), ContentFormLayout.Build(found), entry, id, everyLocale, other);
-            previewOpen = previewOpen && id is not null && id == previewEntry;
+            (previewOpen, keptPreview) = (previewOpen && id is not null && id == previewEntry, null);
             tabbed = [.. tabs.Where(tab => tab.Name is not null)];
             (site, locale) = entry is not null ? (entry.Site, entry.Locale) : (CurrentSite.Site, Locale ?? ContentLocaleSource.Locale);
             fields = entry switch
@@ -736,12 +748,12 @@
             if (current == generation)
             {
                 trashed = found;
-                (state, pending) = (trashed is null ? FormState.EntryNotFound : FormState.InTrash, null);
+                (state, keptPreview, pending) = (trashed is null ? FormState.EntryNotFound : FormState.InTrash, null, null);
             }
         }
         catch (ApiProblemException problem) when (problem.Problem.Status == (int)HttpStatusCode.Forbidden && current == generation)
         {
-            (state, pending) = (FormState.TypeNotFound, null);
+            (state, keptPreview, pending) = (FormState.TypeNotFound, null, null);
         }
         catch (Exception exception) when (IsFailure(exception) && current == generation)
         {
@@ -1210,7 +1222,37 @@
 
     private void TogglePreview() => (previewOpen, focusPreview, previewEntry) = (!previewOpen, !previewOpen, entryId);
 
-    private void ClosePreview() => (previewOpen, focusPreviewButton) = (false, true);
+    // The toggle is drawn only while the form shows the entry; a pane kept through a read gives focus to the heading.
+    private Task ClosePreviewAsync()
+    {
+        (previewOpen, keptPreview, focusPreviewButton) = (false, null, state == FormState.Ready);
+        return focusPreviewButton ? Task.CompletedTask : Document.FocusHeadingAsync().AsTask();
+    }
+
+    private RenderFragment LoadingColumns() => __builder =>
+    {
+        <div class="fl-columns" aria-hidden="true">
+            <div class="fl-stack fl-columns__main">
+                <div class="fl-card"><div class="fl-card__body"><div class="fl-stack fl-stack--gap-4"><span class="fl-skeleton fl-skeleton--l fl-skeleton--short"></span><span class="fl-skeleton fl-skeleton--block"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span></div></div></div>
+                <div class="fl-card"><div class="fl-card__body"><div class="fl-stack fl-stack--gap-4"><span class="fl-skeleton fl-skeleton--block"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span></div></div></div>
+            </div>
+            <div class="fl-stack fl-columns__side">
+                <div class="fl-card"><div class="fl-card__body"><div class="fl-stack fl-stack--gap-4"><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span></div></div></div>
+            </div>
+        </div>
+    };
+
+    private RenderFragment ReadFailed() => __builder =>
+    {
+        <FlCard aria-labelledby="entry-state-title" role="alert">
+            <FlEmptyState id="entry-state" HeadingLevel="1" Icon="FlIcons.TriangleAlert" Title="@L["Content.Form.ReadFailed"]">
+                <Actions>
+                    <FlButton Icon="FlIcons.RefreshCw" OnClick="ReloadAsync">@L["Shell.Start.TryAgain"]</FlButton>
+                    @BackButton(FlButtonVariant.Subtle)
+                </Actions>
+            </FlEmptyState>
+        </FlCard>
+    };
 
     // The form goes on with the entry as the answer has it, with its new tag. A discard drops the unsaved changes with the
     // draft; after a publish or unpublish, changes typed meanwhile stay unsaved.
