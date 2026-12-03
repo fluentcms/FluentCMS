@@ -126,7 +126,10 @@ public sealed class RichTextNodeTests : BunitContext
 
         await cut.InvokeAsync(() => cut.Instance.OnCommandRequestedAsync("entryLink"));
 
-        Popover(cut, "Link to an entry").QuerySelector(".fl-popover__body p")!.TextContent.ShouldBe("Links to Article: Spring");
+        Popover(cut, "Link to an entry").QuerySelector(".fl-popover__body > .fl-stack > :first-child")!.TextContent.ShouldBe("Links to Article: Spring");
+
+        // No paragraph, whose margins would open a gap above it in the stack.
+        Popover(cut, "Link to an entry").QuerySelectorAll(".fl-popover__body p").ShouldBeEmpty();
         api.Requests.Single().ShouldStartWith($"content/article?filter[id][in]={Article:D}&fields=id,title");
         await cut.InvokeAsync(() => ButtonOf(Popover(cut, "Link to an entry"), "Remove entry link").Click());
         Editor.CallsOf("unsetEntryLink").Count().ShouldBe(1);
@@ -249,6 +252,23 @@ public sealed class RichTextNodeTests : BunitContext
         await cut.InvokeAsync(() => cut.Instance.OnKeptRequestedAsync());
         await cut.InvokeAsync(() => ButtonOf(Dialog(cut, "Media"), "Remove").Click());
         Editor.CallsOf("removeKept").Count().ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task AnAssetChosenAgainKeepsWhatWasReadOfIt()
+    {
+        var cut = Edit();
+        api.Answers[$"media/{Asset:D}"] = """{"fileName":"sun.jpg","mimeType":"image/jpeg","size":421888,"width":2400,"height":1350,"urls":{"thumbnail":"/sun-thumb.jpg"}}""";
+        await cut.InvokeAsync(() => cut.Instance.OnReferencesAsync([Asset.ToString("D")], []));
+        media.Answer = [new MediaPickerItem { Id = Asset, FileName = "sun.jpg", MimeType = "image/jpeg", ThumbnailUrl = "/sun-thumb.jpg", Width = 2400, Height = 1350 }];
+
+        await cut.InvokeAsync(() => cut.Instance.OnCommandRequestedAsync("media"));
+        cut.WaitForAssertion(() => Editor.CallsOf("insertMedia").Single().ShouldBe([Asset.ToString("D")]));
+        Editor.Kept = new RichTextFieldEditor.KeptNode("media", $$"""{"mediaId":"{{Asset}}"}""", ".content[1]");
+        await cut.InvokeAsync(() => cut.Instance.OnKeptRequestedAsync());
+
+        Dialog(cut, "Media").QuerySelector(".fl-avatar__text small")!.TextContent.ShouldBe("JPEG · 2400 × 1350 · 412 KB");
+        Editor.CallsOf("setMedia").Count().ShouldBe(1);
     }
 
     [Fact]

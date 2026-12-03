@@ -91,8 +91,8 @@ internal sealed partial class AdminSite(AdminOptions options, PublicOrigin origi
     }
 
     // As narrow as the app allows (measured in #3148): the framework runs WebAssembly, which needs 'wasm-unsafe-eval' and
-    // no other eval; the component library writes a <style> element for the drawer and style attributes on the cells of
-    // the data grid, which need 'unsafe-inline' in style-src. The API and the authority are the origins the app calls,
+    // no other eval; the rich text editor (Tiptap) writes a <style> element with the rules ProseMirror needs, which needs
+    // 'unsafe-inline' in style-src. The API and the authority are the origins the app calls,
     // config.json is its own, and images come from the API (signed asset URLs) and from a logo or favicon on another origin.
     public string ContentSecurityPolicy(HttpContext context)
     {

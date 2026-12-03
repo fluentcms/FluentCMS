@@ -269,3 +269,14 @@
 body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
   --fl-toast-region-block-end: calc(var(--fl-space-16) + var(--fl-toast-region-margin));
 }
+
+/* Entry editor (the rich text): an embedded media or a block inside a
+   paragraph or a heading stays in its line, as before the rebuild, where the
+   row of .admin-editor__node would break it at the full width. The mockup
+   draws only rows of their own (entry-rich-text.html). */
+.admin-editor > .admin-editor__body span.admin-editor__node {
+  display: inline-flex;
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  vertical-align: middle;
+}

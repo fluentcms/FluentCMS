@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using AngleSharp.Dom;
 using Bunit;
@@ -245,6 +246,35 @@ public sealed class RichTextFieldEditorTests : BunitContext
     }
 
     [Fact]
+    public async Task APopoverLeftOpenWhenTheFieldBecameReadOnlyIsClosedWhenItCanBeChangedAgain()
+    {
+        var cut = Edit(JsonNode.Parse(Document));
+        cut.WaitForAssertion(() => runtime.Module.Created.ShouldNotBeNull());
+        await cut.InvokeAsync(() => cut.Instance.OnLinkRequestedAsync());
+        LinkPopover(cut).GetAttribute("data-fl-overlay-open").ShouldStartWith("1:");
+
+        cut.Render(parameters => parameters.Add(editor => editor.ReadOnly, true));
+        cut.FindAll(".fl-popover").ShouldBeEmpty();
+        cut.Render(parameters => parameters.Add(editor => editor.ReadOnly, false));
+
+        LinkPopover(cut).GetAttribute("data-fl-overlay-open").ShouldStartWith("0:");
+    }
+
+    [Fact]
+    public async Task APopoverTheBrowserOpensBeforeTheEditorExistsIsRefused()
+    {
+        var import = runtime.ImportWaits = new TaskCompletionSource();
+        var cut = Edit(JsonNode.Parse(Document));
+
+        await LinkPopover(cut).TriggerEventAsync("onfloverlaytoggle", Toggle(1, open: true));
+
+        LinkPopover(cut).GetAttribute("data-fl-overlay-open").ShouldBe("0:1");
+        Editor.CallsOf("link").ShouldBeEmpty();
+        import.SetResult();
+        cut.WaitForAssertion(() => runtime.Module.Created.ShouldNotBeNull());
+    }
+
+    [Fact]
     public void TheServersErrorIsShownAtTheFieldAndTheEditorIsInvalid()
     {
         var cut = Edit(JsonNode.Parse(Document));
@@ -260,6 +290,9 @@ public sealed class RichTextFieldEditorTests : BunitContext
         described[1].ShouldBe(true);
         ((string)described[0]!).Split(' ').Select(id => cut.Find($"#{id}").TextContent).ShouldContain("The href must be a safe URL.");
         cut.Find(".admin-editor").GetAttribute("aria-invalid").ShouldBe("true");
+
+        // The text alone is described, so the error is not read again with its group.
+        cut.Find(".fl-field[role=group]").HasAttribute("aria-describedby").ShouldBeFalse();
     }
 
     [Fact]
@@ -267,13 +300,14 @@ public sealed class RichTextFieldEditorTests : BunitContext
     {
         runtime.ImportFails = new JSException("Failed to fetch the module.");
 
-        var cut = Edit(JsonNode.Parse(Document));
+        var cut = Edit(JsonNode.Parse(Document), parts: new FieldParts { Class = "admin-span-6" });
 
         cut.WaitForAssertion(() => cut.Find(".fl-alert[role=status]").TextContent.ShouldContain("could not be loaded"));
         var json = cut.Find("textarea");
         json.HasAttribute("readonly").ShouldBeTrue();
         JsonNode.DeepEquals(JsonNode.Parse(json.GetAttribute("value") ?? json.TextContent), JsonNode.Parse(Document)).ShouldBeTrue();
         cut.Find("label.fl-field__label").TextContent.Trim().ShouldBe("Body");
+        cut.Find(".fl-field").ClassList.ShouldContain("admin-span-6");
         cut.FindAll("[role=toolbar]").ShouldBeEmpty();
         changes.ShouldBeEmpty();
     }
@@ -386,6 +420,9 @@ public sealed class RichTextFieldEditorTests : BunitContext
     }
 
     private static IElement StyleButton(IRenderedComponent<RichTextFieldEditor> cut) => cut.Find("[role=toolbar] > button[aria-haspopup=menu]");
+
+    // The page opened or closed a popover, which the library's script reports.
+    private static ChangeEventArgs Toggle(long sequence, bool open) => new() { Value = JsonSerializer.SerializeToElement(new { sequence, open }) };
 
     private static IElement LinkPopover(IRenderedComponent<RichTextFieldEditor> cut) =>
         cut.FindAll(".fl-popover").Single(popover => popover.QuerySelector(".fl-popover__title")?.TextContent == "Link");

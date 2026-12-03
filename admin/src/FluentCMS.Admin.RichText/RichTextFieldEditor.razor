@@ -14,8 +14,8 @@
 
 @if (unavailable || unsupported)
 {
-    @* The value as it is, read-only, so the form still shows it and keeps it. *@
-    <FlField Label="@Label" Required="@Required" Error="@ErrorText" Help="@Help">
+    @* The value as it is, read-only, so the form still shows it and keeps it, in the field's place in the grid. *@
+    <FlField class="@Parts?.Class" Label="@Label" Required="@Required" Error="@ErrorText" Help="@Help">
         <FlAlert Tone="FlBadgeTone.Warning">@L[unavailable ? "RichText.Editor.Unavailable" : "RichText.Editor.Unsupported"]</FlAlert>
         <FlTextArea Value="@JsonText" ValueExpression="@(() => JsonText)" ReadOnly Mono Rows="9" spellcheck="false" dir="ltr" />
     </FlField>
@@ -23,8 +23,9 @@
 else
 {
     @* As the core editors' frame draws a group (FieldFrame of FluentCMS.Admin), with the parts the form gives: the class of the
-       field's place in the grid, the mark after the label and the actions after the help. *@
-    <div class="@(Parts?.Class is { Length: > 0 } placed ? "fl-field " + placed : "fl-field")" role="group" aria-labelledby="@labelId" aria-describedby="@FieldDescribedBy" aria-invalid="@(ErrorText is null ? null : "true")">
+       field's place in the grid, the mark after the label and the actions after the help. The error and the help describe
+       the text, not the group as well, so that they are read once. *@
+    <div class="@(Parts?.Class is { Length: > 0 } placed ? "fl-field " + placed : "fl-field")" role="group" aria-labelledby="@labelId" aria-invalid="@(ErrorText is null ? null : "true")">
         <div class="fl-field__label" id="@labelId">@Label@if (Required)
             {
                 <text> <span class="fl-field__required" aria-hidden="true">*</span></text>
@@ -98,14 +99,15 @@ else
         </FlPopover>
         <FlPopover id="@entryPopoverId" Title="@L["RichText.EntryLink.Label"]" Open="@entryOpen" OpenChanged="OnEntryToggledAsync">
             <ChildContent>
+                @* A div, not a p: a paragraph keeps the browser's margins in a stack, which open a gap above and below its text. *@
                 <div class="fl-stack fl-stack--gap-3">
                     @if (entryCurrent is not null)
                     {
-                        <p>@EntryTitle(entryCurrent)</p>
+                        <div>@EntryTitle(entryCurrent)</div>
                     }
                     @if (linkTypes.Count == 0)
                     {
-                        <p>@L["RichText.EntryLink.NoTypes"]</p>
+                        <div>@L["RichText.EntryLink.NoTypes"]</div>
                     }
                     else
                     {
@@ -329,12 +331,9 @@ else
     // A help of the schema may be blank, which is no help.
     private bool HasHelp => !string.IsNullOrWhiteSpace(Help);
 
-    private string? FieldDescribedBy =>
-        string.Join(' ', new[] { ErrorText is null ? null : errorId, HasHelp ? helpId : null }.OfType<string>()) is { Length: > 0 } ids ? ids : null;
-
-    // The text adds the hint of the toolbar to what describes its field.
+    // What describes the text: the field's error and help, as the library orders them, and the hint of the toolbar.
     private string? DescribedBy =>
-        string.Join(' ', new[] { FieldDescribedBy, HasToolbar ? hintId : null }.OfType<string>()) is { Length: > 0 } ids ? ids : null;
+        string.Join(' ', new[] { ErrorText is null ? null : errorId, HasHelp ? helpId : null, HasToolbar ? hintId : null }.OfType<string>()) is { Length: > 0 } ids ? ids : null;
 
     // The form waits for this before a save or a publish, so a change the module holds back while typing goes with it.
     public override async ValueTask FlushAsync()
@@ -605,6 +604,7 @@ else
             {
                 await StopAsync();
                 unsupported = true;
+                ClosePopovers();
                 StateHasChanged();
                 return;
             }
@@ -807,15 +807,11 @@ else
         L["RichText.EntryLink.Current", titles.GetValueOrDefault($"{entry.Type}/{entry.Id}") ?? L["RichText.EntryLink.Unknown"].Value];
 
     // The popover opens from its button, natively, or from the shortcut; either way it starts from the link at the selection.
+    // One the browser opens while there is no editor to read, or a read-only one, is refused, so it closes again.
     private Task OnEntryToggledAsync(bool open)
     {
-        if (open)
-        {
-            return OpenEntryLinkAsync();
-        }
-
         entryOpen = false;
-        return Task.CompletedTask;
+        return open ? OpenEntryLinkAsync() : Task.CompletedTask;
     }
 
     private async Task OpenEntryLinkAsync()
@@ -913,9 +909,15 @@ else
         await FocusAfterDialogAsync();
     }
 
+    // An asset already read keeps what was read, such as its size, which the picker's item does not have.
     private async Task RememberAsync(MediaPickerItem item)
     {
         asked.Add($"media:{item.Id:D}");
+        if (previews.TryGetValue(item.Id, out var read) && read.State == MediaPreview.Ready)
+        {
+            return;
+        }
+
         var source = item.ThumbnailUrl ?? (item.MimeType.StartsWith("image/", StringComparison.Ordinal) ? item.Url : null);
         var reader = Services.GetService<IManagementApi>() is { } api ? new RichTextReferences(api, Services.GetService<AdminConfiguration>()) : null;
         await ShowMediaAsync(item.Id, new MediaPreview(MediaPreview.Ready, source is null ? null : reader?.Resolve(source) ?? source, item.FileName, item.Alt,
@@ -1076,14 +1078,21 @@ else
 
     private Task OnLinkToggledAsync(bool open)
     {
-        if (open)
-        {
-            return OpenLinkAsync();
-        }
-
         linkOpen = false;
-        return Task.CompletedTask;
+        return open ? OpenLinkAsync() : Task.CompletedTask;
     }
+
+    // The popovers are drawn with the toolbar only, so they close as it goes: the browser no longer tells of them, and one left
+    // open would open again with the toolbar.
+    protected override void OnParametersSet()
+    {
+        if (ReadOnly)
+        {
+            ClosePopovers();
+        }
+    }
+
+    private void ClosePopovers() => (linkOpen, entryOpen) = (false, false);
 
     private async Task OpenLinkAsync()
     {
