@@ -53,20 +53,6 @@ const STATES = [
 // The actions Blazor opens a picker or a form for, by Mod+Alt and a key, as the toolbar names them.
 const ACTIONS = { KeyK: "entryLink", KeyM: "media", KeyB: "inlineBlock" };
 
-let stylesheet;
-
-// The editor's own styles, loaded beside the module so that they are not in the first download either.
-function loadStyles() {
-    stylesheet ??= new Promise((resolve) => {
-        const link = document.createElement("link");
-        link.rel = "stylesheet";
-        link.href = new URL("./rich-text.css", import.meta.url).href;
-        link.onload = link.onerror = () => resolve();
-        document.head.appendChild(link);
-    });
-    return stylesheet;
-}
-
 // The document of a value, or undefined for one that is not JSON; null is an empty field.
 function parse(json) {
     if (!json) {
@@ -99,7 +85,8 @@ function isMod(event) {
 // text, and Alt+F10 in the text to the toolbar.
 function rovingFocus(toolbar, editor) {
     let current = 0;
-    const buttons = () => [...toolbar.querySelectorAll("button")];
+    // The toolbar's own buttons, not the items of the menu of text styles inside it, which keep the keys of a menu.
+    const buttons = () => [...toolbar.querySelectorAll(":scope > button")];
     const mark = () => buttons().forEach((button, index) => button.setAttribute("tabindex", index === current ? "0" : "-1"));
     const move = (index) => {
         const all = buttons();
@@ -167,16 +154,20 @@ export function isMac() {
 }
 
 // What the node views and the entry titles show, which Blazor reads and sets: a media asset's preview by its id, an entry's
-// title by its type and id, and a block type's name.
+// title by its type and id, a block type's name, and the drawings of the icons a node row shows. `open` and `editable` are
+// the editor's, once it exists: the button of a row opens the node's dialog, and a read-only editor has no button.
 function createViews(options) {
     const media = new Map();
     const titles = new Map();
     const shown = new Set();
     return {
         labels: options.labels,
+        icons: options.icons ?? {},
         media: (id) => media.get(id),
         entryTitle: (id, type) => titles.get(`${type}/${id}`) ?? options.labels.entryLink,
         blockLabel: (type) => options.blockLabels?.[type],
+        editable: () => false,
+        open: () => {},
         attach: (view) => shown.add(view),
         detach: (view) => shown.delete(view),
         setMedia: (id, info) => {
@@ -184,11 +175,13 @@ function createViews(options) {
             shown.forEach((view) => view.id() === id && view.render());
         },
         setTitle: (type, id, title) => titles.set(`${type}/${id}`, title),
+        renderAll: () => shown.forEach((view) => view.render()),
         clear: () => shown.clear(),
     };
 }
 
-// Creates the editor in `element`, with the toolbar `toolbar` (null when read-only), and calls back `host` with
+// Creates the editor on `element`, which becomes the editable text itself, with the toolbar `toolbar` (null when
+// read-only), and calls back `host` with
 // OnChangeAsync(json), OnStateAsync(states), OnLinkRequestedAsync(), OnCommandRequestedAsync(action) for a shortcut of an
 // entry link, media or an inline block, OnKeptRequestedAsync() for Enter on a selected media or inline block, and
 // OnReferencesAsync(media, entries) when the document's references change. It answers null, and creates nothing, for a value
@@ -199,8 +192,6 @@ export async function create(element, toolbar, host, json, options) {
     if (!fitting(schema, json)) {
         return null;
     }
-
-    await loadStyles();
 
     let editor = null;
     let timer = null;
@@ -249,16 +240,26 @@ export async function create(element, toolbar, host, json, options) {
         }
     };
 
+    // The element keeps the class Blazor gave it; ProseMirror adds its own beside it.
     const attributes = {
         id: options.textboxId,
         role: "textbox",
         "aria-multiline": "true",
         "aria-labelledby": options.labelledBy,
-        class: "rich-text-content",
         spellcheck: "true",
     };
 
     const views = createViews(options);
+    views.editable = () => (editor ? editor.isEditable : options.editable);
+    // The button of a media or block row selects its node and opens its dialog, as Enter on the selected node does.
+    views.open = (position) => {
+        if (typeof position !== "number" || !editor?.isEditable) {
+            return;
+        }
+
+        editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, position)));
+        call("OnKeptRequestedAsync");
+    };
     let referred = "";
     const refer = () => {
         const found = references(editor.state.doc);
@@ -273,9 +274,10 @@ export async function create(element, toolbar, host, json, options) {
     const selectedKept = () => edits.selectedKept(editor.state);
 
     const initial = parse(json);
+    // Tiptap's own styles are the few rules ProseMirror needs, such as the spaces kept in the text; the look is the admin's.
     editor = new Editor({
-        element,
-        injectCSS: false,
+        element: { mount: element },
+        injectCSS: true,
         enableContentCheck: true,
         editable: options.editable,
         content: initial ? toEditor(initial) : null,
@@ -336,9 +338,19 @@ export async function create(element, toolbar, host, json, options) {
         editor.view.dom.setAttribute("aria-invalid", String(invalid));
     };
 
+    // A read-only text still takes focus, so that it can be read and scrolled from the keyboard.
+    const markEditable = (editable) => {
+        editor.view.dom.setAttribute("aria-readonly", String(!editable));
+        if (editable) {
+            editor.view.dom.removeAttribute("tabindex");
+        } else {
+            editor.view.dom.setAttribute("tabindex", "0");
+        }
+    };
+
     setDirection(options.lang, options.dir);
     describe(options.describedBy, options.invalid);
-    editor.view.dom.setAttribute("aria-readonly", String(!options.editable));
+    markEditable(options.editable);
 
     // The form's shortcuts save and publish from the document; the change goes to Blazor first.
     const onKeyDown = (event) => {
@@ -396,7 +408,8 @@ export async function create(element, toolbar, host, json, options) {
         },
         setEditable: (editable) => {
             editor.setEditable(editable, false);
-            editor.view.dom.setAttribute("aria-readonly", String(!editable));
+            markEditable(editable);
+            views.renderAll();
         },
         describe,
         setDirection,

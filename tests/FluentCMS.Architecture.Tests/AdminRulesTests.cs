@@ -73,6 +73,7 @@ public class AdminRulesTests
         ("FluentCMS.Admin.Interop.SessionStorageInterop", Admin),
         ("FluentCMS.Admin.Interop.TabChannelInterop", Admin),
         ("FluentCMS.Admin.Interop.ThemeStorageInterop", Admin),
+        ("FluentCMS.Admin.RichText.RichTextFieldEditor", AdminRichText),
     ];
 
     private static readonly string[] InteropTypes = [.. InteropTypesByAssembly.Select(listed => listed.Type)];
@@ -388,8 +389,8 @@ public class AdminRulesTests
             type.Assembly.Name.Split(',')[0].ShouldBe(assembly, $"{name} is listed in {assembly}.");
         }
 
-        // The shell alone, until the rich text editor and the media library are rebuilt (#3743).
-        InteropTypesByAssembly.Select(listed => listed.Assembly).Distinct().ShouldBe([Admin]);
+        // The shell and the rich text editor, until the media library is rebuilt (#3743).
+        InteropTypesByAssembly.Select(listed => listed.Assembly).Distinct().ShouldBe([Admin, AdminRichText], ignoreOrder: true);
     }
 
     // Spec 2.6: the administration pages are a part of the shell that loads lazily, so the shell does not reference their
