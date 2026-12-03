@@ -1,5 +1,8 @@
 <Project>
 
+  <!-- The targets of the repository, which a Directory.Build.targets nearer to a project hides. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.targets', '$(MSBuildThisFileDirectory)../'))" />
+
   <!-- The pseudo-cultures in the browser (spec 4.17, AQ14), for the end-to-end and accessibility checks only. With
        -p:FluentCmsAdminPseudoCultures=true on the build and the publish, each neutral resource file of an admin project gets
        an en-XA and an ar-XB file in obj, marked as admin/eng/PseudoCulture.cs marks them, which become satellite assemblies.
