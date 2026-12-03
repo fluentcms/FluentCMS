@@ -18,12 +18,6 @@
   <data name="Common.List.Empty" xml:space="preserve">
     <value>Nothing here yet.</value>
   </data>
-  <data name="Common.List.NoMatch" xml:space="preserve">
-    <value>Nothing matches the search.</value>
-  </data>
-  <data name="Common.List.NoMatchFilters" xml:space="preserve">
-    <value>Nothing matches the search and filters.</value>
-  </data>
   <data name="Common.List.SearchAndFilters" xml:space="preserve">
     <value>Search and filters</value>
   </data>
@@ -33,11 +27,35 @@
   <data name="Common.List.ClearSearch" xml:space="preserve">
     <value>Clear the search</value>
   </data>
+  <data name="Common.List.NoMatchSearch" xml:space="preserve">
+    <value>Nothing matches the search.</value>
+  </data>
+  <data name="Common.List.NoMatchFilters" xml:space="preserve">
+    <value>Nothing matches the filters.</value>
+  </data>
+  <data name="Common.List.NoMatchBoth" xml:space="preserve">
+    <value>Nothing matches the search and filters.</value>
+  </data>
+  <data name="Common.List.ClearFilters" xml:space="preserve">
+    <value>Clear filters</value>
+  </data>
   <data name="Common.List.CountMatchSearch" xml:space="preserve">
     <value>{0} match the search</value>
   </data>
+  <data name="Common.List.CountMatchSearchOne" xml:space="preserve">
+    <value>{0} matches the search</value>
+  </data>
   <data name="Common.List.CountMatchFilters" xml:space="preserve">
+    <value>{0} match the filters</value>
+  </data>
+  <data name="Common.List.CountMatchFiltersOne" xml:space="preserve">
+    <value>{0} matches the filters</value>
+  </data>
+  <data name="Common.List.CountMatchBoth" xml:space="preserve">
     <value>{0} match the search and filters</value>
+  </data>
+  <data name="Common.List.CountMatchBothOne" xml:space="preserve">
+    <value>{0} matches the search and filters</value>
   </data>
   <data name="Common.List.Pages" xml:space="preserve">
     <value>Pages of {0}</value>

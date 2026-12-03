@@ -117,6 +117,72 @@ public sealed class RecordListTests : AdminTestContext
         list.Find("a[rel=prev]").GetAttribute("href")!.ShouldEndWith("/users");
     }
 
+    // The pager stays while the page it asked for is read, so the link that had focus keeps it, and its range, a live text,
+    // says the new rows; nothing is announced besides.
+    [Fact]
+    public void WhileThePagerReadsAnotherPageItStaysAndItsLiveRangeSaysTheNewRows()
+    {
+        var held = new TaskCompletionSource<RecordPage<Row>>();
+        var first = new TaskCompletionSource<RecordPage<Row>>();
+        var list = RenderList(read: (query, _) => query.Page == 1 ? first.Task : held.Task);
+        list.FindAll("footer").ShouldBeEmpty();
+        first.SetResult(new([new("Page 1")], 60));
+        list.WaitForAssertion(() => Names(list).ShouldBe(["Page 1"]));
+
+        Navigation.NavigateTo(list.Find("a[rel=next]").GetAttribute("href")!);
+
+        list.WaitForAssertion(() => list.Find("table").GetAttribute("aria-busy").ShouldBe("true"));
+        var range = list.Find("footer nav.fl-pagination .fl-pagination__range");
+        range.GetAttribute("aria-live").ShouldBe("polite");
+        range.TextContent.ShouldContain("26 to 50 of 60");
+        held.SetResult(new([new("Page 2")], 60));
+        list.WaitForAssertion(() => Names(list).ShouldBe(["Page 2"]));
+        announcer.Messages.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void ACountOfOneUsesTheOneRecordFormsOfItsTexts()
+    {
+        answer = _ => new([new("Ada")], 1);
+        var list = RenderList();
+        list.WaitForAssertion(() => list.Find(".fl-page-header__count").TextContent.ShouldBe("1 user"));
+
+        Navigation.NavigateTo("users?q=ada");
+
+        list.WaitForAssertion(() => list.Find(".fl-page-header__count").TextContent.ShouldBe("1 user matches the search"));
+    }
+
+    // As the jobs: filters and no search, so the count names the filters alone.
+    [Fact]
+    public void AListWithFiltersAndNoSearchCountsWhatMatchesTheFilters()
+    {
+        Navigation.NavigateTo("jobs?status=failed&q=ada");
+        answer = _ => new([new("Mail")], 12);
+        var list = RenderList(searchable: false, filters: ["status"]);
+        list.WaitForAssertion(() => list.Find(".fl-page-header__count").TextContent.ShouldBe("12 users match the filters"));
+
+        answer = _ => new([new("Mail")], 1);
+        Navigation.NavigateTo("jobs?status=queued");
+
+        list.WaitForAssertion(() => list.Find(".fl-page-header__count").TextContent.ShouldBe("1 user matches the filters"));
+    }
+
+    [Fact]
+    public void ASearchAndFiltersThatFindNothingOfferToClearEitherAndClearingTheFiltersKeepsTheSearch()
+    {
+        Navigation.NavigateTo("users?q=zed&status=failed&page=2&other=x");
+        var list = RenderList(filters: ["status"]);
+        list.WaitForAssertion(() => list.Find(".admin-table-state .fl-empty-state__title").TextContent.ShouldBe("Nothing matches the search and filters."));
+        list.Find(".fl-page-header__count").TextContent.ShouldBe("0 users match the search and filters");
+        list.FindAll(".admin-table-state button").Select(button => button.TextContent.Trim()).ShouldBe(["Clear the search", "Clear filters"]);
+
+        Button(list, "Clear filters").Click();
+
+        list.WaitForAssertion(() => list.Find(".admin-table-state .fl-empty-state__title").TextContent.ShouldBe("Nothing matches the search."));
+        Navigation.Uri.ShouldEndWith("/users?q=zed&other=x");
+        list.FindAll(".admin-table-state button").Select(button => button.TextContent.Trim()).ShouldBe(["Clear the search"]);
+    }
+
     [Fact]
     public void AListWithoutRecordsSaysSoWithThePagesActionAndASearchThatFindsNoneOffersToClearIt()
     {
@@ -238,7 +304,7 @@ public sealed class RecordListTests : AdminTestContext
 
         list.WaitForAssertion(() => Names(list).ShouldBe(["failed/ page 3"]));
         reads.ShouldHaveSingleItem().Filters.ShouldBe(new Dictionary<string, string> { ["status"] = "failed" });
-        list.Find(".fl-page-header__count").TextContent.ShouldBe("80 users match the search and filters");
+        list.Find(".fl-page-header__count").TextContent.ShouldBe("80 users match the filters");
 
         await list.InvokeAsync(() => list.Instance.SetFilter("queue", "mail out"));
 
@@ -258,8 +324,8 @@ public sealed class RecordListTests : AdminTestContext
     {
         Navigation.NavigateTo("users?status=failed");
         var list = RenderList(filters: ["status"]);
-        list.WaitForAssertion(() => list.Find(".admin-table-state .fl-empty-state__title").TextContent.ShouldBe("Nothing matches the search and filters."));
-        list.FindAll(".admin-table-state button").ShouldBeEmpty();
+        list.WaitForAssertion(() => list.Find(".admin-table-state .fl-empty-state__title").TextContent.ShouldBe("Nothing matches the filters."));
+        list.FindAll(".admin-table-state button").Select(button => button.TextContent.Trim()).ShouldBe(["Clear filters"]);
 
         Navigation.NavigateTo("users?status=failed&tab=2");
 
@@ -421,6 +487,7 @@ public sealed class RecordListTests : AdminTestContext
             parameters
                 .Add(list => list.Label, "Users")
                 .Add(list => list.CountLabel, "users")
+                .Add(list => list.CountLabelOne, "user")
                 .Add(list => list.EmptyText, "No users yet.")
                 .Add(list => list.EmptyActions, builder => builder.AddMarkupContent(0, "<a class=\"fl-button\" href=\"users/new\">New user</a>"))
                 .Add(list => list.Searchable, searchable)
