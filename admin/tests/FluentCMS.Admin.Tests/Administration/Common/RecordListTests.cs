@@ -172,31 +172,31 @@ public sealed class RecordListTests : AdminTestContext
     {
         Navigation.NavigateTo("users?q=zed&status=failed&page=2&other=x");
         var list = RenderList(filters: ["status"]);
-        list.WaitForAssertion(() => list.Find(".admin-table-state .fl-empty-state__title").TextContent.ShouldBe("Nothing matches the search and filters."));
+        list.WaitForAssertion(() => list.Find(".fl-table__empty .fl-empty-state__title").TextContent.ShouldBe("Nothing matches the search and filters."));
         list.Find(".fl-page-header__count").TextContent.ShouldBe("0 users match the search and filters");
-        list.FindAll(".admin-table-state button").Select(button => button.TextContent.Trim()).ShouldBe(["Clear the search", "Clear filters"]);
+        list.FindAll(".fl-table__empty button").Select(button => button.TextContent.Trim()).ShouldBe(["Clear the search", "Clear filters"]);
 
         Button(list, "Clear filters").Click();
 
-        list.WaitForAssertion(() => list.Find(".admin-table-state .fl-empty-state__title").TextContent.ShouldBe("Nothing matches the search."));
+        list.WaitForAssertion(() => list.Find(".fl-table__empty .fl-empty-state__title").TextContent.ShouldBe("Nothing matches the search."));
         Navigation.Uri.ShouldEndWith("/users?q=zed&other=x");
-        list.FindAll(".admin-table-state button").Select(button => button.TextContent.Trim()).ShouldBe(["Clear the search"]);
+        list.FindAll(".fl-table__empty button").Select(button => button.TextContent.Trim()).ShouldBe(["Clear the search"]);
     }
 
     [Fact]
     public void AListWithoutRecordsSaysSoWithThePagesActionAndASearchThatFindsNoneOffersToClearIt()
     {
         var list = RenderList();
-        list.WaitForAssertion(() => list.Find(".admin-table-state .fl-empty-state__title").TextContent.ShouldBe("No users yet."));
-        list.Find(".admin-table-state .fl-empty-state__actions").TextContent.ShouldBe("New user");
+        list.WaitForAssertion(() => list.Find(".fl-table__empty .fl-empty-state__title").TextContent.ShouldBe("No users yet."));
+        list.Find(".fl-table__empty .fl-empty-state__actions").TextContent.ShouldBe("New user");
         list.Find(".fl-page-header__count").TextContent.ShouldBe("0 users");
         list.FindAll("footer").ShouldBeEmpty();
 
         Navigation.NavigateTo("users?q=nobody");
 
-        list.WaitForAssertion(() => list.Find(".admin-table-state .fl-empty-state__title").TextContent.ShouldBe("Nothing matches the search."));
+        list.WaitForAssertion(() => list.Find(".fl-table__empty .fl-empty-state__title").TextContent.ShouldBe("Nothing matches the search."));
         list.Find(".fl-page-header__count").TextContent.ShouldBe("0 users match the search");
-        list.FindAll(".admin-table-state .fl-empty-state__actions button").Single(button => button.TextContent == "Clear the search").Click();
+        list.FindAll(".fl-table__empty .fl-empty-state__actions button").Single(button => button.TextContent == "Clear the search").Click();
         list.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("/users"));
     }
 
@@ -235,8 +235,7 @@ public sealed class RecordListTests : AdminTestContext
     {
         var failing = true;
         var list = RenderList(read: (_, _) => failing ? throw new HttpRequestException("offline") : Task.FromResult(new RecordPage<Row>([new("Ada")], 1)));
-        list.WaitForAssertion(() => list.Find("[role=alert] .fl-empty-state__title").TextContent.ShouldBe("The list could not be read."));
-        list.FindAll("table").ShouldBeEmpty();
+        list.WaitForAssertion(() => list.Find("table .fl-table__empty [role=alert] .fl-empty-state__title").TextContent.ShouldBe("The list could not be read."));
         list.FindAll("input[type=search]").Count.ShouldBe(1);
         failing = false;
 
@@ -258,7 +257,7 @@ public sealed class RecordListTests : AdminTestContext
         Button(list, "Try again").Click();
 
         list.WaitForAssertion(() => list.Find("[role=alert] .fl-empty-state__title").TextContent.ShouldBe("The filter is too long"));
-        list.FindAll("[role=alert] .fl-empty-state__text").Select(text => text.TextContent).ShouldBe(["At most 256 characters.", "Trace id: 00-def"]);
+        list.Find("[role=alert] .fl-empty-state__text").InnerHtml.ShouldBe("At most 256 characters.<br>Trace id: 00-def");
     }
 
     // The first read ignores its cancellation and fails after the second has answered: its failure is not shown.
@@ -324,8 +323,8 @@ public sealed class RecordListTests : AdminTestContext
     {
         Navigation.NavigateTo("users?status=failed");
         var list = RenderList(filters: ["status"]);
-        list.WaitForAssertion(() => list.Find(".admin-table-state .fl-empty-state__title").TextContent.ShouldBe("Nothing matches the filters."));
-        list.FindAll(".admin-table-state button").Select(button => button.TextContent.Trim()).ShouldBe(["Clear filters"]);
+        list.WaitForAssertion(() => list.Find(".fl-table__empty .fl-empty-state__title").TextContent.ShouldBe("Nothing matches the filters."));
+        list.FindAll(".fl-table__empty button").Select(button => button.TextContent.Trim()).ShouldBe(["Clear filters"]);
 
         Navigation.NavigateTo("users?status=failed&tab=2");
 

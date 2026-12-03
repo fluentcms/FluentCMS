@@ -42,23 +42,12 @@ else if (view is { } shownView)
         @Header(type, counted: !loading && problem is null, creatable: !refused)
 
         <FlCard aria-label="@label" Flush Footer="@Footer(label)">
-            @if (!refused)
+            @if (problem is { Problem.Status: 403 } refusal)
             {
-                <ListToolbar @ref="toolbar" Type="@type" Searchable="@Searchable(shownView)" End="@ColumnsChoice(shownView)" />
-            }
-            @if (problem is { } failed)
-            {
-                @* The stand-in of a failed read of a table (#3743): the empty state in place of the table, which gets its
-                   header row back with the library's recipe of its issue 206. *@
                 <div role="alert">
-                    <FlEmptyState Icon="@(failed.Problem is { Status: 403 } ? FlIcons.Lock : FlIcons.TriangleAlert)" Title="@ProblemTitle(failed)">
-                        <ChildContent>@ProblemText(failed)</ChildContent>
+                    <FlEmptyState Icon="FlIcons.Lock" Title="@ProblemTitle(refusal)">
+                        <ChildContent>@ProblemText(refusal)</ChildContent>
                         <Actions>
-                            @* A refusal answers the same again; anything else, a page past the server's last one too, may not. *@
-                            @if (failed.Problem is not { Status: 403 or 404 })
-                            {
-                                <FlButton Icon="FlIcons.RefreshCw" OnClick="TryAgainAsync">@L["Content.List.TryAgain"]</FlButton>
-                            }
                             @if (page > 1)
                             {
                                 <FlButton Variant="FlButtonVariant.Subtle" Href="@PageAddress(1)">@L["Content.List.FirstPage"]</FlButton>
@@ -69,7 +58,8 @@ else if (view is { } shownView)
             }
             else
             {
-                @if (selectable && (picked.Count > 0 || allMatching))
+                <ListToolbar @ref="toolbar" Type="@type" Searchable="@Searchable(shownView)" End="@ColumnsChoice(shownView)" />
+                @if (problem is null && selectable && (picked.Count > 0 || allMatching))
                 {
                     <ListSelectionBar Type="@type"
                                       Selected="@picked"
@@ -87,34 +77,52 @@ else if (view is { } shownView)
                          SelectionName="@(selectable ? "selected" : null)" RowLabel="@(entry => AdminLabels.Entry(type, entry))"
                          SelectedIds="@SelectedIds" SelectedIdsChanged="OnSelected">
                     <EmptyContent>
-                        <div class="admin-table-state">
-                            @if (Criteria)
-                            {
-                                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Search" Title="@L["Content.List.NoMatch"]">
+                        @if (problem is { } failed)
+                        {
+                            @* The library's recipe for a failed read: the alert is the content of the table's empty row. *@
+                            <div role="alert">
+                                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@ProblemTitle(failed)">
+                                    <ChildContent>@ProblemText(failed)</ChildContent>
                                     <Actions>
-                                        @if (filters.Count > 0 || status is not null)
+                                        @* A page past the server's last one answers the same again; anything else may not. *@
+                                        @if (failed.Problem is not { Status: 404 })
                                         {
-                                            <FlButton Href="@ListFilters.Address(Navigation.ToBaseRelativePath(Navigation.Uri), [], search)">@L["Content.Filter.Clear"]</FlButton>
+                                            <FlButton Icon="FlIcons.RefreshCw" OnClick="RetryAsync">@L["Content.List.TryAgain"]</FlButton>
                                         }
-                                        else
+                                        @if (page > 1)
                                         {
-                                            <FlButton Href="@ListFilters.Address(Navigation.ToBaseRelativePath(Navigation.Uri), [], null)">@L["Content.List.ClearSearch"]</FlButton>
+                                            <FlButton Variant="FlButtonVariant.Subtle" Href="@PageAddress(1)">@L["Content.List.FirstPage"]</FlButton>
                                         }
                                     </Actions>
                                 </FlEmptyState>
-                            }
-                            else
-                            {
-                                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.FileText" Title="@L["Content.List.Empty"]">
-                                    <Actions>
-                                        @if (MayCreate(type))
-                                        {
-                                            <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" Href="@NewRoute">@L["Content.List.New"]</FlButton>
-                                        }
-                                    </Actions>
-                                </FlEmptyState>
-                            }
-                        </div>
+                            </div>
+                        }
+                        else if (Criteria)
+                        {
+                            <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Search" Title="@L["Content.List.NoMatch"]">
+                                <Actions>
+                                    @if (filters.Count > 0 || status is not null)
+                                    {
+                                        <FlButton Href="@ListFilters.Address(Navigation.ToBaseRelativePath(Navigation.Uri), [], search)">@L["Content.Filter.Clear"]</FlButton>
+                                    }
+                                    else
+                                    {
+                                        <FlButton Href="@ListFilters.Address(Navigation.ToBaseRelativePath(Navigation.Uri), [], null)">@L["Content.List.ClearSearch"]</FlButton>
+                                    }
+                                </Actions>
+                            </FlEmptyState>
+                        }
+                        else
+                        {
+                            <FlEmptyState Size="FlSize.Small" Icon="FlIcons.FileText" Title="@L["Content.List.Empty"]">
+                                <Actions>
+                                    @if (MayCreate(type))
+                                    {
+                                        <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" Href="@NewRoute">@L["Content.List.New"]</FlButton>
+                                    }
+                                </Actions>
+                            </FlEmptyState>
+                        }
                     </EmptyContent>
                 </FlTable>
                 @* One tooltip for the panel button of every row, which the library's tooltip, one per control, does not share. *@
@@ -468,6 +476,14 @@ else if (view is { } shownView)
     }
 
     private Task TryAgainAsync() => view is null ? Task.CompletedTask : ReadAsync(Query(view), again: true);
+
+    // Try again leaves with the alert, so focus goes to the heading above the table while the list reads.
+    private async Task RetryAsync()
+    {
+        var read = TryAgainAsync();
+        await Document.FocusHeadingAsync();
+        await read;
+    }
 
     private string ProblemTitle(ApiFailure failure) => failure.Problem switch
     {

@@ -137,7 +137,7 @@ public sealed class ContentListPageTests : AdminTestContext
     }
 
     [Fact]
-    public void AFailedReadIsShownInPlaceOfTheTable()
+    public void AFailedReadIsTheContentOfTheTablesEmptyRow()
     {
         Management.Answer = (method, path) => path == "content/article"
             ? ServerProblem(HttpStatusCode.InternalServerError, "FCMS1000", "The list could not be read", "The database did not answer.")
@@ -145,8 +145,8 @@ public sealed class ContentListPageTests : AdminTestContext
 
         var app = Load("content/article");
 
-        app.Find("[role='alert'] .fl-empty-state").TextContent.ShouldContain("The database did not answer.");
-        app.FindAll("table").ShouldBeEmpty();
+        app.Find("table .fl-table__empty [role='alert'] .fl-empty-state").TextContent.ShouldContain("The database did not answer.");
+        app.FindAll("table thead th").ShouldNotBeEmpty();
         app.FindAll(".fl-page-header__count").ShouldBeEmpty();
     }
 
