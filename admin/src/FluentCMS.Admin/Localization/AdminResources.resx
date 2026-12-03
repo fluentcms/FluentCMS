@@ -1253,23 +1253,11 @@
   <data name="Content.Relation.OpenHint" xml:space="preserve">
     <value>, open in a side panel</value>
   </data>
-  <data name="Content.Relation.MoveUp" xml:space="preserve">
-    <value>Move {0} up</value>
-  </data>
-  <data name="Content.Relation.MoveDown" xml:space="preserve">
-    <value>Move {0} down</value>
-  </data>
   <data name="Content.Relation.Remove" xml:space="preserve">
     <value>Remove {0}</value>
   </data>
-  <data name="Content.Relation.OrderHint" xml:space="preserve">
-    <value>Drag an entry, or press Alt with the up or down arrow, to change the order.</value>
-  </data>
   <data name="Content.Relation.Removed" xml:space="preserve">
     <value>{0} removed.</value>
-  </data>
-  <data name="Content.Relation.Moved" xml:space="preserve">
-    <value>{0} moved to position {1} of {2}.</value>
   </data>
   <data name="Content.Relation.Created" xml:space="preserve">
     <value>{0} created and chosen.</value>
@@ -1297,6 +1285,15 @@
   </data>
   <data name="Content.Relation.Cancel" xml:space="preserve">
     <value>Cancel</value>
+  </data>
+  <data name="Content.Relation.ChosenColumn" xml:space="preserve">
+    <value>Chosen</value>
+  </data>
+  <data name="Content.Relation.ChooseRow" xml:space="preserve">
+    <value>Choose {0}</value>
+  </data>
+  <data name="Content.Relation.Loading" xml:space="preserve">
+    <value>Loading the entries…</value>
   </data>
   <data name="Shell.NoAccess.Heading" xml:space="preserve">
     <value>No access</value>

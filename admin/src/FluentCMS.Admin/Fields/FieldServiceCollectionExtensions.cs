@@ -31,6 +31,7 @@ internal static class FieldServiceCollectionExtensions
             editors.Add<SelectFieldEditor>("select");
             editors.Add<SlugFieldEditor>("slug");
             editors.Add<JsonFieldEditor>("json");
+            editors.Add<RelationFieldEditor>("relation");
             if (provider.GetService<IAdminAssemblyLoader>() is { } loader)
             {
                 editors.AddLazy(RichTextEditorLoader.FieldType, () => true, cancellationToken => RichTextEditorLoader.LoadAsync(loader, cancellationToken));
@@ -39,6 +40,8 @@ internal static class FieldServiceCollectionExtensions
             provider.GetService<AdminPlugins>()?.Declare(editors);
             return editors;
         });
+        services.TryAddScoped<RelationPickerService>();
+        services.TryAddScoped<IRelationPicker>(provider => provider.GetRequiredService<RelationPickerService>());
         services.TryAddScoped<PreviewInterop>();
         services.TryAddScoped<BulkProgressService>();
         services.TryAddScoped<IBulkProgressService>(provider => provider.GetRequiredService<BulkProgressService>());
