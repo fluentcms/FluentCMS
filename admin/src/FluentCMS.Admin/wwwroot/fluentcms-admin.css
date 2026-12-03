@@ -27,3 +27,22 @@
     text-align: end;
   }
 }
+
+/* Entry editor (the media field, an embedded media of the rich text): the
+   small picture of a file beside its name, or the box of an icon when the
+   file has no picture. The library draws a round avatar, and it leaves a
+   media thumbnail to the host (its plan, section 5: the rule screen-media of
+   the reference entry editor). It stays the admin's until the media half
+   draws its own. */
+.admin-thumb {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--fl-space-12);
+  block-size: var(--fl-space-12);
+  border: var(--fl-border-width) solid var(--fl-color-border);
+  border-radius: var(--fl-radius-m);
+  background-color: var(--fl-color-surface-muted);
+  color: var(--fl-color-text-subtle);
+  object-fit: cover;
+}

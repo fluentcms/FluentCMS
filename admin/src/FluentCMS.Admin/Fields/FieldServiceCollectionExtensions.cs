@@ -19,9 +19,12 @@ internal static class FieldServiceCollectionExtensions
         services.TryAddScoped(provider =>
         {
             var editors = new FieldEditorRegistry();
+            editors.Add<RelationFieldEditor>("relation");
             provider.GetService<AdminPlugins>()?.Declare(editors);
             return editors;
         });
+        services.TryAddScoped<RelationPickerService>();
+        services.TryAddScoped<IRelationPicker>(provider => provider.GetRequiredService<RelationPickerService>());
         services.TryAddScoped<PreviewInterop>();
         services.TryAddScoped<BulkProgressService>();
         services.TryAddScoped<IBulkProgressService>(provider => provider.GetRequiredService<BulkProgressService>());

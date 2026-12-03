@@ -286,3 +286,24 @@ static FluentCMS.Admin.AdminHostBuilderExtensions.AddFluentCmsAdmin<TResources>(
 ~override FluentCMS.Admin.Shell.SiteSwitcher.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Shell.StateCard.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Shell.UserMenu.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+FluentCMS.Admin.Content.ListToolbar.Flush.get -> bool
+FluentCMS.Admin.Content.ListToolbar.Flush.set -> void
+FluentCMS.Admin.Content.ListToolbar.IdPrefix.get -> string!
+FluentCMS.Admin.Content.ListToolbar.IdPrefix.set -> void
+FluentCMS.Admin.Content.ListToolbar.Query.get -> string?
+FluentCMS.Admin.Content.ListToolbar.Query.set -> void
+FluentCMS.Admin.Content.ListToolbar.QueryChanged.get -> Microsoft.AspNetCore.Components.EventCallback<string!>
+FluentCMS.Admin.Content.ListToolbar.QueryChanged.set -> void
+FluentCMS.Admin.Content.RelationPickerDialog
+FluentCMS.Admin.Content.RelationPickerDialog.Dispose() -> void
+FluentCMS.Admin.Content.RelationPickerDialog.RelationPickerDialog() -> void
+override FluentCMS.Admin.Content.RelationPickerDialog.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
+override FluentCMS.Admin.Content.RelationPickerDialog.OnInitialized() -> void
+~override FluentCMS.Admin.Content.RelationPickerDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+FluentCMS.Admin.Fields.RelationFieldEditor
+FluentCMS.Admin.Fields.RelationFieldEditor.Dispose() -> void
+FluentCMS.Admin.Fields.RelationFieldEditor.RelationFieldEditor() -> void
+override FluentCMS.Admin.Fields.RelationFieldEditor.FocusAsync() -> System.Threading.Tasks.ValueTask
+override FluentCMS.Admin.Fields.RelationFieldEditor.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
+override FluentCMS.Admin.Fields.RelationFieldEditor.OnParametersSetAsync() -> System.Threading.Tasks.Task!
+~override FluentCMS.Admin.Fields.RelationFieldEditor.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void

@@ -1189,6 +1189,15 @@
   <data name="Content.Relation.Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
+  <data name="Content.Relation.ChosenColumn" xml:space="preserve">
+    <value>Chosen</value>
+  </data>
+  <data name="Content.Relation.ChooseRow" xml:space="preserve">
+    <value>Choose {0}</value>
+  </data>
+  <data name="Content.Relation.Loading" xml:space="preserve">
+    <value>Loading the entries…</value>
+  </data>
   <data name="Shell.NoAccess.Heading" xml:space="preserve">
     <value>No access</value>
   </data>

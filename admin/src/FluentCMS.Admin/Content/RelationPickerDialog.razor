@@ -1,0 +1,310 @@
+@* The relation picker (spec 4.9, A-15; admin/design/entry-relation.html): one dialog over the list of the target type, which
+   the overlay outlet draws once for every relation field and filter. The search and the filters of the list (Enter searches,
+   "Status" beside "Add filter"); the search sends q when the target is searchable and the site has an index, or a contains
+   filter on its label field otherwise. One entry is chosen by a radio button, several by checkboxes, and "Choose" answers;
+   "Load more" reads the next page by the cursor of the last. A relation to many keeps the entries in the order they were
+   chosen, those chosen before first, and keeps those the pages read do not show. A row is not activated (decided in #3743).
+   The table is the library's markup written by hand: the library's table has no single choice column and names its
+   checkboxes "Select". *@
+@implements IDisposable
+@inject RelationPickerService Pickers
+@inject ManagementClient Client
+@inject AdminContext Context
+@inject ListFilterRegistry FilterTypes
+@inject IAnnouncer Announcer
+@inject IStringLocalizer<AdminResources> L
+
+@if (pick is { } shown)
+{
+    var target = shown.Target;
+    var multiple = shown.Request.Multiple;
+    <FlDialog id="@DialogId" Size="FlSize.Large" Title="@L[multiple ? "Content.Relation.PickerTitle" : "Content.Relation.PickerTitleOne", TypeLabel]"
+              Open="@open" OpenChanged="OnOpenChanged">
+        <ChildContent>
+            <div class="fl-stack fl-stack--gap-3">
+                <ListToolbar Type="@target" Searchable="@Searches" Query="@criteria" QueryChanged="OnCriteriaAsync" Flush IdPrefix="@(DialogId + "-")" />
+                @if (failed)
+                {
+                    <div role="alert">
+                        <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@L["Content.List.Failed"]">
+                            <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="TryAgainAsync">@L["Content.List.TryAgain"]</FlButton></Actions>
+                        </FlEmptyState>
+                    </div>
+                }
+                else if (loading && entries.Count == 0)
+                {
+                    <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Content.Relation.Loading"]</p>
+                    <div class="fl-stack fl-stack--gap-3" aria-hidden="true"><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span></div>
+                }
+                else if (entries.Count == 0 && Criteria)
+                {
+                    <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Search" Title="@L["Content.List.NoMatch"]">
+                        <Actions><FlButton OnClick="ClearAsync">@L["Content.Filter.Clear"]</FlButton></Actions>
+                    </FlEmptyState>
+                }
+                else if (entries.Count == 0)
+                {
+                    <FlEmptyState Size="FlSize.Small" Icon="FlIcons.FileText" Title="@L["Content.List.Empty"]" />
+                }
+                else
+                {
+                    <div class="fl-table-scroll" role="region" aria-label="@TypeLabel" tabindex="0">
+                        <table class="fl-table">
+                            <thead>
+                                <tr>
+                                    <th class="fl-table__select"><span class="fl-visually-hidden">@L["Content.Relation.ChosenColumn"]</span></th>
+                                    <th scope="col">@LabelTitle</th>
+                                    <th scope="col">@L["Content.List.Column.Status"]</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var entry in entries)
+                                {
+                                    var row = entry;
+                                    var label = AdminLabels.Entry(target, row);
+                                    var on = chosen.Contains(row.Id);
+                                    <tr @key="row.Id">
+                                        <td class="fl-table__select">
+                                            @if (multiple)
+                                            {
+                                                <span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" checked="@on" aria-label="@L["Content.Relation.ChooseRow", label]" @onchange="@(args => Toggle(row, args))" /></span>
+                                            }
+                                            else
+                                            {
+                                                <span class="fl-radio"><input class="fl-radio__control" type="radio" name="@(DialogId + "-choice")" value="@row.Id.ToString("D")" checked="@on" aria-label="@L["Content.Relation.ChooseRow", label]" @onchange="@(() => ChooseOne(row))" /></span>
+                                            }
+                                        </td>
+                                        <th scope="row"><span lang="@row.Locale">@label</span></th>
+                                        <td>@if (row.Status is { Length: > 0 } state)
+                                        {
+                                            <FlBadge Dot Tone="@Tone(state)">@L[$"Content.Status.{state}"]</FlBadge>
+                                        }</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    @if (cursor is not null)
+                    {
+                        <div class="fl-cluster"><FlButton @ref="moreButton" Icon="FlIcons.ChevronDown" Busy="@loading" OnClick="LoadMoreAsync">@L["Content.Relation.LoadMore"]</FlButton></div>
+                    }
+                }
+            </div>
+        </ChildContent>
+        <Footer>
+            @if (CanChoose)
+            {
+                <span role="status">@(chosen.Count == 1 ? L["Content.Relation.ChosenOne"] : L["Content.Relation.Chosen", chosen.Count])</span>
+            }
+            <FlButton OnClick="Cancel">@L["Content.Relation.Cancel"]</FlButton>
+            <FlButton @ref="chooseButton" Variant="FlButtonVariant.Primary" Disabled="@(!CanChoose)" OnClick="Choose">@L["Content.Relation.Choose"]</FlButton>
+        </Footer>
+    </FlDialog>
+}
+
+@code {
+    private const string DialogId = "relation-picker";
+
+    private RelationPick? pick;
+    private bool open;
+    private CancellationTokenSource? reading;
+
+    // The filters and the search, as a query string in the grammar of a list's address.
+    private string criteria = "";
+    private IReadOnlyList<FieldFilter> filters = [];
+    private string? search;
+    private List<ContentEntry> entries = [];
+    private string? cursor;
+    private bool loading;
+    private bool failed;
+    private List<Guid> chosen = [];
+    private readonly Dictionary<Guid, ContentEntry> known = [];
+    private FlButton? moreButton;
+    private FlButton? chooseButton;
+    private bool focusAfterMore;
+
+    private SchemaTypeDescription Target => pick!.Target;
+
+    private string TypeLabel => AdminLabels.Type(Target, L);
+
+    private string LabelTitle => AdminLabels.LabelField(Target) is { } name && Target.Fields.FirstOrDefault(item => item.Name == name) is { } labelField
+        ? AdminLabels.Field(labelField)
+        : L["Content.List.Column.Id"];
+
+    // A search needs a searchable target and an index in the site, as the list's does; without them a search filters the label.
+    private bool SearchIndex => Target.Fields.Any(item => item.Searchable && !item.Hidden) && Context.SearchIndex;
+
+    private bool Searches => SearchIndex || RelationReads.FiltersLabel(Target, FilterTypes);
+
+    private bool Criteria => filters.Count > 0 || search is not null;
+
+    // Nothing is chosen while the first page is read, after a failed read, or from a type with no entry.
+    private bool CanChoose => !failed && !(loading && entries.Count == 0) && (entries.Count > 0 || Criteria);
+
+    protected override void OnInitialized()
+    {
+        Pickers.Attach();
+        Pickers.Changed += OnPickChanged;
+    }
+
+    public void Dispose()
+    {
+        Pickers.Changed -= OnPickChanged;
+        Pickers.Detach();
+        pick?.Answer(null);
+        reading?.Cancel();
+        reading?.Dispose();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // The button is gone once the last page is read, so focus goes to the dialog's choice.
+        if (focusAfterMore && !loading)
+        {
+            focusAfterMore = false;
+            if (((cursor is not null ? moreButton : null) ?? chooseButton) is { } button)
+            {
+                await button.FocusAsync();
+            }
+        }
+    }
+
+    private void OnPickChanged() => _ = InvokeAsync(async () =>
+    {
+        var current = Pickers.Current;
+        if (current is not null && current != pick && !current.Done)
+        {
+            await StartAsync(current);
+            return;
+        }
+
+        // A pick answered from outside, as by its cancellation, closes the dialog.
+        if (pick is { Done: true } && open)
+        {
+            open = false;
+            reading?.Cancel();
+            StateHasChanged();
+        }
+    });
+
+    private async Task StartAsync(RelationPick next)
+    {
+        pick = next;
+        open = true;
+        (criteria, filters, search, chosen) = ("", [], null, [.. next.Request.Selected.Distinct()]);
+        (entries, cursor, loading, failed) = ([], null, true, false);
+        known.Clear();
+        StateHasChanged();
+        await ReadAsync(more: false, announce: false);
+        StateHasChanged();
+    }
+
+    private async Task ReadAsync(bool more, bool announce = true)
+    {
+        reading?.Cancel();
+        reading?.Dispose();
+        var current = reading = new CancellationTokenSource();
+        (loading, failed) = (true, false);
+        if (!more)
+        {
+            (entries, cursor) = ([], null);
+        }
+
+        try
+        {
+            var query = RelationReads.Page(Target, filters, search, SearchIndex, more ? cursor : null, pick!.Request.Locale);
+            var page = await Client.ListEntriesAsync(Target.Name, query, current.Token);
+            if (current.IsCancellationRequested)
+            {
+                return;
+            }
+
+            var shown = entries.Select(entry => entry.Id).ToHashSet();
+            entries = [.. entries, .. page.Items.Where(entry => shown.Add(entry.Id))];
+            foreach (var entry in page.Items)
+            {
+                known[entry.Id] = entry;
+            }
+
+            cursor = page.NextCursor;
+            if (announce)
+            {
+                Announcer.Announce(entries.Count == 0 ? L["Content.List.NoMatch"] : L["Content.Relation.Shown", entries.Count]);
+            }
+        }
+        catch (OperationCanceledException) when (current.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception exception) when (exception is ApiProblemException or HttpRequestException or TaskCanceledException or JsonException)
+        {
+            failed = true;
+        }
+
+        loading = false;
+    }
+
+    private Task OnCriteriaAsync(string query)
+    {
+        criteria = query;
+        var parsed = ListFilters.Parse(query, ListFilters.Fields(Target, FilterTypes));
+        filters = ListFilters.ParseStatus(query) is { } status ? [status, .. parsed] : parsed;
+        search = Searches ? ListFilters.ParseSearch(ListFilters.SearchOf(query)) : null;
+        return ReadAsync(more: false);
+    }
+
+    private Task ClearAsync() => OnCriteriaAsync("");
+
+    private Task TryAgainAsync() => ReadAsync(more: false);
+
+    private async Task LoadMoreAsync()
+    {
+        if (cursor is null || loading)
+        {
+            return;
+        }
+
+        focusAfterMore = true;
+        await ReadAsync(more: true);
+    }
+
+    private void ChooseOne(ContentEntry entry) => chosen = [entry.Id];
+
+    // The entries are kept in the order they were chosen in; one the pages do not show keeps its place.
+    private void Toggle(ContentEntry entry, ChangeEventArgs args)
+    {
+        var on = args.Value is true || (args.Value is string text && bool.TryParse(text, out var value) && value);
+        chosen = on
+            ? chosen.Contains(entry.Id) ? chosen : [.. chosen, entry.Id]
+            : [.. chosen.Where(id => id != entry.Id)];
+    }
+
+    private void Choose() => Close([.. chosen.Select(id => known.GetValueOrDefault(id) ?? new ContentEntry { Id = id })]);
+
+    private void Cancel() => Close(null);
+
+    // The library closes the dialog on the next render and the browser gives focus back to the control that opened it.
+    private void Close(IReadOnlyList<ContentEntry>? answer)
+    {
+        open = false;
+        reading?.Cancel();
+        pick?.Answer(answer);
+    }
+
+    // Escape, the close button and the backdrop close it without a choice.
+    private void OnOpenChanged(bool value)
+    {
+        if (!value)
+        {
+            Close(null);
+        }
+    }
+
+    private static FlBadgeTone Tone(string state) => state switch
+    {
+        "published" => FlBadgeTone.Success,
+        "modified" => FlBadgeTone.Warning,
+        "unpublished" => FlBadgeTone.Danger,
+        _ => FlBadgeTone.Neutral,
+    };
+}

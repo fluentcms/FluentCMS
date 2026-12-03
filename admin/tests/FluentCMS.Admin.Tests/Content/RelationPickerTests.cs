@@ -1,0 +1,146 @@
+using System.Net;
+using System.Text.Json.Nodes;
+using Bunit;
+using FluentCMS.Admin.Api;
+using FluentCMS.Admin.Pickers;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using Shouldly;
+using Xunit;
+using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
+
+namespace FluentCMS.Admin.Tests.Content;
+
+// The relation picker as a service, drawn once by the shell: what it answers, the search and the filters it sends, "Load more",
+// its states and the relation filter of the content list.
+public sealed class RelationPickerTests : RelationTesting
+{
+    private static readonly CancellationToken Token = Xunit.TestContext.Current.CancellationToken;
+
+    private IRelationPicker Pickers => Services.GetRequiredService<IRelationPicker>();
+
+    [Fact]
+    public async Task ThePickerAnswersTheChosenEntriesAndCancelAnswersNothing()
+    {
+        var ada = Content.Add("author", new JsonObject { ["name"] = "Ada Lovelace" });
+        var grace = Content.Add("author", new JsonObject { ["name"] = "Grace Hopper" });
+        StartShell();
+        (await App.InvokeAsync(() => Pickers.PickAsync(new RelationPickerRequest { Type = "secret" }, Token))).ShouldBeNull();
+
+        var picking = Open(new RelationPickerRequest { Type = "author", Selected = [ada] });
+        App.WaitForAssertion(() => Rows().ShouldBe(["Ada Lovelace", "Grace Hopper"]));
+        Picker.QuerySelector("h2")!.TextContent.ShouldBe(Text("Content.Relation.PickerTitleOne", "Author"));
+        Picker.QuerySelector("input:checked")!.GetAttribute("aria-label").ShouldBe(Text("Content.Relation.ChooseRow", "Ada Lovelace"));
+        Choose("Grace Hopper");
+        Button(Footer, Text("Content.Relation.Choose")).Click();
+        var chosen = await picking.WaitAsync(TimeSpan.FromSeconds(10), Token);
+        chosen.ShouldNotBeNull().Single().Id.ShouldBe(grace);
+
+        picking = Open(new RelationPickerRequest { Type = "author" });
+        App.WaitForAssertion(() => Rows().Count.ShouldBe(2));
+        Choose("Ada Lovelace");
+        Button(Footer, Text("Content.Relation.Cancel")).Click();
+        (await picking.WaitAsync(TimeSpan.FromSeconds(10), Token)).ShouldBeNull();
+    }
+
+    [Fact]
+    public void TheSearchIsAContainsFilterOnTheLabelAndTheStatusIsSent()
+    {
+        Content.Add("tag", new JsonObject { ["name"] = "dotnet" });
+        Content.Add("tag", new JsonObject { ["name"] = "headless" });
+        StartShell();
+        Open(new RelationPickerRequest { Type = "tag", Multiple = true });
+        App.WaitForAssertion(() => Rows().Count.ShouldBe(2));
+        Content.Reads.Last().ShouldContain("fields=id,status,name,updatedAt");
+        Content.Reads.Last().ShouldContain("pageSize=25");
+
+        Search("net");
+        App.WaitForAssertion(() => Rows().ShouldBe(["dotnet"]));
+        Content.Reads.Last().ShouldContain("filter[name][contains]=net");
+        Content.Reads.Last().ShouldNotContain("q=");
+
+        Button(App.Find("#relation-picker-status-menu"), Text("Content.Status.published")).Click();
+        App.WaitForAssertion(() => Content.Reads.Last().ShouldContain("filter[status][eq]=published"));
+        Content.Reads.Last().ShouldContain("filter[name][contains]=net");
+    }
+
+    [Fact]
+    public void LoadMoreReadsTheNextPageByTheCursorOfTheLast()
+    {
+        for (var n = 1; n <= 30; n++)
+        {
+            Content.Add("tag", new JsonObject { ["name"] = $"tag {n:D2}" });
+        }
+
+        StartShell();
+        Open(new RelationPickerRequest { Type = "tag", Multiple = true });
+        App.WaitForAssertion(() => Rows().Count.ShouldBe(25));
+
+        Button(Picker, Text("Content.Relation.LoadMore")).Click();
+
+        App.WaitForAssertion(() => Rows().Count.ShouldBe(30));
+        Content.Reads.Last().ShouldContain("cursor=25");
+        Picker.QuerySelectorAll("button").ShouldNotContain(button => button.TextContent.Trim() == Text("Content.Relation.LoadMore"));
+    }
+
+    [Fact]
+    public void TheStatesOfThePicker()
+    {
+        var hold = new TaskCompletionSource();
+        StartShell();
+        Management.HoldPath = path => path.Contains("/content/author", StringComparison.Ordinal) ? hold.Task : null;
+
+        Open(new RelationPickerRequest { Type = "author" });
+        App.WaitForAssertion(() => Picker.QuerySelector("[role='status']")!.TextContent.ShouldBe(Text("Content.Relation.Loading")));
+        Button(Footer, Text("Content.Relation.Choose")).HasAttribute("disabled").ShouldBeTrue();
+        hold.SetResult();
+        App.WaitForAssertion(() => Picker.QuerySelector(".fl-empty-state__title")!.TextContent.ShouldBe(Text("Content.List.Empty")));
+        Button(Footer, Text("Content.Relation.Choose")).HasAttribute("disabled").ShouldBeTrue();
+
+        Content.Add("author", new JsonObject { ["name"] = "Ada Lovelace" });
+        Search("zzz");
+        App.WaitForAssertion(() => Picker.QuerySelector(".fl-empty-state__title")!.TextContent.ShouldBe(Text("Content.List.NoMatch")));
+        Button(Footer, Text("Content.Relation.Choose")).HasAttribute("disabled").ShouldBeFalse();
+        Button(Picker, Text("Content.Filter.Clear")).Click();
+        App.WaitForAssertion(() => Rows().ShouldBe(["Ada Lovelace"]));
+
+        Management.Answer = (method, path) => path == "content/author" ? ServerProblem(HttpStatusCode.InternalServerError, "FCMS0001", "Failed", "Failed") : null;
+        Search("ada");
+        App.WaitForAssertion(() => Picker.QuerySelector("[role='alert'] .fl-empty-state__title")!.TextContent.ShouldBe(Text("Content.List.Failed")));
+        Button(Footer, Text("Content.Relation.Choose")).HasAttribute("disabled").ShouldBeTrue();
+        Management.Answer = null;
+        Button(Picker, Text("Content.List.TryAgain")).Click();
+        App.WaitForAssertion(() => Rows().ShouldBe(["Ada Lovelace"]));
+    }
+
+    [Fact]
+    public void TheRelationFilterOfTheListTakesThePicker()
+    {
+        var ada = Content.Add("author", new JsonObject { ["name"] = "Ada Lovelace" });
+        var author = Field("author", "relation");
+        author["relation"] = new JsonObject { ["target"] = "author" };
+        Management.SetTypes(MainSite, Type("article", fields: [Field("title"), author]), Type("author", fields: Field("name", required: true)));
+        Content.Add("article", new JsonObject { ["title"] = "Notes" });
+        StartShell("content/article");
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        App.WaitForAssertion(() => App.FindAll("main .fl-toolbar").ShouldNotBeEmpty());
+
+        Button(App.Find("main .fl-toolbar"), Text("Content.Filter.Add")).Click();
+        App.Find("#filter-dialog select").Change("author");
+        App.WaitForAssertion(() => Button(App.Find("#filter-dialog"), Text("Content.Relation.ChooseEntry")).Click());
+        App.WaitForAssertion(() => Rows().ShouldBe(["Ada Lovelace"]));
+        Choose("Ada Lovelace");
+        Button(Footer, Text("Content.Relation.Choose")).Click();
+        App.WaitForAssertion(() => App.Find("#filter-dialog").TextContent.ShouldContain("Ada Lovelace"));
+        Button(App.Find("#filter-dialog"), Text("Content.Filter.Apply")).Click();
+
+        App.WaitForAssertion(() => Uri.UnescapeDataString(navigation.Uri).ShouldContain($"filter[author][eq]={ada:D}"));
+    }
+
+    private Task<IReadOnlyList<ContentEntry>?> Open(RelationPickerRequest request)
+    {
+        Task<IReadOnlyList<ContentEntry>?> picking = null!;
+        App.InvokeAsync(() => { picking = Pickers.PickAsync(request, Token); }).GetAwaiter().GetResult();
+        return picking;
+    }
+}
