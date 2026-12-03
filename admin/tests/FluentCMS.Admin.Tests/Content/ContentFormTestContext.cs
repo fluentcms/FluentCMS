@@ -6,7 +6,6 @@ using FluentCMS.Admin.Interop;
 using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.JSInterop;
 using Shouldly;
 
@@ -27,14 +26,7 @@ public abstract class ContentFormTestContext : AdminTestContext
 
     protected IRenderedComponent<AdminApp> Load(string route)
     {
-        Start(ready: false);
-        Services.Replace(ServiceDescriptor.Scoped(_ =>
-        {
-            var editors = new FieldEditorRegistry();
-            editors.Add<TestTextEditor>("text");
-            return editors;
-        }));
-        Ready();
+        Start();
         Navigation.NavigateTo(route);
         var app = Render<AdminApp>();
         app.WaitForAssertion(() => app.Find("main h1"));
@@ -62,7 +54,19 @@ public abstract class ContentFormTestContext : AdminTestContext
     protected static void Answer(IRenderedComponent<AdminApp> app, string title, string button) =>
         Dialog(app, title).FindAll("button").Single(found => found.TextContent.Trim() == button).Click();
 
-    protected static IElement Input(IRenderedComponent<AdminApp> app, string field) => app.Find($"[data-field='{field}'] input");
+    // The editor of a field, which draws the field's frame as its root.
+    protected static IRenderedComponent<FieldEditorBase>? Editor(IRenderedComponent<AdminApp> app, string field) =>
+        app.FindComponents<FieldEditorBase>().SingleOrDefault(editor => editor.Instance.Field.Name == field);
+
+    // The control of a field and its frame, as the page holds them.
+    protected static IElement Control(IRenderedComponent<AdminApp> app, string field) =>
+        app.Find($"[id='{Editor(app, field).ShouldNotBeNull().Find("input, textarea, select").Id}']");
+
+    protected static IElement Frame(IRenderedComponent<AdminApp> app, string field) => Control(app, field).Closest(".fl-field").ShouldNotBeNull();
+
+    protected static IElement Input(IRenderedComponent<AdminApp> app, string field) => Control(app, field);
+
+    protected static string Message(IRenderedComponent<AdminApp> app, string field) => Frame(app, field).QuerySelector(".fl-field__error")?.TextContent ?? "";
 
     protected static string[] Toasts(IRenderedComponent<AdminApp> app) => [.. app.FindAll(".fl-toast").Select(toast => toast.TextContent.Trim())];
 
@@ -72,9 +76,6 @@ public abstract class ContentFormTestContext : AdminTestContext
 
     protected string? Focused() =>
         JSInterop.Invocations.Where(call => call.Identifier == "Blazor._internal.domWrapper.focus").Select(call => call.Arguments[0]).LastOrDefault() is ElementReference element ? element.Id : null;
-
-    protected static string EditorElement(IRenderedComponent<AdminApp> app, string field) =>
-        app.FindComponents<TestTextEditor>().Single(editor => editor.Instance.Field.Name == field).Instance.Element.Id;
 
     // The element a component holds a reference to, which bUnit's markup does not name once the element has rendered again.
     protected static string? Reference(object component, string member) =>

@@ -773,10 +773,6 @@
     <value>{0} problems</value>
     <comment>Read out after the name of a tab whose fields have more than one problem.</comment>
   </data>
-  <data name="Content.Form.PerLocale" xml:space="preserve">
-    <value>(a value per locale)</value>
-    <comment>Hidden text after the label of a field that has a value in each locale.</comment>
-  </data>
   <data name="Content.Form.TypeNotFoundHeading" xml:space="preserve">
     <value>Content type not found</value>
   </data>

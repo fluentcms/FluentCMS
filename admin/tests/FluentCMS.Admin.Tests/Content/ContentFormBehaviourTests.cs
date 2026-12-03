@@ -29,17 +29,17 @@ public sealed class ContentFormBehaviourTests : ContentFormTestContext
     public void AConditionShowsAndHidesAFieldAndMakesAnotherRequiredAsItsSourceChanges()
     {
         var app = Load("content/link/new");
-        app.FindAll("[data-field='url']").ShouldBeEmpty();
-        Input(app, "summary").HasAttribute("aria-required").ShouldBeFalse();
+        Editor(app, "url").ShouldBeNull();
+        Input(app, "summary").HasAttribute("required").ShouldBeFalse();
 
         Input(app, "kind").Input("external");
 
         app.WaitForAssertion(() => Input(app, "url"));
-        Input(app, "summary").GetAttribute("aria-required").ShouldBe("true");
+        Input(app, "summary").HasAttribute("required").ShouldBeTrue();
         Input(app, "url").Input("https://example.com");
         Input(app, "kind").Input("internal");
 
-        app.WaitForAssertion(() => app.FindAll("[data-field='url']").ShouldBeEmpty());
+        app.WaitForAssertion(() => Editor(app, "url").ShouldBeNull());
         Save(app);
         app.WaitForAssertion(() => Content.Writes.ShouldHaveSingleItem().Body["url"]!.GetValue<string>().ShouldBe("https://example.com"));
     }
@@ -54,7 +54,7 @@ public sealed class ContentFormBehaviourTests : ContentFormTestContext
         Input(app, "title").HasAttribute("aria-invalid").ShouldBeFalse();
         Input(app, "title").Blur();
 
-        app.WaitForAssertion(() => Input(app, "title").GetAttribute("data-error").ShouldBe("Enter at most 10 characters. This has 28."));
+        app.WaitForAssertion(() => Message(app, "title").ShouldBe("Enter at most 10 characters. This has 28."));
         Management.Calls.Count.ShouldBe(requests);
         Save(app);
 

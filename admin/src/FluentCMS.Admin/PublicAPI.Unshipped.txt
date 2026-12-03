@@ -35,11 +35,6 @@ FluentCMS.Admin.Content.FieldActionMenu.OnResult.get -> Microsoft.AspNetCore.Com
 FluentCMS.Admin.Content.FieldActionMenu.OnResult.set -> void
 FluentCMS.Admin.Content.FieldActionMenu.OnResultIn.get -> System.Func<string!, string!, System.Text.Json.Nodes.JsonNode?, System.Threading.Tasks.Task<string?>!>?
 FluentCMS.Admin.Content.FieldActionMenu.OnResultIn.set -> void
-FluentCMS.Admin.Content.NoEditorField
-override FluentCMS.Admin.Content.NoEditorField.FocusAsync() -> System.Threading.Tasks.ValueTask
-FluentCMS.Admin.Content.NoEditorField.NoEditorField() -> void
-FluentCMS.Admin.Content.NoEditorField.PerLocale.get -> bool
-FluentCMS.Admin.Content.NoEditorField.PerLocale.set -> void
 const FluentCMS.Admin.Configuration.BrandingHead.AccentProperty = "--fl-color-accent" -> string!
 FluentCMS.Admin.Accessibility.HeadingFocus
 FluentCMS.Admin.Accessibility.HeadingFocus.Enabled.get -> bool
@@ -376,7 +371,6 @@ static FluentCMS.Admin.AdminHostBuilderExtensions.AddFluentCmsAdmin<TResources>(
 ~override FluentCMS.Admin.Content.JsonListCell.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.ListSelectionBar.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.ListToolbar.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
-~override FluentCMS.Admin.Content.NoEditorField.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.NumberListCell.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.RelationListCell.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.SelectListCell.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void

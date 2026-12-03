@@ -1433,8 +1433,6 @@
 
     private static string TabId(int index) => $"tab-{index}";
 
-    private static string Anchor(string field) => $"field-{field}";
-
     // What the form holds against what is saved: the header's line and the bar at the foot say the same.
     private RenderFragment SaveState() => __builder =>
     {
@@ -1488,7 +1486,7 @@
                     <ul>
                         @foreach (var (problemField, message) in FieldProblems)
                         {
-                            <li @key="problemField.Name"><a class="fl-link" href="@($"#{Anchor(problemField.Name)}")" @onclick="@(() => GoTo(problemField))" @onclick:preventDefault>@FieldEditorBase.LabelOf(problemField)</a>: @message</li>
+                            <li @key="problemField.Name"><a class="fl-link" href="#" @onclick="@(() => GoTo(problemField))" @onclick:preventDefault>@FieldEditorBase.LabelOf(problemField)</a>: @message</li>
                         }
                         @foreach (var error in formErrors)
                         {
@@ -1543,25 +1541,39 @@
         return labels.Count == 1 ? labels[0] : L["Content.List.LocaleList", string.Join(", ", labels.SkipLast(1)), labels[^1]];
     }
 
-    // A field its condition hides is left out until the condition shows it, and keeps its value meanwhile. The field is as
-    // wide as its display says; "Actions" goes under it.
-    private RenderFragment Fields(FormGroup group) => __builder =>
+    // A field its condition hides is left out until the condition shows it, and keeps its value meanwhile. The editor draws the
+    // frame of its field, which the form gives its width in the grid, the size of a title, the mark of a value per locale and
+    // "Actions" through the parts it cascades.
+    private RenderFragment Fields(FormGroup group) => builder =>
     {
         foreach (var field in group.Fields.Where(Shows))
         {
             var span = ContentFormLayout.Span(field);
-            var actions = Changeable(field) ? fieldActions.GetValueOrDefault(field.Name) : null;
-            var classes = string.Join(' ', new[] { span < ContentFormLayout.Columns ? $"admin-span-{span}" : null, actions is null ? null : "fl-stack fl-stack--gap-2" }.OfType<string>());
-            <div class="@(classes.Length == 0 ? null : classes)" id="@Anchor(field.Name)" data-field="@field.Name" @key="field.Name">
-                @Editor(field)
-                @if (actions is not null)
-                {
-                    <FieldActionMenu @key="generation" Actions="@([.. actions.Select(action => (action.Half, action.Declared))])" FieldLabel="@FieldEditorBase.LabelOf(field)" Context="@(() => ActionContext(field))"
-                                     OnResult="@(value => Change(field, value))" OnResultIn="@((action, code, value) => PutInAsync(field, action, code, value))" />
-                }
-            </div>
+            builder.OpenComponent<CascadingValue<FieldParts?>>(0);
+            builder.SetKey(field.Name);
+            builder.AddComponentParameter(1, nameof(CascadingValue<FieldParts?>.Value), new FieldParts(
+                span < ContentFormLayout.Columns ? $"admin-span-{span}" : null,
+                Title: field.Name == AdminLabels.LabelField(type!),
+                PerLocale: type!.Localized && field.Localizable,
+                Actions: ActionsOf(field)));
+            builder.AddComponentParameter(2, nameof(CascadingValue<FieldParts?>.ChildContent), Editor(field));
+            builder.CloseComponent();
         }
     };
+
+    private RenderFragment? ActionsOf(SchemaFieldDescription field)
+    {
+        if (!Changeable(field) || fieldActions.GetValueOrDefault(field.Name) is not { } actions)
+        {
+            return null;
+        }
+
+        return __builder =>
+        {
+            <FieldActionMenu @key="generation" Actions="@([.. actions.Select(action => (action.Half, action.Declared))])" FieldLabel="@FieldEditorBase.LabelOf(field)" Context="@(() => ActionContext(field))"
+                             OnResult="@(value => Change(field, value))" OnResultIn="@((action, code, value) => PutInAsync(field, action, code, value))" />
+        };
+    }
 
     private RenderFragment Confirmation(EntryAction action, string key, bool danger) => __builder =>
     {
@@ -1663,7 +1675,8 @@
     ];
 
     [return: DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)]
-    private System.Type EditorOf(SchemaFieldDescription field) => Editors.Find(field.Type)?.Editor ?? typeof(NoEditorField);
+    private System.Type EditorOf(SchemaFieldDescription field) =>
+        field.ReadOnly ? typeof(ReadOnlyFieldView) : Editors.Find(field.Type)?.Editor ?? typeof(JsonFieldView);
 
     private RenderFragment Editor(SchemaFieldDescription field) => builder =>
     {
@@ -1679,11 +1692,6 @@
         builder.AddComponentParameter(8, nameof(FieldEditorBase.TextDirection), TextDirectionOfLocale);
         builder.AddComponentParameter(9, nameof(FieldEditorBase.Document), new System.Collections.ObjectModel.ReadOnlyDictionary<string, JsonNode?>(fields));
         builder.AddComponentParameter(10, nameof(FieldEditorBase.OnBlur), EventCallback.Factory.Create(this, () => Check(field)));
-        if (editor == typeof(NoEditorField))
-        {
-            builder.AddComponentParameter(11, nameof(NoEditorField.PerLocale), type!.Localized && field.Localizable);
-        }
-
         builder.AddComponentReferenceCapture(12, instance => editors[field.Name] = (FieldEditorBase)instance);
         builder.CloseComponent();
     };

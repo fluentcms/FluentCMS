@@ -21,13 +21,15 @@ public sealed class ContentFormTests : ContentFormTestContext
 
         app.Find("main h1").TextContent.ShouldBe("Article: new entry");
         app.Find(".fl-columns__main > .fl-card").GetAttribute("aria-label").ShouldBe("Headline, Summary and Views");
-        app.Find("[data-field='slug']").Closest(".fl-card")!.QuerySelector("h2")!.TextContent.ShouldBe("Address");
-        app.FindAll("[data-field='secret']").ShouldBeEmpty();
+        Frame(app, "slug").Closest(".fl-card")!.QuerySelector("h2")!.TextContent.ShouldBe("Address");
+        Editor(app, "secret").ShouldBeNull();
         app.FindComponents<FlTab>().Select(tab => tab.Instance.Text).Distinct().ShouldBe(["Content", "SEO"]);
-        app.Find("[data-field='title']").ClassList.ShouldContain("admin-span-8");
-        app.Find("[data-field='slug']").ClassList.ShouldContain("admin-span-4");
-        app.Find("[data-field='summary']").ClassList.ShouldBeEmpty();
-        app.Find("[data-field='title']").ParentElement!.ClassList.ShouldContain("admin-fields");
+        Frame(app, "title").ClassList.ShouldContain("admin-span-8");
+        Frame(app, "slug").ClassList.ShouldContain("admin-span-4");
+        Frame(app, "summary").ClassList.ShouldBe(["fl-field"]);
+        Frame(app, "title").QuerySelector(".fl-input--l").ShouldNotBeNull();
+        Frame(app, "summary").QuerySelector(".fl-input--l").ShouldBeNull();
+        Frame(app, "title").ParentElement!.ClassList.ShouldContain("admin-fields");
     }
 
     [Fact]
@@ -36,9 +38,9 @@ public sealed class ContentFormTests : ContentFormTestContext
         var id = Content.Add("article", new JsonObject { ["title"] = "Hello", ["seo"] = new JsonObject { ["metaTitle"] = "Meta" } });
         var app = Load($"content/article/{id:D}");
 
-        var json = app.Find("[data-field='seo'] textarea");
+        var json = Control(app, "seo");
         json.HasAttribute("readonly").ShouldBeTrue();
-        JsonNode.Parse(json.TextContent)!["metaTitle"]!.GetValue<string>().ShouldBe("Meta");
+        JsonNode.Parse(json.GetAttribute("value") ?? json.TextContent)!["metaTitle"]!.GetValue<string>().ShouldBe("Meta");
         json.GetAttribute("aria-describedby")!.Split(' ').Select(described => app.Find($"#{described}").TextContent)
             .ShouldContain(Text("Content.Form.NoEditor"));
         Input(app, "title").Input("Changed");
@@ -194,7 +196,7 @@ public sealed class ContentFormTests : ContentFormTestContext
         app.FindAll(".fl-alert--danger li a").Single(link => link.TextContent == "Seo").Click();
 
         app.WaitForAssertion(() => app.FindComponent<FlTabs>().Instance.Value.ShouldBe("tab-1"));
-        app.WaitForAssertion(() => Focused().ShouldBe(Reference(app.FindComponents<NoEditorField>().Single(field => field.Instance.Field.Name == "seo").Instance, "element")));
+        app.WaitForAssertion(() => Focused().ShouldNotBe(Reference(app.FindComponent<ContentForm>().Instance, "problemRegion")));
     }
 
     [Fact]

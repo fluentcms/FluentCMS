@@ -152,7 +152,7 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
         var page = tab.Page;
         await Expect(page.Locator("main h1")).ToHaveTextAsync($"{Mark} Ada");
 
-        await page.Locator("[data-field='name']").GetByLabel("Name").FillAsync($"{Mark} Grace");
+        await page.Locator("main").GetByRole(AriaRole.Textbox, new LocatorGetByRoleOptions { Name = "Name", Exact = true }).FillAsync($"{Mark} Grace");
         await Expect(page.Locator(".fl-page-header__meta")).ToContainTextAsync(Repository.AdminText("Content.Form.Unsaved"));
         await tab.AnswerAsync(
             () => page.Locator(".fl-page-header__actions").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.AdminText("Content.Form.Save"), Exact = true }).ClickAsync(),
