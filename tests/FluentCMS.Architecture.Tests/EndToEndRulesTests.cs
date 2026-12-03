@@ -61,10 +61,10 @@ public class EndToEndRulesTests
             .ToList();
 
         // The rules see what they hold: every file of the project but the harness, the test classes among them.
-        files.Select(file => file.Name).ShouldContain("ReferenceHostTests.cs");
+        files.Select(file => file.Name).ShouldContain("SmokeTests.cs");
         Harness.ShouldAllBe(name => files.Any(file => file.Name == name), "a file of the harness list is gone; take it out of the list");
         var held = files.Where(file => !Harness.Contains(file.Name)).ToList();
-        held.Count.ShouldBeGreaterThan(15);
+        held.Count.ShouldBeGreaterThan(5);
         held.SelectMany(file => Violations(file.Name, file.Source)).ShouldBeEmpty();
     }
 

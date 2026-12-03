@@ -144,7 +144,8 @@ jobs:
 
   # The admin's browser tests (spec 7): the tests publish the reference host and run it, and drive it in Chromium. Chromium is
   # downloaded on every run: it takes seconds, while a cache of it under the NuGet folder cost over 1 GB of the repository's
-  # cache quota and made the job no faster.
+  # cache quota and made the job no faster. While the admin is rebuilt (#3743) the project holds one smoke case: sign in, the
+  # shell, sign out.
   end-to-end:
     name: End-to-end (admin)
     needs: plan
@@ -160,10 +161,8 @@ jobs:
         with:
           global-json-file: global.json
 
-      # With the pseudo-cultures, which the run publishes the host with for its right-to-left case (admin spec 4.17); no
-      # release builds them, and the size check of the Pack job fails a publish that has them.
       - name: Build
-        run: dotnet build admin/tests/FluentCMS.Admin.EndToEnd -c Release -warnaserror -p:FluentCmsAdminPseudoCultures=true
+        run: dotnet build admin/tests/FluentCMS.Admin.EndToEnd -c Release -warnaserror
 
       # The headless shell is what headless Chromium runs. The runner's image holds every system library it needs, so
       # --with-deps is left out: all it added through apt was fonts the tests do not read, and the mirror took up to seven
@@ -173,10 +172,8 @@ jobs:
 
       # A skipped test fails here, so that a browser that did not install cannot pass the job. A failed case is run once more,
       # and one that passes then is named as flaky in the job summary (spec 7). A manual run with traces on keeps the masked
-      # trace of each failed test in the uploaded results. The first run took 13 min 45 s with 85 cases before the static build's
-      # (#3455), which builds and publishes the admin beside the publish of the host. The accessibility sweep (admin spec 4.18,
-      # #3458) adds about 4 min, so the first run has 30 min and the retry 12 min, which holds two failed sweeps, each of which
-      # starts a host and makes its data again; the job's 50 min hold the build, Chromium, the first run and the retry.
+      # trace of each failed test in the uploaded results. The limits are those of the suite before the rebuild, which the one
+      # case is far below.
       - name: Test
         env:
           FLUENTCMS_E2E_TRACES: ${{ inputs.traces && format('{0}/artifacts/test-results/traces', github.workspace) || '' }}
@@ -204,7 +201,8 @@ jobs:
   end-to-end-browsers:
     name: End-to-end (admin, ${{ matrix.browser }})
     needs: plan
-    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.browsers)
+    # Switched off for the admin rebuild (#3743); back on in slice S6
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -221,7 +219,7 @@ jobs:
           global-json-file: global.json
 
       - name: Build
-        run: dotnet build admin/tests/FluentCMS.Admin.EndToEnd -c Release -warnaserror -p:FluentCmsAdminPseudoCultures=true
+        run: dotnet build admin/tests/FluentCMS.Admin.EndToEnd -c Release -warnaserror
 
       - name: Install ${{ matrix.browser }}
         run: pwsh admin/tests/FluentCMS.Admin.EndToEnd/bin/Release/net10.0/playwright.ps1 install --with-deps ${{ matrix.browser }}
@@ -755,15 +753,14 @@ jobs:
           done
 
       # A host made of these packages, outside the repository: it serves the package's build at /admin, and an app project of its
-      # own when it references one, here the gather fixture with a half the first-party build does not have; it keeps the icon
-      # assemblies it references itself, and does not take a WebAssembly project that is no admin app for one.
+      # own when it references one, here the gather fixture with a half the first-party build does not have, and does not take
+      # a WebAssembly project that is no admin app for one.
       - name: Serve the admin from a host made of packages
         shell: bash
         run: |
           fixture=admin/tests/FluentCMS.Admin.GatherFixture/FluentCMS.Admin.GatherFixture.csproj
           dotnet run eng/admin-package-host.cs -- artifacts/packages "$PACKAGE_VERSION" "$RUNNER_TEMP/admin-host/package"
           dotnet run eng/admin-package-host.cs -- artifacts/packages "$PACKAGE_VERSION" "$RUNNER_TEMP/admin-host/app" app "$fixture" FluentCMS.Admin.Plugins.Sample
-          dotnet run eng/admin-package-host.cs -- artifacts/packages "$PACKAGE_VERSION" "$RUNNER_TEMP/admin-host/icons" icons "$fixture" FluentCMS.Admin.Plugins.Sample
           dotnet run eng/admin-package-host.cs -- artifacts/packages "$PACKAGE_VERSION" "$RUNNER_TEMP/admin-host/client" client
 
       - name: Upload packages

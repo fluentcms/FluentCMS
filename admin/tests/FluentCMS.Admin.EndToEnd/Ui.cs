@@ -256,26 +256,6 @@ public static class Ui
         return Guid.Parse(match.Groups["id"].Value);
     }
 
-    // The dialog as the accessibility tree has it, named by its title: its host element has no box of its own, the library shows
-    // it in the top layer. A value inside a dialog says nothing until this is visible.
-    public static ILocator ShownDialog(this AdminTab tab, string title) =>
-        tab.Page.GetByRole(AriaRole.Dialog, new PageGetByRoleOptions { Name = title, Exact = true });
-
-    // The library's dialog by the title the wrapper sets on its host element, whose controls are its light children.
-    public static ILocator Dialog(this AdminTab tab, string title) => tab.Page.Locator($"fluent-dialog[aria-label=\"{title}\"]");
-
-    // Runs the action that opens a dialog and returns the dialog once it is shown.
-    public static async Task<ILocator> OpenDialogAsync(this AdminTab tab, Func<Task> open, string title)
-    {
-        await open();
-        await Expect(tab.ShownDialog(title)).ToBeVisibleAsync();
-        return tab.Dialog(title);
-    }
-
-    // A fluent-button in the scope by its whole text. Its role comes from ElementInternals, which Playwright's role selector
-    // does not read.
-    public static ILocator ButtonIn(ILocator scope, string text) => scope.Locator("fluent-button").Filter(Exactly(text));
-
     public static LocatorFilterOptions Exactly(string text) => new() { HasTextRegex = new Regex($@"^\s*{Regex.Escape(text)}\s*$") };
 
     // A state the page reaches on its own, such as a search index that is written a moment after a write: the attempt, which
@@ -355,46 +335,3 @@ internal sealed class RefusedCount
     }
 }
 
-// The media library's controls, which the library, the detail panel and the picker share.
-public static class MediaUi
-{
-    // A PNG of one pixel.
-    public const string Png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
-
-    public static string Text(string key, params string[] arguments) => Ui.Format(Repository.MediaText(key), arguments);
-
-    public static FilePayload PngFile(string name, string png = Png) => new() { Name = name, MimeType = "image/png", Buffer = Convert.FromBase64String(png) };
-
-    // A visible fluent-button of the page by its whole text.
-    public static ILocator Button(AdminTab tab, string key, params string[] arguments) =>
-        tab.Page.Locator("fluent-button").Filter(new LocatorFilterOptions { HasTextRegex = new Regex($@"^\s*{Regex.Escape(Text(key, arguments))}\s*$"), Visible = true });
-
-    public static ILocator UploadInput(ILocator scope) => scope.Locator("[data-media-upload] input[type=file]");
-
-    // Uploads into the open folder of the scope, the page or a picker, and returns once every file is stored, so that a read
-    // after it sees them; a refused file fails here, by the count.
-    public static Task UploadAsync(ILocator scope, params FilePayload[] files) => UploadAsync(scope, 0, files);
-
-    // The same with the number of files that are to be refused, each with its refusal shown.
-    public static async Task UploadAsync(ILocator scope, int refused, params FilePayload[] files)
-    {
-        var done = scope.Locator(".media-upload-done");
-        var refusals = scope.Locator(".media-upload-refused");
-        var (doneBefore, refusedBefore) = (await done.CountAsync(), await refusals.CountAsync());
-        await Expect(UploadInput(scope)).ToBeEnabledAsync();
-        await UploadInput(scope).SetInputFilesAsync(files);
-        await Expect(refusals).ToHaveCountAsync(refusedBefore + refused);
-        await Expect(done).ToHaveCountAsync(doneBefore + files.Length - refused);
-    }
-
-    // Searches the scope's library, the page or a picker, and returns once no read of it is under way. The same search again
-    // reads nothing, so no answer is waited for; what is asserted next is waited for by its own expectation.
-    public static async Task SearchAsync(ILocator scope, string text)
-    {
-        var box = scope.GetByLabel(Text("Media.Search.Label"), new LocatorGetByLabelOptions { Exact = true });
-        await box.FillAsync(text);
-        await Expect(box).ToHaveValueAsync(text);
-        await Ui.ButtonIn(scope, Text("Media.Search.Submit")).ClickAsync();
-        await Expect(scope.Locator("[aria-busy='true']")).ToHaveCountAsync(0);
-    }
-}

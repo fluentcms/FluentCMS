@@ -1,4 +1,6 @@
 using System.Reflection;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using ArchUnitNET.Fluent;
 using ArchUnitNET.Fluent.Syntax.Elements.Types;
 using ArchUnitNET.Loader;
@@ -17,10 +19,8 @@ public class AdminRulesTests
     private const string HalvesFolder = "admin/src/plugins/";
     private const string Admin = "FluentCMS.Admin";
     private const string AdminAbstractions = "FluentCMS.Admin.Abstractions";
-    private const string AdminComponents = "FluentCMS.Admin.Components";
     private const string AdminRichText = "FluentCMS.Admin.RichText";
     private const string AdminApp = "FluentCMS.Admin.App";
-    private const string MediaHalfAssembly = "FluentCMS.Plugins.Media.Admin";
 
     // Core's administration pages, which the app loads lazily: a part of the shell, and no half.
     private const string AdminAdministration = "FluentCMS.Admin.Administration";
@@ -30,27 +30,42 @@ public class AdminRulesTests
     private const string AdminHosting = "FluentCMS.Admin.Hosting";
     private const string Core = "FluentCMS.Core";
     private const string Client = "FluentCMS.Client";
-    private const string Library = "Microsoft.FluentUI.AspNetCore.Components";
-    private const string LibraryNamespace = "Microsoft.FluentUI";
+
+    // The one user interface library of the admin, a package of its own repository.
+    private const string ComponentLibrary = "FluentCMS.Components";
+
+    // What makes an assembly a user interface library: it is built on the component model.
+    private const string ComponentModel = "Microsoft.AspNetCore.Components";
+
+    // The assemblies of the framework that are built on the component model and are no library of components.
+    private static readonly string[] FrameworkComponentAssemblies =
+    [
+        ComponentModel, ComponentModel + ".Web", ComponentModel + ".WebAssembly", ComponentModel + ".Forms", ComponentModel + ".Authorization",
+    ];
+
+    // A project that is not compiled here, as a half of a template, shows only the ids of its packages, so the libraries are
+    // known there by name: each id and the ids below it.
+    private static readonly string[] KnownUserInterfaceLibraries =
+    [
+        "Microsoft.FluentUI.AspNetCore.Components", "Microsoft.AspNetCore.Components.QuickGrid", "MudBlazor", "Radzen.Blazor", "Blazorise",
+        "Blazored", "BlazorBootstrap", "BootstrapBlazor", "AntDesign", "MatBlazor", "Havit.Blazor", "Masa.Blazor", "Telerik.UI.for.Blazor",
+        "Syncfusion.Blazor", "DevExpress.Blazor",
+    ];
     private const string TemplateHalf = "templates/fluentcms-plugin/src/FluentCms-Plugin1.Admin/FluentCms-Plugin1.Admin.csproj";
     private const string TemplateApp = "templates/fluentcms-admin/FluentCms-AdminApp.csproj";
 
     // The packages of admin/src/ itself; any other project there, or elsewhere, may be a half.
-    private static readonly string[] AdminPackages = [Admin, AdminAbstractions, AdminComponents, AdminAdministration, AdminRichText, AdminApp, AdminHosting];
+    private static readonly string[] AdminPackages = [Admin, AdminAbstractions, AdminAdministration, AdminRichText, AdminApp, AdminHosting];
 
     // A development-only FluentCMS package is left out of the rules only when it is one of these, which run in the compiler.
     private static readonly string[] CompilerPackages = ["FluentCMS.Analyzers", "FluentCMS.Generators"];
 
     // Spec 3.1: the types that may use JavaScript interop, the document module, the tab's sessionStorage of the sign-in,
-    // localStorage for the theme's one key, the copy of the interface culture (A-41) and the column names of the lists, the
-    // drop and paste of the media library, in the media half (A-21), the rich text editor's bundle (A-24), the messages of
-    // the preview frame (A-29), and the clipboard that the secret shown once writes to (A-33), in the wrapped set since the
-    // halves that show a secret reach no other admin package. The component library's script is loaded by the library's own
-    // types, which are not the set's.
-    // Each type with the one assembly it is in, so that a type moved to another assembly fails the rule below.
+    // localStorage for the theme's one key, the copy of the interface culture (A-41) and the column names of the lists, and
+    // the messages of the preview frame (A-29). The component library's script is the library's own, and no type of the admin
+    // calls it. Each type with the one assembly it is in, so that a type moved to another assembly fails the rule below.
     private static readonly (string Type, string Assembly)[] InteropTypesByAssembly =
     [
-        ("FluentCMS.Admin.Components.CmsClipboard", AdminComponents),
         ("FluentCMS.Admin.Interop.ColumnStorageInterop", Admin),
         ("FluentCMS.Admin.Interop.CultureStorageInterop", Admin),
         ("FluentCMS.Admin.Interop.DocumentInterop", Admin),
@@ -58,8 +73,6 @@ public class AdminRulesTests
         ("FluentCMS.Admin.Interop.SessionStorageInterop", Admin),
         ("FluentCMS.Admin.Interop.TabChannelInterop", Admin),
         ("FluentCMS.Admin.Interop.ThemeStorageInterop", Admin),
-        ("FluentCMS.Plugins.Media.Admin.MediaDropZone", MediaHalfAssembly),
-        ("FluentCMS.Admin.RichText.RichTextFieldEditor", AdminRichText),
     ];
 
     private static readonly string[] InteropTypes = [.. InteropTypesByAssembly.Select(listed => listed.Type)];
@@ -131,10 +144,9 @@ public class AdminRulesTests
         ServerReferences(typeof(AdminRulesTests).Assembly).ShouldContain($"FluentCMS.Architecture.Tests references {Core}");
     }
 
-    // Spec 2.3: a half builds on the contract and the wrapped set alone, so swapping the component library touches
-    // FluentCMS.Admin.Components only.
+    // A half builds on the contract and the component library alone, never on the shell.
     [Fact]
-    public void AnAdminHalfReferencesTheAdminAbstractionsAndTheWrappedComponentsOnly()
+    public void AnAdminHalfReferencesTheAdminAbstractionsAndTheComponentLibraryOnly()
     {
         HalfViolations(ProjectFile.RepositoryProjects).ShouldBeEmpty();
 
@@ -142,7 +154,7 @@ public class AdminRulesTests
             <Project Sdk="Microsoft.NET.Sdk.Razor">
               <ItemGroup>
                 <ProjectReference Include="../../FluentCMS.Admin.Abstractions/FluentCMS.Admin.Abstractions.csproj" />
-                <ProjectReference Include="../../FluentCMS.Admin.Components/FluentCMS.Admin.Components.csproj" />
+                <PackageReference Include="FluentCMS.Components" />
                 <ProjectReference Include="../../FluentCMS.Admin/FluentCMS.Admin.csproj" />
               </ItemGroup>
             </Project>
@@ -170,31 +182,34 @@ public class AdminRulesTests
     }
 
     // Spec 6.2: the admin half of the fluentcms-plugin template is found as a half, and among the FluentCMS packages it
-    // references the contract and the wrapped set only, and no project, so never its server half.
+    // references the contract and the component library only, and no project, so never its server half.
     [Fact]
-    public void ThePluginTemplatesAdminHalfReferencesTheAdminAbstractionsAndTheWrappedComponentsOnly()
+    public void ThePluginTemplatesAdminHalfReferencesTheAdminAbstractionsAndTheComponentLibraryOnly()
     {
         var half = ProjectFile.Load(TemplateHalf);
 
         Halves(ProjectFile.RepositoryProjects).Select(project => project.Location).ShouldContain(TemplateHalf);
         half.ProjectReferences.ShouldBeEmpty();
         half.PackageReferences.Select(package => package.Name).Where(name => name.StartsWith("FluentCMS.", StringComparison.Ordinal))
-            .ShouldBe([AdminAbstractions, AdminComponents], ignoreOrder: true);
+            .ShouldBe([AdminAbstractions, ComponentLibrary], ignoreOrder: true);
     }
 
-    // Spec 2.3: only the wrapped set compiles against the component library, which is what FluentCMS.Admin.Components
-    // references. A package of the library is matched by its id and the ids below it, and through any project but the wrapped set.
+    // Spec 3.3: an admin assembly, the projects of admin/src/ that run in the browser and the halves wherever they are,
+    // references no user interface library but FluentCMS.Components. On the project files a library is known by the id of its
+    // package, through any project of the repository; the rule below reads the compiled assemblies, where it is known by
+    // what it is built on.
     [Fact]
-    public void OnlyTheWrappedSetReferencesTheComponentLibrary()
+    public void AnAdminAssemblyReferencesNoUserInterfaceLibraryButTheComponentLibrary()
     {
         LibraryReferences(ProjectFile.RepositoryProjects).ShouldBeEmpty();
+        BrowserProjects(ProjectFile.RepositoryProjects).Count(project => DirectReferences(project).Contains(ComponentLibrary)).ShouldBeGreaterThan(1);
 
         var half = ProjectFile.FromXml(HalvesFolder + "FluentCMS.Plugins.Reviews.Admin/FluentCMS.Plugins.Reviews.Admin.csproj", """
             <Project Sdk="Microsoft.NET.Sdk.Razor">
               <ItemGroup>
                 <ProjectReference Include="../../FluentCMS.Admin.Abstractions/FluentCMS.Admin.Abstractions.csproj" />
-                <ProjectReference Include="../../FluentCMS.Admin.Components/FluentCMS.Admin.Components.csproj" />
-                <PackageReference Include="Microsoft.FluentUI.AspNetCore.Components.Emoji" />
+                <PackageReference Include="FluentCMS.Components" />
+                <PackageReference Include="MudBlazor" />
               </ItemGroup>
             </Project>
             """);
@@ -217,7 +232,7 @@ public class AdminRulesTests
             <Project Sdk="Microsoft.NET.Sdk.Razor">
               <ItemGroup>
                 <ProjectReference Include="../FluentCMS.Admin.Abstractions/FluentCMS.Admin.Abstractions.csproj" />
-                <ProjectReference Include="../FluentCMS.Admin.Components/FluentCMS.Admin.Components.csproj" />
+                <PackageReference Include="FluentCMS.Components" />
                 <PackageReference Include="Microsoft.FluentUI.AspNetCore.Components.Icons" />
               </ItemGroup>
             </Project>
@@ -225,7 +240,7 @@ public class AdminRulesTests
 
         LibraryReferences(With(half, indirect, shared, shell)).ShouldBe(
             [
-                "FluentCMS.Plugins.Reviews.Admin references Microsoft.FluentUI.AspNetCore.Components.Emoji",
+                "FluentCMS.Plugins.Reviews.Admin references MudBlazor",
                 "Ratings.Admin references Microsoft.FluentUI.AspNetCore.Components",
                 "FluentCMS.Admin references Microsoft.FluentUI.AspNetCore.Components.Icons",
                 "FluentCMS.Admin.Administration references Microsoft.FluentUI.AspNetCore.Components.Icons",
@@ -234,21 +249,26 @@ public class AdminRulesTests
             ignoreOrder: true);
     }
 
-    // The same on the compiled assemblies: no type outside the wrapped set uses a type of the library.
+    // The same on the compiled assemblies, where a library needs no name: an assembly an admin assembly references is a user
+    // interface library when it is built on the component model and is neither the framework's, nor the admin's own, nor
+    // FluentCMS.Components.
     [Fact]
-    public void OnlyTheWrappedSetUsesTheTypesOfTheComponentLibrary()
+    public void AnAdminAssemblyIsCompiledAgainstNoUserInterfaceLibraryButTheComponentLibrary()
     {
-        LibraryRule().Check(browser.Value);
+        var own = BrowserProjects(ProjectFile.RepositoryProjects).Select(project => project.Name).ToArray();
+        browserAssemblies.Value.Select(assembly => assembly.GetName().Name).ShouldContain(Admin);
 
-        // Without the exemption the rule finds the wrapped set, and only it.
-        var inWrappedSet = browser.Value.Types.Where(type => type.Assembly.Name.Split(',')[0] == AdminComponents)
-            .Select(type => type.FullName)
-            .ToHashSet(StringComparer.Ordinal);
-        var wrapped = Violators(LibraryRule(exempt: null), browser.Value);
-        wrapped.ShouldNotBeEmpty();
-        wrapped.ShouldAllBe(type => inWrappedSet.Contains(type));
+        browserAssemblies.Value.SelectMany(assembly => UserInterfaceLibraries(assembly, [.. own, ComponentLibrary])).ShouldBeEmpty();
 
-        Violators(LibraryRule(), careless.Value).ShouldBe([typeof(CarelessLibraryUser).FullName!]);
+        // Without its exemption the rule finds the component library, and only it.
+        var found = browserAssemblies.Value.SelectMany(assembly => UserInterfaceLibraries(assembly, own)).ToList();
+        found.ShouldContain($"{Admin} references {ComponentLibrary}");
+        found.ShouldAllBe(reference => reference.EndsWith($" references {ComponentLibrary}", StringComparison.Ordinal));
+
+        // An assembly is taken for a library by what it is built on, whatever its name: the shell, once it does not count as
+        // the admin's own.
+        var app = browserAssemblies.Value.Single(assembly => assembly.GetName().Name == AdminApp);
+        UserInterfaceLibraries(app, [ComponentLibrary]).ShouldContain($"{AdminApp} references {Admin}");
     }
 
     // A half is found by its folder, by its name and by what it references, so that one outside admin/src/plugins/, in a sample
@@ -262,7 +282,7 @@ public class AdminRulesTests
         var byReference = ProjectFile.FromXml("samples/Reviews.Pages/Reviews.Pages.csproj", """
             <Project Sdk="Microsoft.NET.Sdk.Razor">
               <ItemGroup>
-                <PackageReference Include="FluentCMS.Admin.Components" />
+                <PackageReference Include="FluentCMS.Admin.Abstractions" />
               </ItemGroup>
             </Project>
             """);
@@ -279,7 +299,7 @@ public class AdminRulesTests
             .Select(half => half.Location)
             .ShouldBe([TemplateHalf, .. RepositoryHalves.Select(HalfProject), byFolder.Location, byName.Location, byNameInAdmin.Location, byReference.Location, byReferenceInAdmin.Location], ignoreOrder: true);
 
-        // Placed directly under admin/src/, a half that uses the shell and the library still breaks the rules.
+        // Placed directly under admin/src/, a half that uses the shell and another library still breaks the rules.
         var careless = ProjectFile.FromXml(byNameInAdmin.Location, """
             <Project Sdk="Microsoft.NET.Sdk.Razor">
               <ItemGroup>
@@ -305,14 +325,14 @@ public class AdminRulesTests
                 <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
                 <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
                 <PackageReference Include="Microsoft.Extensions.Http" />
-                <ProjectReference Include="../FluentCMS.Admin.Components/FluentCMS.Admin.Components.csproj" />
+                <ProjectReference Include="../FluentCMS.Admin/FluentCMS.Admin.csproj" />
               </ItemGroup>
             </Project>
             """);
 
         AbstractionsViolations(With(careless)).ShouldBe(
             [
-                "FluentCMS.Admin.Abstractions references project FluentCMS.Admin.Components",
+                "FluentCMS.Admin.Abstractions references project FluentCMS.Admin",
                 "FluentCMS.Admin.Abstractions references package Microsoft.Extensions.Http",
             ],
             ignoreOrder: true);
@@ -333,7 +353,7 @@ public class AdminRulesTests
             """);
 
         AdminProjectsReachingCore(With(careless)).ShouldBe(
-            [AdminHosting, Admin, AdminAbstractions, AdminAdministration, AdminApp, AdminComponents, AdminRichText, .. RepositoryHalves.Select(HalfName), "FluentCms-Plugin1.Admin"],
+            [AdminHosting, Admin, AdminAbstractions, AdminAdministration, AdminApp, AdminRichText, .. RepositoryHalves.Select(HalfName), "FluentCms-Plugin1.Admin"],
             ignoreOrder: true);
 
         // That no assembly of the browser references the hosting package is checked by the first rule, which does not count
@@ -368,9 +388,8 @@ public class AdminRulesTests
             type.Assembly.Name.Split(',')[0].ShouldBe(assembly, $"{name} is listed in {assembly}.");
         }
 
-        // The shell, the wrapped set (the clipboard alone), the rich text editor and the media half.
-        InteropTypesByAssembly.Select(listed => listed.Assembly).Distinct().ShouldBe([AdminComponents, Admin, MediaHalfAssembly, AdminRichText], ignoreOrder: true);
-        InteropTypesByAssembly.Count(listed => listed.Assembly == AdminComponents).ShouldBe(1);
+        // The shell alone, until the rich text editor and the media library are rebuilt (#3743).
+        InteropTypesByAssembly.Select(listed => listed.Assembly).Distinct().ShouldBe([Admin]);
     }
 
     // Spec 2.6: the administration pages are a part of the shell that loads lazily, so the shell does not reference their
@@ -424,7 +443,7 @@ public class AdminRulesTests
             .Where(path => !Path.GetRelativePath(root, path).Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(part => part is "bin" or "obj"))
             .ToList();
 
-        components.Count.ShouldBeGreaterThan(50);
+        components.Count.ShouldBeGreaterThan(10);
         components.Where(path => File.ReadAllText(path).TrimStart() is not ['@' or '<', ..])
             .Select(path => Path.GetRelativePath(root, path).Replace('\\', '/'))
             .ShouldBeEmpty();
@@ -442,7 +461,7 @@ public class AdminRulesTests
 
     private static IEnumerable<string> ServerReferences(Assembly assembly)
     {
-        var allowed = BrowserProjects(ProjectFile.RepositoryProjects).Select(project => project.Name).Append(Client).ToHashSet(StringComparer.Ordinal);
+        var allowed = BrowserProjects(ProjectFile.RepositoryProjects).Select(project => project.Name).Append(Client).Append(ComponentLibrary).ToHashSet(StringComparer.Ordinal);
 
         return assembly.GetReferencedAssemblies()
             .Select(reference => reference.Name!)
@@ -465,11 +484,26 @@ public class AdminRulesTests
         return rule;
     }
 
-    private static TypesShouldConjunction LibraryRule(string? exempt = AdminComponents) =>
-        Types().That().FollowCustomPredicate(
-                type => exempt is null || type.Assembly.Name.Split(',')[0] != exempt,
-                "are not in the wrapped set")
-            .Should().NotDependOnAnyTypesThat().ResideInNamespaceOrBelow(LibraryNamespace);
+    // The assemblies beside the given one that it references and that are built on the component model, the allowed and the
+    // framework's aside. A reference with no file beside it is a part of the shared framework, which holds no such library.
+    private static IEnumerable<string> UserInterfaceLibraries(Assembly assembly, string[] allowed)
+    {
+        var folder = Path.GetDirectoryName(assembly.Location)!;
+
+        return assembly.GetReferencedAssemblies()
+            .Select(reference => reference.Name!)
+            .Where(name => !allowed.Contains(name, StringComparer.Ordinal) && !FrameworkComponentAssemblies.Contains(name, StringComparer.Ordinal))
+            .Where(name => File.Exists(Path.Combine(folder, name + ".dll")) && References(Path.Combine(folder, name + ".dll")).Contains(ComponentModel))
+            .Select(name => $"{assembly.GetName().Name} references {name}");
+    }
+
+    private static List<string> References(string assemblyFile)
+    {
+        using var file = new PEReader(File.OpenRead(assemblyFile));
+        var metadata = file.GetMetadataReader();
+
+        return [.. metadata.AssemblyReferences.Select(handle => metadata.GetString(metadata.GetAssemblyReference(handle).Name))];
+    }
 
     private static List<string> Violators(TypesShouldConjunction rule, ArchUnitNET.Domain.Architecture architecture) =>
         [.. rule.Evaluate(architecture).Where(result => !result.Passed).Select(result => result.EvaluatedObjectIdentifier.Identifier).Distinct()];
@@ -482,7 +516,7 @@ public class AdminRulesTests
     private static List<ProjectFile> Halves(IReadOnlyList<ProjectFile> projects) =>
         [.. projects.Where(project => project.Location.StartsWith(HalvesFolder, StringComparison.Ordinal)
             || (!IsAdminPackage(project) && (project.Name.EndsWith(".Admin", StringComparison.Ordinal)
-                || DirectReferences(project).Any(reference => reference is AdminAbstractions or AdminComponents))))];
+                || DirectReferences(project).Contains(AdminAbstractions))))];
 
     private static bool IsAdminPackage(ProjectFile project) => AdminPackages.Contains(project.Name, StringComparer.Ordinal);
 
@@ -492,31 +526,21 @@ public class AdminRulesTests
         var browserNames = browserProjects.Select(project => project.Name).ToHashSet(StringComparer.Ordinal);
 
         return [.. browserProjects.SelectMany(project => Reachable(project, projects)
-            .Where(reference => reference.StartsWith("FluentCMS.", StringComparison.Ordinal) && !browserNames.Contains(reference) && reference != Client)
+            .Where(reference => reference.StartsWith("FluentCMS.", StringComparison.Ordinal) && !browserNames.Contains(reference) && reference is not (Client or ComponentLibrary))
             .Select(reference => $"{project.Name} references {reference}"))];
     }
 
-    // What a half reaches other than through the contract and the wrapped set.
+    // What a half reaches other than the contract and the component library.
     private static List<string> HalfViolations(IReadOnlyList<ProjectFile> projects) =>
-        [.. Halves(projects).SelectMany(half => Reachable(half, projects, [AdminAbstractions, AdminComponents])
+        [.. Halves(projects).SelectMany(half => Reachable(half, projects, [AdminAbstractions, ComponentLibrary])
             .Where(reference => reference.StartsWith("FluentCMS.", StringComparison.Ordinal))
             .Select(reference => $"{half.Name} references {reference}"))];
 
-    // A package of the library that a browser project reaches other than through the wrapped set.
-    private static List<string> LibraryReferences(IReadOnlyList<ProjectFile> projects)
-    {
-        var library = projects.Single(project => project.Name == AdminComponents).PackageReferences
-            .Where(package => !package.DevelopmentOnly && !package.Name.StartsWith("FluentCMS.", StringComparison.Ordinal))
-            .Select(package => package.Name)
-            .ToList();
-
-        library.ShouldContain(Library);
-
-        return [.. BrowserProjects(projects).Where(project => project.Name != AdminComponents)
-            .SelectMany(project => Reachable(project, projects, [AdminComponents])
-                .Where(reference => library.Any(id => reference == id || reference.StartsWith(id + ".", StringComparison.Ordinal)))
-                .Select(reference => $"{project.Name} references {reference}"))];
-    }
+    // A package of a known user interface library that a browser project reaches, through any project.
+    private static List<string> LibraryReferences(IReadOnlyList<ProjectFile> projects) =>
+        [.. BrowserProjects(projects).SelectMany(project => Reachable(project, projects)
+            .Where(reference => KnownUserInterfaceLibraries.Any(id => reference == id || reference.StartsWith(id + ".", StringComparison.Ordinal)))
+            .Select(reference => $"{project.Name} references {reference}"))];
 
     private static List<string> AbstractionsViolations(IReadOnlyList<ProjectFile> projects)
     {
