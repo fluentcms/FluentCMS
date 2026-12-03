@@ -503,6 +503,26 @@
 </div>
 
 <!-- frame: start -->
+<dialog class="fl-dialog fl-dialog--s" id="columns-dialog" aria-labelledby="columns-dialog-title" aria-describedby="columns-dialog-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="columns-dialog-title">Order of the columns</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="columns-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+      <div id="columns-dialog-text">Title is always shown first. Move the other columns up or down; the table follows.</div>
+      <ol class="fl-sortable-list" aria-label="Columns, in their order">
+        <li class="fl-sortable-list__item"><button class="fl-sortable-list__handle" type="button" aria-pressed="false" aria-label="Reorder Status"><svg class="fl-icon" aria-hidden="true"><use href="#i-grip-vertical"/></svg></button><div class="fl-sortable-list__content">Status</div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Status up"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Status down"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button></span></li>
+        <li class="fl-sortable-list__item"><button class="fl-sortable-list__handle" type="button" aria-pressed="false" aria-label="Reorder Author"><svg class="fl-icon" aria-hidden="true"><use href="#i-grip-vertical"/></svg></button><div class="fl-sortable-list__content">Author</div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Author up"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Author down"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button></span></li>
+        <li class="fl-sortable-list__item"><button class="fl-sortable-list__handle" type="button" aria-pressed="false" aria-label="Reorder Category"><svg class="fl-icon" aria-hidden="true"><use href="#i-grip-vertical"/></svg></button><div class="fl-sortable-list__content">Category</div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Category up"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Category down"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button></span></li>
+        <li class="fl-sortable-list__item"><button class="fl-sortable-list__handle" type="button" aria-pressed="false" aria-label="Reorder Updated"><svg class="fl-icon" aria-hidden="true"><use href="#i-grip-vertical"/></svg></button><div class="fl-sortable-list__content">Updated</div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Updated up"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Updated down"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button></span></li>
+      </ol>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="columns-dialog" autofocus>Done</button>
+  </footer>
+</dialog>
   </main>
 
   <dialog class="fl-command-palette" id="palette" closedby="any" aria-label="Go to a page">
