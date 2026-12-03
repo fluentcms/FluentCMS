@@ -125,6 +125,65 @@ public sealed class EntryDetailsTests : ContentFormTestContext
         (Content.Writes[0].IfMatch, Content.Writes[0].Locale).ShouldBe(("\"0\"", "fr"));
     }
 
+    // A copy whose read ends after the form moved to another new locale of the entry, or while a save runs, is dropped.
+    [Fact]
+    public async Task ACopyThatEndsInAnotherLocaleIsDropped()
+    {
+        Management.AddLocale(MainSite, "de", 2);
+        var id = Content.Add("post", new JsonObject { ["title"] = "Hello", ["code"] = "P-1" });
+        var app = Load($"content/post/{id:D}?locale=fr");
+        var held = HoldOnce($"post/{id:D}?fallback=none");
+
+        NoticeButton(app, Text("Content.Form.CopyFrom", "English")).Click();
+        app.WaitForAssertion(() => AllTaken().ShouldBeTrue());
+        Navigation.NavigateTo($"content/post/{id:D}?locale=de");
+        app.WaitForAssertion(() => Notice(app).TextContent.ShouldContain(Text("Content.Form.NewLocale", ShellNavigation.LocaleName("de"))));
+        await Release(app, held);
+
+        Input(app, "title").GetAttribute("value").ShouldBeNullOrEmpty();
+        Services.GetRequiredService<IFormDraftStore>().HasUnsavedForms.ShouldBeFalse();
+        Toasts(app).ShouldNotContain(Text("Content.Form.Copied", "English"));
+    }
+
+    [Fact]
+    public async Task ACopyThatEndsWhileASaveRunsIsDropped()
+    {
+        var id = Content.Add("post", new JsonObject { ["title"] = "Hello", ["code"] = "P-1" });
+        var app = Load($"content/post/{id:D}?locale=fr");
+        var copy = HoldOnce($"post/{id:D}?fallback=none");
+
+        NoticeButton(app, Text("Content.Form.CopyFrom", "English")).Click();
+        app.WaitForAssertion(() => AllTaken().ShouldBeTrue());
+        var save = HoldOnce($"post/{id:D}");
+        Save(app);
+        app.WaitForAssertion(() => AllTaken().ShouldBeTrue());
+        await Release(app, copy);
+        await Release(app, save);
+
+        app.WaitForAssertion(() => app.FindAll(".fl-app-shell__page > .fl-alert--info").ShouldBeEmpty());
+        Content.Writes.ShouldHaveSingleItem();
+        Toasts(app).ShouldNotContain(Text("Content.Form.Copied", "English"));
+        Input(app, "title").GetAttribute("value").ShouldNotBe("Hello");
+        Services.GetRequiredService<IFormDraftStore>().HasUnsavedForms.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void ANewLocaleIsNamedByTheTitleOfTheFirstLocaleTheUserMayRead()
+    {
+        Management.AddLocale(MainSite, "de", 2);
+        var limited = Management.Access[MainSite].DeepClone().AsObject();
+        limited["types"]!.AsObject().Remove("post");
+        Management.LocaleAccess[(MainSite, "fr")] = limited;
+        var id = Content.Add("post", new JsonObject { ["title"] = "Bonjour", ["code"] = "P-1" }, locale: "fr");
+        Content.Add("post", new JsonObject { ["title"] = "Hallo", ["code"] = "P-1" }, id: id, locale: "de");
+
+        var app = Load($"content/post/{id:D}");
+
+        app.Find(".fl-page-header__title").TextContent.ShouldBe("Hallo");
+        app.Find("header .fl-breadcrumb [aria-current=page]").TextContent.ShouldBe("Hallo");
+        app.Find(".fl-page-header__state").TextContent.ShouldBe(Text("Content.Badge.Missing"));
+    }
+
     [Fact]
     public void AUserWhoMayNotAddTheLocaleIsToldThereIsNoTranslation()
     {
@@ -162,6 +221,46 @@ public sealed class EntryDetailsTests : ContentFormTestContext
         app.WaitForAssertion(() => Twins(app).ShouldBeEmpty());
         app.Find("#card-status").TextContent.ShouldContain(Text("Content.Form.Compare.Missing", "FR"));
         OwnFrame(app, "title").ClassList.ShouldNotContain("admin-span-6");
+    }
+
+    // A read of the other locale that ends after the form went to another locale of the entry shows nothing there.
+    [Fact]
+    public async Task ASideBySideReadThatEndsInAnotherLocaleIsDropped()
+    {
+        Management.AddLocale(MainSite, "de", 2);
+        var id = Content.Add("post", new JsonObject { ["title"] = "Hello", ["code"] = "P-1" });
+        Content.Add("post", new JsonObject { ["title"] = "Bonjour", ["code"] = "P-1" }, id: id, locale: "fr");
+        Content.Add("post", new JsonObject { ["title"] = "Hallo", ["code"] = "P-1" }, id: id, locale: "de");
+        var app = Load($"content/post/{id:D}");
+        var held = HoldOnce($"post/{id:D}?fallback=none");
+
+        Compare(app, "fr");
+        app.WaitForAssertion(() => AllTaken().ShouldBeTrue());
+        var loading = HoldOnce($"post/{id:D}?fallback=none");
+        Navigation.NavigateTo($"content/post/{id:D}?locale=de");
+        app.WaitForAssertion(() => AllTaken().ShouldBeTrue());
+        await Release(app, held);
+        await Release(app, loading);
+
+        app.WaitForAssertion(() => OwnInput(app, "title").GetAttribute("value").ShouldBe("Hallo"));
+        Twins(app).ShouldBeEmpty();
+        app.FindComponents<FlSelect>().Single(found => found.Find("select").Id == "side-by-side").Instance.Value.ShouldBeNull();
+        OwnFrame(app, "title").ClassList.ShouldNotContain("admin-span-6");
+    }
+
+    // The moment of a schedule in another year reads the same in the header, the locale's row and the notice.
+    [Fact]
+    public void APendingMomentOfAnotherYearReadsTheSameEverywhere()
+    {
+        var id = Content.Add("post", new JsonObject { ["title"] = "Hello", ["code"] = "P-1" });
+        Content.Schedule(id, "publish", new DateTimeOffset(2030, 5, 1, 8, 0, 0, TimeSpan.Zero));
+
+        var app = Load($"content/post/{id:D}");
+
+        var moment = app.Find("#card-status dd time").TextContent;
+        moment.ShouldContain("2030");
+        app.Find(".fl-page-header__meta").TextContent.ShouldContain($"{Text("Content.Badge.PublishAt")} {moment}");
+        app.Find("#card-status .fl-alert--pending .fl-alert__title").TextContent.ShouldEndWith(moment);
     }
 
     [Fact]
@@ -236,6 +335,43 @@ public sealed class EntryDetailsTests : ContentFormTestContext
         app.Find("#card-status .fl-card__title").TextContent.ShouldBe(Text("Content.Details.Status"));
         app.FindAll("#card-status .fl-alert, #card-status .fl-card__footer").ShouldBeEmpty();
     }
+
+    // Holds the next request whose path and query end so, once; the holds wait in the order they were asked for.
+    private TaskCompletionSource HoldOnce(string end)
+    {
+        var held = new TaskCompletionSource();
+        lock (holds)
+        {
+            holds.Enqueue((end, held));
+        }
+
+        Management.HoldPath = path =>
+        {
+            lock (holds)
+            {
+                return holds.TryPeek(out var next) && path.EndsWith(next.End, StringComparison.Ordinal) && holds.TryDequeue(out var taken) ? taken.Held.Task : null;
+            }
+        };
+        return held;
+    }
+
+    // The answer reaches the form through the renderer's queue, so a turn of it after the release sees it handled.
+    private static async Task Release(IRenderedComponent<AdminApp> app, TaskCompletionSource held)
+    {
+        held.SetResult();
+        await app.InvokeAsync(() => { });
+        await app.InvokeAsync(() => { });
+    }
+
+    private bool AllTaken()
+    {
+        lock (holds)
+        {
+            return holds.Count == 0;
+        }
+    }
+
+    private readonly Queue<(string End, TaskCompletionSource Held)> holds = new();
 
     private static List<(string Locale, string? Href, string Status)> Rows(IRenderedComponent<AdminApp> app) =>
     [
