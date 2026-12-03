@@ -14,22 +14,23 @@
 }
 else if (failure is { } reason)
 {
-    <main id="main" class="sign-in-gate" tabindex="-1">
-        <h1 tabindex="-1">@L[$"Authentication.Gate.{reason}Heading"]</h1>
-        <p>@L[$"Authentication.Gate.{reason}Text"]</p>
-        @if (reason != GateFailure.StorageRefused)
+    @* The shell without a user, as the layout draws the callback of the sign-in. *@
+    <FlAppShell id="shell">
+        @if (reason == GateFailure.StorageRefused)
         {
-            <CmsButton Appearance="CmsButtonAppearance.Primary" OnClick="TryAgainAsync">@L["Authentication.Gate.TryAgain"]</CmsButton>
+            <PageMessage Heading="@L[$"Authentication.Gate.{reason}Heading"]" Text="@L[$"Authentication.Gate.{reason}Text"]" />
         }
-    </main>
-}
-else if (Session.SigningOut)
-{
-    <p class="sign-in-gate" role="status">@L["Authentication.Gate.SigningOut"]</p>
+        else
+        {
+            <PageMessage Heading="@L[$"Authentication.Gate.{reason}Heading"]" Text="@L[$"Authentication.Gate.{reason}Text"]">
+                <FlButton Variant="FlButtonVariant.Primary" OnClick="TryAgainAsync">@L["Authentication.Gate.TryAgain"]</FlButton>
+            </PageMessage>
+        }
+    </FlAppShell>
 }
 else
 {
-    <p class="sign-in-gate" role="status">@L["Authentication.Gate.SigningIn"]</p>
+    <FlEmptyState Announce Title="@L[Session.SigningOut ? "Authentication.Gate.SigningOut" : "Authentication.Gate.SigningIn"]" />
 }
 
 @code {

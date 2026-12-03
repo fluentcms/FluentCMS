@@ -4,18 +4,15 @@
 // - package: no app project; it serves the package's first-party build at /admin: the page with its base, config.json from
 //   configuration, a fingerprinted file of the framework cached for good and in Brotli, a client route and a first-party half.
 // - app <project> <half>: the host references an admin app's project and serves that app, which holds the half.
-// - icons <project> <half>: as app, with a package reference of the host's own to the component library's icons, which then
-//   stay in its publish.
 // - client: the host references a WebAssembly project that is no admin app, which the package's build does not take for one:
 //   both claim _framework/, so the build stops on conflicting assets, where taking it for an admin app would leave the host
 //   with no admin to serve.
 //
-// In every mode but icons and client the publish root holds no icon assembly of the component library and deps.json names none. It names each
-// check that fails and exits with 1. The work folder is outside the repository, whose Directory.Packages.props would pin the
+// It names each check that fails and exits with 1. The work folder is outside the repository, whose Directory.Packages.props would pin the
 // packages. Packages restore into admin-host-packages beside it, shared by the runs, with every FluentCMS package removed first,
 // so that one is never taken from an earlier pack of the same version.
 //
-//   dotnet run eng/admin-package-host.cs -- <folder feed> <version> <work folder> [package | app|icons <project> <half> | client]
+//   dotnet run eng/admin-package-host.cs -- <folder feed> <version> <work folder> [package | app <project> <half> | client]
 
 // A file-based app publishes with Native AOT by default, which would restore the ILCompiler package for nothing.
 #:property PublishAot=false
@@ -26,14 +23,13 @@ using System.Net.Sockets;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-const string Icons = "Microsoft.FluentUI.AspNetCore.Components.Icons";
 const string FirstPartyHalf = "FluentCMS.Plugins.Media.Admin";
 const string Branding = "Packaged admin";
 
 var mode = args.Length > 3 ? args[3] : "package";
-if (!((args.Length == 3 || (args.Length == 4 && mode is "package" or "client") || (args.Length == 6 && mode is "app" or "icons")) && Directory.Exists(args[0])))
+if (!((args.Length == 3 || (args.Length == 4 && mode is "package" or "client") || (args.Length == 6 && mode == "app")) && Directory.Exists(args[0])))
 {
-    Console.Error.WriteLine("usage: dotnet run eng/admin-package-host.cs -- <folder feed> <version> <work folder> [package | app|icons <project> <half> | client]");
+    Console.Error.WriteLine("usage: dotnet run eng/admin-package-host.cs -- <folder feed> <version> <work folder> [package | app <project> <half> | client]");
     return 2;
 }
 
@@ -71,11 +67,6 @@ var references = new List<string>();
 if (app is not null)
 {
     references.Add($"<ProjectReference Include=\"{app}\" />");
-}
-
-if (mode == "icons")
-{
-    references.Add($"<PackageReference Include=\"{Icons}\" Version=\"{Pinned(Icons)}\" />");
 }
 
 if (mode == "client")
@@ -131,7 +122,6 @@ var problems = new List<string>();
 var what = mode switch
 {
     "app" => $"the app {Path.GetFileNameWithoutExtension(app)}",
-    "icons" => $"the app {Path.GetFileNameWithoutExtension(app)} beside a reference of the host's own to the icons",
     "client" => "the package's build beside a WebAssembly project that is no admin app",
     _ => "the package's build",
 };
@@ -153,18 +143,6 @@ if (exitCode != 0)
 {
     Console.WriteLine(output);
     return Report([$"The host of {what} did not publish."]);
-}
-
-var iconFiles = Directory.EnumerateFiles(publish).Select(Path.GetFileName).Where(name => name!.StartsWith(Icons, StringComparison.Ordinal)).ToList();
-var namesIcons = File.ReadAllText(Path.Combine(publish, "Host.deps.json")).Contains(Icons, StringComparison.Ordinal);
-if (mode == "icons")
-{
-    Expect(iconFiles.Count > 0 && namesIcons, "the publish root and deps.json keep the icon assemblies the host references itself");
-}
-else
-{
-    Expect(iconFiles.Count == 0, $"the publish root holds no {Icons} assembly");
-    Expect(!namesIcons, $"deps.json names no {Icons}");
 }
 
 var fingerprinted = FingerprintedFile(Path.Combine(publish, "Host.staticwebassets.endpoints.json"));

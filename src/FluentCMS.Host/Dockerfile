@@ -8,7 +8,8 @@ FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0@sha256:8c6edfb2
 ARG TARGETARCH
 WORKDIR /src
 
-COPY global.json nuget.config Directory.Build.props Directory.Packages.props ./
+# Directory.Build.targets too: the one of admin/src imports it.
+COPY global.json nuget.config Directory.Build.props Directory.Build.targets Directory.Packages.props ./
 COPY docs/resources/icon.png docs/resources/
 # Every project the host references, directly or not; restore skips one that is missing, and the publish then fails.
 COPY src/FluentCMS.Sdk/FluentCMS.Sdk.csproj src/FluentCMS.Sdk/
@@ -30,7 +31,6 @@ COPY src/plugins/FluentCMS.Plugins.Webhooks/FluentCMS.Plugins.Webhooks.csproj sr
 COPY samples/Blog/Blog.csproj samples/Blog/
 # The admin of /admin (admin spec 6.1). The publish compiles the WebAssembly app with the SDK alone: no Node, no workload.
 COPY admin/src/FluentCMS.Admin.Abstractions/FluentCMS.Admin.Abstractions.csproj admin/src/FluentCMS.Admin.Abstractions/
-COPY admin/src/FluentCMS.Admin.Components/FluentCMS.Admin.Components.csproj admin/src/FluentCMS.Admin.Components/
 COPY admin/src/FluentCMS.Admin/FluentCMS.Admin.csproj admin/src/FluentCMS.Admin/
 COPY admin/src/FluentCMS.Admin.Administration/FluentCMS.Admin.Administration.csproj admin/src/FluentCMS.Admin.Administration/
 COPY admin/src/FluentCMS.Admin.App/FluentCMS.Admin.App.csproj admin/src/FluentCMS.Admin.App/

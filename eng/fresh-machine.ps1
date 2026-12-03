@@ -747,6 +747,7 @@ try {
   <packageSourceMapping>$feedMapping
     <packageSource key="nuget.org">
       <package pattern="*" />
+      <package pattern="FluentCMS.Components" />
     </packageSource>
   </packageSourceMapping>
 </configuration>

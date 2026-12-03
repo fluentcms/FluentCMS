@@ -1,14 +1,12 @@
-@* The layout of the admin's pages (spec 4.1): a header, the sidebar, and the content, which shows the page once the shell
-   has read what the user may do. Without a signed-in user, as on the callback of the sign-in, it shows the header and the
-   page only, and nothing of it calls the API. While a form is unsaved, closing the tab asks first. An address that names a
-   content locale sets it, on any page. *@
+@* The layout of the admin's pages (spec 4.1): the library's app shell, with the user menu in its header and the page in its
+   main region once the shell has read what the user may do. Without a signed-in user, as on the callback of the sign-in, it
+   shows the page only, and nothing of it calls the API. While a form is unsaved, closing the tab asks first. An address
+   that names a content locale sets it, on any page. *@
 @inherits LayoutComponentBase
 @implements IDisposable
 @using FluentCMS.Admin.Authentication
-@using FluentCMS.Admin.Configuration
 @using FluentCMS.Admin.Forms
 @inject IStringLocalizer<AdminResources> L
-@inject AdminConfiguration Configuration
 @inject IAdminSession Session
 @inject AdminContext Context
 @inject NavigationManager Navigation
@@ -16,87 +14,40 @@
 @inject FormDrafts Drafts
 @inject NavigationProgress Progress
 
-<a class="skip-link" href="#main" @onclick="SkipToMainAsync" @onclick:preventDefault>@L["Shell.Layout.SkipToContent"]</a>
-<div class="shell">
-    <header class="shell-header">
-        @if (ShowsNavigation)
+<FlAppShell id="shell" HeaderEnd="@(SignedIn ? UserMenu : null)">
+    @if (!SignedIn)
+    {
+        @Body
+    }
+    else if (Context.Status == ShellStatus.Ready)
+    {
+        @* A navigation that waits for what its page needs: the page before stays below until the next one is drawn. *@
+        @if (Progress.Waiting)
         {
-            <span class="shell-open-navigation">
-                <CmsButton Icon="CmsIconName.Navigation" Appearance="CmsButtonAppearance.Subtle" Label="@L["Shell.Layout.OpenNavigation"]" OnClick="OpenNavigation" />
-            </span>
+            <FlProgress Label="@L["Shell.Layout.LoadingPage"]" />
         }
-        <a class="shell-home" href="">
-            <CmsLogo Source="@Configuration.Branding.LogoUrl?.OriginalString" AlternativeText="@L["Shell.Layout.Home", Configuration.Branding.Name]" />
-        </a>
-        @if (SignedIn)
-        {
-            <div class="shell-header-end">
-                <SiteSwitcher />
-                <UserMenu />
-            </div>
-        }
-    </header>
-    <div class="@(ShowsNavigation ? "shell-body shell-body-navigation" : "shell-body")">
-        @if (ShowsNavigation)
-        {
-            <div class="shell-sidebar">
-                <ShellSidebar />
-            </div>
-        }
-        <main id="main" class="shell-main" tabindex="-1" @ref="main">
-            @if (!SignedIn)
-            {
-                @Body
-            }
-            else if (Context.Status == ShellStatus.Ready)
-            {
-                @if (Context.SchemaRefused)
-                {
-                    <p class="shell-notice"><CmsIcon Name="CmsIconName.Info" />@L["Shell.Layout.NoSchema"]</p>
-                }
-                @* A navigation that waits for what its page needs: the page before stays below until the next one is drawn. *@
-                @if (Progress.Waiting)
-                {
-                    <p class="shell-notice" role="status">@L["Shell.Layout.LoadingPage"]</p>
-                }
-                <ShellBreadcrumbs />
-                @Body
-            }
-            else if (Context.Status == ShellStatus.NoSite)
-            {
-                <h1 tabindex="-1">@L["Shell.NoSite.Heading"]</h1>
-                <p>@L["Shell.NoSite.Text"]</p>
-            }
-            else if (Context.Status == ShellStatus.Failed)
-            {
-                <h1 tabindex="-1">@L["Shell.Start.FailedHeading"]</h1>
-                <p>@L["Shell.Start.FailedText"]</p>
-                <CmsButton Appearance="CmsButtonAppearance.Primary" OnClick="TryAgainAsync">@L["Shell.Start.TryAgain"]</CmsButton>
-            }
-            else
-            {
-                <p role="status">@L["Shell.Layout.Loading"]</p>
-            }
-        </main>
-    </div>
-</div>
-@if (ShowsNavigation)
-{
-    @* Under 1024 CSS pixels the sidebar is hidden and this drawer holds it. *@
-    <CmsDrawer Side="CmsDrawerSide.Start" Title="@L["Shell.Layout.Navigation"]" Open="@drawerOpen" OpenChanged="OnDrawerOpenChanged" OnClosed="OnDrawerClosedAsync">
-        <ShellSidebar />
-    </CmsDrawer>
-}
+        @Body
+    }
+    else if (Context.Status == ShellStatus.NoSite)
+    {
+        <PageMessage Heading="@L["Shell.NoSite.Heading"]" Text="@L["Shell.NoSite.Text"]" />
+    }
+    else if (Context.Status == ShellStatus.Failed)
+    {
+        <PageMessage Heading="@L["Shell.Start.FailedHeading"]" Text="@L["Shell.Start.FailedText"]">
+            <FlButton Variant="FlButtonVariant.Primary" OnClick="TryAgainAsync">@L["Shell.Start.TryAgain"]</FlButton>
+        </PageMessage>
+    }
+    else
+    {
+        <FlProgress Label="@L["Shell.Layout.Loading"]" />
+    }
+</FlAppShell>
 
 @code {
-    private ElementReference main;
-    private bool drawerOpen;
-    private bool closedByNavigation;
-    private IDisposable? closesDrawer;
+    private static readonly RenderFragment UserMenu = @<UserMenu />;
 
     private bool SignedIn => Session.User is not null;
-
-    private bool ShowsNavigation => SignedIn && Context.Status == ShellStatus.Ready;
 
     protected override async Task OnInitializedAsync()
     {
@@ -118,36 +69,6 @@
         Progress.Changed -= OnContextChanged;
         Drafts.TrackedChanged -= OnTrackedChanged;
         Navigation.LocationChanged -= OnLocationChanged;
-        closesDrawer?.Dispose();
-    }
-
-    private async Task SkipToMainAsync() => await main.FocusAsync();
-
-    private void OpenNavigation()
-    {
-        (drawerOpen, closedByNavigation) = (true, false);
-        WatchNavigation(true);
-    }
-
-    private void OnDrawerOpenChanged(bool open)
-    {
-        drawerOpen = open;
-        WatchNavigation(open);
-    }
-
-    // Only while the drawer is open: while a location-changing handler is registered, Blazor takes each Back back, asks and
-    // goes again, and a second Back in between lands elsewhere (#3395).
-    private void WatchNavigation(bool watch)
-    {
-        if (watch)
-        {
-            closesDrawer ??= Navigation.RegisterLocationChangingHandler(CloseDrawer);
-        }
-        else
-        {
-            closesDrawer?.Dispose();
-            closesDrawer = null;
-        }
     }
 
     private Task TryAgainAsync() => StartAsync();
@@ -178,29 +99,4 @@
     // A closed or reloaded tab asks first while a form is unsaved (spec 4.5). Called at once, not through the dispatcher, so
     // that a release just before a redirect turns the question off before the page goes.
     private void OnTrackedChanged() => _ = Document.GuardUnloadAsync(Drafts.HasTracked).AsTask();
-
-    // Closed before the new page renders. The library gives focus back to the button that opened the drawer when it closes,
-    // after the page has moved focus to its heading, so once it has closed focus moves to the heading again (spec 4.18).
-    private ValueTask CloseDrawer(LocationChangingContext context)
-    {
-        if (drawerOpen)
-        {
-            drawerOpen = false;
-            closedByNavigation = true;
-            StateHasChanged();
-        }
-
-        WatchNavigation(false);
-        return ValueTask.CompletedTask;
-    }
-
-    // A drawer the user dismissed gives focus back to its opener, which is where it belongs.
-    private async Task OnDrawerClosedAsync()
-    {
-        if (closedByNavigation)
-        {
-            closedByNavigation = false;
-            await Document.FocusHeadingAsync(afterDialog: true);
-        }
-    }
 }

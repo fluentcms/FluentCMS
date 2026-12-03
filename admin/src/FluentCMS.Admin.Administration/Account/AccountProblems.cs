@@ -3,6 +3,7 @@ using System.Text.Json;
 using FluentCMS.Admin.Api;
 using FluentCMS.Admin.Authentication;
 using FluentCMS.Admin.Interop;
+using FluentCMS.Admin.Shell;
 using Microsoft.AspNetCore.Components;
 
 namespace FluentCMS.Admin.Administration.Account;
@@ -15,7 +16,7 @@ internal static class AccountSignIn
     {
         try
         {
-            await session.SignInAsync(AccountPage.Route, CancellationToken.None);
+            await session.SignInAsync(AdministrationAreas.AccountRoute, CancellationToken.None);
             return true;
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or InvalidOperationException or TaskCanceledException)
@@ -36,7 +37,7 @@ internal static class AccountSignIn
         }
         catch (TabStorageRefusedException)
         {
-            navigation.NavigateTo(navigation.BaseUri + AccountPage.Route, forceLoad: true);
+            navigation.NavigateTo(navigation.BaseUri + AdministrationAreas.AccountRoute, forceLoad: true);
             return true;
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or InvalidOperationException or TaskCanceledException)

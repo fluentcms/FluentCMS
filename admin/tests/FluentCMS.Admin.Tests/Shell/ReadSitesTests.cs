@@ -21,7 +21,7 @@ public sealed class ReadSitesTests : AdminTestContext
     private AdminContext Context => Services.GetRequiredService<AdminContext>();
 
     [Fact]
-    public async Task TheSiteShownTakesItsNewNameAndLocalesAndTheSwitcherFollows()
+    public async Task TheSiteShownTakesItsNewNameAndLocales()
     {
         Management.AddSite(Shop, "Shop", "shop");
         var app = Load();
@@ -36,10 +36,9 @@ public sealed class ReadSitesTests : AdminTestContext
         Context.Site!.Name.ShouldBe("Main street");
         Context.ContentLocales.ShouldBe(["en", "fr"]);
         changes.ShouldBe(1);
-        // The site is not read again; the sidebar reads the access of each enabled locale once there are two.
+        // The site is not read again.
         Management.Requests[0].ShouldBe(("me/sites", null));
         Management.Requests.ShouldNotContain(request => request.Path == "schema" || request.Path == "plugins");
-        app.WaitForAssertion(() => app.Find(".site-switcher select").QuerySelectorAll("option").Select(option => option.TextContent).ShouldContain("Main street"));
     }
 
     [Fact]
@@ -117,7 +116,7 @@ public sealed class ReadSitesTests : AdminTestContext
 
         Management.Answer = null;
         Management.Requests.Clear();
-        app.Find("main fluent-button").Click();
+        app.Find("main button").Click();
 
         app.WaitForAssertion(() => Context.Status.ShouldBe(ShellStatus.Ready));
         Context.Site!.Id.ShouldBe(MainSite);

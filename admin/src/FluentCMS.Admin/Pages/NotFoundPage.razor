@@ -12,17 +12,15 @@
 @switch (State)
 {
     case PageState.NoAccess:
-        <h1 tabindex="-1">@L["Shell.NoAccess.Heading"]</h1>
-        <p>@L["Shell.NoAccess.Text"]</p>
+        <PageMessage Heading="@L["Shell.NoAccess.Heading"]" Text="@L["Shell.NoAccess.Text"]" />
         break;
     case PageState.LoadFailed:
-        <h1 tabindex="-1">@L["Plugins.LoadFailed.Heading"]</h1>
-        <p>@L["Plugins.LoadFailed.Text"]</p>
-        <CmsButton Appearance="CmsButtonAppearance.Primary" OnClick="TryAgain">@L["Plugins.LoadFailed.TryAgain"]</CmsButton>
+        <PageMessage Heading="@L["Plugins.LoadFailed.Heading"]" Text="@L["Plugins.LoadFailed.Text"]">
+            <FlButton Variant="FlButtonVariant.Primary" OnClick="TryAgain">@L["Plugins.LoadFailed.TryAgain"]</FlButton>
+        </PageMessage>
         break;
     default:
-        <h1 tabindex="-1">@L["Shell.NotFound.Heading"]</h1>
-        <p>@L["Shell.NotFound.Text"]</p>
+        <PageMessage Heading="@L["Shell.NotFound.Heading"]" Text="@L["Shell.NotFound.Text"]" />
         break;
 }
 

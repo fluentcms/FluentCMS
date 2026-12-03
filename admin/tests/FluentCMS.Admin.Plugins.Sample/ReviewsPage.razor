@@ -3,6 +3,6 @@
 @attribute [AdminMenuItem("Reviews.Menu", Section = AdminSection.Content, Icon = "comment", Order = 10)]
 @inject IAdminPluginServices Plugins
 
-<CmsCard Title="Reviews">
+<FlCard Title="Reviews">
     <p>@(((ReviewsApi?)Plugins.ProviderOf(typeof(ReviewsPage)).GetService(typeof(ReviewsApi)))?.Approved)</p>
-</CmsCard>
+</FlCard>

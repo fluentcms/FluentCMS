@@ -10,20 +10,18 @@
 }
 
 @code {
-    public const string AccentProperty = "--fluentcms-brand-accent";
+    // The library's accent, from which it works out its hover and pressed steps, its soft background and its focus ring.
+    public const string AccentProperty = "--fl-color-accent";
 
     [Parameter, EditorRequired]
     public AdminBranding Branding { get; set; } = new();
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        // The logo is not a custom property: the shell passes it to CmsLogo.
         if (firstRender && Branding.AccentColor is { } accent)
         {
             await Document.SetPropertyAsync(AccentProperty, accent);
-            var (onAccent, shade) = AccentColors.Of(accent);
-            await Document.SetPropertyAsync(AccentColors.OnAccentProperty, onAccent);
-            await Document.SetPropertyAsync(AccentColors.ShadeProperty, shade);
+            await Document.SetPropertyAsync(AccentColors.OnAccentProperty, AccentColors.OnAccent(accent));
         }
     }
 }

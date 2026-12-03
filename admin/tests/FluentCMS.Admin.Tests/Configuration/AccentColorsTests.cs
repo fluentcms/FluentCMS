@@ -7,14 +7,14 @@ namespace FluentCMS.Admin.Tests.Configuration;
 public sealed class AccentColorsTests
 {
     [Theory]
-    [InlineData("#ffd400", "#000000", "#ffffff")]
-    [InlineData("#00205b", "#ffffff", "#000000")]
-    [InlineData("#154ef2", "#ffffff", "#000000")]
-    [InlineData("#fff", "#000000", "#ffffff")]
-    [InlineData("#ffd400cc", "#000000", "#ffffff")]
-    [InlineData("#00205B", "#ffffff", "#000000")]
-    public void TheColorOnTheAccentIsBlackOrWhiteWhicheverContrastsMoreAndTheShadeIsTheOther(string accent, string onAccent, string shade) =>
-        AccentColors.Of(accent).ShouldBe((onAccent, shade));
+    [InlineData("#ffd400", "#000000")]
+    [InlineData("#00205b", "#ffffff")]
+    [InlineData("#154ef2", "#ffffff")]
+    [InlineData("#fff", "#000000")]
+    [InlineData("#ffd400cc", "#000000")]
+    [InlineData("#00205B", "#ffffff")]
+    public void TheColorOnTheAccentIsBlackOrWhiteWhicheverContrastsMore(string accent, string onAccent) =>
+        AccentColors.OnAccent(accent).ShouldBe(onAccent);
 
     // Every gray from black to white, which spans every luminance an accent can have.
     [Fact]
@@ -23,7 +23,7 @@ public sealed class AccentColorsTests
         for (var level = 0; level <= 255; level++)
         {
             var accent = $"#{level:x2}{level:x2}{level:x2}";
-            var (onAccent, _) = AccentColors.Of(accent);
+            var onAccent = AccentColors.OnAccent(accent);
 
             Contrast(accent, onAccent).ShouldBeGreaterThanOrEqualTo(4.5, accent);
         }

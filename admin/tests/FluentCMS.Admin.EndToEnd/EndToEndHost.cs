@@ -113,12 +113,6 @@ public sealed partial class EndToEndHost : IAsyncLifetime
         SweepStaleRuns();
         _host = HostProcess.Create(_root);
 
-        // Beside the publish of the host, where the case of the static build can run; it asks for it itself otherwise.
-        if (_host is PublishedHost && Engine.LooksInstalled())
-        {
-            _ = StaticBuildAsync();
-        }
-
         HostMissing = await _host.PrepareAsync(Token);
         if (HostMissing is not null)
         {

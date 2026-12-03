@@ -3,19 +3,16 @@ using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
-using AngleSharp.Dom;
 using Bunit;
 using FluentCMS.Admin;
 using FluentCMS.Admin.Api;
-using FluentCMS.Admin.Components;
 using FluentCMS.Admin.Configuration;
-using FluentCMS.Admin.Plugins;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FluentCMS.Plugins.Media.Admin.Tests;
 
-// The half's components with the admin's services they inject: a media library in memory behind IManagementApi, the
+// The half's classes with the admin's services they use: a media library in memory behind IManagementApi, the
 // caller's permissions, and an announcer that keeps what it was given.
 public abstract class MediaTestContext : BunitContext
 {
@@ -23,14 +20,12 @@ public abstract class MediaTestContext : BunitContext
     {
         CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en");
         JSInterop.Mode = JSRuntimeMode.Loose;
-        Services.AddCmsComponents();
         Services.AddLocalization();
         Services.AddSingleton<IManagementApi>(Library);
         Services.AddSingleton<IAdminContext>(Admin);
         Services.AddSingleton<IAnnouncer>(Announcer);
         Services.AddSingleton(new AdminConfiguration { ApiBaseUrl = new Uri("https://cms.example.com/") });
         Services.AddSingleton<IAdminOverlays>(Overlays);
-        Services.AddSingleton<IAdminPluginServices>(provider => new FakePluginServices(provider));
     }
 
     internal FakeOverlays Overlays { get; } = new();
@@ -40,21 +35,6 @@ public abstract class MediaTestContext : BunitContext
     internal FakeAdminContext Admin { get; } = new();
 
     internal FakeAnnouncer Announcer { get; } = new();
-
-    protected static IElement Button<T>(IRenderedComponent<T> cut, string text)
-        where T : IComponent =>
-        cut.FindAll("fluent-button").First(button => button.TextContent.Trim() == text);
-
-    protected static bool HasButton<T>(IRenderedComponent<T> cut, string text)
-        where T : IComponent =>
-        cut.FindAll("fluent-button").Any(button => button.TextContent.Trim() == text);
-
-    protected static IElement Field<T>(IRenderedComponent<T> cut, string label)
-        where T : IComponent
-    {
-        var found = cut.FindAll("label").First(element => element.TextContent.Trim().TrimEnd('*').TrimEnd() == label);
-        return cut.Find("#" + found.GetAttribute("for"));
-    }
 }
 
 // What the half shows through the shell's overlays, which a test renders with Render(Overlays.Host).
@@ -80,18 +60,6 @@ internal sealed class FakeOverlays : IAdminOverlays
     {
         public void Dispose() => remove();
     }
-}
-
-// The half's services as the admin finds them once it has loaded the half: the picker over the test's overlays.
-internal sealed class FakePluginServices(IServiceProvider provider) : IAdminPluginServices
-{
-    public IServiceProvider ProviderOf(Type type) => provider;
-
-    public ValueTask<TService?> FindAsync<TService>(CancellationToken cancellationToken = default)
-        where TService : class =>
-        ValueTask.FromResult(typeof(TService) == typeof(FluentCMS.Admin.Pickers.IMediaPicker)
-            ? (TService)(object)new MediaPicker(provider.GetRequiredService<IAdminOverlays>())
-            : null);
 }
 
 internal sealed class FakeAnnouncer : IAnnouncer

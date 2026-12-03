@@ -3,7 +3,6 @@ using System.Globalization;
 using System.Reflection;
 using AngleSharp.Dom;
 using Bunit;
-using FluentCMS.Admin.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
@@ -125,14 +124,6 @@ internal sealed class PseudoStringLocalizer(IStringLocalizer inner, CultureInfo 
             : new LocalizedString(value.Name, PseudoCulture.Transform(value.Value, culture.Name), false, value.SearchedLocation);
 }
 
-// The wrapped set's texts through the same localizer, as the admin reads them (CmsTextLocalizer), so that they are marked.
-internal sealed class PseudoCmsTexts(IStringLocalizerFactory factory) : ICmsTextSource
-{
-    private readonly IStringLocalizer localizer = factory.Create("Resources.CmsStrings", typeof(ICmsTextSource).Assembly.GetName().Name!);
-
-    public string? GetText(string name) => localizer[name] is { ResourceNotFound: false } text ? text.Value : null;
-}
-
 internal static class PseudoCultureContext
 {
     // The resources of every assembly marked in the culture, and the culture the current one: call after the context's own
@@ -145,7 +136,6 @@ internal static class PseudoCultureContext
         var resources = new ResourceManagerStringLocalizerFactory(Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance);
         var factory = new PseudoStringLocalizerFactory(resources, info);
         context.Services.Replace(ServiceDescriptor.Singleton<IStringLocalizerFactory>(factory));
-        context.Services.Replace(ServiceDescriptor.Singleton<ICmsTextSource>(new PseudoCmsTexts(factory)));
     }
 }
 

@@ -4,6 +4,7 @@ using System.Text.Json.Serialization.Metadata;
 using Bunit;
 using FluentCMS.Admin.Api;
 using FluentCMS.Admin.Plugins;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -19,6 +20,8 @@ public sealed class StarterPageTests : BunitContext
     {
         Services.AddLocalization();
         Services.AddSingleton<IAdminPluginServices>(new HalfServices(_api));
+        // The component library asks where it runs.
+        SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
     }
 
     [Fact]

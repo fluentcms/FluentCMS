@@ -14,20 +14,20 @@
 {
     @if (failure is { } reason)
     {
-        <h1 tabindex="-1">@L["Authentication.Callback.FailedHeading"]</h1>
-        <p>@L[$"Authentication.Callback.{reason}"]</p>
-        @if (reason == SignInFailure.StorageRefused)
-        {
-            <CmsButton Appearance="CmsButtonAppearance.Primary" OnClick="StartAgain">@L["Authentication.Callback.StartAgain"]</CmsButton>
-        }
-        else
-        {
-            <CmsButton Appearance="CmsButtonAppearance.Primary" OnClick="SignInAgainAsync">@L["Authentication.Callback.SignInAgain"]</CmsButton>
-        }
+        <PageMessage Heading="@L["Authentication.Callback.FailedHeading"]" Text="@L[$"Authentication.Callback.{reason}"]">
+            @if (reason == SignInFailure.StorageRefused)
+            {
+                <FlButton Variant="FlButtonVariant.Primary" OnClick="StartAgain">@L["Authentication.Callback.StartAgain"]</FlButton>
+            }
+            else
+            {
+                <FlButton Variant="FlButtonVariant.Primary" OnClick="SignInAgainAsync">@L["Authentication.Callback.SignInAgain"]</FlButton>
+            }
+        </PageMessage>
     }
     else
     {
-        <h1 tabindex="-1">@L["Authentication.Callback.Completing"]</h1>
+        <PageMessage Heading="@L["Authentication.Callback.Completing"]" />
     }
 }
 

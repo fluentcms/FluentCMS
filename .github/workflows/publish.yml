@@ -26,6 +26,7 @@ on:
     paths:
       - .github/workflows/publish.yml
       - Directory.Build.props
+      - Directory.Build.targets
       - eng/check-packages.cs
       - eng/check-dependencies.cs
       - eng/admin-zip.cs

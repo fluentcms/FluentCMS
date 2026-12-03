@@ -41,7 +41,7 @@ fail() { echo "::error::$*" >&2; exit 1; }
 pid=
 trap '[ -n "$pid" ] && kill "$pid" 2>/dev/null; true' EXIT
 
-# The FluentCMS packages come from the folder feed only, everything else from nuget.org.
+# The FluentCMS packages come from the folder feed only, everything else from nuget.org, the component library among it.
 cat > "$work/nuget.config" <<EOF
 <?xml version="1.0" encoding="utf-8"?>
 <configuration>
@@ -56,6 +56,7 @@ cat > "$work/nuget.config" <<EOF
     </packageSource>
     <packageSource key="nuget.org">
       <package pattern="*" />
+      <package pattern="FluentCMS.Components" />
     </packageSource>
   </packageSourceMapping>
 </configuration>
@@ -359,7 +360,7 @@ start "$host" "$port"
 check_admin
 served=$(fetch 200 /admin/fluentcms-admin.plugins.json)
 grep -q "\"assembly\": \"$plugin.Admin\"" <<< "$served" || fail "$host does not serve the manifests of $admin"
-fetch 200 "/admin/$admin.styles.css" > /dev/null
+fetch 200 "/admin/_content/FluentCMS.Components/fluentcms-components.css" > /dev/null
 stop
 port=$((port + 1))
 end

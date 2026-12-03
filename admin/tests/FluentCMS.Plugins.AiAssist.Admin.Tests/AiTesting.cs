@@ -5,20 +5,17 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
 using System.Threading.Channels;
-using AngleSharp.Dom;
 using Bunit;
 using FluentCMS.Admin;
 using FluentCMS.Admin.Actions;
 using FluentCMS.Admin.Api;
-using FluentCMS.Admin.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
-using Shouldly;
 
 namespace FluentCMS.Plugins.AiAssist.Admin.Tests;
 
-// The half's actions and pages with the admin's services they use: the AI routes behind IManagementApi and IManagementEvents,
+// The half's actions with the admin's services they use: the AI routes behind IManagementApi and IManagementEvents,
 // which a test scripts, the shell's overlays, the site and an announcer that keeps what it was given.
 public abstract class AiTestContext : BunitContext
 {
@@ -26,7 +23,6 @@ public abstract class AiTestContext : BunitContext
     {
         CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en");
         JSInterop.Mode = JSRuntimeMode.Loose;
-        Services.AddCmsComponents();
         Services.AddLocalization();
         Services.AddSingleton<IManagementApi>(Server);
         Services.AddSingleton<IManagementEvents>(Server);
@@ -75,29 +71,6 @@ public abstract class AiTestContext : BunitContext
             EntryId = created ? entryId ?? Guid.CreateVersion7() : null,
             ContentLocale = locale,
         };
-    }
-
-    // Runs the action and renders what it shows through the overlays.
-    protected (Task<FieldActionResult> Result, IRenderedComponent<IComponent> Panel) Run(FieldActionBase action, FieldActionContext context)
-    {
-        Overlays.Shown.Clear();
-        var result = action.RunAsync(context, Token);
-        return (result, Render(Overlays.Host));
-    }
-
-    protected static IElement Button(IRenderedComponent<IComponent> panel, string text) =>
-        panel.FindAll("fluent-button").Single(button => button.TextContent.Trim() == text);
-
-    // The buttons with a text, which leaves out the dialog's own close button, named by its label.
-    protected static string[] Buttons(IRenderedComponent<IComponent> panel) =>
-        [.. panel.FindAll("fluent-button").Select(button => button.TextContent.Trim()).Where(text => text.Length > 0)];
-
-    // The dialog's close, which the browser reports once the dialog has hidden and given focus back.
-    protected static Task ClosedAsync(IRenderedComponent<IComponent> panel)
-    {
-        var dialog = panel.FindComponent<CmsDialog>();
-        panel.WaitForAssertion(() => dialog.Instance.Open.ShouldBeFalse());
-        return panel.InvokeAsync(() => dialog.Instance.OnClosed.InvokeAsync());
     }
 }
 

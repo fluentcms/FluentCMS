@@ -48,7 +48,7 @@ dotnet new fluentcms-plugin -n Acme.Reviews --admin false
 The plugin references `FluentCMS.Sdk` and `FluentCMS.Plugins.Abstractions` only, never `FluentCMS.Core`: the host brings core. The EF Core providers of PostgreSQL and SQL Server, the source generator and the analyzers are compiled against with `PrivateAssets="all"`, so the plugin's package depends on none of them. The SDK range of the manifest, `[1.0.0,2.0.0)`, is the versions of the SDK the plugin runs on.
 <!--#if (admin) -->
 
-The admin half references `FluentCMS.Admin.Abstractions` and `FluentCMS.Admin.Components` only among the FluentCMS packages, and never the server half: it runs in the browser, and reads the server half through the Management API with records of its own.
+The admin half references `FluentCMS.Admin.Abstractions` and `FluentCMS.Components` only among the FluentCMS packages, and never the server half: it runs in the browser, and reads the server half through the Management API with records of its own.
 <!--#endif -->
 
 ## Build and test

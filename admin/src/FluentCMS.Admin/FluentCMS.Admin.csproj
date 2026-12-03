@@ -14,6 +14,7 @@
     <!-- Build assets flow, so that an app that references only this package gets blazor.webassembly.js (spec 2.2). -->
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" PrivateAssets="contentfiles;analyzers" />
     <PackageReference Include="Microsoft.Extensions.Localization" />
+    <PackageReference Include="FluentCMS.Components" />
     <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
   </ItemGroup>
 
@@ -24,7 +25,6 @@
 
   <ItemGroup>
     <ProjectReference Include="../FluentCMS.Admin.Abstractions/FluentCMS.Admin.Abstractions.csproj" />
-    <ProjectReference Include="../FluentCMS.Admin.Components/FluentCMS.Admin.Components.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -59,7 +59,6 @@
     <InternalsVisibleTo Include="FluentCMS.Admin.Administration" />
     <InternalsVisibleTo Include="FluentCMS.Admin.Tests" />
     <InternalsVisibleTo Include="FluentCMS.Admin.ApiTests" />
-    <InternalsVisibleTo Include="FluentCMS.Admin.RichText.Tests" />
   </ItemGroup>
 
 </Project>
