@@ -316,14 +316,7 @@
 
         var name = NameOf(position);
         <FlDisclosure Open="@IsOpen(position)" OpenChanged="@(open => SetOpen(item.Key, open))">
-            <Summary>@if (IsBlocks)
-                {
-                    <span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><FlIcon Icon="FlIcons.Box" /><span>@Title(position)</span></span>
-                }
-                else
-                {
-                    @Title(position)
-                }</Summary>
+            <Summary>@Title(position)</Summary>
             <Actions>
                 @if (!ReadOnly)
                 {
