@@ -1,0 +1,33 @@
+@* The page of a new entry and of an entry of a collection (spec 3.2; admin/design/entry*.html), in the content locale of its
+   address (A-17). A singleton's page is at the route of its type, which the list page gives to the same form. *@
+@page "/content/{Type}/new"
+@page "/content/{Type}/{Id:guid}"
+@inject AdminContext Context
+@inject NavigationManager Navigation
+@inject IAnnouncer Announcer
+@inject DocumentInterop Document
+@inject IStringLocalizer<AdminResources> L
+
+@if (address?.Ready == true)
+{
+    <ContentForm Type="@Type" Id="@Id" Locale="@address.Locale" />
+}
+
+@code {
+    private ContentLocaleAddress? address;
+
+    [Parameter]
+    public string Type { get; set; } = "";
+
+    [Parameter]
+    public Guid? Id { get; set; }
+
+    [SupplyParameterFromQuery(Name = "locale")]
+    public string? Locale { get; set; }
+
+    protected override void OnInitialized() => address = new ContentLocaleAddress(Context, Navigation, Announcer, Document, L);
+
+    protected override Task OnParametersSetAsync() => AtRoute() ? address!.FollowAsync(Type, Locale, AtRoute) : Task.CompletedTask;
+
+    private bool AtRoute() => ContentRoutes.IsEntry(Navigation, Type, Id);
+}

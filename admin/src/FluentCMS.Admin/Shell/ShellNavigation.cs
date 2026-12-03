@@ -133,7 +133,7 @@ internal static class ShellNavigation
         };
     }
 
-    private static FlIconDefinition? Named(string? name) =>
+    public static FlIconDefinition? Named(string? name) =>
         name?.Replace("-", "", StringComparison.Ordinal).ToUpperInvariant() switch
         {
             "IMAGE" => FlIcons.Image,

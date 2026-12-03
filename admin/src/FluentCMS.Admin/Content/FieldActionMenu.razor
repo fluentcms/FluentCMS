@@ -1,0 +1,236 @@
+@* The actions of the admin halves on one field of a form (spec 5.1; admin/design/entry.html#title-actions): "Actions" under the
+   field opens a menu of them, which loads their halves the first time and keeps, each time it opens, those whose
+   AppliesToAsync answers true. An action is confirmed when it asks, then runs with the field as the draft holds it; a result
+   that fits the field's type goes into the draft through OnResult, as an unsaved change, and one for another locale to the
+   form through OnResultIn. The form makes a new menu for each entry and locale it loads, so a result that comes after the
+   draft changed is dropped with the menu it was asked from. What an action changed, and why it changed nothing, is a toast. *@
+@using FluentCMS.Admin.Actions
+@using Microsoft.Extensions.Logging
+@implements IDisposable
+@inject AdminPlugins Plugins
+@inject IFlToastService Toasts
+@inject ILogger<FieldActionMenu> Logger
+@inject IStringLocalizer<AdminResources> L
+
+<div class="fl-cluster">
+    <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.Ellipsis" popovertarget="@menuId" aria-haspopup="menu" OnClick="OpenAsync">
+        @L["Content.FieldActions.Menu"]<span class="fl-visually-hidden">@L["Content.FieldActions.Of", FieldLabel]</span>
+    </FlButton>
+    <FlMenu id="@menuId" Label="@L["Content.FieldActions.Label", FieldLabel]">
+        @if (failed)
+        {
+            <FlMenuItem Disabled>@L["Content.FieldActions.LoadFailed"]</FlMenuItem>
+        }
+        else if (items is null)
+        {
+            <FlMenuItem Busy>@L["Content.FieldActions.Loading"]</FlMenuItem>
+        }
+        else if (items.Count == 0)
+        {
+            <FlMenuItem Disabled>@L["Content.FieldActions.None"]</FlMenuItem>
+        }
+        else
+        {
+            @foreach (var item in items)
+            {
+                <FlMenuItem @key="item.Key" Icon="@(ShellNavigation.Named(item.Action.Icon) ?? FlIcons.Sparkles)" OnClick="@(() => AskAsync(item))">@item.Action.Label</FlMenuItem>
+            }
+        }
+    </FlMenu>
+</div>
+@if (items is { Count: > 0 })
+{
+    <FlDialog id="@($"{menuId}-confirm")" Size="FlSize.Small" Title="@(asked?.Action.Label ?? L["Content.FieldActions.Menu"])" aria-describedby="@($"{menuId}-confirm-text")"
+              Open="@(asked is not null)" OpenChanged="@(isOpen => { if (!isOpen) asked = null; })">
+        <ChildContent>
+            <p id="@($"{menuId}-confirm-text")">@askedText</p>
+        </ChildContent>
+        <Footer>
+            @if (asked is { } item)
+            {
+                <FlButton autofocus OnClick="@(() => asked = null)">@L["Content.FieldActions.Cancel"]</FlButton>
+                <FlButton Variant="FlButtonVariant.Primary" OnClick="@(() => RunAsync(item))">@item.Action.Label</FlButton>
+            }
+        </Footer>
+    </FlDialog>
+}
+
+@code {
+    private readonly string menuId = ElementIds.Next("field-actions");
+    private readonly CancellationTokenSource running = new();
+    private CancellationToken token;
+    private bool failed;
+    private bool busy;
+    private IReadOnlyList<MenuItem>? items;
+    private MenuItem? asked;
+    private string? askedText;
+
+    private sealed record MenuItem(string Key, PluginFieldAction Declared, FieldActionBase Action);
+
+    // The field's actions, which the form gives only for a field the user may change.
+    [Parameter, EditorRequired]
+    public IReadOnlyList<(AdminPluginManifest Half, AdminManifestFieldAction Declared)> Actions { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public string FieldLabel { get; set; } = "";
+
+    // The field as the form's draft holds it when an action asks or runs.
+    [Parameter, EditorRequired]
+    public Func<FieldActionContext> Context { get; set; } = null!;
+
+    // Raised with the value an action puts into the draft.
+    [Parameter]
+    public EventCallback<JsonNode?> OnResult { get; set; }
+
+    // Called with the action's label, the locale and the value an action gives for another locale of the entry; answers why
+    // the form refuses it, or null once it moves to that locale. Without it, such a value is refused.
+    [Parameter]
+    public Func<string, string, JsonNode?, Task<string?>>? OnResultIn { get; set; }
+
+    // Taken once, so that a call after the menu went reads a cancelled token and not a disposed source.
+    protected override void OnInitialized() => token = running.Token;
+
+    public void Dispose()
+    {
+        running.Cancel();
+        running.Dispose();
+    }
+
+    // Each time the menu opens, the actions that apply to the field as it is now; the halves load the first time.
+    private async Task OpenAsync()
+    {
+        (items, failed) = (null, false);
+        StateHasChanged();
+        List<MenuItem> made = [];
+        var notMade = 0;
+        foreach (var declared in Actions.Select(action => new PluginFieldAction(action.Half, action.Declared)))
+        {
+            FieldActionBase action;
+            try
+            {
+                action = await Plugins.FieldActionAsync(declared, token);
+            }
+            catch (Exception exception) when (Stopped(exception))
+            {
+                return;
+            }
+#pragma warning disable CA1031 // A half that does not load or an action that cannot be made leaves the others.
+            catch (Exception exception)
+#pragma warning restore CA1031
+            {
+                PluginLog.FieldActionNotCreated(Logger, declared.Half.Name, declared.Declared.Type, exception);
+                notMade++;
+                continue;
+            }
+
+            if (await AppliesAsync(declared, action))
+            {
+                made.Add(new MenuItem($"{declared.Half.Name}/{declared.Declared.Name}", declared, action));
+            }
+        }
+
+        if (!token.IsCancellationRequested)
+        {
+            (items, failed) = (made, made.Count == 0 && notMade > 0);
+        }
+    }
+
+    private async Task<bool> AppliesAsync(PluginFieldAction declared, FieldActionBase action)
+    {
+        try
+        {
+            return await action.AppliesToAsync(Context(), token);
+        }
+#pragma warning disable CA1031 // An action whose check throws is not offered.
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            if (!Stopped(exception))
+            {
+                PluginLog.FieldActionFailed(Logger, declared.Half.Name, declared.Declared.Type, exception);
+            }
+
+            return false;
+        }
+    }
+
+    private async Task AskAsync(MenuItem item)
+    {
+        if (busy)
+        {
+            return;
+        }
+
+        if (item.Action.ConfirmationText(Context()) is { Length: > 0 } text)
+        {
+            (asked, askedText) = (item, text);
+            return;
+        }
+
+        await RunAsync(item);
+    }
+
+    // One action at a time; a press meanwhile is ignored, as the form's own actions are. A value of the wrong shape for the
+    // field's type is refused, as the server would refuse its save.
+    private async Task RunAsync(MenuItem item)
+    {
+        asked = null;
+        if (busy)
+        {
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            var context = Context();
+            var result = await item.Action.RunAsync(context, token);
+            if (!result.Replaces || token.IsCancellationRequested)
+            {
+                return;
+            }
+
+            if (!FieldValues.Fits(context.Field, result.Value))
+            {
+                PluginLog.FieldActionValueRefused(Logger, item.Declared.Half.Name, item.Declared.Declared.Type, context.Field.Type);
+                Fail(L["Content.FieldActions.WrongValue"]);
+                return;
+            }
+
+            // Any half may name a locale, so the form judges it as it judges a value; the locale shown keeps its value.
+            if (result.Locale is { } other)
+            {
+                var refused = OnResultIn is null ? L["Content.FieldActions.LocaleRefused", other].Value : await OnResultIn(item.Action.Label, other, result.Value);
+                if (refused is not null && !token.IsCancellationRequested)
+                {
+                    Fail(refused);
+                }
+
+                return;
+            }
+
+            await OnResult.InvokeAsync(result.Value);
+            Toasts.Show(new FlToastMessage { Title = L["Content.FieldActions.Changed", item.Action.Label, FieldLabel], Tone = FlBadgeTone.Success });
+        }
+        catch (Exception exception) when (Stopped(exception))
+        {
+        }
+#pragma warning disable CA1031 // What a half's action throws is said, and the draft stays as it was.
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            PluginLog.FieldActionFailed(Logger, item.Declared.Half.Name, item.Declared.Declared.Type, exception);
+            Fail(exception is ApiProblemException { Problem.Detail: { Length: > 0 } detail } ? detail : L["Content.FieldActions.Failed"]);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private void Fail(string text) => Toasts.Show(new FlToastMessage { Title = text, Tone = FlBadgeTone.Danger });
+
+    // The menu went, with the form's entry or the form itself.
+    private bool Stopped(Exception exception) =>
+        token.IsCancellationRequested && exception is OperationCanceledException or ObjectDisposedException;
+}

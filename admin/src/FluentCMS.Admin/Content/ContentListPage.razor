@@ -4,7 +4,7 @@
    pageSize, columns and locale, so a reload and Back keep them; the column choice is also kept in the browser per user,
    site and type. A page is one read of the API, and one more per other locale the user may read when the address names a
    locale. The server decides what the user may read: a 403 or 404 of the list is shown as the answer. A singleton has no
-   list: its route is the form of its entry, which slice S3 draws. *@
+   list: its route is the form of its entry. *@
 @page "/content/{Type}"
 @implements IDisposable
 @inject AdminContext Context
@@ -28,10 +28,10 @@
 }
 else if (type.Kind == "singleton")
 {
-    <div class="fl-stack fl-app-shell__page">
-        @Header(type, counted: false, creatable: true)
-        <p>@L["Content.Singleton.StandIn"]</p>
-    </div>
+    @if (address?.Ready == true)
+    {
+        <ContentForm Type="@type.Name" Locale="@address.Locale" />
+    }
 }
 else if (view is { } shownView)
 {
