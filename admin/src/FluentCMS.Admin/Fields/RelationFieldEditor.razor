@@ -2,8 +2,7 @@
    (spec 4.1) and its remove button; the relation picker to choose them, offered when the caller may read the target. An
    ordered relation to many is the library's sortable list, dragged or moved with the arrow buttons; any other is a list of
    rows on the same classes, since the library's list always has the move buttons. A read gives the value as references and a
-   change writes it as ids, an id or a list of ids, as the Management API takes them. The group is drawn on the classes of
-   the library's field, whose own group needs a control of the library inside it. *@
+   change writes it as ids, an id or a list of ids, as the Management API takes them. *@
 @inherits FieldEditorBase
 @implements IDisposable
 @using FluentCMS.Admin.Pickers
@@ -13,63 +12,53 @@
 @inject IAnnouncer Announcer
 @inject IStringLocalizer<AdminResources> L
 
-<div class="fl-field" role="group" aria-labelledby="@labelId" aria-describedby="@DescribedBy" aria-invalid="@(ErrorText is null ? null : "true")"
-     @onfocusin="@focus.Entered" @onfocusout="LeftAsync">
-    <div class="fl-field__label" id="@labelId">@Label@if (Required)
-        {
-            <text> </text><span class="fl-field__required" aria-hidden="true">*</span>
-        }</div>
+<FieldFrame Id="@id" Label="@Label" Group="true" Required="@Required" Error="@ErrorText" Help="@Help">
     @if (Ids.Count == 0)
     {
         <p class="fl-field__help">@L["Content.Relation.None"]</p>
     }
-    else if (CanOrder)
-    {
-        <FlSortableList TItem="ChosenEntry" id="@listId" Label="@Label" Items="@Chosen" ItemsChanged="ReorderedAsync"
-                        ItemId="@(item => item.Key)" ItemLabel="@(item => LabelOf(item.Id))">
-            <ItemTemplate>
-                @* The library's item has no place for an action after its move buttons, so the remove button ends the content. *@
-                <span class="fl-cluster fl-cluster--nowrap fl-cluster--between">
-                    <span lang="@ContentLocale" dir="@TextDirection">@LabelOf(context.Id)</span>
-                    @RemoveButton(context.Position)
-                </span>
-            </ItemTemplate>
-        </FlSortableList>
-    }
     else
     {
-        <ul class="fl-sortable-list" aria-label="@Label">
-            @for (var index = 0; index < Ids.Count; index++)
+        <div @onfocusin="@focus.Entered" @onfocusout="LeftAsync">
+            @if (CanOrder)
             {
-                var position = index;
-                <li @key="position" class="fl-sortable-list__item">
-                    <div class="fl-sortable-list__content"><span lang="@ContentLocale" dir="@TextDirection">@LabelOf(Ids[position])</span></div>
-                    @RemoveButton(position)
-                </li>
+                <FlSortableList TItem="ChosenEntry" id="@listId" Label="@Label" Items="@Chosen" ItemsChanged="ReorderedAsync"
+                                ItemId="@(item => item.Key)" ItemLabel="@(item => LabelOf(item.Id))">
+                    <ItemTemplate>
+                        @* The library's item has no place for an action after its move buttons, so the remove button ends the content. *@
+                        <span class="fl-cluster fl-cluster--nowrap fl-cluster--between">
+                            <span lang="@ContentLocale" dir="@TextDirection">@LabelOf(context.Id)</span>
+                            @RemoveButton(context.Position)
+                        </span>
+                    </ItemTemplate>
+                </FlSortableList>
             }
-        </ul>
+            else
+            {
+                <ul class="fl-sortable-list" aria-label="@Label">
+                    @for (var index = 0; index < Ids.Count; index++)
+                    {
+                        var position = index;
+                        <li @key="position" class="fl-sortable-list__item">
+                            <div class="fl-sortable-list__content"><span lang="@ContentLocale" dir="@TextDirection">@LabelOf(Ids[position])</span></div>
+                            @RemoveButton(position)
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
     }
     @if (!ReadOnly && target is not null)
     {
-        <div class="fl-cluster">
+        <div class="fl-cluster" @onfocusin="@focus.Entered" @onfocusout="LeftAsync">
             <FlButton @ref="chooseButton" Icon="FlIcons.Search" aria-haspopup="dialog" OnClick="PickAsync">@L[Field.Multiple ? "Content.Relation.ChooseEntries" : "Content.Relation.ChooseEntry"]</FlButton>
         </div>
     }
-    @if (ErrorText is not null)
-    {
-        <p class="fl-field__error" id="@errorId"><FlIcon Icon="FlIcons.CircleAlert" Size="FlSize.Small" />@ErrorText</p>
-    }
-    @if (Help is not null)
-    {
-        <p class="fl-field__help" id="@helpId">@Help</p>
-    }
-</div>
+</FieldFrame>
 
 @code {
-    private readonly string labelId = ElementIds.Next("relation-label");
+    private readonly string id = ElementIds.Next("relation");
     private readonly string listId = ElementIds.Next("relation-list");
-    private readonly string errorId = ElementIds.Next("relation-error");
-    private readonly string helpId = ElementIds.Next("relation-help");
     private readonly GroupFocus focus = new();
     private readonly CancellationTokenSource disposed = new();
 
@@ -118,9 +107,6 @@
     }
 
     private bool CanOrder => Field.Multiple && Field.Relation?.Ordered == true && !ReadOnly && Ids.Count > 1;
-
-    private string? DescribedBy =>
-        string.Join(' ', new[] { ErrorText is null ? null : errorId, Help is null ? null : helpId }.OfType<string>()) is { Length: > 0 } ids ? ids : null;
 
     // The target is absent from the schema when the caller may not read it; the relation then shows its ids.
     protected override async Task OnParametersSetAsync()
