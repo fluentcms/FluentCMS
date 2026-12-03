@@ -1,7 +1,9 @@
-@* The layout of the admin's pages (spec 4.1): the library's app shell, with the user menu in its header and the page in its
-   main region once the shell has read what the user may do. Without a signed-in user, as on the callback of the sign-in, it
-   shows the page only, and nothing of it calls the API. While a form is unsaved, closing the tab asks first. An address
-   that names a content locale sets it, on any page. *@
+@* The layout of the admin's pages (spec 4.1): the library's app shell with the navigation, the breadcrumbs, the command
+   palette, the content locale and the user menu, and the page in its main region once the shell has read what the user may
+   do. Until then the frame draws at once with skeletons; when the first reads failed, or the user has no site, it keeps the
+   brand and the user menu, so that the user can sign out, around the state that says so. Without a signed-in user, as on
+   the callback of the sign-in, it shows the page alone in the shell's main region, and nothing of it calls the API.
+   While a form is unsaved, closing the tab asks first. An address that names a content locale sets it, on any page. *@
 @inherits LayoutComponentBase
 @implements IDisposable
 @using FluentCMS.Admin.Authentication
@@ -14,40 +16,96 @@
 @inject FormDrafts Drafts
 @inject NavigationProgress Progress
 
-<FlAppShell id="shell" HeaderEnd="@(SignedIn ? UserMenu : null)">
-    @if (!SignedIn)
-    {
-        @Body
-    }
-    else if (Context.Status == ShellStatus.Ready)
-    {
-        @* A navigation that waits for what its page needs: the page before stays below until the next one is drawn. *@
-        @if (Progress.Waiting)
+@if (!SignedIn)
+{
+    <FlAppShell id="shell">@Body</FlAppShell>
+}
+else
+{
+    var ready = Context.Status == ShellStatus.Ready;
+    <FlAppShell id="shell" Navigation="@NavigationMenu" HeaderStart="@(ready ? Breadcrumbs : Context.Status == ShellStatus.Loading ? CrumbsLoading : null)"
+                HeaderEnd="@(ready ? HeaderReady : UserMenuAlone)">
+        @if (ready)
         {
-            <FlProgress Label="@L["Shell.Layout.LoadingPage"]" />
+            @* A navigation that waits for what its page needs: the page before stays below until the next one is drawn. *@
+            @if (Progress.Waiting)
+            {
+                <div class="fl-stack fl-app-shell__page">
+                    <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Shell.Layout.LoadingPage"]</p>
+                    @if (Body is null)
+                    {
+                        @PageSkeleton
+                    }
+                </div>
+            }
+            @Body
+            <AdminCommandPalette />
         }
-        @Body
-    }
-    else if (Context.Status == ShellStatus.NoSite)
-    {
-        <PageMessage Heading="@L["Shell.NoSite.Heading"]" Text="@L["Shell.NoSite.Text"]" />
-    }
-    else if (Context.Status == ShellStatus.Failed)
-    {
-        <PageMessage Heading="@L["Shell.Start.FailedHeading"]" Text="@L["Shell.Start.FailedText"]">
-            <FlButton Variant="FlButtonVariant.Primary" OnClick="TryAgainAsync">@L["Shell.Start.TryAgain"]</FlButton>
-        </PageMessage>
-    }
-    else
-    {
-        <FlProgress Label="@L["Shell.Layout.Loading"]" />
-    }
-</FlAppShell>
+        else if (Context.Status == ShellStatus.NoSite)
+        {
+            @State(FlIcons.Globe, L["Shell.NoSite.Heading"], L["Shell.NoSite.Text"], null)
+        }
+        else if (Context.Status == ShellStatus.Failed)
+        {
+            @State(FlIcons.TriangleAlert, L["Shell.Start.FailedHeading"], L["Shell.Start.FailedText"], TryAgain)
+        }
+        else
+        {
+            <div class="fl-stack fl-app-shell__page">
+                <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Shell.Layout.Loading"]</p>
+                @PageSkeleton
+            </div>
+        }
+    </FlAppShell>
+}
 
 @code {
-    private static readonly RenderFragment UserMenu = @<UserMenu />;
+    private static readonly RenderFragment NavigationMenu = @<AdminNavigation />;
+    private static readonly RenderFragment Breadcrumbs = @<ShellBreadcrumbs />;
+    private static readonly RenderFragment UserMenuAlone = @<UserMenu />;
+    private static readonly RenderFragment CrumbsLoading = @<span class="fl-skeleton fl-skeleton--short" aria-hidden="true"></span>;
+
+    private static readonly RenderFragment PageSkeleton =
+        @<div class="fl-stack fl-stack--gap-4" aria-hidden="true">
+            <span class="fl-skeleton fl-skeleton--l fl-skeleton--short"></span>
+            <span class="fl-skeleton fl-skeleton--block"></span>
+            <span class="fl-skeleton"></span>
+            <span class="fl-skeleton"></span>
+            <span class="fl-skeleton fl-skeleton--short"></span>
+        </div>;
+
+    private RenderFragment HeaderReady => @<text>
+        <FlButton id="palette-button" Icon="FlIcons.Search" command="show-modal" commandfor="palette" aria-haspopup="dialog"
+                  aria-keyshortcuts="Control+K Meta+K" aria-label="@L["Shell.Palette.Label"]">
+            <span class="fl-app-shell__detail">@L["Shell.Palette.Open"]</span><kbd class="fl-kbd fl-app-shell__detail">Ctrl</kbd><kbd class="fl-kbd fl-app-shell__detail">K</kbd>
+        </FlButton>
+        <ContentLocaleMenu />
+        <span class="fl-divider fl-divider--vertical fl-app-shell__detail" role="separator" aria-orientation="vertical"></span>
+        <UserMenu />
+    </text>;
+
+    private RenderFragment TryAgain => @<FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.RefreshCw" OnClick="TryAgainAsync">@L["Shell.Start.TryAgain"]</FlButton>;
 
     private bool SignedIn => Session.User is not null;
+
+    // A state that is the whole page, in a card with an empty state whose title is the page's heading: written by hand, a
+    // stand-in until the library's empty state takes a heading of level 1 (fluentcms/FluentCMS.Components#213).
+    private static RenderFragment State(FlIconDefinition icon, string heading, string text, RenderFragment? action) =>
+        @<div class="fl-stack fl-app-shell__page">
+            <section class="fl-card" aria-labelledby="shell-state-title">
+                <div class="fl-card__body">
+                    <div class="fl-empty-state">
+                        <span class="fl-empty-state__icon"><FlIcon Icon="icon" /></span>
+                        <h1 class="fl-empty-state__title" id="shell-state-title" tabindex="-1">@heading</h1>
+                        <p class="fl-empty-state__text">@text</p>
+                        @if (action is not null)
+                        {
+                            <div class="fl-empty-state__actions">@action</div>
+                        }
+                    </div>
+                </div>
+            </section>
+        </div>;
 
     protected override async Task OnInitializedAsync()
     {

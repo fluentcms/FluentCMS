@@ -308,6 +308,90 @@
   <data name="Shell.Breadcrumbs.Account" xml:space="preserve">
     <value>Account</value>
   </data>
+  <data name="Shell.Breadcrumbs.PluginProblems" xml:space="preserve">
+    <value>Plugin admin parts</value>
+  </data>
+  <data name="Shell.Sidebar.Manage" xml:space="preserve">
+    <value>Manage</value>
+  </data>
+  <data name="Shell.SiteSwitcher.Subtitle" xml:space="preserve">
+    <value>Site · {0}</value>
+  </data>
+  <data name="Shell.SiteSwitcher.Switch" xml:space="preserve">
+    <value>Site: {0}, {1}. Switch site</value>
+  </data>
+  <data name="Shell.SiteSwitcher.Named" xml:space="preserve">
+    <value>Site: {0}, {1}</value>
+  </data>
+  <data name="Shell.SiteSwitcher.OneLocale" xml:space="preserve">
+    <value>1 locale</value>
+  </data>
+  <data name="Shell.SiteSwitcher.Locales" xml:space="preserve">
+    <value>{0} locales</value>
+  </data>
+  <data name="Shell.UserMenu.Open" xml:space="preserve">
+    <value>{0}. Open the user menu</value>
+  </data>
+  <data name="Shell.UserMenu.OpenWithRole" xml:space="preserve">
+    <value>{0}, {1}. Open the user menu</value>
+  </data>
+  <data name="Shell.UserMenu.Theme" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="Shell.UserMenu.Language" xml:space="preserve">
+    <value>Interface language</value>
+  </data>
+  <data name="Shell.UserMenu.LanguageNotSaved" xml:space="preserve">
+    <value>The interface language could not be saved, so the admin stays in this one.</value>
+  </data>
+  <data name="Shell.ContentLocale.Open" xml:space="preserve">
+    <value>Content locale: {0}, {1}</value>
+  </data>
+  <data name="Shell.Palette.Label" xml:space="preserve">
+    <value>Go to a page</value>
+  </data>
+  <data name="Shell.Palette.Open" xml:space="preserve">
+    <value>Go to…</value>
+  </data>
+  <data name="Shell.Palette.Placeholder" xml:space="preserve">
+    <value>Go to a page or start an entry</value>
+  </data>
+  <data name="Shell.Palette.EmptyHint" xml:space="preserve">
+    <value>Try the name of a content type or of a page.</value>
+  </data>
+  <data name="Shell.Palette.GoTo" xml:space="preserve">
+    <value>Go to</value>
+  </data>
+  <data name="Shell.Palette.NewEntry" xml:space="preserve">
+    <value>New entry</value>
+  </data>
+  <data name="Shell.Palette.NewEntryIn" xml:space="preserve">
+    <value>New entry in {0}</value>
+  </data>
+  <data name="Shell.Palette.Collection" xml:space="preserve">
+    <value>Collection</value>
+  </data>
+  <data name="Shell.Palette.GlobalCollection" xml:space="preserve">
+    <value>Collection · Global</value>
+  </data>
+  <data name="Shell.Palette.Singleton" xml:space="preserve">
+    <value>Singleton</value>
+  </data>
+  <data name="Shell.Palette.Run" xml:space="preserve">
+    <value>to open</value>
+  </data>
+  <data name="Shell.Palette.Results" xml:space="preserve">
+    <value>Results</value>
+  </data>
+  <data name="Shell.Palette.Move" xml:space="preserve">
+    <value>to move</value>
+  </data>
+  <data name="Shell.Palette.Close" xml:space="preserve">
+    <value>to close</value>
+  </data>
+  <data name="Shell.Layout.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
   <data name="Content.List.NotFoundHeading" xml:space="preserve">
     <value>Content type not found</value>
   </data>
@@ -1659,7 +1743,7 @@
     <value>Diagnostics</value>
   </data>
   <data name="Administration.Menu.Settings" xml:space="preserve">
-    <value>Settings</value>
+    <value>Site settings</value>
   </data>
   <data name="Administration.Menu.Sites" xml:space="preserve">
     <value>Sites and locales</value>

@@ -14,8 +14,9 @@ using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
 namespace FluentCMS.Admin.Tests.Administration;
 
 // Core's administration pages (spec 2.6, 4.15): the route of each area behind one declaration, for the instance where the
-// area is instance-only, and their assembly loaded on the first visit of a route the user may open. The assembly holds no
-// page while the areas are rebuilt (#3743), so the cases that show one, and the sidebar entries, are checked again with them.
+// area is instance-only, and their assembly loaded on the first visit of a route the user may open, with the area's entry in
+// the navigation. The assembly holds no page while the areas are rebuilt (#3743), so the cases that show one are checked
+// again with them.
 public sealed class AdministrationGateTests : AdminTestContext
 {
     // A permission that opens each area, for the instance, as a Super Admin holds them.
@@ -62,8 +63,88 @@ public sealed class AdministrationGateTests : AdminTestContext
         var app = Load(route);
 
         app.WaitForAssertion(() => Heading(app).ShouldBe("No access"));
+        Links(app).ShouldBe(["", .. AdministrationAreas.All.Select(area => area.Route).Where(other => other != route)]);
         Loader.Loads.ShouldBe(0);
         AdministrationAreas.OfRoute(route)!.InstanceOnly.ShouldBe(instanceOnly);
+    }
+
+    [Fact]
+    public void ASuperAdminSeesEveryEntryInItsSectionInTheOrderOfTheDeclaration()
+    {
+        Grant([], Everything);
+
+        var app = Load();
+
+        Links(app).ShouldBe(["", "users", "roles", "api-keys", "members", "plugins", "jobs", "system/diagnostics", "settings", "sites"]);
+        app.FindAll("#admin-nav summary.fl-navigation__link .fl-navigation__label").Select(group => group.TextContent).ShouldBe(["Administration", "Settings"]);
+        app.FindAll("#admin-nav a.fl-navigation__link .fl-navigation__label").Select(label => label.TextContent)
+            .ShouldBe(["Home", "Users", "Roles", "API keys", "Members", "Plugins", "Jobs", "Diagnostics", "Site settings", "Sites and locales"]);
+        Loader.Loads.ShouldBe(0);
+    }
+
+    [Theory]
+    [InlineData("users", new[] { "Administration", "Users" })]
+    [InlineData("settings", new[] { "Settings", "Site settings" })]
+    [InlineData("sites", new[] { "Settings", "Sites and locales" })]
+    public void AnAreaIsNamedUnderItsSectionInTheBreadcrumbs(string route, string[] trail)
+    {
+        Grant([], Everything);
+
+        var app = Load(route);
+
+        app.WaitForAssertion(() => Trail(app).ShouldBe(trail));
+    }
+
+    [Fact]
+    public void BelowAnAreasRouteTheBreadcrumbsLinkToTheAreaAndNameThePageByItsSegment()
+    {
+        Grant([], Everything);
+
+        var app = Load("users/0193a1b2/sessions");
+
+        app.WaitForAssertion(() => Trail(app).ShouldBe(["Administration", "Users", "0193a1b2"]));
+        var link = app.Find("header .fl-breadcrumb a");
+        link.GetAttribute("href").ShouldBe("users");
+        link.TextContent.ShouldBe("Users");
+    }
+
+    // A page below an area's route names itself with PageCrumb once it has read what it shows, and the segment shows
+    // again once the page is gone.
+    [Fact]
+    public void APageNamesTheLastItemOfItsBreadcrumbs()
+    {
+        Grant([], Everything);
+        var app = Load("users/0193a1b2?tab=roles");
+        app.WaitForAssertion(() => Trail(app).ShouldBe(["Administration", "Users", "0193a1b2"]));
+
+        var crumb = Render<PageCrumb>(parameters => parameters.Add(item => item.Text, "Ada Lovelace"));
+
+        app.WaitForAssertion(() => Trail(app).ShouldBe(["Administration", "Users", "Ada Lovelace"]));
+        app.Find("header .fl-breadcrumb [aria-current=page]").TextContent.ShouldBe("Ada Lovelace");
+
+        crumb.Render(parameters => parameters.Add(item => item.Text, "Ada Byron"));
+        app.WaitForAssertion(() => Trail(app).ShouldBe(["Administration", "Users", "Ada Byron"]));
+
+        // The name is of the address it was given at, so another page does not show it.
+        Navigation.NavigateTo("users/0193a1b3");
+        app.WaitForAssertion(() => Trail(app).ShouldBe(["Administration", "Users", "0193a1b3"]));
+
+        Navigation.NavigateTo("users/0193a1b2");
+        app.WaitForAssertion(() => Trail(app).ShouldBe(["Administration", "Users", "Ada Byron"]));
+        crumb.Render(parameters => parameters.Add(item => item.Text, null));
+        app.WaitForAssertion(() => Trail(app).ShouldBe(["Administration", "Users", "0193a1b2"]));
+    }
+
+    // The page that answers no access is the whole state, so the header has no trail on it.
+    [Fact]
+    public void ARouteThatAnswersNoAccessHasNoBreadcrumbs()
+    {
+        Grant([]);
+
+        var app = Load("roles");
+
+        app.WaitForAssertion(() => Heading(app).ShouldBe("No access"));
+        app.FindAll("header .fl-breadcrumb").ShouldBeEmpty();
     }
 
     [Theory]
@@ -78,6 +159,7 @@ public sealed class AdministrationGateTests : AdminTestContext
         var app = Load(route);
 
         app.WaitForAssertion(() => Heading(app).ShouldBe("No access"));
+        Links(app).ShouldBe([""]);
         Loader.Loads.ShouldBe(0);
         Context.Allows(permission).ShouldBeTrue();
         Context.AllowsForInstance(permission).ShouldBeFalse();
@@ -94,6 +176,7 @@ public sealed class AdministrationGateTests : AdminTestContext
         var app = Load("settings");
 
         app.WaitForAssertion(() => Heading(app).ShouldBe("No access"));
+        Links(app).ShouldBe([""]);
     }
 
     // The access of a content locale is read when the address names it; the gate of an area's route waits for it, and the
@@ -123,6 +206,7 @@ public sealed class AdministrationGateTests : AdminTestContext
 
         app.WaitForAssertion(() => Heading(app).ShouldBe("No access"));
         Loader.Loads.ShouldBe(0);
+        Links(app).ShouldBe([""]);
         Context.ContentLocale.ShouldBe("fr");
     }
 
@@ -279,6 +363,7 @@ public sealed class AdministrationGateTests : AdminTestContext
         var app = Load("reviews");
 
         app.WaitForAssertion(() => Heading(app).ShouldBe("No access"));
+        Links(app).ShouldBe([""]);
         Loader.Loads.ShouldBe(0);
     }
 
@@ -293,6 +378,7 @@ public sealed class AdministrationGateTests : AdminTestContext
         var app = Load("reviews");
 
         app.WaitForAssertion(() => Heading(app).ShouldBe("No access"));
+        Links(app).ShouldBe([""]);
         Loader.Loads.ShouldBe(0);
         Context.Allows(null, instanceOnly: true).ShouldBeFalse();
         Context.Allows(null, instanceOnly: false).ShouldBeTrue();
@@ -307,6 +393,7 @@ public sealed class AdministrationGateTests : AdminTestContext
         var app = Load("reviews");
 
         app.WaitForAssertion(() => app.Find("main .fl-card p").TextContent.ShouldBe("0"));
+        Links(app).ShouldBe(["", "reviews"]);
         Loader.Loads.ShouldBe(1);
     }
 
@@ -322,6 +409,7 @@ public sealed class AdministrationGateTests : AdminTestContext
         var app = Load("reviews");
 
         app.WaitForAssertion(() => app.Find("main .fl-card p").TextContent.ShouldBe("0"));
+        Links(app).ShouldBe(["", "reviews"]);
         Loader.Loads.ShouldBe(1);
         Context.Allows("media.read").ShouldBeFalse();
         Context.AllowsForSomeResources("media.read").ShouldBeTrue();
@@ -337,6 +425,7 @@ public sealed class AdministrationGateTests : AdminTestContext
         var app = Load("reviews");
 
         app.WaitForAssertion(() => Heading(app).ShouldBe("No access"));
+        Links(app).ShouldBe([""]);
         Loader.Loads.ShouldBe(0);
     }
 
@@ -353,6 +442,7 @@ public sealed class AdministrationGateTests : AdminTestContext
         var app = Load(route);
 
         app.WaitForAssertion(() => Heading(app).ShouldBe("No access"));
+        Links(app).ShouldBe([""]);
         Loader.Loads.ShouldBe(0);
     }
 
@@ -365,6 +455,7 @@ public sealed class AdministrationGateTests : AdminTestContext
         var app = Load("reviews");
 
         app.WaitForAssertion(() => Heading(app).ShouldBe("No access"));
+        Links(app).ShouldBe([""]);
         Context.AllowsForSomeResources("media.read").ShouldBeFalse();
     }
 
@@ -475,6 +566,13 @@ public sealed class AdministrationGateTests : AdminTestContext
     }
 
     private static string Heading(IRenderedComponent<AdminApp> app) => app.Find("main h1").TextContent;
+
+    // The routes of the navigation's links, Home's as the empty route.
+    private string[] Links(IRenderedComponent<AdminApp> app) =>
+        [.. app.FindAll("#admin-nav a.fl-navigation__link").Select(link => Navigation.ToBaseRelativePath(Navigation.ToAbsoluteUri(link.GetAttribute("href")).ToString()))];
+
+    private static string[] Trail(IRenderedComponent<AdminApp> app) =>
+        [.. app.FindAll("header .fl-breadcrumb li").Select(item => item.TextContent.Trim())];
 
     // The administration assembly is in the test's process already, so a load only counts.
     private sealed class AdministrationLoader : IAdminAssemblyLoader

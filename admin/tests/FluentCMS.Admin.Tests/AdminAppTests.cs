@@ -126,7 +126,7 @@ public sealed class AdminAppTests : AdminTestContext
         shell.QuerySelector("a.fl-app-shell__skip")!.TextContent.ShouldBe("Skip to main content");
         shell.QuerySelector("main#shell-main")!.GetAttribute("tabindex").ShouldBe("-1");
         shell.QuerySelector("header #user-menu-button")!.GetAttribute("popovertarget").ShouldBe("user-menu");
-        shell.QuerySelector("#user-menu [role=menuitem]")!.TextContent.Trim().ShouldBe("Sign out");
+        shell.QuerySelectorAll("#user-menu [role=menuitem]")[^1].TextContent.Trim().ShouldBe("Sign out");
         app.FindComponents<FlToastRegion>().ShouldHaveSingleItem();
         app.FindAll("[aria-live]").Select(region => region.GetAttribute("aria-live")).Order().ShouldBe(["assertive", "polite"]);
     }
@@ -153,7 +153,9 @@ public sealed class AdminAppTests : AdminTestContext
 
         texts.GetText(FlText.SkipToContent).ShouldBe("Skip to main content");
         texts.GetText(FlText.OpenNavigation).ShouldBe("Open the navigation");
-        texts.GetText(FlText.Close).ShouldBeNull();
+        texts.GetText(FlText.Close).ShouldBe("Close");
+        texts.GetText(FlText.CommandPaletteRun).ShouldBe("to open");
+        texts.GetText(FlText.Remove).ShouldBeNull();
     }
 
     [Fact]
