@@ -16,6 +16,35 @@
   padding: var(--fl-inset-m);
 }
 
+/* Content list (list-fields.html): the cell of a long text, of a JSON value
+   and of a URL shows one line of at most 40 characters and cuts the rest; the
+   whole value is in its title. A cell of the library's table neither wraps
+   nor cuts, so one long value would set the width of its column. Unnecessary
+   with a truncating cell in the table, which the library declined until a
+   second screen needs it (its plan, section 5); this list is that screen. */
+.admin-clip {
+  display: block;
+  max-inline-size: 40ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Lists (list-states.html, list-limited.html, records-states.html): the empty
+   state inside a table stays in view when the table is wider than the region
+   it scrolls in, as at 320 pixels. The library centres the empty content on
+   the whole table, so its text and its action are cut until the table is
+   scrolled. Unnecessary when the table keeps its empty content inside the
+   region. */
+.fl-table-scroll:has(.admin-table-state) {
+  container-type: inline-size;
+}
+
+.admin-table-state {
+  position: sticky;
+  inset-inline-start: 0;
+  max-inline-size: 100cqi;
+}
+
 /* Dashboard (System): the term and its value on one line in a card of the
    side column. The description list puts them side by side only from 30rem of
    its own width. It is the rule screen-facts of the library's reference
