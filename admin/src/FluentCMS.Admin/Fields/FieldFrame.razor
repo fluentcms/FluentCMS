@@ -1,0 +1,124 @@
+@* The frame of a field as a core editor draws it (admin/design/entry-fields.html): the label with its required mark, the
+   control, the error, the help, the editor's note, what follows them and the counter, on the classes of the library's field.
+   It is written by hand because FlField takes its label as text, which leaves no place for the globe of a value per locale,
+   and has no place after its help for the field's actions. Several controls are a group labelled by a div; a switch carries
+   its own label. The parts are named after the control's id, as the library names them. *@
+@inject IStringLocalizer<AdminResources> L
+
+<div @ref="element"
+     class="@(Parts?.Class is { Length: > 0 } placed ? "fl-field " + placed : "fl-field")"
+     role="@(Group ? "group" : null)"
+     aria-labelledby="@(Group ? LabelId(Id) : null)"
+     aria-describedby="@(Group ? DescribedBy(Id, Error, Help, Note, Meta) : null)"
+     aria-invalid="@(Group && Error is not null ? "true" : null)"
+     tabindex="@(Focusable ? "-1" : null)">
+    @if (Label is not null)
+    {
+        @if (Group)
+        {
+            <div class="fl-field__label" id="@LabelId(Id)">@Label@LabelMarks</div>
+        }
+        else
+        {
+            <label class="fl-field__label" for="@Id">@Label@LabelMarks</label>
+        }
+    }
+    @ChildContent
+    @if (Error is not null)
+    {
+        <p class="fl-field__error" id="@ErrorId(Id)"><FlIcon Icon="FlIcons.CircleAlert" Size="FlSize.Small" />@Error</p>
+    }
+    @if (Shown(Help) is { } help)
+    {
+        <p class="fl-field__help" id="@HelpId(Id)">@help</p>
+    }
+    @if (Note is not null)
+    {
+        <p class="fl-field__help" id="@NoteId(Id)">@Note</p>
+    }
+    @After
+    @Parts?.Actions
+    @if (Meta is not null)
+    {
+        <span class="@(MetaOver ? "fl-field__meta fl-field__meta--over" : "fl-field__meta")" id="@MetaId(Id)">@Meta</span>
+    }
+</div>
+
+@code {
+    private ElementReference element;
+
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = "";
+
+    [Parameter]
+    public string? Label { get; set; }
+
+    [Parameter]
+    public bool Group { get; set; }
+
+    [Parameter]
+    public bool Required { get; set; }
+
+    [Parameter]
+    public string? Error { get; set; }
+
+    [Parameter]
+    public string? Help { get; set; }
+
+    [Parameter]
+    public string? Note { get; set; }
+
+    [Parameter]
+    public string? Meta { get; set; }
+
+    [Parameter]
+    public bool MetaOver { get; set; }
+
+    [Parameter]
+    public bool Focusable { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter]
+    public RenderFragment? After { get; set; }
+
+    [CascadingParameter]
+    private FieldParts? Parts { get; set; }
+
+    private RenderFragment LabelMarks => @<text>@if (Required)
+        {
+            @(" ")<span class="fl-field__required" aria-hidden="true">*</span>
+        }@if (Parts?.PerLocale == true)
+        {
+            <FlIcon Icon="FlIcons.Globe" Size="FlSize.Small" /><span class="fl-visually-hidden">@L["Content.Field.PerLocale"]</span>
+        }</text>;
+
+    public ValueTask FocusAsync() => Focusable && element.Context is not null ? element.FocusAsync() : ValueTask.CompletedTask;
+
+    // A help of the schema may be blank, which is no help.
+    internal static string? Shown(string? help) => string.IsNullOrWhiteSpace(help) ? null : help;
+
+    internal static string LabelId(string id) => id + "__label";
+
+    internal static string ErrorId(string id) => id + "__error";
+
+    internal static string HelpId(string id) => id + "__help";
+
+    internal static string NoteId(string id) => id + "__note";
+
+    internal static string MetaId(string id) => id + "__meta";
+
+    // As the library orders a field's description: the error first, then the help and the counter.
+    internal static string? DescribedBy(string id, string? error, string? help, string? note, string? meta)
+    {
+        var ids = string.Join(' ', new[]
+        {
+            error is null ? null : ErrorId(id),
+            Shown(help) is null ? null : HelpId(id),
+            note is null ? null : NoteId(id),
+            meta is null ? null : MetaId(id),
+        }.OfType<string>());
+        return ids.Length == 0 ? null : ids;
+    }
+}

@@ -1,0 +1,48 @@
+@* A field whose type has no editor in the loaded admin, such as a plugin's without an admin half: its JSON in a read-only text
+   area, with a note. The value is kept as it is and saved back unchanged. *@
+@inherits FieldEditorBase
+@inject IStringLocalizer<AdminResources> L
+
+<FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@ErrorText" Help="@Help" Note="@L["Content.Form.NoEditor"]">
+    @if (Value is null)
+    {
+        <FlTextInput @ref="empty" id="@id" ReadOnly="true" Mono="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => none)" dir="@LeftToRight"
+                     aria-invalid="@(ErrorText is null ? null : "true")"
+                     aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, Help, L["Content.Form.NoEditor"], null)" />
+    }
+    else
+    {
+        <FlTextArea @ref="input"
+                    id="@id"
+                    Rows="4"
+                    Mono="true"
+                    ReadOnly="true"
+                    Value="@Value.ToJsonString(Indented)"
+                    ValueExpression="@(() => none)"
+                    spellcheck="false"
+                    dir="@LeftToRight"
+                    aria-invalid="@(ErrorText is null ? null : "true")"
+                    aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, Help, L["Content.Form.NoEditor"], null)" />
+    }
+</FieldFrame>
+
+@code {
+    private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true, NewLine = "\n" };
+
+    private readonly string id = ElementIds.Next("field");
+    private readonly string? none = null;
+    private FlTextArea? input;
+    private FlTextInput? empty;
+
+    public override async ValueTask FocusAsync()
+    {
+        if (input is not null)
+        {
+            await input.FocusAsync();
+        }
+        else if (empty is not null)
+        {
+            await empty.FocusAsync();
+        }
+    }
+}

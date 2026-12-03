@@ -1,0 +1,33 @@
+@* The editor of a boolean field: a switch that carries the label, with the help as its description. No value is shown as off,
+   and is sent as false once the switch is used. A switch has no read-only state, so a read-only one is disabled. *@
+@inherits FieldEditorBase
+
+<FieldFrame @ref="frame" Id="@id" Error="@ErrorText" Focusable="@(ErrorText is not null)">
+    <FlSwitch id="@id"
+              Label="@Label"
+              Description="@FieldFrame.Shown(Help)"
+              Disabled="@ReadOnly"
+              Value="@on"
+              ValueChanged="@ChangeOnAsync"
+              ValueExpression="@(() => on)"
+              aria-invalid="@(ErrorText is null ? null : "true")"
+              aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, null, null, null)"
+              @onblur="OnBlur" />
+</FieldFrame>
+
+@code {
+    private readonly string id = ElementIds.Next("field");
+    private FieldFrame? frame;
+    private bool on;
+
+    protected override void OnParametersSet() => on = FieldValues.Boolean(Value) ?? false;
+
+    // The library's switch takes no focus from its host; the field takes it when it has an error to read.
+    public override ValueTask FocusAsync() => frame?.FocusAsync() ?? ValueTask.CompletedTask;
+
+    private Task ChangeOnAsync(bool changed)
+    {
+        on = changed;
+        return ChangeAsync(JsonValue.Create(changed));
+    }
+}
