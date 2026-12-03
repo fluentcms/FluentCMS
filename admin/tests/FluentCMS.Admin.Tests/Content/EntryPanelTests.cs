@@ -35,6 +35,21 @@ public sealed class EntryPanelTests : ContentFormTestContext
         app.WaitForAssertion(() => ListReads().ShouldBeGreaterThan(lists));
     }
 
+    // A press that begins before a change of a field is rendered ends on the same button, so its click is not lost.
+    [Fact]
+    public void TheButtonsAtTheFootStayTheSameAcrossTheFormsRenders()
+    {
+        Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        var app = Open("Hello");
+        var before = FootSave(app);
+
+        Input(app, "title").Input("Changed");
+        Input(app, "title").Blur();
+
+        app.WaitForAssertion(() => app.Find("dialog#entry-panel").TextContent.ShouldContain("Unsaved changes"));
+        FootSave(app).ShouldBeSameAs(before);
+    }
+
     [Fact]
     public void ClosingWithUnsavedChangesAsksFirst()
     {
@@ -92,6 +107,9 @@ public sealed class EntryPanelTests : ContentFormTestContext
 
     private static IElement FootButton(IRenderedComponent<AdminApp> app, string text) =>
         app.FindAll("dialog#entry-panel .fl-drawer__footer button").First(button => button.TextContent.Trim() == text);
+
+    private static FlButton FootSave(IRenderedComponent<AdminApp> app) =>
+        app.FindComponents<FlButton>().Single(button => button.FindAll("button") is [var element, ..] && element.TextContent.Trim() == "Save").Instance;
 
     private int ListReads() => Content.Reads.Count(read => read.StartsWith("/api/management/v1/content/article?", StringComparison.Ordinal));
 }

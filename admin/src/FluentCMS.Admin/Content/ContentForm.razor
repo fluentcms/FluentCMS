@@ -205,7 +205,6 @@
                 <span>@SaveState()</span>
             </div>
         }
-        @PanelFoot()
 
         @ConflictDialogs()
         @Confirmation(EntryAction.Discard, "Content.Form.Discard", danger: true)
@@ -468,6 +467,7 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        RefreshPanelFoot();
         if (firstRender && !InPanel)
         {
             await ListenForShortcutsAsync();
@@ -1818,35 +1818,50 @@
         </p>
     };
 
-    // Save and Publish at the panel's foot, as in the page header; a form with neither offers the panel's close.
-    private RenderFragment PanelFoot() => __builder =>
+    // Save and Publish at the panel's foot, as in the page header, which the panel draws; a form with neither offers the
+    // panel's close. The panel draws the foot again only when what it offers changed, so that its buttons stay the same
+    // elements, and a press that began before a field's change was rendered is not lost.
+    internal RenderFragment PanelFoot => panelFoot ??= PanelFootButtons;
+
+    private RenderFragment? panelFoot;
+    private object? panelFootShown;
+
+    private void RefreshPanelFoot()
+    {
+        object shownNow = (MaySave, MayPublish, MayUnpublish, MayDiscard, Status, Busy);
+        if (Panel is { } panel && !shownNow.Equals(panelFootShown))
+        {
+            panelFootShown = shownNow;
+            panel.RefreshFoot();
+        }
+    }
+
+    private void PanelFootButtons(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder)
     {
         if (Panel is not { } panel)
         {
             return;
         }
 
-        <Microsoft.AspNetCore.Components.Sections.SectionContent SectionId="@panel.Foot">
-            @if (MaySave)
-            {
-                <FlButton Variant="@(MayPublish ? FlButtonVariant.Secondary : FlButtonVariant.Primary)" OnClick="SaveAsync">@L["Content.Form.Save"]</FlButton>
-            }
-            @if (MayPublish && (MayUnpublish || MayDiscard))
-            {
-                <FlSplitButton id="@($"{panel.PanelId}-publish")" Variant="FlButtonVariant.Primary" Icon="FlIcons.Send" ToggleLabel="@L["Content.Form.MorePublishing"]"
-                               OnClick="@(() => PublishAsync(fromButton: true))">
-                    <ChildContent>@L["Content.Form.Publish"]</ChildContent>
-                    <Menu>@StatusItems()</Menu>
-                </FlSplitButton>
-            }
-            else if (MayPublish)
-            {
-                <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Send" OnClick="@(() => PublishAsync(fromButton: true))">@L["Content.Form.Publish"]</FlButton>
-            }
-            else if (!MaySave)
-            {
-                <FlButton OnClick="panel.CloseAsync">@L["Content.Panel.Close"]</FlButton>
-            }
-        </Microsoft.AspNetCore.Components.Sections.SectionContent>
-    };
+        if (MaySave)
+        {
+            <FlButton Variant="@(MayPublish ? FlButtonVariant.Secondary : FlButtonVariant.Primary)" OnClick="SaveAsync">@L["Content.Form.Save"]</FlButton>
+        }
+        if (MayPublish && (MayUnpublish || MayDiscard))
+        {
+            <FlSplitButton id="@($"{panel.PanelId}-publish")" Variant="FlButtonVariant.Primary" Icon="FlIcons.Send" ToggleLabel="@L["Content.Form.MorePublishing"]"
+                           OnClick="@(() => PublishAsync(fromButton: true))">
+                <ChildContent>@L["Content.Form.Publish"]</ChildContent>
+                <Menu>@StatusItems()</Menu>
+            </FlSplitButton>
+        }
+        else if (MayPublish)
+        {
+            <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Send" OnClick="@(() => PublishAsync(fromButton: true))">@L["Content.Form.Publish"]</FlButton>
+        }
+        else if (!MaySave)
+        {
+            <FlButton OnClick="panel.CloseAsync">@L["Content.Panel.Close"]</FlButton>
+        }
+    }
 }

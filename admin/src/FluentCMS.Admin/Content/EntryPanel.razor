@@ -1,11 +1,10 @@
 @* The side panel with the form of an entry (spec 4.9, A-15; admin/design/entry-panel.html): an entry of the list, an entry a
    relation holds, or a new entry of a relation's target, without leaving the page. The form is at the width of the panel,
-   titled with the entry, with Save and Publish at the panel's foot, which the form draws through the section of this panel.
+   titled with the entry, with Save and Publish at the panel's foot, which the form gives the panel to draw.
    It takes focus as it opens, gives it back to the control that opened it as it closes, and asks first when its form has
    unsaved changes (#panel-leave-dialog); Escape or a click outside close it as the close button does, and keeping the
    changes opens it again. *@
 @implements IAsyncDisposable
-@using Microsoft.AspNetCore.Components.Sections
 @inject IFocusService Focus
 @inject IStringLocalizer<AdminResources> L
 
@@ -19,7 +18,7 @@
         }
     </ChildContent>
     <Footer>
-        <SectionOutlet SectionId="@Foot" />
+        @form?.PanelFoot
     </Footer>
 </FlDrawer>
 <FlDialog id="@($"{PanelId}-leave-dialog")" Alert Size="FlSize.Small" Title="@L["Content.Panel.Leave.Title"]" aria-describedby="@($"{PanelId}-leave-dialog-text")"
@@ -72,8 +71,8 @@
     [Parameter]
     public EventCallback<ContentEntry> OnSaved { get; set; }
 
-    // The section the form draws the panel's foot into.
-    internal object Foot { get; } = new();
+    // The form's actions changed, which the foot shows.
+    internal void RefreshFoot() => StateHasChanged();
 
     private string ShownTitle => savedTitle
         ?? (Title is { Length: > 0 } given ? given

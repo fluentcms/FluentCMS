@@ -62,8 +62,9 @@
 </FieldFrame>
 @if (panelOpen && target is not null)
 {
-    <EntryPanel PanelId="@panelId" Type="@target" EntryId="@panelEntry" Locale="@ContentLocale" Title="@((panelEntry ?? created) is { } shown ? LabelOf(shown) : null)" Open
-                OnClose="@(() => panelOpen = false)" OnSaved="SavedInPanelAsync" />
+    var shownOpening = opening;
+    <EntryPanel @key="shownOpening" PanelId="@panelId" Type="@target" EntryId="@panelEntry" Locale="@ContentLocale" Title="@((panelEntry ?? created) is { } shown ? LabelOf(shown) : null)" Open
+                OnClose="@(() => ClosePanel(shownOpening))" OnSaved="SavedInPanelAsync" />
 }
 
 @code {
@@ -91,6 +92,9 @@
 
     // The entry the open panel created, chosen at its first save; the form stays on it for the saves after.
     private Guid? created;
+
+    // Each opening is a panel of its own, so that a panel still closing does not close the next.
+    private int opening;
 
     // The control that gets focus after the next render, since the one that had it left the document.
     private Func<FlButton?>? focusAfterRender;
@@ -303,7 +307,9 @@
         }
     };
 
-    private void OpenPanel(Guid? entry) => (panelEntry, created, panelOpen) = (entry, null, true);
+    private void OpenPanel(Guid? entry) => (panelEntry, created, panelOpen, opening) = (entry, null, true, opening + 1);
+
+    private void ClosePanel(int closed) => panelOpen = panelOpen && closed != opening;
 
     // The picker's "New {type}" opens the panel once the picker has given focus back.
     private async Task CreateFromPickerAsync()
