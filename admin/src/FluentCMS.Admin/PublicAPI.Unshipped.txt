@@ -518,3 +518,18 @@ override FluentCMS.Admin.Fields.RelationFieldEditor.FocusAsync() -> System.Threa
 override FluentCMS.Admin.Fields.RelationFieldEditor.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.Fields.RelationFieldEditor.OnParametersSetAsync() -> System.Threading.Tasks.Task!
 ~override FluentCMS.Admin.Fields.RelationFieldEditor.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+FluentCMS.Admin.Fields.BlockForm
+FluentCMS.Admin.Fields.BlockForm.BlockForm() -> void
+override FluentCMS.Admin.Fields.BlockForm.FlushAsync() -> System.Threading.Tasks.ValueTask
+override FluentCMS.Admin.Fields.BlockForm.FocusAsync() -> System.Threading.Tasks.ValueTask
+override FluentCMS.Admin.Fields.BlockForm.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
+override FluentCMS.Admin.Fields.BlockForm.OnParametersSetAsync() -> System.Threading.Tasks.Task!
+override FluentCMS.Admin.Fields.BlockForm.ShouldRender() -> bool
+~override FluentCMS.Admin.Fields.BlockForm.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+FluentCMS.Admin.Fields.NestedFieldEditor
+FluentCMS.Admin.Fields.NestedFieldEditor.NestedFieldEditor() -> void
+override FluentCMS.Admin.Fields.NestedFieldEditor.FlushAsync() -> System.Threading.Tasks.ValueTask
+override FluentCMS.Admin.Fields.NestedFieldEditor.FocusAsync() -> System.Threading.Tasks.ValueTask
+override FluentCMS.Admin.Fields.NestedFieldEditor.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
+override FluentCMS.Admin.Fields.NestedFieldEditor.OnParametersSetAsync() -> System.Threading.Tasks.Task!
+~override FluentCMS.Admin.Fields.NestedFieldEditor.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void

@@ -37,6 +37,8 @@ public sealed class RichTextNodeTests : BunitContext
     private readonly FakeApi api = new();
     private readonly FakeToasts toasts = new();
     private readonly List<JsonNode?> changes = [];
+    private readonly FieldEditorRegistry editors = new();
+    private Type blockForm = typeof(FakeBlockForm);
 
     public RichTextNodeTests()
     {
@@ -51,7 +53,8 @@ public sealed class RichTextNodeTests : BunitContext
         Services.AddSingleton<IAdminPluginServices>(plugins);
         Services.AddSingleton<IManagementApi>(api);
         Services.AddSingleton(new AdminConfiguration { ApiBaseUrl = new Uri("https://api.example.com/") });
-        Services.AddSingleton(new BlockFormRegistration(typeof(FakeBlockForm)));
+        Services.AddSingleton(_ => new BlockFormRegistration(blockForm));
+        Services.AddSingleton(_ => editors);
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
     }
 
@@ -353,6 +356,23 @@ public sealed class RichTextNodeTests : BunitContext
         await cut.InvokeAsync(() => dialog.OpenChanged.InvokeAsync(false));
 
         JsonNode.Parse((string)Editor.CallsOf("updateKept").Single()[0]!)!["data"]!["text"]!.GetValue<string>().ShouldBe("Held back");
+    }
+
+    [Fact]
+    public async Task TheAdminsBlockFormDrawsTheFieldsOfABlockAndItsChangeGoesBackIntoTheDocument()
+    {
+        editors.Add<TextFieldEditor>("text");
+        blockForm = typeof(BlockForm);
+        var cut = Edit(blocks: ["note"]);
+        Editor.Kept = new RichTextFieldEditor.KeptNode("inlineBlock", """{"blockType":"note","id":"first","data":{"level":"info","text":"One"}}""", ".content[2]");
+
+        await cut.InvokeAsync(() => cut.Instance.OnKeptRequestedAsync());
+        var fields = Dialog(cut, "Block: Note").QuerySelector(".admin-fields")!;
+        fields.QuerySelectorAll("label").Select(label => label.TextContent.Trim()).ShouldBe(["Level", "Text"]);
+        fields.QuerySelectorAll("input")[1].Input("Two");
+
+        cut.WaitForAssertion(() => JsonNode.DeepEquals(JsonNode.Parse((string)Editor.CallsOf("updateKept").Last()[0]!),
+            JsonNode.Parse("""{"blockType":"note","id":"first","data":{"level":"info","text":"Two"}}""")).ShouldBeTrue());
     }
 
     [Fact]
