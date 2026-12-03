@@ -97,10 +97,16 @@
 @code {
     private const string DialogId = "bulk-run";
     private const string DescriptionId = "bulk-run-status";
+    private const string FooterId = "bulk-run-close";
 
     private BulkRun? run;
     private bool asking;
     private bool failuresOnly;
+
+    // Whether the run has set "Show failures only" itself, once; what the user sets after that stays.
+    private bool failuresOnlySet;
+    private bool endSeen;
+    private bool focusClose;
     private bool guarded;
     private int renderQueued;
     private IDisposable? leaveGuard;
@@ -135,6 +141,13 @@
             guarded = running;
             await Document.GuardUnloadAsync(guarded || Drafts.HasTracked);
         }
+
+        // An answered question's button is gone with it, which leaves focus on the body; the result's Close takes it then.
+        if (focusClose && run is { Ended: true })
+        {
+            focusClose = false;
+            await Document.FocusInDialogAsync(DialogId, FooterId);
+        }
     }
 
     public void Dispose()
@@ -163,7 +176,7 @@
             run.Changed -= OnChanged;
         }
 
-        (run, asking, failuresOnly) = (next, false, false);
+        (run, asking, failuresOnly, failuresOnlySet, endSeen, focusClose) = (next, false, false, false, false, false);
         leaveAnswer?.TrySetResult(true);
         if (next is not null)
         {
@@ -177,7 +190,13 @@
         {
             asking = false;
             leaveAnswer?.TrySetResult(true);
+            if (!endSeen)
+            {
+                (endSeen, focusClose) = (true, true);
+            }
         }
+
+        SetFailuresOnly();
 
         // A chunk's answer reports each of its entries in one go, outside any event: rendering for each would draw the
         // growing table once per entry, so the changes until the dispatcher is free make one render.
@@ -217,13 +236,25 @@
         else
         {
             asking = true;
+            SetFailuresOnly();
+        }
+    }
+
+    // The question, the stop question or the result, once one shows a failure, narrows the table to the failures, as the
+    // mockups draw them; only the first time, so that the user's choice after it stays.
+    private void SetFailuresOnly()
+    {
+        if (!failuresOnlySet && run?.Progress is { } progress && (asking || progress.Asking is not null || progress.Ended)
+            && progress.Results.Any(result => result.Problem is not null))
+        {
+            (failuresOnlySet, failuresOnly) = (true, true);
         }
     }
 
     // Close is the native invoker, so that the browser closes the dialog and gives the focus back.
-    private static IReadOnlyDictionary<string, object>? FooterAttributes(BulkRun shown) => shown.Ended
-        ? new Dictionary<string, object> { ["command"] = "close", ["commandfor"] = DialogId }
-        : null;
+    private static IReadOnlyDictionary<string, object> FooterAttributes(BulkRun shown) => shown.Ended
+        ? new Dictionary<string, object> { ["id"] = FooterId, ["command"] = "close", ["commandfor"] = DialogId }
+        : new Dictionary<string, object> { ["id"] = FooterId };
 
     private void StopAsked()
     {
@@ -255,6 +286,7 @@
         leaveAnswer?.TrySetResult(false);
         var answer = leaveAnswer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         asking = true;
+        SetFailuresOnly();
         await InvokeAsync(StateHasChanged);
         bool leave;
         using (context.CancellationToken.Register(() => answer.TrySetResult(false)))

@@ -1,5 +1,5 @@
 // The admin's interop with the document: its language and direction, its theme, the branding's accent as a custom
-// property, the return of focus to a dialog's opener, the close of a dialog, focus on the page's heading, the question
+// property, the return of focus to a dialog's opener, the close of a dialog, focus inside a dialog, focus on the page's heading, the question
 // before a tab with unsaved forms closes, the keyboard shortcuts of a form, and the drag of an item that orders by drag.
 
 // Firefox starts a drag only when its data is set, which Blazor's drag events cannot do; the item's order is the page's.
@@ -65,6 +65,16 @@ function focusShownHeading(left, until) {
         heading.focus();
     } else if (Date.now() < until) {
         requestAnimationFrame(() => focusShownHeading(left, until));
+    }
+}
+
+// An element of an open dialog, unless focus is inside the dialog already, as where it was lost with an element the dialog
+// removed.
+export function focusInDialog(dialogId, elementId) {
+    const dialog = document.getElementById(dialogId);
+    const element = document.getElementById(elementId);
+    if (dialog instanceof HTMLDialogElement && dialog.open && element instanceof HTMLElement && !dialog.contains(document.activeElement)) {
+        element.focus();
     }
 }
 

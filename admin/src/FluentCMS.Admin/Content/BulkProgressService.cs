@@ -10,8 +10,8 @@ namespace FluentCMS.Admin.Content;
 
 // The bulk progress service of the contract (spec 4.13, 5.1). One run at a time is shown, in BulkProgressDialog, which the
 // overlay outlet draws: from its first request, the read of all that match, to its result. The content list hands it a
-// confirmed action with RunAsync; a page of a half starts its own operation with Start. While a run's dialog is open no other
-// starts: RunAsync answers null and Start throws.
+// confirmed action with RunAsync; a page of a half starts its own operation with Start. While a run reads or sends no other
+// starts: RunAsync answers null and Start throws. A run that ended, its result still shown, is closed by the next.
 internal sealed class BulkProgressService(
     ManagementClient client,
     BulkRunner runner,
@@ -32,15 +32,15 @@ internal sealed class BulkProgressService(
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
         ArgumentOutOfRangeException.ThrowIfNegative(total);
-        var run = Open(title) ?? throw new InvalidOperationException("A bulk run is shown: another starts once its dialog is closed.");
+        var run = Open(title) ?? throw new InvalidOperationException("A bulk run is going on: another starts once it has ended.");
         var progress = new BulkProgress(title, total, new Dictionary<Guid, string>(), chunked: false, announcer, localizer, time);
         run.Begin(progress);
         return progress;
     }
 
     // The whole run of a confirmed action: all that match are read first when the request asks, then the ids go in chunks, or
-    // to the half's action. It ends when the user closes the dialog, with the entries to keep selected; null when nothing was
-    // sent: another run is shown, the read failed, or the user cancelled it.
+    // to the half's action. It ends when the dialog closes, by the user or the next run, with the entries to keep selected;
+    // null when nothing was sent: another run goes on, the read failed, or the user cancelled it.
     public async Task<BulkRunResult?> RunAsync(BulkRunRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -69,7 +69,9 @@ internal sealed class BulkProgressService(
             {
                 return null;
             }
-            catch (Exception failure) when (failure is ApiProblemException or HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+#pragma warning disable CA1031 // Whatever the read throws, nothing was sent: the dialog says the read failed.
+            catch (Exception)
+#pragma warning restore CA1031
             {
                 run.FailRead();
                 await run.Closed;
@@ -124,9 +126,15 @@ internal sealed class BulkProgressService(
 
     private BulkRun? Open(string title)
     {
-        if (Current is not null)
+        // A run that ended gives way, as if the user had closed its dialog; one still reading or sending does not.
+        if (Current is { } shown)
         {
-            return null;
+            if (!shown.Ended)
+            {
+                return null;
+            }
+
+            shown.Close();
         }
 
         if (_dialogs == 0)

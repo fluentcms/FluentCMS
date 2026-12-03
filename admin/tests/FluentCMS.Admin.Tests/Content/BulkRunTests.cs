@@ -32,9 +32,13 @@ public sealed class BulkRunTests : AdminTestContext
     private readonly List<string> keys = [];
     private long toggles;
 
+    // The first entry the server does not run, answering its chunk as cancelled; null runs them all.
+    private int? cancelFrom;
+
     public BulkRunTests()
     {
         UseNeutralResources();
+        Document.SetupVoid("focusInDialog", _ => true).SetVoidResult();
         Management.SetTypes(MainSite, Type("article", fields: [Field("title", required: true)]));
         Management.Respond = (request, path, body) => path == Bulk ? Answer(request, body!) : null;
     }
@@ -65,6 +69,11 @@ public sealed class BulkRunTests : AdminTestContext
         Dialog(app).QuerySelector("#bulk-run-status")!.TextContent.ShouldBe("120 of 120");
         Dialog(app).QuerySelector(".fl-dialog__title")!.TextContent.ShouldBe("Publish: Article");
 
+        // The result with a failure shows the failures only, as the mockups draw it.
+        FailuresOnly(app).ShouldBeTrue();
+        Dialog(app).QuerySelectorAll("tbody tr").Select(row => row.QuerySelector("th")!.TextContent).ShouldBe(["Entry 60"]);
+        ShowAll(app);
+
         var failed = ResultRow(app, "Entry 60");
         failed.TextContent.ShouldContain("Failed");
         failed.TextContent.ShouldContain("Video URL is required.");
@@ -74,9 +83,6 @@ public sealed class BulkRunTests : AdminTestContext
 
         // Progress is announced once per chunk and at the end, not per entry.
         announcer.Messages.ShouldBe(["50 of 120 done, 0 failed.", "100 of 120 done, 1 failed.", "Done: 119 succeeded, 1 failed."]);
-
-        app.Find("#bulk-run input[type=checkbox]").Change(true);
-        app.WaitForAssertion(() => Dialog(app).QuerySelectorAll("tbody tr").Select(row => row.QuerySelector("th")!.TextContent).ShouldBe(["Entry 60"]));
     }
 
     [Theory]
@@ -244,6 +250,8 @@ public sealed class BulkRunTests : AdminTestContext
         keys.Distinct().Count().ShouldBe(1);
 
         AlertButton(app, "Entries 1 to 50 could not be sent", "Stop").Click();
+        app.WaitForAssertion(() => Outcome(app));
+        ShowAll(app);
 
         app.WaitForAssertion(() =>
         {
@@ -280,6 +288,7 @@ public sealed class BulkRunTests : AdminTestContext
 
         app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 2 succeeded, 1 failed."));
         sent.Single().Body["operation"]!.GetValue<string>().ShouldBe("delete");
+        ShowAll(app);
         ResultRow(app, "Entry 2").TextContent.ShouldContain("Refused");
         ResultRow(app, "Entry 3").TextContent.ShouldContain("Moved to trash");
     }
@@ -347,22 +356,107 @@ public sealed class BulkRunTests : AdminTestContext
     }
 
     [Fact]
-    public async Task ASecondRunCannotStartWhileOneIsOpen()
+    public async Task ASecondRunCannotStartWhileOneGoesOn()
     {
         var app = Load();
-        var first = Run(app, Publish(2));
-        app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 2 succeeded, 0 failed."));
+        var hold = new TaskCompletionSource();
+        Management.HoldPath = path => path.EndsWith(Bulk, StringComparison.Ordinal) ? hold.Task : null;
+        _ = Run(app, Publish(2));
+        app.WaitForAssertion(() => Management.Calls.Count(call => call.Path == Bulk).ShouldBe(1));
 
         var second = Run(app, Publish(5));
         second.IsCompleted.ShouldBeTrue();
         (await second).ShouldBeNull();
         await Should.ThrowAsync<InvalidOperationException>(() => app.InvokeAsync(() => { Service.Start("Approve", 3); }));
-        sent.Count.ShouldBe(1);
+        hold.SetResult();
 
+        app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 2 succeeded, 0 failed."));
+        sent.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task ANewRunClosesTheOneThatEndedWithItsResult()
+    {
+        Outcomes[2] = Failed(422, "FCMS1101", "Video URL is required.");
+        var app = Load();
+        var first = Run(app, Publish(2));
+        app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 1 succeeded, 1 failed."));
+
+        _ = Run(app, Publish(3));
+
+        (await Ended(first)).ShouldNotBeNull().Left.ShouldBe([(Id(2), "Entry 2")]);
+        app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 2 succeeded, 1 failed."));
+        app.FindAll("dialog#bulk-run").Count.ShouldBe(1);
+        sent.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task AHalfsStartClosesTheRunThatEnded()
+    {
+        var app = Load();
+        var first = Run(app, Publish(2));
+        app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 2 succeeded, 0 failed."));
+
+        await app.InvokeAsync(() => { Service.Start("Reindex", 3); });
+
+        (await Ended(first)).ShouldNotBeNull().Left.ShouldBeEmpty();
+        app.WaitForAssertion(() => Dialog(app).QuerySelector(".fl-dialog__title")!.TextContent.ShouldBe("Reindex"));
+    }
+
+    [Fact]
+    public void ARunTheServerCancelledEndsAsAStoppedOne()
+    {
+        cancelFrom = 31;
+        var app = Load();
+
+        Run(app, Publish(120));
+
+        app.WaitForAssertion(() => Outcome(app).ShouldBe("Stopped: 30 of 120 done, 0 failed."));
+        Alert(app, "Stopped: 30 of 120 done, 0 failed.").ClassList.ShouldContain("fl-alert--warning");
+        sent.Count.ShouldBe(1);
+        ResultRow(app, "Entry 31").TextContent.ShouldContain("Not run");
+        ResultRow(app, "Entry 51").TextContent.ShouldContain("Not run");
+    }
+
+    [Fact]
+    public async Task AReadThatThrowsAnythingElseSaysItFailedAndRunsNothing()
+    {
+        var app = Load();
+
+        var run = Run(app, Publish(0) with { ReadMatching = _ => throw new InvalidOperationException("Not an answer of the server.") });
+
+        app.WaitForAssertion(() => Alert(app, "The entries that match could not be read. Close this and try again."));
         Close(app);
-        (await Ended(first)).ShouldNotBeNull();
-        _ = Run(app, Publish(5));
-        app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 5 succeeded, 0 failed."));
+        app.WaitForAssertion(() => app.FindAll("#bulk-run").ShouldBeEmpty());
+        (await Ended(run)).ShouldBeNull();
+        keys.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void TheFirstQuestionWithAFailureShowsTheFailuresOnlyAndCloseTakesTheFocusAtTheEnd()
+    {
+        Outcomes[3] = Failed(422, "FCMS1101", "Video URL is required.");
+        var failing = BulkAttempts;
+        Management.Respond = (request, path, body) => path != Bulk ? null
+            : body!.Contains(Key(51), StringComparison.Ordinal) && failing-- > 0 ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) : Answer(request, body!);
+        var app = Load();
+
+        Run(app, Publish(60));
+
+        app.WaitForAssertion(() => Alert(app, "Entries 51 to 60 could not be sent"));
+        FailuresOnly(app).ShouldBeTrue();
+
+        // What the user sets after it stays for the rest of the run.
+        ShowAll(app);
+        AlertButton(app, "Entries 51 to 60 could not be sent", "Try again").Click();
+
+        app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 59 succeeded, 1 failed."));
+        FailuresOnly(app).ShouldBeFalse();
+        FooterButton(app).Id.ShouldBe("bulk-run-close");
+        app.WaitForAssertion(() => Document.Invocations
+            .Where(call => call.Identifier == "focusInDialog")
+            .Select(call => $"{call.Arguments[0]} {call.Arguments[1]}")
+            .ShouldBe(["bulk-run bulk-run-close"]));
     }
 
     [Fact]
@@ -381,6 +475,7 @@ public sealed class BulkRunTests : AdminTestContext
 
         app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 1 succeeded, 1 failed."));
         Dialog(app).QuerySelector(".fl-dialog__title")!.TextContent.ShouldBe("Reindex");
+        ShowAll(app);
         ResultRow(app, Id(1)).TextContent.ShouldContain("indexed");
         ResultRow(app, Id(2)).TextContent.ShouldContain("Too large.");
     }
@@ -478,8 +573,8 @@ public sealed class BulkRunTests : AdminTestContext
         var answered = Ids(json).Select((id, index) =>
         {
             var n = int.Parse(id[^12..], System.Globalization.CultureInfo.InvariantCulture);
-            var item = Outcomes.TryGetValue(n, out var outcome)
-                ? (JsonObject)outcome.DeepClone()
+            var item = n >= cancelFrom ? new JsonObject { ["status"] = "notRun" }
+                : Outcomes.TryGetValue(n, out var outcome) ? (JsonObject)outcome.DeepClone()
                 : new JsonObject { ["status"] = "succeeded", ["version"] = 2 };
             item["index"] = index;
             item["id"] = id;
@@ -490,7 +585,7 @@ public sealed class BulkRunTests : AdminTestContext
 
             return (JsonNode)item;
         });
-        return Json(new JsonObject { ["items"] = new JsonArray([.. answered]), ["cancelled"] = false });
+        return Json(new JsonObject { ["items"] = new JsonArray([.. answered]), ["cancelled"] = cancelFrom is not null });
     }
 
     private static JsonObject Failed(int status, string code, string detail) => new()
@@ -524,6 +619,14 @@ public sealed class BulkRunTests : AdminTestContext
     // The summary at the end: the alert that says how many were done and failed.
     private static string Outcome(IRenderedComponent<AdminApp> app) =>
         Titles(app).Single(title => title.StartsWith("Done:", StringComparison.Ordinal) || title.StartsWith("Stopped:", StringComparison.Ordinal));
+
+    private static bool FailuresOnly(IRenderedComponent<AdminApp> app) => app.Find("#bulk-run input[type=checkbox]").HasAttribute("checked");
+
+    private static void ShowAll(IRenderedComponent<AdminApp> app)
+    {
+        app.Find("#bulk-run input[type=checkbox]").Change(false);
+        app.WaitForAssertion(() => FailuresOnly(app).ShouldBeFalse());
+    }
 
     private static IElement FooterButton(IRenderedComponent<AdminApp> app) => Dialog(app).QuerySelector(".fl-dialog__footer button")!;
 

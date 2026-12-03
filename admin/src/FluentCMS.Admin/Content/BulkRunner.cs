@@ -69,7 +69,14 @@ internal sealed class BulkRunner(ManagementClient client, TimeProvider time, ISt
                     progress.Report(Result(operation, item, chunk));
                 }
 
-                return !answer.Cancelled;
+                // The server stopped the run before its end, which then ends as a stopped one.
+                if (answer.Cancelled)
+                {
+                    progress.Cancel();
+                    return false;
+                }
+
+                return true;
             }
 
             var reason = outcome.Problem?.Detail ?? outcome.Problem?.Title ?? localizer["Content.Bulk.Unreachable"];
