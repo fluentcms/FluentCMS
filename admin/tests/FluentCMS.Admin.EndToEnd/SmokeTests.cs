@@ -168,7 +168,7 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
 
     // A landing page opened from its list by the link in its first cell: its title changed, an author chosen in the picker and
     // a note added, saved, then published; the version history shows the save's version; a leave with a change not saved is
-    // taken back; and the entry, moved to the trash, is opened by its address and restored.
+    // taken back; and the entry, moved to the trash, is opened by its address and restored as it was, published.
     [Fact]
     public async Task AnEditorEditsAnEntryThenTrashesAndRestoresIt()
     {
@@ -200,20 +200,19 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
         var picker = page.Locator("#relation-picker");
         var search = picker.GetByRole(AriaRole.Searchbox, new LocatorGetByRoleOptions { Name = Repository.AdminText("Content.Search.Label") });
         var choice = picker.GetByRole(AriaRole.Radio, new LocatorGetByRoleOptions { Name = Ui.Format(Repository.AdminText("Content.Relation.ChooseRow"), $"{Mark} Ada"), Exact = true });
+        var loading = picker.GetByText(Repository.AdminText("Content.Relation.Loading"), new LocatorGetByTextOptions { Exact = true });
+        var authors = tab.ManagementUrl("content/author") + "?";
+        await Expect(picker.Locator("tbody tr").First).ToBeVisibleAsync();
         await search.FillAsync(Mark);
-        await search.PressAsync("Enter");
 
-        // The search index takes the new author a moment after its write, so a search that missed it is sent again.
+        // The search index takes the new author a moment after its write, so a search that missed it is sent again, each
+        // once the last has been answered and drawn: another Enter would cancel its read.
         await Ui.UntilAsync(
             async () =>
             {
-                if (await choice.CountAsync() == 1)
-                {
-                    return true;
-                }
-
-                await search.PressAsync("Enter");
-                return false;
+                await tab.AnswerAsync(() => search.PressAsync("Enter"), response => response.Request.Method == "GET" && response.Url.StartsWith(authors, StringComparison.Ordinal));
+                await Expect(loading).ToHaveCountAsync(0);
+                return await choice.CountAsync() == 1;
             },
             "the picker never found the author made for the case");
         await choice.CheckAsync();
@@ -264,6 +263,7 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
         await Expect(tab.Heading("Content.Form.InTrash.Title")).ToBeVisibleAsync();
         await main.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.AdminText("Content.Form.InTrash.Restore"), Exact = true }).ClickAsync();
         await Expect(page.Locator("main h1")).ToHaveTextAsync($"{Mark} Home");
+        await Expect(page.Locator(".fl-page-header__state")).ToHaveTextAsync(Repository.AdminText("Content.Status.published"));
         await Expect(main.GetByText($"{Mark} Ada", new LocatorGetByTextOptions { Exact = true })).ToBeVisibleAsync();
         await Expect(main.GetByRole(AriaRole.Textbox, new LocatorGetByRoleOptions { Name = "Text", Exact = true })).ToHaveValueAsync($"{Mark} note");
         browser.PolicyViolations.ShouldBeEmpty();
