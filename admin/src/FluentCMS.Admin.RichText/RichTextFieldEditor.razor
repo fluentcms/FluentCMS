@@ -211,7 +211,9 @@ else
     internal string ShortcutOf(ToolbarButton button) => button.Keys.Replace("Mod", mac ? "Cmd" : "Ctrl", StringComparison.Ordinal).Replace('+', ' ');
 
     // The parts of the field are named after its control, as the library and the core editors' frame name them.
-    private readonly string textboxId = "rich-text-" + Guid.NewGuid().ToString("N");
+    private readonly string ownTextboxId = "rich-text-" + Guid.NewGuid().ToString("N");
+
+    private string textboxId => Parts?.Id ?? ownTextboxId;
 
     private string labelId => textboxId + "__label";
 

@@ -27,7 +27,7 @@
         Navigation.LocationChanged -= OnLocationChanged;
     }
 
-    // An entry is named by its id until its page, which reads it, names it with PageCrumb (A2).
+    // An entry is "Entry" until its page, which reads it, names it with PageCrumb (A2), as the mockups draw it.
     private List<FlBreadcrumbItem> Items()
     {
         var segments = Segments();
@@ -47,7 +47,7 @@
                 List<FlBreadcrumbItem> items = [new(L["Shell.Breadcrumbs.Content"]), new(AdminLabels.Type(described, L), ContentRoutes.InLocale(ShellNavigation.ContentRoute(name), Context.NamedLocale))];
                 if (segments.Length > 2)
                 {
-                    items.Add(new(segments[2] == "new" ? L["Shell.Breadcrumbs.New"] : Crumbs.For(path) ?? Uri.UnescapeDataString(segments[2])));
+                    items.Add(new(segments[2] == "new" ? L["Shell.Breadcrumbs.New"] : Crumbs.For(path) ?? L["Shell.Breadcrumbs.Entry"]));
                 }
 
                 return items;

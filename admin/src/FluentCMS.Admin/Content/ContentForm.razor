@@ -33,6 +33,7 @@
 @inject IStringLocalizer<AdminResources> L
 @inject FieldActionOffers FieldOffers
 @inject FluentCMS.Admin.Configuration.AdminConfiguration Configuration
+@inject LeaveQuestion Leave
 
 @switch (state)
 {
@@ -57,8 +58,8 @@
         break;
     case FormState.EntryNotFound:
         <div class="fl-stack fl-app-shell__page">
-            <FlCard aria-labelledby="entry-state-title">
-                <FlEmptyState id="entry-state" HeadingLevel="1" Icon="FlIcons.Search" Title="@L["Content.Form.EntryNotFoundHeading"]" Text="@L["Content.Form.EntryNotFound"]">
+            <FlCard aria-labelledby="@IdOf("entry-state-title")">
+                <FlEmptyState id="@IdOf("entry-state")" HeadingLevel="1" Icon="FlIcons.Search" Title="@L["Content.Form.EntryNotFoundHeading"]" Text="@L["Content.Form.EntryNotFound"]">
                     <Actions>@BackButton(FlButtonVariant.Secondary)</Actions>
                 </FlEmptyState>
             </FlCard>
@@ -69,8 +70,8 @@
         break;
     case FormState.Failed:
         <div class="fl-stack fl-app-shell__page">
-            <FlCard aria-labelledby="entry-state-title" role="alert">
-                <FlEmptyState id="entry-state" HeadingLevel="1" Icon="FlIcons.TriangleAlert" Title="@L["Content.Form.ReadFailed"]">
+            <FlCard aria-labelledby="@IdOf("entry-state-title")" role="alert">
+                <FlEmptyState id="@IdOf("entry-state")" HeadingLevel="1" Icon="FlIcons.TriangleAlert" Title="@L["Content.Form.ReadFailed"]">
                     <Actions>
                         <FlButton Icon="FlIcons.RefreshCw" OnClick="ReloadAsync">@L["Shell.Start.TryAgain"]</FlButton>
                         @BackButton(FlButtonVariant.Subtle)
@@ -205,7 +206,7 @@
                     }
                     @if (ShownTabs.Any())
                     {
-                        <FlTabs id="entry-tabs" Label="@L["Content.Form.Tabs"]" Value="@ActiveTab" ValueChanged="@(value => activeTab = value)">
+                        <FlTabs id="@IdOf("entry-tabs")" Label="@L["Content.Form.Tabs"]" Value="@ActiveTab" ValueChanged="@(value => activeTab = value)">
                             @foreach (var index in ShownTabs)
                             {
                                 var problems = ProblemsIn(tabbed[index]);
@@ -253,14 +254,14 @@
         @Confirmation(EntryAction.Unpublish, "Content.Form.Unpublish", danger: false)
         @if (MayTrash)
         {
-            <EntryTrashDialog Open="@(confirming == EntryAction.Trash)" Days="@(type!.TrashRetentionDays ?? 0)" OnCancel="@(() => confirming = null)" OnConfirm="TrashAsync" />
+            <EntryTrashDialog Open="@(confirming == EntryAction.Trash)" Days="@type!.TrashRetentionDays" OnCancel="@(() => confirming = null)" OnConfirm="TrashAsync" />
         }
         @if (MayShowHistory)
         {
             <EntryVersionsPanel Type="@type" EntryId="@entryId!.Value" Site="@read!.Site" Locale="@read.Locale" DraftVersion="@read.Entry!.Version" ContentLocale="@ContentCode"
                                 Open="@historyOpen" Unsaved="@IsDirty" MayRestore="@(access?.Update == true)" OnClose="@(() => historyOpen = false)" OnRestore="RestoreVersionAsync" />
         }
-        <FlDialog id="shortcuts-dialog" Size="FlSize.Small" Title="@L["Content.Form.Shortcuts.Title"]" Open="@showingShortcuts" OpenChanged="@(open => showingShortcuts = open)">
+        <FlDialog id="@IdOf("shortcuts-dialog")" Size="FlSize.Small" Title="@L["Content.Form.Shortcuts.Title"]" Open="@showingShortcuts" OpenChanged="@(open => showingShortcuts = open)">
             <ChildContent>
                 <dl class="fl-description-list">
                     <div class="fl-description-list__item"><dt>@L["Content.Form.Shortcuts.SaveKeys"]</dt><dd>@L["Content.Form.Shortcuts.Save"]</dd></div>
@@ -278,10 +279,10 @@
         </FlDialog>
         break;
 }
-<FlDialog id="leave-dialog" Alert Size="FlSize.Small" Title="@L["Content.Form.Leave.Title"]" aria-describedby="leave-dialog-text"
+<FlDialog id="@IdOf("leave-dialog")" Alert Size="FlSize.Small" Title="@L["Content.Form.Leave.Title"]" aria-describedby="@IdOf("leave-dialog-text")"
           Open="@(leaveAnswer is not null)" OpenChanged="@(open => { if (!open) AnswerLeave(false); })">
     <ChildContent>
-        <p id="leave-dialog-text">@L["Content.Form.Leave.Text"]</p>
+        <p id="@IdOf("leave-dialog-text")">@L["Content.Form.Leave.Text"]</p>
     </ChildContent>
     <Footer>
         <FlButton autofocus OnClick="@(() => AnswerLeave(false))">@L["Content.Form.Leave.Cancel"]</FlButton>
@@ -343,6 +344,7 @@
     private static readonly IReadOnlyDictionary<string, object> PublishKeys = new Dictionary<string, object> { ["aria-keyshortcuts"] = "Control+Shift+Enter" };
 
     private readonly Dictionary<string, FieldEditorBase> editors = new(StringComparer.Ordinal);
+    private readonly List<long> told = [];
     private FormState state;
 
     // The actions of the admin halves on each field, by its name (spec 5.1), and the reads of their fields, which a load or the
@@ -585,6 +587,7 @@
         }
 
         focusProblem = false;
+        DismissResults();
         if (focusAfterDialog)
         {
             // The dialog gives focus back to its opener on a timer once it closed, which would take it from the problem.
@@ -737,6 +740,10 @@
             {
                 trashed = found;
                 (state, pending) = (trashed is null ? FormState.EntryNotFound : FormState.InTrash, null);
+                if (Panel is { } panel && found is not null)
+                {
+                    await panel.FoundInTrashAsync(found.Entry);
+                }
             }
         }
         catch (ApiProblemException problem) when (problem.Problem.Status == (int)HttpStatusCode.Forbidden && current == generation)
@@ -1045,11 +1052,16 @@
             }
 
             await Drafts.RemoveAsync(draftKey, CancellationToken.None);
-            Tell(L["Content.Form.Saved"], FlBadgeTone.Success);
+            if (draftKey.Entry is not null || Panel?.TellsCreated != true)
+            {
+                Tell(L["Content.Form.Saved"], FlBadgeTone.Success);
+            }
 
-            // The user left the form, or it read another entry, while the save ran: the save is done, but the form is no longer its.
+            // The user left the form, or it read another entry, while the save ran: the save is done, but the form is no longer
+            // its. The opener of a panel closed meanwhile still learns of it.
             if (current != generation)
             {
+                await SavedAfterCloseAsync(saved.Entry);
                 return;
             }
 
@@ -1249,6 +1261,7 @@
 
             if (current != generation)
             {
+                await SavedAfterCloseAsync(answer.Entry);
                 return;
             }
 
@@ -1378,6 +1391,14 @@
         focusField = field.Name;
     }
 
+    // The id the form gives a field's control, the panel's own in a panel.
+    private string FieldId(SchemaFieldDescription field) => IdOf($"field-{field.Name}");
+
+    // The control on this page: the base address of the admin would make a fragment alone another page.
+    private string LinkTo(SchemaFieldDescription field) => $"{Navigation.Uri.Split('#', 2)[0]}#{FieldId(field)}";
+
+    private string IdOf(string id) => EntryPanel.IdIn(Panel, id);
+
     private bool HasErrors(string field) => fieldErrors.ContainsKey(field) || ruleErrors.ContainsKey(field);
 
     private IReadOnlyList<ApiProblemError> ErrorsOf(SchemaFieldDescription field) =>
@@ -1419,6 +1440,7 @@
         conflict = new Conflict(current, mine, rows, publishing);
         keepMine = rows.ToDictionary(row => row.Field.Name, row => row.ChangedByUser, StringComparer.Ordinal);
         (comparing, conflictOpen, conflictReopened) = (false, true, false);
+        DismissResults();
     }
 
     // The dialog dismissed earlier opens again on the values the form holds now, which the user may have changed meanwhile.
@@ -1493,7 +1515,18 @@
     }
 
     // A result is a toast, which the toast region reads out.
-    private void Tell(string text, FlBadgeTone tone) => Toasts.Show(new FlToastMessage { Title = text, Tone = tone });
+    private void Tell(string text, FlBadgeTone tone) => told.Add(Toasts.Show(new FlToastMessage { Title = text, Tone = tone }));
+
+    // A problem shown since takes the place of the results of a moment ago, which would contradict it.
+    private void DismissResults()
+    {
+        foreach (var toast in told)
+        {
+            Toasts.Dismiss(toast);
+        }
+
+        told.Clear();
+    }
 
     private async Task DropChangesAsync()
     {
@@ -1543,14 +1576,25 @@
 
         leaveAnswer?.TrySetResult(false);
         var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        leaveAnswer = answer;
-        await InvokeAsync(StateHasChanged);
+
+        // A page and the panel over it ask once: the form that asks second takes the first one's answer.
+        if (Leave.Join(answer.Task) is { } asked)
+        {
+            _ = asked.ContinueWith(task => answer.TrySetResult(task.Result), TaskScheduler.Default);
+        }
+        else
+        {
+            leaveAnswer = answer;
+            await InvokeAsync(StateHasChanged);
+        }
+
         bool leave;
         using (context.CancellationToken.Register(() => answer.TrySetResult(false)))
         {
             leave = await answer.Task;
         }
 
+        Leave.End(answer.Task);
         if (leaveAnswer == answer)
         {
             leaveAnswer = null;
@@ -1695,7 +1739,7 @@
                     <ul>
                         @foreach (var (problemField, message) in FieldProblems)
                         {
-                            <li @key="problemField.Name"><a class="fl-link" href="#" @onclick="@(() => GoTo(problemField))" @onclick:preventDefault>@FieldEditorBase.LabelOf(problemField)</a>: @message</li>
+                            <li @key="problemField.Name"><a class="fl-link" href="@LinkTo(problemField)" @onclick="@(() => GoTo(problemField))" @onclick:preventDefault>@FieldEditorBase.LabelOf(problemField)</a>: @message</li>
                         }
                         @foreach (var error in formErrors)
                         {
@@ -1766,6 +1810,7 @@
             builder.AddComponentParameter(1, nameof(CascadingValue<FieldParts?>.Value), new FieldParts
             {
                 Class = paired ? "admin-span-6" : span < ContentFormLayout.Columns ? $"admin-span-{span}" : null,
+                Id = FieldId(field),
                 Title = field.Name == AdminLabels.LabelField(type!),
                 Mark = type!.Localized && field.Localizable ? PerLocale : null,
                 Actions = ActionsOf(field),
@@ -1806,7 +1851,7 @@
 
     private RenderFragment Confirmation(EntryAction action, string key, bool danger) => __builder =>
     {
-        var id = $"{action.ToString().ToLowerInvariant()}-dialog";
+        var id = IdOf($"{action.ToString().ToLowerInvariant()}-dialog");
         <FlDialog id="@id" Alert Size="FlSize.Small" Title="@L[$"{key}.Title"]" aria-describedby="@($"{id}-text")"
                   Open="@(confirming == action)" OpenChanged="@(open => { if (!open && confirming == action) confirming = null; })">
             <ChildContent>
@@ -1828,11 +1873,11 @@
     private RenderFragment ConflictDialogs() => __builder =>
     {
         var open = conflict;
-        <FlDialog id="conflict-dialog" Size="FlSize.Large" Title="@L["Content.Form.Conflict.Title"]" aria-describedby="conflict-dialog-text"
+        <FlDialog id="@IdOf("conflict-dialog")" Size="FlSize.Large" Title="@L["Content.Form.Conflict.Title"]" aria-describedby="@IdOf("conflict-dialog-text")"
                   Open="@(conflictOpen && !comparing)" OpenChanged="@(value => { if (!value && !comparing) conflictOpen = false; })">
             <ChildContent>
                 <div class="fl-stack fl-stack--gap-4">
-                    <div id="conflict-dialog-text">@L["Content.Form.Conflict.Text"]</div>
+                    <div id="@IdOf("conflict-dialog-text")">@L["Content.Form.Conflict.Text"]</div>
                     @if (open is { Rows.Count: 0 })
                     {
                         <p>@L["Content.Form.Conflict.NoDifference"]</p>
@@ -1867,11 +1912,11 @@
                 <FlButton autofocus Variant="FlButtonVariant.Primary" OnClick="KeepMineAsync">@L["Content.Form.Conflict.KeepMine"]</FlButton>
             </Footer>
         </FlDialog>
-        <FlDialog id="conflict-compare-dialog" Size="FlSize.Large" Title="@L["Content.Form.Conflict.Title"]" aria-describedby="conflict-compare-dialog-text"
+        <FlDialog id="@IdOf("conflict-compare-dialog")" Size="FlSize.Large" Title="@L["Content.Form.Conflict.Title"]" aria-describedby="@IdOf("conflict-compare-dialog-text")"
                   Open="@(conflictOpen && comparing)" OpenChanged="@(value => { if (!value && comparing) (conflictOpen, comparing) = (false, false); })">
             <ChildContent>
                 <div class="fl-stack fl-stack--gap-4">
-                    <div id="conflict-compare-dialog-text">@L["Content.Form.Conflict.CompareText"]</div>
+                    <div id="@IdOf("conflict-compare-dialog-text")">@L["Content.Form.Conflict.CompareText"]</div>
                     @if (open is not null && comparing)
                     {
                         <div class="fl-stack">
@@ -1880,7 +1925,7 @@
                                 var name = row.Field.Name;
                                 <FlField @key="name" Label="@FieldEditorBase.LabelOf(row.Field)">
                                     <FlRadioGroup Options="@ConflictChoices(open, name)" Value="@(keepMine.GetValueOrDefault(name) ? "mine" : "theirs")" ValueExpression="@(() => ConflictChoice)"
-                                                  ValueChanged="@((string? value) => keepMine[name] = value == "mine")" name="@($"keep-{name}")" />
+                                                  ValueChanged="@((string? value) => keepMine[name] = value == "mine")" name="@IdOf($"keep-{name}")" />
                                 </FlField>
                             }
                         </div>
@@ -1939,6 +1984,8 @@
     public EventCallback<ContentEntry> OnSaved { get; set; }
 
     private bool InPanel => Panel is not null;
+
+    private Task SavedAfterCloseAsync(ContentEntry? entry) => disposed && entry is not null ? OnSaved.InvokeAsync(entry) : Task.CompletedTask;
 
     internal bool HasUnsavedChanges => IsDirty;
 

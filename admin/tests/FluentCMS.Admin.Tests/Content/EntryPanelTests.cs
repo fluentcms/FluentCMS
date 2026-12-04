@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using AngleSharp.Dom;
 using Bunit;
 using FluentCMS.Admin.Content;
+using FluentCMS.Admin.Interop;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Plugins.Sample;
 using FluentCMS.Components;
@@ -76,17 +77,44 @@ public sealed class EntryPanelTests : ContentFormTestContext
         Content.Writes.ShouldBeEmpty();
     }
 
+    // A press on another row's panel button while the last panel closes opens that row's panel, which stays open.
     [Fact]
-    public void SigningOutWithAnUnsavedPanelAsksFirst()
+    public async Task APanelOpenedWhileTheLastOneClosesStaysOpen()
     {
         Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        Content.Add("article", new JsonObject { ["title"] = "Other" });
+        var app = Open("Hello");
+        var drawer = Drawer(app);
+        _ = drawer.InvokeAsync(() => drawer.Instance.OpenChanged.InvokeAsync(false));
+
+        app.Find("button[aria-label='Open Other in a side panel']").Click();
+
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("Other"));
+        await Task.Delay(DocumentInterop.DialogFocusDelay * 3, Xunit.TestContext.Current.CancellationToken);
+        Drawer(app).Instance.Open.ShouldBeTrue();
+        app.Find("dialog#entry-panel .fl-drawer__title").TextContent.ShouldBe("Other");
+    }
+
+    // A save still running when the panel is closed without saving ends on the server, and the list shows it.
+    [Fact]
+    public void ASaveThatEndsAfterThePanelClosedReadsTheListAgain()
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
         var app = Open("Hello");
         Input(app, "title").Input("Changed");
+        var held = new TaskCompletionSource();
+        Management.HoldPath = path => path.EndsWith($"content/article/{id:D}", StringComparison.Ordinal) ? held.Task : null;
+        FootButton(app, "Save").Click();
+        Close(app);
+        app.WaitForAssertion(() => Dialog(app, "Close with unsaved changes?").Instance.Open.ShouldBeTrue());
+        Answer(app, "Close with unsaved changes?", "Close without saving");
+        app.WaitForAssertion(() => Drawer(app).Instance.Open.ShouldBeFalse());
+        var lists = ListReads();
 
-        MenuItem(app, "Sign out").Click();
+        held.SetResult();
 
-        app.WaitForAssertion(() => app.Find("dialog#sign-out-dialog"));
-        app.FindComponents<FlDialog>().Single(dialog => dialog.Instance.Title == "Sign out with unsaved changes?").Instance.Open.ShouldBeTrue();
+        app.WaitForAssertion(() => Content.Version(id).ShouldBe(2));
+        app.WaitForAssertion(() => ListReads().ShouldBeGreaterThan(lists));
     }
 
     private IRenderedComponent<AdminApp> Open(string title)
@@ -207,11 +235,12 @@ public sealed class RelationPanelTests : RelationTesting
         editor.WaitForAssertion(() => editor.FindAll("button").First(button => button.TextContent.Trim() == "Jonas Weber, open in a side panel").Click());
         WaitForPanel(editor);
 
-        editor.WaitForAssertion(() => editor.FindAll("dialog.fl-drawer #card-status dt").Count.ShouldBe(2));
-        editor.FindAll("dialog.fl-drawer #card-status a").ShouldBeEmpty();
-        editor.FindAll("dialog.fl-drawer #side-by-side").ShouldBeEmpty();
-        editor.FindAll("dialog.fl-drawer #card-status .fl-card__footer").ShouldBeEmpty();
-        editor.FindAll("dialog.fl-drawer #card-info").ShouldBeEmpty();
+        var panel = editor.Find("dialog.fl-drawer").Id;
+        editor.WaitForAssertion(() => editor.FindAll($"dialog.fl-drawer #{panel}-card-status dt").Count.ShouldBe(2));
+        editor.FindAll($"dialog.fl-drawer #{panel}-card-status a").ShouldBeEmpty();
+        editor.FindAll("dialog.fl-drawer [id$='side-by-side']").ShouldBeEmpty();
+        editor.FindAll($"dialog.fl-drawer #{panel}-card-status .fl-card__footer").ShouldBeEmpty();
+        editor.FindAll("dialog.fl-drawer [id$='card-info']").ShouldBeEmpty();
         editor.FindAll("dialog.fl-drawer .fl-drawer__footer button.fl-button:not(.fl-button--icon)").Select(button => button.TextContent.Trim()).ShouldBe(["Save", "Unpublish"]);
 
         await editor.InvokeAsync(() =>
@@ -267,4 +296,120 @@ public sealed class RelationPanelTests : RelationTesting
 
     private static void WaitForPanel(IRenderedComponent<FluentCMS.Admin.Fields.RelationFieldEditor> editor) =>
         editor.WaitForAssertion(() => editor.Find("dialog.fl-drawer input"), TimeSpan.FromSeconds(3));
+}
+
+// The panel of a related entry over the page of an entry (admin/design/entry-relation.html): its ids are its own, one
+// question before both are left, one toast for an entry created and chosen, and an entry in the trash named as it is there.
+public sealed class RelatedPanelTests : ContentFormTestContext
+{
+    private const string Leave = "Leave with unsaved changes?";
+
+    public RelatedPanelTests()
+    {
+        var author = Field("author", "relation");
+        author["relation"] = new JsonObject { ["target"] = "author" };
+        Management.SetTypes(MainSite, Type("article", fields: [Field("title"), author]), Type("author", fields: Field("name", required: true)));
+    }
+
+    [Fact]
+    public void TheFormInThePanelRepeatsNoIdOfThePage()
+    {
+        var app = OpenRelated(out _);
+
+        var ids = app.FindAll("[id]").Select(element => element.Id).ToList();
+
+        ids.GroupBy(id => id).Where(group => group.Count() > 1).Select(group => group.Key).ShouldBeEmpty();
+        ids.ShouldContain("field-title");
+        ids.ShouldContain(id => id!.EndsWith("-field-name", StringComparison.Ordinal));
+    }
+
+    // Back with both the page and the panel changed takes one "Leave".
+    [Fact]
+    public void LeavingAPageAndAPanelWithUnsavedChangesAsksOnce()
+    {
+        var app = OpenRelated(out _);
+        PanelInput(app).Input("Changed in the panel");
+        Input(app, "title").Input("Changed on the page");
+
+        Navigation.NavigateTo("not-found");
+
+        app.WaitForAssertion(() => app.FindComponents<FlDialog>().Count(dialog => dialog.Instance.Title == Leave && dialog.Instance.Open).ShouldBe(1));
+        app.FindComponents<FlDialog>().Single(dialog => dialog.Instance.Title == Leave && dialog.Instance.Open).FindAll("button").Single(button => button.TextContent.Trim() == "Leave").Click();
+
+        app.WaitForAssertion(() => Navigation.Uri.ShouldBe("http://localhost/not-found"));
+        Services.GetRequiredService<FluentCMS.Admin.Forms.IFormDraftStore>().HasUnsavedForms.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task AnEntryCreatedFromTheRelationHasOneToast()
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        var app = Load($"content/article/{id:D}");
+        app.WaitForAssertion(() => app.FindAll("button").Single(button => button.TextContent.Trim() == "New Author").Click());
+        app.WaitForAssertion(() => PanelInput(app));
+        PanelInput(app).Input("Marco Rossi");
+
+        await PanelSave(app);
+
+        app.WaitForAssertion(() => Toasts(app).ShouldContain("Marco Rossi created and chosen."));
+        Toasts(app).ShouldNotContain("Saved.");
+    }
+
+    // A save that ends after the panel was closed without saving made the entry, which the relation then chooses.
+    [Fact]
+    public async Task AnEntryWhoseSaveEndsAfterThePanelClosedIsChosen()
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        var app = Load($"content/article/{id:D}");
+        app.WaitForAssertion(() => app.FindAll("button").Single(button => button.TextContent.Trim() == "New Author").Click());
+        app.WaitForAssertion(() => PanelInput(app));
+        PanelInput(app).Input("Marco Rossi");
+        var held = new TaskCompletionSource();
+        Management.HoldPath = path => path.EndsWith("content/author", StringComparison.Ordinal) ? held.Task : null;
+        _ = PanelSave(app);
+        var drawer = app.FindComponents<FlDrawer>().Single(found => found.Find("dialog").Id?.StartsWith("related-panel", StringComparison.Ordinal) == true);
+        await drawer.InvokeAsync(() => drawer.Instance.OpenChanged.InvokeAsync(false));
+        app.WaitForAssertion(() => Dialog(app, "Close with unsaved changes?").Instance.Open.ShouldBeTrue());
+        Answer(app, "Close with unsaved changes?", "Close without saving");
+        app.WaitForAssertion(() => app.FindAll("dialog[id^='related-panel']").ShouldBeEmpty());
+
+        held.SetResult();
+
+        app.WaitForAssertion(() => app.FindAll("button").ShouldContain(button => button.TextContent.Trim() == "Marco Rossi, open in a side panel"));
+        app.WaitForAssertion(() => Toasts(app).ShouldContain("Marco Rossi created and chosen."));
+    }
+
+    // A read of a related entry in the trash finds nothing, so the field shows its id until the panel finds it in the trash.
+    [Fact]
+    public void ARelatedEntryInTheTrashIsNamedOnceThePanelFindsIt()
+    {
+        var app = OpenRelated(out var author, trashed: true);
+
+        app.WaitForAssertion(() => app.Find("dialog[id^='related-panel'] .fl-drawer__title").TextContent.ShouldBe("Jonas Weber"));
+        app.WaitForAssertion(() => app.FindAll("button").ShouldContain(button => button.TextContent.Trim() == "Jonas Weber, open in a side panel"));
+        app.Markup.ShouldNotContain($">{author:D}<");
+    }
+
+    private IRenderedComponent<AdminApp> OpenRelated(out Guid author, bool trashed = false)
+    {
+        author = Content.Add("author", new JsonObject { ["name"] = "Jonas Weber" });
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello", ["author"] = author.ToString("D") });
+        if (trashed)
+        {
+            Content.MoveToTrash(author, new DateTimeOffset(2026, 11, 19, 12, 0, 0, TimeSpan.Zero));
+        }
+
+        var app = Load($"content/article/{id:D}");
+        var label = trashed ? author.ToString("D") : "Jonas Weber";
+        app.WaitForAssertion(() => app.FindAll("button").First(button => button.TextContent.Trim() == $"{label}, open in a side panel").Click());
+        app.WaitForAssertion(() => app.Find(trashed ? "dialog[id^='related-panel'] .fl-empty-state" : "dialog[id^='related-panel'] input"), TimeSpan.FromSeconds(3));
+        return app;
+    }
+
+    private static AngleSharp.Dom.IElement PanelInput(IRenderedComponent<AdminApp> app) => app.Find("dialog[id^='related-panel'] input");
+
+    // Save at the foot of the panel; its press is not dispatched up through the panel, which the save renders again.
+    private static Task PanelSave(IRenderedComponent<AdminApp> app) => app.InvokeAsync(() =>
+        app.FindComponent<EntryPanel>().FindComponents<FlButton>().Single(button => button.FindAll("button") is [var element, ..] && element.TextContent.Trim() == "Save")
+            .Instance.OnClick.InvokeAsync());
 }

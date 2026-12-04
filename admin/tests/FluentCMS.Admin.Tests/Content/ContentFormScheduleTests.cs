@@ -93,10 +93,28 @@ public sealed class ContentFormScheduleTests : ContentFormTestContext
         app.WaitForAssertion(() => Notices(app)[0].ShouldBe($"Unpublishes {Full(at.AddHours(1))} Pacific/Kiritimati · In the locale EN."));
     }
 
+    // The minimum of the date control does not stop a time that has passed, so the form refuses it before it sends anything.
     [Theory]
-    [InlineData(2000, 1, 1, 9, "The time is not in the future.")]
+    [InlineData(2000, 1, 1, 9)]
+    [InlineData(2026, 11, 19, 13)]
+    public void ATimeThatHasPassedIsRefusedOnTheControlAndNothingIsSent(int year, int month, int day, int hour)
+    {
+        Management.Preferences["timeZone"] = Berlin;
+        var id = Content.Add("post", new JsonObject { ["title"] = "Hello" });
+        var app = Load($"content/post/{id:D}");
+        var popover = Open(app, NewTitle);
+
+        Enter(popover, new DateTime(year, month, day, hour, 0, 0));
+        Submit(popover, "Schedule");
+
+        app.WaitForAssertion(() => popover.Find(".fl-field__error").TextContent.Trim().ShouldBe(Text("Content.Schedule.Past")));
+        Content.Writes.ShouldBeEmpty();
+        popover.Instance.Open.ShouldBeTrue();
+    }
+
+    [Theory]
     [InlineData(2030, 3, 31, 2, "That time does not exist in Europe/Berlin: the clocks skip it.")]
-    public void ATimeThePastHoldsOrTheClocksSkipIsRefusedOnTheControlInTheServersWords(int year, int month, int day, int hour, string message)
+    public void ATimeTheClocksSkipIsRefusedOnTheControlInTheServersWords(int year, int month, int day, int hour, string message)
     {
         Management.Preferences["timeZone"] = Berlin;
         var id = Content.Add("post", new JsonObject { ["title"] = "Hello" });
@@ -184,6 +202,22 @@ public sealed class ContentFormScheduleTests : ContentFormTestContext
         app.WaitForAssertion(() => popover.Find(".fl-alert--danger[role=alert]").TextContent.ShouldContain("The caller may not schedule this entry."));
         popover.FindAll(".fl-field__error").ShouldBeEmpty();
         popover.Instance.Open.ShouldBeTrue();
+    }
+
+    // A refusal that names nothing more than its status still says the schedule was not set.
+    [Fact]
+    public void A403WithoutADetailIsThePopoversAlert()
+    {
+        var id = Content.Add("post", new JsonObject { ["title"] = "Hello" });
+        var app = Load($"content/post/{id:D}");
+        var popover = Open(app, NewTitle);
+        Content.NextWrite = _ => Problem(System.Net.HttpStatusCode.Forbidden, "FCMS1403");
+
+        Submit(popover, "Schedule");
+
+        app.WaitForAssertion(() => popover.Find(".fl-alert--danger[role=alert]").TextContent.ShouldNotBeNullOrWhiteSpace());
+        popover.FindAll(".fl-field__error").ShouldBeEmpty();
+        Content.Scheduled(id, "publish").ShouldBeNull();
     }
 
     [Fact]

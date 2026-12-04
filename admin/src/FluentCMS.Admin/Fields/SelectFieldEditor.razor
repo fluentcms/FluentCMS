@@ -53,7 +53,8 @@ else
 }
 
 @code {
-    private readonly string id = ElementIds.Next("field");
+    private readonly string ownId = ElementIds.Next("field");
+    private string id => Parts?.Id ?? ownId;
     private readonly string? empty = null;
     private readonly GroupFocus focus = new();
     private FlSelect? select;

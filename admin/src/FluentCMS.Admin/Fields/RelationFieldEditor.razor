@@ -62,13 +62,15 @@
 </FieldFrame>
 @if (panelOpen && target is not null)
 {
-    var shownOpening = opening;
+    var (shownOpening, shownEntry) = (opening, panelEntry);
     <EntryPanel @key="shownOpening" PanelId="@panelId" Type="@target" EntryId="@panelEntry" Locale="@ContentLocale" Title="@((panelEntry ?? created) is { } shown ? LabelOf(shown) : null)" Open
-                OnClose="@(() => ClosePanel(shownOpening))" OnSaved="SavedInPanelAsync" />
+                TellsCreated OnClose="@(() => ClosePanel(shownOpening))" OnSaved="@(entry => SavedInPanelAsync(shownOpening, shownEntry, entry))"
+                OnFoundInTrash="FoundInTrash" />
 }
 
 @code {
-    private readonly string id = ElementIds.Next("relation");
+    private readonly string ownId = ElementIds.Next("relation");
+    private string id => Parts?.Id ?? ownId;
     private readonly string listId = ElementIds.Next("relation-list");
     private readonly GroupFocus focus = new();
     private readonly CancellationTokenSource disposed = new();
@@ -322,16 +324,25 @@
         });
     }
 
-    // A new entry is chosen once it is saved; a saved entry the relation holds takes its new label.
-    private async Task SavedInPanelAsync(ContentEntry entry)
+    // An entry the relation holds that is in the trash is named as the trash has it, since a read of it finds nothing.
+    private void FoundInTrash(ContentEntry entry) => labels[entry.Id] = AdminLabels.Entry(target!, entry);
+
+    // A new entry is chosen once it is saved, the panel closed meanwhile or not; a saved entry the relation holds takes its new
+    // label. The saves after the first of a new entry are of one the relation holds already.
+    private async Task SavedInPanelAsync(int at, Guid? openedOn, ContentEntry entry)
     {
         labels[entry.Id] = AdminLabels.Entry(target!, entry);
-        if (panelEntry is not null || created is not null)
+        var current = at == opening;
+        if (openedOn is not null || (current ? created is not null : Ids.Contains(entry.Id)))
         {
             return;
         }
 
-        created = entry.Id;
+        if (current)
+        {
+            created = entry.Id;
+        }
+
         await WriteAsync(Field.Multiple ? [.. Ids, entry.Id] : [entry.Id]);
         Toasts.Show(new FlToastMessage { Title = L["Content.Relation.Created", labels[entry.Id]], Tone = FlBadgeTone.Success });
     }

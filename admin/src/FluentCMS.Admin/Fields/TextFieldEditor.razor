@@ -26,7 +26,8 @@
 </FieldFrame>
 
 @code {
-    private readonly string id = ElementIds.Next("field");
+    private readonly string ownId = ElementIds.Next("field");
+    private string id => Parts?.Id ?? ownId;
     private FlTextInput? input;
     private string? text;
     private string? formatError;

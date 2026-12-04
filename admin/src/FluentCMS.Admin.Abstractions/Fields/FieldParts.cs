@@ -16,6 +16,12 @@ public sealed class FieldParts
     /// </summary>
     public string? Class { get; init; }
 
+    /// <summary>
+    /// Gets the id the editor gives its control, or the root of its field when it has no single control, so that the form's
+    /// summary of problems links to it; <see langword="null"/> when the editor makes its own.
+    /// </summary>
+    public string? Id { get; init; }
+
     /// <summary>Gets whether the field is the title of its type, which an editor of one line of text draws large.</summary>
     public bool Title { get; init; }
 

@@ -5,7 +5,7 @@
 <FlDialog id="trash-dialog" Alert Size="FlSize.Small" Title="@L["Content.Form.Trash.Title"]" aria-describedby="trash-dialog-text"
           Open="@Open" OpenChanged="@(open => open ? Task.CompletedTask : OnCancel.InvokeAsync())">
     <ChildContent>
-        <p id="trash-dialog-text">@L["Content.Form.Trash.Text", Days]</p>
+        <p id="trash-dialog-text">@(Days is { } days ? L["Content.Form.Trash.Text", days] : L["Content.Form.Trash.TextNoDays"])</p>
     </ChildContent>
     <Footer>
         <FlButton autofocus OnClick="OnCancel">@L["Content.Form.Trash.Cancel"]</FlButton>
@@ -17,9 +17,9 @@
     [Parameter]
     public bool Open { get; set; }
 
-    // The type's trashRetentionDays.
+    // The type's trashRetentionDays; null for a server that does not say, whose dialog names no days.
     [Parameter]
-    public int Days { get; set; }
+    public int? Days { get; set; }
 
     [Parameter]
     public EventCallback OnCancel { get; set; }

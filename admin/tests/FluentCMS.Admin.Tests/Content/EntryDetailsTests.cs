@@ -93,6 +93,38 @@ public sealed class EntryDetailsTests : ContentFormTestContext
         app.FindAll("#card-info dt").Select(term => term.TextContent).ShouldBe([Text("Content.Info.Type")]);
     }
 
+    // Another content locale is another page of the entry, so unsaved changes are asked about first.
+    [Fact]
+    public void SwitchingTheContentLocaleWithUnsavedChangesAsksFirst()
+    {
+        var id = Content.Add("post", new JsonObject { ["title"] = "Hello" });
+        var app = Load($"content/post/{id:D}");
+        var leave = Text("Content.Form.Leave.Title");
+        var entry = Navigation.Uri;
+        Input(app, "title").Input("Mine");
+
+        Navigation.NavigateTo($"content/post/{id:D}?locale=fr");
+
+        app.WaitForAssertion(() => Dialog(app, leave).Instance.Open.ShouldBeTrue());
+        Answer(app, leave, Text("Content.Form.Leave.Cancel"));
+        app.WaitForAssertion(() => Dialog(app, leave).Instance.Open.ShouldBeFalse());
+        Navigation.Uri.ShouldBe(entry);
+        Input(app, "title").GetAttribute("value").ShouldBe("Mine");
+    }
+
+    // The entry was created in its first locale, whichever the read of every locale names first.
+    [Fact]
+    public void CreatedInANewLocaleIsWhenTheEntryWasCreated()
+    {
+        Management.AddLocale(MainSite, "de", 2);
+        var id = Content.Add("post", new JsonObject { ["title"] = "Hello", ["createdAt"] = "2026-10-20T08:00:00Z" });
+        Content.Add("post", new JsonObject { ["title"] = "Hallo", ["createdAt"] = "2026-10-09T11:24:00Z" }, id: id, locale: "de");
+
+        var app = Load($"content/post/{id:D}?locale=fr");
+
+        app.WaitForAssertion(() => app.Find("#card-info time").GetAttribute("datetime").ShouldStartWith("2026-10-09T11:24:00"));
+    }
+
     [Fact]
     public void ACopyFillsTheFieldsTheUserMayChangeAndAsksFirstOverTypedValues()
     {
@@ -105,7 +137,7 @@ public sealed class EntryDetailsTests : ContentFormTestContext
         app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("Hello"));
         Content.Writes.ShouldBeEmpty();
         Services.GetRequiredService<IFormDraftStore>().HasUnsavedForms.ShouldBeTrue();
-        Toasts(app).ShouldContain(Text("Content.Form.Copied", "English"));
+        Copied(app).ShouldBeTrue();
 
         Input(app, "title").Input("Mine");
         NoticeButton(app, copy).Click();
@@ -142,7 +174,7 @@ public sealed class EntryDetailsTests : ContentFormTestContext
 
         Input(app, "title").GetAttribute("value").ShouldBeNullOrEmpty();
         Services.GetRequiredService<IFormDraftStore>().HasUnsavedForms.ShouldBeFalse();
-        Toasts(app).ShouldNotContain(Text("Content.Form.Copied", "English"));
+        Copied(app).ShouldBeFalse();
     }
 
     [Fact]
@@ -162,7 +194,7 @@ public sealed class EntryDetailsTests : ContentFormTestContext
 
         app.WaitForAssertion(() => app.FindAll(".fl-app-shell__page > .fl-alert--info").ShouldBeEmpty());
         Content.Writes.ShouldHaveSingleItem();
-        Toasts(app).ShouldNotContain(Text("Content.Form.Copied", "English"));
+        Copied(app).ShouldBeFalse();
         Input(app, "title").GetAttribute("value").ShouldNotBe("Hello");
         Services.GetRequiredService<IFormDraftStore>().HasUnsavedForms.ShouldBeFalse();
     }
@@ -412,4 +444,10 @@ public sealed class EntryDetailsTests : ContentFormTestContext
         type["localized"] = true;
         return type;
     }
+
+    // The toast of a copy: its title, and what to do next as its text (admin/design/entry-new-locale.html#copied-toast).
+    private bool Copied(IRenderedComponent<AdminApp> app) =>
+        app.FindAll(".fl-toast").Any(toast => toast.QuerySelector(".fl-toast__title")?.TextContent == Text("Content.Form.Copied", "English")
+            && toast.QuerySelector(".fl-toast__text")?.TextContent == Text("Content.Form.CopiedText"));
+
 }

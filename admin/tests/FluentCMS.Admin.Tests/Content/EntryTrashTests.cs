@@ -81,6 +81,41 @@ public sealed class EntryTrashTests : ContentFormTestContext
         Toasts(app).ShouldContain("Restored from the trash.");
     }
 
+    // The lookup is allowed to a user who may only purge, so the server may refuse the restore: Restore is then not offered
+    // again. A conflict, such as a slug taken meanwhile, keeps it.
+    [Theory]
+    [InlineData(HttpStatusCode.Forbidden, "FCMS1403", false)]
+    [InlineData(HttpStatusCode.Conflict, "FCMS2409", true)]
+    public void ARefusedRestoreStaysOnThePageWithTheServersWords(HttpStatusCode status, string code, bool offeredAgain)
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        Content.MoveToTrash(id, MovedOn);
+        var app = Load($"content/article/{id:D}");
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("This entry is in the trash"));
+        Content.NextWrite = _ => ServerProblem(status, code, "Not restored", "The server says no.");
+
+        app.FindAll("#entry-state button").Single(button => button.TextContent.Trim() == "Restore").Click();
+
+        app.WaitForAssertion(() => app.Find(".fl-app-shell__page .fl-alert--danger").TextContent.ShouldContain("The server says no."));
+        app.Find("main h1").TextContent.ShouldBe("This entry is in the trash");
+        app.FindAll("#entry-state button").Any(button => button.TextContent.Trim() == "Restore").ShouldBe(offeredAgain);
+        Content.InTrash(id).ShouldBeTrue();
+    }
+
+    // A server that does not say how many days the trash keeps an entry is not made to say "0 days".
+    [Fact]
+    public void MoveToTrashNamesNoDaysWhenTheServerGivesNone()
+    {
+        var article = Type("article", fields: Field("title"));
+        Management.SetTypes(MainSite, article);
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        var app = Load($"content/article/{id:D}");
+
+        MenuItem(app, "Move to trash").Click();
+
+        Dialog(app, "Move this entry to the trash?").Find("#trash-dialog-text").TextContent.ShouldBe(Text("Content.Form.Trash.TextNoDays"));
+    }
+
     [Theory]
     [InlineData(HttpStatusCode.Forbidden)]
     [InlineData(HttpStatusCode.NotFound)]

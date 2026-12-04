@@ -1,6 +1,7 @@
 @* The page of an entry that is in the trash (decided in slice S3, point 2; admin/design/entry-states.html#in-the-trash): the
    day it was moved there, the day it is removed for good, and "Restore", which the form shows only once a lookup in the
-   trash found the entry for this user. A restore that fails stays on the page. *@
+   trash found the entry for this user. A restore that fails stays on the page; one the server refuses to the user is not
+   offered again, since a lookup is allowed to a user who may only purge. *@
 @inject ManagementClient Client
 @inject FormatService Format
 @inject IFlToastService Toasts
@@ -11,25 +12,31 @@
     {
         <FlAlert Tone="FlBadgeTone.Danger" Assertive Title="@(problem?.Title ?? L["Content.Form.InTrash.NotRestored"])">@(problem is null ? L["Content.Form.Unreachable"] : problem.Detail)</FlAlert>
     }
-    <FlCard aria-labelledby="entry-state-title">
+    <FlCard aria-labelledby="@EntryPanel.IdIn(Panel, "entry-state-title")">
         @* Written on the library's classes: the library's empty state puts its text in one paragraph, and this one has two. *@
-        <div class="fl-empty-state" id="entry-state">
+        <div class="fl-empty-state" id="@EntryPanel.IdIn(Panel, "entry-state")">
             <span class="fl-empty-state__icon"><FlIcon Icon="FlIcons.Trash2" /></span>
             @if (Panel is null)
             {
-                <h1 class="fl-empty-state__title" id="entry-state-title" tabindex="-1">@L["Content.Form.InTrash.Title"]</h1>
+                <h1 class="fl-empty-state__title" id="@EntryPanel.IdIn(Panel, "entry-state-title")" tabindex="-1">@L["Content.Form.InTrash.Title"]</h1>
             }
             else
             {
-                <h2 class="fl-empty-state__title" id="entry-state-title" tabindex="-1">@L["Content.Form.InTrash.Title"]</h2>
+                <h2 class="fl-empty-state__title" id="@EntryPanel.IdIn(Panel, "entry-state-title")" tabindex="-1">@L["Content.Form.InTrash.Title"]</h2>
             }
             @if (Entry.DeletedAt is { } movedOn && EntryTrash.RemovedOn(Type, Entry) is { } removedOn)
             {
                 <p class="fl-empty-state__text">@L["Content.Form.InTrash.Text", AdminLabels.Entry(Type, Entry), Day(movedOn), Day(removedOn)]</p>
             }
-            <p class="fl-empty-state__text">@L["Content.Form.InTrash.Hint"]</p>
+            @if (!refused)
+            {
+                <p class="fl-empty-state__text">@L["Content.Form.InTrash.Hint"]</p>
+            }
             <div class="fl-empty-state__actions">
-                <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Undo2" OnClick="RestoreAsync">@L["Content.Form.InTrash.Restore"]</FlButton>
+                @if (!refused)
+                {
+                    <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Undo2" OnClick="RestoreAsync">@L["Content.Form.InTrash.Restore"]</FlButton>
+                }
                 @if (Panel is null)
                 {
                     @Back
@@ -42,6 +49,7 @@
 @code {
     private bool restoring;
     private bool failed;
+    private bool refused;
     private ApiProblem? problem;
 
     [Parameter, EditorRequired]
@@ -86,7 +94,7 @@
         }
         catch (ApiProblemException exception)
         {
-            (failed, problem) = (true, exception.Problem);
+            (failed, problem, refused) = (true, exception.Problem, exception.Problem.Status == (int)System.Net.HttpStatusCode.Forbidden);
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {

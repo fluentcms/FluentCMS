@@ -1,7 +1,11 @@
 using System.Text.Json.Nodes;
 using Bunit;
 using FluentCMS.Admin.Content;
+using FluentCMS.Admin.Interop;
+using FluentCMS.Admin.Plugins;
+using FluentCMS.Admin.Plugins.Sample;
 using FluentCMS.Components;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
@@ -186,6 +190,10 @@ public sealed class ContentFormTests : ContentFormTestContext
         app.WaitForAssertion(() => Problems(app).ShouldBe(["Headline: Too short.", "Seo: Too long.", "The entry is not valid."]));
         app.Find(".fl-app-shell__page .fl-alert--danger .fl-alert__title").TextContent.ShouldBe(Text("Content.Form.NotSavedErrors"));
         app.WaitForAssertion(() => Focused().ShouldBe(Reference(app.FindComponent<ContentForm>().Instance, "problemRegion")));
+
+        // A link names the control on this page, so a click that opens it elsewhere lands on the field too.
+        Input(app, "title").Id.ShouldBe("field-title");
+        app.FindAll(".fl-alert--danger li a").Single(link => link.TextContent == "Headline").GetAttribute("href").ShouldBe($"http://localhost/content/article/{id:D}#field-title");
         Input(app, "title").GetAttribute("aria-invalid").ShouldBe("true");
         var tabs = app.FindComponents<FlTab>().DistinctBy(tab => tab.Instance.Text).ToDictionary(tab => tab.Instance.Text, tab => tab.Instance);
         (tabs["SEO"].Status, tabs["SEO"].StatusText).ShouldBe((FlTabStatus.Danger, ", 1 problem"));
@@ -234,6 +242,127 @@ public sealed class ContentFormTests : ContentFormTestContext
         Navigation.Uri.ShouldBe("http://localhost/content/settings");
     }
 
+    // A "Saved." of a moment ago would stand beside the problem of the next save and say the opposite.
+    [Fact]
+    public void AProblemTakesThePlaceOfTheResultsOfAMomentAgo()
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        var app = Load($"content/article/{id:D}");
+        Input(app, "title").Input("Changed");
+        Save(app);
+        app.WaitForAssertion(() => Toasts(app).ShouldContain("Saved."));
+
+        Content.NextWrite = _ => FakeContent.Invalid(("title", "Too short."));
+        Input(app, "title").Input("No");
+        Save(app);
+
+        app.WaitForAssertion(() => Problems(app).ShouldBe(["Headline: Too short."]));
+        app.WaitForAssertion(() => Toasts(app).ShouldNotContain("Saved."));
+    }
+
+    [Fact]
+    public void APublishThatMeetsANewerVersionOpensTheConflictAndPublishesNothing()
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        var app = Load($"content/article/{id:D}");
+        Content.ChangeElsewhere(id, "title", "Theirs");
+
+        HeaderButton(app, "Publish").Click();
+
+        var conflict = Text("Content.Form.Conflict.Title");
+        app.WaitForAssertion(() => Dialog(app, conflict).Instance.Open.ShouldBeTrue());
+        Answer(app, conflict, Text("Content.Form.Conflict.TakeTheirs"));
+
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("Theirs"));
+        Toasts(app).ShouldContain(Text("Content.Form.Conflict.NotPublished"));
+        Content.Status(id).ShouldBe("draft");
+    }
+
+    [Fact]
+    public void TheWarningsOfAPublishAreListedWithALinkToTheirEntry()
+    {
+        var other = Content.Add("article", new JsonObject { ["title"] = "Draft" });
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        Content.Warnings = [new JsonObject { ["path"] = "related", ["code"] = "FCMS2410", ["message"] = "Draft is not published.", ["targetType"] = "article", ["targetId"] = other }];
+        var app = Load($"content/article/{id:D}");
+
+        HeaderButton(app, "Publish").Click();
+
+        app.WaitForAssertion(() => app.Find(".fl-app-shell__page .fl-alert--warning .fl-alert__title").TextContent.ShouldBe(Text("Content.Form.Warnings")));
+        app.Find(".fl-app-shell__page .fl-alert--warning li a").GetAttribute("href").ShouldBe($"content/article/{other:D}");
+        Toasts(app).ShouldContain(Text("Content.Form.PublishedWithWarnings"));
+        Content.Status(id).ShouldBe("published");
+    }
+
+    [Fact]
+    public async Task AReadOnlyFormSendsNothingOnTheShortcutsOfSaveAndPublish()
+    {
+        Management.Access[MainSite]["types"]!["article"]!["update"] = false;
+        Management.Access[MainSite]["types"]!["article"]!["publish"] = false;
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        var app = Load($"content/article/{id:D}");
+
+        await Shortcut(FormShortcut.Save);
+        await Shortcut(FormShortcut.Publish);
+        await Shortcut(FormShortcut.Help);
+
+        app.WaitForAssertion(() => Dialog(app, Text("Content.Form.Shortcuts.Title")).Instance.Open.ShouldBeTrue());
+        Content.Writes.ShouldBeEmpty();
+    }
+
+    // The save is done, but the form shows the entry it moved to, without the answer or a problem of the first.
+    [Fact]
+    public async Task AnAnswerThatEndsAfterThePageMovedToAnotherEntryLeavesItAlone()
+    {
+        var first = Content.Add("article", new JsonObject { ["title"] = "First" });
+        var second = Content.Add("article", new JsonObject { ["title"] = "Second" });
+        var app = Load($"content/article/{first:D}");
+        Input(app, "title").Input("Changed");
+        var held = new TaskCompletionSource();
+        Management.HoldPath = path => path.EndsWith($"content/article/{first:D}", StringComparison.Ordinal) ? held.Task : null;
+        Save(app);
+
+        Navigation.NavigateTo($"content/article/{second:D}");
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("Second"));
+        held.SetResult();
+
+        app.WaitForAssertion(() => Content.Version(first).ShouldBe(2));
+        await app.InvokeAsync(() => { });
+        Navigation.Uri.ShouldBe($"http://localhost/content/article/{second:D}");
+        Input(app, "title").GetAttribute("value").ShouldBe("Second");
+        app.FindAll(".fl-app-shell__page .fl-alert--danger").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task TheMenuOfFieldActionsChangesTheFieldAndSaysSo()
+    {
+        var manifest = AdminPluginManifestJson.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, AdminPluginManifest.FileName)));
+        Services.AddSingleton(new AdminPluginCatalog([manifest], []));
+        Services.AddScoped<IAdminAssemblyLoader, SampleLoader>();
+        Management.Plugins[MainSite] = [Plugin("reviews", enabled: true)];
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        var app = Load($"content/article/{id:D}");
+
+        var menu = app.FindComponents<FieldActionMenu>().Single(found => found.Instance.FieldLabel == "Headline");
+        await menu.InvokeAsync(() => menu.FindComponents<FlButton>()[0].Instance.OnClick.InvokeAsync());
+        menu.WaitForAssertion(() => menu.FindComponents<FlMenuItem>().ShouldContain(item => item.Markup.Contains("Shout")));
+        await menu.InvokeAsync(() => menu.FindComponents<FlMenuItem>().First(item => item.Markup.Contains("Shout")).Instance.OnClick.InvokeAsync());
+
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("HELLO"));
+        Toasts(app).ShouldContain(Text("Content.FieldActions.Changed", "Shout", "Headline"));
+        Content.Writes.ShouldBeEmpty();
+    }
+
+    // The trail says "Entry" until the page names the entry, as the mockups draw it (admin/design/entry-states.html).
+    [Fact]
+    public void TheTrailOfAnEntryNotFoundSaysEntry()
+    {
+        var app = Load("content/article/0193a1b2-0000-7000-8000-00000000ffff");
+
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("Entry not found"));
+        app.FindAll("header .fl-breadcrumb li").Select(item => item.TextContent.Trim()).Last().ShouldBe("Entry");
+    }
+
     [Theory]
     [InlineData("content/nothing/new", "Content type not found")]
     [InlineData("content/article/0193a1b2-0000-7000-8000-00000000ffff", "Entry not found")]
@@ -243,6 +372,11 @@ public sealed class ContentFormTests : ContentFormTestContext
 
         app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe(heading));
         app.FindAll(".fl-page-header__actions").ShouldBeEmpty();
+    }
+
+    private sealed class SampleLoader : IAdminAssemblyLoader
+    {
+        public Task<System.Reflection.Assembly> LoadAsync(string assemblyName, CancellationToken cancellationToken) => Task.FromResult(typeof(ReviewsAdminPlugin).Assembly);
     }
 
     private static JsonObject Article() => Type(

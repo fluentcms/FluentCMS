@@ -240,6 +240,10 @@
   <data name="Shell.Breadcrumbs.New" xml:space="preserve">
     <value>New entry</value>
   </data>
+  <data name="Shell.Breadcrumbs.Entry" xml:space="preserve">
+    <value>Entry</value>
+    <comment>The last item of the trail while the page of an entry has not named it: loading, not found or in the trash.</comment>
+  </data>
   <data name="Shell.Breadcrumbs.System" xml:space="preserve">
     <value>System</value>
   </data>
@@ -697,6 +701,9 @@
   <data name="Content.Schedule.MissingDate" xml:space="preserve">
     <value>Enter a date.</value>
   </data>
+  <data name="Content.Schedule.Past" xml:space="preserve">
+    <value>The time is not in the future.</value>
+  </data>
   <data name="Content.Schedule.MissingTime" xml:space="preserve">
     <value>Enter a time.</value>
   </data>
@@ -901,7 +908,10 @@
     <value>Copy from {0}</value>
   </data>
   <data name="Content.Form.Copied" xml:space="preserve">
-    <value>Copied from {0}. Save to add the translation.</value>
+    <value>Copied from {0}.</value>
+  </data>
+  <data name="Content.Form.CopiedText" xml:space="preserve">
+    <value>Save to add the translation.</value>
   </data>
   <data name="Content.Form.NotCopied" xml:space="preserve">
     <value>The entry in {0} could not be read, so nothing was copied.</value>
@@ -2156,6 +2166,10 @@
   </data>
   <data name="Content.Form.Trash.Text" xml:space="preserve">
     <value>While it is in the trash the entry is not shown in any locale. A restore brings it back as it was, published or not; a schedule that falls due meanwhile is skipped. It is kept for {0} days, with its versions, and removed for good after that.</value>
+  </data>
+  <data name="Content.Form.Trash.TextNoDays" xml:space="preserve">
+    <value>While it is in the trash the entry is not shown in any locale. A restore brings it back as it was, published or not; a schedule that falls due meanwhile is skipped.</value>
+    <comment>For a server that does not say how many days the type keeps its trash.</comment>
   </data>
   <data name="Content.Form.Trash.Cancel" xml:space="preserve">
     <value>Cancel</value>
