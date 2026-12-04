@@ -179,6 +179,7 @@ public sealed class ContentServiceSentValueTests : IDisposable
 
 public sealed class ContentServiceFallbackEchoTests : IDisposable
 {
+    private static readonly UpdateOptions ReadWithoutFallback = new() { ReadFallback = LocaleFallback.None };
     private readonly ServiceDatabase _database = new();
 
     public void Dispose() => _database.Dispose();
@@ -251,6 +252,34 @@ public sealed class ContentServiceFallbackEchoTests : IDisposable
         row["title"].ShouldBe("Traduit");
         row["subtitle"].ShouldBeNull();
         row["slug"].ShouldBe("traduit");
+    }
+
+    // #3800: what a client read without fallback can echo nothing, so a copy of the default locale is a value.
+    [Fact]
+    public async Task ANewLocaleReadWithoutFallbackStoresACopyOfTheDefaultLocale()
+    {
+        var id = IdOf(await _database.CreateAsync(Editor, new() { ["title"] = "Hello", ["subtitle"] = "English" }));
+        (await _database.GetAsync(Editor, id, new GetOptions { Status = QueryStatus.Draft, Fallback = LocaleFallback.None }, locale: "fr")).ShouldBeNull();
+
+        await _database.UpdateAsync(Editor, id, new() { ["title"] = "Hello", ["subtitle"] = "English" }, 0, locale: "fr", options: ReadWithoutFallback);
+
+        var row = _database.Row("cms_article_i18n", id, "fr");
+        row["title"].ShouldBe("Hello");
+        row["subtitle"].ShouldBe("English");
+        row["slug"].ShouldBe("hello");
+    }
+
+    [Fact]
+    public async Task ATranslationReadWithoutFallbackIsKeptWhenItIsTheSameTextAsTheChain()
+    {
+        var id = await EnglishAndFrenchAsync();
+        var read = (await _database.GetAsync(Editor, id, new GetOptions { Status = QueryStatus.Draft, Fallback = LocaleFallback.None }, locale: "fr"))!;
+        read.ContainsKey("fallbacks").ShouldBeFalse();
+        read["subtitle"] = "English";
+
+        await _database.UpdateAsync(Editor, id, read, 1, locale: "fr", options: ReadWithoutFallback);
+
+        _database.Row("cms_article_i18n", id, "fr")["subtitle"].ShouldBe("English");
     }
 
     [Fact]

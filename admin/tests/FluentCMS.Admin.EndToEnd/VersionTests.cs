@@ -26,7 +26,7 @@ public sealed class VersionTests(EndToEndHost host) : BrowserTest(host)
         var entry = tab.ManagementUrl($"content/article/{Guid.Parse(location[(location.LastIndexOf('/') + 1)..]):D}");
         await Expect(tab.Page).ToHaveURLAsync(new Regex("/admin/content/article/[0-9a-f-]{36}"), new PageAssertionsToHaveURLOptions { Timeout = (float)AdminBrowser.Wait.TotalMilliseconds });
         await Title(tab).FillAsync(second);
-        (await tab.AnswerAsync(() => Ui.PressAsync(Save(tab), "Enter"), "PUT", entry)).Status.ShouldBe(200);
+        (await tab.AnswerAsync(() => Ui.PressAsync(Save(tab), "Enter"), "PUT", $"{entry}?fallback=none")).Status.ShouldBe(200);
 
         // By its name: the Preview toggle shares the container while config.json lists a preview origin.
         var history = Ui.ButtonIn(tab.Page.Locator(".content-form-history"), Repository.AdminText("Content.Versions.Open"));

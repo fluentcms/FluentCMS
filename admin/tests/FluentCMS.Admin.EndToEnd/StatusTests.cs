@@ -34,7 +34,7 @@ public sealed class StatusTests(EndToEndHost host) : BrowserTest(host)
         await Expect(Control(tab, "Content.Form.Publish")).ToHaveCountAsync(0);
 
         await Title(tab).FillAsync($"Changed after the publish {Mark}");
-        (await tab.AnswerAsync(() => Control(tab, "Content.Form.Save").ClickAsync(), "PUT", entry)).Status.ShouldBe(200);
+        (await tab.AnswerAsync(() => Control(tab, "Content.Form.Save").ClickAsync(), "PUT", $"{entry}?fallback=none")).Status.ShouldBe(200);
         await Expect(Badges(tab)).ToHaveTextAsync([Badge("modified")]);
 
         await Control(tab, "Content.Form.Discard").ClickAsync();

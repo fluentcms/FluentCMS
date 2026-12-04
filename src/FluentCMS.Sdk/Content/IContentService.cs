@@ -51,7 +51,25 @@ public interface IContentService
     /// <exception cref="EntryNotFoundException">The entry does not exist or the principal may not reach it.</exception>
     /// <exception cref="VersionConflictException">The stored version is not the expected one.</exception>
     /// <exception cref="ValidationException">A value is refused or not valid.</exception>
-    Task<ContentDocument> UpdateAsync(string type, Guid id, ContentDocument entry, int expectedVersion, CancellationToken cancellationToken = default);
+    Task<ContentDocument> UpdateAsync(string type, Guid id, ContentDocument entry, int expectedVersion, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Replaces the draft as <see cref="UpdateAsync(string, Guid, ContentDocument, int, CancellationToken)"/> does, saying how
+    /// the values were read. An implementation that does not override this ignores the options.
+    /// </summary>
+    /// <param name="type">The name of the content type.</param>
+    /// <param name="id">The id of the entry.</param>
+    /// <param name="entry">The values. System fields are set by the engine.</param>
+    /// <param name="expectedVersion">The version the change was based on.</param>
+    /// <param name="options">How the values were read, or <see langword="null"/> for a read through the fallback chain.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The entry with its system fields, without what the principal may not read.</returns>
+    /// <exception cref="ContentAccessDeniedException">The principal may not update entries of the type.</exception>
+    /// <exception cref="EntryNotFoundException">The entry does not exist or the principal may not reach it.</exception>
+    /// <exception cref="VersionConflictException">The stored version is not the expected one.</exception>
+    /// <exception cref="ValidationException">A value is refused or not valid.</exception>
+    Task<ContentDocument> UpdateAsync(string type, Guid id, ContentDocument entry, int expectedVersion, UpdateOptions? options = null, CancellationToken cancellationToken = default) =>
+        UpdateAsync(type, id, entry, expectedVersion, cancellationToken);
 
     /// <summary>Changes the draft in the locale of the operation with a JSON merge patch: a null removes a field, and an object merges into a single component or a JSON field.</summary>
     /// <param name="type">The name of the content type.</param>

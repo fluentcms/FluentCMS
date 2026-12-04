@@ -117,7 +117,7 @@ public sealed class RichTextTests(EndToEndHost host) : BrowserTest(host)
         await Expect(body.Locator("a[href='https://example.com/']")).ToHaveTextAsync("a link");
         await tab.Page.Locator("[data-field='title'] input").FillAsync($"Read back with rich text {Mark}");
 
-        var save = await SaveAsync(tab, "PUT", tab.ManagementUrl($"content/article/{id:D}"));
+        var save = await SaveAsync(tab, "PUT", tab.ManagementUrl($"content/article/{id:D}?fallback=none"));
 
         save.Status.ShouldBe(200);
         JsonNode.DeepEquals(JsonNode.Parse(save.Request.PostData!)!["body"], written).ShouldBeTrue();
@@ -222,7 +222,7 @@ public sealed class RichTextTests(EndToEndHost host) : BrowserTest(host)
         await Expect(body.Locator(".rich-text-media img")).Not.ToHaveJSPropertyAsync("naturalWidth", 0);
         await tab.Page.Locator("[data-field='title'] input").FillAsync($"{title} again");
 
-        var save = await SaveAsync(tab, "PUT", tab.ManagementUrl($"content/article/{id:D}"));
+        var save = await SaveAsync(tab, "PUT", tab.ManagementUrl($"content/article/{id:D}?fallback=none"));
 
         save.Status.ShouldBe(200);
         JsonNode.DeepEquals(JsonNode.Parse(save.Request.PostData!)!["body"], written).ShouldBeTrue();

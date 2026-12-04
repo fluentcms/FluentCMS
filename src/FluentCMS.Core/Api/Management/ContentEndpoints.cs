@@ -53,7 +53,7 @@ internal static class ContentEndpoints
         content.MapGet("/{id}", GetAsync)
             .Describe(new("get", "Reads an entry, its draft unless status=published is asked") { Query = ContentParameters.Single });
         content.MapPut("/{id}", UpdateAsync)
-            .Describe(new("update", "Replaces the draft") { Request = ContentPayload.Entry, IfMatch = ContentPrecondition.Required });
+            .Describe(new("update", "Replaces the draft") { Query = ContentParameters.ReadFallback, Request = ContentPayload.Entry, IfMatch = ContentPrecondition.Required });
         content.MapPatch("/{id}", PatchAsync)
             .Describe(new("patch", "Applies a JSON merge patch to the draft") { Request = ContentPayload.Entry, IfMatch = ContentPrecondition.Required });
         content.MapDelete("/{id}", DeleteAsync)
@@ -117,9 +117,11 @@ internal static class ContentEndpoints
         {
             var entryId = EntryId(id);
             var expected = IfMatch.Required(httpContext.Request);
+            var options = ContentRequests.Update(httpContext.Request);
             var body = RequestBody.Document(await RequestBody.ObjectAsync(httpContext.Request));
-            return Entry(httpContext, await content.UpdateAsync(type, entryId, body, expected, httpContext.RequestAborted));
-        });
+            return Entry(httpContext, await content.UpdateAsync(type, entryId, body, expected, options, httpContext.RequestAborted));
+        },
+        fallback: true);
 
     private static Task<IResult> PatchAsync(string type, string id, HttpContext httpContext, [FromServices] IContentService content) =>
         WriteAsync(httpContext, type, async () =>
@@ -270,13 +272,14 @@ internal static class ContentEndpoints
     }
 
     // A bulk request checks its own parameters, since it takes a filter. Delete, restore and purge act on every locale.
-    // A create and a bulk request take an Idempotency-Key, once the request itself is known to be well formed.
-    private static Task<IResult> WriteAsync(HttpContext httpContext, string type, Func<Task<IResult>> handler, bool bulk = false, bool oneLocale = true, bool idempotent = false)
+    // A create and a bulk request take an Idempotency-Key, once the request itself is known to be well formed. A full
+    // update also takes fallback, how its values were read.
+    private static Task<IResult> WriteAsync(HttpContext httpContext, string type, Func<Task<IResult>> handler, bool bulk = false, bool oneLocale = true, bool idempotent = false, bool fallback = false)
     {
         TypeAccess.EnsureKnown(httpContext, type);
         if (!bulk)
         {
-            ContentRequests.OnlyParameters(httpContext.Request, filter: false);
+            ContentRequests.OnlyParameters(httpContext.Request, filter: false, fallback);
         }
 
         if (oneLocale)

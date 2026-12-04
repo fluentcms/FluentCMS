@@ -74,7 +74,7 @@ public sealed class KeyboardLoopTests(EndToEndHost host) : BrowserTest(host)
 
         // The save keeps focus on its button and is announced.
         var save = Toolbar(tab, "Content.Form.Save");
-        var saved = await tab.AnswerAsync(() => keys.PressOnAsync(save, "Enter"), "PUT", entry);
+        var saved = await tab.AnswerAsync(() => keys.PressOnAsync(save, "Enter"), "PUT", $"{entry}?fallback=none");
         saved.Status.ShouldBe(200);
         await Expect(tab.Announced(Text("Content.Form.Saved"))).ToBeAttachedAsync();
         await Expect(save).ToBeFocusedAsync();
@@ -94,11 +94,11 @@ public sealed class KeyboardLoopTests(EndToEndHost host) : BrowserTest(host)
         // Someone else saves first: the conflict dialog takes focus, Keep mine saves, and focus is back on the save button.
         await SaveElsewhereAsync(articles[0], $"Keys {mark} 1 saved elsewhere");
         await keys.TypeIntoAsync(page.Locator("[data-field='title'] input"), $"Keys {mark} 1 kept");
-        (await tab.AnswerAsync(() => keys.PressOnAsync(save, "Enter"), "PUT", entry)).Status.ShouldBe(412);
+        (await tab.AnswerAsync(() => keys.PressOnAsync(save, "Enter"), "PUT", $"{entry}?fallback=none")).Status.ShouldBe(412);
         var conflict = tab.Dialog(Text("Content.Form.Conflict.Title"));
         await Expect(tab.ShownDialog(Text("Content.Form.Conflict.Title"))).ToBeVisibleAsync();
         await KeyboardOnly.FocusInsideAsync(conflict);
-        (await tab.AnswerAsync(() => keys.PressOnAsync(Ui.ButtonIn(conflict, Text("Content.Form.Conflict.KeepMine")), "Enter"), "PUT", entry)).Status.ShouldBe(200);
+        (await tab.AnswerAsync(() => keys.PressOnAsync(Ui.ButtonIn(conflict, Text("Content.Form.Conflict.KeepMine")), "Enter"), "PUT", $"{entry}?fallback=none")).Status.ShouldBe(200);
         await Expect(tab.ShownDialog(Text("Content.Form.Conflict.Title"))).ToBeHiddenAsync();
         await Ui.FocusReturnedAsync(save);
 

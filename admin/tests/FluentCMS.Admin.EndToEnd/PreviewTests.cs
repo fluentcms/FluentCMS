@@ -296,7 +296,7 @@ public sealed class PreviewTests(EndToEndHost host) : BrowserTest(host)
     {
         await tab.Page.Locator("[data-field='title'] input").FillAsync($"Changed {Guid.NewGuid():N}");
         var save = Ui.ButtonIn(tab.Page.Locator(".content-form-toolbar"), Repository.AdminText("Content.Form.Save"));
-        var saved = await tab.AnswerAsync(() => Ui.PressAsync(save, "Enter"), "PUT", tab.ManagementUrl($"content/showcase/{id:D}"));
+        var saved = await tab.AnswerAsync(() => Ui.PressAsync(save, "Enter"), "PUT", tab.ManagementUrl($"content/showcase/{id:D}?fallback=none"));
         saved.Status.ShouldBe(200);
     }
 

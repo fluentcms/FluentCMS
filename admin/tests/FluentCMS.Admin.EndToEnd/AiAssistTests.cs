@@ -142,7 +142,7 @@ public sealed class AiAssistTests(EndToEndHost host) : BrowserTest(host)
         Host.Ai.Requests.ShouldContain(request => Said(request).Contains($"Ships are big boats {Mark}", StringComparison.Ordinal) && Said(request).Contains("locale \"fr\"", StringComparison.Ordinal));
         (await StoredTitleAsync(api, id, "fr")).ShouldBeNull();
 
-        var saved = await tab.AnswerAsync(() => tab.Button("Content.Form.Save").ClickAsync(), "PUT", tab.ManagementUrl($"content/article/{id:D}"));
+        var saved = await tab.AnswerAsync(() => tab.Button("Content.Form.Save").ClickAsync(), "PUT", tab.ManagementUrl($"content/article/{id:D}?fallback=none"));
         saved.Status.ShouldBe(200);
         (await saved.Request.HeaderValueAsync("x-cms-locale")).ShouldBe("fr");
         (await StoredTitleAsync(api, id, "fr")).ShouldBe($"Les navires sont grands {Mark}.");

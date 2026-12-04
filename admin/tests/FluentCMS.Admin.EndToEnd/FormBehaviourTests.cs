@@ -34,14 +34,14 @@ public sealed class FormBehaviourTests(EndToEndHost host) : BrowserTest(host)
         await second.Page.GotoAsync(new Uri(Host.Admin, $"content/article/{id:D}").AbsoluteUri);
         await Expect(Title(second)).ToHaveValueAsync($"Read by two tabs {Mark}");
         await Title(second).FillAsync($"Saved by the second {Mark}");
-        (await SaveAsync(second, () => second.Button("Content.Form.Save").ClickAsync(), "PUT", entry)).Status.ShouldBe(200);
+        (await SaveAsync(second, () => second.Button("Content.Form.Save").ClickAsync(), "PUT", $"{entry}?fallback=none")).Status.ShouldBe(200);
 
         await Title(first).FillAsync($"Saved by the first {Mark}");
-        (await SaveAsync(first, () => first.Button("Content.Form.Save").ClickAsync(), "PUT", entry)).Status.ShouldBe(412);
+        (await SaveAsync(first, () => first.Button("Content.Form.Save").ClickAsync(), "PUT", $"{entry}?fallback=none")).Status.ShouldBe(412);
         await Expect(Shown(first, ConflictTitle)).ToBeVisibleAsync();
         await Expect(Dialog(first, ConflictTitle).GetByText($"Saved by the second {Mark}", new LocatorGetByTextOptions { Exact = true })).ToBeVisibleAsync();
 
-        var kept = await SaveAsync(first, () => DialogButton(first, ConflictTitle, "Content.Form.Conflict.KeepMine").ClickAsync(), "PUT", entry);
+        var kept = await SaveAsync(first, () => DialogButton(first, ConflictTitle, "Content.Form.Conflict.KeepMine").ClickAsync(), "PUT", $"{entry}?fallback=none");
         kept.Status.ShouldBe(200);
         (await kept.Request.HeaderValueAsync("if-match")).ShouldBe("\"2\"");
         await Expect(first.Page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = $"Saved by the first {Mark}", Exact = true })).ToBeVisibleAsync();
@@ -49,7 +49,7 @@ public sealed class FormBehaviourTests(EndToEndHost host) : BrowserTest(host)
 
         // Now the second tab is stale: take theirs shows what the first saved, with nothing left to save.
         await Title(second).FillAsync($"Saved by the second again {Mark}");
-        (await SaveAsync(second, () => second.Button("Content.Form.Save").ClickAsync(), "PUT", entry)).Status.ShouldBe(412);
+        (await SaveAsync(second, () => second.Button("Content.Form.Save").ClickAsync(), "PUT", $"{entry}?fallback=none")).Status.ShouldBe(412);
         await DialogButton(second, ConflictTitle, "Content.Form.Conflict.TakeTheirs").ClickAsync();
         await Expect(Title(second)).ToHaveValueAsync($"Saved by the first {Mark}");
         await Expect(Shown(second, ConflictTitle)).ToBeHiddenAsync();
