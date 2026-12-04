@@ -64,6 +64,24 @@ public sealed class RelationPickerTests : RelationTesting
         Content.Reads.Last().ShouldContain("filter[name][contains]=net");
     }
 
+    // A target with a searchable field, in a site with a search index, searches with q, as the content list does.
+    [Fact]
+    public void TheSearchOfASearchableTargetInASiteWithAnIndexSendsQ()
+    {
+        var name = Field("name", required: true);
+        name["searchable"] = true;
+        Management.SetTypes(MainSite, Type("tag", fields: name));
+        Content.Add("tag", new JsonObject { ["name"] = "dotnet" });
+        StartShell();
+        Open(new RelationPickerRequest { Type = "tag", Multiple = true });
+        App.WaitForAssertion(() => Rows().Count.ShouldBe(1));
+
+        Search("net");
+
+        App.WaitForAssertion(() => Content.Reads.Last().ShouldContain("q=net"));
+        Content.Reads.Last().ShouldNotContain("filter[name]");
+    }
+
     [Fact]
     public async Task TheSearchBoxIsEmptiedAtEachOpening()
     {

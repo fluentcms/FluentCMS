@@ -571,7 +571,7 @@ What changes with the library's parts or follows from S1 and S2, with no feature
 
 ### Stand-ins of the editor
 
-- **The mark of a field that has a value per locale** is an icon inside the label, with hidden text. The library's field has no place for a mark in its label; it declined one until a second screen needs it, and the editor needs it on every form (the library's issue 231).
+- **The mark of a field that has a value per locale** is an icon inside the label, with hidden text. The library's field has no place for a mark in its label; it declined one until a second screen needs it, and the editor needs it on every form (the library's issue 231). The switch of a boolean field is written by hand on the classes of the library's switch for the same reason: `FlSwitch` takes its label as text, which leaves no place for the required mark and that mark (the library's issue 256).
 - **The summary of problems** is a danger alert with a plain list of links. The library has no summary of errors (its issue 229).
 - **A comparison** is a list of values in two columns for each change, because a cell of the library's table does not wrap a long text.
 - **The preview** is a box with a note, where the admin has a frame with the page of the site.

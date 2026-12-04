@@ -317,9 +317,13 @@ FluentCMS.Admin.Fields.DateTimeFieldEditor
 FluentCMS.Admin.Fields.DateTimeFieldEditor.DateTimeFieldEditor() -> void
 override FluentCMS.Admin.Fields.DateTimeFieldEditor.FocusAsync() -> System.Threading.Tasks.ValueTask
 override FluentCMS.Admin.Fields.DateTimeFieldEditor.OnParametersSet() -> void
+override FluentCMS.Admin.Fields.DateTimeFieldEditor.OnInitialized() -> void
+FluentCMS.Admin.Fields.DateTimeFieldEditor.Dispose() -> void
 FluentCMS.Admin.Fields.FieldFrame
 FluentCMS.Admin.Fields.FieldFrame.After.get -> Microsoft.AspNetCore.Components.RenderFragment?
 FluentCMS.Admin.Fields.FieldFrame.After.set -> void
+FluentCMS.Admin.Fields.FieldFrame.DrawsActions.get -> bool
+FluentCMS.Admin.Fields.FieldFrame.DrawsActions.set -> void
 FluentCMS.Admin.Fields.FieldFrame.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
 FluentCMS.Admin.Fields.FieldFrame.ChildContent.set -> void
 FluentCMS.Admin.Fields.FieldFrame.Error.get -> string?
@@ -369,6 +373,7 @@ FluentCMS.Admin.Fields.SelectFieldEditor.SelectFieldEditor() -> void
 FluentCMS.Admin.Fields.SlugFieldEditor
 override FluentCMS.Admin.Fields.SlugFieldEditor.FocusAsync() -> System.Threading.Tasks.ValueTask
 override FluentCMS.Admin.Fields.SlugFieldEditor.OnParametersSetAsync() -> System.Threading.Tasks.Task!
+override FluentCMS.Admin.Fields.SlugFieldEditor.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
 FluentCMS.Admin.Fields.SlugFieldEditor.SlugFieldEditor() -> void
 FluentCMS.Admin.Fields.TextFieldEditor
 override FluentCMS.Admin.Fields.TextFieldEditor.FocusAsync() -> System.Threading.Tasks.ValueTask

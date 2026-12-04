@@ -1,14 +1,16 @@
 @* The editor of an integer or decimal field: the browser's number input, in the browser's format, with the field's minimum and
    maximum. An integer steps by one, a decimal by its scale (settings.scale) and shows that many decimals; a decimal without a
-   scale takes any value and has no steps. The value sent is a JSON number. *@
+   scale takes any value and has no steps. The value sent is a JSON number. A fraction in an integer field is refused here,
+   as before the rebuild, and stays shown to be corrected; the form keeps the last whole number meanwhile. *@
+@using System.Globalization
 @inherits FieldEditorBase
 @inject IStringLocalizer<AdminResources> L
 
-<FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@ErrorText" Help="@Help">
+<FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@Error" Help="@Help">
     @if (ReadOnly && number is null)
     {
         <FlTextInput id="@id" ReadOnly="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => empty)" class="fl-input--short"
-                     aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, Help, null, null)" />
+                     aria-describedby="@FieldFrame.DescribedBy(id, Error, Help, null, null)" />
     }
     else
     {
@@ -26,8 +28,8 @@
                        ValueExpression="@(() => number)"
                        placeholder="@Placeholder"
                        required="@Required"
-                       aria-invalid="@(ErrorText is null ? null : "true")"
-                       aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, Help, null, null)"
+                       aria-invalid="@(Error is null ? null : "true")"
+                       aria-describedby="@FieldFrame.DescribedBy(id, Error, Help, null, null)"
                        @onblur="OnBlur" />
     }
 </FieldFrame>
@@ -37,6 +39,13 @@
     private readonly string? empty = null;
     private FlNumberInput<decimal?>? input;
     private decimal? number;
+    private string? notWhole;
+
+    // The value the number stands for, so that a value from outside, such as a restored draft, replaces a fraction still shown.
+    private JsonNode? shown;
+    private bool started;
+
+    private string? Error => FieldValues.Errors(notWhole, ErrorText);
 
     private bool IsInteger => Field.Type == "integer";
 
@@ -44,7 +53,15 @@
 
     private decimal? Step => IsInteger ? 1m : Scale is { } places ? new decimal(1, 0, 0, false, (byte)places) : null;
 
-    protected override void OnParametersSet() => number = Padded(FieldValues.Number(Value));
+    protected override void OnParametersSet()
+    {
+        if (!started || !JsonNode.DeepEquals(Value, shown))
+        {
+            started = true;
+            (shown, notWhole) = (Value?.DeepClone(), null);
+            number = Padded(FieldValues.Number(Value));
+        }
+    }
 
     public override async ValueTask FocusAsync()
     {
@@ -60,14 +77,23 @@
     private Task ChangeNumberAsync(decimal? changed)
     {
         number = changed;
-        return ChangeAsync(ToJson(changed));
+        if (IsInteger && changed is { } typed && typed != decimal.Truncate(typed))
+        {
+            notWhole = L["Content.Field.WholeNumber", 1234.ToString(CultureInfo.CurrentCulture)];
+            return Task.CompletedTask;
+        }
+
+        notWhole = null;
+        var value = ToJson(changed);
+        shown = value?.DeepClone();
+        return ChangeAsync(value);
     }
 
     // A whole number beyond 64 bits is sent as it is, for the server to refuse.
     private JsonNode? ToJson(decimal? changed) => changed switch
     {
         null => null,
-        { } whole when IsInteger && whole == decimal.Truncate(whole) && whole >= long.MinValue && whole <= long.MaxValue => JsonValue.Create((long)whole),
+        { } whole when IsInteger && whole >= long.MinValue && whole <= long.MaxValue => JsonValue.Create((long)whole),
         { } value => JsonValue.Create(value),
     };
 }

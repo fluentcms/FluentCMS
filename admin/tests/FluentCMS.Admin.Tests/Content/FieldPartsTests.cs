@@ -57,7 +57,14 @@ public sealed class FieldPartsTests : ContentFormTestContext
             builder.AddContent(4, Label);
             builder.AddContent(5, Parts?.Mark);
             builder.CloseElement();
-            builder.AddContent(6, Parts?.Actions);
+            if (Parts?.Actions is { } actions)
+            {
+                builder.OpenElement(6, "div");
+                builder.AddAttribute(7, "class", "fl-cluster");
+                builder.AddContent(8, actions);
+                builder.CloseElement();
+            }
+
             builder.CloseElement();
         }
     }
