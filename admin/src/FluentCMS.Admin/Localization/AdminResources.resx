@@ -1119,6 +1119,9 @@
   <data name="Content.Field.EmailInvalid" xml:space="preserve">
     <value>Enter an email address such as name@example.com.</value>
   </data>
+  <data name="Content.Field.WholeNumber" xml:space="preserve">
+    <value>Enter a whole number such as {0}.</value>
+  </data>
   <data name="Content.Field.UrlInvalid" xml:space="preserve">
     <value>Enter an address that starts with https:// or http://.</value>
   </data>

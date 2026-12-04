@@ -23,7 +23,7 @@
         <FlTextInput @ref="input"
                      id="@id"
                      ReadOnly="true"
-                     Mono="true"
+                     Mono="@(Text is not null)"
                      Value="@(Text ?? L["Content.Form.NoValue"])"
                      ValueExpression="@(() => none)"
                      lang="@(Text is null ? null : ContentLocale)"

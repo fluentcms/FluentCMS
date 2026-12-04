@@ -543,7 +543,6 @@ FluentCMS.Admin.Fields.FieldEditorBase.Label.get -> string!
 FluentCMS.Admin.Fields.FieldEditorBase.OnBlur.get -> Microsoft.AspNetCore.Components.EventCallback
 FluentCMS.Admin.Fields.FieldEditorBase.OnBlur.set -> void
 FluentCMS.Admin.Fields.FieldEditorBase.Parts.get -> FluentCMS.Admin.Fields.FieldParts?
-FluentCMS.Admin.Fields.FieldEditorBase.Parts.set -> void
 FluentCMS.Admin.Fields.FieldEditorBase.Placeholder.get -> string?
 FluentCMS.Admin.Fields.FieldEditorBase.ReadOnly.get -> bool
 FluentCMS.Admin.Fields.FieldEditorBase.ReadOnly.set -> void

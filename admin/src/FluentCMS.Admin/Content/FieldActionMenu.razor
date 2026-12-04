@@ -3,7 +3,8 @@
    AppliesToAsync answers true. An action is confirmed when it asks, then runs with the field as the draft holds it; a result
    that fits the field's type goes into the draft through OnResult, as an unsaved change, and one for another locale to the
    form through OnResultIn. The form makes a new menu for each entry and locale it loads, so a result that comes after the
-   draft changed is dropped with the menu it was asked from. What an action changed, and why it changed nothing, is a toast. *@
+   draft changed is dropped with the menu it was asked from. What an action changed, and why it changed nothing, is a toast.
+   The button and its menu are the field's actions as FieldParts gives them, which the editor puts in a cluster of its own. *@
 @using FluentCMS.Admin.Actions
 @using Microsoft.Extensions.Logging
 @implements IDisposable
@@ -12,32 +13,30 @@
 @inject ILogger<FieldActionMenu> Logger
 @inject IStringLocalizer<AdminResources> L
 
-<div class="fl-cluster">
-    <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.Ellipsis" popovertarget="@menuId" aria-haspopup="menu" OnClick="OpenAsync">
-        @L["Content.FieldActions.Menu"]<span class="fl-visually-hidden">@L["Content.FieldActions.Of", FieldLabel]</span>
-    </FlButton>
-    <FlMenu id="@menuId" Label="@L["Content.FieldActions.Label", FieldLabel]">
-        @if (failed)
+<FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.Ellipsis" popovertarget="@menuId" aria-haspopup="menu" OnClick="OpenAsync">
+    @L["Content.FieldActions.Menu"]<span class="fl-visually-hidden">@L["Content.FieldActions.Of", FieldLabel]</span>
+</FlButton>
+<FlMenu id="@menuId" Label="@L["Content.FieldActions.Label", FieldLabel]">
+    @if (failed)
+    {
+        <FlMenuItem Disabled>@L["Content.FieldActions.LoadFailed"]</FlMenuItem>
+    }
+    else if (items is null)
+    {
+        <FlMenuItem Busy>@L["Content.FieldActions.Loading"]</FlMenuItem>
+    }
+    else if (items.Count == 0)
+    {
+        <FlMenuItem Disabled>@L["Content.FieldActions.None"]</FlMenuItem>
+    }
+    else
+    {
+        @foreach (var item in items)
         {
-            <FlMenuItem Disabled>@L["Content.FieldActions.LoadFailed"]</FlMenuItem>
+            <FlMenuItem @key="item.Key" Icon="@(ShellNavigation.Named(item.Action.Icon) ?? FlIcons.Sparkles)" OnClick="@(() => AskAsync(item))">@item.Action.Label</FlMenuItem>
         }
-        else if (items is null)
-        {
-            <FlMenuItem Busy>@L["Content.FieldActions.Loading"]</FlMenuItem>
-        }
-        else if (items.Count == 0)
-        {
-            <FlMenuItem Disabled>@L["Content.FieldActions.None"]</FlMenuItem>
-        }
-        else
-        {
-            @foreach (var item in items)
-            {
-                <FlMenuItem @key="item.Key" Icon="@(ShellNavigation.Named(item.Action.Icon) ?? FlIcons.Sparkles)" OnClick="@(() => AskAsync(item))">@item.Action.Label</FlMenuItem>
-            }
-        }
-    </FlMenu>
-</div>
+    }
+</FlMenu>
 @if (items is { Count: > 0 })
 {
     <FlDialog id="@($"{menuId}-confirm")" Size="FlSize.Small" Title="@(asked?.Action.Label ?? L["Content.FieldActions.Menu"])" aria-describedby="@($"{menuId}-confirm-text")"
