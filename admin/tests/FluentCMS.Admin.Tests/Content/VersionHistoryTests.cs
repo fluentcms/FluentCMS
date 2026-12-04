@@ -1,7 +1,10 @@
 using System.Text.Json.Nodes;
 using AngleSharp.Dom;
 using Bunit;
+using FluentCMS.Admin.Content;
 using FluentCMS.Components;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
@@ -10,9 +13,12 @@ namespace FluentCMS.Admin.Tests.Content;
 
 // The version history of A-28 (admin/design/entry.html, entry-inspector.html): the last four versions beside the form and who
 // saved the newest in the header; the panel's versions newest first, twenty at a time, with author, time and origin; two
-// versions compared as a card per field with a badge for each kind of change; and a restore by access, which asks first.
+// versions compared as a card per field with a badge for each kind of change, focus on its summary and its count announced;
+// and a restore by access, which asks first and shows a conflict when the draft changed elsewhere.
 public sealed class VersionHistoryTests : ContentFormTestContext
 {
+    private readonly RecordingAnnouncer _announcer = new();
+
     public VersionHistoryTests()
     {
         Management.SetTypes(MainSite,
@@ -174,6 +180,27 @@ public sealed class VersionHistoryTests : ContentFormTestContext
     }
 
     [Fact]
+    public void ARestoreOverADraftChangedElsewhereShowsTheConflict()
+    {
+        var id = TwoVersions();
+        var app = Load($"content/post/{id:D}");
+        Content.ChangeElsewhere(id, "title", "Theirs");
+        var panel = OpenHistory(app);
+        panel.WaitForAssertion(() => Rows(panel).Count.ShouldBe(2));
+        Rows(panel)[1].QuerySelector("button")!.Click();
+        app.WaitForAssertion(() => Dialog(app, "Restore Version 1?").Instance.Open.ShouldBeTrue());
+
+        Answer(app, "Restore Version 1?", "Restore Version 1");
+
+        app.WaitForAssertion(() => app.Find(".fl-app-shell__page .fl-alert--warning .fl-alert__title").TextContent.ShouldBe(Text("Content.Form.Conflict.Title")));
+        app.FindAll(".fl-app-shell__page .fl-alert--warning button").Select(button => button.TextContent.Trim()).ShouldContain("Reload the entry");
+        Content.Writes.ShouldHaveSingleItem().IfMatch.ShouldBe("\"2\"");
+        Content.Version(id).ShouldBe(3);
+        Input(app, "title").GetAttribute("value").ShouldBe("Now");
+        Toasts(app).ShouldNotContain("Restored version 1 as the draft.");
+    }
+
+    [Fact]
     public void KeepingTheDraftClosesTheQuestionAndLeavesTheFormAsItWas()
     {
         var id = TwoVersions();
@@ -234,6 +261,77 @@ public sealed class VersionHistoryTests : ContentFormTestContext
         panel.WaitForAssertion(() => Rows(panel).Count.ShouldBe(2));
     }
 
+    // The comparison replaces the list, so focus goes to its summary and its count is announced.
+    [Fact]
+    public void AComparisonTakesFocusAndAnnouncesItsCount()
+    {
+        var id = TwoVersions();
+        Content.Diffs[("en", 1, 2)] = new JsonArray(Change("title", "changed", "First", "Now"));
+        var app = Load($"content/post/{id:D}");
+        var panel = OpenHistory(app);
+        panel.WaitForAssertion(() => Rows(panel).Count.ShouldBe(2));
+
+        Button(panel, "Compare").Click();
+
+        panel.WaitForAssertion(() => DiffRows(panel, "title").ShouldHaveSingleItem());
+        var comparison = app.FindComponent<VersionComparison>();
+        app.WaitForAssertion(() => Focused().ShouldBe(Reference(comparison.Instance, "summary")));
+        comparison.Find("div[tabindex='-1'] > .fl-alert").HasAttribute("role").ShouldBeFalse();
+        _announcer.Messages.ShouldBe(["Fields changed: 1."]);
+    }
+
+    // Each Compare draws a new comparison, which drops the answer of the one before it.
+    [Fact]
+    public async Task ASlowCompareIsOvertakenByTheNextOne()
+    {
+        var id = Content.Add("post", new JsonObject { ["title"] = "Three" }, version: 3);
+        for (var number = 1; number <= 3; number++)
+        {
+            Content.AddVersion(id, number, new JsonObject { ["title"] = $"Title {number}" });
+        }
+
+        Content.Diffs[("en", 2, 3)] = new JsonArray(Change("title", "changed", "Title 2", "Title 3"));
+        Content.Diffs[("en", 1, 3)] = new JsonArray(Change("title", "changed", "Title 1", "Title 3"));
+        var held = new TaskCompletionSource();
+        Management.HoldPath = path => path.Contains("/versions/2/diff/3", StringComparison.Ordinal) ? held.Task : null;
+        var app = Load($"content/post/{id:D}");
+        var panel = OpenHistory(app);
+        panel.WaitForAssertion(() => Rows(panel).Count.ShouldBe(3));
+        Button(panel, "Compare").Click();
+        panel.WaitForAssertion(() => panel.Find("p[role='status']").TextContent.ShouldContain("Comparing"));
+
+        panel.FindAll("select")[0].Change("1");
+        Button(panel, "Compare").Click();
+
+        panel.WaitForAssertion(() => DiffRows(panel, "title").ShouldBe([["", "Changed", "Title 1", "Title 3"]]));
+        await app.InvokeAsync(held.SetResult);
+        panel.Find(".fl-alert__title").TextContent.ShouldBe("Changes from version 1 to version 3");
+        DiffRows(panel, "title").ShouldBe([["", "Changed", "Title 1", "Title 3"]]);
+        _announcer.Messages.ShouldBe(["Fields changed: 1."]);
+    }
+
+    // The entries of the relations are read once per type for the ids of the diff; a block is named by the labels of its fields.
+    [Fact]
+    public void RelationsAreNamedByTheirEntriesAndABlockByTheLabelsOfItsFields()
+    {
+        var ada = Content.Add("author", new JsonObject { ["name"] = "Ada Lovelace" });
+        var grace = Content.Add("author", new JsonObject { ["name"] = "Grace Hopper" });
+        var id = TwoVersions();
+        Content.Diffs[("en", 1, 2)] = new JsonArray(
+            Change("sections[0]", "added", null, new JsonObject { ["type"] = "hero", ["id"] = "h1", ["heading"] = "Welcome" }),
+            Change("author", "changed", ada.ToString("D"), grace.ToString("D")));
+        var app = Load($"content/post/{id:D}");
+        var panel = OpenHistory(app);
+        panel.WaitForAssertion(() => Rows(panel).Count.ShouldBe(2));
+        var reads = AuthorReads();
+
+        Button(panel, "Compare").Click();
+
+        panel.WaitForAssertion(() => DiffRows(panel, "author").ShouldBe([["", "Changed", "Ada Lovelace", "Grace Hopper"]]));
+        DiffRows(panel, "sections").ShouldBe([["Hero 1", "Added", "No value", "Heading: Welcome"]]);
+        AuthorReads().ShouldBe(reads + 1);
+    }
+
     [Fact]
     public void ALocalizedTypeReadsItsVersionsAndItsDiffInTheLocaleOfTheForm()
     {
@@ -256,6 +354,19 @@ public sealed class VersionHistoryTests : ContentFormTestContext
         Content.ReadLocales.Where(read => read.Read.Contains("/versions", StringComparison.Ordinal)).Select(read => read.Locale).Distinct().ShouldBe(["fr"]);
         panel.Find("[data-field='title'] dd").GetAttribute("lang").ShouldBe("fr");
     }
+
+    private new IRenderedComponent<AdminApp> Load(string route)
+    {
+        Start(ready: false);
+        Services.Replace(ServiceDescriptor.Singleton<IAnnouncer>(_announcer));
+        Ready();
+        Navigation.NavigateTo(route);
+        var app = Render<AdminApp>();
+        app.WaitForAssertion(() => app.Find("main h1"));
+        return app;
+    }
+
+    private int AuthorReads() => Content.Reads.Count(read => read.StartsWith("/api/management/v1/content/author?", StringComparison.Ordinal));
 
     private Guid TwoVersions()
     {
@@ -299,6 +410,13 @@ public sealed class VersionHistoryTests : ContentFormTestContext
         panel.FindAll("button").Single(button => button.TextContent.Trim() == text);
 
     private static IElement Badge(IRenderedComponent<FlDrawer> panel, string field) => panel.Find($"[data-field='{field}'] .fl-badge");
+
+    private sealed class RecordingAnnouncer : IAnnouncer
+    {
+        public List<string> Messages { get; } = [];
+
+        public void Announce(string message, AnnouncementPoliteness politeness = AnnouncementPoliteness.Polite) => Messages.Add(message);
+    }
 
     // Each change of a field: its place, its badge and the values of both versions, if it has any.
     private static string[][] DiffRows(IRenderedComponent<FlDrawer> panel, string field) =>

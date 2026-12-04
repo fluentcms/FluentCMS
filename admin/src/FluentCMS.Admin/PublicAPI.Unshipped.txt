@@ -102,6 +102,7 @@ FluentCMS.Admin.Content.VersionComparison.From.get -> int
 FluentCMS.Admin.Content.VersionComparison.From.set -> void
 FluentCMS.Admin.Content.VersionComparison.Locale.get -> string?
 FluentCMS.Admin.Content.VersionComparison.Locale.set -> void
+override FluentCMS.Admin.Content.VersionComparison.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.Content.VersionComparison.OnInitializedAsync() -> System.Threading.Tasks.Task!
 FluentCMS.Admin.Content.VersionComparison.Site.get -> string?
 FluentCMS.Admin.Content.VersionComparison.Site.set -> void
