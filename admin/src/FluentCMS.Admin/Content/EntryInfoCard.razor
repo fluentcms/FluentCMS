@@ -1,6 +1,6 @@
 @* The facts of a saved entry (admin/design/entry.html#card-info): its id, which a button copies, when it was created, last
    saved and last published in the form's locale, its version there and its type. A locale the entry has no translation in
-   has only the time the entry was created and its type. The input is written by hand because FlTextInput has no place for
+   has only the time the entry was created, in the first locale it had, and its type. The input is written by hand because FlTextInput has no place for
    an action of its host inside its box (fluentcms/FluentCMS.Components#235). *@
 @using System.Globalization
 @inject DocumentInterop Document
@@ -52,11 +52,11 @@
     [Parameter]
     public ContentEntry? Entry { get; set; }
 
-    // The entry in every locale it has, which gives a new locale the time the entry was created.
+    // The entry in every locale it has, which gives a new locale the time the entry was created: the earliest of them.
     [Parameter]
     public IReadOnlyDictionary<string, ContentEntry>? Locales { get; set; }
 
-    private DateTimeOffset? Created => Entry?.CreatedAt ?? Locales?.Values.Select(entry => entry.CreatedAt).FirstOrDefault(at => at is not null);
+    private DateTimeOffset? Created => Entry?.CreatedAt ?? Locales?.Values.Select(entry => entry.CreatedAt).Min();
 
     private RenderFragment Fact(string key, DateTimeOffset at) => __builder =>
     {

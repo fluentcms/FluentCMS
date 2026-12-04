@@ -36,7 +36,8 @@
 @code {
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true, NewLine = "\n" };
 
-    private readonly string id = ElementIds.Next("field");
+    private readonly string ownId = ElementIds.Next("field");
+    private string id => Parts?.Id ?? ownId;
     private readonly string? none = null;
     private FlTextInput? input;
     private FlTextArea? area;

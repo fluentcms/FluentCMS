@@ -21,10 +21,10 @@
         @form?.PanelFoot
     </Footer>
 </FlDrawer>
-<FlDialog id="@($"{PanelId}-leave-dialog")" Alert Size="FlSize.Small" Title="@L["Content.Panel.Leave.Title"]" aria-describedby="@($"{PanelId}-leave-dialog-text")"
+<FlDialog id="@($"{PanelId}-close-dialog")" Alert Size="FlSize.Small" Title="@L["Content.Panel.Leave.Title"]" aria-describedby="@($"{PanelId}-close-dialog-text")"
           Open="@asking" OpenChanged="@(open => { if (!open) Stay(); })">
     <ChildContent>
-        <p id="@($"{PanelId}-leave-dialog-text")">@L["Content.Panel.Leave.Text"]</p>
+        <p id="@($"{PanelId}-close-dialog-text")">@L["Content.Panel.Leave.Text"]</p>
     </ChildContent>
     <Footer>
         <FlButton autofocus OnClick="Stay">@L["Content.Panel.Leave.Cancel"]</FlButton>
@@ -40,6 +40,7 @@
     private int opened;
     private string? savedTitle;
     private IAsyncDisposable? opener;
+    private bool disposed;
 
     // The id of the drawer, which a page with more than one panel makes its own.
     [Parameter]
@@ -67,9 +68,20 @@
     [Parameter]
     public EventCallback OnClose { get; set; }
 
-    // Raised with the entry as each save or action of the form answered it.
+    // Raised with the entry as each save or action of the form answered it, a save that ends after the panel closed too.
     [Parameter]
     public EventCallback<ContentEntry> OnSaved { get; set; }
+
+    // Raised with the entry as the trash holds it, when the form finds the entry there, so the opener can name it.
+    [Parameter]
+    public EventCallback<ContentEntry> OnFoundInTrash { get; set; }
+
+    // The opener tells of the entry the panel creates, so the form does not say "Saved." as well.
+    [Parameter]
+    public bool TellsCreated { get; set; }
+
+    // An id of the form in the panel, made the panel's own so the page under it does not hold the same id.
+    internal static string IdIn(EntryPanel? panel, string id) => panel is null ? id : $"{panel.PanelId}-{id}";
 
     // The form's actions changed, which the foot shows.
     internal void RefreshFoot() => StateHasChanged();
@@ -101,6 +113,7 @@
 
     public async ValueTask DisposeAsync()
     {
+        disposed = true;
         if (opener is not null)
         {
             await opener.DisposeAsync();
@@ -124,6 +137,13 @@
     {
         savedTitle = AdminLabels.Entry(Type, entry);
         await OnSaved.InvokeAsync(entry);
+    }
+
+    internal async Task FoundInTrashAsync(ContentEntry entry)
+    {
+        savedTitle = AdminLabels.Entry(Type, entry);
+        StateHasChanged();
+        await OnFoundInTrash.InvokeAsync(entry);
     }
 
     // The library gives focus back to the element focused as the panel opened; after the question of unsaved changes that
@@ -181,7 +201,12 @@
             opener = null;
             StateHasChanged();
             await Task.Delay(DocumentInterop.DialogFocusDelay);
-            await handle.DisposeAsync();
+
+            // A panel opened meanwhile in this one's place has the focus, which stays there.
+            if (!disposed)
+            {
+                await handle.DisposeAsync();
+            }
         }
 
         await OnClose.InvokeAsync();

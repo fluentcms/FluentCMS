@@ -10,7 +10,7 @@
 @inject IStringLocalizer<AdminResources> L
 @implements IDisposable
 
-<FlCard id="card-status" Title="@L[Plain ? "Content.Details.Status" : "Content.Details.StatusAndSchedule"]" Footer="@(HasFooter ? Foot : null)">
+<FlCard id="@EntryPanel.IdIn(Panel, "card-status")" Title="@L[Plain ? "Content.Details.Status" : "Content.Details.StatusAndSchedule"]" Footer="@(HasFooter ? Foot : null)">
     <div class="fl-stack fl-stack--gap-4">
         @if (EntryId is null)
         {

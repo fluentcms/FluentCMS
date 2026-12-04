@@ -101,7 +101,8 @@
 @code {
     private static readonly IList<JsonNode?> Empty = Array.Empty<JsonNode?>();
     private static readonly IReadOnlyList<ApiProblemError> NoErrors = [];
-    private readonly string id = ElementIds.Next("nested");
+    private readonly string ownId = ElementIds.Next("nested");
+    private string id => Parts?.Id ?? ownId;
     private readonly string listId = ElementIds.Next("nested-list");
     private readonly string addMenuId = ElementIds.Next("nested-add");
     private readonly GroupFocus focus = new();

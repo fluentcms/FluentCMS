@@ -1,7 +1,8 @@
 @* The form of a schedule (spec 4.10, A-27; admin/design/entry.html#schedule-popover, entry-inspector.html#move-publish-popover):
    the action, one date and time control in the user's time zone, which its help names, and what happens to later saves. The
    wall-clock time is sent with the zone, so the server applies the zone's rules on the day. A new schedule starts at the next
-   full hour, a move at the pending moment. The server's refusal of the moment is on the control, any other in an alert. *@
+   full hour, a move at the pending moment. A time that has passed is refused on the control before anything is sent, as
+   the date control's minimum does not stop one; the server's refusal of the moment is there too, any other in an alert. *@
 @inject ManagementClient Client
 @inject FormatService Formats
 @inject TimeProvider Time
@@ -161,6 +162,12 @@
         if (at is not { } moment)
         {
             (error, focusInput) = (L["Content.Schedule.MissingDate"], true);
+            return;
+        }
+
+        if (moment <= Formats.Local(Time.GetUtcNow()))
+        {
+            (error, problem, focusInput) = (L["Content.Schedule.Past"], null, true);
             return;
         }
 

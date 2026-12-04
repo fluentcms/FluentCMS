@@ -10,10 +10,10 @@
 <FlAlert Tone="FlBadgeTone.Info" Icon="FlIcons.Languages" Actions="@(MaySave && Sources.Any() ? CopyButtons : null)">
     @L[MaySave ? "Content.Form.NewLocale" : "Content.Form.NoLocale", ShellNavigation.LocaleName(LocaleCode)]
 </FlAlert>
-<FlDialog id="copy-dialog" Alert Size="FlSize.Small" Title="@L["Content.Form.Copy.Title"]" aria-describedby="copy-dialog-text"
+<FlDialog id="@EntryPanel.IdIn(Panel, "copy-dialog")" Alert Size="FlSize.Small" Title="@L["Content.Form.Copy.Title"]" aria-describedby="@EntryPanel.IdIn(Panel, "copy-dialog-text")"
           Open="@(asked is not null)" OpenChanged="@(open => { if (!open) asked = null; })">
     <ChildContent>
-        <p id="copy-dialog-text">@L["Content.Form.Copy.Text", ShellNavigation.LocaleName(asked ?? "")]</p>
+        <p id="@EntryPanel.IdIn(Panel, "copy-dialog-text")">@L["Content.Form.Copy.Text", ShellNavigation.LocaleName(asked ?? "")]</p>
     </ChildContent>
     <Footer>
         <FlButton autofocus OnClick="@(() => asked = null)">@L["Content.Form.Copy.Cancel"]</FlButton>
@@ -29,6 +29,9 @@
 
     // A read that ends after the notice has gone tells nothing.
     private bool gone;
+
+    [CascadingParameter]
+    private EntryPanel? Panel { get; set; }
 
     [Parameter, EditorRequired]
     public string Type { get; set; } = "";
@@ -122,7 +125,7 @@
             }
             else if (take?.Invoke(entry) == true)
             {
-                Tell(L["Content.Form.Copied", name], FlBadgeTone.Success);
+                Tell(L["Content.Form.Copied", name], FlBadgeTone.Success, L["Content.Form.CopiedText"]);
             }
         }
         catch (Exception exception) when (exception is ApiProblemException or HttpRequestException or TaskCanceledException or JsonException)
@@ -138,7 +141,7 @@
         }
     }
 
-    private void Tell(string text, FlBadgeTone tone) => Toasts.Show(new FlToastMessage { Title = text, Tone = tone });
+    private void Tell(string title, FlBadgeTone tone, string? text = null) => Toasts.Show(new FlToastMessage { Title = title, Text = text, Tone = tone });
 
     public void Dispose() => gone = true;
 }

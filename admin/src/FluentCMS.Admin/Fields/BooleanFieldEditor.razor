@@ -30,10 +30,12 @@
 </FieldFrame>
 
 @code {
-    private readonly string id = ElementIds.Next("field");
+    private readonly string ownId = ElementIds.Next("field");
     private ElementReference input;
     private FieldFrame? frame;
     private bool on;
+
+    private string id => Parts?.Id ?? ownId;
 
     private string DescriptionId => id + "__description";
 

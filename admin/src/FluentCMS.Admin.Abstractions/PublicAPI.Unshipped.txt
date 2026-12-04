@@ -567,6 +567,8 @@ FluentCMS.Admin.Fields.FieldParts.Actions.init -> void
 FluentCMS.Admin.Fields.FieldParts.Class.get -> string?
 FluentCMS.Admin.Fields.FieldParts.Class.init -> void
 FluentCMS.Admin.Fields.FieldParts.FieldParts() -> void
+FluentCMS.Admin.Fields.FieldParts.Id.get -> string?
+FluentCMS.Admin.Fields.FieldParts.Id.init -> void
 FluentCMS.Admin.Fields.FieldParts.Mark.get -> Microsoft.AspNetCore.Components.RenderFragment?
 FluentCMS.Admin.Fields.FieldParts.Mark.init -> void
 FluentCMS.Admin.Fields.FieldParts.Title.get -> bool
