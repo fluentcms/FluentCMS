@@ -3,7 +3,8 @@
    field of several assets is the library's sortable list, dragged or moved with the arrow buttons. The value is written as
    an id, or a list of ids in order. The group is drawn on the classes of the library's field, whose own group needs a
    control of the library inside it. The form's parts are drawn as the core editors' frame draws them, except the actions,
-   which stand beside the picker's button as the mockup has them, and after the help when there is no button. *@
+   which stand in the cluster of the picker's button as the mockup has them, and in a cluster after the help when there is no
+   button. *@
 @attribute [FieldEditor("media")]
 @inherits FieldEditorBase
 @implements IDisposable
@@ -16,6 +17,7 @@
 @using FluentCMS.Admin.Plugins
 @using FluentCMS.Components
 @using FluentCMS.Plugins.Media.Admin.Api
+@using Microsoft.AspNetCore.Components.Web
 @using Microsoft.Extensions.Localization
 @inject IManagementApi Api
 @inject IAdminContext Context
@@ -78,9 +80,9 @@
     {
         <p class="fl-field__help" id="@helpId">@Help</p>
     }
-    @if (!CanChoose)
+    @if (!CanChoose && Parts?.Actions is { } actions)
     {
-        @Parts?.Actions
+        <div class="fl-cluster">@actions</div>
     }
 </div>
 
@@ -101,6 +103,9 @@
     private bool pickerFailed;
     private int focusGeneration;
     private IReadOnlyList<Guid>? idsRead;
+    private IReadOnlyList<Guid> keyedIds = [];
+    private List<string> keys = [];
+    private int lastKey;
     private JsonNode? idsOf;
 
     // The control that gets focus after the next render, since the one that had it left the document.
@@ -116,22 +121,53 @@
             if (idsRead is null || !ReferenceEquals(idsOf, Value))
             {
                 (idsRead, idsOf) = (MediaFieldValues.Ids(Value), Value);
+                keys = KeysOf(idsRead);
             }
 
             return idsRead;
         }
     }
 
+    // The key of each copy of an asset the value holds twice follows that copy through a removal or a move, so that the row
+    // the user acted on is the one that goes or moves. A value from outside keeps the keys of the ids it still holds, in order.
+    private List<string> KeysOf(IReadOnlyList<Guid> ids)
+    {
+        if (ids.SequenceEqual(keyedIds))
+        {
+            return keys;
+        }
+
+        var free = keyedIds.Zip(keys).ToList();
+        List<string> next = [];
+        foreach (var id in ids)
+        {
+            var at = free.FindIndex(pair => pair.First == id);
+            if (at >= 0)
+            {
+                next.Add(free[at].Second);
+                free.RemoveAt(at);
+            }
+            else
+            {
+                next.Add($"{id:D}-{(++lastKey).ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+            }
+        }
+
+        keyedIds = ids;
+        return next;
+    }
+
+    // The ids and keys the editor is about to write, which the value it writes then keeps.
+    private void Expect(IReadOnlyList<ChosenAsset> items) => (keyedIds, keys) = ([.. items.Select(item => item.Id)], [.. items.Select(item => item.Key)]);
+
+    // A value the parent did not take leaves the expected keys behind; they are matched to the value again.
     private IReadOnlyList<ChosenAsset> Chosen
     {
         get
         {
-            Dictionary<Guid, int> seen = [];
-            return [.. Ids.Select((id, position) =>
-            {
-                var occurrence = seen[id] = seen.GetValueOrDefault(id) + 1;
-                return new ChosenAsset(id, $"{id:D}-{occurrence.ToString(System.Globalization.CultureInfo.InvariantCulture)}", position);
-            })];
+            var ids = Ids;
+            keys = KeysOf(ids);
+            return [.. ids.Select((id, position) => new ChosenAsset(id, keys[position], position))];
         }
     }
 
@@ -268,14 +304,20 @@
         await ReadAssetsAsync();
     }
 
-    private Task ReorderedAsync(IReadOnlyList<ChosenAsset> items) => WriteAsync([.. items.Select(item => item.Id)]);
+    private Task ReorderedAsync(IReadOnlyList<ChosenAsset> items)
+    {
+        Expect(items);
+        return WriteAsync([.. items.Select(item => item.Id)]);
+    }
 
     private async Task RemoveAsync(int position)
     {
+        var kept = Chosen.Where(item => item.Position != position).ToList();
         var ids = Ids.ToList();
         var removed = NameOf(ids[position]);
         ids.RemoveAt(position);
         refocusing = true;
+        Expect(kept);
         await WriteAsync(ids);
 
         // Focus goes to the remove button of the asset that took the removed one's place, or to the picker when none is left;

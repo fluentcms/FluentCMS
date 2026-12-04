@@ -1,8 +1,9 @@
 @* The editor of a relation field (spec 4.6, 4.9; admin/design/entry-relation.html): each chosen entry a row with its label
    (spec 4.1) and its remove button; the relation picker to choose them, offered when the caller may read the target. An
    ordered relation to many is the library's sortable list, dragged or moved with the arrow buttons; any other is a list of
-   rows on the same classes, since the library's list always has the move buttons. A read gives the value as references and a
-   change writes it as ids, an id or a list of ids, as the Management API takes them. *@
+   rows on the same classes, since the library's list always has the move buttons. The field's actions stand beside the
+   picker's button, as in the media field. A read gives the value as references and a change writes it as ids, an id or a
+   list of ids, as the Management API takes them. *@
 @inherits FieldEditorBase
 @implements IDisposable
 @using FluentCMS.Admin.Pickers
@@ -14,7 +15,7 @@
 @inject IFlToastService Toasts
 @inject IStringLocalizer<AdminResources> L
 
-<FieldFrame @ref="frame" Id="@id" Label="@Label" Group="true" Required="@Required" Error="@ErrorText" Help="@Help" Focusable="@(ReadOnly || target is null)">
+<FieldFrame @ref="frame" Id="@id" Label="@Label" Group="true" Required="@Required" Error="@ErrorText" Help="@Help" Focusable="@(ReadOnly || target is null)" DrawsActions="@(!ReadOnly && target is not null)">
     @if (Ids.Count == 0)
     {
         <p class="fl-field__help">@L["Content.Relation.None"]</p>
@@ -57,6 +58,7 @@
             {
                 <FlButton Variant="FlButtonVariant.Subtle" Icon="FlIcons.Plus" aria-haspopup="dialog" OnClick="@(() => OpenPanel(null))">@L["Content.Relation.Create", AdminLabels.Type(target, L)]</FlButton>
             }
+            @Parts?.Actions
         </div>
     }
 </FieldFrame>
@@ -86,6 +88,9 @@
     private bool picking;
     private bool refocusing;
     private IReadOnlyList<Guid>? idsRead;
+    private IReadOnlyList<Guid> keyedIds = [];
+    private List<string> keys = [];
+    private int lastKey;
     private JsonNode? idsOf;
     private string? labelsLocale;
     private readonly string panelId = ElementIds.Next("related-panel");
@@ -112,22 +117,53 @@
             if (idsRead is null || !ReferenceEquals(idsOf, Value))
             {
                 (idsRead, idsOf) = (RelationReads.Ids(Value), Value);
+                keys = KeysOf(idsRead);
             }
 
             return idsRead;
         }
     }
 
+    // The key of each copy of an entry the value holds twice follows that copy through a removal or a move, so that the row
+    // the user acted on is the one that goes or moves. A value from outside keeps the keys of the ids it still holds, in order.
+    private List<string> KeysOf(IReadOnlyList<Guid> ids)
+    {
+        if (ids.SequenceEqual(keyedIds))
+        {
+            return keys;
+        }
+
+        var free = keyedIds.Zip(keys).ToList();
+        List<string> next = [];
+        foreach (var id in ids)
+        {
+            var at = free.FindIndex(pair => pair.First == id);
+            if (at >= 0)
+            {
+                next.Add(free[at].Second);
+                free.RemoveAt(at);
+            }
+            else
+            {
+                next.Add($"{id:D}-{(++lastKey).ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+            }
+        }
+
+        keyedIds = ids;
+        return next;
+    }
+
+    // The ids and keys the editor is about to write, which the value it writes then keeps.
+    private void Expect(IReadOnlyList<ChosenEntry> items) => (keyedIds, keys) = ([.. items.Select(item => item.Id)], [.. items.Select(item => item.Key)]);
+
+    // A value the parent did not take leaves the expected keys behind; they are matched to the value again.
     private IReadOnlyList<ChosenEntry> Chosen
     {
         get
         {
-            Dictionary<Guid, int> seen = [];
-            return [.. Ids.Select((id, position) =>
-            {
-                var occurrence = seen[id] = seen.GetValueOrDefault(id) + 1;
-                return new ChosenEntry(id, $"{id:D}-{occurrence.ToString(System.Globalization.CultureInfo.InvariantCulture)}", position);
-            })];
+            var ids = Ids;
+            keys = KeysOf(ids);
+            return [.. ids.Select((id, position) => new ChosenEntry(id, keys[position], position))];
         }
     }
 
@@ -272,14 +308,20 @@
         await ReadLabelsAsync();
     }
 
-    private Task ReorderedAsync(IReadOnlyList<ChosenEntry> items) => WriteAsync([.. items.Select(item => item.Id)]);
+    private Task ReorderedAsync(IReadOnlyList<ChosenEntry> items)
+    {
+        Expect(items);
+        return WriteAsync([.. items.Select(item => item.Id)]);
+    }
 
     private async Task RemoveAsync(int position)
     {
+        var kept = Chosen.Where(item => item.Position != position).ToList();
         var ids = Ids.ToList();
         var removed = ids[position];
         ids.RemoveAt(position);
         refocusing = true;
+        Expect(kept);
         await WriteAsync(ids);
 
         // Focus goes to the remove button of the entry that took the removed one's place, or to the picker when none is left;

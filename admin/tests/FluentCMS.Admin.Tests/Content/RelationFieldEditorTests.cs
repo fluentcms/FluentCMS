@@ -2,8 +2,10 @@ using System.Text.Json.Nodes;
 using Bunit;
 using FluentCMS.Admin.Api;
 using FluentCMS.Admin.Fields;
+using FluentCMS.Components;
 using Shouldly;
 using Xunit;
+using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
 
 namespace FluentCMS.Admin.Tests.Content;
 
@@ -97,6 +99,47 @@ public sealed class RelationFieldEditorTests : RelationTesting
         editor.WaitForAssertion(() => FocusedReference.ShouldBe(ButtonReference(editor, Text("Content.Relation.ChooseEntries"))));
     }
 
+    // The value may hold an entry twice, which the server keeps: removing its first copy takes that copy's row, and focus goes
+    // to the row of the copy that took its place.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RemovingTheFirstCopyOfAnEntryHeldTwiceTakesThatRow(bool ordered)
+    {
+        var a = Content.Add("tag", new JsonObject { ["name"] = "a" });
+        var b = Content.Add("tag", new JsonObject { ["name"] = "b" });
+        StartShell();
+        var editor = Editor(Relation("tags", "tag", multiple: true, ordered: ordered), Ids(a, a, b));
+        editor.WaitForAssertion(() => Labels(editor).ShouldBe(["a", "a", "b"]));
+        var copies = RemoveButtons(editor, "a");
+
+        editor.FindAll("button").First(button => button.GetAttribute("aria-label") == Text("Content.Relation.Remove", "a")).Click();
+
+        editor.WaitForAssertion(() => Strings(Written).ShouldBe([a.ToString("D"), b.ToString("D")]));
+        editor.WaitForAssertion(() => Labels(editor).ShouldBe(["a", "b"]));
+        RemoveButtons(editor, "a").ShouldBe([copies[1]]);
+        editor.WaitForAssertion(() => FocusedReference.ShouldBe(ReferenceOf(copies[1])));
+    }
+
+    // The labels of a localized target are read in the content locale, and again in another.
+    [Fact]
+    public void TheLabelsAreReadInTheContentLocaleAndAgainInAnother()
+    {
+        var tag = Type("tag", fields: Field("name", required: true));
+        tag["localized"] = true;
+        Management.SetTypes(MainSite, Type("article", fields: Field("title")), tag);
+        var a = Content.Add("tag", new JsonObject { ["name"] = "news" });
+        Content.Add("tag", new JsonObject { ["name"] = "nouvelles" }, id: a, locale: "fr");
+        StartShell();
+        var editor = Editor(Relation("tags", "tag", multiple: true), Ids(a));
+        editor.WaitForAssertion(() => Labels(editor).ShouldBe(["news"]));
+
+        editor.Render(parameters => parameters.Add(field => field.ContentLocale, "fr"));
+
+        editor.WaitForAssertion(() => Labels(editor).ShouldBe(["nouvelles"]));
+        editor.Find(".fl-sortable-list__content span[lang]").GetAttribute("lang").ShouldBe("fr");
+    }
+
     [Fact]
     public async Task AFieldWithNothingToPressTakesFocusAsAGroup()
     {
@@ -162,4 +205,8 @@ public sealed class RelationFieldEditorTests : RelationTesting
         Labels(editor).ShouldBe([id.ToString("D")]);
         editor.FindAll("button").Select(button => button.GetAttribute("aria-label")).ShouldBe([Text("Content.Relation.Remove", id.ToString("D"))]);
     }
+
+    // The remove buttons of the rows of an entry, in order.
+    private List<FlButton> RemoveButtons(IRenderedComponent<RelationFieldEditor> editor, string label) =>
+        [.. editor.FindComponents<FlButton>().Where(button => button.Find("button").GetAttribute("aria-label") == Text("Content.Relation.Remove", label)).Select(button => button.Instance)];
 }

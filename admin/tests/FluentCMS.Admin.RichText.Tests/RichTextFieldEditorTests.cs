@@ -382,7 +382,7 @@ public sealed class RichTextFieldEditorTests : BunitContext
         var field = cut.Find(".fl-field");
         field.ClassList.ShouldBe(["fl-field", "admin-span-6"]);
         field.QuerySelector(":scope > .fl-field__label > .mark").ShouldNotBeNull();
-        field.QuerySelector(":scope > .fl-field__help + .actions").ShouldNotBeNull();
+        field.QuerySelector(":scope > .fl-field__help + .fl-cluster > .actions").ShouldNotBeNull();
     }
 
     private static IElement StyleButton(IRenderedComponent<RichTextFieldEditor> cut) => cut.Find("[role=toolbar] > button[aria-haspopup=menu]");

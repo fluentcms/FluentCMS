@@ -1,7 +1,9 @@
 @* The editor of a date and time field: the browser's date and time input, in the user's time zone, which the help names; the
    value is sent as the instant in UTC. Seconds show when the value has them. A time the clock skips, in the hour a change to
-   summer time leaves out, is refused and stays shown to be corrected; one the clock shows twice is the first. *@
+   summer time leaves out, is refused and stays shown to be corrected; one the clock shows twice is the first. When the user
+   chooses another time zone while the form is open, the value is shown again in the new one. *@
 @inherits FieldEditorBase
+@implements IDisposable
 @inject FormatService Formats
 @inject IStringLocalizer<AdminResources> L
 
@@ -43,16 +45,32 @@
 
     private string? Error => FieldValues.Errors(skipped, ErrorText);
 
+    protected override void OnInitialized() => Formats.Changed += OnFormatsChanged;
+
     // A value from outside, such as a restored draft, replaces a time the clock skips that is still shown.
     protected override void OnParametersSet()
     {
         if (!started || !JsonNode.DeepEquals(Value, shown))
         {
             started = true;
-            shown = Value?.DeepClone();
-            skipped = null;
-            local = FieldValues.Moment(Value) is { } moment ? Formats.Local(moment) : null;
+            Show(Value);
         }
+    }
+
+    public void Dispose() => Formats.Changed -= OnFormatsChanged;
+
+    // The value the form holds, in the zone chosen now; a time the clock skips that is not sent yet is dropped with it.
+    private void OnFormatsChanged() => _ = InvokeAsync(() =>
+    {
+        Show(Value);
+        StateHasChanged();
+    });
+
+    private void Show(JsonNode? value)
+    {
+        shown = value?.DeepClone();
+        skipped = null;
+        local = FieldValues.Moment(value) is { } moment ? Formats.Local(moment) : null;
     }
 
     public override async ValueTask FocusAsync()

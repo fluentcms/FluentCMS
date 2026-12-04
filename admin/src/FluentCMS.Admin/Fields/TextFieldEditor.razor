@@ -1,6 +1,7 @@
 @* The editor of a one-line text, email or URL field. Text is in the content locale's language and direction, and the title of
    its type is large; an email or URL is left to right, with its own keyboard, and its form is checked as the user leaves it,
-   as the server checks it. The counter follows the field's maxLength. *@
+   as the server checks it. Its maxLength is counted, not enforced, so that a longer paste stays whole to be corrected, as
+   before the rebuild. *@
 @inherits FieldEditorBase
 @inject IStringLocalizer<AdminResources> L
 
@@ -10,7 +11,6 @@
                  Type="@InputType"
                  Size="@(Parts?.Title == true ? FlSize.Large : FlSize.Medium)"
                  ReadOnly="@ReadOnly"
-                 MaxLength="@Field.Validation.MaxLength"
                  UpdateOnInput="true"
                  Value="@Shown"
                  ValueChanged="@ChangeTextAsync"
@@ -46,7 +46,7 @@
     // A read-only field without a value says so.
     private string? Shown => ReadOnly && string.IsNullOrEmpty(text) ? L["Content.Form.NoValue"] : text;
 
-    private string? Count => Field.Validation.MaxLength is { } max ? FieldValues.Count(text, max) : null;
+    private string? Count => FieldValues.Counted(Field, text, ReadOnly);
 
     protected override void OnParametersSet() => text = FieldValues.Text(Value) ?? Value?.ToJsonString();
 

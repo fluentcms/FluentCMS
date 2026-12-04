@@ -6,7 +6,8 @@ namespace FluentCMS.Admin.Fields;
 /// What the form knows of a field and gives its editor to draw, cascaded to every <see cref="FieldEditorBase"/> as
 /// <see cref="FieldEditorBase.Parts"/>: the field's place in the form's grid, whether it is the title of its type, the mark
 /// that follows its label and its actions. The mark and the actions are drawn as they are, so an editor needs no text or icon
-/// of the admin's.
+/// of the admin's. They belong to one field: an editor that renders the editors of other fields, as the form of a block does,
+/// cascades each of them the parts of its own field, or <see langword="null"/>, and never passes its own on.
 /// </summary>
 public sealed class FieldParts
 {
@@ -32,8 +33,9 @@ public sealed class FieldParts
     public RenderFragment? Mark { get; init; }
 
     /// <summary>
-    /// Gets the field's actions, drawn after its help and before its counter, or <see langword="null"/> when the field has
-    /// none.
+    /// Gets the field's actions, a button and its menu, or <see langword="null"/> when the field has none. An editor puts them
+    /// in a cluster (<c>fl-cluster</c>): one of their own after its help and before its counter, or the cluster of its own
+    /// buttons.
     /// </summary>
     public RenderFragment? Actions { get; init; }
 }

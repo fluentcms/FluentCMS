@@ -12,9 +12,11 @@ namespace FluentCMS.Admin.Fields;
 /// <remarks>
 /// The form also cascades the <see cref="Parts"/> of the field, which an editor draws in its field as the core editors do:
 /// <see cref="FieldParts.Class"/> on the field's root element, <see cref="FieldParts.Mark"/> after the label's text and its
-/// required mark, and <see cref="FieldParts.Actions"/> after the help and before a counter. An editor with buttons of its own,
-/// such as one that opens a picker, puts the actions beside them instead. Without the parts, as outside a form, the editor
-/// draws none of them.
+/// required mark, also when the label is a switch's own, and <see cref="FieldParts.Actions"/> in a cluster after the help and
+/// before a counter. An editor with buttons of its own, such as the relation and media fields with their pickers, puts the
+/// actions in the cluster of those buttons instead. Without the parts, as outside a form, the editor draws none of them. An
+/// editor that renders other editors, such as the form of a block, cascades each of them the parts of its own field, or
+/// none: never its own.
 /// </remarks>
 public abstract class FieldEditorBase : ComponentBase
 {
@@ -79,7 +81,7 @@ public abstract class FieldEditorBase : ComponentBase
     /// mark after its label and its actions; <see langword="null"/> outside a form.
     /// </summary>
     [CascadingParameter]
-    protected FieldParts? Parts { get; set; }
+    protected FieldParts? Parts { get; private set; }
 
     /// <summary>Gets the label of the field.</summary>
     protected string Label => LabelOf(Field);

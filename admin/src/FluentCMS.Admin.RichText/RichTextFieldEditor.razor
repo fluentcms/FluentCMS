@@ -15,7 +15,7 @@
 @if (unavailable || unsupported)
 {
     @* The value as it is, read-only, so the form still shows it and keeps it. *@
-    <FlField Label="@Label" Required="@Required" Error="@ErrorText" Help="@Help">
+    <FlField class="@Parts?.Class" Label="@Label" Required="@Required" Error="@ErrorText" Help="@Help">
         <FlAlert Tone="FlBadgeTone.Warning">@L[unavailable ? "RichText.Editor.Unavailable" : "RichText.Editor.Unsupported"]</FlAlert>
         <FlTextArea Value="@JsonText" ValueExpression="@(() => JsonText)" ReadOnly Mono Rows="9" spellcheck="false" dir="ltr" />
     </FlField>
@@ -75,7 +75,10 @@ else
         {
             <p class="fl-field__help" id="@helpId">@Help</p>
         }
-        @Parts?.Actions
+        @if (Parts?.Actions is { } actions)
+        {
+            <div class="fl-cluster">@actions</div>
+        }
     </div>
     @if (HasToolbar)
     {

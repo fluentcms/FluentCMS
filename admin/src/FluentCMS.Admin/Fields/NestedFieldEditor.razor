@@ -41,7 +41,10 @@
             {
                 <p class="fl-field__help">@help</p>
             }
-            @Parts?.Actions
+            @if (Parts?.Actions is { } actions)
+            {
+                <div class="fl-cluster">@actions</div>
+            }
         </ChildContent>
     </FlDisclosure>
     return;
@@ -259,6 +262,10 @@
     private string? ErrorPathOf(int position) =>
         !IsList ? Field.Name : errorKeys.IndexOf(KeyOf(position)) is var at and >= 0 ? PathOf(at) : null;
 
+    // The errors of the items: the field's own, at its name, are shown once, by the field, and not again at the top of a single
+    // component's form, whose path is the field's name too.
+    private IReadOnlyList<ApiProblemError> ItemErrors => Errors.Any(error => error.Path == Field.Name) ? [.. Errors.Where(error => error.Path != Field.Name)] : Errors;
+
     // The field's own errors, at its name, are not in an item.
     private bool HasErrors(int position) =>
         ErrorPathOf(position) is { } path && Errors.Any(error => error.Path != Field.Name && NestedValues.Under(error.Path, path));
@@ -376,7 +383,7 @@
                        Value="@item"
                        ValueChanged="@(value => ChangeItemAsync(KeyOf(position), value))"
                        Path="@(path ?? PathOf(position))"
-                       Errors="@(path is null ? NoErrors : Errors)"
+                       Errors="@(path is null ? NoErrors : ItemErrors)"
                        ReadOnly="@ReadOnly"
                        ContentLocale="@ContentLocale"
                        TextDirection="@TextDirection" />

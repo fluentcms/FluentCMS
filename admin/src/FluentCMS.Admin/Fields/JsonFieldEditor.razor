@@ -6,7 +6,7 @@
 <FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@Error" Help="@Help" After="@(ReadOnly ? null : FormatButton)">
     @if (ReadOnly && Value is null)
     {
-        <FlTextInput id="@id" ReadOnly="true" Mono="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => empty)" dir="@LeftToRight"
+        <FlTextInput id="@id" ReadOnly="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => empty)"
                      aria-describedby="@FieldFrame.DescribedBy(id, Error, Help, null, null)" />
     }
     else
@@ -50,7 +50,7 @@
     private string? Error => FieldValues.Errors(parseError, ErrorText);
 
     private RenderFragment FormatButton => @<div class="fl-cluster">
-        <FlButton Size="FlSize.Small" Icon="FlIcons.Code" OnClick="Format">@L["Content.Field.JsonFormat"]<span class="fl-visually-hidden">@(" " + L["Content.Field.JsonFormatOf", Label])</span></FlButton>
+        <FlButton Size="FlSize.Small" Icon="FlIcons.Code" Disabled="@(parseError is not null)" OnClick="Format">@L["Content.Field.JsonFormat"]<span class="fl-visually-hidden">@(" " + L["Content.Field.JsonFormatOf", Label])</span></FlButton>
     </div>;
 
     protected override void OnParametersSet()
