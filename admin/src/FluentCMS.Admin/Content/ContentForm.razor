@@ -36,20 +36,6 @@
 
 @switch (state)
 {
-    case FormState.Loading:
-        <div class="fl-stack fl-app-shell__page">
-            <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Content.Form.Loading"]</p>
-            <div class="fl-columns" aria-hidden="true">
-                <div class="fl-stack fl-columns__main">
-                    <div class="fl-card"><div class="fl-card__body"><div class="fl-stack fl-stack--gap-4"><span class="fl-skeleton fl-skeleton--l fl-skeleton--short"></span><span class="fl-skeleton fl-skeleton--block"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span></div></div></div>
-                    <div class="fl-card"><div class="fl-card__body"><div class="fl-stack fl-stack--gap-4"><span class="fl-skeleton fl-skeleton--block"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span></div></div></div>
-                </div>
-                <div class="fl-stack fl-columns__side">
-                    <div class="fl-card"><div class="fl-card__body"><div class="fl-stack fl-stack--gap-4"><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span></div></div></div>
-                </div>
-            </div>
-        </div>
-        break;
     case FormState.TypeNotFound:
         <StateCard Icon="FlIcons.Search" Heading="@L["Content.Form.TypeNotFoundHeading"]" Text="@L["Content.Form.TypeNotFound"]">
             <Actions><FlButton Href="" Icon="FlIcons.House">@L["Shell.Sidebar.Home"]</FlButton></Actions>
@@ -67,24 +53,13 @@
     case FormState.InTrash when trashed is { } inTrash:
         <EntryInTrash Type="@(type!)" Entry="@inTrash.Entry" Site="@CurrentSite.Site" Locale="@inTrash.Locale" Back="@BackButton(FlButtonVariant.Subtle)" OnRestored="ReloadAsync" />
         break;
-    case FormState.Failed:
-        <div class="fl-stack fl-app-shell__page">
-            <FlCard aria-labelledby="entry-state-title" role="alert">
-                <FlEmptyState id="entry-state" HeadingLevel="1" Icon="FlIcons.TriangleAlert" Title="@L["Content.Form.ReadFailed"]">
-                    <Actions>
-                        <FlButton Icon="FlIcons.RefreshCw" OnClick="ReloadAsync">@L["Shell.Start.TryAgain"]</FlButton>
-                        @BackButton(FlButtonVariant.Subtle)
-                    </Actions>
-                </FlEmptyState>
-            </FlCard>
-        </div>
-        break;
     default:
-        @if ((read?.Entry ?? namedBy) is { } named && !IsSingleton && !InPanel)
+        @* Loading and a failed read are drawn here too, so that the preview pane is kept through a read of the same entry. *@
+        @if (state == FormState.Ready && (read?.Entry ?? namedBy) is { } named && !IsSingleton && !InPanel)
         {
             <PageCrumb Text="@AdminLabels.Entry(type!, named)" />
         }
-        @if (!InPanel)
+        @if (!InPanel && state == FormState.Ready)
         {
         <div class="fl-app-shell__band fl-app-shell__band--sticky">
             <header class="fl-page-header">
@@ -105,7 +80,7 @@
                         }
                     </div>
                     <ul class="fl-page-header__meta">
-                        <li>@SaveState(by: true)</li>
+                        <li class="admin-wrap">@SaveState(by: true)</li>
                         @if (read?.Entry is { } entry)
                         {
                             <li>@L["Content.Versions.Version", entry.Version]</li>
@@ -158,124 +133,160 @@
         }
 
         <div class="fl-stack fl-app-shell__page">
-            @PanelStatus()
-            @if (!MaySave)
+            @if (state == FormState.Loading)
             {
-                <FlAlert Icon="FlIcons.Lock">@L["Content.Form.MayNotChange"]</FlAlert>
+                <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Content.Form.Loading"]</p>
             }
-            @if (restored)
+            else if (state == FormState.Ready)
             {
-                <FlAlert Tone="FlBadgeTone.Info" Icon="FlIcons.History">@L["Content.Form.Restored"]</FlAlert>
-            }
-            @if (saveFailure is { } failure)
-            {
-                <div @ref="problemRegion" tabindex="-1">@Problem(failure)</div>
-            }
-            @if (warnings.Count > 0)
-            {
-                <FlAlert Tone="FlBadgeTone.Warning" Title="@L["Content.Form.Warnings"]">
-                    <ul>
-                        @foreach (var warning in warnings)
-                        {
-                            <li>
-                                @if (warning is { TargetType: { } targetType, TargetId: { } targetId })
-                                {
-                                    <a class="fl-link" href="@ContentRoutes.Entry(targetType, targetId)">@warning.Message</a>
-                                }
-                                else
-                                {
-                                    @warning.Message
-                                }
-                            </li>
-                        }
-                    </ul>
-                </FlAlert>
-            }
-            @if (read?.IsNewLocale == true && entryId is { } untranslated && ContentCode is { } newCode)
-            {
-                <NewLocaleNotice Type="@Type" Id="@untranslated" LocaleCode="@newCode" Locales="@locales" MaySave="@MaySave" Unsaved="@IsDirty" OnCopy="@CopyIn(generation)" />
+                @PanelStatus()
+                @if (!MaySave)
+                {
+                    <FlAlert Icon="FlIcons.Lock">@L["Content.Form.MayNotChange"]</FlAlert>
+                }
+                @if (restored)
+                {
+                    <FlAlert Tone="FlBadgeTone.Info" Icon="FlIcons.History">@L["Content.Form.Restored"]</FlAlert>
+                }
+                @if (saveFailure is { } failure)
+                {
+                    <div @ref="problemRegion" tabindex="-1">@Problem(failure)</div>
+                }
+                @if (warnings.Count > 0)
+                {
+                    <FlAlert Tone="FlBadgeTone.Warning" Title="@L["Content.Form.Warnings"]">
+                        <ul>
+                            @foreach (var warning in warnings)
+                            {
+                                <li>
+                                    @if (warning is { TargetType: { } targetType, TargetId: { } targetId })
+                                    {
+                                        <a class="fl-link" href="@ContentRoutes.Entry(targetType, targetId)">@warning.Message</a>
+                                    }
+                                    else
+                                    {
+                                        @warning.Message
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    </FlAlert>
+                }
+                @if (read?.IsNewLocale == true && entryId is { } untranslated && ContentCode is { } newCode)
+                {
+                    <NewLocaleNotice Type="@Type" Id="@untranslated" LocaleCode="@newCode" Locales="@locales" MaySave="@MaySave" Unsaved="@IsDirty" OnCopy="@CopyIn(generation)" />
+                }
             }
             @* The preview is beside the form or under it; without one the wrapper has no class and changes nothing. *@
             <div class="@PreviewLayout">
-            <div class="fl-columns">
-                <div class="fl-stack fl-columns__main">
-                    @if (Untabbed is { } main)
-                    {
-                        @Groups(main)
-                    }
-                    @if (ShownTabs.Any())
-                    {
-                        <FlTabs id="entry-tabs" Label="@L["Content.Form.Tabs"]" Value="@ActiveTab" ValueChanged="@(value => activeTab = value)">
-                            @foreach (var index in ShownTabs)
-                            {
-                                var problems = ProblemsIn(tabbed[index]);
-                                <FlTab @key="index" Value="@TabId(index)" Text="@(tabbed[index].Name!)" Status="@(problems > 0 ? FlTabStatus.Danger : null)"
-                                       StatusText="@(problems > 0 ? ProblemCount(problems) : null)">
-                                    <div class="fl-stack">@Groups(tabbed[index])</div>
-                                </FlTab>
-                            }
-                        </FlTabs>
-                    }
-                </div>
-                <aside class="fl-stack fl-columns__side" aria-label="@L["Content.Form.Details"]">
-                    <EntryStatusCard Type="@(type!)" Entry="@read?.Entry" EntryId="@entryId" Site="@site" Locale="@locale" LocaleCode="@ContentCode" Locales="@locales"
-                                     Access="@access" MayUnpublish="@MayUnpublish" MayDiscard="@MayDiscard" Unsaved="@IsDirty" OnScheduleChanged="ScheduleChanged"
-                                     OnUnpublish="@(() => Ask(EntryAction.Unpublish))" OnDiscard="@(() => Ask(EntryAction.Discard))" OnCompare="@CompareIn(generation)" />
-                    @if (MayShowHistory)
-                    {
-                        <EntryLastVersions Type="@Type" EntryId="@entryId!.Value" Site="@read!.Site" Locale="@read.Locale" Version="@read.Entry!.Version"
-                                           OnViewAll="@(() => historyOpen = true)" OnNewest="@(newest => lastSaved = newest)" />
-                    }
-                    @if (entryId is { } infoId && !InPanel)
-                    {
-                        <EntryInfoCard Type="@(type!)" Id="@infoId" Entry="@read?.Entry" Locales="@locales" />
-                    }
-                </aside>
-            </div>
-            @if (PreviewShown)
+            @if (state == FormState.Loading)
             {
-                <EntryPreview @ref="preview" Type="@type!.Name" EntryId="@entryId!.Value" Site="@read!.Site" Locale="@read.Locale" TokenLocale="@(type.Localized ? ContentCode : null)"
-                              Version="@read.Entry!.Version" Status="@read.Entry.Status" Width="@previewWidth" WidthChanged="@(value => previewWidth = value)" OnClose="ClosePreview" />
+                <div class="fl-columns" aria-hidden="true">
+                    <div class="fl-stack fl-columns__main">
+                        <div class="fl-card"><div class="fl-card__body"><div class="fl-stack fl-stack--gap-4"><span class="fl-skeleton fl-skeleton--l fl-skeleton--short"></span><span class="fl-skeleton fl-skeleton--block"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span></div></div></div>
+                        <div class="fl-card"><div class="fl-card__body"><div class="fl-stack fl-stack--gap-4"><span class="fl-skeleton fl-skeleton--block"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span></div></div></div>
+                    </div>
+                    <div class="fl-stack fl-columns__side">
+                        <div class="fl-card"><div class="fl-card__body"><div class="fl-stack fl-stack--gap-4"><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span></div></div></div>
+                    </div>
+                </div>
+            }
+            else if (state == FormState.Failed)
+            {
+                <FlCard aria-labelledby="entry-state-title" role="alert">
+                    <FlEmptyState id="entry-state" HeadingLevel="1" Icon="FlIcons.TriangleAlert" Title="@L["Content.Form.ReadFailed"]">
+                        <Actions>
+                            <FlButton Icon="FlIcons.RefreshCw" OnClick="ReloadAsync">@L["Shell.Start.TryAgain"]</FlButton>
+                            @BackButton(FlButtonVariant.Subtle)
+                        </Actions>
+                    </FlEmptyState>
+                </FlCard>
+            }
+            else
+            {
+                <div class="fl-columns">
+                    <div class="fl-stack fl-columns__main">
+                        @if (Untabbed is { } main)
+                        {
+                            @Groups(main)
+                        }
+                        @if (ShownTabs.Any())
+                        {
+                            <FlTabs id="entry-tabs" Label="@L["Content.Form.Tabs"]" Value="@ActiveTab" ValueChanged="@(value => activeTab = value)">
+                                @foreach (var index in ShownTabs)
+                                {
+                                    var problems = ProblemsIn(tabbed[index]);
+                                    <FlTab @key="index" Value="@TabId(index)" Text="@(tabbed[index].Name!)" Status="@(problems > 0 ? FlTabStatus.Danger : null)"
+                                           StatusText="@(problems > 0 ? ProblemCount(problems) : null)">
+                                        <div class="fl-stack">@Groups(tabbed[index])</div>
+                                    </FlTab>
+                                }
+                            </FlTabs>
+                        }
+                    </div>
+                    <aside class="fl-stack fl-columns__side" aria-label="@L["Content.Form.Details"]">
+                        <EntryStatusCard Type="@(type!)" Entry="@read?.Entry" EntryId="@entryId" Site="@site" Locale="@locale" LocaleCode="@ContentCode" Locales="@locales"
+                                         Access="@access" MayUnpublish="@MayUnpublish" MayDiscard="@MayDiscard" Unsaved="@IsDirty" OnScheduleChanged="ScheduleChanged"
+                                         OnUnpublish="@(() => Ask(EntryAction.Unpublish))" OnDiscard="@(() => Ask(EntryAction.Discard))" OnCompare="@CompareIn(generation)" />
+                        @if (MayShowHistory)
+                        {
+                            <EntryLastVersions Type="@Type" EntryId="@entryId!.Value" Site="@read!.Site" Locale="@read.Locale" Version="@read.Entry!.Version"
+                                               OnViewAll="@(() => historyOpen = true)" OnNewest="@(newest => lastSaved = newest)" />
+                        }
+                        @if (entryId is { } infoId && !InPanel)
+                        {
+                            <EntryInfoCard Type="@(type!)" Id="@infoId" Entry="@read?.Entry" Locales="@locales" />
+                        }
+                    </aside>
+                </div>
+            }
+            @if (Previewed is { } previewed)
+            {
+                <EntryPreview @ref="preview" Type="@previewed.Type" EntryId="@previewed.EntryId" Site="@previewed.Site" Locale="@previewed.Locale" TokenLocale="@previewed.TokenLocale"
+                              Version="@previewed.Version" Status="@previewed.Status" Width="@previewWidth" WidthChanged="@(value => previewWidth = value)" OnClose="ClosePreviewAsync" />
             }
             </div>
         </div>
 
-        @if (MaySave && !InPanel)
+        @if (state == FormState.Ready)
         {
-            <div class="fl-app-shell__bar">
-                <FlButton OnClick="SaveAsync">@L["Content.Form.Save"]</FlButton>
-                <span>@SaveState()</span>
-            </div>
-        }
+            @if (MaySave && !InPanel)
+            {
+                <div class="fl-app-shell__bar">
+                    <FlButton OnClick="SaveAsync">@L["Content.Form.Save"]</FlButton>
+                    <span>@SaveState()</span>
+                </div>
+            }
 
-        @ConflictDialogs()
-        @Confirmation(EntryAction.Discard, "Content.Form.Discard", danger: true)
-        @Confirmation(EntryAction.Unpublish, "Content.Form.Unpublish", danger: false)
-        @if (MayTrash)
-        {
-            <EntryTrashDialog Open="@(confirming == EntryAction.Trash)" Days="@(type!.TrashRetentionDays ?? 0)" OnCancel="@(() => confirming = null)" OnConfirm="TrashAsync" />
+            @ConflictDialogs()
+            @Confirmation(EntryAction.Discard, "Content.Form.Discard", danger: true)
+            @Confirmation(EntryAction.Unpublish, "Content.Form.Unpublish", danger: false)
+            @if (MayTrash)
+            {
+                <EntryTrashDialog Open="@(confirming == EntryAction.Trash)" Days="@(type!.TrashRetentionDays ?? 0)" OnCancel="@(() => confirming = null)" OnConfirm="TrashAsync" />
+            }
+            @if (MayShowHistory)
+            {
+                <EntryVersionsPanel Type="@type" EntryId="@entryId!.Value" Site="@read!.Site" Locale="@read.Locale" DraftVersion="@read.Entry!.Version" ContentLocale="@ContentCode"
+                                    Open="@historyOpen" Unsaved="@IsDirty" MayRestore="@(access?.Update == true)" OnClose="@(() => historyOpen = false)" OnRestore="RestoreVersionAsync" />
+            }
+            <FlDialog id="shortcuts-dialog" Size="FlSize.Small" Title="@L["Content.Form.Shortcuts.Title"]" Open="@showingShortcuts" OpenChanged="@(open => showingShortcuts = open)">
+                <ChildContent>
+                    <dl class="fl-description-list">
+                        <div class="fl-description-list__item"><dt>@L["Content.Form.Shortcuts.SaveKeys"]</dt><dd>@L["Content.Form.Shortcuts.Save"]</dd></div>
+                        @if (access?.Publish == true)
+                        {
+                            <div class="fl-description-list__item"><dt>@L["Content.Form.Shortcuts.PublishKeys"]</dt><dd>@L["Content.Form.Shortcuts.Publish"]</dd></div>
+                        }
+                        <div class="fl-description-list__item"><dt>@L["Content.Form.Shortcuts.CloseKeys"]</dt><dd>@L["Content.Form.Shortcuts.Close"]</dd></div>
+                        <div class="fl-description-list__item"><dt>@L["Content.Form.Shortcuts.HelpKeys"]</dt><dd>@L["Content.Form.Shortcuts.Help"]</dd></div>
+                    </dl>
+                </ChildContent>
+                <Footer>
+                    <FlButton autofocus OnClick="@(() => showingShortcuts = false)">@L["Content.Form.Shortcuts.Done"]</FlButton>
+                </Footer>
+            </FlDialog>
         }
-        @if (MayShowHistory)
-        {
-            <EntryVersionsPanel Type="@type" EntryId="@entryId!.Value" Site="@read!.Site" Locale="@read.Locale" DraftVersion="@read.Entry!.Version" ContentLocale="@ContentCode"
-                                Open="@historyOpen" Unsaved="@IsDirty" MayRestore="@(access?.Update == true)" OnClose="@(() => historyOpen = false)" OnRestore="RestoreVersionAsync" />
-        }
-        <FlDialog id="shortcuts-dialog" Size="FlSize.Small" Title="@L["Content.Form.Shortcuts.Title"]" Open="@showingShortcuts" OpenChanged="@(open => showingShortcuts = open)">
-            <ChildContent>
-                <dl class="fl-description-list">
-                    <div class="fl-description-list__item"><dt>@L["Content.Form.Shortcuts.SaveKeys"]</dt><dd>@L["Content.Form.Shortcuts.Save"]</dd></div>
-                    @if (access?.Publish == true)
-                    {
-                        <div class="fl-description-list__item"><dt>@L["Content.Form.Shortcuts.PublishKeys"]</dt><dd>@L["Content.Form.Shortcuts.Publish"]</dd></div>
-                    }
-                    <div class="fl-description-list__item"><dt>@L["Content.Form.Shortcuts.CloseKeys"]</dt><dd>@L["Content.Form.Shortcuts.Close"]</dd></div>
-                    <div class="fl-description-list__item"><dt>@L["Content.Form.Shortcuts.HelpKeys"]</dt><dd>@L["Content.Form.Shortcuts.Help"]</dd></div>
-                </dl>
-            </ChildContent>
-            <Footer>
-                <FlButton autofocus OnClick="@(() => showingShortcuts = false)">@L["Content.Form.Shortcuts.Done"]</FlButton>
-            </Footer>
-        </FlDialog>
         break;
 }
 <FlDialog id="leave-dialog" Alert Size="FlSize.Small" Title="@L["Content.Form.Leave.Title"]" aria-describedby="leave-dialog-text"
@@ -430,6 +441,11 @@
     private bool focusPreview;
     private string previewWidth = EntryPreview.Phone;
 
+    // The pane of the same entry, site and locale through the form's read of it, so that it keeps its page and its token.
+    private PreviewTarget? keptPreview;
+
+    private sealed record PreviewTarget(string Type, Guid EntryId, string? Site, string? Locale, string? TokenLocale, int Version, string? Status);
+
     // The name of the content type, as the route has it.
     [Parameter, EditorRequired]
     public string Type { get; set; } = "";
@@ -490,7 +506,11 @@
     private bool PreviewShown => previewOpen && MayPreview;
 
     // A pane at the width of a phone stands beside the form from 68rem; a wider one goes under it.
-    private string? PreviewLayout => !PreviewShown ? null : previewWidth == EntryPreview.Phone ? "admin-preview admin-preview--phone" : "admin-preview";
+    private PreviewTarget? Previewed => !previewOpen ? null
+        : MayPreview ? new(type!.Name, entryId!.Value, read!.Site, read.Locale, type.Localized ? ContentCode : null, read.Entry!.Version, read.Entry.Status)
+        : keptPreview;
+
+    private string? PreviewLayout => Previewed is null ? null : previewWidth == EntryPreview.Phone ? "admin-preview admin-preview--phone" : "admin-preview";
 
     private bool Busy => saving || running is not null;
 
@@ -659,6 +679,10 @@
     private async Task LoadAsync()
     {
         var current = ++generation;
+        var previewed = Previewed;
+        keptPreview = previewed is not null && previewed.Type == Type && previewed.EntryId == (Id ?? (IsSingleton ? entryId : null))
+            && previewed.Site == CurrentSite.Site && string.Equals(previewed.Locale, Locale ?? ContentLocaleSource.Locale, StringComparison.OrdinalIgnoreCase)
+            ? previewed : null;
         StopOffering();
         offering = new CancellationTokenSource();
         tracking?.Dispose();
@@ -679,7 +703,7 @@
 
             if (schema.Types.FirstOrDefault(item => item.Name == Type) is not { } found)
             {
-                (state, pending) = (FormState.TypeNotFound, null);
+                (state, keptPreview, pending) = (FormState.TypeNotFound, null, null);
                 return;
             }
 
@@ -712,7 +736,7 @@
             }
 
             (type, access, tabs, read, entryId, locales, namedBy) = (found, Access.ForType(found.Name), ContentFormLayout.Build(found), entry, id, everyLocale, other);
-            previewOpen = previewOpen && id is not null && id == previewEntry;
+            (previewOpen, keptPreview) = (previewOpen && id is not null && id == previewEntry, null);
             tabbed = [.. tabs.Where(tab => tab.Name is not null)];
             (site, locale) = entry is not null ? (entry.Site, entry.Locale) : (CurrentSite.Site, Locale ?? ContentLocaleSource.Locale);
             fields = entry switch
@@ -732,6 +756,7 @@
         catch (ApiProblemException problem) when (problem.Problem.Status == (int)HttpStatusCode.NotFound && current == generation)
         {
             type ??= Context.Schema?.Types.FirstOrDefault(item => item.Name == Type);
+            keptPreview = null;
             var found = await LookInTrashAsync();
             if (current == generation)
             {
@@ -741,7 +766,7 @@
         }
         catch (ApiProblemException problem) when (problem.Problem.Status == (int)HttpStatusCode.Forbidden && current == generation)
         {
-            (state, pending) = (FormState.TypeNotFound, null);
+            (state, keptPreview, pending) = (FormState.TypeNotFound, null, null);
         }
         catch (Exception exception) when (IsFailure(exception) && current == generation)
         {
@@ -1210,7 +1235,12 @@
 
     private void TogglePreview() => (previewOpen, focusPreview, previewEntry) = (!previewOpen, !previewOpen, entryId);
 
-    private void ClosePreview() => (previewOpen, focusPreviewButton) = (false, true);
+    // A pane kept by a failed read has no toggle beside it to give focus back to, so it goes to the heading.
+    private Task ClosePreviewAsync()
+    {
+        (previewOpen, keptPreview, focusPreviewButton) = (false, null, state == FormState.Ready);
+        return focusPreviewButton ? Task.CompletedTask : Document.FocusHeadingAsync().AsTask();
+    }
 
     // The form goes on with the entry as the answer has it, with its new tag. A discard drops the unsaved changes with the
     // draft; after a publish or unpublish, changes typed meanwhile stay unsaved.

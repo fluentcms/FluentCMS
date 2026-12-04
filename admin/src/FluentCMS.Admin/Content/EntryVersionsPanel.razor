@@ -150,7 +150,7 @@
     private IReadOnlyList<FlColumn<EntryVersionInfo>> Columns =>
     [
         new("number", L["Content.Versions.Number"], version => @<text>@Number(version)</text>) { RowHeader = true },
-        new("author", L["Content.Versions.Author"], version => @<text>@Author(version)</text>),
+        new("author", L["Content.Versions.Author"], version => @<span class="admin-wrap">@Author(version)</span>),
         new("saved", L["Content.Versions.Saved"], version => @<time datetime="@version.CreatedAt.ToString("O", System.Globalization.CultureInfo.InvariantCulture)">@Saved(version)</time>),
         new("origin", L["Content.Versions.Origin"], version => @<text>@Origin(version)</text>),
         .. MayRestore ? [new FlColumn<EntryVersionInfo>("actions", L["Content.Versions.Actions"], RestoreButton) { Actions = true }] : Array.Empty<FlColumn<EntryVersionInfo>>(),

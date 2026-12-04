@@ -2,10 +2,12 @@
    changed is a card, and each change in it is its place, its kind as a badge and the two values side by side, one under the
    other at narrow width. A block is named by its type and position, a moved block by its positions, and rich text by the
    words of its paragraphs. A list of values in two columns stands in for a table, whose cells do not wrap a long text. It
-   reads as it is drawn; the panel draws a new one for each Compare, and one that is gone drops its answer. *@
+   reads as it is drawn; the panel draws a new one for each Compare, and one that is gone drops its answer. Once read, focus
+   moves to its summary and the count of fields is announced, since the list it replaces is gone. *@
 @implements IDisposable
 @inject ManagementClient Client
 @inject SiteMetadata Metadata
+@inject IAnnouncer Announcer
 @inject IStringLocalizer<AdminResources> L
 
 @if (failed)
@@ -18,9 +20,9 @@ else if (diff is null)
 }
 else
 {
-    <FlAlert Icon="FlIcons.Columns3" Title="@L["Content.Versions.DiffHeading", Key(From), Key(To)]">
-        @(diff.Count == 0 ? L["Content.Versions.NoChanges"] : L["Content.Versions.Changed", diff.Count])
-    </FlAlert>
+    <div @ref="summary" tabindex="-1">
+        <FlAlert Icon="FlIcons.Columns3" Announce="false" Title="@L["Content.Versions.DiffHeading", Key(From), Key(To)]">@Count</FlAlert>
+    </div>
     @foreach (var field in diff)
     {
         <FlCard @key="field.Field.Name" id="@($"changes-{field.Field.Name}")" Title="@AdminLabels.Field(field.Field)" data-field="@field.Field.Name">
@@ -61,6 +63,8 @@ else
     private IReadOnlyList<DiffField>? diff;
     private DiffValueText? values;
     private bool failed;
+    private ElementReference summary;
+    private bool focusSummary;
 
     [Parameter, EditorRequired]
     public SchemaTypeDescription Type { get; set; } = null!;
@@ -86,6 +90,8 @@ else
     [Parameter, EditorRequired]
     public int To { get; set; }
 
+    private string Count => diff is not { Count: > 0 } changed ? L["Content.Versions.NoChanges"] : L["Content.Versions.Changed", changed.Count];
+
     private string Direction => ContentLocale is { } code ? TextDirection.Of(code) : FieldEditorBase.LeftToRight;
 
     public void Dispose()
@@ -103,12 +109,17 @@ else
             var changes = Client.DiffVersionsAsync(Type.Name, EntryId, From, To, Site, Locale, token);
             var before = Client.GetVersionAsync(Type.Name, EntryId, From, Site, Locale, token);
             var after = Client.GetVersionAsync(Type.Name, EntryId, To, Site, Locale, token);
-            var schema = await Metadata.GetSchemaAsync(token);
+            var read = Metadata.GetSchemaAsync(token);
+
+            // Awaited together, so that a read that fails beside another one that failed first is observed too.
+            await Task.WhenAll(changes, before, after, read);
+            var schema = await read;
             var rows = VersionDiffRows.Build(schema, Type, (await changes).Changes, (await before).Fields, (await after).Fields);
             var text = await NamesAsync(schema, rows, token);
             if (!token.IsCancellationRequested)
             {
-                (diff, values) = (rows, text);
+                (diff, values, focusSummary) = (rows, text, true);
+                Announcer.Announce(Count);
             }
         }
         catch (Exception exception) when (IsFailure(exception) && !token.IsCancellationRequested)
@@ -118,6 +129,15 @@ else
         catch (Exception exception) when (IsFailure(exception))
         {
             // A comparison the next one, or closing the panel, took the place of.
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusSummary && diff is not null)
+        {
+            focusSummary = false;
+            await summary.FocusAsync();
         }
     }
 
