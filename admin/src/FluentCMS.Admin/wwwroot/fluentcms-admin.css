@@ -14,6 +14,22 @@
   text-overflow: ellipsis;
 }
 
+/* Entry editor (entry.html, entry-inspector.html#versions-panel): the name of
+   who saved a version, which may be long, in the line under the title and in
+   its column of the version history. A cell of the library's table does not
+   wrap, so a long name would push Origin and Restore out of view; an item of
+   the line under the title would be cut at narrow width. */
+.admin-wrap {
+  min-inline-size: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+td > .admin-wrap {
+  display: block;
+  min-inline-size: 12ch;
+}
+
 /* Entry editor (entry.html, entry-rich-text.html and every page with a Body):
    the frame of the rich text editor: a bordered region as a text control
    draws it, with a row of the library's buttons over the text. It is the rule
