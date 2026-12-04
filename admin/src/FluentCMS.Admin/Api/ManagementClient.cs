@@ -152,12 +152,13 @@ internal sealed class ManagementClient(IManagementApi api, ICurrentSite currentS
     }
 
     // Saves in exactly the site and locale of the read, with its tag: the version it was based on, or "0" to add the locale.
-    // The answer is the read the next save is based on.
+    // The answer is the read the next save is based on. A read with a tag holds no fallback, so the save says so, and a
+    // value copied from another locale, or a translation that is the same text, is stored rather than taken as an echo.
     public async Task<EntryRead> SaveEntryAsync(string type, Guid id, JsonObject fields, EntryRead basedOn, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(basedOn);
         ArgumentException.ThrowIfNullOrWhiteSpace(basedOn.EntityTag);
-        var request = Pinned(HttpMethod.Put, Entry(type, id), basedOn.Site, basedOn.Locale, WithoutSystemMembers(fields), ifMatch: basedOn.EntityTag);
+        var request = Pinned(HttpMethod.Put, $"{Entry(type, id)}?fallback=none", basedOn.Site, basedOn.Locale, WithoutSystemMembers(fields), ifMatch: basedOn.EntityTag);
         return Read(await api.SendAsync(request, Json.ContentEntry, cancellationToken), basedOn.Site, basedOn.Locale);
     }
 

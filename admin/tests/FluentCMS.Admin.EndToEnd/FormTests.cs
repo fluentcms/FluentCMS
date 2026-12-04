@@ -33,7 +33,7 @@ public sealed class FormTests(EndToEndHost host) : BrowserTest(host)
         await Ui.FocusReturnedAsync(tab.Button("Content.Form.Save"));
 
         await title.FillAsync($"Changed in the browser {Mark}");
-        var save = await SaveAsync(tab, "PUT", tab.ManagementUrl($"content/article/{id:D}"));
+        var save = await SaveAsync(tab, "PUT", tab.ManagementUrl($"content/article/{id:D}?fallback=none"));
 
         save.Status.ShouldBe(200);
         (await save.Request.HeaderValueAsync("if-match")).ShouldBe("\"1\"");

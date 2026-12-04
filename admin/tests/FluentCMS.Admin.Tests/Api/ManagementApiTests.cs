@@ -239,7 +239,7 @@ public sealed class ManagementApiTests
     }
 
     [Fact]
-    public async Task AReadKeepsTheEntityTagByItsValueWithoutFallbacksAndASaveSendsItAsIfMatch()
+    public async Task AReadKeepsTheEntityTagByItsValueWithoutFallbacksAndASaveSendsItAsIfMatchWithFallbackNone()
     {
         using var harness = new ApiHarness();
         harness.Server.Answer(HttpStatusCode.OK, Entry, configure: response => response.Headers.TryAddWithoutValidation("ETag", "W/\"3\""));
@@ -255,6 +255,7 @@ public sealed class ManagementApiTests
         harness.Server.Requests[0].Uri.Query.ShouldBe("?fallback=none");
         var save = harness.Server.Requests[1];
         save.Method.ShouldBe(HttpMethod.Put);
+        save.Uri.Query.ShouldBe("?fallback=none");
         save.Header("If-Match").ShouldBe("\"3\"");
         save.Body.ShouldBe("""{"title":"Bonjour"}""");
     }

@@ -100,7 +100,7 @@ public sealed class RolesTests(EndToEndHost host) : BrowserTest(host)
         await Expect(title).ToHaveValueAsync($"Écrit en français {Mark}");
         await Expect(title).Not.ToHaveAttributeAsync("readonly", "");
         await title.FillAsync($"Changé en français {Mark}");
-        var saved = await translator.AnswerAsync(() => SaveButton(translator).ClickAsync(), "PUT", translator.ManagementUrl($"content/article/{entry:D}"));
+        var saved = await translator.AnswerAsync(() => SaveButton(translator).ClickAsync(), "PUT", translator.ManagementUrl($"content/article/{entry:D}?fallback=none"));
         saved.Status.ShouldBe(200);
         (await saved.Request.HeaderValueAsync("x-cms-locale")).ShouldBe("fr");
 

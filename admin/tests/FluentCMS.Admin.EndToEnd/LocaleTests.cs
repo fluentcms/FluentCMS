@@ -41,7 +41,7 @@ public sealed class LocaleTests(EndToEndHost host) : BrowserTest(host)
         await Expect(Title(tab)).ToHaveValueAsync($"Written in two locales {Mark}");
         await Expect(Title(tab)).ToHaveAttributeAsync("lang", "fr");
         await Title(tab).FillAsync($"Écrit en deux langues {Mark}");
-        var added = await tab.AnswerAsync(() => Control(tab, "Content.Form.Save").ClickAsync(), "PUT", entry);
+        var added = await tab.AnswerAsync(() => Control(tab, "Content.Form.Save").ClickAsync(), "PUT", $"{entry}?fallback=none");
         added.Status.ShouldBe(200);
         (await added.Request.HeaderValueAsync("if-match")).ShouldBe("\"0\"");
         (await added.Request.HeaderValueAsync("x-cms-locale")).ShouldBe("fr");
@@ -51,7 +51,7 @@ public sealed class LocaleTests(EndToEndHost host) : BrowserTest(host)
         (await tab.AnswerAsync(() => Control(tab, "Content.Form.Publish").ClickAsync(), "POST", $"{entry}/publish")).Status.ShouldBe(200);
         await Expect(Badges(tab)).ToHaveTextAsync([Badge("en", "published"), Badge("fr", "published")]);
         await Title(tab).FillAsync($"Changé {Mark}");
-        (await tab.AnswerAsync(() => Control(tab, "Content.Form.Save").ClickAsync(), "PUT", entry)).Status.ShouldBe(200);
+        (await tab.AnswerAsync(() => Control(tab, "Content.Form.Save").ClickAsync(), "PUT", $"{entry}?fallback=none")).Status.ShouldBe(200);
         await Expect(Badges(tab)).ToHaveTextAsync([Badge("en", "published"), Badge("fr", "modified")]);
         await Control(tab, "Content.Form.Discard").ClickAsync();
         await Expect(Shown(tab, DiscardTitle)).ToBeVisibleAsync();
@@ -74,7 +74,7 @@ public sealed class LocaleTests(EndToEndHost host) : BrowserTest(host)
 
         // English: changed, the change discarded, then unpublished, with French as it was.
         await Title(tab).FillAsync($"Changed in English {Mark}");
-        (await tab.AnswerAsync(() => Control(tab, "Content.Form.Save").ClickAsync(), "PUT", entry)).Status.ShouldBe(200);
+        (await tab.AnswerAsync(() => Control(tab, "Content.Form.Save").ClickAsync(), "PUT", $"{entry}?fallback=none")).Status.ShouldBe(200);
         await Expect(Badges(tab)).ToHaveTextAsync([Badge("en", "modified"), Badge("fr", "unpublished")]);
         await Control(tab, "Content.Form.Discard").ClickAsync();
         await Expect(Shown(tab, DiscardTitle)).ToBeVisibleAsync();

@@ -45,6 +45,26 @@ public sealed class LocaleTests
         (row.Id, row.Status).ShouldBe((id, "published"));
     }
 
+    // #3800: "Copy from" the default locale and save unchanged; the copy is stored, its slug following the title.
+    [Fact]
+    public async Task ALocaleAddedAsAnUnchangedCopyOfTheDefaultLocaleKeepsTheCopy()
+    {
+        await using var admin = new AdminHost();
+        using var client = await admin.SignInAsync(BuiltInRoles.EditorName);
+        var english = await client.Client.CreateEntryAsync("article", new JsonObject { ["title"] = "Written in English" }, client.Client.StartAction("en"), Token);
+        var id = english.Entry!.Id;
+
+        var french = await client.Client.GetEntryAsync("article", id, "fr", Token);
+        var source = await client.Client.GetEntryAsync("article", id, "en", Token);
+        var added = await client.Client.SaveEntryAsync("article", id, source.Entry!.Fields.DeepClone().AsObject(), french, Token);
+        var stored = await client.Client.GetEntryAsync("article", id, "fr", Token);
+
+        french.IsNewLocale.ShouldBeTrue();
+        added.Entry!.Fields["title"]!.GetValue<string>().ShouldBe("Written in English");
+        stored.Entry!.Fields["title"]!.GetValue<string>().ShouldBe("Written in English");
+        stored.Entry.Fields["slug"]!.GetValue<string>().ShouldBe(source.Entry.Fields["slug"]!.GetValue<string>());
+    }
+
     // Each id of a status read is a node of the filter, beside the filter's own, and the server allows 100.
     [Fact]
     public async Task AStatusReadTakesTheIdsOfABatchAndNotOneMore()

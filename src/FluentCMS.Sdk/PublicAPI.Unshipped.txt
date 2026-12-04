@@ -663,7 +663,8 @@ FluentCMS.Content.IContentService.RestoreAsync(string! type, System.Guid id, Sys
 FluentCMS.Content.IContentService.RestoreVersionAsync(string! type, System.Guid id, int number, FluentCMS.Content.LocaleWriteOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Content.ContentDocument!>!
 FluentCMS.Content.IContentService.ScheduleAsync(string! type, System.Guid id, FluentCMS.Publishing.ScheduleRequest! request, FluentCMS.Content.LocaleOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Publishing.ScheduleInfo!>!
 FluentCMS.Content.IContentService.UnpublishAsync(string! type, System.Guid id, FluentCMS.Content.LocaleOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Content.ContentDocument!>!
-FluentCMS.Content.IContentService.UpdateAsync(string! type, System.Guid id, FluentCMS.Content.ContentDocument! entry, int expectedVersion, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Content.ContentDocument!>!
+FluentCMS.Content.IContentService.UpdateAsync(string! type, System.Guid id, FluentCMS.Content.ContentDocument! entry, int expectedVersion, FluentCMS.Content.UpdateOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Content.ContentDocument!>!
+FluentCMS.Content.IContentService.UpdateAsync(string! type, System.Guid id, FluentCMS.Content.ContentDocument! entry, int expectedVersion, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<FluentCMS.Content.ContentDocument!>!
 FluentCMS.Content.IContentService<T>
 FluentCMS.Content.IContentService<T>.BulkAsync(FluentCMS.Content.BulkRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Content.BulkResult!>!
 FluentCMS.Content.IContentService<T>.CancelScheduleAsync(System.Guid id, FluentCMS.Publishing.ScheduleAction action, FluentCMS.Content.LocaleOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
@@ -919,6 +920,12 @@ FluentCMS.Content.TextField.Ne(string! value) -> FluentCMS.Content.FieldFilter!
 FluentCMS.Content.TextField.NotIn(params System.Collections.Generic.IReadOnlyList<string!>! values) -> FluentCMS.Content.FieldFilter!
 FluentCMS.Content.TextField.StartsWith(string! value) -> FluentCMS.Content.FieldFilter!
 FluentCMS.Content.TextField.TextField(string! path) -> void
+FluentCMS.Content.UpdateOptions
+FluentCMS.Content.UpdateOptions.<Clone>$() -> FluentCMS.Content.UpdateOptions!
+FluentCMS.Content.UpdateOptions.Equals(FluentCMS.Content.UpdateOptions? other) -> bool
+FluentCMS.Content.UpdateOptions.ReadFallback.get -> FluentCMS.Content.LocaleFallback
+FluentCMS.Content.UpdateOptions.ReadFallback.init -> void
+FluentCMS.Content.UpdateOptions.UpdateOptions() -> void
 FluentCMS.Content.ValidatedField
 FluentCMS.Content.ValidatedField.<Clone>$() -> FluentCMS.Content.ValidatedField!
 FluentCMS.Content.ValidatedField.Deconstruct(out FluentCMS.Schema.SchemaField! Field, out string! Path, out object? Value) -> void
@@ -2873,6 +2880,9 @@ override FluentCMS.Content.ContentReference.Equals(object? obj) -> bool
 override FluentCMS.Content.ContentReference.GetHashCode() -> int
 override FluentCMS.Content.ContentReference.ToString() -> string!
 override FluentCMS.Content.QueryField.ToString() -> string!
+override FluentCMS.Content.UpdateOptions.Equals(object? obj) -> bool
+override FluentCMS.Content.UpdateOptions.GetHashCode() -> int
+override FluentCMS.Content.UpdateOptions.ToString() -> string!
 override FluentCMS.Content.ValidatedField.Equals(object? obj) -> bool
 override FluentCMS.Content.ValidatedField.GetHashCode() -> int
 override FluentCMS.Content.ValidatedField.ToString() -> string!
@@ -3450,6 +3460,8 @@ static FluentCMS.Content.SortField.operator !=(FluentCMS.Content.SortField? left
 static FluentCMS.Content.SortField.operator ==(FluentCMS.Content.SortField? left, FluentCMS.Content.SortField? right) -> bool
 static FluentCMS.Content.SystemOperation.Allows(FluentCMS.Content.Origin origin) -> bool
 static FluentCMS.Content.SystemOperation.Begin(FluentCMS.Content.IOperationContextAccessor! accessor, System.TimeProvider! time, FluentCMS.Content.Origin origin, FluentCMS.Sites.SiteId site, string! locale = "", string? correlationId = null) -> System.IDisposable!
+static FluentCMS.Content.UpdateOptions.operator !=(FluentCMS.Content.UpdateOptions? left, FluentCMS.Content.UpdateOptions? right) -> bool
+static FluentCMS.Content.UpdateOptions.operator ==(FluentCMS.Content.UpdateOptions? left, FluentCMS.Content.UpdateOptions? right) -> bool
 static FluentCMS.Content.ValidatedField.operator !=(FluentCMS.Content.ValidatedField? left, FluentCMS.Content.ValidatedField? right) -> bool
 static FluentCMS.Content.ValidatedField.operator ==(FluentCMS.Content.ValidatedField? left, FluentCMS.Content.ValidatedField? right) -> bool
 static FluentCMS.Content.ValidationError.operator !=(FluentCMS.Content.ValidationError? left, FluentCMS.Content.ValidationError? right) -> bool

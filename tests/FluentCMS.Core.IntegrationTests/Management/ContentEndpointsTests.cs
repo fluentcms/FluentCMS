@@ -108,6 +108,39 @@ public sealed class ContentEndpointsTests(ManagementFixture fixture) : IClassFix
         (await fixture.GetAsync($"page/{id}?locale=fr&fallback=none")).Status.ShouldBe(HttpStatusCode.NotFound);
     }
 
+    // #3800: a client that read with fallback=none says so on the save, and a copy of the default locale is stored. Without
+    // the flag the same title is an echo of the chain, so the new locale has none.
+    [Fact]
+    public async Task AFullUpdateReadWithoutFallbackStoresACopyOfTheDefaultLocale()
+    {
+        const string Copy = """{ "title": "Same in every locale" }""";
+        var echoedId = await fixture.CreatePageAsync("Same in every locale");
+        var copiedId = await fixture.CreatePageAsync("Same in every locale");
+
+        var echoed = await ManagementFixture.SendAsync(fixture.Editor, HttpMethod.Put, $"page/{echoedId}?locale=fr", Copy, "\"0\"");
+        var copied = await ManagementFixture.SendAsync(fixture.Editor, HttpMethod.Put, $"page/{copiedId}?locale=fr&fallback=none", Copy, "\"0\"");
+
+        echoed.Status.ShouldBe(HttpStatusCode.OK);
+        (await fixture.GetAsync($"page/{echoedId}?locale=fr&fallback=none")).Json["title"]?.GetValue<string>().ShouldBeNullOrEmpty();
+        copied.Status.ShouldBe(HttpStatusCode.OK);
+        copied.Json["title"]!.GetValue<string>().ShouldBe("Same in every locale");
+        (await fixture.GetAsync($"page/{copiedId}?locale=fr&fallback=none")).Json["title"]!.GetValue<string>().ShouldBe("Same in every locale");
+    }
+
+    [Fact]
+    public async Task OnlyAFullUpdateTakesFallbackAndOnlyAsNone()
+    {
+        var id = await fixture.CreatePageAsync("Flag");
+
+        var chain = await ManagementFixture.SendAsync(fixture.Editor, HttpMethod.Put, $"page/{id}?fallback=chain", """{ "title": "Flag" }""", "\"1\"");
+        var patch = await fixture.PatchAsync($"page/{id}?fallback=none", """{ "title": "Flag" }""", "\"1\"");
+
+        chain.Status.ShouldBe(HttpStatusCode.BadRequest);
+        chain.Json["errors"]![0]!["path"]!.GetValue<string>().ShouldBe("fallback");
+        patch.Status.ShouldBe(HttpStatusCode.BadRequest);
+        patch.Json["errors"]![0]!["path"]!.GetValue<string>().ShouldBe("fallback");
+    }
+
     [Fact]
     public async Task TheLocationNamesTheEntryWhateverPathCreatedIt()
     {
