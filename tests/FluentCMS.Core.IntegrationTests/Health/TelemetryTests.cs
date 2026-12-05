@@ -19,7 +19,7 @@ public sealed class TelemetryTests : IAsyncDisposable
 {
     private const string Secret = "a title nobody may find in telemetry";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly FluentCmsTestHost _host = new FluentCmsTestHost()
         .WithContentTypes<Note>()

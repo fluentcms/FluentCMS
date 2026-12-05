@@ -27,7 +27,7 @@ namespace FluentCMS.Plugins.Tests;
 // Per-site enablement of #2830, through the sample plugin, disabled in a second site and left on in the default one.
 public sealed class PluginSiteTests(PluginSiteFixture fixture) : IClassFixture<PluginSiteFixture>
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
     public async Task ADisabledPluginAnswers404OnItsEndpointsInThatSiteFromTheNextRequestAndKeepsServingAnother()

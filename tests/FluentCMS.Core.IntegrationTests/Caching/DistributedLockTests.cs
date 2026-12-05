@@ -32,7 +32,7 @@ public sealed class DistributedLockTests : IAsyncDisposable
         INSERT INTO tests_child (parent) VALUES (1);
         """;
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
     // A lease whose renewals, every third of it on the real clock, never come while a test runs: only what the test does

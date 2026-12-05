@@ -43,7 +43,7 @@ public sealed class BlogFixture : IAsyncLifetime
 // One seeded host serves every test, because the tests only read.
 public sealed class BlogSampleTests(BlogFixture fixture) : IClassFixture<BlogFixture>
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private FluentCmsTestHost Host => fixture.Host;
 

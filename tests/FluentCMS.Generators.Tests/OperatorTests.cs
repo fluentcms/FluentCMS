@@ -15,7 +15,7 @@ namespace FluentCMS.Generators.Tests;
 // sort a builder leaves out is refused.
 public sealed class OperatorTests : IAsyncLifetime
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly DirectoryInfo _media = Directory.CreateTempSubdirectory("fluentcms-generators-media-");
     private FluentCmsTestHost _host = null!;

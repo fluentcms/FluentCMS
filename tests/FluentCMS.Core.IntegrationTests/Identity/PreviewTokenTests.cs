@@ -20,7 +20,7 @@ public sealed class PreviewTokenTests : IAsyncLifetime
     private const string Management = "/api/management/v1/content/brief";
     private const string Delivery = "/api/delivery/v1/brief";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly FluentCmsTestHost _host = AuthorizationServerTests.NewHost(withServiceClient: false).WithContentTypes<Brief>();
 

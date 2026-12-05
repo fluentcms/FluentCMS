@@ -53,7 +53,7 @@ public sealed class BlogFixture : IAsyncLifetime
 
 public sealed class ClientTests(BlogFixture blog) : IClassFixture<BlogFixture>
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
     public void TheBuildersReadAsInAHost()

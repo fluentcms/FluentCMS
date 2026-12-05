@@ -12,7 +12,7 @@ public sealed class RateLimitTests
     private const string Me = """{"id":"01a1e1f8-ff43-7810-88a0-6e0124e0827a","kind":"adminUser","name":"Ada"}""";
     private const string TooMany = """{"status":429,"code":"FCMS2901","title":"Too many requests"}""";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
     public async Task A429WaitsItsRetryAfterAndTriesOnceMore()

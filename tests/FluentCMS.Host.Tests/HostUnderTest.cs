@@ -28,7 +28,7 @@ internal sealed class HostUnderTest : IAsyncDisposable
         ["FluentCms:Admin:Enabled"] = "false",
     };
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("fluentcms-host-tests-");
 

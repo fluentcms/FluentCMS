@@ -13,7 +13,7 @@ public sealed class HealthProbeTests : IAsyncDisposable
         { "FluentCms": { "ReverseProxy": { "PathBase": "/cms", "HttpsRedirection": { "Enabled": true, "Port": 443 } } } }
         """;
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly HostUnderTest _host = new();
 

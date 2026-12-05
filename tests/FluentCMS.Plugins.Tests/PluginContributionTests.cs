@@ -33,7 +33,7 @@ namespace FluentCMS.Plugins.Tests;
 // The contributions of #2829, through the sample plugin that every host of these tests discovers.
 public sealed class PluginContributionTests(PluginContributionFixture fixture) : IClassFixture<PluginContributionFixture>
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
     public void TheSamplePluginReferencesTheContractPackagesAndNotCore()

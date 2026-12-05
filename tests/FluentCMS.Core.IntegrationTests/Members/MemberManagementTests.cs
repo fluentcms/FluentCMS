@@ -18,7 +18,7 @@ public sealed class MemberManagementTests(MemberFixture fixture) : IClassFixture
 {
     private const string Password = MemberFixture.Password;
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
     public async Task TheMemberRoutesNeedMembersManageAndUsersManageIsNotEnough()

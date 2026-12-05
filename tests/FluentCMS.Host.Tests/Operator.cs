@@ -14,7 +14,7 @@ internal static class Operator
     public const string ClientId = "ops";
     public const string Secret = "an-operator-secret-from-the-secret-store";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     public static Dictionary<string, string?> Settings() => new()
     {

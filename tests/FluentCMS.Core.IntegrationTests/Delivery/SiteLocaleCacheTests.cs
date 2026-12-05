@@ -25,7 +25,7 @@ public sealed class SiteLocaleCacheTests : IAsyncLifetime
 {
     private static readonly string SiteTag = $"site:{DefaultSite.Id:D}";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly Invalidations _invalidations = new();
     private readonly FluentCmsTestHost _host;

@@ -19,7 +19,7 @@ namespace FluentCMS.Core.IntegrationTests.OpenApi;
 // Where MapFluentCmsOpenApi puts the document and the UI, and when it leaves them out.
 public sealed partial class OpenApiHostingTests : IAsyncDisposable
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly CmsWebHost _host = new();
 

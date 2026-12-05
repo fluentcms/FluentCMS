@@ -35,7 +35,7 @@ public sealed class HttpProtectionHardeningTests(CmsWebHosts hosts) : IClassFixt
 {
     private const string DeliveryPath = "/api/delivery/v1/probe";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly CmsWebHost _host = new();
 

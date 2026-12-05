@@ -20,7 +20,7 @@ public sealed class UntrustedForwardedHeadersTests : IAsyncDisposable
     private const string Untrusted = "forwarded-headers-untrusted";
     private const string TestAddress = "X-Test-Ip";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly CmsWebHost _host = new();
     private readonly LogCapture _logs = new();

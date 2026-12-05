@@ -18,7 +18,7 @@ public sealed class ProductionRefusalTests : IAsyncDisposable
     private const string AllowRequestOrigin = "FluentCms:Security:AllowRequestOrigin";
     private const string AllowUnencryptedKeyRing = "FluentCms:Security:AllowUnencryptedKeyRing";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly CmsWebHost _host = new();
 
