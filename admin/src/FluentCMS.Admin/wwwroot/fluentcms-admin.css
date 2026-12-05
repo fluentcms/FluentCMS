@@ -267,6 +267,7 @@ td > .admin-wrap {
     display: block;
     box-sizing: content-box;
     inline-size: calc(100% - 2 * var(--fl-border-width));
+    max-inline-size: calc(100% - 2 * var(--fl-border-width));
     block-size: 36rem;
     margin-inline: auto;
     border: var(--fl-border-width) solid var(--fl-color-border-strong);

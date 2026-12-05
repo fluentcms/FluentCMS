@@ -102,6 +102,25 @@ public sealed class EntryTrashTests : ContentFormTestContext
         Content.InTrash(id).ShouldBeTrue();
     }
 
+    // The unsaved changes go with the entry, so the question says so, and only when there are some.
+    [Fact]
+    public void MoveToTrashSaysUnsavedChangesAreNotKeptOnlyWhenThereAreSome()
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        var app = Load($"content/article/{id:D}");
+        var unsaved = Text("Content.Form.Trash.Unsaved");
+
+        MenuItem(app, "Move to trash").Click();
+        Dialog(app, "Move this entry to the trash?").Find("#trash-dialog-text").TextContent.ShouldNotContain(unsaved);
+        Answer(app, "Move this entry to the trash?", "Cancel");
+        app.WaitForAssertion(() => Dialog(app, "Move this entry to the trash?").Instance.Open.ShouldBeFalse());
+
+        Input(app, "title").Input("Mine");
+        MenuItem(app, "Move to trash").Click();
+
+        Dialog(app, "Move this entry to the trash?").Find("#trash-dialog-text").TextContent.ShouldBe($"{Text("Content.Form.Trash.Text", 30)} {unsaved}");
+    }
+
     // A server that does not say how many days the trash keeps an entry is not made to say "0 days".
     [Fact]
     public void MoveToTrashNamesNoDaysWhenTheServerGivesNone()
