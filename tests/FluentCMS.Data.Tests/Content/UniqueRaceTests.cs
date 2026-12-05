@@ -264,23 +264,27 @@ public sealed class UniqueRaceTests : IDisposable
         Rows().ShouldBe((before.Sites + 1, before.Locales + 1, before.Roles + 1));
     }
 
-    // The slug is free when the check reads it and taken when the insert runs: another instance holds it uncommitted.
+    // The slug is free when the check reads it and taken when the insert runs: another instance holds it uncommitted at the
+    // check and commits it before the create's transaction begins.
     [Fact]
     public async Task ASiteCreateThatLosesTheSlugAtTheInsertIsRefusedAsTaken()
     {
-        using var other = _database.Database.NewScope();
+        var gate = new TransactionGate();
+        using var database = new ServiceDatabase(cms => cms.Services.ConfigureDbContext<CmsDbContext>(options => options.AddInterceptors(gate)));
+        using var other = database.Database.NewScope();
         var context = other.ServiceProvider.GetRequiredService<CmsDbContext>();
         await using var transaction = await context.Database.BeginTransactionAsync(Token);
         context.Add(new Site { Id = Guid.CreateVersion7(), Name = "Other", Slug = "docs", DefaultLocale = "en", CreatedAt = DateTimeOffset.UtcNow });
         await context.SaveChangesAsync(Token);
+        gate.At = () => transaction.CommitAsync(Token);
 
-        // SQLite runs a command synchronously, so the create waits for the write lock on a thread of its own.
-        var create = Task.Run(() => CreateSiteAsync("Docs"), Token);
-        await Task.Delay(500, Token);
-        await transaction.CommitAsync(Token);
+        using var scope = database.Database.NewScope();
+        gate.Context = scope.ServiceProvider.GetRequiredService<CmsDbContext>();
+        var create = scope.ServiceProvider.GetRequiredService<SiteManager>().CreateAsync("Docs", "docs", "en", Token);
 
-        ShouldBeRefusedAs(await Should.ThrowAsync<ValidationException>(() => create), "slug", SiteErrorCodes.InvalidSite);
-        _database.Read(context => context.Set<Site>().Single(site => site.Slug == "docs").Name).ShouldBe("Other");
+        ShouldBeRefusedAs(await Should.ThrowAsync<ValidationException>(() => create.WaitAsync(RowLocks.Limit, Token)), "slug", SiteErrorCodes.InvalidSite);
+        gate.Passed.ShouldBeTrue();
+        database.Read(context => context.Set<Site>().Single(site => site.Slug == "docs").Name).ShouldBe("Other");
     }
 
     private async Task CreateSiteAsync(string name)
