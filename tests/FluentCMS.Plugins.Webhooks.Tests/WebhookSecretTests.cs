@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using FluentCMS.Content;
 using FluentCMS.Core.Authorization;
 using FluentCMS.Testing;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -289,6 +290,60 @@ public sealed class WebhookSecretTests
             using var response = await client.PutAsJsonAsync(new Uri(webhook, UriKind.Relative), Replaced(to, value), Token);
             response.StatusCode.ShouldBe(status, $"{to}: {await TextAsync(response)}");
         }
+    }
+
+    // An answer gave no headers when the key ring could not read them, so a client that sent back what it read, to save or
+    // to turn the webhook off, wrote over the stored ones for good.
+    [Fact]
+    public async Task HeadersTheKeyRingCannotReadAreKeptByAPutThatSendsNone()
+    {
+        await using var receiver = await TestReceiver.StartAsync();
+        await using var other = await TestReceiver.StartAsync();
+        await using var host = Host();
+        using var client = await AdminAsync(host);
+        var url = receiver.Url().ToString();
+        var id = Id(await CreateAsync(client, new { name = "builds", url, events = new List<string> { "content.published" }, headers = new Dictionary<string, string> { ["Authorization"] = Token1 } }));
+        var webhook = new Uri($"{Root}/{id:D}", UriKind.Relative);
+        var unreadable = new EphemeralDataProtectionProvider().CreateProtector("FluentCMS.Plugins.Webhooks.Headers").Protect("""{"Authorization":"Bearer of-another-key-ring"}""");
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<PluginDbContext<WebhooksPlugin>>();
+            (await database.Database.ExecuteSqlRawAsync("UPDATE cms_webhooks_subscription SET headers = {0}", [unreadable], Token)).ShouldBe(1);
+        }
+
+        using var read = await client.GetAsync(webhook, Token);
+        var body = JsonNode.Parse(await TextAsync(read))!;
+        body["headers"]!.AsObject().Count.ShouldBe(0);
+        body["headersUnreadable"]!.GetValue<bool>().ShouldBeTrue();
+
+        using (var disabled = await client.PutAsJsonAsync(webhook, new { name = "builds", url = receiver.Url("/other").ToString(), events = new List<string> { "content.published" }, headers = new Dictionary<string, string>(), enabled = false }, Token))
+        {
+            disabled.StatusCode.ShouldBe(HttpStatusCode.OK, await TextAsync(disabled));
+            JsonNode.Parse(await TextAsync(disabled))!["headersUnreadable"]!.GetValue<bool>().ShouldBeTrue();
+        }
+
+        (await RawAsync(host, "headers")).ShouldBe(unreadable);
+
+        using (var moved = await client.PutAsJsonAsync(webhook, new { name = "builds", url = other.Url().ToString(), events = new List<string> { "content.published" } }, Token))
+        {
+            var text = await TextAsync(moved);
+            moved.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity, text);
+            JsonNode.Parse(text)!["errors"]!.AsArray().ShouldHaveSingleItem()!["path"]!.GetValue<string>().ShouldBe("headers");
+        }
+
+        (await RawAsync(host, "headers")).ShouldBe(unreadable);
+
+        using (var replaced = await client.PutAsJsonAsync(webhook, new { name = "builds", url = other.Url().ToString(), events = new List<string> { "content.published" }, headers = new Dictionary<string, string> { ["Authorization"] = Token2 } }, Token))
+        {
+            var text = await TextAsync(replaced);
+            replaced.StatusCode.ShouldBe(HttpStatusCode.OK, text);
+            JsonNode.Parse(text)!.AsObject().ContainsKey("headersUnreadable").ShouldBeFalse();
+        }
+
+        var articles = host.As(await host.CreateUserAsync(BuiltInRoles.SuperAdminName, cancellationToken: Token)).Content<Article>();
+        await articles.PublishAsync((await articles.CreateAsync(new Article { Title = "Set again" }, Token)).Id, cancellationToken: Token);
+        await PumpAsync(host);
+        other.Requests.ShouldHaveSingleItem().Headers["Authorization"].ShouldBe(Token2);
     }
 
     // A PUT that kept the URL it read wrote only the headers, so a PUT that moved the webhook in between kept its URL beside

@@ -1,6 +1,8 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using FluentCMS.Content;
+using FluentCMS.Core.Content;
 using FluentCMS.Core.Sites;
 using FluentCMS.Core.Storage;
 using FluentCMS.Data.Tests.Content;
@@ -118,6 +120,53 @@ public sealed class PluginSiteHoldTests : IDisposable
         var error = (await Should.ThrowAsync<ValidationException>(() => holding.WaitAsync(RowLocks.Limit, Token))).Errors.ShouldHaveSingleItem();
         error.Code.ShouldBe(SiteErrorCodes.SiteNotFound);
         Folders(site).ShouldBe(0);
+    }
+
+    // #3611: the hold bounds its wait as a content write does, so behind a deletion that does not end it gives up with
+    // FCMS2411 well before the command timeout, and a hold that is taken leaves the transaction its own bound.
+    [Fact]
+    public async Task AHoldThatWaitsPastTheLockTimeoutIsBusyAndATakenOneLeavesTheBoundAsItWas()
+    {
+        Assert.SkipWhen(TestProvider.IsSqlite, TestProvider.ServerOnlyReason("the lock timeout of a row lock"));
+        var site = await CreateSiteAsync();
+        var hold = new PluginSiteHold(_host.Services.GetRequiredService<IDataProvider>(), TimeSpan.FromSeconds(1));
+        await using (var scope = _host.Services.CreateAsyncScope())
+        {
+            var media = scope.ServiceProvider.GetRequiredService<PluginDbContext<MediaPlugin>>();
+            await using var transaction = await media.Database.BeginTransactionAsync(Token);
+            await hold.HoldAsync(media, site, Token);
+            (await media.Database.SqlQueryRaw<string>(TestProvider.IsPostgreSql
+                    ? """SELECT current_setting('lock_timeout') AS "Value" """
+                    : "SELECT CAST(@@LOCK_TIMEOUT AS nvarchar(20)) AS [Value]")
+                .ToListAsync(Token)).ShouldHaveSingleItem().ShouldBe(TestProvider.IsPostgreSql ? "0" : "-1");
+        }
+
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var deletion = _host.Services.CreateAsyncScope();
+        _deleting.Context = deletion.ServiceProvider.GetRequiredService<CmsDbContext>();
+        _deleting.At = async () =>
+        {
+            entered.TrySetResult();
+            await release.Task;
+        };
+        var deleting = Task.Run(() => deletion.ServiceProvider.GetRequiredService<SiteManager>().DeleteAsync(site, null, Token), Token);
+        try
+        {
+            await entered.Task.WaitAsync(RowLocks.Limit, Token);
+            await using var scope = _host.Services.CreateAsyncScope();
+            var media = scope.ServiceProvider.GetRequiredService<PluginDbContext<MediaPlugin>>();
+            await using var transaction = await media.Database.BeginTransactionAsync(Token);
+            var waited = Stopwatch.StartNew();
+            var busy = await Should.ThrowAsync<EntryBusyException>(() => hold.HoldAsync(media, site, Token).WaitAsync(RowLocks.Limit, Token));
+            waited.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(15));
+            TestProvider.Offline().IsLockTimeout(busy.InnerException!).ShouldBeTrue(busy.InnerException!.ToString());
+        }
+        finally
+        {
+            release.TrySetResult();
+            await deleting.WaitAsync(RowLocks.Limit, Token);
+        }
     }
 
     // A hold that ended with its statement would guard nothing, so the member opens no transaction of its own.
