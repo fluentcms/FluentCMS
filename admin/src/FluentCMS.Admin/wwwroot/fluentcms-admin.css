@@ -18,7 +18,9 @@
    who saved a version, which may be long, in the line under the title and in
    its column of the version history. A cell of the library's table does not
    wrap, so a long name would push Origin and Restore out of view; an item of
-   the line under the title would be cut at narrow width. */
+   the line under the title would be cut at narrow width. Dashboard: the
+   greeting, whose name may be an e-mail address, which the library's page
+   header would cut at 320 pixels (fluentcms/FluentCMS.Components#263). */
 .admin-wrap {
   min-inline-size: 0;
   white-space: normal;

@@ -24,7 +24,7 @@ internal sealed record CountsResult(IReadOnlyList<TypeCount> Types)
     public long CollectionTotal => Collections.Sum(type => type.Count);
 }
 
-// A row of the activity, with the entry's label when the user may read it and it was found in the content locale.
+// A row of the activity, with the entry's label when the user may read it and it was found in the row's locale.
 internal sealed record ActivityLine(ActivityRecord Row, SchemaTypeDescription? Type, string? Title, string? Href);
 
 internal sealed record SystemResult(HealthAnswer? Health, DiagnosticsAnswer? Diagnostics, long? Running, long? DeadLettered);
@@ -204,27 +204,28 @@ internal sealed class DashboardReads : IDisposable
     private async Task<T> SendAsync<T>(string path, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> answer, CancellationToken cancellation) =>
         (await _api.SendAsync(new ApiRequest(HttpMethod.Get, path) { NoLocale = true }, answer, cancellation)).Value;
 
-    // A content row names its entry by id only, so the labels are read: one read per type the user may read, of the entries
-    // of the rows. A label that could not be read leaves its row without one.
+    // A content row names its entry by id only, so the labels are read: one read per type the user may read and locale of the
+    // rows, of their entries, so that a row is named in the locale its link opens. A label that could not be read leaves its
+    // row without one.
     private async Task<IReadOnlyList<ActivityLine>> LinesAsync(IReadOnlyList<ActivityRecord> rows, CancellationToken cancellation)
     {
         var types = _parts.Readable.ToDictionary(type => type.Name, StringComparer.Ordinal);
         var named = rows
             .Where(row => row.TargetType is not null && types.ContainsKey(row.TargetType) && Guid.TryParse(row.TargetId, out _))
-            .GroupBy(row => row.TargetType!, StringComparer.Ordinal)
-            .Select(group => (Type: types[group.Key], Ids: group.Select(row => Guid.Parse(row.TargetId!)).Distinct().ToList()))
+            .GroupBy(row => (Type: row.TargetType!, row.Locale))
+            .Select(group => (Type: types[group.Key.Type], group.Key.Locale, Ids: group.Select(row => Guid.Parse(row.TargetId!)).Distinct().ToList()))
             .ToList();
-        var labels = await Task.WhenAll(named.Select(item => LabelsAsync(item.Type, item.Ids, cancellation)));
-        var found = new Dictionary<(string Type, Guid Id), string>();
+        var labels = await Task.WhenAll(named.Select(item => LabelsAsync(item.Type, item.Locale, item.Ids, cancellation)));
+        var found = new Dictionary<(string Type, string? Locale, Guid Id), string>();
         foreach (var label in labels.SelectMany(label => label))
         {
-            found.TryAdd((label.Type.Name, label.Id), label.Title);
+            found.TryAdd((label.Type.Name, label.Locale, label.Id), label.Title);
         }
 
         return [.. rows.Select(row =>
         {
             var type = row.TargetType is { } name && types.TryGetValue(name, out var readable) ? readable : null;
-            if (type is not null && Guid.TryParse(row.TargetId, out var id) && found.TryGetValue((type.Name, id), out var title))
+            if (type is not null && Guid.TryParse(row.TargetId, out var id) && found.TryGetValue((type.Name, row.Locale, id), out var title))
             {
                 return new ActivityLine(row, type, title, ContentRoutes.InLocale(EntryRoute(type, id), row.Locale));
             }
@@ -233,7 +234,9 @@ internal sealed class DashboardReads : IDisposable
         })];
     }
 
-    private async Task<IReadOnlyList<(SchemaTypeDescription Type, Guid Id, string Title)>> LabelsAsync(SchemaTypeDescription type, List<Guid> ids, CancellationToken cancellation)
+    // A row without a locale is read in the content locale.
+    private async Task<IReadOnlyList<(SchemaTypeDescription Type, string? Locale, Guid Id, string Title)>> LabelsAsync(
+        SchemaTypeDescription type, string? locale, List<Guid> ids, CancellationToken cancellation)
     {
         try
         {
@@ -242,8 +245,9 @@ internal sealed class DashboardReads : IDisposable
                 Filter = new FieldFilter("id", FilterOperator.In, ids),
                 PageSize = ids.Count,
                 Status = Drafted(type) ? null : ContentStatus.Published,
+                Locale = string.IsNullOrEmpty(locale) ? null : locale,
             }, cancellation);
-            return [.. page.Items.Select(entry => (type, entry.Id, AdminLabels.Entry(type, entry)))];
+            return [.. page.Items.Select(entry => (type, locale, entry.Id, AdminLabels.Entry(type, entry)))];
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {

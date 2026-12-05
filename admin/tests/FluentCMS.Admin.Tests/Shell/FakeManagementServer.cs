@@ -85,6 +85,9 @@ internal sealed class FakeManagementServer : HttpMessageHandler
     // Holds a request by its path and query until the task it gives ends, or the request is cancelled; null lets it through.
     public Func<string, Task?>? HoldPath { get; set; }
 
+    // The path and query of every request HoldPath held that was cancelled while held.
+    public List<string> Cancelled { get; } = [];
+
     public int Count(string path) => Requests.Count(request => request.Path == path);
 
     public static JsonObject Type(string name, string kind = "collection", string? scope = "site", string? displayName = null, params JsonObject[] fields) => new()
@@ -196,7 +199,19 @@ internal sealed class FakeManagementServer : HttpMessageHandler
 
         if (HoldPath?.Invoke(request.RequestUri.PathAndQuery) is { } holdPath)
         {
-            await holdPath.WaitAsync(cancellationToken);
+            try
+            {
+                await holdPath.WaitAsync(cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                lock (_gate)
+                {
+                    Cancelled.Add(request.RequestUri.PathAndQuery);
+                }
+
+                throw;
+            }
         }
 
         if (Guid.TryParse(siteHeader, out var held) && HoldSite.TryGetValue(held, out var holdSite))

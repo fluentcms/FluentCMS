@@ -16,7 +16,7 @@
 <div class="fl-stack fl-app-shell__page">
     <header class="fl-page-header">
         <div class="fl-page-header__main">
-            <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">@clock.Greeting(Context.User?.Name ?? "")</h1></div>
+            <div class="fl-page-header__heading"><h1 class="fl-page-header__title admin-wrap" tabindex="-1">@clock.Greeting(Context.User?.Name ?? "")</h1></div>
             <p class="fl-page-header__subtitle">@L["Home.Page.Subtitle", clock.Today, Context.Site?.Name ?? ""]</p>
         </div>
         @if (parts.Creatable.Count > 0)
