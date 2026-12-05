@@ -7,12 +7,14 @@ using AngleSharp.Dom;
 using Bunit;
 using FluentCMS.Admin.Api;
 using FluentCMS.Admin.Configuration;
+using FluentCMS.Admin.Content;
 using FluentCMS.Admin.Fields;
 using FluentCMS.Admin.Pickers;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using Shouldly;
@@ -39,6 +41,7 @@ public sealed class RichTextNodeTests : BunitContext
     private readonly List<JsonNode?> changes = [];
     private readonly FieldEditorRegistry editors = new();
     private Type blockForm = typeof(FakeBlockForm);
+    private IRelationPicker? relationPicker;
 
     public RichTextNodeTests()
     {
@@ -49,7 +52,7 @@ public sealed class RichTextNodeTests : BunitContext
         Services.AddSingleton<IJSRuntime>(runtime);
         Services.AddSingleton<IFlToastService>(toasts);
         Services.AddSingleton<IAdminSchema>(schema);
-        Services.AddSingleton<IRelationPicker>(relations);
+        Services.AddSingleton<IRelationPicker>(_ => relationPicker ?? relations);
         Services.AddSingleton<IAdminPluginServices>(plugins);
         Services.AddSingleton<IManagementApi>(api);
         Services.AddSingleton(new AdminConfiguration { ApiBaseUrl = new Uri("https://api.example.com/") });
@@ -116,6 +119,33 @@ public sealed class RichTextNodeTests : BunitContext
         Popover(cut, "Link to an entry").GetAttribute("data-fl-overlay-open").ShouldStartWith("0:");
     }
 
+    // The admin's relation picker (#3793): the editor asks its service for an entry of the type chosen in the popover, and the
+    // answer, given as the picker's dialog gives it, becomes the link.
+    [Fact]
+    public async Task AnEntryLinkIsChosenWithTheAdminsRelationPicker()
+    {
+        var site = new FixedSite();
+        api.Answers["schema"] = JsonSerializer.Serialize(await schema.GetSchemaAsync(Xunit.TestContext.Current.CancellationToken), ManagementJsonContext.Default.SchemaDescription);
+        var pickers = new RelationPickerService(new SiteMetadata(new ManagementClient(api, site, site), site, site));
+        pickers.Attach();
+        relationPicker = pickers;
+        var cut = Edit();
+
+        await cut.InvokeAsync(() => cut.Instance.OnCommandRequestedAsync("entryLink"));
+        Popover(cut, "Link to an entry").QuerySelector("select")!.Change("article");
+        var choosing = ButtonOf(Popover(cut, "Link to an entry"), "Choose an entry").ClickAsync(new MouseEventArgs());
+
+        cut.WaitForAssertion(() => pickers.Current.ShouldNotBeNull());
+        pickers.Current!.Target.Name.ShouldBe("article");
+        pickers.Current.Request.Locale.ShouldBe("en");
+        pickers.Current.Request.Multiple.ShouldBeFalse();
+        pickers.Current.Answer([new ContentEntry { Id = Article, Fields = new JsonObject { ["title"] = "Spring" } }]);
+        await choosing;
+
+        cut.WaitForAssertion(() => Editor.CallsOf("setEntryLink").Single().ShouldBe([Article.ToString("D"), "article", "Spring"]));
+        Popover(cut, "Link to an entry").GetAttribute("data-fl-overlay-open").ShouldStartWith("0:");
+    }
+
     [Fact]
     public async Task AnExistingEntryLinkShowsItsEntryAndCanBeRemoved()
     {
@@ -126,7 +156,7 @@ public sealed class RichTextNodeTests : BunitContext
 
         await cut.InvokeAsync(() => cut.Instance.OnCommandRequestedAsync("entryLink"));
 
-        Popover(cut, "Link to an entry").QuerySelector(".fl-popover__body p")!.TextContent.ShouldBe("Links to Article: Spring");
+        Popover(cut, "Link to an entry").QuerySelector(".fl-popover__body .fl-stack > :first-child")!.TextContent.ShouldBe("Links to Article: Spring");
         api.Requests.Single().ShouldStartWith($"content/article?filter[id][in]={Article:D}&fields=id,title");
         await cut.InvokeAsync(() => ButtonOf(Popover(cut, "Link to an entry"), "Remove entry link").Click());
         Editor.CallsOf("unsetEntryLink").Count().ShouldBe(1);
@@ -157,6 +187,46 @@ public sealed class RichTextNodeTests : BunitContext
         var shown = (MediaPreview)Editor.CallsOf("setMedia").Single()[1]!;
         shown.ShouldBe(new MediaPreview(MediaPreview.Ready, "https://api.example.com/media/sun-thumb.png", "sun.png", "The sun", "image/png", 640, 480));
         Editor.CallsOf("focus").ShouldNotBeEmpty();
+    }
+
+    [Fact]
+    public async Task TheSizeOfAMediaJustChosenIsShownInItsDialog()
+    {
+        var cut = Edit();
+        var other = Guid.NewGuid();
+        api.Answers[$"media/{Asset:D}"] = """{"fileName":"sun.jpg","mimeType":"image/jpeg","size":421888,"width":2400,"height":1350,"urls":{"thumbnail":"/sun-thumb.jpg"}}""";
+        api.Refused.Add($"media/{other:D}");
+        var sun = new MediaPickerItem { Id = Asset, FileName = "sun.jpg", MimeType = "image/jpeg", ThumbnailUrl = "/sun-thumb.jpg", Width = 2400, Height = 1350 };
+        var moon = new MediaPickerItem { Id = other, FileName = "moon.png", MimeType = "image/png", Width = 640, Height = 480 };
+
+        // Chosen: the reference the module reports next is read for the size the picker does not give.
+        media.Answer = [sun];
+        await cut.InvokeAsync(() => cut.Instance.OnCommandRequestedAsync("media"));
+        await cut.InvokeAsync(() => cut.Instance.OnReferencesAsync([Asset.ToString("D")], []));
+        (await FactsOfAsync(cut, Asset)).ShouldBe("JPEG · 2400 × 1350 · 412 KB");
+
+        // Chosen again, once read: the size of the read stays.
+        media.Answer = [sun];
+        Editor.Kept = null;
+        await cut.InvokeAsync(() => cut.Instance.OnCommandRequestedAsync("media"));
+        (await FactsOfAsync(cut, Asset)).ShouldBe("JPEG · 2400 × 1350 · 412 KB");
+        api.Requests.Count(path => path == $"media/{Asset:D}").ShouldBe(1);
+
+        // A read that fails leaves what the picker gave.
+        media.Answer = [moon];
+        Editor.Kept = null;
+        await cut.InvokeAsync(() => cut.Instance.OnCommandRequestedAsync("media"));
+        await cut.InvokeAsync(() => cut.Instance.OnReferencesAsync([Asset.ToString("D"), other.ToString("D")], []));
+        (await FactsOfAsync(cut, other)).ShouldBe("PNG · 640 × 480");
+    }
+
+    private async Task<string> FactsOfAsync(IRenderedComponent<RichTextFieldEditor> cut, Guid asset)
+    {
+        Editor.Kept = new RichTextFieldEditor.KeptNode("media", $$"""{"mediaId":"{{asset}}"}""", ".content[1]");
+        await cut.InvokeAsync(() => cut.Instance.OnKeptRequestedAsync());
+        var facts = Dialog(cut, "Media").QuerySelector(".fl-avatar__text small")!.TextContent;
+        await cut.InvokeAsync(() => ButtonOf(Dialog(cut, "Media"), "Cancel").Click());
+        return facts;
     }
 
     [Fact]
@@ -414,6 +484,13 @@ public sealed class RichTextNodeTests : BunitContext
         cut.WaitForAssertion(() => runtime.Module.Created.ShouldNotBeNull());
         cut.WaitForAssertion(() => cut.Instance.ShouldNotBeNull());
         return cut;
+    }
+
+    private sealed class FixedSite : ICurrentSite, IContentLocale
+    {
+        public string? Site => null;
+
+        public string? Locale => "en";
     }
 
     private sealed class FakeToasts : IFlToastService

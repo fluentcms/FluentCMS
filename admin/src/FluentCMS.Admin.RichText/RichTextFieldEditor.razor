@@ -24,7 +24,7 @@ else
 {
     @* As the core editors' frame draws a group (FieldFrame of FluentCMS.Admin), with the parts the form gives: the class of the
        field's place in the grid, the mark after the label and the actions after the help. *@
-    <div class="@(Parts?.Class is { Length: > 0 } placed ? "fl-field " + placed : "fl-field")" role="group" aria-labelledby="@labelId" aria-describedby="@FieldDescribedBy" aria-invalid="@(ErrorText is null ? null : "true")">
+    <div class="@(Parts?.Class is { Length: > 0 } placed ? "fl-field " + placed : "fl-field")" role="group" aria-labelledby="@labelId" aria-invalid="@(ErrorText is null ? null : "true")">
         <div class="fl-field__label" id="@labelId">@Label@if (Required)
             {
                 <text> <span class="fl-field__required" aria-hidden="true">*</span></text>
@@ -101,14 +101,15 @@ else
         </FlPopover>
         <FlPopover id="@entryPopoverId" Title="@L["RichText.EntryLink.Label"]" Open="@entryOpen" OpenChanged="OnEntryToggledAsync">
             <ChildContent>
+                @* Lines of the stack, not paragraphs: the margin a paragraph has in the browser would open a gap under the title. *@
                 <div class="fl-stack fl-stack--gap-3">
                     @if (entryCurrent is not null)
                     {
-                        <p>@EntryTitle(entryCurrent)</p>
+                        <div>@EntryTitle(entryCurrent)</div>
                     }
                     @if (linkTypes.Count == 0)
                     {
-                        <p>@L["RichText.EntryLink.NoTypes"]</p>
+                        <div>@L["RichText.EntryLink.NoTypes"]</div>
                     }
                     else
                     {
@@ -334,12 +335,10 @@ else
     // A help of the schema may be blank, which is no help.
     private bool HasHelp => !string.IsNullOrWhiteSpace(Help);
 
-    private string? FieldDescribedBy =>
-        string.Join(' ', new[] { ErrorText is null ? null : errorId, HasHelp ? helpId : null }.OfType<string>()) is { Length: > 0 } ids ? ids : null;
-
-    // The text adds the hint of the toolbar to what describes its field.
+    // The error and the help describe the text alone, not its group too, so that they are read once; the text adds the hint
+    // of the toolbar.
     private string? DescribedBy =>
-        string.Join(' ', new[] { FieldDescribedBy, HasToolbar ? hintId : null }.OfType<string>()) is { Length: > 0 } ids ? ids : null;
+        string.Join(' ', new[] { ErrorText is null ? null : errorId, HasHelp ? helpId : null, HasToolbar ? hintId : null }.OfType<string>()) is { Length: > 0 } ids ? ids : null;
 
     // The form waits for this before a save or a publish, so a change the module holds back while typing goes with it.
     public override async ValueTask FlushAsync()
@@ -388,6 +387,18 @@ else
             await editor.InvokeVoidAsync("focus", DialogFocusDelay);
         }
     }
+
+    // A popover or a dialog is not drawn while the field is read-only, so none is left open to show again when it can be
+    // changed.
+    protected override void OnParametersSet()
+    {
+        if (ReadOnly)
+        {
+            CloseAll();
+        }
+    }
+
+    private void CloseAll() => (linkOpen, entryOpen, mediaOpen, blockOpen) = (false, false, false, false);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -467,8 +478,9 @@ else
             // A few reads at a time, each shown as it comes: GET /media takes no list of ids.
             foreach (var chunk in newMedia.Chunk(MediaReads))
             {
+                // A failed read does not replace what the picker gave of an asset just chosen.
                 var read = await Task.WhenAll(chunk.Select(async id => (Id: id, Preview: await ReadMediaAsync(reader, id))));
-                foreach (var (id, preview) in read)
+                foreach (var (id, preview) in read.Where(item => item.Preview != MediaPreview.Failed || !previews.ContainsKey(item.Id)))
                 {
                     await ShowMediaAsync(id, preview);
                 }
@@ -918,13 +930,15 @@ else
         await FocusAfterDialogAsync();
     }
 
+    // What the picker gives is shown at once. It has no size: the read the reference starts gives it, and a read already made
+    // keeps it.
     private async Task RememberAsync(MediaPickerItem item)
     {
-        asked.Add($"media:{item.Id:D}");
+        var size = previews.GetValueOrDefault(item.Id) is { State: MediaPreview.Ready } read ? read.Size : null;
         var source = item.ThumbnailUrl ?? (item.MimeType.StartsWith("image/", StringComparison.Ordinal) ? item.Url : null);
         var reader = Services.GetService<IManagementApi>() is { } api ? new RichTextReferences(api, Services.GetService<AdminConfiguration>()) : null;
         await ShowMediaAsync(item.Id, new MediaPreview(MediaPreview.Ready, source is null ? null : reader?.Resolve(source) ?? source, item.FileName, item.Alt,
-            item.MimeType, item.Width, item.Height));
+            item.MimeType, item.Width, item.Height, size));
     }
 
     private void OpenMedia(OpenKept kept)
@@ -1148,6 +1162,7 @@ else
     // The editor goes, without a word to the form, when the value the form set is one it cannot hold whole.
     private async Task StopAsync()
     {
+        CloseAll();
         if (editor is { } created)
         {
             editor = null;
