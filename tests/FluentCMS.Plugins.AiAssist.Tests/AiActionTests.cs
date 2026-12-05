@@ -2,6 +2,8 @@ using System.Data.Common;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using FluentCMS.Content;
 using FluentCMS.Core.Authorization;
@@ -459,14 +461,11 @@ public sealed class AiActionTests : IClassFixture<AiHost>
             body = $$"""{"type":"blockquote","content":[{{body}}]}""";
         }
 
-        // Through the content service, since the answer of the Management API's create stops at 64 levels.
-        Guid entry;
-        await using (var scope = _ai.Services.CreateAsyncScope())
-        {
-            using var system = SystemOperation.Begin(scope.ServiceProvider.GetRequiredService<IOperationContextAccessor>(), scope.ServiceProvider.GetRequiredService<TimeProvider>(), Origin.Seed, new SiteId(site));
-            var article = new Article { Title = "Deep", Body = new RichText($$$"""{"type":"doc","content":[{{{body}}}]}""") };
-            entry = (await scope.ServiceProvider.GetRequiredService<IContentService<Article>>().CreateAsync(article, Token)).Id;
-        }
+        using var deep = new StringContent($$$"""{"title":"Deep","body":{"type":"doc","content":[{{{body}}}]}}""", Encoding.UTF8, "application/json");
+        using var created = await admin.PostAsync(new Uri("/api/management/v1/content/article", UriKind.Relative), deep, Token);
+        var answer = await created.Content.ReadAsStringAsync(Token);
+        created.StatusCode.ShouldBe(HttpStatusCode.Created, answer);
+        var entry = Guid.Parse(JsonNode.Parse(answer, documentOptions: new JsonDocumentOptions { MaxDepth = 256 })!["id"]!.GetValue<string>());
 
         (await SuggestAsync(admin, "altText", new { type = "article", field = "summary", documentId = entry, options = new { mediaId = image } }))["suggestion"]!.GetValue<string>().ShouldBe("A suggestion.");
     }

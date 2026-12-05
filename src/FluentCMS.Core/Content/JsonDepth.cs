@@ -13,6 +13,10 @@ internal static class JsonDepth
     // What is stored and read back holds a value in the object of the fields of its entry, one level deeper than the value.
     public const int Stored = Max + 1;
 
+    // An answer or a file wraps its entries in levels of its own, and a populated entry holds its targets, so what writes
+    // entries out allows twice the depth of a value.
+    public const int Written = 2 * Max;
+
     public static readonly JsonDocumentOptions Value = new() { MaxDepth = Max };
 
     public static readonly JsonDocumentOptions Document = new() { MaxDepth = Stored };
