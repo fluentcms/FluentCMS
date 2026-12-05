@@ -208,6 +208,32 @@ public sealed class ContentServiceReadTests : IDisposable
         }
     }
 
+    // The entry has no Canadian row and is served from French, which hides the subtitle from the caller: a selection that
+    // names it is not refused, and with or without one the subtitle falls back past French to English.
+    [Fact]
+    public async Task AnEntryServedFromALocaleThatHidesAFieldTakesItFromALaterLocale()
+    {
+        var id = IdOf(await _database.CreateAsync(Editor, new() { ["title"] = "Hello", ["subtitle"] = "Sub en" }));
+        await _database.UpdateAsync(Editor, id, new() { ["title"] = "Bonjour", ["subtitle"] = "Sous-titre" }, 0, locale: "fr");
+        var role = _database.Database.AddRoleForTest(
+            "Translator",
+            ("content.article.read", new PermissionConstraints { Locales = ["en", "fr-CA"] }),
+            ("content.article.read", new PermissionConstraints { Locales = ["fr"], Fields = ["title"] }));
+
+        var read = (await _database.GetAsync(WithRole(role), id, Draft("fr-CA")))!;
+        var selected = (await _database.GetAsync(WithRole(role), id, Draft("fr-CA") with { Select = ["title", "subtitle"] }))!;
+
+        foreach (var entry in new[] { read, selected })
+        {
+            entry["locale"].ShouldBe("fr-CA");
+            entry["title"].ShouldBe("Bonjour");
+            entry["subtitle"].ShouldBe("Sub en");
+            var fallbacks = (ContentDocument)entry[LocaleFallbackReader.FallbacksKey]!;
+            fallbacks["title"].ShouldBe("fr");
+            fallbacks["subtitle"].ShouldBe("en");
+        }
+    }
+
     [Fact]
     public async Task EveryLocaleComesBackAsAMap()
     {

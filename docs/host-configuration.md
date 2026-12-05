@@ -39,6 +39,8 @@ An endpoint runs as the principal of the `FluentCms` authentication scheme, whic
 
 The site is the key's binding, then the `X-Cms-Site` header, then the `site` parameter (an id or a slug), then the host name of the request when the multi-site plugin is added (see Multi-site), then the default site. A key bound to one site reads that site. A key bound to several reads the one the request names, or the site of the host name, the default site when no site has it, when that site is among them, and is otherwise refused with `FCMS3122`. A request that names a site outside the binding, or one that does not exist, is refused with `FCMS3121` (403). A header and a parameter that name different sites are refused. The locale is the `locale` parameter, then the `X-Cms-Locale` header, then the site's default; `locale=all` returns every locale of an entry as a map.
 
+An entry's value may nest 128 levels deep, and an answer wraps it in levels of its own, so `AddFluentCms()` raises the `MaxDepth` of the host's `JsonOptions` (`Microsoft.AspNetCore.Http.Json`) to 256 when it is lower; 0, the default, stands for 64. Its own endpoints then read and write JSON to that depth too. A host that locks those options before they are built keeps its own depth, and a deep entry is then answered with 500 `FCMS3199`.
+
 ## Options
 
 Everything is read from the `FluentCms` section of the host's configuration, so any configuration provider works. Environment variables use `__` for `:`, as in `FluentCms__Database__MigrateOnStartup=false`.
