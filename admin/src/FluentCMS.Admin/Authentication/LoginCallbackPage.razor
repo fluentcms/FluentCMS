@@ -4,7 +4,8 @@
    It acts only at its own address: the router draws it again at the route it returned to while it waits for that route's
    OnNavigateAsync, as for the lazy administration assembly, and a second completion there would find no state and fail.
    There it goes on showing that the sign-in completes, and elsewhere it shows nothing. Like the gate's pages, it is drawn
-   outside the shell. *@
+   outside the shell. A signed-in tab reaches its address only by a navigation inside the app, since every sign-in leaves
+   the page: it goes home, and nothing of the tab's sign-in is read or removed. *@
 @page "/authentication/login-callback"
 @layout SignInLayout
 @using FluentCMS.Admin.Authentication
@@ -62,6 +63,13 @@
     {
         if (!AtCallback)
         {
+            return;
+        }
+
+        if (Session.User is not null)
+        {
+            returned = true;
+            Navigation.NavigateTo("", replace: true);
             return;
         }
 

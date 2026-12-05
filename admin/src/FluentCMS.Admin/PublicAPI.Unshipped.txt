@@ -449,6 +449,8 @@ FluentCMS.Admin.Shell.StateCard.Heading.get -> string!
 FluentCMS.Admin.Shell.StateCard.Heading.set -> void
 FluentCMS.Admin.Shell.StateCard.Icon.get -> FluentCMS.Components.FlIconDefinition
 FluentCMS.Admin.Shell.StateCard.Icon.set -> void
+FluentCMS.Admin.Shell.StateCard.Label.get -> string?
+FluentCMS.Admin.Shell.StateCard.Label.set -> void
 FluentCMS.Admin.Shell.StateCard.Spin.get -> bool
 FluentCMS.Admin.Shell.StateCard.Spin.set -> void
 FluentCMS.Admin.Shell.StateCard.Standalone.get -> bool

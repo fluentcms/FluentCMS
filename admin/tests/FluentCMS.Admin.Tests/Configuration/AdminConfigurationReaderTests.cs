@@ -306,6 +306,15 @@ public sealed class AdminConfigurationReaderTests
         problems.Select(problem => problem.Member).ShouldBe(["authority", "branding.accentColor", "previewOrigins[0]", "apiBaseUrl"], ignoreOrder: true);
     }
 
+    // As state-config-error.html lists them (#3754).
+    [Fact]
+    public void AMissingMemberComesFirstAndTheOthersInTheOrderOfTheFile()
+    {
+        var problems = Problems("""{ "branding": { "accentColor": "red" }, "authority": "x" }""");
+
+        problems.Select(problem => problem.Member).ShouldBe(["apiBaseUrl", "branding.accentColor", "authority"]);
+    }
+
     [Fact]
     public void UnknownMembersAreIgnoredAndListed()
     {

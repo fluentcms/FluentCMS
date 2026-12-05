@@ -93,6 +93,9 @@
   <data name="Api.RateLimit.WaitShort" xml:space="preserve">
     <value>Too many requests. Wait a moment and try again.</value>
   </data>
+  <data name="Authentication.Gate.Label" xml:space="preserve">
+    <value>Sign-in</value>
+  </data>
   <data name="Authentication.Gate.SigningIn" xml:space="preserve">
     <value>Signing in…</value>
   </data>
