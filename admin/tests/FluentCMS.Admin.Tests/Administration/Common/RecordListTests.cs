@@ -230,18 +230,22 @@ public sealed class RecordListTests : AdminTestContext
         list.FindAll(".fl-page-header__count").ShouldBeEmpty();
     }
 
+    // Try again leaves with the alert: focus goes to the heading, and the status line says what the read brought.
     [Fact]
     public void AFailureThatIsNoAnswerOffersTheRetryWhichReadsAgain()
     {
         var failing = true;
         var list = RenderList(read: (_, _) => failing ? throw new HttpRequestException("offline") : Task.FromResult(new RecordPage<Row>([new("Ada")], 1)));
         list.WaitForAssertion(() => list.Find("table .fl-table__empty [role=alert] .fl-empty-state__title").TextContent.ShouldBe("The list could not be read."));
+        list.FindAll("[role=alert] .fl-empty-state__text").ShouldBeEmpty();
         list.FindAll("input[type=search]").Count.ShouldBe(1);
         failing = false;
 
         Button(list, "Try again").Click();
 
         list.WaitForAssertion(() => Names(list).ShouldBe(["Ada"]));
+        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeOfType<ElementReference>();
+        announcer.Messages.ShouldBe(["1 found."]);
     }
 
     [Fact]

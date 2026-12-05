@@ -389,7 +389,7 @@
         {
             @* The library's recipe for a failed read: the alert is the content of the table's empty row. *@
             <div role="alert">
-                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@Title(failed)" Actions="@Recovery(failed)">@ProblemText(failed)</FlEmptyState>
+                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@Title(failed)" Actions="@Recovery(failed)" ChildContent="@ProblemText(failed)" />
             </div>
         }
         else if (NarrowedBy(shown) is null)
@@ -437,12 +437,17 @@
         </text>;
     }
 
-    // Try again leaves with the alert, so focus goes to the heading above the table while the list reads.
+    // Try again leaves with the alert, so focus goes to the heading above the table while the list reads, and the status line
+    // says what the read brought; a failure again is the alert's own.
     private async Task RetryAsync()
     {
         var read = ReloadAsync();
         await heading.FocusAsync();
         await read;
+        if (!loading && problem is null)
+        {
+            Announce(shown);
+        }
     }
 
     // The detail and the trace id of the answer, each on a line of the empty state's one paragraph.

@@ -8,6 +8,7 @@ using FluentCMS.Admin.Shell;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
 using Shouldly;
 using Xunit;
@@ -133,6 +134,41 @@ public sealed class ContentListPageTests : AdminTestContext
         app.FindAll(".fl-page-header__count").ShouldBeEmpty();
     }
 
+    // Try again leaves with the alert: focus goes to the heading, and the status line says what the read brought.
+    [Fact]
+    public void TryAgainFocusesTheHeadingAndSaysWhatTheReadBrought()
+    {
+        var failing = true;
+        Management.Answer = (method, path) => failing && path == "content/article" ? Problem(HttpStatusCode.InternalServerError, "FCMS1000") : null;
+        var announcer = new RecordingAnnouncer();
+        Start(ready: false);
+        Services.Replace(ServiceDescriptor.Singleton<IAnnouncer>(announcer));
+        Ready();
+        Navigation.NavigateTo("content/article");
+        var app = Render<AdminApp>();
+        app.WaitForAssertion(() => app.Find("table .fl-table__empty [role='alert']").ShouldNotBeNull());
+        app.FindAll("[role='alert'] .fl-empty-state__text").ShouldBeEmpty();
+        var focused = HeadingFocuses();
+        failing = false;
+
+        app.FindAll("[role='alert'] button").Single(button => button.TextContent.Trim() == Text("Content.List.TryAgain")).Click();
+
+        app.WaitForAssertion(() => app.FindAll("tbody tr").Count.ShouldBe(2));
+        HeadingFocuses().ShouldBe(focused + 1);
+        announcer.Messages.ShouldBe([Text("Content.List.Total", "2")]);
+    }
+
+    [Fact]
+    public void APagePastTheServersLastOnTheFirstPageOffersNothingToDo()
+    {
+        Management.Answer = (method, path) => path == "content/article" ? Problem(HttpStatusCode.NotFound, "FCMS1404") : null;
+
+        var app = Load("content/article");
+
+        app.Find("table .fl-table__empty [role='alert'] .fl-empty-state__title").TextContent.ShouldBe(Text("Content.List.NotFoundText"));
+        app.FindAll("[role='alert'] .fl-empty-state__actions, [role='alert'] .fl-empty-state__text").ShouldBeEmpty();
+    }
+
     [Fact]
     public void AnUnknownTypeIsNotFoundAndASingletonHasNoList()
     {
@@ -219,6 +255,7 @@ public sealed class ContentListPageTests : AdminTestContext
         var app = Load("content/article");
 
         app.Find("[role='alert'] .fl-empty-state").TextContent.ShouldContain(Text("Content.List.Forbidden"));
+        app.FindAll("[role='alert'] .fl-empty-state__actions, [role='alert'] .fl-empty-state__text").ShouldBeEmpty();
         app.FindAll(".fl-page-header__actions").ShouldBeEmpty();
         app.FindAll("main .fl-toolbar").ShouldBeEmpty();
     }
@@ -412,6 +449,8 @@ public sealed class ContentListPageTests : AdminTestContext
         },
     };
 
+    private int HeadingFocuses() => Document.Invocations.Count(call => call.Identifier == "focusHeading");
+
     private IRenderedComponent<AdminApp> Load(string address)
     {
         Start();
@@ -421,5 +460,12 @@ public sealed class ContentListPageTests : AdminTestContext
         app.WaitForAssertion(() => app.FindAll("main [aria-busy='true']").ShouldBeEmpty());
         app.WaitForAssertion(() => app.FindAll("main h1").ShouldNotBeEmpty());
         return app;
+    }
+
+    private sealed class RecordingAnnouncer : IAnnouncer
+    {
+        public List<string> Messages { get; } = [];
+
+        public void Announce(string message, AnnouncementPoliteness politeness = AnnouncementPoliteness.Polite) => Messages.Add(message);
     }
 }
