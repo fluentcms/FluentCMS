@@ -366,6 +366,72 @@ public sealed class ShellTests : AdminTestContext
         app.WaitForAssertion(() => Links(app).ShouldBe(["", "content/article"]));
     }
 
+    // The header's menu holds every enabled locale of the site in its order, the content locale checked, and each item is the
+    // page in view in that locale: a link, so that a form's unsaved guard asks, which keeps the page's path and query.
+    [Fact]
+    public void TheHeadersContentLocaleMenuLinksToThePageInViewInEachLocale()
+    {
+        LimitContentToEnglishAndFrench();
+
+        var app = Load("account?tab=sessions");
+
+        app.Find("#locale-menu-button").GetAttribute("aria-label").ShouldBe("Content locale: EN, English");
+        app.FindAll("#locale-menu [role=menuitemradio]").Select(item => (
+            item.QuerySelector(".fl-menu__text")!.ChildNodes[0].TextContent.Trim(),
+            item.GetAttribute("aria-checked"),
+            item.GetAttribute("hreflang"),
+            Navigation.ToBaseRelativePath(Navigation.ToAbsoluteUri(item.GetAttribute("href")).ToString()))).ShouldBe(
+        [
+            ("English", "true", "en", "account?tab=sessions&locale=en"),
+            ("Français", "false", "fr", "account?tab=sessions&locale=fr"),
+            ("Deutsch", "false", "de", "account?tab=sessions&locale=de"),
+        ]);
+
+        Navigation.NavigateTo("account?tab=sessions&locale=fr");
+
+        app.WaitForAssertion(() => app.Find("#locale-menu-button").GetAttribute("aria-label").ShouldBe("Content locale: FR, Français"));
+        app.FindAll("#locale-menu [role=menuitemradio]").Select(item => item.GetAttribute("aria-checked")).ShouldBe(["false", "true", "false"]);
+    }
+
+    [Fact]
+    public void ASiteWithOneLocaleHasNoContentLocaleMenu()
+    {
+        var app = Load();
+
+        app.FindAll("#locale-menu-button, #locale-menu").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void TheLinksToTheLocalesWithContentKeepThePathAndTheQueryOfThePage()
+    {
+        LimitContentToEnglishAndFrench();
+
+        var app = Load("account?tab=sessions&locale=de");
+
+        app.WaitForAssertion(() => Sections(app).ShouldBe(["No content in DE"]));
+        Links(app).ShouldBe(["", "account?tab=sessions&locale=en", "account?tab=sessions&locale=fr"]);
+    }
+
+    // A read of the locales' access in which one locale failed is not kept: the next change reads again, and the locale
+    // left out the first time is offered.
+    [Fact]
+    public async Task ALocaleWhoseAccessFailedToBeReadIsReadAgainAndThenOffered()
+    {
+        LimitContentToEnglishAndFrench();
+        var failures = 1;
+        Management.Respond = (request, path, body) =>
+            path == "me/access" && request.Headers.TryGetValues("X-Cms-Locale", out var locales) && locales.Single() == "fr" && Interlocked.Decrement(ref failures) >= 0
+                ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
+                : null;
+
+        var app = Load("?locale=de");
+        app.WaitForAssertion(() => Links(app).ShouldBe(["", "?locale=en"]));
+
+        await app.InvokeAsync(Context.ReadPluginsAsync);
+
+        app.WaitForAssertion(() => Links(app).ShouldBe(["", "?locale=en", "?locale=fr"]));
+    }
+
     [Fact]
     public void SwitchingSiteReadsItsAccessSchemaAndPluginsAndKeepsTheRouteWhenTheTypeIsThere()
     {
@@ -519,6 +585,45 @@ public sealed class ShellTests : AdminTestContext
 
         app.WaitForAssertion(() => Document.Invocations["setTheme"][^1].Arguments.ShouldBe(["dark"]));
         Themes(app).ShouldBe([("System theme", "false"), ("Light theme", "false"), ("Dark theme", "true")]);
+    }
+
+    // With more than one interface language the user menu offers each, in itself and checked as the app is; a choice is
+    // saved to the preferences and the app reloads in it.
+    [Fact]
+    public void AnInterfaceLanguageChosenInTheUserMenuIsSavedAndTheAppReloadsInIt()
+    {
+        OfferCultures();
+        var app = Load("content/article?locale=en");
+        Languages(app).ShouldBe([("English", "true"), ("Français", "false")]);
+
+        MenuItem(app, "Français").Click();
+
+        app.WaitForAssertion(() => Reloads().ShouldHaveSingleItem().ShouldEndWith("content/article?locale=en"));
+        Management.Calls.ShouldContain(call => call.Method == HttpMethod.Patch && call.Path == "me/preferences" && call.Body == """{"culture":"fr"}""");
+        CopyWrites().ShouldBe(["fr"]);
+    }
+
+    [Fact]
+    public void AnInterfaceLanguageThatCouldNotBeSavedSaysSoInAToastAndTheAppStaysInItsLanguage()
+    {
+        OfferCultures();
+        Management.Answer = (method, path) => method == HttpMethod.Patch && path == "me/preferences" ? new HttpResponseMessage(HttpStatusCode.InternalServerError) : null;
+        var app = Load();
+
+        MenuItem(app, "Français").Click();
+
+        app.WaitForAssertion(() => app.Find(".fl-toast--danger .fl-toast__title").TextContent.ShouldBe("The interface language could not be saved, so the admin stays in this one."));
+        Reloads().ShouldBeEmpty();
+        CopyWrites().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void WithOneInterfaceLanguageTheUserMenuOffersNone()
+    {
+        var app = Load();
+
+        Languages(app).ShouldBeEmpty();
+        app.FindAll("#user-menu .fl-menu__label").Select(label => label.TextContent).ShouldNotContain("Interface language");
     }
 
     [Fact]
@@ -778,6 +883,9 @@ public sealed class ShellTests : AdminTestContext
     // The theme items as assistive technology has them: radio items with their state.
     private static (string, string?)[] Themes(IRenderedComponent<AdminApp> app) =>
         [.. app.FindAll("#user-menu [role=menuitemradio]").Select(item => (item.TextContent.Trim(), item.GetAttribute("aria-checked")))];
+
+    // The interface languages as assistive technology has them: radio items after the theme's, with their state.
+    private static (string, string?)[] Languages(IRenderedComponent<AdminApp> app) => Themes(app)[3..];
 
     private static void ChooseSite(IRenderedComponent<AdminApp> app, string name) =>
         app.FindAll("#site-menu [role=menuitemradio]").Single(item => item.QuerySelector(".fl-menu__text")!.ChildNodes[0].TextContent.Trim() == name).Click();

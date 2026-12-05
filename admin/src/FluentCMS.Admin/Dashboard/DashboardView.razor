@@ -214,7 +214,7 @@
         clock = new DashboardTime(Formats, Time, L);
         parts = DashboardParts.For(Context);
         widgets = Plugins.Widgets();
-        reads = new DashboardReads(Client, Api, parts, Context.User?.Id, clock.WeekStart);
+        reads = new DashboardReads(Client, Api, parts, Context.Site?.Id.ToString("D"), Context.NamedLocale, Context.User?.Id, clock.WeekStart);
         reads.Changed += OnChanged;
         draftColumns =
         [

@@ -344,9 +344,17 @@ internal sealed class AdminContext(
         return [.. ContentLocales.Where(code => code != ContentLocale && access.TryGetValue(code, out var found) && found.Types.Count > 0)];
     }
 
-    // /me/access in each enabled locale of the site, read once per site when a view first needs it.
-    private Task<IReadOnlyDictionary<string, MyAccessInfo>> LocaleAccessAsync() =>
-        _localeAccess ??= ReadLocaleAccessAsync(site.Site, ContentLocales);
+    // /me/access in each enabled locale of the site, read once per site when a view first needs it. A read in which a locale
+    // failed is not kept, so the next view that needs it reads again rather than leave that locale out until a reload.
+    private Task<IReadOnlyDictionary<string, MyAccessInfo>> LocaleAccessAsync()
+    {
+        if (_localeAccess is { IsCompletedSuccessfully: true } read && read.Result.Count < ContentLocales.Count)
+        {
+            _localeAccess = null;
+        }
+
+        return _localeAccess ??= ReadLocaleAccessAsync(site.Site, ContentLocales);
+    }
 
     private async Task<IReadOnlyDictionary<string, MyAccessInfo>> ReadLocaleAccessAsync(string? siteId, IReadOnlyList<string> codes)
     {
