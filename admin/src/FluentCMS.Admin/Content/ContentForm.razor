@@ -264,7 +264,7 @@
             @Confirmation(EntryAction.Unpublish, "Content.Form.Unpublish", danger: false)
             @if (MayTrash)
             {
-                <EntryTrashDialog Open="@(confirming == EntryAction.Trash)" Days="@type!.TrashRetentionDays" OnCancel="@(() => confirming = null)" OnConfirm="TrashAsync" />
+                <EntryTrashDialog Open="@(confirming == EntryAction.Trash)" Days="@type!.TrashRetentionDays" Unsaved="@IsDirty" OnCancel="@(() => confirming = null)" OnConfirm="TrashAsync" />
             }
             @if (MayShowHistory)
             {
@@ -395,6 +395,9 @@
     private string? focusField;
     private ElementReference problemRegion;
     private int generation;
+
+    // The copies from another locale so far, part of the key of each field with its name.
+    private int copies;
     private (string Type, Guid? Id, string? Locale)? shown;
     private DashboardTime? clock;
 
@@ -1214,6 +1217,9 @@
             fields[field.Name] = source.Fields[field.Name]?.DeepClone();
         }
 
+        // The editors start again from the copied values, as after a read: a copied slug opens its lock and stays.
+        copies++;
+
         (warnings, saveFailure) = ([], null);
         ClearErrors();
         if (!IsDirty)
@@ -1836,7 +1842,7 @@
             // Side by side, a field with a value per locale takes half the row and its value in the other locale the other half.
             var paired = compare is not null && type!.Localized && field.Localizable;
             builder.OpenComponent<CascadingValue<FieldParts?>>(0);
-            builder.SetKey(field.Name);
+            builder.SetKey((field.Name, copies));
             builder.AddComponentParameter(1, nameof(CascadingValue<FieldParts?>.Value), new FieldParts
             {
                 Class = paired ? "admin-span-6" : span < ContentFormLayout.Columns ? $"admin-span-{span}" : null,

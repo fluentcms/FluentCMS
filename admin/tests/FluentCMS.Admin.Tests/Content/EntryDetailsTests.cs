@@ -157,6 +157,36 @@ public sealed class EntryDetailsTests : ContentFormTestContext
         (Content.Writes[0].IfMatch, Content.Writes[0].Locale).ShouldBe(("\"0\"", "fr"));
     }
 
+    // A copied slug stays: the copy opens its lock, and closing the lock makes the slug from the title again.
+    [Fact]
+    public void ACopiedSlugStaysUnlockedUntilTheLockIsClosed()
+    {
+        var title = Field("title");
+        title["localizable"] = true;
+        var slug = Field("slug", "slug", settings: new JsonObject { ["source"] = "title" });
+        slug["localizable"] = true;
+        var post = Type("post", fields: [title, slug]);
+        post["localized"] = true;
+        Management.SetTypes(MainSite, post);
+        var id = Content.Add("post", new JsonObject { ["title"] = "Hello world", ["slug"] = "hello" });
+        var app = Load($"content/post/{id:D}?locale=fr");
+        Lock(app).GetAttribute("aria-pressed").ShouldBe("true");
+
+        NoticeButton(app, Text("Content.Form.CopyFrom", "English")).Click();
+
+        app.WaitForAssertion(() => Input(app, "slug").GetAttribute("value").ShouldBe("hello"));
+        Lock(app).GetAttribute("aria-pressed").ShouldBe("false");
+        Input(app, "title").Input("Bonjour le monde");
+        Input(app, "slug").GetAttribute("value").ShouldBe("hello");
+
+        Lock(app).Click();
+
+        app.WaitForAssertion(() => Input(app, "slug").GetAttribute("value").ShouldBe("bonjour-le-monde"));
+        Lock(app).GetAttribute("aria-pressed").ShouldBe("true");
+
+        static IElement Lock(IRenderedComponent<AdminApp> app) => Frame(app, "slug").QuerySelector("button.fl-input__action").ShouldNotBeNull();
+    }
+
     // A copy whose read ends after the form moved to another new locale of the entry, or while a save runs, is dropped.
     [Fact]
     public async Task ACopyThatEndsInAnotherLocaleIsDropped()

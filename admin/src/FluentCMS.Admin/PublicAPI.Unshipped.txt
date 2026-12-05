@@ -228,6 +228,8 @@ FluentCMS.Admin.Content.EntryTrashDialog.OnConfirm.get -> Microsoft.AspNetCore.C
 FluentCMS.Admin.Content.EntryTrashDialog.OnConfirm.set -> void
 FluentCMS.Admin.Content.EntryTrashDialog.Open.get -> bool
 FluentCMS.Admin.Content.EntryTrashDialog.Open.set -> void
+FluentCMS.Admin.Content.EntryTrashDialog.Unsaved.get -> bool
+FluentCMS.Admin.Content.EntryTrashDialog.Unsaved.set -> void
 FluentCMS.Admin.Content.JsonListCell
 FluentCMS.Admin.Content.JsonListCell.JsonListCell() -> void
 FluentCMS.Admin.Content.ListSelectionBar

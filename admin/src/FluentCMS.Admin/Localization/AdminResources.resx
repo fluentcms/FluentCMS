@@ -2174,6 +2174,10 @@
     <value>While it is in the trash the entry is not shown in any locale. A restore brings it back as it was, published or not; a schedule that falls due meanwhile is skipped.</value>
     <comment>For a server that does not say how many days the type keeps its trash.</comment>
   </data>
+  <data name="Content.Form.Trash.Unsaved" xml:space="preserve">
+    <value>Your unsaved changes are not kept.</value>
+    <comment>Added to the text of the question when the form has unsaved changes.</comment>
+  </data>
   <data name="Content.Form.Trash.Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
