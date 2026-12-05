@@ -17,6 +17,11 @@
     <Compile Include="../FluentCMS.Plugins.Tests/PluginMigrationSetChecks.cs" Link="PluginMigrationSetChecks.cs" />
   </ItemGroup>
 
+  <!-- A clock that fires timers, for the bound of a usage write. -->
+  <ItemGroup>
+    <Compile Include="../FluentCMS.Data.Tests/Jobs/ManualTimeProvider.cs" Link="ManualTimeProvider.cs" />
+  </ItemGroup>
+
   <!-- The media plugin holds the images that altText describes. -->
   <ItemGroup>
     <ProjectReference Include="../../src/FluentCMS.Data.PostgreSql/FluentCMS.Data.PostgreSql.csproj" />

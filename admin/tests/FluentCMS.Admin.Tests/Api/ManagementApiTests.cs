@@ -13,7 +13,7 @@ public sealed class ManagementApiTests
     private const string Entry = """{"id":"01a1e1fa-4db2-7614-9c93-b8a7f6254fa5","status":"draft","locale":"fr","version":3,"title":"Bonjour"}""";
     private const string NotFound = """{"status":404,"code":"FCMS3104","title":"Not found"}""";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
     public async Task EveryCallCarriesTheTokenTheSiteAndTheLocaleUnderTheManagementPath()

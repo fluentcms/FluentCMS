@@ -15,7 +15,7 @@ namespace FluentCMS.Host.Tests;
 // a client generated from it has the types of their bodies. A route that answers nothing declares 204 with no content.
 public sealed partial class PluginOpenApiTests : IAsyncDisposable
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     // The writes that read no body: their handlers take no body parameter, HttpRequest or HttpContext.
     private static readonly string[] TakeNoBody =

@@ -10,7 +10,7 @@ public sealed class SiteMetadataTests
     private const string Schema = """{"types":[{"name":"article","kind":"collection","fields":[{"name":"title","type":"text","validation":{"required":true}}]}],"components":[],"blocks":[]}""";
     private const string Plugins = """{"items":[]}""";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
     public async Task TheSchemaAndPluginsAreReadOncePerSiteAndAgainAfterASwitch()

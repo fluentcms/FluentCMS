@@ -14,7 +14,7 @@ public sealed class MemberMailLimiterTests : IDisposable
 {
     private const string Address = "OWNER@EXAMPLE.COM";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly SharedCache _cache = new();
     private readonly SharedLock _lock = new();

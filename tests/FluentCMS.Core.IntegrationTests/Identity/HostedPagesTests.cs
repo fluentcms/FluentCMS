@@ -36,7 +36,7 @@ public sealed partial class HostedPagesTests : IClassFixture<HostedPagesFixture>
     private const string ThirdPartyRedirectUri = "https://agent.example/callback";
     private const string ThirdPartySignedOutUri = "https://agent.example/signed-out";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly CapturedEmails _emails;
     private readonly FluentCmsTestHost _host;

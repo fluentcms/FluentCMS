@@ -21,7 +21,7 @@ namespace FluentCMS.Plugins.Tests;
 
 public sealed class ProviderSlotTests
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
     public async Task WithNothingConfiguredEachSlotResolvesToItsCoreDefaultAndTheReportNamesIt()

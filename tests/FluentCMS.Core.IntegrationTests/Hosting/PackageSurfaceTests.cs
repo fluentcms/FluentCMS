@@ -15,7 +15,7 @@ public sealed class PackageSurfaceTests : IAsyncDisposable
 {
     private const string Policy = "default-src 'none'; frame-ancestors 'none'";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly CmsWebHost _host = new();
 

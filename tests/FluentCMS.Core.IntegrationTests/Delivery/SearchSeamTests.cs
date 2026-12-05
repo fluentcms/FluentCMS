@@ -16,7 +16,7 @@ namespace FluentCMS.Core.IntegrationTests.Delivery;
 // The search seam with an index in the slot, as the search plugin would fill it, on a host per test.
 public sealed class SearchSeamTests : IAsyncLifetime
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly FluentCmsTestHost _host = new FluentCmsTestHost()
         .WithContentTypes<Note, Topic>()

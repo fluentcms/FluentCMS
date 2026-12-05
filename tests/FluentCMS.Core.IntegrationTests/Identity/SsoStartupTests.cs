@@ -24,7 +24,7 @@ public sealed class SsoStartupTests : IAsyncDisposable
 {
     private const string Providers = "FluentCms:Sso:Providers:";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private static Dictionary<string, string?> Corp => new() { [Providers + "corp:Authority"] = "https://id.example.com", [Providers + "corp:ClientId"] = "cms" };
 

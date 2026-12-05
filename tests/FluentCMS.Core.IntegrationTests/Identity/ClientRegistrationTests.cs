@@ -29,7 +29,7 @@ public sealed class ClientRegistrationTests
     private const string RedirectUri = "http://127.0.0.1:41000/callback";
     private const string Registration = """{ "client_name": "Agent", "redirect_uris": ["http://127.0.0.1:41000/callback"], "scope": "openid mcp" }""";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
     public async Task WithoutARegistrationPolicyNoClientRegistersItselfAndDiscoveryNamesNoEndpoint()

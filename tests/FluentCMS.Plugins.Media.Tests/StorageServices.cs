@@ -22,7 +22,8 @@ public sealed class StorageServicesGroup : ICollectionFixture<StorageServices>
 }
 
 // MinIO and Azurite in containers, started once for the tests of the storage providers. Where Docker cannot start them, as
-// on the Windows runners and on machines without Docker, the tests that need them are skipped and say why.
+// on the Windows runners and on machines without Docker, the tests that need them are skipped and say why, unless the run
+// says that the services are required, as CI's Linux shards do: then the fixture fails.
 public sealed class StorageServices : IAsyncLifetime
 {
     public const string LocalDisk = "local";
@@ -34,6 +35,8 @@ public sealed class StorageServices : IAsyncLifetime
     // the digest of its RELEASE.2026-08-04T00-00-00Z index.
     private const string MinioImage = "pgsty/minio@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372";
     private const string AzuriteImage = "mcr.microsoft.com/azure-storage/azurite:3.35.0";
+
+    private const string RequiredVariable = "FLUENTCMS_TEST_STORAGE_SERVICES";
 
     private static readonly TimeSpan StartTimeout = TimeSpan.FromMinutes(5);
 
@@ -152,7 +155,8 @@ public sealed class StorageServices : IAsyncLifetime
         new ConfigurationBuilder().AddInMemoryCollection(values.Where(pair => pair.Value is not null)).Build();
 
     // Building looks for Docker. A Windows host may have none, or one that runs Windows containers only, so any failure skips
-    // there; elsewhere only a missing Docker does, and an image that does not start fails the tests.
+    // there; elsewhere only a missing Docker does, and an image that does not start fails the tests. Where the services are
+    // required, nothing skips.
     private static async Task<(T? Container, string? Missing)> StartAsync<T>(Func<T> build, string name, CancellationToken cancellationToken)
         where T : class, IContainer
     {
@@ -163,7 +167,7 @@ public sealed class StorageServices : IAsyncLifetime
             await container.StartAsync(cancellationToken);
             return (container, null);
         }
-        catch (Exception exception) when (exception is DockerUnavailableException || OperatingSystem.IsWindows())
+        catch (Exception exception) when ((exception is DockerUnavailableException || OperatingSystem.IsWindows()) && !Required)
         {
             if (container is not null)
             {
@@ -174,6 +178,9 @@ public sealed class StorageServices : IAsyncLifetime
             return (null, $"Docker could not start {name}, so this test needs Docker and is skipped: {exception.GetType().Name}: {reason}");
         }
     }
+
+    private static bool Required =>
+        string.Equals(System.Environment.GetEnvironmentVariable(RequiredVariable), "required", StringComparison.OrdinalIgnoreCase);
 
     private sealed class Environment : IHostEnvironment
     {

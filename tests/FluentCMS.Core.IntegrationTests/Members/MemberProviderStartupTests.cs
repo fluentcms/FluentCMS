@@ -20,7 +20,7 @@ public sealed class MemberProviderStartupTests : IAsyncDisposable
 {
     private const string Providers = "FluentCms:Members:Providers:";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly CmsWebHost _host = new();
 

@@ -13,7 +13,7 @@ public sealed class OutputCacheEvictionTests
 {
     private static readonly Guid Site = Guid.CreateVersion7();
     private static readonly Guid Entry = Guid.CreateVersion7();
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly Store _store = new();
     private readonly Bus _bus = new();

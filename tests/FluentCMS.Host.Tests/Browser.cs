@@ -10,7 +10,7 @@ namespace FluentCMS.Host.Tests;
 // with the antiforgery token the page rendered.
 internal sealed partial class Browser : IDisposable
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly CookieContainer _cookies = new();
     private readonly HttpClient _client;

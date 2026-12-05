@@ -9,7 +9,7 @@ namespace FluentCMS.Core.Tests.Transfer;
 // The number of files a package declares, read before ZipArchive holds its entries, is the number ZipArchive then reads.
 public sealed class PackageDirectoryTests
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Theory]
     [InlineData(0, null)]

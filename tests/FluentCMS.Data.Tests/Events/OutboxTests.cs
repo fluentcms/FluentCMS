@@ -401,12 +401,25 @@ public sealed class OutboxTests
     }
 
     // Core's handlers are one owner, so the draft saved, then the trash of an entry reach it in that order though the first
-    // handler is slow.
+    // handler is slow, and the second starts only once the first has finished.
     [Fact]
     public async Task OneOwnerGetsTheEventsOfDifferentTypesInTheOrderTheyHappened()
     {
         var seen = new Seen();
-        seen.Behavior = (heard, _) => heard is EntryDraftSavedEvent ? Task.Delay(200, Token) : Task.CompletedTask;
+        var savedFinished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        bool? trashedAfterSaved = null;
+        seen.Behavior = async (heard, _) =>
+        {
+            if (heard is EntryDraftSavedEvent)
+            {
+                await Task.Delay(200, Token);
+                savedFinished.TrySetResult();
+            }
+            else
+            {
+                trashedAfterSaved = savedFinished.Task.IsCompleted;
+            }
+        };
         using var database = new ServiceDatabase(EventRegistrations.With(seen, cms =>
         {
             cms.Events.AddOutboxHandler<EntryDraftSavedEvent, SavedOutbox>("saved");
@@ -418,6 +431,7 @@ public sealed class OutboxTests
         (await DrainAsync(database.Database.Services)).ShouldBe(2);
 
         seen.Calls.ShouldBe(["outbox", "trashed-outbox"]);
+        trashedAfterSaved.ShouldBe(true, "the handler of the trash started before the handler of the draft saved had finished");
     }
 
     [Fact]

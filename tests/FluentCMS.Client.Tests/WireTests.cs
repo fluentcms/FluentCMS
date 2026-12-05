@@ -11,7 +11,7 @@ namespace FluentCMS.Client.Tests;
 // What the client sends and how it reads an answer, against a handler that records the request and answers as given.
 public sealed class WireTests
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private static readonly Guid AuthorId = Guid.Parse("0192f2a4-1111-7000-8000-000000000001");
     private static readonly Guid AssetId = Guid.Parse("0192f2a4-3333-7000-8000-000000000003");
