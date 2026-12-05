@@ -1,8 +1,8 @@
-@* The dialog of a bulk run (spec 4.13), one from the first request to the result: the read of all that match, a progress bar,
-   the results as a table that can be narrowed to the failures, the question when a chunk could not be sent, and Cancel, which
-   asks before the run stops after the chunk in flight. While it runs it has no close button and Escape does what Cancel does;
-   leaving the page asks the same question, and closing the tab asks through the browser. The overlay outlet draws it once. Its
-   description is the first element of its content, not the dialog's Description (fluentcms/FluentCMS.Components#225). *@
+@* The dialog of a bulk run (spec 4.13), one from the first request to the result: a progress bar, the results as a table
+   that can be narrowed to the failures, the question when a chunk could not be sent, and Cancel, which asks before the run
+   stops after the chunk in flight. While it runs it has no close button and Escape does what Cancel does; leaving the page
+   asks the same question, and closing the tab asks through the browser. The overlay outlet draws it once. Its description
+   is the first element of its content, not the dialog's Description (fluentcms/FluentCMS.Components#225). *@
 @using FluentCMS.Admin.Actions
 @using FluentCMS.Admin.Forms
 @implements IDisposable
@@ -18,29 +18,13 @@
               aria-describedby="@DescriptionId" @onkeydown="OnKeyDown">
         <ChildContent>
             <div class="fl-stack fl-stack--gap-4">
-                @if (shown.ReadFailed)
-                {
-                    <FlAlert id="@DescriptionId" Tone="FlBadgeTone.Danger" Assertive Title="@L["Content.Bulk.ReadFailed"]" />
-                }
-                else if (shown.Progress is not { } progress)
-                {
-                    <div class="fl-stack fl-stack--gap-2">
-                        <FlProgress Label="@L["Content.Bulk.Bar"]" />
-                        <div id="@DescriptionId" role="status">@L["Content.Bulk.Reading"]</div>
-                    </div>
-                }
-                else
+                @if (shown.Progress is { } progress)
                 {
                     var count = L["Content.Bulk.Count", progress.Processed, progress.Total].Value;
                     <div class="fl-stack fl-stack--gap-2">
                         <FlProgress Label="@L["Content.Bulk.Bar"]" Value="progress.Processed" Max="Math.Max(progress.Total, 1)" ValueText="@count" />
                         <div id="@DescriptionId" role="status">@count</div>
                     </div>
-
-                    @if (shown.More)
-                    {
-                        <FlAlert Tone="FlBadgeTone.Warning" Title="@L["Content.Bulk.FirstOnly", Number(BulkRunner.MaxEntries)]" />
-                    }
 
                     @if (progress.Ended)
                     {
@@ -62,8 +46,8 @@
                         <FlAlert Tone="FlBadgeTone.Warning" Assertive Title="@question.Title">
                             <ChildContent>@question.Text</ChildContent>
                             <Actions>
-                                <FlButton Size="FlSize.Small" OnClick="@(() => progress.Answer(true))">@L["Content.Bulk.TryAgain"]</FlButton>
-                                <FlButton Size="FlSize.Small" Variant="FlButtonVariant.Subtle" OnClick="@(() => progress.Answer(false))">@L["Content.Bulk.Stop"]</FlButton>
+                                <FlButton Size="FlSize.Small" OnClick="@(() => Answer(progress, true))">@L["Content.Bulk.TryAgain"]</FlButton>
+                                <FlButton Size="FlSize.Small" Variant="FlButtonVariant.Subtle" OnClick="@(() => Answer(progress, false))">@L["Content.Bulk.Stop"]</FlButton>
                             </Actions>
                         </FlAlert>
                     }
@@ -106,7 +90,10 @@
     // Whether the run has set "Show failures only" itself, once; what the user sets after that stays.
     private bool failuresOnlySet;
     private bool endSeen;
-    private bool focusClose;
+
+    // An answered question's button is gone with it, which leaves the focus on the body: the footer's button takes it, once it
+    // can, Cancel while the run goes on or Close at the end.
+    private bool focusFooter;
     private bool guarded;
     private int renderQueued;
     private IDisposable? leaveGuard;
@@ -142,10 +129,9 @@
             await Document.GuardUnloadAsync(guarded || Drafts.HasTracked);
         }
 
-        // An answered question's button is gone with it, which leaves focus on the body; the result's Close takes it then.
-        if (focusClose && run is { Ended: true })
+        if (focusFooter && run is { } shown && (shown.Ended || shown.Progress is { Stopping: false }))
         {
-            focusClose = false;
+            focusFooter = false;
             await Document.FocusInDialogAsync(DialogId, FooterId);
         }
     }
@@ -176,7 +162,7 @@
             run.Changed -= OnChanged;
         }
 
-        (run, asking, failuresOnly, failuresOnlySet, endSeen, focusClose) = (next, false, false, false, false, false);
+        (run, asking, failuresOnly, failuresOnlySet, endSeen, focusFooter) = (next, false, false, false, false, false);
         leaveAnswer?.TrySetResult(true);
         if (next is not null)
         {
@@ -192,7 +178,7 @@
             leaveAnswer?.TrySetResult(true);
             if (!endSeen)
             {
-                (endSeen, focusClose) = (true, true);
+                (endSeen, focusFooter) = (true, true);
             }
         }
 
@@ -224,16 +210,7 @@
 
     private void FooterClicked()
     {
-        if (run is not { Ended: false } shown)
-        {
-            return;
-        }
-
-        if (shown.Reading)
-        {
-            shown.CancelRead();
-        }
-        else
+        if (run is { Ended: false })
         {
             asking = true;
             SetFailuresOnly();
@@ -277,28 +254,27 @@
 
     private void StopAsked()
     {
-        asking = false;
+        (asking, focusFooter) = (false, true);
         run?.Progress?.Cancel();
         leaveAnswer?.TrySetResult(true);
     }
 
     private void KeepRunning()
     {
-        asking = false;
+        (asking, focusFooter) = (false, true);
         leaveAnswer?.TrySetResult(false);
+    }
+
+    private void Answer(BulkProgress progress, bool again)
+    {
+        focusFooter = true;
+        progress.Answer(again);
     }
 
     private async ValueTask OnLocationChanging(LocationChangingContext context)
     {
-        if (run is not { Ended: false } shown)
+        if (run is not { Ended: false })
         {
-            return;
-        }
-
-        // Nothing was sent while all that match are read.
-        if (shown.Reading)
-        {
-            await InvokeAsync(shown.CancelRead);
             return;
         }
 
@@ -328,8 +304,6 @@
         [.. progress.Results
             .Select((result, index) => new ResultRow(index, result, progress.Labels.GetValueOrDefault(result.Id) ?? result.Id.ToString("D")))
             .Where(row => !failuresOnly || row.Result.Problem is not null)];
-
-    private static string Number(int value) => value.ToString("N0", System.Globalization.CultureInfo.CurrentCulture);
 
     private static RenderFragment? Text(string? text) => text is null ? null : builder => builder.AddContent(0, text);
 

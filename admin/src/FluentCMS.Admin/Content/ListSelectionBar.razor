@@ -340,12 +340,17 @@
             Declared = item.Declared,
             Selected = targets,
         });
-        if (result is null || disposed)
+        if (result is null)
         {
             return;
         }
 
-        await OnRan.InvokeAsync(result.Left);
+        // A list left during the run is not read again; the page shown then takes the focus, which the dialog's opener cannot.
+        if (!disposed)
+        {
+            await OnRan.InvokeAsync(result.Left);
+        }
+
         await Document.FocusHeadingAsync(afterDialog: true);
     }
 }

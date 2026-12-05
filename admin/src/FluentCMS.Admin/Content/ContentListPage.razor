@@ -805,9 +805,14 @@ else if (view is { } shownView)
     }
 
     // The list is read again with its filters and sort, and the selection holds the entries that failed, did not run or are
-    // not confirmed.
+    // not confirmed. A list left during the run may still be drawn while the next page loads, and is then not read again.
     private async Task RanAsync(IReadOnlyList<(Guid Id, string Label)> kept)
     {
+        if (!AtRoute())
+        {
+            return;
+        }
+
         picked = [.. kept];
         allMatching = false;
         await TryAgainAsync();

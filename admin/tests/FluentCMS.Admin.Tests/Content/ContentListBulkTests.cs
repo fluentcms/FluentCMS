@@ -69,15 +69,15 @@ public sealed class ContentListBulkTests : AdminTestContext
         call.Site.ShouldBe(MainSite.ToString("D"));
         call.Locale.ShouldBe("de");
 
-        var reads = Management.ContentQueries.Count;
+        var listReads = ListReads();
         var focused = Focused();
         Close(app);
 
         app.WaitForAssertion(() => app.FindAll("#bulk-run").ShouldBeEmpty());
         app.WaitForAssertion(() => app.Find(".fl-toolbar__count").TextContent.ShouldBe(Text("Content.List.Selected", "1")));
         Checked(app).ShouldBe(["Entry 3"]);
-        Management.ContentQueries.Count.ShouldBeGreaterThan(reads);
         app.WaitForAssertion(() => Focused().ShouldBeGreaterThan(focused));
+        ListReads().ShouldBe(listReads + 1);
     }
 
     [Fact]
@@ -258,6 +258,51 @@ public sealed class ContentListBulkTests : AdminTestContext
     }
 
     [Fact]
+    public void AnUnpublishOfTheSelectionSendsItsIds()
+    {
+        var app = Load("content/article");
+        Check(app, 1);
+
+        Ask(app, Text("Content.Bulk.Unpublish"));
+        app.Find("#confirm-bulk-text").TextContent.ShouldBe(Text("Content.Bulk.Confirm.Unpublish", "1", "Article", Text("Content.Bulk.Unpublish")));
+        Confirm(app);
+
+        app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 1 succeeded, 0 failed."));
+        var call = sent.ShouldHaveSingleItem();
+        call.Body["operation"]!.GetValue<string>().ShouldBe("unpublish");
+        Ids(call.Body).ShouldBe([Id(2)]);
+    }
+
+    [Fact]
+    public void AListLeftDuringARunIsNotReadAgainAndThePageShownTakesTheFocus()
+    {
+        failing.Add(1);
+        var app = Load("content/article");
+        Check(app, 0);
+        Ask(app, Text("Content.Bulk.Publish"));
+        var hold = new TaskCompletionSource();
+        Management.HoldPath = path => path.EndsWith(Bulk, StringComparison.Ordinal) ? hold.Task : null;
+        Confirm(app);
+        app.WaitForAssertion(() => Management.Calls.Count(call => call.Path == Bulk).ShouldBe(1));
+
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        _ = app.InvokeAsync(() => navigation.NavigateTo("users"));
+        app.WaitForAssertion(() => Titles(app).ShouldContain("Stop the run?"));
+        Dialog(app).QuerySelectorAll("button").Single(button => button.TextContent.Trim() == "Stop").Click();
+        app.WaitForAssertion(() => navigation.Uri.ShouldEndWith("/users"));
+        hold.SetResult();
+        app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 0 succeeded, 1 failed."));
+
+        var reads = Management.ContentQueries.Count;
+        var focused = Focused();
+        Close(app);
+
+        app.WaitForAssertion(() => app.FindAll("#bulk-run").ShouldBeEmpty());
+        app.WaitForAssertion(() => Focused().ShouldBeGreaterThan(focused));
+        Management.ContentQueries.Count.ShouldBe(reads);
+    }
+
+    [Fact]
     public async Task ARunThatSendsNothingLeavesTheListAndTheSelectionAsTheyAre()
     {
         var app = Load("content/article");
@@ -305,6 +350,9 @@ public sealed class ContentListBulkTests : AdminTestContext
         app.FindAll("#confirm-bulk button").Single(button => button.TextContent.Trim() == Text("Content.Bulk.ConfirmCancel")).Click();
         app.WaitForAssertion(() => app.FindAll("#confirm-bulk-text").ShouldBeEmpty());
     }
+
+    // The reads of a page of the list, apart from the reads of the other locales' states of its rows.
+    private int ListReads() => Management.ContentQueries.Count(query => query.Contains("withTotal=true", StringComparison.Ordinal));
 
     private int Focused() => Document.Invocations.Count(call => call.Identifier == "focusHeading");
 
