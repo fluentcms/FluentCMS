@@ -106,12 +106,16 @@ internal sealed class ManagementClient(IManagementApi api, ICurrentSite currentS
     public async Task<IReadOnlyList<PluginInfo>> GetPluginsAsync(string? site, CancellationToken cancellationToken) =>
         (await api.SendAsync(SiteRead("plugins", site), Json.ItemListPluginInfo, cancellationToken)).Value.Items;
 
-    public async Task<ContentPage> ListEntriesAsync(string type, ContentQuery? query, CancellationToken cancellationToken)
-    {
-        var queryString = query?.ToQueryString();
-        var path = string.IsNullOrEmpty(queryString) ? Content(type) : $"{Content(type)}?{queryString}";
-        return (await api.SendAsync(new ApiRequest(HttpMethod.Get, path), Json.ContentPage, cancellationToken)).Value;
-    }
+    public async Task<ContentPage> ListEntriesAsync(string type, ContentQuery? query, CancellationToken cancellationToken) =>
+        (await api.SendAsync(new ApiRequest(HttpMethod.Get, ListPath(type, query)), Json.ContentPage, cancellationToken)).Value;
+
+    // A read of a list in the site and locale of a view, not in the shell's when it is sent, as a read that waited for its
+    // turn would be after a switch.
+    public async Task<ContentPage> ListEntriesAsync(string type, ContentQuery? query, string? site, string? locale, CancellationToken cancellationToken) =>
+        (await api.SendAsync(Pinned(HttpMethod.Get, ListPath(type, query), site, locale), Json.ContentPage, cancellationToken)).Value;
+
+    private static string ListPath(string type, ContentQuery? query) =>
+        query?.ToQueryString() is { Length: > 0 } queryString ? $"{Content(type)}?{queryString}" : Content(type);
 
     // What the locale holds, without the fallback chain, since a read that fell back has no entity tag. A 404 with
     // fallback=none is also what a missing locale answers, so a read of every locale tells it from a missing entry.

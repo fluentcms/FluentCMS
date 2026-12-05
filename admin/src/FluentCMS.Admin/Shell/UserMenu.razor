@@ -1,7 +1,7 @@
 @* The user menu (spec 4.1): the account page with the user's address, the theme, the interface language when more than one
    is offered, and sign-out. The user's name comes from the sign-in until the shell has read /me, and the role once it knows
    the site. Signing out with unsaved forms asks first: their changes are lost. A language is saved to the preferences and
-   the app reloads in it, as the account page does. *@
+   the app reloads in it, as the account page does; a save that fails says so in an error toast. *@
 @implements IDisposable
 @using System.Globalization
 @using FluentCMS.Admin.Authentication
@@ -15,7 +15,7 @@
 @inject InterfaceCultureOptions Cultures
 @inject IInterfaceLanguage Language
 @inject ManagementClient Client
-@inject IAnnouncer Announcer
+@inject IFlToastService Toasts
 @inject ILogger<UserMenu> Logger
 @inject IStringLocalizer<AdminResources> L
 
@@ -143,7 +143,7 @@
         catch (Exception exception) when (exception is ApiProblemException or HttpRequestException or System.Text.Json.JsonException or TaskCanceledException)
         {
             ShellLog.LanguageNotSaved(Logger, exception);
-            Announcer.Announce(L["Shell.UserMenu.LanguageNotSaved"], AnnouncementPoliteness.Assertive);
+            Toasts.Show(new FlToastMessage { Title = L["Shell.UserMenu.LanguageNotSaved"], Tone = FlBadgeTone.Danger });
         }
     }
 

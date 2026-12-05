@@ -255,6 +255,49 @@ public sealed class DashboardTests : AdminTestContext
         Tiles(app)[2].ShouldBe(("Entries", switched == "site" ? "1" : "4"));
     }
 
+    // While the access of a new locale is read the view of the one before stays, and a read of it that waited for its turn
+    // goes out in its own locale, not in the new one, which would refuse the types of the one before.
+    [Fact]
+    public void AReadThatWaitsForItsTurnIsSentInTheLocaleOfItsViewAfterASwitch()
+    {
+        Management.AddLocale(MainSite, "de", 1);
+        var none = Management.Access[MainSite].DeepClone().AsObject();
+        none["types"] = new JsonObject();
+        Management.LocaleAccess[(MainSite, "de")] = none;
+        var lists = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var access = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Management.HoldPath = path => path.Contains("/content/", StringComparison.Ordinal) ? lists.Task : null;
+        var sentIn = new List<string?>();
+        Management.Respond = (request, path, body) =>
+        {
+            if (path.StartsWith("content/", StringComparison.Ordinal))
+            {
+                lock (sentIn)
+                {
+                    sentIn.Add(request.Headers.TryGetValues("X-Cms-Locale", out var locales) ? locales.Single() : null);
+                }
+            }
+
+            return null;
+        };
+
+        var app = Load(["schema.read"], settled: false);
+        app.WaitForAssertion(() => Management.Requests.Count(request => request.Path.StartsWith("content/", StringComparison.Ordinal)).ShouldBe(DashboardReads.ReadsAtOnce));
+        Management.HoldPath = path => path.Contains("/content/", StringComparison.Ordinal) ? lists.Task : path.EndsWith("/me/access", StringComparison.Ordinal) ? access.Task : null;
+        Navigation.NavigateTo("?locale=de");
+        app.WaitForAssertion(() => Management.Count("me/access").ShouldBe(2));
+
+        lists.SetResult();
+        access.SetResult();
+
+        app.WaitForAssertion(() => Services.GetRequiredService<AdminContext>().AccessCurrent.ShouldBeTrue());
+        app.WaitForAssertion(() => app.FindAll("main [aria-busy='true']").ShouldBeEmpty());
+        lock (sentIn)
+        {
+            sentIn.ShouldNotContain("de");
+        }
+    }
+
     private static readonly Guid Shop = new("0193a1b2-0000-7000-8000-00000000a002");
 
     private static readonly Guid ActivityEntry = Guid.NewGuid();

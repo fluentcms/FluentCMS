@@ -32,7 +32,9 @@ internal sealed record SystemResult(HealthAnswer? Health, DiagnosticsAnswer? Dia
 // The reads of one view of the home page, in one site and content locale (README of admin/design, "What feeds the
 // dashboard"): per content type one read of the user's drafts, one of what was published since Monday and one count, the
 // recent activity with the labels of its entries, and the system card. Only the parts the access allows are read, each read
-// is made once, and a retry makes again only the requests that failed. Leaving the view cancels what is still under way.
+// is made once, and a retry makes again only the requests that failed. Leaving the view cancels what is still under way. The
+// lists are read in the view's site and locale, so a read that waits for its turn while the shell switches is not sent in the
+// new ones with the types of the view.
 internal sealed class DashboardReads : IDisposable
 {
     private const int DraftRows = 5;
@@ -44,11 +46,14 @@ internal sealed class DashboardReads : IDisposable
     private readonly ManagementClient _client;
     private readonly IManagementApi _api;
     private readonly DashboardParts _parts;
+    private readonly string? _site;
+    private readonly string? _locale;
 
-    public DashboardReads(ManagementClient client, IManagementApi api, DashboardParts parts, Guid? me, DateTimeOffset weekStart)
+    // A null locale is the site's default.
+    public DashboardReads(ManagementClient client, IManagementApi api, DashboardParts parts, string? site, string? locale, Guid? me, DateTimeOffset weekStart)
     {
         ArgumentNullException.ThrowIfNull(parts);
-        (_client, _api, _parts) = (client, api, parts);
+        (_client, _api, _parts, _site, _locale) = (client, api, parts, site, locale);
         var token = _cancellation.Token;
         if (parts.Drafts && me is { } user)
         {
@@ -177,7 +182,7 @@ internal sealed class DashboardReads : IDisposable
         await _limit.WaitAsync(cancellation);
         try
         {
-            return await _client.ListEntriesAsync(type.Name, query, cancellation);
+            return await _client.ListEntriesAsync(type.Name, query, _site, _locale, cancellation);
         }
         finally
         {
