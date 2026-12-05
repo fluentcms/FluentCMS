@@ -365,6 +365,10 @@ FluentCMS.Authorization.ContentTypeAccess.Drafts.init -> void
 FluentCMS.Authorization.ContentTypeAccess.Equals(FluentCMS.Authorization.ContentTypeAccess? other) -> bool
 FluentCMS.Authorization.ContentTypeAccess.Publish.get -> bool
 FluentCMS.Authorization.ContentTypeAccess.Publish.init -> void
+FluentCMS.Authorization.ContentTypeAccess.Purge.get -> bool
+FluentCMS.Authorization.ContentTypeAccess.Purge.init -> void
+FluentCMS.Authorization.ContentTypeAccess.Restore.get -> bool
+FluentCMS.Authorization.ContentTypeAccess.Restore.init -> void
 FluentCMS.Authorization.ContentTypeAccess.Unpublish.get -> bool
 FluentCMS.Authorization.ContentTypeAccess.Unpublish.init -> void
 FluentCMS.Authorization.ContentTypeAccess.UpdatableFields.get -> System.Collections.Generic.IReadOnlySet<string!>!

@@ -20,6 +20,8 @@ internal sealed record CallerTypeAccess(
     bool Delete,
     bool Publish,
     bool Unpublish,
+    bool Restore,
+    bool Purge,
     IReadOnlyList<string> CreatableFields,
     IReadOnlyList<string> UpdatableFields,
     IReadOnlyList<string> Conditional);
@@ -65,6 +67,8 @@ internal sealed class CallerAccess(
                 may.Delete,
                 may.Publish,
                 may.Unpublish,
+                may.Restore,
+                may.Purge,
                 [.. fields.Where(may.CreatableFields.Contains)],
                 [.. fields.Where(may.UpdatableFields.Contains)],
                 [.. Operations.Where(may.Conditional.Contains)]);

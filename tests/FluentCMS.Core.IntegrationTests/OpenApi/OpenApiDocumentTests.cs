@@ -558,7 +558,7 @@ public sealed class OpenApiDocumentTests(BlogOpenApiFixture fixture) : IClassFix
         access["properties"]!["permissions"]!["items"]!["type"]!.GetValue<string>().ShouldBe("string");
         var type = Resolve(access["properties"]!["types"]!["additionalProperties"]!);
         type["properties"]!.AsObject().Select(item => item.Key)
-            .ShouldBe(["drafts", "create", "update", "delete", "publish", "unpublish", "creatableFields", "updatableFields", "conditional"]);
+            .ShouldBe(["drafts", "create", "update", "delete", "publish", "unpublish", "restore", "purge", "creatableFields", "updatableFields", "conditional"]);
 
         var site = Resolve(Response(Paths[$"{Management}/me/sites"]!["get"]!, "200")["properties"]!["items"]!["items"]!);
         var locale = Resolve(site["properties"]!["locales"]!["items"]!);
