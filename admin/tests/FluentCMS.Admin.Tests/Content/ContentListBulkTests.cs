@@ -167,6 +167,25 @@ public sealed class ContentListBulkTests : AdminTestContext
     }
 
     [Fact]
+    public void AFailedReadOfAllThatMatchSaysSoAndSendsNothing()
+    {
+        Management.Total = 120;
+        Management.Respond = (request, path, body) => request.Method == HttpMethod.Get && path == "content/article"
+            && Uri.UnescapeDataString(request.RequestUri!.Query).Contains("fields=id,title", StringComparison.Ordinal)
+                ? ServerProblem(System.Net.HttpStatusCode.InternalServerError, "FCMS1000", "Failed", "No answer.")
+                : null;
+        var app = Load("content/article");
+        Check(app, 0);
+        SelectAllMatching(app, "120");
+
+        Ask(app, Text("Content.Bulk.Publish"));
+
+        app.WaitForAssertion(() => app.Find("#confirm-bulk-text").TextContent.ShouldBe(Text("Content.Bulk.ReadFailed")));
+        app.FindAll("#confirm-bulk button")[^1].HasAttribute("disabled").ShouldBeTrue();
+        Management.Calls.ShouldNotContain(call => call.Path == Bulk);
+    }
+
+    [Fact]
     public void AHalfsActionOverAllThatMatchIsConfirmedAndRunWithTheIdsRead()
     {
         Management.Total = 120;

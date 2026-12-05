@@ -3,7 +3,7 @@
    filters"; and what the page puts at its end. It reads the filters and the search from the address of the list and writes
    them back to it, so that the page reads what the address says; the relation picker passes them as a query instead, and
    takes each change. A filter is set in a dialog: a field the list may filter on, a condition its type takes, and a value
-   read as the field's type, numbers in the user's format and the entries of a relation from the picker when there is one.
+   read as the field's type, the numbers of a list in the user's format and the entries of a relation from the picker when there is one.
    Inside the picker, which is one dialog, a relation filter takes ids as text. *@
 @using FluentCMS.Admin.Pickers
 @using Microsoft.Extensions.DependencyInjection
@@ -257,10 +257,11 @@
         return Task.CompletedTask;
     }
 
-    // Enter runs the search; the form has no button for it (decided in slice S2).
+    // Enter runs the search; the form has no button for it (decided in slice S2). The Enter that ends the composition of an
+    // input method is the input method's.
     private Task SearchKeyAsync(KeyboardEventArgs args)
     {
-        if (args.Key != "Enter")
+        if (args.Key != "Enter" || args.IsComposing)
         {
             return Task.CompletedTask;
         }

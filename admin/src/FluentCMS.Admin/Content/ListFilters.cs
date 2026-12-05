@@ -136,7 +136,16 @@ internal static class ListFilters
 
     // The address of the list with these filters and this search, the rest of its query string kept but the page, since a
     // changed filter shows the first page.
-    public static string Address(string relativeUri, IEnumerable<FieldFilter> filters, string? search)
+    public static string Address(string relativeUri, IEnumerable<FieldFilter> filters, string? search) =>
+        Rewrite(relativeUri, filters, ["q", "page"], ParseSearch(search) is { } text ? [$"q={Uri.EscapeDataString(text)}"] : []);
+
+    // The address with these filters in place of those it names, the rest of it as it is.
+    public static string WithFilters(string relativeUri, IEnumerable<FieldFilter> filters) => Rewrite(relativeUri, filters, [], []);
+
+    // The filters a query string names, read or not.
+    public static int CountIn(string? query) => Pairs(query).Count(pair => pair.Key.StartsWith(Prefix, StringComparison.Ordinal));
+
+    private static string Rewrite(string relativeUri, IEnumerable<FieldFilter> filters, IReadOnlyCollection<string> dropped, IEnumerable<string> added)
     {
         ArgumentNullException.ThrowIfNull(relativeUri);
         ArgumentNullException.ThrowIfNull(filters);
@@ -144,9 +153,9 @@ internal static class ListFilters
         var path = mark < 0 ? relativeUri : relativeUri[..mark];
         var kept = (mark < 0 ? "" : relativeUri[(mark + 1)..])
             .Split('&', StringSplitOptions.RemoveEmptyEntries)
-            .Where(pair => Unescape(pair.Split('=', 2)[0]) is var key && !key.StartsWith(Prefix, StringComparison.Ordinal) && key is not ("q" or "page"));
+            .Where(pair => Unescape(pair.Split('=', 2)[0]) is var key && !key.StartsWith(Prefix, StringComparison.Ordinal) && !dropped.Contains(key));
         var written = filters.Select(filter => new ContentQuery { Filter = filter }.ToQueryString());
-        var query = string.Join('&', kept.Concat(written).Concat(ParseSearch(search) is { } text ? [$"q={Uri.EscapeDataString(text)}"] : []));
+        var query = string.Join('&', kept.Concat(written).Concat(added));
         return query.Length == 0 ? path : $"{path}?{query}";
     }
 
