@@ -97,6 +97,8 @@ jobs:
     # A shard outside the scope of the run passes without steps, so that its required check still reports.
     env:
       RUN_SHARD: ${{ !contains(needs.plan.outputs.skipped-tests, format(' {0} ', matrix.group)) }}
+      # Docker runs on these runners, so the media tests fail rather than skip when MinIO or Azurite does not start.
+      FLUENTCMS_TEST_STORAGE_SERVICES: required
     # The shards come from the test projects of the solution (eng/test-shards.sh), so a new project runs without a change here.
     strategy:
       fail-fast: false
