@@ -12,7 +12,7 @@ namespace FluentCMS.Core.IntegrationTests.Management;
 // depth of 64 of the host's JSON options answered 500 FCMS3199 after the write was stored (#3608).
 public sealed class RichTextDepthTests : IAsyncLifetime
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
     private static readonly JsonDocumentOptions Deep = new() { MaxDepth = 512 };
 
     private readonly FluentCmsTestHost _host = new FluentCmsTestHost().WithContentTypes<Bulletin>();
