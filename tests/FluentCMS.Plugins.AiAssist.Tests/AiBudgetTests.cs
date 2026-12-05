@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.Net;
+using FluentCMS.Data.Tests.Jobs;
 using FluentCMS.Sites;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -171,13 +172,18 @@ public sealed class AiBudgetTests
 
     // A usage row is written within a bound of its own. One that fails or does not end in time is a row not written
     // (event 9365): the answer is given, the reservation let go, and the call still counts for its day, so the refusal it
-    // causes says the site has used its budget.
+    // causes says the site has used its budget. The bound is a timer, so the host has a clock here that fires timers.
     [Fact]
     public async Task AUsageWriteThatFailsOrHangsIsNotWrittenAndStillCounts()
     {
         var writes = new UsageWrites();
         await using var ai = new AiHost();
-        ai.Host.WithServices(services => services.ConfigureDbContext<PluginDbContext<AiAssistPlugin>>(options => options.AddInterceptors(writes)));
+        var clock = new ManualTimeProvider(ai.Host.Time.GetUtcNow());
+        ai.Host.WithServices(services =>
+        {
+            services.AddSingleton<TimeProvider>(clock);
+            services.ConfigureDbContext<PluginDbContext<AiAssistPlugin>>(options => options.AddInterceptors(writes));
+        });
         var site = await ai.SiteAsync(settings => settings.DailyTokenBudget = 30);
         var other = await ai.SiteAsync(settings => settings.DailyTokenBudget = 1000);
         using var admin = await ai.AdminAsync(site);
@@ -192,7 +198,7 @@ public sealed class AiBudgetTests
         writes.Hang = true;
         var hanging = SuggestAsync(elsewhere, "rewrite", Body);
         await writes.Entered.Task.WaitAsync(TimeSpan.FromSeconds(30), Token);
-        ai.Host.Time.Advance(AiAssistService.UsageWriteTimeout + TimeSpan.FromSeconds(1));
+        clock.Advance(AiAssistService.UsageWriteTimeout + TimeSpan.FromSeconds(1));
         await hanging.WaitAsync(TimeSpan.FromSeconds(30), Token);
         writes.Hang = false;
         await SuggestAsync(elsewhere, "rewrite", Body);
