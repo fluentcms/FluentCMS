@@ -1,11 +1,12 @@
 @* The question before an entry is moved to the trash (decided in slice S3, point 1; admin/design/entry.html#trash-dialog),
-   which names the days the type keeps its trash, with a danger button. *@
+   which names the days the type keeps its trash, and says that unsaved changes go when the form has some, with a danger
+   button. *@
 @inject IStringLocalizer<AdminResources> L
 
 <FlDialog id="trash-dialog" Alert Size="FlSize.Small" Title="@L["Content.Form.Trash.Title"]" aria-describedby="trash-dialog-text"
           Open="@Open" OpenChanged="@(open => open ? Task.CompletedTask : OnCancel.InvokeAsync())">
     <ChildContent>
-        <p id="trash-dialog-text">@(Days is { } days ? L["Content.Form.Trash.Text", days] : L["Content.Form.Trash.TextNoDays"])</p>
+        <p id="trash-dialog-text">@(Days is { } days ? L["Content.Form.Trash.Text", days] : L["Content.Form.Trash.TextNoDays"])@(Unsaved ? " " + L["Content.Form.Trash.Unsaved"] : null)</p>
     </ChildContent>
     <Footer>
         <FlButton autofocus OnClick="OnCancel">@L["Content.Form.Trash.Cancel"]</FlButton>
@@ -20,6 +21,9 @@
     // The type's trashRetentionDays; null for a server that does not say, whose dialog names no days.
     [Parameter]
     public int? Days { get; set; }
+
+    [Parameter]
+    public bool Unsaved { get; set; }
 
     [Parameter]
     public EventCallback OnCancel { get; set; }
