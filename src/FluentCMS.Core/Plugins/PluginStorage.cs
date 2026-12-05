@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text;
 using FluentCMS.Core.Caching;
+using FluentCMS.Core.Content;
 using FluentCMS.Core.DependencyInjection;
 using FluentCMS.Core.Storage;
 using FluentCMS.Plugins;
@@ -228,7 +229,7 @@ internal sealed class PluginStorage(RegisteredPlugin plugin)
 
         services.AddDbContext<PluginDbContext<TPlugin>>((container, options) =>
         {
-            Configure(options, provider, contributors, assembly, history);
+            Configure(options, provider, contributors, assembly, history, container.GetService<ContentWriteOptions>()?.LockTimeout);
             options.AddInterceptors(container.GetRequiredService<PluginTransactions>());
             LeaseRenewalInterceptor.AddTo(options, container, provider);
         });
@@ -244,10 +245,11 @@ internal sealed class PluginStorage(RegisteredPlugin plugin)
     public static string HistoryTableOf(string plugin) => StorageNames.Prefix + plugin.Replace('-', '_') + StorageNames.HistoryTableSuffix;
 
     // The options of a plugin's context, at run time and at design time alike.
-    public static void Configure(DbContextOptionsBuilder options, IDataProvider provider, PluginModels contributors, Assembly migrations, string history)
+    public static void Configure(DbContextOptionsBuilder options, IDataProvider provider, PluginModels contributors, Assembly migrations, string history, TimeSpan? lockTimeout = null)
     {
         provider.ConfigurePluginMigrations(options, migrations, history);
-        PluginModelOptionsExtension.Use(options, contributors.Contributors, builder => StorageConventions.Configure(provider.Conventions, builder), $"{provider.Conventions.CacheKey}|{contributors.Key}", new PluginSiteHold(provider));
+        var hold = new PluginSiteHold(provider, lockTimeout ?? new ContentWriteOptions().LockTimeout);
+        PluginModelOptionsExtension.Use(options, contributors.Contributors, builder => StorageConventions.Configure(provider.Conventions, builder), $"{provider.Conventions.CacheKey}|{contributors.Key}", hold);
         options.ReplaceService<IModelCacheKeyFactory, CmsModelCacheKeyFactory>();
     }
 
