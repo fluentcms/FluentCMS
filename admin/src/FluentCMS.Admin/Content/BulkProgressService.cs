@@ -9,9 +9,10 @@ using Microsoft.Extensions.Logging;
 namespace FluentCMS.Admin.Content;
 
 // The bulk progress service of the contract (spec 4.13, 5.1). One run at a time is shown, in BulkProgressDialog, which the
-// overlay outlet draws: from its first request, the read of all that match, to its result. The content list hands it a
-// confirmed action with RunAsync; a page of a half starts its own operation with Start. While a run reads or sends no other
-// starts: RunAsync answers null and Start throws. A run that ended, its result still shown, is closed by the next.
+// overlay outlet draws: from its first request to its result. The content list hands it a confirmed action with RunAsync and
+// exactly the entries its confirmation named, all that match having been read before it; a page of a half starts its own
+// operation with Start. While a run sends no other starts: RunAsync answers null and Start throws. A run that ended, its
+// result still shown, is closed by the next.
 internal sealed class BulkProgressService(
     ManagementClient client,
     BulkRunner runner,
@@ -38,9 +39,8 @@ internal sealed class BulkProgressService(
         return progress;
     }
 
-    // The whole run of a confirmed action: all that match are read first when the request asks, then the ids go in chunks, or
-    // to the half's action. It ends when the dialog closes, by the user or the next run, with the entries to keep selected;
-    // null when nothing was sent: another run goes on, the read failed, or the user cancelled it.
+    // The whole run of a confirmed action: the ids go in chunks, or to the half's action. It ends when the dialog closes, by the
+    // user or the next run, with the entries to keep selected; null when nothing was sent, as another run goes on.
     public async Task<BulkRunResult?> RunAsync(BulkRunRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -55,39 +55,7 @@ internal sealed class BulkProgressService(
             return null;
         }
 
-        IReadOnlyList<(Guid Id, string Label)> targets;
-        if (request.ReadMatching is { } read)
-        {
-            run.StartReading();
-            try
-            {
-                var found = await read(run.ReadCancelled);
-                targets = [.. found.Take(BulkRunner.MaxEntries).DistinctBy(row => row.Id)];
-                run.ReadDone(found.Count > BulkRunner.MaxEntries);
-            }
-            catch (OperationCanceledException) when (run.ReadCancelled.IsCancellationRequested)
-            {
-                return null;
-            }
-#pragma warning disable CA1031 // Whatever the read throws, nothing was sent: the dialog says the read failed.
-            catch (Exception)
-#pragma warning restore CA1031
-            {
-                run.FailRead();
-                await run.Closed;
-                return null;
-            }
-
-            if (run.ReadCancelled.IsCancellationRequested)
-            {
-                return null;
-            }
-        }
-        else
-        {
-            targets = [.. request.Selected.DistinctBy(row => row.Id)];
-        }
-
+        IReadOnlyList<(Guid Id, string Label)> targets = [.. request.Selected.DistinctBy(row => row.Id)];
         var ids = targets.Select(row => row.Id).ToList();
         var progress = new BulkProgress(title, ids.Count, targets.ToDictionary(row => row.Id, row => row.Label), chunked: request.Action is null, announcer, localizer, time);
         run.Begin(progress);
@@ -177,7 +145,7 @@ internal sealed class BulkProgressService(
 }
 
 // A confirmed action of a content list. Operation names the list's own, or Action and Declared a half's. The targets are the
-// selected rows, or, with ReadMatching, all that match, read as ids with their labels in the list's order when the run starts.
+// entries the confirmation named, with their labels.
 internal sealed record BulkRunRequest
 {
     public required SchemaTypeDescription Type { get; init; }
@@ -192,87 +160,33 @@ internal sealed record BulkRunRequest
     public PluginBulkAction? Declared { get; init; }
 
     public IReadOnlyList<(Guid Id, string Label)> Selected { get; init; } = [];
-
-    // At most BulkRunner.MaxEntries are acted on; one more tells the user that the limit cut the set.
-    public Func<CancellationToken, Task<IReadOnlyList<(Guid Id, string Label)>>>? ReadMatching { get; init; }
 }
 
 // The end of a run: the entries to keep selected, those that failed, did not run or are not confirmed.
 internal sealed record BulkRunResult(IReadOnlyList<(Guid Id, string Label)> Left);
 
-// One run as its dialog shows it: the read of all that match, then the progress.
-internal sealed class BulkRun : IDisposable
+// One run as its dialog shows it.
+internal sealed class BulkRun
 {
-    private readonly CancellationTokenSource _reading = new();
-    private readonly TaskCompletionSource _closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private readonly string _title;
     private readonly Action _removed;
 
-    public BulkRun(string title, Action removed)
-    {
-        (_title, _removed) = (title, removed);
-        ReadCancelled = _reading.Token;
-    }
+    public BulkRun(string title, Action removed) => (Title, _removed) = (title, removed);
 
     public event Action? Changed;
 
-    public string Title => _title;
-
-    public bool Reading { get; private set; }
-
-    public bool ReadFailed { get; private set; }
-
-    // More entries match than a run takes.
-    public bool More { get; private set; }
+    public string Title { get; }
 
     public BulkProgress? Progress { get; private set; }
 
-    public bool Ended => ReadFailed || Progress?.Ended == true;
-
-    public CancellationToken ReadCancelled { get; }
-
-    public Task Closed => _closed.Task;
-
-    // Nothing was sent yet: the read stops and the dialog goes.
-    public void CancelRead()
-    {
-        if (Reading)
-        {
-            _reading.Cancel();
-            Remove();
-        }
-    }
+    public bool Ended => Progress?.Ended == true;
 
     // The user closed the dialog after the end.
     public void Close()
     {
-        if (!Ended)
+        if (Ended)
         {
-            return;
+            Progress!.Close();
         }
-
-        if (Progress is { } progress)
-        {
-            progress.Close();
-        }
-        else
-        {
-            Remove();
-        }
-    }
-
-    internal void StartReading()
-    {
-        Reading = true;
-        Changed?.Invoke();
-    }
-
-    internal void ReadDone(bool more) => (Reading, More) = (false, more);
-
-    internal void FailRead()
-    {
-        (Reading, ReadFailed) = (false, true);
-        Changed?.Invoke();
     }
 
     internal void Begin(BulkProgress progress)
@@ -283,18 +197,8 @@ internal sealed class BulkRun : IDisposable
         Changed?.Invoke();
     }
 
-    public void Dispose() => _reading.Dispose();
-
-    private void Remove()
-    {
-        Reading = false;
-        _removed();
-        Dispose();
-        _closed.TrySetResult();
-    }
-
     private sealed class Removal(BulkRun run) : IDisposable
     {
-        public void Dispose() => run.Remove();
+        public void Dispose() => run._removed();
     }
 }

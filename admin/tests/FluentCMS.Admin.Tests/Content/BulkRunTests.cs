@@ -21,7 +21,7 @@ namespace FluentCMS.Admin.Tests.Content;
 
 // The run of a bulk action (A-30) in its dialog: the ids sent in chunks of 50, one after another, each with its own key that
 // a resend carries again, with the progress and the result of each entry as they come; Cancel, which asks first; a chunk that
-// fails as a whole; all that match read first; a half's action that throws or hangs; one run at a time.
+// fails as a whole; a half's action that throws, hangs or reports late; one run at a time.
 public sealed class BulkRunTests : AdminTestContext
 {
     private const string Bulk = "content/article/bulk";
@@ -237,13 +237,13 @@ public sealed class BulkRunTests : AdminTestContext
     }
 
     [Fact]
-    public async Task EscapeAfterTheEndIsTheBrowsersCloseAsCloseIs()
+    public async Task EscapeAfterTheEndAsksNothingAndTheDialogNoLongerRequiresAnAction()
     {
         var app = Load();
         var run = Run(app, Publish(2));
         app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 2 succeeded, 0 failed."));
 
-        // The dialog no longer requires an action, so the browser closes it on Escape and reports the toggle.
+        // The browser closes the dialog on Escape then, as it reports the toggle that Close stands for here.
         Escape(app);
         Titles(app).ShouldNotContain("Stop the run?");
         Dialog(app).GetAttribute("closedby").ShouldBe("any");
@@ -358,68 +358,6 @@ public sealed class BulkRunTests : AdminTestContext
     }
 
     [Fact]
-    public void AllThatMatchAreReadFirstAndCutAtAThousand()
-    {
-        var app = Load();
-        var read = new TaskCompletionSource<IReadOnlyList<(Guid Id, string Label)>>();
-
-        Run(app, Publish(0) with { ReadMatching = _ => read.Task });
-
-        app.WaitForAssertion(() => Dialog(app).QuerySelector("#bulk-run-status")!.TextContent.ShouldBe("Reading the entries that match."));
-        Dialog(app).QuerySelector("progress")!.HasAttribute("value").ShouldBeFalse();
-        Dialog(app).GetAttribute("closedby").ShouldBe("none");
-        read.SetResult([.. Enumerable.Range(1, 1001).Select(Row)]);
-
-        app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 1000 succeeded, 0 failed."));
-        Titles(app).ShouldContain("More than 1,000 entries match. Only the first 1,000, in the list's order, are acted on: an action takes at most 1,000.");
-        sent.SelectMany(call => Ids(call.Body)).ShouldBe([.. Enumerable.Range(1, 1000).Select(Key)]);
-    }
-
-    [Fact]
-    public async Task AFailedReadOfAllThatMatchSaysSoAndRunsNothing()
-    {
-        var app = Load();
-
-        var run = Run(app, Publish(0) with { ReadMatching = _ => throw new HttpRequestException("The connection was reset.") });
-
-        app.WaitForAssertion(() => Alert(app, "The entries that match could not be read. Close this and try again.").GetAttribute("role").ShouldBe("alert"));
-        Dialog(app).GetAttribute("closedby").ShouldBe("any");
-        Close(app);
-        app.WaitForAssertion(() => run.IsCompleted.ShouldBeTrue());
-        (await Ended(run)).ShouldBeNull();
-        keys.ShouldBeEmpty();
-    }
-
-    [Fact]
-    public async Task CancelWhileAllThatMatchAreReadClosesTheDialogAndSendsNothing()
-    {
-        var app = Load();
-        var cancelled = false;
-
-        var run = Run(app, Publish(0) with
-        {
-            ReadMatching = async token =>
-            {
-                using (token.Register(() => cancelled = true))
-                {
-                    await Task.Delay(Timeout.Infinite, token);
-                }
-
-                return [];
-            },
-        });
-        app.WaitForAssertion(() => Dialog(app).QuerySelector("#bulk-run-status").ShouldNotBeNull());
-
-        FooterButton(app).Click();
-
-        app.WaitForAssertion(() => app.FindAll("#bulk-run").ShouldBeEmpty());
-        app.WaitForAssertion(() => run.IsCompleted.ShouldBeTrue());
-        (await Ended(run)).ShouldBeNull();
-        cancelled.ShouldBeTrue();
-        keys.ShouldBeEmpty();
-    }
-
-    [Fact]
     public async Task ASecondRunCannotStartWhileOneGoesOn()
     {
         var app = Load();
@@ -483,20 +421,6 @@ public sealed class BulkRunTests : AdminTestContext
     }
 
     [Fact]
-    public async Task AReadThatThrowsAnythingElseSaysItFailedAndRunsNothing()
-    {
-        var app = Load();
-
-        var run = Run(app, Publish(0) with { ReadMatching = _ => throw new InvalidOperationException("Not an answer of the server.") });
-
-        app.WaitForAssertion(() => Alert(app, "The entries that match could not be read. Close this and try again."));
-        Close(app);
-        app.WaitForAssertion(() => app.FindAll("#bulk-run").ShouldBeEmpty());
-        (await Ended(run)).ShouldBeNull();
-        keys.ShouldBeEmpty();
-    }
-
-    [Fact]
     public void TheFirstQuestionWithAFailureShowsTheFailuresOnlyAndCloseTakesTheFocusAtTheEnd()
     {
         Outcomes[3] = Failed(422, "FCMS1101", "Video URL is required.");
@@ -517,10 +441,193 @@ public sealed class BulkRunTests : AdminTestContext
         app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 59 succeeded, 1 failed."));
         FailuresOnly(app).ShouldBeFalse();
         FooterButton(app).Id.ShouldBe("bulk-run-close");
-        app.WaitForAssertion(() => Document.Invocations
-            .Where(call => call.Identifier == "focusInDialog")
-            .Select(call => $"{call.Arguments[0]} {call.Arguments[1]}")
-            .ShouldBe(["bulk-run bulk-run-close"]));
+        app.WaitForAssertion(() => FocusCalls().ShouldNotBeEmpty());
+        FocusCalls().ShouldAllBe(call => call == "bulk-run bulk-run-close");
+    }
+
+    [Fact]
+    public void AnAnsweredQuestionGivesTheFocusToTheFootersButtonOnceItCanTakeIt()
+    {
+        var app = Load();
+        var hold = new TaskCompletionSource();
+        Management.HoldPath = path => path.EndsWith(Bulk, StringComparison.Ordinal) ? hold.Task : null;
+        Run(app, Publish(120));
+        app.WaitForAssertion(() => Management.Calls.Count(call => call.Path == Bulk).ShouldBe(1));
+
+        FooterButton(app).Click();
+        AlertButton(app, "Stop the run?", "Keep running").Click();
+        app.WaitForAssertion(() => FocusCalls().ShouldBe(["bulk-run bulk-run-close"]));
+
+        // Cancel is disabled while the run stops, so Close takes the focus at the end.
+        FooterButton(app).Click();
+        AlertButton(app, "Stop the run?", "Stop").Click();
+        app.WaitForAssertion(() => Alert(app, "Stopping after the entries being sent now."));
+        FocusCalls().Count.ShouldBe(1);
+        hold.SetResult();
+
+        app.WaitForAssertion(() => Outcome(app).ShouldBe("Stopped: 50 of 120 done, 0 failed."), TimeSpan.FromSeconds(5));
+        app.WaitForAssertion(() => FocusCalls().Count.ShouldBe(2));
+    }
+
+    [Fact]
+    public void EscapeWhileTheQuestionOfLeavingThePageIsOpenKeepsThePageAndTheRun()
+    {
+        var app = Load();
+        var hold = new TaskCompletionSource();
+        Management.HoldPath = path => path.EndsWith(Bulk, StringComparison.Ordinal) ? hold.Task : null;
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        Run(app, Publish(60));
+        app.WaitForAssertion(() => Management.Calls.Count(call => call.Path == Bulk).ShouldBe(1));
+        var before = navigation.Uri;
+
+        _ = app.InvokeAsync(() => navigation.NavigateTo("users"));
+        app.WaitForAssertion(() => Alert(app, "Stop the run?"));
+        Escape(app);
+
+        app.WaitForAssertion(() => Titles(app).ShouldNotContain("Stop the run?"));
+        navigation.Uri.ShouldBe(before);
+        hold.SetResult();
+        app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 60 succeeded, 0 failed."));
+    }
+
+    [Fact]
+    public void AKeyOtherThanEscapeOrAHeldEscapeAsksNothing()
+    {
+        var app = Load();
+        var hold = new TaskCompletionSource();
+        Management.HoldPath = path => path.EndsWith(Bulk, StringComparison.Ordinal) ? hold.Task : null;
+        Run(app, Publish(10));
+        app.WaitForAssertion(() => Management.Calls.Count(call => call.Path == Bulk).ShouldBe(1));
+
+        FooterButton(app).KeyDown(new KeyboardEventArgs { Key = "Enter" });
+        FooterButton(app).KeyDown(new KeyboardEventArgs { Key = "Escape", Repeat = true });
+
+        Titles(app).ShouldNotContain("Stop the run?");
+        hold.SetResult();
+        app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 10 succeeded, 0 failed."));
+    }
+
+    [Fact]
+    public void LeavingThePageAnsweredWithStopLeavesAndStopsAfterTheChunkInFlight()
+    {
+        var app = Load();
+        var hold = new TaskCompletionSource();
+        Management.HoldPath = path => path.EndsWith(Bulk, StringComparison.Ordinal) ? hold.Task : null;
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        Run(app, Publish(120));
+        app.WaitForAssertion(() => Management.Calls.Count(call => call.Path == Bulk).ShouldBe(1));
+
+        _ = app.InvokeAsync(() => navigation.NavigateTo("users"));
+        app.WaitForAssertion(() => Alert(app, "Stop the run?"));
+        AlertButton(app, "Stop the run?", "Stop").Click();
+
+        app.WaitForAssertion(() => navigation.Uri.ShouldEndWith("/users"));
+        hold.SetResult();
+        app.WaitForAssertion(() => Outcome(app).ShouldBe("Stopped: 50 of 120 done, 0 failed."), TimeSpan.FromSeconds(5));
+        sent.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public void StopWhileAChunksQuestionIsOpenEndsTheRunWithTheChunkNotConfirmed()
+    {
+        for (var attempt = 0; attempt < BulkAttempts; attempt++)
+        {
+            Failures.Enqueue(() => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+        }
+
+        var app = Load();
+        Run(app, Publish(60));
+        app.WaitForAssertion(() => Alert(app, "Entries 1 to 50 could not be sent"));
+
+        FooterButton(app).Click();
+        app.WaitForAssertion(() => Titles(app).ShouldBe(["Stop the run?"]));
+        AlertButton(app, "Stop the run?", "Stop").Click();
+
+        app.WaitForAssertion(() => Outcome(app).ShouldBe("Stopped: 0 of 60 done, 0 failed."));
+        ShowAll(app);
+        ResultRow(app, "Entry 1").TextContent.ShouldContain("Not confirmed");
+        ResultRow(app, "Entry 51").TextContent.ShouldContain("Not run");
+        keys.Count.ShouldBe(BulkAttempts);
+    }
+
+    [Fact]
+    public void AnUnansweredRoundKeepsItsChunkNotConfirmedWhenTheNextRoundIsRefusedForTheRate()
+    {
+        for (var attempt = 0; attempt < BulkAttempts; attempt++)
+        {
+            Failures.Enqueue(() => throw new HttpRequestException("The connection was reset."));
+        }
+
+        // Enough refusals for the next round, whether or not the pipeline waits out one of them itself.
+        for (var attempt = 0; attempt < 2 * BulkAttempts; attempt++)
+        {
+            Failures.Enqueue(() => new HttpResponseMessage(HttpStatusCode.TooManyRequests));
+        }
+
+        var app = Load();
+        Run(app, Publish(60));
+        app.WaitForAssertion(() => Alert(app, "Entries 1 to 50 could not be sent"));
+        AlertButton(app, "Entries 1 to 50 could not be sent", "Try again").Click();
+        app.WaitForAssertion(() =>
+        {
+            keys.Count.ShouldBeGreaterThanOrEqualTo(2 * BulkAttempts);
+            Alert(app, "Entries 1 to 50 could not be sent");
+        });
+
+        AlertButton(app, "Entries 1 to 50 could not be sent", "Stop").Click();
+
+        app.WaitForAssertion(() => Outcome(app).ShouldBe("Stopped: 0 of 60 done, 0 failed."));
+        ShowAll(app);
+        ResultRow(app, "Entry 1").TextContent.ShouldContain("Not confirmed");
+        ResultRow(app, "Entry 51").TextContent.ShouldContain("Not run");
+        keys.Distinct().Count().ShouldBe(1);
+    }
+
+    [Fact]
+    public void AReasonThatEndsNoSentenceGetsAFullStopBeforeTheQuestion()
+    {
+        for (var attempt = 0; attempt < BulkAttempts; attempt++)
+        {
+            Failures.Enqueue(() => ServerProblem(HttpStatusCode.ServiceUnavailable, "FCMS9001", "Problem", "Unavailable"));
+        }
+
+        var app = Load();
+        Run(app, Publish(10));
+
+        app.WaitForAssertion(() => Alert(app, "Entries 1 to 10 could not be sent").QuerySelector(".fl-alert__text")!.TextContent
+            .ShouldBe("Unavailable. Try again, or stop here?"));
+    }
+
+    [Fact]
+    public void AChunkWhoseKeyIsStillHeldIsSentAgainWithTheSameKey()
+    {
+        Failures.Enqueue(() => ServerProblem(HttpStatusCode.Conflict, "FCMS3142", "Problem", "The key is still in use."));
+        var app = Load();
+
+        Run(app, Publish(10));
+
+        app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 10 succeeded, 0 failed."));
+        keys.Count.ShouldBe(2);
+        keys.Distinct().Count().ShouldBe(1);
+    }
+
+    [Fact]
+    public void AHalfsActionGetsTheSelectionAndTheContentLocaleOfALocalizedTypeOnly()
+    {
+        var app = Load();
+        var localized = new RecordingBulkAction();
+        var plain = new RecordingBulkAction();
+
+        Run(app, Half(localized, "record") with { Type = Article with { Localized = true } });
+        app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 2 succeeded, 0 failed."));
+        Run(app, Half(plain, "record"));
+        app.WaitForAssertion(() => plain.Context.ShouldNotBeNull());
+
+        var locale = Services.GetRequiredService<AdminContext>().ContentLocale;
+        locale.ShouldNotBeNull();
+        localized.Context.ShouldNotBeNull().ContentLocale.ShouldBe(locale);
+        localized.Context.Ids.ShouldBe([Id(1), Id(2)]);
+        plain.Context.ShouldNotBeNull().ContentLocale.ShouldBeNull();
     }
 
     [Fact]
@@ -575,6 +682,46 @@ public sealed class BulkRunTests : AdminTestContext
         Close(app);
         (await Ended(run)).ShouldNotBeNull().Left.ShouldBe([(Id(2), "Entry 2")]);
     }
+
+    // What a half's action reports after its grace ended it, or after the dialog closed, is dropped.
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public async Task AHalfsActionThatReportsAfterTheGraceIsNotHeard(bool succeeds, bool closedFirst)
+    {
+        LateBulkAction.Outcome = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var app = Load();
+        var run = Run(app, Half(new LateBulkAction(), "late"));
+        app.WaitForAssertion(() => ResultRow(app, "Entry 1"));
+        FooterButton(app).Click();
+        AlertButton(app, "Stop the run?", "Stop").Click();
+        app.WaitForAssertion(() => time.GraceWaiting.ShouldBeTrue());
+        time.EndGrace();
+        app.WaitForAssertion(() => Titles(app).ShouldContain(title => title.StartsWith("The action did not stop within 10 seconds", StringComparison.Ordinal)));
+        if (closedFirst)
+        {
+            Close(app);
+        }
+
+        LateBulkAction.Outcome.SetResult(succeeds);
+        await Task.Delay(100, Xunit.TestContext.Current.CancellationToken);
+        await app.InvokeAsync(() => { });
+
+        if (!closedFirst)
+        {
+            Dialog(app).QuerySelectorAll("tbody th").Select(cell => cell.TextContent).ShouldBe(["Entry 1"]);
+            Titles(app).ShouldNotContain("The action failed. The browser's console has the cause.");
+            Close(app);
+        }
+
+        (await Ended(run)).ShouldNotBeNull().Left.ShouldBe([(Id(2), "Entry 2")]);
+        Service.Current.ShouldBeNull();
+    }
+
+    private List<string> FocusCalls() => [.. Document.Invocations
+        .Where(call => call.Identifier == "focusInDialog")
+        .Select(call => $"{call.Arguments[0]} {call.Arguments[1]}")];
 
     private IRenderedComponent<AdminApp> Load()
     {
@@ -707,6 +854,24 @@ public sealed class BulkRunTests : AdminTestContext
     {
         var toggle = new ChangeEventArgs { Value = JsonSerializer.SerializeToElement(new { sequence = ++toggles, open = false }) };
         Dialog(app).TriggerEventAsync("onfloverlaytoggle", toggle).GetAwaiter().GetResult();
+    }
+
+    private sealed class RecordingBulkAction : BulkActionBase
+    {
+        public BulkActionContext? Context { get; private set; }
+
+        public override string Label => "Record";
+
+        public override Task RunAsync(BulkActionContext context, IBulkProgress progress, CancellationToken cancellationToken)
+        {
+            Context = context;
+            foreach (var id in context.Ids)
+            {
+                progress.Report(new BulkItemResult { Id = id, Status = "recorded" });
+            }
+
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class RecordingAnnouncer : IAnnouncer

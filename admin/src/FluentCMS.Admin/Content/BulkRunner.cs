@@ -29,6 +29,8 @@ internal sealed class BulkRunner(ManagementClient client, TimeProvider time, ISt
 
     private const string KeyInProgress = "FCMS3142";
 
+    private const string SentenceEnds = ".!?\u2026\u3002\uFF01\uFF1F\u061F";
+
     public async Task RunAsync(string type, BulkOperation operation, IReadOnlyList<Guid> ids, string? site, string? locale, BulkProgress progress)
     {
         ArgumentNullException.ThrowIfNull(ids);
@@ -59,9 +61,12 @@ internal sealed class BulkRunner(ManagementClient client, TimeProvider time, ISt
     // Whether the run goes on after the chunk.
     private async Task<bool> SendAsync(string type, BulkOperation operation, Guid[] chunk, UserAction action, BulkProgress progress, int sent)
     {
+        // An earlier round that went unanswered may have committed, whatever the later rounds of the same key answer.
+        var unconfirmed = false;
         while (true)
         {
             var outcome = await AttemptsAsync(type, operation, chunk, action, progress.Cancelled);
+            unconfirmed |= outcome.Unconfirmed;
             if (outcome.Answer is { } answer)
             {
                 foreach (var item in answer.Items)
@@ -79,7 +84,7 @@ internal sealed class BulkRunner(ManagementClient client, TimeProvider time, ISt
                 return true;
             }
 
-            var reason = outcome.Problem?.Detail ?? outcome.Problem?.Title ?? localizer["Content.Bulk.Unreachable"];
+            var reason = Sentence(outcome.Problem?.Detail ?? outcome.Problem?.Title ?? localizer["Content.Bulk.Unreachable"]);
             var range = localizer["Content.Bulk.ChunkOfIds", sent + 1, sent + chunk.Length].Value;
             var question = new BulkQuestion(localizer["Content.Bulk.ChunkFailed.Title", range], localizer["Content.Bulk.ChunkFailed.Text", reason]);
             if (!outcome.Final && await progress.AskToContinueAsync(question))
@@ -89,7 +94,7 @@ internal sealed class BulkRunner(ManagementClient client, TimeProvider time, ISt
 
             // A chunk that went unanswered may have committed, so its entries are not called failed; one refused before it
             // ran, by a 429 or a refusal of the whole request, is failed or did not run.
-            var status = outcome.Unconfirmed ? BulkStatuses.NotConfirmed : outcome.Final ? BulkStatuses.Failed : BulkStatuses.NotRun;
+            var status = unconfirmed ? BulkStatuses.NotConfirmed : outcome.Final ? BulkStatuses.Failed : BulkStatuses.NotRun;
             var failure = outcome.Problem ?? new ApiProblem { Title = reason };
             foreach (var id in chunk)
             {
@@ -152,6 +157,13 @@ internal sealed class BulkRunner(ManagementClient client, TimeProvider time, ISt
         }
 
         return new(null, problem, false, unconfirmed);
+    }
+
+    // A problem's detail or title goes before a question of its own, so one that does not end a sentence gets a full stop.
+    private static string Sentence(string text)
+    {
+        text = text.TrimEnd();
+        return text.Length == 0 || SentenceEnds.Contains(text[^1]) ? text : text + ".";
     }
 
     private static bool Retryable(ApiProblem problem) =>
