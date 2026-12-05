@@ -1,6 +1,8 @@
 using System.Net;
 using System.Text.Json.Nodes;
 using Bunit;
+using FluentCMS.Admin.Content;
+using FluentCMS.Admin.Dashboard;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Shell;
 using Microsoft.AspNetCore.Components;
@@ -202,6 +204,59 @@ public sealed class DashboardTests : AdminTestContext
         Management.Count("activity").ShouldBe(1);
     }
 
+    [Fact]
+    public void AnActivityRowIsNamedInItsOwnLocale()
+    {
+        Management.AddLocale(MainSite, "fr", 1);
+        Management.LocaleEntries[("article", "fr")] = [Row("Release notes", "draft")];
+        Management.LocaleEntries[("article", "fr")][0]!["title"] = "Notes de version";
+        AnswerOperations(locale: "fr");
+
+        var app = Load(["schema.read", "activity.read"]);
+
+        app.WaitForAssertion(() => app.Find("#card-activity .fl-timeline__text a").TextContent.ShouldBe("Notes de version"));
+        app.Find("#card-activity .fl-timeline__text a").GetAttribute("href").ShouldBe(ContentRoutes.InLocale($"content/article/{ActivityEntry:D}", "fr"));
+        Management.ContentQueries.ShouldContain(query => query.Contains("filter[id][in]", StringComparison.Ordinal) && query.Contains("locale=fr", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void TheGreetingWrapsALongName()
+    {
+        Management.UserName = "elena.marsh@northwind.example";
+
+        var app = Load(["schema.read"]);
+
+        var greeting = app.Find("main h1");
+        greeting.TextContent.ShouldEndWith("elena.marsh@northwind.example");
+        greeting.ClassList.ShouldContain("admin-wrap");
+    }
+
+    [Theory]
+    [InlineData("site")]
+    [InlineData("locale")]
+    public async Task ASwitchOfSiteOrLocaleCancelsTheReadsOfTheViewBefore(string switched)
+    {
+        Management.AddSite(Shop, "Shop", "shop");
+        Management.AddLocale(MainSite, "fr", 1);
+        Management.SetTypes(Shop, Type("product", fields: Field("title")));
+        Management.Entries["product"] = [Row("Desk lamp", "draft")];
+        var holding = true;
+        var never = new TaskCompletionSource();
+        Management.HoldPath = path => Volatile.Read(ref holding) && path.Contains("/content/", StringComparison.Ordinal) ? never.Task : null;
+
+        var app = Load(["schema.read"], settled: false);
+        app.WaitForAssertion(() => Management.Requests.Count(request => request.Path.StartsWith("content/", StringComparison.Ordinal)).ShouldBe(DashboardReads.ReadsAtOnce));
+        Volatile.Write(ref holding, false);
+        var context = Services.GetRequiredService<AdminContext>();
+        await app.InvokeAsync(() => switched == "site" ? context.SwitchSiteAsync(Shop) : context.UseLocaleAsync("fr"));
+
+        app.WaitForAssertion(() => Management.Cancelled.Count.ShouldBe(DashboardReads.ReadsAtOnce));
+        app.WaitForAssertion(() => app.FindAll("main [aria-busy='true']").ShouldBeEmpty());
+        Tiles(app)[2].ShouldBe(("Entries", switched == "site" ? "1" : "4"));
+    }
+
+    private static readonly Guid Shop = new("0193a1b2-0000-7000-8000-00000000a002");
+
     private static readonly Guid ActivityEntry = Guid.NewGuid();
 
     private static JsonObject Row(string title, string status) => new()
@@ -223,7 +278,7 @@ public sealed class DashboardTests : AdminTestContext
     private static (string Term, string Value)[] Facts(IRenderedComponent<AdminApp> app) =>
         [.. app.FindAll("#card-system .fl-description-list__item").Select(item => (item.QuerySelector("dt")!.TextContent, item.QuerySelector("dd")!.TextContent))];
 
-    private void AnswerOperations() => Management.Answer = (method, path) => path switch
+    private void AnswerOperations(string locale = "en") => Management.Answer = (method, path) => path switch
     {
         "activity" => Json(new JsonObject
         {
@@ -237,7 +292,7 @@ public sealed class DashboardTests : AdminTestContext
                 ["action"] = "content.draft_saved",
                 ["targetType"] = "article",
                 ["targetId"] = ActivityEntry,
-                ["locale"] = "en",
+                ["locale"] = locale,
                 ["details"] = new JsonObject(),
             }),
         }),
