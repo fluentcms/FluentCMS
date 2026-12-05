@@ -1,5 +1,7 @@
 using System.Security.Claims;
+using FluentCMS.Core.Api.Common;
 using FluentCMS.Core.Authorization;
+using FluentCMS.Core.Identity.Oidc;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -17,7 +19,7 @@ internal enum PreviewTokenFailure
 // Signs preview tokens with the authorization server's key and reads them back. The audience and the typ header are their
 // own, so an access token is never read as a preview token, nor a preview token as an access token. Nothing is stored:
 // the token is good until it expires, and its lifetime is checked against the TimeProvider with no skew.
-internal sealed class PreviewTokenIssuer(IOptionsMonitor<OpenIddictServerOptions> server, TimeProvider time)
+internal sealed class PreviewTokenIssuer(IOptionsMonitor<OpenIddictServerOptions> server, SigningKeyRing ring, TimeProvider time)
 {
     public const string Audience = "fluentcms:preview";
     public const string TokenType = "fcms-preview+jwt";
@@ -30,6 +32,11 @@ internal sealed class PreviewTokenIssuer(IOptionsMonitor<OpenIddictServerOptions
     public string Create(IReadOnlyDictionary<string, object> claims, DateTimeOffset issued, DateTimeOffset expires)
     {
         var options = server.CurrentValue;
+        if (ring.UnreadableActive(time.GetUtcNow()).Count > 0)
+        {
+            throw new ServiceUnavailableException("The server cannot read its active key, so it issues no preview token. Try again later.");
+        }
+
         var credentials = options.SigningCredentials.FirstOrDefault(credential => credential.Key is AsymmetricSecurityKey)
             ?? throw new InvalidOperationException("The authorization server has no signing key.");
         return _handler.CreateToken(new SecurityTokenDescriptor

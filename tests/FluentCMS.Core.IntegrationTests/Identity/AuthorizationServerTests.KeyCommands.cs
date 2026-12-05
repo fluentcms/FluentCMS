@@ -75,6 +75,38 @@ public sealed partial class AuthorizationServerTests
         });
     }
 
+    // A key that retires within the allowance for clocks may be one a revocation retired: it is given no more time, and with
+    // no other key to follow the new one signs at once.
+    [Fact]
+    public async Task KeysRotateMakesAKeyThatSignsAtOnceWhenEveryKeyBeforeItRetiresWithin5Minutes()
+    {
+        await InDatabaseFileAsync(async file =>
+        {
+            await using var host = NewHost().UseSqlite(file);
+            var editor = await host.CreateUserAsync(BuiltInRoles.EditorName, cancellationToken: Token);
+            var before = await host.SignInAsync(editor, "openid", "offline_access", "management");
+            var first = SigningKeys(host).Single(key => key.Use == SigningKey.Signing);
+            var retires = host.Time.GetUtcNow().AddMinutes(4);
+            Retire(host, first.Id, retires);
+            await using var tool = NewHost().UseSqlite(file);
+            tool.Time.Set(host.Time.GetUtcNow());
+
+            var rotated = await tool.RunCommandAsync("keys", "rotate", "--use", "sig");
+
+            rotated.ExitCode.ShouldBe(0, rotated.Error);
+            var made = SigningKeys(host).Single(key => key.Use == SigningKey.Signing && key.Id != first.Id);
+            made.ActiveFrom.ShouldBe(made.CreatedAt);
+            SigningKeys(host).Single(key => key.Id == first.Id).RetiredAt.ShouldBe(retires);
+            rotated.Output.ShouldContain($"Made the signing key {made.Id:D}, which signs now: no key before it is accepted for more than 5 minutes");
+            rotated.Output.ShouldNotContain("accepted until");
+
+            using var client = host.CreateSecureClient();
+            host.Time.Advance(SigningKeyRing.ReadInterval);
+            var after = await TokenAsync(client, Refresh(before.RefreshToken!), Token);
+            Header(after.AccessToken).GetProperty("kid").GetString().ShouldBe(KeyId(made));
+        });
+    }
+
     [Fact]
     public async Task KeysRotateTakesOneUseAndRefusesAnotherWord()
     {
@@ -193,6 +225,33 @@ public sealed partial class AuthorizationServerTests
             validates.ShouldContain(" validates ");
             validates.ShouldEndWith(previous.NotAfter.UtcDateTime.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture));
             lines.Count(line => line.StartsWith(certificate.Thumbprint, StringComparison.Ordinal)).ShouldBe(1);
+        });
+    }
+
+    // A command starts no host and signs nothing, so the certificate does not stop it; only the host's start refuses it.
+    [Fact]
+    public async Task AnExpiredSigningCertificateStopsNoCommandAndKeysListNamesIt()
+    {
+        await InDatabaseFileAsync(async file =>
+        {
+            await using (var generated = NewHost().UseSqlite(file))
+            {
+                await generated.SignInAsync(await generated.CreateUserAsync(BuiltInRoles.EditorName, cancellationToken: Token));
+            }
+
+            var expired = WriteCertificate(Path.GetDirectoryName(file)!, "expired.pfx", DateTimeOffset.UtcNow.AddDays(-30), DateTimeOffset.UtcNow.AddDays(-1));
+            await using var tool = WithCertificate(NewHost().UseSqlite(file), expired.Path);
+
+            var listed = await tool.RunCommandAsync("keys", "list");
+
+            listed.ExitCode.ShouldBe(0, listed.Error);
+            listed.Output.Split(Environment.NewLine).Single(line => line.StartsWith(expired.Thumbprint, StringComparison.Ordinal)).ShouldContain(" signs ");
+            listed.Error.ShouldStartWith($"FluentCms:Security:SigningCertificate:Path is '{expired.Path}', a certificate (thumbprint {expired.Thumbprint}) that is valid from ");
+            listed.Error.ShouldContain("The host does not start until then (FCMS3022).");
+
+            var rotated = await tool.RunCommandAsync("keys", "rotate");
+            rotated.ExitCode.ShouldBe(0, rotated.Error);
+            rotated.Output.ShouldContain("Made the encryption key ");
         });
     }
 
@@ -330,7 +389,8 @@ public sealed partial class AuthorizationServerTests
             await using (var stopped = NewHost().UseSqlite(file))
             {
                 using var client = stopped.CreateSecureClient();
-                (await client.GetAsync("/.well-known/jwks", Token)).StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
+                using var refused = await PostTokenAsync(client, ClientCredentials("management"));
+                (await ErrorAsync(refused)).ShouldBe("temporarily_unavailable");
             }
 
             await using var tool = NewHost().UseSqlite(file);
