@@ -309,7 +309,41 @@ else if (view is { } shownView)
         status = ListFilters.ParseStatus(query)?.Value as string;
         search = Searchable(view) ? ListFilters.ParseSearch(SearchQuery) : null;
         selectable = ListSelectionBar.AnyFor(Context, Plugins, type.Name);
+        if (Cleaned(query) is { } cleaned)
+        {
+            // The read that follows is the same as this one, which is then not made again.
+            Navigation.NavigateTo(cleaned, replace: true);
+        }
+
         await ReadAsync(Query(view));
+    }
+
+    // The address without the sort keys, columns and filters the list does not read, so that it says what the list shows;
+    // null when it has none.
+    private string? Cleaned(string query)
+    {
+        var relative = Navigation.ToBaseRelativePath(Navigation.Uri);
+        var cleaned = ListFilters.CountIn(query) == AllFilters.Count ? relative : ListFilters.WithFilters(relative, AllFilters);
+        Dictionary<string, object?> values = [];
+        var sortText = ListView.WriteSort(sort);
+        if (SortQuery is not null && SortQuery != sortText)
+        {
+            values["sort"] = sortText == ListView.WriteSort(ListView.DefaultSort) ? null : sortText;
+        }
+
+        var columnsText = string.Join(',', shown.Select(column => column.Name));
+        if (ColumnsQuery is not null && ColumnsQuery != columnsText)
+        {
+            values["columns"] = columnsText;
+        }
+
+        if (cleaned == relative && values.Count == 0)
+        {
+            return null;
+        }
+
+        var address = Navigation.ToAbsoluteUri(cleaned).ToString();
+        return values.Count == 0 ? address : Navigation.GetUriWithQueryParameters(address, values);
     }
 
     // Each locale's status needs every locale of the entries, so a localized type in a site of several locales is read with
@@ -561,11 +595,12 @@ else if (view is { } shownView)
         return string.Join(" · ", parts);
     }
 
-    // The key of the colours of the status column, under the table while it shows the other locales as codes, and the pager.
-    // An empty list, a list that finds nothing and a failed read have neither.
+    // The key of the colours of the status column, under the table while it shows the other locales as codes or reads a page
+    // that will (list-states.html#loading), and the pager. An empty list, a list that finds nothing and a failed read have neither.
     private RenderFragment? Footer(string label) => problem is not null || (!loading && entries.Count == 0) ? null : __builder =>
     {
-        if (localesById.Count > 0 && shown.Any(column => column.Kind == ListColumnKind.Status))
+        var codes = loading ? view is { } list && EveryLocaleStatus(list) : localesById.Count > 0;
+        if (codes && shown.Any(column => column.Kind == ListColumnKind.Status))
         {
             <div class="fl-cluster fl-cluster--gap-1" aria-hidden="true">
                 <FlBadge Square Tone="FlBadgeTone.Success">@L["Content.Status.published"]</FlBadge>

@@ -6,6 +6,7 @@ using FluentCMS.Admin.Dashboard;
 using FluentCMS.Admin.Localization;
 using FluentCMS.Admin.Shell;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Shouldly;
@@ -263,6 +264,116 @@ public sealed class ContentListPageTests : AdminTestContext
         var text = Services.GetRequiredService<IStringLocalizer<AdminResources>>();
         DashboardTime.FullDayAndTime(british, text, new DateTimeOffset(2026, 11, 26, 18, 0, 0, TimeSpan.Zero)).ShouldBe("26 Nov 2026, 18:00");
     }
+
+    [Fact]
+    public void KeysTheListDoesNotReadLeaveTheAddressAndTheListIsReadOnce()
+    {
+        var app = Load("content/article?sort=bogus,title&filter[nope][eq]=1&filter[status][ne]=draft&filter[rank][gt]=2&columns=bogus,rank&page=2");
+
+        app.WaitForAssertion(() => Uri.UnescapeDataString(Navigation.Uri).ShouldNotContain("bogus"));
+        var address = Uri.UnescapeDataString(Navigation.Uri);
+        address.ShouldContain("sort=title");
+        address.ShouldContain("columns=rank");
+        address.ShouldContain("filter[rank][gt]=2");
+        address.ShouldContain("page=2");
+        address.ShouldNotContain("nope");
+        address.ShouldNotContain("filter[status]");
+        Management.ContentQueries.ShouldHaveSingleItem().ShouldContain("filter[rank][gt]=2");
+    }
+
+    [Fact]
+    public void AnAddressTheListReadsWhollyStaysAsItIs()
+    {
+        const string Address = "content/article?q=tour&filter[status][eq]=draft&filter[rank][gt]=2&sort=-rank&columns=status,rank";
+
+        Load(Address);
+
+        Navigation.Uri.ShouldEndWith(Address);
+    }
+
+    [Fact]
+    public void APagePastTheEndShowsTheLastPageInItsPlace()
+    {
+        Management.Total = 120;
+        Management.Entries["article"] = [];
+
+        var app = Load("content/article?page=9");
+
+        app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("content/article?page=5"));
+        app.WaitForAssertion(() => Management.ContentQueries[^1].ShouldContain("page=5"));
+        Management.ContentQueries.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public void APagePastTheServersLastOffersTheFirstPageAndNoTryAgain()
+    {
+        Management.Answer = (method, path) => path == "content/article" ? Problem(HttpStatusCode.NotFound, "FCMS1404") : null;
+
+        var app = Load("content/article?page=3");
+
+        var empty = app.Find("table .fl-table__empty [role='alert']");
+        empty.QuerySelector("a")!.TextContent.Trim().ShouldBe(Text("Content.List.FirstPage"));
+        empty.QuerySelector("a")!.GetAttribute("href").ShouldEndWith("content/article");
+        empty.QuerySelectorAll("button").Select(button => button.TextContent.Trim()).ShouldNotContain(Text("Content.List.TryAgain"));
+    }
+
+    [Fact]
+    public void TheColourKeyIsUnderTheTableWhileAListOfSeveralLocalesLoads()
+    {
+        Management.AddLocale(MainSite, "de", 1);
+        Management.Schemas[MainSite]["types"]![0]!["localized"] = true;
+        Management.Entries["article"] = [EveryLocale(First, "Release notes")];
+        var hold = new TaskCompletionSource();
+        Management.HoldPath = path => Uri.UnescapeDataString(path).Contains("withTotal=true", StringComparison.Ordinal) ? hold.Task : null;
+        Start();
+        Navigation.NavigateTo("content/article");
+
+        var app = Render<AdminApp>();
+
+        app.WaitForAssertion(() => app.FindAll("main [aria-busy='true']").ShouldNotBeEmpty());
+        app.WaitForAssertion(() => Key(app).ShouldNotBeNull());
+        hold.SetResult();
+        app.WaitForAssertion(() => app.FindAll("main [aria-busy='true']").ShouldBeEmpty());
+        Key(app).ShouldNotBeNull();
+    }
+
+    [Fact]
+    public void EnterWhileAnInputMethodComposesDoesNotSearch()
+    {
+        var app = Load("content/article");
+        var before = Navigation.Uri;
+        app.Find(".fl-toolbar__search input").Input("東京");
+
+        app.Find(".fl-toolbar__search").KeyDown(new KeyboardEventArgs { Key = "Enter", IsComposing = true });
+        Navigation.Uri.ShouldBe(before);
+
+        app.Find(".fl-toolbar__search").KeyDown(new KeyboardEventArgs { Key = "Enter" });
+        app.WaitForAssertion(() => Uri.UnescapeDataString(Navigation.Uri).ShouldEndWith("content/article?q=東京"));
+    }
+
+    [Fact]
+    public void BackToAnEarlierAddressReadsAndShowsItAgain()
+    {
+        var app = Load("content/article?filter[status][eq]=draft");
+        var first = Navigation.Uri;
+        app.Find(".fl-toolbar__search input").Input("winter");
+        app.Find(".fl-toolbar__search").KeyDown(new KeyboardEventArgs { Key = "Enter" });
+        app.WaitForAssertion(() => Management.ContentQueries[^1].ShouldContain("q=winter"));
+        var searched = Navigation.Uri;
+
+        // Back is the browser's: the address changes, as here.
+        Go(app, first);
+        app.WaitForAssertion(() => Management.ContentQueries[^1].ShouldNotContain("q=winter"));
+        Management.ContentQueries[^1].ShouldContain("filter[status][eq]=draft");
+        app.Find(".fl-toolbar__search input").GetAttribute("value").ShouldBeNullOrEmpty();
+        app.Find("[popovertarget='status-menu'] .fl-toolbar__value").TextContent.ShouldBe(Text("Content.Status.draft"));
+
+        Go(app, searched);
+        app.WaitForAssertion(() => app.Find(".fl-toolbar__search input").GetAttribute("value").ShouldBe("winter"));
+    }
+
+    private AngleSharp.Dom.IElement? Key(IRenderedComponent<AdminApp> app) =>
+        app.FindAll(".fl-cluster[aria-hidden='true']").FirstOrDefault(key => key.TextContent.Contains(Text("Content.Badge.Missing"), StringComparison.Ordinal));
 
     private static void Select(IRenderedComponent<AdminApp> app)
     {
