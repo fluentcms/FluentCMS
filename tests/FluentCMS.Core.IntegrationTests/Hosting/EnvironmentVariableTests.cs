@@ -21,6 +21,7 @@ public sealed class EnvironmentVariableTests : IAsyncDisposable
     public async Task AnEnvironmentVariableReachesTheOptionsThroughTheDoubleUnderscore()
     {
         const string Variable = "FluentCms__Database__MigrateOnStartup";
+        var previous = Environment.GetEnvironmentVariable(Variable);
         Environment.SetEnvironmentVariable(Variable, "false");
         try
         {
@@ -34,7 +35,7 @@ public sealed class EnvironmentVariableTests : IAsyncDisposable
         }
         finally
         {
-            Environment.SetEnvironmentVariable(Variable, null);
+            Environment.SetEnvironmentVariable(Variable, previous);
         }
     }
 }
