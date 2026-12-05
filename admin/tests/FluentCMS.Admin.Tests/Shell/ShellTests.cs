@@ -727,6 +727,23 @@ public sealed class ShellTests : AdminTestContext
     }
 
     [Fact]
+    public void ASignedOutAddressUnderAuthenticationHasTheBrandInTheShellsHeaderAndCallsNoApi()
+    {
+        UseSignInFlow();
+        Start();
+        Navigation.NavigateTo("authentication/elsewhere");
+
+        var app = Render<AdminApp>();
+
+        app.WaitForAssertion(() => app.Find("main#shell-main h1").TextContent.ShouldBe("Page not found"));
+        var brand = app.Find(".fl-app-shell__header .fl-app-shell__brand");
+        brand.TextContent.Trim().ShouldBe("FluentCMS");
+        brand.GetAttribute("href").ShouldBe("");
+        app.FindAll("#user-menu-button, #admin-nav").ShouldBeEmpty();
+        Management.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
     public void TheThemeChosenBeforeIsTakenAtStart()
     {
         JSInterop.Setup<string?>("localStorage.getItem", ThemeStorageInterop.Key).SetResult("light");
