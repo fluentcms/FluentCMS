@@ -260,6 +260,24 @@ public sealed class RichTextFieldEditorTests : BunitContext
         described[1].ShouldBe(true);
         ((string)described[0]!).Split(' ').Select(id => cut.Find($"#{id}").TextContent).ShouldContain("The href must be a safe URL.");
         cut.Find(".admin-editor").GetAttribute("aria-invalid").ShouldBe("true");
+
+        // The text carries the error and the help, its group neither, so that they are read once.
+        cut.Find(".fl-field[role=group]").HasAttribute("aria-describedby").ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task APopoverOpenAsTheFieldBecomesReadOnlyIsClosedWhenItCanBeChangedAgain()
+    {
+        var cut = Edit(JsonNode.Parse(Document));
+        cut.WaitForAssertion(() => runtime.Module.Created.ShouldNotBeNull());
+        await cut.InvokeAsync(() => cut.Instance.OnLinkRequestedAsync());
+        LinkPopover(cut).GetAttribute("data-fl-overlay-open").ShouldStartWith("1:");
+
+        cut.Render(parameters => parameters.Add(editor => editor.ReadOnly, true));
+        cut.FindAll(".fl-popover").ShouldBeEmpty();
+        cut.Render(parameters => parameters.Add(editor => editor.ReadOnly, false));
+
+        cut.WaitForAssertion(() => LinkPopover(cut).GetAttribute("data-fl-overlay-open").ShouldStartWith("0:"));
     }
 
     [Fact]
