@@ -21,6 +21,12 @@ public sealed record TypeAccessInfo
     /// <summary>Whether the caller may unpublish entries.</summary>
     public required bool Unpublish { get; init; }
 
+    /// <summary>Whether the caller may restore entries from the trash.</summary>
+    public required bool Restore { get; init; }
+
+    /// <summary>Whether the caller may purge entries from the trash, which deletes them for good.</summary>
+    public required bool Purge { get; init; }
+
     /// <summary>The fields the caller may set when it creates an entry.</summary>
     public required IReadOnlyList<string> CreatableFields { get; init; }
 

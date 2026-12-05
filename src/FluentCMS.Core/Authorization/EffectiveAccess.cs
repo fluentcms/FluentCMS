@@ -21,6 +21,7 @@ internal sealed class EffectiveAccess(
     internal static readonly ContentOperation[] Described =
     [
         ContentOperation.Read, ContentOperation.Create, ContentOperation.Update, ContentOperation.Delete, ContentOperation.Publish, ContentOperation.Unpublish,
+        ContentOperation.Restore, ContentOperation.Purge,
     ];
 
     public async ValueTask<ContentAccess> ContentAsync(CancellationToken cancellationToken = default)
@@ -43,6 +44,8 @@ internal sealed class EffectiveAccess(
                 Delete = permissions.Allows(type, ContentOperation.Delete, target),
                 Publish = permissions.Allows(type, ContentOperation.Publish, target),
                 Unpublish = permissions.Allows(type, ContentOperation.Unpublish, target),
+                Restore = permissions.Allows(type, ContentOperation.Restore, target),
+                Purge = permissions.Allows(type, ContentOperation.Purge, target),
                 CreatableFields = Writable(permissions, type, shown, ContentOperation.Create, target, _ => true),
                 UpdatableFields = Writable(permissions, type, shown, ContentOperation.Update, target, _ => true),
                 Conditional = Conditional(permissions, type, shown, target),
