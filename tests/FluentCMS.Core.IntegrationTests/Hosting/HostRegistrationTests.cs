@@ -179,6 +179,9 @@ public sealed class HostRegistrationTests : IAsyncDisposable
     [InlineData("Interval", "1.00:00:00")]
     [InlineData("Overlap", "00:00:00")]
     [InlineData("Overlap", "14.00:05:29")]
+    [InlineData("PublishLead", "3650.00:00:01")]
+    [InlineData("Interval", "3650.00:00:01")]
+    [InlineData("Overlap", "3650.00:00:01")]
     public async Task AKeyRotationOptionOutOfItsRangeStopsTheHost(string option, string value)
     {
         var key = $"FluentCms:Security:KeyRotation:{option}";

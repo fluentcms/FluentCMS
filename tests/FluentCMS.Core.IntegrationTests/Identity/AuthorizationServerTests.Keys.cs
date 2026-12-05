@@ -2,6 +2,7 @@ using System.Data.Common;
 using System.Net;
 using System.Security.Cryptography;
 using FluentCMS.Content;
+using FluentCMS.Core.Api.Common;
 using FluentCMS.Core.Authorization;
 using FluentCMS.Core.DependencyInjection;
 using FluentCMS.Core.Identity.Oidc;
@@ -28,6 +29,8 @@ namespace FluentCMS.Core.IntegrationTests.Identity;
 // The keys of cms_signing_key by state, and what replaces them without signing anyone out (ADR 0008).
 public sealed partial class AuthorizationServerTests
 {
+    private static readonly string[] Probes = ["/health/live", "/health/ready"];
+
     [Fact]
     public async Task OnlyTheActiveKeyOfAUseSignsAndEveryKeyThatHasNotRetiredIsAccepted()
     {
@@ -232,8 +235,12 @@ public sealed partial class AuthorizationServerTests
         logs.Entries.Count(entry => entry.EventId.Id == OidcLog.KeysNotReadId).ShouldBe(2);
     }
 
-    [Fact]
-    public async Task AKeyTheKeyRingCannotReadIsLeftOutAndNamedAndAnActiveOneStopsTheServer()
+    // ADR 0008: an active key the key ring cannot read issues nothing. What the other accepted keys signed is still accepted,
+    // and nothing answers 500 for it: the options are built without it.
+    [Theory]
+    [InlineData(SigningKey.Signing)]
+    [InlineData(SigningKey.Encryption)]
+    public async Task AKeyTheKeyRingCannotReadIsLeftOutAndNamedAndAnActiveOneIssuesNothing(string use)
     {
         var logs = new LogCapture();
         await using var host = NewHost().WithServices(services => services.AddLogging(logging => logging.AddProvider(logs)));
@@ -241,7 +248,8 @@ public sealed partial class AuthorizationServerTests
         var before = await host.SignInAsync(editor, "openid", "offline_access", "management");
         var now = host.Time.GetUtcNow();
         var first = SigningKeys(host).Single(key => key.Use == SigningKey.Signing);
-        var unreadable = AddKey(host, SigningKey.Signing, sequence: 2, now.AddMinutes(10), protectedKey: Convert.ToBase64String(RandomNumberGenerator.GetBytes(256)));
+        var firstOfUse = SigningKeys(host).Single(key => key.Use == use);
+        var unreadable = AddKey(host, use, sequence: 2, now.AddMinutes(10), protectedKey: Convert.ToBase64String(RandomNumberGenerator.GetBytes(256)));
         using var client = host.CreateSecureClient();
 
         host.Time.Advance(SigningKeyRing.ReadInterval);
@@ -255,20 +263,79 @@ public sealed partial class AuthorizationServerTests
         named.State["KeyId"].ShouldBe(unreadable.Id);
         named.Message.ShouldNotContain(unreadable.ProtectedKey);
 
-        // Once it is the active key nothing is signed with another in its place, and it is not replaced.
+        // Once it is the active key nothing is signed or encrypted with another in its place, and it is not replaced.
         host.Time.Advance(TimeSpan.FromMinutes(10));
-        using (var keys = await client.GetAsync("/.well-known/jwks", Token))
+        (await KeySetAsync(client)).ShouldBe([KeyId(first)]);
+        foreach (var form in new[] { Refresh(refreshed.RefreshToken!), ClientCredentials("management") })
         {
-            keys.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
+            using var refused = await PostTokenAsync(client, form);
+            refused.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            (await ErrorAsync(refused)).ShouldBe("temporarily_unavailable");
         }
 
-        using (var refused = await PostTokenAsync(client, Refresh(refreshed.RefreshToken!)))
+        if (use == SigningKey.Signing)
         {
-            refused.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
+            Dictionary<string, object> claims = new() { [CmsClaimTypes.Subject] = editor.Id.ToString("D") };
+            Should.Throw<ServiceUnavailableException>(() => host.Services.GetRequiredService<PreviewTokenIssuer>().Create(claims, now, now.AddDays(1)));
         }
 
-        SigningKeys(host).Where(key => key.Use == SigningKey.Signing).Select(key => key.Id).ShouldBe([first.Id, unreadable.Id], ignoreOrder: true);
-        logs.Entries.ShouldContain(entry => entry.EventId.Id == OidcLog.KeysNotAppliedId);
+        // What the keys before it signed is still accepted, and no probe fails for the key; readiness may, for the job runner,
+        // whose pulse the clock left behind.
+        foreach (var accessToken in new[] { before.AccessToken, refreshed.AccessToken })
+        {
+            using var api = Bearer(accessToken, host);
+            (await WhoAmIAsync(api)).GetProperty("id").GetGuid().ShouldBe(editor.Id);
+        }
+
+        foreach (var probe in Probes)
+        {
+            using var answer = await client.GetAsync(probe, Token);
+            answer.StatusCode.ShouldNotBe(HttpStatusCode.InternalServerError);
+        }
+
+        SigningKeys(host).Where(key => key.Use == use).Select(key => key.Id).ShouldBe([firstOfUse.Id, unreadable.Id], ignoreOrder: true);
+        logs.Entries.Count(entry => entry.EventId.Id == OidcLog.KeyUnreadableId).ShouldBe(2);
+        logs.Entries.ShouldNotContain(entry => entry.EventId.Id == OidcLog.KeysNotAppliedId);
+    }
+
+    // With no other key of the use to build the options from, the server still answers, and issues nothing.
+    [Theory]
+    [InlineData(SigningKey.Signing)]
+    [InlineData(SigningKey.Encryption)]
+    public async Task AnInstanceThatCannotReadTheOnlyKeyOfAUseIssuesNothingAndStillAnswers(string use)
+    {
+        await InDatabaseFileAsync(async file =>
+        {
+            string signing;
+            await using (var first = NewHost().UseSqlite(file))
+            {
+                await first.SignInAsync(await first.CreateUserAsync(BuiltInRoles.EditorName, cancellationToken: Token));
+                signing = KeyId(SigningKeys(first).Single(key => key.Use == SigningKey.Signing));
+                using var scope = first.Services.CreateScope();
+                var context = scope.ServiceProvider.GetRequiredService<SystemDbContext>();
+                context.Set<SigningKey>().Single(key => key.Use == use).ProtectedKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(256));
+                context.SaveChanges();
+            }
+
+            await using var host = NewHost().UseSqlite(file);
+            using var client = host.CreateSecureClient();
+
+            List<string> listed = use == SigningKey.Signing ? [] : [signing];
+            (await KeySetAsync(client)).ShouldBe(listed);
+            using (var refused = await PostTokenAsync(client, ClientCredentials("management")))
+            {
+                refused.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+                (await ErrorAsync(refused)).ShouldBe("temporarily_unavailable");
+            }
+
+            foreach (var probe in Probes)
+            {
+                using var answer = await client.GetAsync(probe, Token);
+                answer.StatusCode.ShouldBe(HttpStatusCode.OK);
+            }
+
+            SigningKeys(host).Count(key => key.Use == use).ShouldBe(1);
+        });
     }
 
     [Fact]
@@ -523,6 +590,31 @@ public sealed partial class AuthorizationServerTests
     }
 
     [Fact]
+    public async Task ASlowReadIsFollowedByTheNext30SecondsAfterItEnded()
+    {
+        var reads = new SigningKeyReadFailure();
+        await using var host = NewHost().Configure(cms => cms.Services.ConfigureDbContext<SystemDbContext>(options => options.AddInterceptors(reads)));
+        using var client = host.CreateSecureClient();
+        await KeySetAsync(client);
+
+        // The read takes 30 seconds and succeeds.
+        reads.BeforeReading = () => host.Time.Advance(SigningKeyRing.ReadInterval);
+        host.Time.Advance(SigningKeyRing.ReadInterval);
+        await KeySetAsync(client);
+        reads.BeforeReading = null;
+        var read = reads.Read;
+
+        await KeySetAsync(client);
+        host.Time.Advance(SigningKeyRing.ReadInterval - TimeSpan.FromSeconds(1));
+        await KeySetAsync(client);
+        reads.Read.ShouldBe(read);
+
+        host.Time.Advance(TimeSpan.FromSeconds(1));
+        await KeySetAsync(client);
+        reads.Read.ShouldBe(read + 1);
+    }
+
+    [Fact]
     public async Task OfTwoThatRotateAtOnceOneMakesTheSuccessorAndTheOtherFindsIt()
     {
         await InDatabaseFileAsync(async file =>
@@ -654,6 +746,40 @@ public sealed partial class AuthorizationServerTests
             await using var listed = WithCertificate(NewHost().UseSqlite(file), signs.Path, expired.Path, early.Path);
             using var client = listed.CreateSecureClient();
             (await KeySetAsync(client)).ShouldBe([signs.Thumbprint, expired.Thumbprint, early.Thumbprint], ignoreOrder: true);
+        });
+    }
+
+    // As when the options were built once: the restart is what refuses it.
+    [Fact]
+    public async Task ASigningCertificateThatExpiresWhileTheHostRunsSignsUntilTheRestart()
+    {
+        await InDatabaseFileAsync(async file =>
+        {
+            var certificate = WriteCertificate(Path.GetDirectoryName(file)!, "signing.pfx", notAfter: DateTimeOffset.UtcNow.AddHours(1));
+            await using var host = WithCertificate(NewHost().UseSqlite(file), certificate.Path);
+            var editor = await host.CreateUserAsync(BuiltInRoles.EditorName, cancellationToken: Token);
+            var before = await host.SignInAsync(editor, "openid", "offline_access", "management");
+            using var client = host.CreateSecureClient();
+
+            // Past its end, a new encryption key makes the instance build the options again.
+            host.Time.Advance(TimeSpan.FromHours(2));
+            AddKey(host, SigningKey.Encryption, sequence: 2, host.Time.GetUtcNow().AddDays(1));
+            host.Time.Advance(SigningKeyRing.ReadInterval);
+
+            (await KeySetAsync(client)).ShouldBe([certificate.Thumbprint]);
+            var after = await TokenAsync(client, Refresh(before.RefreshToken!), Token);
+            Header(after.AccessToken).GetProperty("kid").GetString().ShouldBe(certificate.Thumbprint);
+            using (var api = Bearer(after.AccessToken, host))
+            {
+                (await WhoAmIAsync(api)).GetProperty("id").GetGuid().ShouldBe(editor.Id);
+            }
+
+            var restarted = WithCertificate(NewHost().UseSqlite(file), certificate.Path);
+            restarted.Time.Set(host.Time.GetUtcNow());
+            await using (restarted)
+            {
+                Should.Throw<FluentCmsConfigurationException>(() => restarted.Services).Code.ShouldBe("FCMS3022");
+            }
         });
     }
 
@@ -830,12 +956,17 @@ public sealed partial class AuthorizationServerTests
     private sealed class SigningKeyReadFailure : DbCommandInterceptor
     {
         private int _failed;
+        private int _read;
 
         public bool Fails { get; set; }
 
         public int Failed => Volatile.Read(ref _failed);
 
         public Action? BeforeFailing { get; set; }
+
+        public int Read => Volatile.Read(ref _read);
+
+        public Action? BeforeReading { get; set; }
 
         public Action? BeforeUpdate { get; set; }
 
@@ -864,7 +995,14 @@ public sealed partial class AuthorizationServerTests
 
         private void Check(DbCommand command)
         {
-            if (Fails && command.CommandText.Contains("cms_signing_key", StringComparison.Ordinal))
+            if (!command.CommandText.Contains("cms_signing_key", StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            Interlocked.Increment(ref _read);
+            BeforeReading?.Invoke();
+            if (Fails)
             {
                 Interlocked.Increment(ref _failed);
                 BeforeFailing?.Invoke();
