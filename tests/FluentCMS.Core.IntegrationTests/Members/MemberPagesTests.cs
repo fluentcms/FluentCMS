@@ -34,7 +34,7 @@ public sealed class MemberPagesTests(MemberFixture fixture) : IClassFixture<Memb
     private const string AdminCookie = ".AspNetCore.Identity.Application";
     private const string MemberCookie = ".FluentCms.Members";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
     public async Task AVisitorRegistersVerifiesAndSignsInThroughTheHostedPagesWithTheCodeFlowAndPkce()

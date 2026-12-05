@@ -23,7 +23,7 @@ namespace FluentCMS.Core.IntegrationTests.Delivery;
 // next one.
 public sealed class DeliveryRoundTripTests : IAsyncLifetime
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly Commands _commands = new();
     private readonly FluentCmsTestHost _host;

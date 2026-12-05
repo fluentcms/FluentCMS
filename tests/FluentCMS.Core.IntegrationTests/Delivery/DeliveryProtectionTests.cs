@@ -14,7 +14,7 @@ public sealed class DeliveryProtectionTests : IAsyncDisposable
 {
     private const string Site = "https://site.example.com";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly FluentCmsTestHost _host = new FluentCmsTestHost()
         .WithContentTypes([.. BlogSample.ContentTypes])

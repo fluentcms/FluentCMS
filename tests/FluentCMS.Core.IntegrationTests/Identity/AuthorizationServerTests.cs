@@ -35,7 +35,7 @@ public sealed partial class AuthorizationServerTests(AuthorizationServerFixture 
     private const string ServiceClientId = "billing";
     private const string ServiceClientSecret = "test-secret-of-the-billing-service";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly FluentCmsTestHost _host = hosts.Host;
 

@@ -27,7 +27,7 @@ namespace FluentCMS.Core.IntegrationTests.Delivery;
 // FluentCms:Delivery:Cache as a host configures it, and the output cache as a host that uses it for itself sees it.
 public sealed class DeliveryCacheHostTests : IAsyncDisposable
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly CmsWebHost _host = new();
 

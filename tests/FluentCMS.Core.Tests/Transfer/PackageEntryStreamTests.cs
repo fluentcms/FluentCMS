@@ -11,7 +11,7 @@ public sealed class PackageEntryStreamTests
 {
     private const string Name = "content/tag.jsonl";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
     private static readonly byte[] Lines = Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("{\"id\":\"0197a3c1-0000-7000-8000-000000000001\",\"locales\":[]}\n", 4)));
     private static readonly int LineLength = Array.IndexOf(Lines, (byte)'\n');
 

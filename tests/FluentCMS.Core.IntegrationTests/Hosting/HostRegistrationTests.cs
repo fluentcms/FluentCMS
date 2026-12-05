@@ -20,7 +20,7 @@ namespace FluentCMS.Core.IntegrationTests.Hosting;
 
 public sealed class HostRegistrationTests : IAsyncDisposable
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly CmsWebHost _host = new();
 

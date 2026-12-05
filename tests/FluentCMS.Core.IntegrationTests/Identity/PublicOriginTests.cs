@@ -23,7 +23,7 @@ public sealed partial class PublicOriginTests
     private const string Forged = "evil.example";
     private const string Password = "Correct-Horse-Battery-9";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
     public async Task AForgotPasswordRequestWithAForgedHostEmailsALinkToThePublicOrigin()

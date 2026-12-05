@@ -25,7 +25,7 @@ public sealed class HealthEndpointsTests(NoteHostFixture fixture) : IClassFixtur
 {
     private const string Detailed = "/api/management/v1/system/health";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly FluentCmsTestHost _host = fixture.Host;
 

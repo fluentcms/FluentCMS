@@ -16,7 +16,7 @@ public sealed class RichTextLinkTests : IAsyncLifetime
     private const string Safe = "https://example.com/safe";
     private const string Script = "javascript:alert(1)";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly FluentCmsTestHost _host = new FluentCmsTestHost().WithContentTypes<Bulletin>();
     private HttpClient _editor = null!;

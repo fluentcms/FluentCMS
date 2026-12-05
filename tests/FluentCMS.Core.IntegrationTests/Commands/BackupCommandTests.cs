@@ -18,7 +18,7 @@ namespace FluentCMS.Core.IntegrationTests.Commands;
 // not started, as `fluentcms restore` runs: the restored host has the users, keys, content, versions and media files.
 public sealed class BackupCommandTests : IDisposable
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("fluentcms-backup-commands-");
 

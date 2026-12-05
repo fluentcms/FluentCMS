@@ -15,7 +15,7 @@ namespace FluentCMS.Core.IntegrationTests.Delivery;
 // same site, so the host resolvers are asked once for a read, whether it is served from the cache or not.
 public sealed class DeliveryHostSiteTests : IAsyncDisposable
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly CountingHosts _hosts = new();
     private readonly FluentCmsTestHost _host;

@@ -11,7 +11,7 @@ namespace FluentCMS.Core.IntegrationTests.Hosting;
 [Collection(ProcessEnvironment.Collection)]
 public sealed class EnvironmentVariableTests : IAsyncDisposable
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly CmsWebHost _host = new();
 
