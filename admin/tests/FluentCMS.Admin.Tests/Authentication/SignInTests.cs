@@ -1,5 +1,7 @@
 using System.Net;
+using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Web;
 using Bunit;
 using Bunit.TestDoubles;
@@ -8,6 +10,7 @@ using FluentCMS.Admin.Api;
 using FluentCMS.Admin.Authentication;
 using FluentCMS.Admin.Forms;
 using FluentCMS.Admin.Interop;
+using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Shell;
 using FluentCMS.Admin.Tests.Api;
 using FluentCMS.Admin.Tests.Shell;
@@ -69,6 +72,11 @@ public sealed class SignInTests : IAsyncDisposable
         new[] { pending.State, pending.Nonce, pending.Verifier }.Distinct().Count().ShouldBe(3);
         pending.ReturnRoute.ShouldBe(Route);
         app.Find(".fl-empty-state [role=status]").TextContent.ShouldBe("Signing in…");
+
+        // As sign-in.html names it: a status names no region.
+        var card = app.Find("main#main > .fl-card");
+        card.GetAttribute("aria-label").ShouldBe("Sign-in");
+        card.HasAttribute("aria-labelledby").ShouldBeFalse();
     }
 
     [Fact]
@@ -169,6 +177,54 @@ public sealed class SignInTests : IAsyncDisposable
         _authority.Requests.ShouldNotContain(request => request.Path == "/connect/token");
         _storage[AdminSession.SignInKey].ShouldNotBeNull();
         tab.Session.User.ShouldBeNull();
+    }
+
+    // The router waits for the administration assembly of the route the callback returned to; the shell is drawn only with
+    // that page, and its first reads are the ones the wait started (#3754).
+    [Fact]
+    public void TheCallbackKeepsItsCardOutsideTheShellWhileTheRouteItReturnedToLoads()
+    {
+        NewTab().StartSignIn("users");
+        var pending = Pending();
+        _authority.Nonce = pending.Nonce;
+        var loader = new HeldLoader();
+        var tab = NewTab(loader: loader);
+        tab.Management.Grant(FakeManagementServer.MainSite, ["schema.read", "users.manage"]);
+        tab.Management.Access[FakeManagementServer.MainSite]["instancePermissions"] = new JsonArray("users.manage");
+
+        var app = tab.Load(CallbackFor(pending.State));
+
+        app.WaitForAssertion(() => loader.Loads.ShouldBe(1));
+        tab.Navigation.Uri.ShouldBe("http://localhost/users");
+        app.Find("main#main h1").TextContent.ShouldBe("Signing in");
+        app.FindAll(".fl-app-shell").ShouldBeEmpty();
+        tab.Management.Count("me").ShouldBe(1);
+
+        loader.Release();
+
+        app.WaitForAssertion(() => app.FindAll(".fl-app-shell").ShouldNotBeEmpty());
+        app.FindAll("main#main").ShouldBeEmpty();
+        tab.Management.Count("me").ShouldBe(1);
+    }
+
+    // Every sign-in leaves the page, so a signed-in tab is at the callback's address only by a navigation inside the app.
+    [Fact]
+    public async Task ASignedInTabAtTheCallbacksAddressGoesHomeAndReadsNothingOfItsSignIn()
+    {
+        var tab = SignIn();
+        var app = tab.App!;
+        const string pending = "a sign-in the tab started";
+        await _storage.SetAsync(AdminSession.SignInKey, pending);
+
+        tab.Navigation.NavigateTo("http://localhost/authentication/login-callback");
+
+        app.WaitForAssertion(() => tab.Navigation.Uri.ShouldBe("http://localhost/"));
+        tab.Navigation.History.First().Options.ReplaceHistoryEntry.ShouldBeTrue();
+        app.WaitForAssertion(() => app.FindAll(".fl-app-shell").ShouldNotBeEmpty());
+        app.Markup.ShouldNotContain("The sign-in did not complete");
+        _authority.Requests.Count(request => request.Path == "/connect/token").ShouldBe(1);
+        _storage[AdminSession.SignInKey].ShouldBe(pending);
+        tab.Session.User.ShouldNotBeNull();
     }
 
     [Fact]
@@ -992,9 +1048,9 @@ public sealed class SignInTests : IAsyncDisposable
         return tab;
     }
 
-    private Tab NewTab(bool browserStorage = false, string? pendingSignIn = null, HttpMessageHandler? api = null, TimeSpan? authorityTimeout = null, MemorySessionStorage? storage = null, string[]? refusedStorage = null)
+    private Tab NewTab(bool browserStorage = false, string? pendingSignIn = null, HttpMessageHandler? api = null, TimeSpan? authorityTimeout = null, MemorySessionStorage? storage = null, string[]? refusedStorage = null, IAdminAssemblyLoader? loader = null)
     {
-        var tab = new Tab(storage ?? _storage, _browser, _authority, _time, api, browserStorage, pendingSignIn, authorityTimeout, refusedStorage);
+        var tab = new Tab(storage ?? _storage, _browser, _authority, _time, api, browserStorage, pendingSignIn, authorityTimeout, refusedStorage, loader);
         _tabs.Add(tab);
         return tab;
     }
@@ -1002,7 +1058,7 @@ public sealed class SignInTests : IAsyncDisposable
     // One page load of the tab.
     private sealed class Tab : AdminTestContext
     {
-        public Tab(MemorySessionStorage storage, BrowserTabs browser, FakeAuthority authority, TimeProvider time, HttpMessageHandler? api, bool browserStorage, string? pendingSignIn, TimeSpan? authorityTimeout, string[]? refusedStorage)
+        public Tab(MemorySessionStorage storage, BrowserTabs browser, FakeAuthority authority, TimeProvider time, HttpMessageHandler? api, bool browserStorage, string? pendingSignIn, TimeSpan? authorityTimeout, string[]? refusedStorage, IAdminAssemblyLoader? loader)
         {
             UseNeutralResources();
             UseSignInFlow();
@@ -1037,6 +1093,11 @@ public sealed class SignInTests : IAsyncDisposable
                         JSInterop.SetupVoid(call, _ => true).SetException(refused);
                     }
                 }
+            }
+
+            if (loader is not null)
+            {
+                Services.AddScoped(_ => loader);
             }
 
             var scripted = api ?? new ScriptedServer();
@@ -1133,6 +1194,23 @@ public sealed class SignInTests : IAsyncDisposable
                     Content = new StringContent("""{"status":401,"code":"FCMS3102"}""", System.Text.Encoding.UTF8, "application/problem+json"),
                 }
                 : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(MeJson, System.Text.Encoding.UTF8, "application/json") });
+        }
+    }
+
+    // A load of the administration assembly that ends when the test says so.
+    private sealed class HeldLoader : IAdminAssemblyLoader
+    {
+        private readonly TaskCompletionSource _held = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public int Loads { get; private set; }
+
+        public void Release() => _held.SetResult();
+
+        public async Task<Assembly> LoadAsync(string assemblyName, CancellationToken cancellationToken)
+        {
+            Loads++;
+            await _held.Task.WaitAsync(cancellationToken);
+            return typeof(FluentCMS.Admin.Administration.Common.CommonResources).Assembly;
         }
     }
 }

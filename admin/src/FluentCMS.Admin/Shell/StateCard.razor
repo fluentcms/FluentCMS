@@ -28,6 +28,10 @@ else
     [Parameter]
     public bool Announce { get; set; }
 
+    // The card's own name, for a state whose title is a status: a status names no region.
+    [Parameter]
+    public string? Label { get; set; }
+
     // Outside the shell: the page's main region, which centres the card.
     [Parameter]
     public bool Standalone { get; set; }
@@ -39,7 +43,7 @@ else
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
-    private RenderFragment Card => @<FlCard aria-labelledby="state-title">
+    private RenderFragment Card => @<FlCard aria-label="@Label" aria-labelledby="@(Label is null ? "state-title" : null)">
         @if (Spin || Announce)
         {
             <div class="fl-empty-state">
