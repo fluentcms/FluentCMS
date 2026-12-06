@@ -8,7 +8,7 @@
 @inject IAdminContext Context
 @inject IStringLocalizer<MediaResources> L
 
-<FlDialog id="@id" Title="@Title" Open="@open" OpenChanged="OpenChanged" OnClose="@(() => OnClosed?.Invoke())" class="admin-media-picker" aria-describedby="@acceptsId">
+<FlDialog id="@id" Title="@Title" Open="@open" OpenChanged="OpenChanged" OnClose="ReportClosed" class="admin-media-picker" aria-describedby="@acceptsId">
     <ChildContent>
         <div class="fl-stack fl-stack--gap-3">
             <p class="admin-media__quiet" id="@acceptsId">@AcceptsText</p>
@@ -52,6 +52,7 @@
     private bool busy;
     private bool failed;
     private bool answered;
+    private bool closed;
     private bool uploadBusy;
 
     [Parameter, EditorRequired]
@@ -213,6 +214,25 @@
         if (!value)
         {
             Answer(null);
+        }
+    }
+
+    // A close made by .NET raises no OnClose from the library, so the dialog reports it once it has rendered closed; the
+    // browser has then closed it and given focus back, or gives it back as the dialog leaves the page.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (answered && !open)
+        {
+            ReportClosed();
+        }
+    }
+
+    private void ReportClosed()
+    {
+        if (!closed)
+        {
+            closed = true;
+            OnClosed?.Invoke();
         }
     }
 

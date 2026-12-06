@@ -30,8 +30,26 @@ public sealed class MediaPickerTests : MediaTestContext
 
         var item = (await picked).ShouldNotBeNull().ShouldHaveSingleItem();
         (item.Id, item.FileName, item.MimeType, item.ThumbnailUrl).ShouldBe((beach, "beach.jpg", "image/jpeg", $"/media/{beach:D}/thumbnail/beach.jpg"));
-        await CloseAsync(host);
-        Overlays.Shown.ShouldBeEmpty();
+        host.WaitForAssertion(() => Overlays.Shown.ShouldBeEmpty());
+    }
+
+    // Escape, the close button and the backdrop: the library reports the close, and the picker leaves the page once.
+    [Fact]
+    public async Task AClosedByThePageAnswersNullAndLeavesThePage()
+    {
+        Library.AddAsset("logo.png");
+        var (picked, host) = Open(new MediaPickerRequest());
+        host.WaitForAssertion(() => host.FindAll(".fl-tile-grid__action").Count.ShouldBe(1));
+        var dialog = host.FindComponent<FlDialog>();
+
+        await host.InvokeAsync(async () =>
+        {
+            await dialog.Instance.OpenChanged.InvokeAsync(false);
+            await dialog.Instance.OnClose.InvokeAsync();
+        });
+
+        (await picked).ShouldBeNull();
+        host.WaitForAssertion(() => Overlays.Shown.ShouldBeEmpty());
     }
 
     [Fact]
@@ -78,6 +96,7 @@ public sealed class MediaPickerTests : MediaTestContext
 
         await host.InvokeAsync(() => Button(host, "Cancel").Click());
         (await picked).ShouldBeNull();
+        host.WaitForAssertion(() => Overlays.Shown.ShouldBeEmpty());
     }
 
     [Fact]
@@ -123,13 +142,6 @@ public sealed class MediaPickerTests : MediaTestContext
     {
         var picked = new MediaPicker(Overlays).PickAsync(request, Token);
         return (picked, Render(Overlays.Host));
-    }
-
-    // The close the browser reports once it has hidden the dialog and given focus back.
-    private static Task CloseAsync(IRenderedComponent<IComponent> host)
-    {
-        var dialog = host.FindComponent<FlDialog>();
-        return host.InvokeAsync(() => dialog.Instance.OnClose.InvokeAsync());
     }
 
     private static AngleSharp.Dom.IElement Button(IRenderedComponent<IComponent> host, string text) =>

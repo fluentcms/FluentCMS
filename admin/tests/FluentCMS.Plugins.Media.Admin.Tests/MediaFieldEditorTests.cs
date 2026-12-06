@@ -166,8 +166,13 @@ public sealed class MediaFieldEditorTests : MediaTestContext
         var field = Field() with { Display = new FieldDisplayDescription { Help = "The banner." } };
         var cut = Edit(field, JsonValue.Create(hero.ToString("D")), readOnly: true);
         cut.WaitForAssertion(() => Names(cut).ShouldBe(["hero.png"]));
-        cut.FindAll("button").ShouldBeEmpty();
+        cut.FindAll("button").ShouldHaveSingleItem().GetAttribute("aria-expanded").ShouldBe("false");
         cut.Find(".fl-field__help").TextContent.ShouldBe("The banner.");
+
+        // The details of an image are still shown, read-only, even to a user who may change the file.
+        Admin.Grant(MediaPermissions.Update);
+        cut.Find("button[aria-expanded]").Click();
+        cut.Find(".admin-media-details input[type=text]").HasAttribute("readonly").ShouldBeTrue();
 
         cut.Render(parameters => parameters.Add(editor => editor.Errors, [new ApiProblemError { Path = "hero", Code = "FCMS1001", Message = "Is required." }]));
 

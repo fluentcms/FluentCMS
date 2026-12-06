@@ -6,8 +6,8 @@ using Microsoft.AspNetCore.Components;
 namespace FluentCMS.Plugins.Media.Admin;
 
 // The media picker other halves and the admin ask for (spec 5.2): MediaPickerDialog shown over the page through the shell's
-// overlays. It answers as soon as the user chooses or cancels, and the dialog stays in the page until the browser has
-// closed it, so that focus goes back to the control that opened it.
+// overlays. It answers as soon as the user chooses or cancels, and the dialog leaves the page once it has rendered closed,
+// so that no closed picker keeps listening for drops and pastes.
 [AdminService(typeof(IMediaPicker))]
 public sealed class MediaPicker(IAdminOverlays overlays) : IMediaPicker
 {

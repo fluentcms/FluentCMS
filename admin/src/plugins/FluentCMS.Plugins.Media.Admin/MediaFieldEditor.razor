@@ -195,7 +195,7 @@
     private bool MayUpdate => Context.Access.AllowsForSomeResources(MediaPermissions.Update);
 
     // The alt text and the focal point mean something for an image alone.
-    private bool HasDetails(Guid id) => CanChoose && assets.GetValueOrDefault(id) is { } asset && MediaFormat.IsImage(asset.MimeType);
+    private bool HasDetails(Guid id) => Context.Access.AllowsForSomeResources(MediaPermissions.Read) && assets.GetValueOrDefault(id) is { } asset && MediaFormat.IsImage(asset.MimeType);
 
     private string DetailsId(ChosenAsset item) => $"{listId}-details-{item.Key}";
 
@@ -400,8 +400,8 @@
             }
             <p class="admin-media__quiet">@L["Media.Field.DetailsHelp", MediaFormat.LocaleName(asset.Locale ?? ContentLocale ?? "")]</p>
             <CascadingValue Value="@GateOf(id)" IsFixed="true">
-                <MediaFocalPoint Asset="@asset" ReadOnly="@(!MayUpdate)" OnChanged="@(changed => assets[id] = changed)" OnSaved="@(_ => Saved(L["Media.Focal.Saved"]))" />
-                <MediaAltText Asset="@asset" ReadOnly="@(!MayUpdate)" OnChanged="@(changed => assets[id] = changed)" OnSaved="@(_ => Saved(L["Media.Alt.Saved"]))" />
+                <MediaFocalPoint Asset="@asset" ReadOnly="@(ReadOnly || !MayUpdate)" OnChanged="@(changed => assets[id] = changed)" OnSaved="@(_ => Saved(L["Media.Focal.Saved"]))" />
+                <MediaAltText Asset="@asset" ReadOnly="@(ReadOnly || !MayUpdate)" OnChanged="@(changed => assets[id] = changed)" OnSaved="@(_ => Saved(L["Media.Alt.Saved"]))" />
             </CascadingValue>
         </div>
     };
