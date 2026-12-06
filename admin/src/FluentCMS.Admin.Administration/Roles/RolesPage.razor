@@ -7,22 +7,24 @@
 @inject AdminContext Context
 @inject IStringLocalizer<RolesResources> L
 
-<RecordList @ref="list"
-            TItem="RoleRecord"
-            Label="@L["Roles.Page.Heading"]"
-            Introduction="@L["Roles.List.Introduction"]"
-            CountLabel="@L["Roles.List.Count"]"
-            CountLabelOne="@L["Roles.List.CountOne"]"
-            SearchLabel="@L["Roles.List.Search"]"
-            EmptyIcon="FlIcons.Shield"
-            EmptyText="@L["Roles.List.Empty"]"
-            Columns="@Columns"
-            RowId="@(role => role.Id.ToString("D"))"
-            Read="@ReadAsync">
-    <Actions>
-        <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" Href="roles/new">@L["Roles.List.New"]</FlButton>
-    </Actions>
-</RecordList>
+<div class="fl-stack fl-app-shell__page">
+    <RecordList @ref="list"
+                TItem="RoleRecord"
+                Label="@L["Roles.Page.Heading"]"
+                Introduction="@L["Roles.List.Introduction"]"
+                CountLabel="@L["Roles.List.Count"]"
+                CountLabelOne="@L["Roles.List.CountOne"]"
+                SearchLabel="@L["Roles.List.Search"]"
+                EmptyIcon="FlIcons.Shield"
+                EmptyText="@L["Roles.List.Empty"]"
+                Columns="@Columns"
+                RowId="@(role => role.Id.ToString("D"))"
+                Read="@ReadAsync">
+        <Actions>
+            <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" Href="roles/new">@L["Roles.List.New"]</FlButton>
+        </Actions>
+    </RecordList>
+</div>
 
 @code {
     private RecordList<RoleRecord>? list;
@@ -33,8 +35,8 @@
 
     private IReadOnlyList<FlColumn<RoleRecord>> Columns => columns ??=
     [
-        new("name", L["Roles.List.Name"], role => @<span class="fl-cluster fl-cluster--gap-2">
-            <a href="@($"roles/{role.Id:D}")">@role.Name</a>
+        new("name", L["Roles.List.Name"], role => @<span class="fl-table__title fl-cluster fl-cluster--nowrap fl-cluster--gap-2">
+            <a class="fl-link fl-link--quiet" href="@($"roles/{role.Id:D}")">@role.Name</a>
             @if (role.BuiltIn)
             {
                 <FlBadge>@L["Roles.List.BuiltIn"]</FlBadge>

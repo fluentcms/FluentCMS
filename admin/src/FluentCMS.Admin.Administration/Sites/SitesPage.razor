@@ -116,7 +116,7 @@
                         @Alert(renameProblem)
                         <form id="rename-form" novalidate @onsubmit="RenameAsync">
                             <FlField Label="@L["Sites.Site.Name"]" Required Help="@L["Sites.Site.NameHelp"]" Error="@nameError" For="rename-dialog-name">
-                                <FlTextInput id="rename-dialog-name" autocomplete="off" autofocus MaxLength="128"
+                                <FlTextInput id="rename-dialog-name" autocomplete="off" autofocus MaxLength="128" UpdateOnInput
                                              Value="@name" ValueChanged="@((string? value) => name = value)" ValueExpression="@(() => name)" />
                             </FlField>
                         </form>

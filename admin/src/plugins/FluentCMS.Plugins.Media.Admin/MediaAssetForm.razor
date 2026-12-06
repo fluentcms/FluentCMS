@@ -4,15 +4,15 @@
 
 <div class="fl-stack">
     <FlField Label="@L["Media.Form.Title"]">
-        <FlTextInput Value="@title" ValueChanged="@(value => Edit(() => title = value))" ValueExpression="() => title" ReadOnly="@ReadOnly" MaxLength="256" />
+        <FlTextInput Value="@title" ValueChanged="@(value => Edit(() => title = value))" ValueExpression="() => title" ReadOnly="@ReadOnly" MaxLength="256" UpdateOnInput />
     </FlField>
     <div class="fl-field">
         <label class="fl-field__label" for="@($"{id}-caption")">@L["Media.Form.Caption"]<FlIcon Icon="FlIcons.Globe" Size="FlSize.Small" /><span class="fl-visually-hidden">@L["Media.PerLocale"]</span></label>
         <FlTextArea id="@($"{id}-caption")" Value="@caption" ValueChanged="@(value => Edit(() => caption = value))" ValueExpression="() => caption" ReadOnly="@ReadOnly"
-                    Rows="2" AutoGrow MaxLength="2000" lang="@Asset.Locale" />
+                    Rows="2" AutoGrow MaxLength="2000" UpdateOnInput lang="@Asset.Locale" />
     </div>
     <FlField Label="@L["Media.Form.Credit"]">
-        <FlTextInput Value="@credit" ValueChanged="@(value => Edit(() => credit = value))" ValueExpression="() => credit" ReadOnly="@ReadOnly" MaxLength="256" />
+        <FlTextInput Value="@credit" ValueChanged="@(value => Edit(() => credit = value))" ValueExpression="() => credit" ReadOnly="@ReadOnly" MaxLength="256" UpdateOnInput />
     </FlField>
     <FlField Label="@L["Media.Form.Tags"]" Help="@(ReadOnly ? null : L["Media.Form.TagsHelp"].Value)">
         <FlCombobox Options="@TagOptions" Value="@tags" ValueChanged="@((List<string> value) => Edit(() => tags = Distinct(value)))" ValueExpression="() => tags" AllowNew="@(!ReadOnly)" ReadOnly="@ReadOnly" maxlength="64" />
