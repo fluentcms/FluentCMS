@@ -1,0 +1,307 @@
+@* The plugins of the host (spec 4.15, row 8.15; admin/design/plugins.html, A30): each a card with what it brings, its
+   endpoints in a disclosure, links to the pages of its admin half, and a switch for each site where the caller holds
+   plugins.manage, which GET /plugins lists. A switch acts at once and answers with a toast; a refusal turns it back and says
+   why in the alert of the card. A switch in the site the shell shows reads the shell's plugins again, so that the half's
+   contributions follow without a reload. *@
+@page "/plugins"
+@implements IDisposable
+@using FluentCMS.Admin.Plugins
+@inject IManagementApi Api
+@inject AdminContext Context
+@inject AdminPluginCatalog Catalog
+@inject IFlToastService Toasts
+@inject IStringLocalizer<PluginsResources> L
+
+<div class="fl-stack fl-app-shell__page">
+    <header class="fl-page-header">
+        <div class="fl-page-header__main">
+            <div class="fl-page-header__heading">
+                <h1 class="fl-page-header__title" tabindex="-1">@L["Plugins.Page.Heading"]</h1>
+                @if (state == State.Ready && plugins.Count > 0)
+                {
+                    <span class="fl-page-header__count">@plugins.Count.ToString("N0", System.Globalization.CultureInfo.CurrentCulture)<span class="fl-visually-hidden"> @L[plugins.Count == 1 ? "Plugins.Page.CountLabelOne" : "Plugins.Page.CountLabel"]</span></span>
+                }
+            </div>
+            <p class="fl-page-header__subtitle">@L["Plugins.Page.Intro"]</p>
+        </div>
+    </header>
+
+    @if (state == State.Loading)
+    {
+        <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Plugins.Page.Loading"]</p>
+        <div class="fl-stack" aria-hidden="true">
+            @for (var card = 0; card < 2; card++)
+            {
+                <div class="fl-card"><div class="fl-card__body"><div class="fl-stack fl-stack--gap-4">
+                    <span class="fl-skeleton fl-skeleton--l fl-skeleton--short"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span>
+                    <span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span>
+                </div></div></div>
+            }
+        </div>
+    }
+    else if (state == State.Failed)
+    {
+        <FlCard aria-label="@L["Plugins.Page.Heading"]">
+            <div role="alert">
+                <FlEmptyState Icon="FlIcons.TriangleAlert" Title="@L["Plugins.Page.Failed"]">
+                    <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="ReadAsync">@L["Plugins.Page.TryAgain"]</FlButton></Actions>
+                </FlEmptyState>
+            </div>
+        </FlCard>
+    }
+    else if (plugins.Count == 0)
+    {
+        <FlCard aria-label="@L["Plugins.Page.Heading"]">
+            <FlEmptyState Icon="FlIcons.Box" Title="@L["Plugins.Page.None"]" />
+        </FlCard>
+    }
+    else
+    {
+        <div><a class="fl-link" href="system/plugins">@L["Plugins.Page.Problems"]</a></div>
+        @foreach (var plugin in plugins)
+        {
+            <FlCard @key="plugin.Name" Title="@plugin.Name" Actions="@Badge(plugin)">
+                <div class="fl-stack fl-stack--gap-4">
+                    @if (refusals.GetValueOrDefault(plugin.Name) is { } refusal)
+                    {
+                        <FlAlert Tone="FlBadgeTone.Danger" Assertive>@refusal</FlAlert>
+                    }
+                    <div class="fl-columns">
+                        <div class="fl-columns__main">
+                            <dl class="fl-description-list">
+                                <div class="fl-description-list__item"><dt>@L["Plugins.Entry.Version"]</dt><dd><span dir="ltr">@plugin.Version</span></dd></div>
+                                <div class="fl-description-list__item"><dt>@L["Plugins.Entry.SdkRange"]</dt><dd><code dir="ltr">@plugin.SdkRange</code></dd></div>
+                                <div class="fl-description-list__item"><dt>@L["Plugins.Entry.DependsOn"]</dt><dd>@Plain(plugin.DependsOn)</dd></div>
+                                <div class="fl-description-list__item"><dt>@L["Plugins.Entry.FieldTypes"]</dt><dd>@Codes(plugin.Contributions.FieldTypes)</dd></div>
+                                <div class="fl-description-list__item"><dt>@L["Plugins.Entry.Permissions"]</dt><dd>@Codes(plugin.Contributions.Permissions)</dd></div>
+                                <div class="fl-description-list__item"><dt>@L["Plugins.Entry.Jobs"]</dt><dd>@Codes(plugin.Contributions.Jobs)</dd></div>
+                                <div class="fl-description-list__item"><dt>@L["Plugins.Entry.Tools"]</dt><dd>@Codes(plugin.Contributions.Tools)</dd></div>
+                                <div class="fl-description-list__item">
+                                    <dt>@L["Plugins.Entry.Endpoints"]</dt>
+                                    <dd>
+                                        @if (plugin.Contributions.Endpoints.Count == 0)
+                                        {
+                                            @L["Plugins.Entry.NoneListed"]
+                                        }
+                                        else
+                                        {
+                                            <FlDisclosure>
+                                                <Summary>@(plugin.Contributions.Endpoints.Count == 1 ? L["Plugins.Entry.EndpointOne"] : L["Plugins.Entry.EndpointCount", plugin.Contributions.Endpoints.Count])</Summary>
+                                                <ChildContent>
+                                                    <ul class="fl-stack fl-stack--gap-1" role="list">
+                                                        @foreach (var endpoint in plugin.Contributions.Endpoints)
+                                                        {
+                                                            <li><code dir="ltr">@endpoint.Method @endpoint.Route</code></li>
+                                                        }
+                                                    </ul>
+                                                </ChildContent>
+                                            </FlDisclosure>
+                                        }
+                                    </dd>
+                                </div>
+                                @if (Catalog.Halves.FirstOrDefault(half => half.Name == plugin.Name) is { } half)
+                                {
+                                    <div class="fl-description-list__item">
+                                        <dt>@L["Plugins.Entry.AdminPages"]</dt>
+                                        <dd>@AdminPages(plugin, half)</dd>
+                                    </div>
+                                }
+                            </dl>
+                        </div>
+                        <div class="fl-columns__side">
+                            @* A group of switches under one label, on the classes of the field: FlField labels one control. *@
+                            <div class="fl-field" role="group" aria-labelledby="@SitesId(plugin)">
+                                <div class="fl-field__label" id="@SitesId(plugin)">@L["Plugins.Sites.Legend"]</div>
+                                @if (plugin.Sites.Count == 0)
+                                {
+                                    <div>@L["Plugins.Sites.None"]</div>
+                                }
+                                else
+                                {
+                                    <div class="fl-stack fl-stack--gap-3">
+                                        @foreach (var site in plugin.Sites)
+                                        {
+                                            var key = (plugin.Name, site.SiteId);
+                                            <FlSwitch @key="site.SiteId"
+                                                      Label="@L["Plugins.Sites.Switch", SiteName(site)]"
+                                                      Value="@(pending.TryGetValue(key, out var wanted) ? wanted : site.Enabled)"
+                                                      ValueExpression="@(() => site.Enabled)"
+                                                      Disabled="@pending.ContainsKey(key)"
+                                                      ValueChanged="@((bool value) => SwitchAsync(plugin.Name, site, value))" />
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </FlCard>
+        }
+    }
+</div>
+
+@code {
+    private IReadOnlyList<PluginInfo> plugins = [];
+    private State state = State.Loading;
+    private readonly Dictionary<(string Plugin, Guid Site), bool> pending = [];
+    private readonly Dictionary<string, string> refusals = new(StringComparer.Ordinal);
+    private readonly CancellationTokenSource closing = new();
+
+    private enum State
+    {
+        Loading,
+        Ready,
+        Failed,
+    }
+
+    private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
+
+    protected override Task OnInitializedAsync() => ReadAsync();
+
+    public void Dispose()
+    {
+        closing.Cancel();
+        closing.Dispose();
+    }
+
+    private async Task ReadAsync()
+    {
+        state = State.Loading;
+        try
+        {
+            (plugins, state) = (await Api.GetPluginsAsync(Closing), State.Ready);
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (PluginProblems.IsFailure(exception))
+        {
+            state = State.Failed;
+        }
+    }
+
+    // The switch shows the value asked for while the server answers, and the one it holds after a refusal. The change is sent
+    // without the page's token, so that leaving the page while it is under way does not leave the shell's plugins behind what
+    // the server applied: the shell reads them again whether the page is still shown or not.
+    private async Task SwitchAsync(string name, PluginSiteInfo site, bool enabled)
+    {
+        var key = (name, site.SiteId);
+        if (!pending.TryAdd(key, enabled))
+        {
+            return;
+        }
+
+        refusals.Remove(name);
+        try
+        {
+            var answer = await Api.SetPluginEnabledAsync(name, site.SiteId, enabled, CancellationToken.None);
+            var shown = answer.SiteId == Context.Site?.Id;
+            plugins = [.. plugins.Select(plugin => plugin.Name != name ? plugin : plugin with
+            {
+                Enabled = shown ? answer.Enabled : plugin.Enabled,
+                Sites = [.. plugin.Sites.Select(item => item.SiteId == answer.SiteId ? item with { Enabled = answer.Enabled } : item)],
+            })];
+            Tell(L[answer.Enabled ? "Plugins.Sites.Enabled" : "Plugins.Sites.Disabled", name, SiteName(site)]);
+            if (shown)
+            {
+                await Context.ReadPluginsAsync();
+            }
+        }
+        catch (Exception exception) when (PluginProblems.IsForbidden(exception))
+        {
+            refusals[name] = L["Plugins.Sites.Forbidden", SiteName(site)];
+        }
+        catch (Exception exception) when (PluginProblems.Has(exception, PluginProblems.PluginNotFound))
+        {
+            refusals[name] = L["Plugins.Sites.PluginGone", name];
+        }
+        catch (Exception exception) when (PluginProblems.Has(exception, PluginProblems.SiteNotFound))
+        {
+            refusals[name] = L["Plugins.Sites.SiteGone", SiteName(site)];
+        }
+        catch (Exception exception) when (PluginProblems.IsFailure(exception))
+        {
+            refusals[name] = L["Plugins.Sites.Failed", SiteName(site)];
+        }
+        finally
+        {
+            pending.Remove(key);
+        }
+    }
+
+    // A page that was left says nothing.
+    private void Tell(string text)
+    {
+        if (!closing.IsCancellationRequested)
+        {
+            Toasts.Show(new FlToastMessage { Title = text, Tone = FlBadgeTone.Success });
+        }
+    }
+
+    private RenderFragment Badge(PluginInfo plugin) => plugin.Enabled
+        ? @<FlBadge Tone="FlBadgeTone.Success" Dot>@L["Plugins.Entry.EnabledBadge"]</FlBadge>
+        : @<FlBadge Dot>@L["Plugins.Entry.DisabledBadge"]</FlBadge>;
+
+    // The pages of the half, or why there are none to open: a half shows only where its plugin is enabled.
+    private RenderFragment AdminPages(PluginInfo plugin, AdminPluginManifest half) => __builder =>
+    {
+        if (!plugin.Enabled)
+        {
+            @L["Plugins.Entry.AdminPagesDisabled"]
+        }
+        else if (PagesOf(half) is { Count: > 0 } pages)
+        {
+            for (var index = 0; index < pages.Count; index++)
+            {
+                if (index > 0)
+                {
+                    @(", ")
+                }
+
+                <a class="fl-link" href="@pages[index].Route">@pages[index].Label</a>
+            }
+        }
+        else
+        {
+            @L["Plugins.Entry.AdminPagesNone"]
+        }
+    };
+
+    // The pages of the half without a route parameter that the caller may open, each by the label of its menu item, else by
+    // its address. The gate of a half's page is the shell's, which shows it only where the plugin is enabled.
+    private List<(string Route, string Label)> PagesOf(AdminPluginManifest half) =>
+    [
+        .. half.Pages
+            .Where(page => !page.Route.Contains('{', StringComparison.Ordinal) && Context.Allows(page.Permission, page.InstanceOnly))
+            .Select(page => (Route: page.Route.TrimStart('/'), Label: half.MenuItems.FirstOrDefault(item => item.Route == page.Route) is { } item
+                ? item.LabelFor(System.Globalization.CultureInfo.CurrentUICulture)
+                : L["Plugins.Entry.PageAt", page.Route].Value))
+            .DistinctBy(page => page.Route),
+    ];
+
+    // A site by the name the shell knows it by, else by its slug, as for a site the user holds no role in.
+    private string SiteName(PluginSiteInfo site) => Context.Sites.FirstOrDefault(item => item.Id == site.SiteId)?.Name ?? site.Slug;
+
+    private RenderFragment Codes(IReadOnlyList<string> items) => __builder =>
+    {
+        if (items.Count == 0)
+        {
+            @L["Plugins.Entry.NoneListed"]
+        }
+
+        for (var index = 0; index < items.Count; index++)
+        {
+            if (index > 0)
+            {
+                @(", ")
+            }
+
+            <code dir="ltr">@items[index]</code>
+        }
+    };
+
+    // The id of the label of a plugin's switches, from its place in the list, since a name may hold any character.
+    private string SitesId(PluginInfo plugin) => $"plugin-sites-{plugins.ToList().IndexOf(plugin)}";
+
+    private string Plain(IReadOnlyList<string> items) => items.Count == 0 ? L["Plugins.Entry.NoneListed"] : string.Join(", ", items);
+}
