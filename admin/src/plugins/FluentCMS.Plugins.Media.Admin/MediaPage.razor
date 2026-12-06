@@ -159,7 +159,8 @@
         }
 
         var next = MediaBrowseState.Parse(FolderQuery, ViewQuery, SearchQuery, TypeQuery, TagQuery, PageQuery);
-        if (next.Folder != state.Folder || next.Query with { Page = 1 } != state.Query with { Page = 1 })
+        // The selection is of the files shown, so another page, folder or query drops it.
+        if (next.Query != state.Query)
         {
             selected = [];
         }
@@ -186,7 +187,10 @@
 
     private RenderFragment<MediaOpenFolder> FolderActions => folder => __builder =>
     {
-        <FlButton Icon="FlIcons.Plus" OnClick="StartCreate" aria-haspopup="dialog">@L["Media.Folder.New"]</FlButton>
+        @if (!folder.Missing)
+        {
+            <FlButton Icon="FlIcons.Plus" OnClick="StartCreate" aria-haspopup="dialog">@L["Media.Folder.New"]</FlButton>
+        }
         @if (folder is { Id: not null, Usable: true })
         {
             <FlButton IconOnly Icon="FlIcons.Ellipsis" Label="@L["Media.Folder.Actions", folder.Path]" popovertarget="media-folder-menu" aria-haspopup="menu" />
