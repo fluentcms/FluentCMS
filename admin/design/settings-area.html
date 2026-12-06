@@ -187,7 +187,7 @@
 <!-- frame: end -->
 
 <div class="fl-app-shell__band fl-app-shell__band--sticky">
-  <header class="fl-page-header mock-with mock-with-1">
+  <header class="fl-page-header mock-with mock-with-1 mock-with-3">
     <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="settings.html" aria-label="Back to Site settings"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
     <div class="fl-page-header__main">
       <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">AI assist</h1></div>
@@ -329,7 +329,61 @@
 </section>
 </div>
 
-<div class="fl-app-shell__bar mock-with mock-with-1">
+<div class="fl-stack fl-app-shell__page fl-app-shell__page--form mock-state" id="site-only" data-mock-label="Managed in the site only">
+  <section class="fl-card" aria-label="Settings of AI assist in this site">
+  <div class="fl-card__body">
+<div class="fl-stack fl-stack--gap-4">
+<div class="fl-alert" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-info"/></svg><div class="fl-alert__content"><p class="fl-alert__text">This site follows the defaults of the instance. Saving makes the settings the site’s own.</p></div></div>
+<div class="admin-fields">
+<div class="fl-field">
+  <label class="fl-field__label" for="s-provider">Provider</label>
+  <span class="fl-select"><select class="fl-select__control" id="s-provider"><option>none</option><option selected>openAi</option><option>azureOpenAi</option><option>openAiCompatible</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="s-model">Model</label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="s-model" value="gpt-4o-mini" maxlength="128" dir="ltr"></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="s-endpoint">Endpoint</label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="s-endpoint" value="" maxlength="2048" dir="ltr"></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="s-api-key">Api key</label>
+  <span class="fl-input"><input class="fl-input__control" type="password" id="s-api-key" value="" maxlength="512" autocomplete="new-password" dir="ltr" aria-describedby="s-api-key-help"></span>
+  <p class="fl-field__help" id="s-api-key-help">Set in the defaults of the instance, which this site inherits. A value typed here becomes the site’s own.</p>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="s-max-output-tokens">Max output tokens</label>
+  <span class="fl-input fl-number-input fl-input--short"><input class="fl-input__control fl-number-input__control" type="number" id="s-max-output-tokens" value="1024" min="1" max="32000" step="1"><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Decrease"><svg class="fl-icon" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Increase"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+</div>
+<div class="fl-field"><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="s-legacy-max-tokens"><label class="fl-switch__label" for="s-legacy-max-tokens">Legacy max tokens</label></div></div>
+<div class="fl-field">
+  <label class="fl-field__label" for="s-request-timeout">Request timeout</label>
+  <span class="fl-input fl-number-input fl-input--short"><input class="fl-input__control fl-number-input__control" type="number" id="s-request-timeout" value="60" min="1" max="600" step="1"><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Decrease"><svg class="fl-icon" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Increase"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="s-calls-per-minute">Calls per minute</label>
+  <span class="fl-input fl-number-input fl-input--short"><input class="fl-input__control fl-number-input__control" type="number" id="s-calls-per-minute" value="20" min="1" max="600" step="1"><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Decrease"><svg class="fl-icon" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Increase"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="s-daily-token-budget">Daily token budget</label>
+  <span class="fl-input fl-number-input fl-input--short"><input class="fl-input__control fl-number-input__control" type="number" id="s-daily-token-budget" value="0" min="0" step="1"><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Decrease"><svg class="fl-icon" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Increase"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+</div>
+<div class="fl-field"><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="s-asset-alt-text"><label class="fl-switch__label" for="s-asset-alt-text">Asset alt text</label></div></div>
+<div class="fl-field">
+  <label class="fl-field__label" for="s-fields">Fields</label>
+  <textarea class="fl-textarea fl-textarea--mono" id="s-fields" rows="5" spellcheck="false" dir="ltr">{
+  "article": ["title", "summary", "body"],
+  "author": ["bio"]
+}</textarea>
+</div>
+</div>
+</div>
+  </div>
+</section>
+</div>
+
+<div class="fl-app-shell__bar mock-with mock-with-1 mock-with-3">
   <button class="fl-button" type="button">Save</button>
   <span>No changes</span>
 </div>

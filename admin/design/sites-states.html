@@ -312,6 +312,240 @@
 </section>
 </div>
 
+<div class="fl-stack fl-app-shell__page fl-app-shell__page--form mock-state" id="name-refused" data-mock-label="Name refused">
+  <header class="fl-page-header">
+    <div class="fl-page-header__main">
+      <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Sites and locales</h1></div>
+      <ul class="fl-page-header__meta"><li>Northwind Journal</li></ul>
+    </div>
+  </header>
+
+<section class="fl-card" aria-labelledby="nr-site-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="nr-site-title">Site</h2></header>
+  <div class="fl-card__body">
+<div class="fl-stack fl-stack--gap-4">
+<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__title">The site was not saved.</p><ul><li><a class="fl-link" href="#nr-name">Name</a>: A name has 1 to 128 characters.</li></ul></div></div>
+<div class="admin-fields">
+<div class="fl-field">
+  <label class="fl-field__label" for="nr-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="nr-name" value="Northwind Journal: stories, releases and field notes from the people who build, write and translate for the Northwind family of sites" maxlength="128" autocomplete="off" aria-describedby="nr-name-error" aria-invalid="true" required></span>
+  <p class="fl-field__error" id="nr-name-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>A name has 1 to 128 characters.</p>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="nr-slug">Slug</label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="nr-slug" value="northwind-journal" readonly></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="nr-default-locale">Default locale</label>
+  <span class="fl-select"><select class="fl-select__control" id="nr-default-locale" aria-describedby="nr-default-locale-help"><option selected>English (en)</option><option>French (fr)</option><option>German (de)</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+  <p class="fl-field__help" id="nr-default-locale-help">One of the enabled locales of the site.</p>
+</div>
+</div>
+</div>
+  </div>
+  <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button">Save</button></footer>
+</section>
+
+<section class="fl-card" aria-labelledby="nr-locales-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="nr-locales-title">Locales</h2><div class="fl-card__actions"><button class="fl-button fl-button--s" type="button" command="show-modal" commandfor="add-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add a locale</button></div></header>
+  <div class="fl-card__body fl-card__body--flush">
+    <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-labelledby="nr-locales-title" tabindex="0">
+      <table class="fl-table">
+        <thead><tr>
+          <th scope="col">Locale</th>
+          <th scope="col">State</th>
+          <th scope="col">Fallbacks</th>
+          <th class="fl-table__actions"><span class="fl-visually-hidden">Actions</span></th>
+        </tr></thead>
+        <tbody>
+          <tr>
+          <th scope="row"><span class="fl-table__title">English</span><span class="fl-table__meta"><code dir="ltr">en</code></span></th>
+          <td><span class="fl-badge fl-badge--accent">Default</span></td>
+          <td>The implicit chain</td>
+          <td class="fl-table__actions"><div class="fl-cluster fl-cluster--nowrap fl-cluster--end fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move English (en) up" disabled><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move English (en) down"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for English (en)" aria-haspopup="menu"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></div></td>
+          </tr>
+          <tr>
+          <th scope="row"><span class="fl-table__title">French</span><span class="fl-table__meta"><code dir="ltr">fr</code></span></th>
+          <td><span class="fl-badge fl-badge--success fl-badge--dot">Enabled</span></td>
+          <td>The implicit chain</td>
+          <td class="fl-table__actions"><div class="fl-cluster fl-cluster--nowrap fl-cluster--end fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move French (fr) up"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move French (fr) down"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for French (fr)" aria-haspopup="menu"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></div></td>
+          </tr>
+          <tr>
+          <th scope="row"><span class="fl-table__title">German</span><span class="fl-table__meta"><code dir="ltr">de</code></span></th>
+          <td><span class="fl-badge fl-badge--success fl-badge--dot">Enabled</span></td>
+          <td><code dir="ltr">fr, en</code></td>
+          <td class="fl-table__actions"><div class="fl-cluster fl-cluster--nowrap fl-cluster--end fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move German (de) up"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move German (de) down"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for German (de)" aria-haspopup="menu"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></div></td>
+          </tr>
+          <tr>
+          <th scope="row"><span class="fl-table__title">Spanish</span><span class="fl-table__meta"><code dir="ltr">es</code></span></th>
+          <td><span class="fl-badge fl-badge--dot">Disabled</span></td>
+          <td>None</td>
+          <td class="fl-table__actions"><div class="fl-cluster fl-cluster--nowrap fl-cluster--end fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Spanish (es) up"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Spanish (es) down" disabled><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for Spanish (es)" aria-haspopup="menu"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <footer class="fl-card__footer"><p class="admin-text">The order is the one the locale menus and the editor show. Moving, enabling and disabling a locale take effect at once.</p></footer>
+</section>
+</div>
+
+<div class="fl-stack fl-app-shell__page fl-app-shell__page--form mock-state" id="default-not-enabled" data-mock-label="Default not enabled">
+  <header class="fl-page-header">
+    <div class="fl-page-header__main">
+      <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Sites and locales</h1></div>
+      <ul class="fl-page-header__meta"><li>Northwind Journal</li></ul>
+    </div>
+  </header>
+
+<section class="fl-card" aria-labelledby="dn-site-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="dn-site-title">Site</h2></header>
+  <div class="fl-card__body">
+<div class="fl-stack fl-stack--gap-4">
+<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__title">The site was not saved.</p><ul><li><a class="fl-link" href="#dn-default-locale">Default locale</a>: The default locale must be one the site has enabled.</li></ul></div></div>
+<div class="admin-fields">
+<div class="fl-field">
+  <label class="fl-field__label" for="dn-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="dn-name" value="Northwind Journal" maxlength="128" autocomplete="off" required></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="dn-slug">Slug</label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="dn-slug" value="northwind-journal" readonly></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="dn-default-locale">Default locale</label>
+  <span class="fl-select"><select class="fl-select__control" id="dn-default-locale" aria-describedby="dn-default-locale-error dn-default-locale-help" aria-invalid="true"><option>English (en)</option><option selected>French (fr)</option><option>German (de)</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+  <p class="fl-field__error" id="dn-default-locale-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>The default locale must be one the site has enabled.</p>
+  <p class="fl-field__help" id="dn-default-locale-help">One of the enabled locales of the site.</p>
+</div>
+</div>
+</div>
+  </div>
+  <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button">Save</button></footer>
+</section>
+
+<section class="fl-card" aria-labelledby="dn-locales-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="dn-locales-title">Locales</h2><div class="fl-card__actions"><button class="fl-button fl-button--s" type="button" command="show-modal" commandfor="add-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add a locale</button></div></header>
+  <div class="fl-card__body fl-card__body--flush">
+    <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-labelledby="dn-locales-title" tabindex="0">
+      <table class="fl-table">
+        <thead><tr>
+          <th scope="col">Locale</th>
+          <th scope="col">State</th>
+          <th scope="col">Fallbacks</th>
+          <th class="fl-table__actions"><span class="fl-visually-hidden">Actions</span></th>
+        </tr></thead>
+        <tbody>
+          <tr>
+          <th scope="row"><span class="fl-table__title">English</span><span class="fl-table__meta"><code dir="ltr">en</code></span></th>
+          <td><span class="fl-badge fl-badge--accent">Default</span></td>
+          <td>The implicit chain</td>
+          <td class="fl-table__actions"><div class="fl-cluster fl-cluster--nowrap fl-cluster--end fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move English (en) up" disabled><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move English (en) down"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for English (en)" aria-haspopup="menu"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></div></td>
+          </tr>
+          <tr>
+          <th scope="row"><span class="fl-table__title">French</span><span class="fl-table__meta"><code dir="ltr">fr</code></span></th>
+          <td><span class="fl-badge fl-badge--dot">Disabled</span></td>
+          <td>The implicit chain</td>
+          <td class="fl-table__actions"><div class="fl-cluster fl-cluster--nowrap fl-cluster--end fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move French (fr) up"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move French (fr) down"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for French (fr)" aria-haspopup="menu"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></div></td>
+          </tr>
+          <tr>
+          <th scope="row"><span class="fl-table__title">German</span><span class="fl-table__meta"><code dir="ltr">de</code></span></th>
+          <td><span class="fl-badge fl-badge--success fl-badge--dot">Enabled</span></td>
+          <td><code dir="ltr">fr, en</code></td>
+          <td class="fl-table__actions"><div class="fl-cluster fl-cluster--nowrap fl-cluster--end fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move German (de) up"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move German (de) down"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for German (de)" aria-haspopup="menu"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></div></td>
+          </tr>
+          <tr>
+          <th scope="row"><span class="fl-table__title">Spanish</span><span class="fl-table__meta"><code dir="ltr">es</code></span></th>
+          <td><span class="fl-badge fl-badge--dot">Disabled</span></td>
+          <td>None</td>
+          <td class="fl-table__actions"><div class="fl-cluster fl-cluster--nowrap fl-cluster--end fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Spanish (es) up"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Spanish (es) down" disabled><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for Spanish (es)" aria-haspopup="menu"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <footer class="fl-card__footer"><p class="admin-text">The order is the one the locale menus and the editor show. Moving, enabling and disabling a locale take effect at once.</p></footer>
+</section>
+</div>
+
+<div class="fl-stack fl-app-shell__page fl-app-shell__page--form mock-state" id="default-not-a-tag" data-mock-label="Default not a tag">
+  <header class="fl-page-header">
+    <div class="fl-page-header__main">
+      <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Sites and locales</h1></div>
+      <ul class="fl-page-header__meta"><li>Northwind Journal</li></ul>
+    </div>
+  </header>
+
+<section class="fl-card" aria-labelledby="dt-site-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="dt-site-title">Site</h2></header>
+  <div class="fl-card__body">
+<div class="fl-stack fl-stack--gap-4">
+<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__title">The site was not saved.</p><ul><li><a class="fl-link" href="#dt-default-locale">Default locale</a>: This is not a well-formed language tag.</li></ul></div></div>
+<div class="admin-fields">
+<div class="fl-field">
+  <label class="fl-field__label" for="dt-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="dt-name" value="Northwind Journal" maxlength="128" autocomplete="off" required></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="dt-slug">Slug</label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="dt-slug" value="northwind-journal" readonly></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="dt-default-locale">Default locale</label>
+  <span class="fl-select"><select class="fl-select__control" id="dt-default-locale" aria-describedby="dt-default-locale-error dt-default-locale-help" aria-invalid="true"><option>English (en)</option><option>French (fr)</option><option selected>German (de)</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+  <p class="fl-field__error" id="dt-default-locale-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>This is not a well-formed language tag.</p>
+  <p class="fl-field__help" id="dt-default-locale-help">One of the enabled locales of the site.</p>
+</div>
+</div>
+</div>
+  </div>
+  <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button">Save</button></footer>
+</section>
+
+<section class="fl-card" aria-labelledby="dt-locales-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="dt-locales-title">Locales</h2><div class="fl-card__actions"><button class="fl-button fl-button--s" type="button" command="show-modal" commandfor="add-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add a locale</button></div></header>
+  <div class="fl-card__body fl-card__body--flush">
+    <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-labelledby="dt-locales-title" tabindex="0">
+      <table class="fl-table">
+        <thead><tr>
+          <th scope="col">Locale</th>
+          <th scope="col">State</th>
+          <th scope="col">Fallbacks</th>
+          <th class="fl-table__actions"><span class="fl-visually-hidden">Actions</span></th>
+        </tr></thead>
+        <tbody>
+          <tr>
+          <th scope="row"><span class="fl-table__title">English</span><span class="fl-table__meta"><code dir="ltr">en</code></span></th>
+          <td><span class="fl-badge fl-badge--accent">Default</span></td>
+          <td>The implicit chain</td>
+          <td class="fl-table__actions"><div class="fl-cluster fl-cluster--nowrap fl-cluster--end fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move English (en) up" disabled><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move English (en) down"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for English (en)" aria-haspopup="menu"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></div></td>
+          </tr>
+          <tr>
+          <th scope="row"><span class="fl-table__title">French</span><span class="fl-table__meta"><code dir="ltr">fr</code></span></th>
+          <td><span class="fl-badge fl-badge--success fl-badge--dot">Enabled</span></td>
+          <td>The implicit chain</td>
+          <td class="fl-table__actions"><div class="fl-cluster fl-cluster--nowrap fl-cluster--end fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move French (fr) up"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move French (fr) down"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for French (fr)" aria-haspopup="menu"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></div></td>
+          </tr>
+          <tr>
+          <th scope="row"><span class="fl-table__title">German</span><span class="fl-table__meta"><code dir="ltr">de</code></span></th>
+          <td><span class="fl-badge fl-badge--success fl-badge--dot">Enabled</span></td>
+          <td><code dir="ltr">fr, en</code></td>
+          <td class="fl-table__actions"><div class="fl-cluster fl-cluster--nowrap fl-cluster--end fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move German (de) up"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move German (de) down"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for German (de)" aria-haspopup="menu"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></div></td>
+          </tr>
+          <tr>
+          <th scope="row"><span class="fl-table__title">Spanish</span><span class="fl-table__meta"><code dir="ltr">es</code></span></th>
+          <td><span class="fl-badge fl-badge--dot">Disabled</span></td>
+          <td>None</td>
+          <td class="fl-table__actions"><div class="fl-cluster fl-cluster--nowrap fl-cluster--end fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Spanish (es) up"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Move Spanish (es) down" disabled><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for Spanish (es)" aria-haspopup="menu"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <footer class="fl-card__footer"><p class="admin-text">The order is the one the locale menus and the editor show. Moving, enabling and disabling a locale take effect at once.</p></footer>
+</section>
+</div>
+
 <div class="fl-stack fl-app-shell__page fl-app-shell__page--form mock-state" id="save-failed" data-mock-label="Save failed">
   <header class="fl-page-header">
     <div class="fl-page-header__main">

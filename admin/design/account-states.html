@@ -965,52 +965,21 @@
     </div>
   </header>
 
-<div class="fl-alert" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-loader-circle"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The sign-in of this tab has ended. The admin signs in again.</p></div></div>
 <div class="fl-columns">
   <div class="fl-columns__main fl-stack">
-<section class="fl-card" aria-labelledby="t-sessions-title" inert>
+<section class="fl-card" aria-labelledby="t-sessions-title" aria-busy="true">
   <header class="fl-card__header"><h2 class="fl-card__title" id="t-sessions-title">Sessions</h2></header>
   <div class="fl-card__body">
     <div class="fl-stack fl-stack--gap-4">
       <p class="admin-text">Each row is one sign-in of an app with your account. Ending one stops that app’s sign-in at its next request. It does not sign the browser out of the sign-in server, so an app that browser opens again signs in again; to end that too, sign out from the user menu in that browser. If you end the sign-in of this tab, the admin signs in again on its own.</p>
     </div>
   </div>
-  <div class="fl-card__body fl-card__body--flush">
-    <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-labelledby="t-sessions-title" tabindex="0">
-      <table class="fl-table">
-        <thead><tr>
-          <th scope="col">App</th>
-          <th scope="col">Signed in</th>
-          <th class="fl-table__actions"><span class="fl-visually-hidden">Actions</span></th>
-        </tr></thead>
-        <tbody>
-          <tr>
-          <th scope="row"><span class="fl-table__title">FluentCMS admin</span></th>
-          <td><time datetime="2026-12-02T08:41">2 Dec 2026, 08:41</time></td>
-          <td class="fl-table__actions"><button class="fl-button fl-button--s" type="button" aria-haspopup="dialog">End<span class="fl-visually-hidden">, the sign-in of FluentCMS admin at 2 Dec 2026, 08:41</span></button></td>
-          </tr>
-          <tr>
-          <th scope="row"><span class="fl-table__title">FluentCMS admin</span></th>
-          <td><time datetime="2026-11-30T16:20">30 Nov 2026, 16:20</time></td>
-          <td class="fl-table__actions"><button class="fl-button fl-button--s" type="button" aria-haspopup="dialog">End<span class="fl-visually-hidden">, the sign-in of FluentCMS admin at 30 Nov 2026, 16:20</span></button></td>
-          </tr>
-          <tr>
-          <th scope="row"><span class="fl-table__title">Northwind editorial app</span></th>
-          <td><time datetime="2026-11-24T10:03">24 Nov 2026, 10:03</time></td>
-          <td class="fl-table__actions"><button class="fl-button fl-button--s" type="button" aria-haspopup="dialog">End<span class="fl-visually-hidden">, the sign-in of Northwind editorial app at 24 Nov 2026, 10:03</span></button></td>
-          </tr>
-          <tr>
-          <th scope="row"><span class="fl-table__title">An app</span></th>
-          <td><time datetime="2026-11-18T19:47">18 Nov 2026, 19:47</time></td>
-          <td class="fl-table__actions"><button class="fl-button fl-button--s" type="button" aria-haspopup="dialog">End<span class="fl-visually-hidden">, the sign-in of An app at 18 Nov 2026, 19:47</span></button></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+  <div class="fl-card__body">
+    <p class="admin-text fl-cluster fl-cluster--gap-2" role="status"><svg class="fl-icon fl-icon--spin" aria-hidden="true"><use href="#i-loader-circle"/></svg>The sign-in of this tab has ended. The admin signs in again.</p>
   </div>
 </section>
 
-<section class="fl-card" aria-labelledby="t-consents-title" inert>
+<section class="fl-card" aria-labelledby="t-consents-title">
   <header class="fl-card__header"><h2 class="fl-card__title" id="t-consents-title">MCP clients you allow</h2></header>
   <div class="fl-card__body">
     <div class="fl-stack fl-stack--gap-4">
@@ -1047,7 +1016,7 @@
   </div>
 </section>
 
-<section class="fl-card" aria-labelledby="t-logins-title" inert>
+<section class="fl-card" aria-labelledby="t-logins-title">
   <header class="fl-card__header"><h2 class="fl-card__title" id="t-logins-title">External logins</h2></header>
   <div class="fl-card__body">
     <div class="fl-stack fl-stack--gap-4">
@@ -1077,7 +1046,7 @@
 </section>
   </div>
   <div class="fl-columns__side fl-stack">
-<section class="fl-card" aria-labelledby="t-two-factor-title" inert>
+<section class="fl-card" aria-labelledby="t-two-factor-title">
   <header class="fl-card__header"><h2 class="fl-card__title" id="t-two-factor-title">Two-factor sign-in</h2></header>
   <div class="fl-card__body">
     <div class="fl-stack fl-stack--gap-4">
@@ -1087,7 +1056,7 @@
   <footer class="fl-card__footer"><button class="fl-button" type="button" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>New recovery codes</button><button class="fl-button fl-button--danger" type="button" aria-haspopup="dialog">Turn off</button></footer>
 </section>
 
-<section class="fl-card" aria-labelledby="t-password-title" inert>
+<section class="fl-card" aria-labelledby="t-password-title">
   <header class="fl-card__header"><h2 class="fl-card__title" id="t-password-title">Password</h2></header>
   <div class="fl-card__body">
     <p class="admin-text">The password is changed on the sign-in server’s page, which opens in this tab and brings you back here.</p>
@@ -1095,7 +1064,7 @@
   <footer class="fl-card__footer"><a class="fl-button" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-key-round"/></svg>Change your password</a></footer>
 </section>
 
-<section class="fl-card" aria-labelledby="t-preferences-title" inert>
+<section class="fl-card" aria-labelledby="t-preferences-title">
   <header class="fl-card__header"><h2 class="fl-card__title" id="t-preferences-title">Preferences</h2></header>
   <div class="fl-card__body">
     <div class="fl-stack fl-stack--gap-4">
@@ -1155,10 +1124,9 @@
     </div>
   </header>
 
-<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The sign-in server could not be reached to sign you in again. Reload the page to sign in.</p></div></div>
 <div class="fl-columns">
   <div class="fl-columns__main fl-stack">
-<section class="fl-card" aria-labelledby="s-sessions-title" inert>
+<section class="fl-card" aria-labelledby="s-sessions-title">
   <header class="fl-card__header"><h2 class="fl-card__title" id="s-sessions-title">Sessions</h2></header>
   <div class="fl-card__body">
     <div class="fl-stack fl-stack--gap-4">
@@ -1200,7 +1168,7 @@
   </div>
 </section>
 
-<section class="fl-card" aria-labelledby="s-consents-title" inert>
+<section class="fl-card" aria-labelledby="s-consents-title">
   <header class="fl-card__header"><h2 class="fl-card__title" id="s-consents-title">MCP clients you allow</h2></header>
   <div class="fl-card__body">
     <div class="fl-stack fl-stack--gap-4">
@@ -1237,10 +1205,11 @@
   </div>
 </section>
 
-<section class="fl-card" aria-labelledby="s-logins-title" inert>
+<section class="fl-card" aria-labelledby="s-logins-title">
   <header class="fl-card__header"><h2 class="fl-card__title" id="s-logins-title">External logins</h2></header>
   <div class="fl-card__body">
     <div class="fl-stack fl-stack--gap-4">
+      <div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The sign-in server could not be reached to sign you in again. Reload the page to sign in.</p></div></div>
       <p class="admin-text">You can sign in with these providers. Removing one ends your sessions, so you sign in again at once.</p>
     </div>
   </div>
@@ -1267,17 +1236,22 @@
 </section>
   </div>
   <div class="fl-columns__side fl-stack">
-<section class="fl-card" aria-labelledby="s-two-factor-title" inert>
+<section class="fl-card" aria-labelledby="s-two-factor-title">
   <header class="fl-card__header"><h2 class="fl-card__title" id="s-two-factor-title">Two-factor sign-in</h2></header>
   <div class="fl-card__body">
     <div class="fl-stack fl-stack--gap-4">
-      <p class="admin-text fl-cluster fl-cluster--gap-2"><span class="fl-badge fl-badge--success fl-badge--dot">On</span><span>Two-factor sign-in is on. Recovery codes left: 8.</span></p>
+      <div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The sign-in server could not be reached to sign you in again. Reload the page to sign in.</p></div></div>
     </div>
   </div>
-  <footer class="fl-card__footer"><button class="fl-button" type="button" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>New recovery codes</button><button class="fl-button fl-button--danger" type="button" aria-haspopup="dialog">Turn off</button></footer>
+  <div class="fl-card__body">
+    <div class="fl-stack fl-stack--gap-4">
+      <p class="admin-text fl-cluster fl-cluster--gap-2 fl-cluster--top fl-cluster--nowrap"><span class="fl-badge fl-badge--dot">Off</span><span>Two-factor sign-in is off. With it on, signing in also asks for a code from an authenticator app.</span></p>
+    </div>
+  </div>
+  <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg>Set up two-factor sign-in</button></footer>
 </section>
 
-<section class="fl-card" aria-labelledby="s-password-title" inert>
+<section class="fl-card" aria-labelledby="s-password-title">
   <header class="fl-card__header"><h2 class="fl-card__title" id="s-password-title">Password</h2></header>
   <div class="fl-card__body">
     <p class="admin-text">The password is changed on the sign-in server’s page, which opens in this tab and brings you back here.</p>
@@ -1285,7 +1259,7 @@
   <footer class="fl-card__footer"><a class="fl-button" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-key-round"/></svg>Change your password</a></footer>
 </section>
 
-<section class="fl-card" aria-labelledby="s-preferences-title" inert>
+<section class="fl-card" aria-labelledby="s-preferences-title">
   <header class="fl-card__header"><h2 class="fl-card__title" id="s-preferences-title">Preferences</h2></header>
   <div class="fl-card__body">
     <div class="fl-stack fl-stack--gap-4">
