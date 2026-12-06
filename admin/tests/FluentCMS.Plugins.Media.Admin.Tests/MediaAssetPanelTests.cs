@@ -135,6 +135,19 @@ public sealed class MediaAssetPanelTests : MediaTestContext
         Library.Assets.ShouldBeEmpty();
     }
 
+    // An image the server makes no thumbnail of, as an SVG, has no focal point, and still its alt text.
+    [Fact]
+    public void AnyImageIsOfferedItsAltText()
+    {
+        Admin.Grant(MediaPermissions.Update);
+        var id = Library.AddAsset("logo.svg", mimeType: "image/svg+xml");
+        Library.Asset(id)["urls"]!["thumbnail"] = null;
+        var panel = RenderPanel(id);
+
+        panel.WaitForAssertion(() => panel.Find(".admin-media-panel__image label").TextContent.ShouldStartWith("Alt text"));
+        panel.FindAll(".admin-focal").ShouldBeEmpty();
+    }
+
     private IRenderedComponent<MediaAssetPanel> RenderPanel(Guid id, Action? closed = null) => Render<MediaAssetPanel>(parameters => parameters
         .Add(panel => panel.Asset, Read(id))
         .Add(panel => panel.Open, true)

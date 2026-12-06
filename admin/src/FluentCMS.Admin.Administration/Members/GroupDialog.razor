@@ -1,0 +1,187 @@
+@* The dialog of a member group (admin/design/members-groups.html#group-dialog, #group-change, #group-*): a new group, or the
+   one Group names as the server had it when "Change" was chosen, since a save replaces the group, description included.
+   Making or changing a group needs every grant of its role, and changing its role every grant of the new one too
+   (FCMS3103). A refusal shows in the dialog, which stays open; Cancel and Escape drop what was typed without a question
+   (decided in slice S4, A4). *@
+@implements IDisposable
+@inject IManagementApi Api
+@inject IFlToastService Toasts
+@inject IStringLocalizer<MembersResources> L
+@inject IStringLocalizer<CommonResources> Common
+
+<FlDialog id="group-dialog" Size="FlSize.Small" Title="@(GroupId is null ? L["Members.GroupForm.NewHeading"] : L["Members.GroupForm.ChangeHeading", GroupName ?? ""])"
+          Open="@Open" OpenChanged="@(open => open ? Task.CompletedTask : CloseAsync())">
+    <ChildContent>
+        @if (problem is not null)
+        {
+            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@problem</FlAlert>
+        }
+        <form id="group-form" class="fl-stack fl-stack--gap-4" novalidate @onsubmit="SaveAsync">
+            <FlField Label="@L["Members.GroupForm.Name"]" Required Help="@L["Members.GroupForm.NameHelp"]" Error="@nameError" For="group-dialog-name">
+                <FlTextInput Mono id="group-dialog-name" dir="ltr" autocomplete="off" autofocus MaxLength="64"
+                             Value="@name" ValueChanged="@((string? value) => name = value)" ValueExpression="@(() => name)" />
+            </FlField>
+            <FlField Label="@L["Members.GroupForm.Description"]" Error="@descriptionError" For="group-dialog-description">
+                <FlTextArea id="group-dialog-description" Rows="2" MaxLength="512"
+                            Value="@description" ValueChanged="@((string? value) => description = value)" ValueExpression="@(() => description)" />
+            </FlField>
+            <RoleSelect Id="group-dialog-role" Label="@L["Members.GroupForm.Role"]" Value="@role" ValueChanged="@(id => role = id)" Required
+                        Help="@L["Members.GroupForm.RoleHelp"]" Error="@roleError" Disabled="@busy" />
+        </form>
+    </ChildContent>
+    <Footer>
+        <FlButton OnClick="CloseAsync">@Common["Common.Dialog.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="group-form" Busy="@busy">
+            @(GroupId is null ? L["Members.GroupForm.Create"] : L["Members.GroupForm.Save"])
+        </FlButton>
+    </Footer>
+</FlDialog>
+
+@code {
+    private string? name;
+    private string? description;
+    private Guid? role;
+    private string? nameError;
+    private string? descriptionError;
+    private string? roleError;
+    private string? problem;
+    private bool busy;
+    private bool shown;
+    private readonly CancellationTokenSource closing = new();
+
+    [Parameter]
+    public bool Open { get; set; }
+
+    // The group to change, as the server had it; none for a new one.
+    [Parameter]
+    public Guid? GroupId { get; set; }
+
+    [Parameter]
+    public string? GroupName { get; set; }
+
+    [Parameter]
+    public string? GroupDescription { get; set; }
+
+    [Parameter]
+    public Guid? GroupRole { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    // A save reached the server and changed the groups, as a group that was saved or no longer exists, so the page reads
+    // them again.
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
+
+    // The form takes the group each time the dialog opens.
+    protected override void OnParametersSet()
+    {
+        if (Open && !shown)
+        {
+            (name, description, role) = (GroupName, GroupDescription, GroupRole);
+        }
+
+        shown = Open;
+    }
+
+    public void Dispose()
+    {
+        closing.Cancel();
+        closing.Dispose();
+    }
+
+    private Task CloseAsync()
+    {
+        (name, description, role, nameError, descriptionError, roleError, problem) = (null, null, null, null, null, null, null);
+        return OnClose.InvokeAsync();
+    }
+
+    private async Task SaveAsync()
+    {
+        if (busy)
+        {
+            return;
+        }
+
+        (nameError, descriptionError, roleError, problem) = (null, null, null, null);
+        var named = name?.Trim() ?? "";
+        if (named.Length == 0)
+        {
+            nameError = L["Members.GroupForm.NameRequired"];
+        }
+
+        if (role is null)
+        {
+            roleError = L["Members.GroupForm.RoleRequired"];
+        }
+
+        if (nameError is not null || role is not { } chosen)
+        {
+            return;
+        }
+
+        busy = true;
+        var text = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        var (changed, changedName) = (GroupId, GroupName);
+        var (saved, gone) = (false, false);
+        try
+        {
+            var answer = changed is not { } id
+                ? await Api.CreateMemberGroupAsync(named, text, chosen, Closing)
+                : await Api.UpdateMemberGroupAsync(id, named, text, chosen, Closing);
+            Toasts.Show(new FlToastMessage
+            {
+                Title = changed is null ? L["Members.GroupForm.Created", answer.Name] : L["Members.GroupForm.Saved", answer.Name],
+                Tone = FlBadgeTone.Success,
+            });
+            saved = true;
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception failure) when (MemberProblems.Has(failure, MemberProblems.GroupNameTaken))
+        {
+            nameError = L["Members.GroupForm.NameTaken"];
+        }
+        catch (Exception failure) when (MemberProblems.Has(failure, MemberProblems.InvalidGroup, "name") || MemberProblems.Has(failure, MemberProblems.InvalidGroup, "description")
+            || MemberProblems.Has(failure, MemberProblems.InvalidGroup, "roleId"))
+        {
+            // A refusal may name more than one field.
+            nameError = MemberProblems.Has(failure, MemberProblems.InvalidGroup, "name") ? L["Members.GroupForm.NameInvalid"].Value : null;
+            descriptionError = MemberProblems.Has(failure, MemberProblems.InvalidGroup, "description") ? L["Members.GroupForm.DescriptionInvalid"].Value : null;
+            if (MemberProblems.Has(failure, MemberProblems.InvalidGroup, "roleId"))
+            {
+                (roleError, role) = (L["Members.GroupForm.RoleGone"], null);
+            }
+        }
+        catch (Exception failure) when (MemberProblems.IsAboveReach(failure))
+        {
+            problem = L["Members.GroupForm.AboveReach"];
+        }
+        catch (Exception failure) when (MemberProblems.Has(failure, MemberProblems.GroupNotFound))
+        {
+            (problem, gone) = (L["Members.GroupForm.Gone", changedName ?? ""], true);
+        }
+        catch (Exception failure) when (MemberProblems.IsFailure(failure))
+        {
+            problem = L["Members.GroupForm.Failed"];
+        }
+        finally
+        {
+            busy = false;
+        }
+
+        if (saved)
+        {
+            await CloseAsync();
+        }
+
+        if (saved || gone)
+        {
+            await OnChanged.InvokeAsync();
+        }
+    }
+}
