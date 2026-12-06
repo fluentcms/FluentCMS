@@ -487,6 +487,7 @@ override FluentCMS.Admin.Pages.NotFoundPage.OnParametersSet() -> void
 override FluentCMS.Admin.Plugins.PluginRouteView.OnInitialized() -> void
 override FluentCMS.Admin.Plugins.PluginWidgetTile.OnInitializedAsync() -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.Shell.AdminCommandPalette.OnInitialized() -> void
+override FluentCMS.Admin.Shell.AdminLayout.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.Shell.AdminLayout.OnInitializedAsync() -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.Shell.AdminNavigation.OnInitializedAsync() -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.Shell.AdminOverlayOutlet.OnInitialized() -> void

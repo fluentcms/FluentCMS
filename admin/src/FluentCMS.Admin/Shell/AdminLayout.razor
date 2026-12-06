@@ -86,7 +86,7 @@ else
     private RenderFragment HeaderReady => @<text>
         <FlButton id="palette-button" Icon="FlIcons.Search" command="show-modal" commandfor="palette" aria-haspopup="dialog"
                   aria-keyshortcuts="Control+K Meta+K" aria-label="@L["Shell.Palette.Label"]">
-            <span class="fl-app-shell__detail">@L["Shell.Palette.Open"]</span><kbd class="fl-kbd fl-app-shell__detail">Ctrl</kbd><kbd class="fl-kbd fl-app-shell__detail">K</kbd>
+            <span class="fl-app-shell__detail">@L["Shell.Palette.Open"]</span><kbd class="fl-kbd fl-app-shell__detail">@(apple ? "⌘" : "Ctrl")</kbd><kbd class="fl-kbd fl-app-shell__detail">K</kbd>
         </FlButton>
         <ContentLocaleMenu />
         <span class="fl-divider fl-divider--vertical fl-app-shell__detail" role="separator" aria-orientation="vertical"></span>
@@ -96,6 +96,8 @@ else
     private RenderFragment TryAgain => @<FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.RefreshCw" OnClick="TryAgainAsync">@L["Shell.Start.TryAgain"]</FlButton>;
 
     private bool SignedIn => Session.User is not null;
+
+    private bool apple;
 
     protected override async Task OnInitializedAsync()
     {
@@ -107,6 +109,15 @@ else
         if (SignedIn)
         {
             await StartAsync();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && await Document.IsApplePlatformAsync())
+        {
+            apple = true;
+            StateHasChanged();
         }
     }
 
