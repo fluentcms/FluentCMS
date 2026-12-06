@@ -5,8 +5,10 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
 using Bunit;
 using FluentCMS.Admin;
+using FluentCMS.Admin.Actions;
 using FluentCMS.Admin.Api;
 using FluentCMS.Admin.Configuration;
+using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -26,6 +28,16 @@ public abstract class MediaTestContext : BunitContext
         Services.AddSingleton<IAnnouncer>(Announcer);
         Services.AddSingleton(new AdminConfiguration { ApiBaseUrl = new Uri("https://cms.example.com/") });
         Services.AddSingleton<IAdminOverlays>(Overlays);
+        Services.AddSingleton<IBulkProgressService>(Progress);
+    }
+
+    internal FakeBulkProgress Progress { get; } = new();
+
+    // The components of the library in an interactive mode, for a test that renders the half's views.
+    protected void UseComponents()
+    {
+        Services.AddFluentCmsComponents();
+        SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
     }
 
     internal FakeOverlays Overlays { get; } = new();
@@ -35,6 +47,36 @@ public abstract class MediaTestContext : BunitContext
     internal FakeAdminContext Admin { get; } = new();
 
     internal FakeAnnouncer Announcer { get; } = new();
+}
+
+// The runs the half starts, each with the results it reported.
+internal sealed class FakeBulkProgress : IBulkProgressService
+{
+    public List<Run> Runs { get; } = [];
+
+    public IBulkProgress Start(string title, int total)
+    {
+        var run = new Run(title, total);
+        Runs.Add(run);
+        return run;
+    }
+
+    internal sealed class Run(string title, int total) : IBulkProgress
+    {
+        public string Title => title;
+
+        public int Total => total;
+
+        public List<BulkItemResult> Results { get; } = [];
+
+        public bool Disposed { get; private set; }
+
+        public CancellationToken Cancelled => CancellationToken.None;
+
+        public void Report(BulkItemResult result) => Results.Add(result);
+
+        public void Dispose() => Disposed = true;
+    }
 }
 
 // What the half shows through the shell's overlays, which a test renders with Render(Overlays.Host).

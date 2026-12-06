@@ -15,6 +15,8 @@ FluentCMS.Admin.Actions.BulkItemResult
 FluentCMS.Admin.Actions.BulkItemResult.BulkItemResult() -> void
 FluentCMS.Admin.Actions.BulkItemResult.Id.get -> System.Guid
 FluentCMS.Admin.Actions.BulkItemResult.Id.init -> void
+FluentCMS.Admin.Actions.BulkItemResult.Label.get -> string?
+FluentCMS.Admin.Actions.BulkItemResult.Label.init -> void
 FluentCMS.Admin.Actions.BulkItemResult.Problem.get -> FluentCMS.Admin.Api.ApiProblem?
 FluentCMS.Admin.Actions.BulkItemResult.Problem.init -> void
 FluentCMS.Admin.Actions.BulkItemResult.Status.get -> string?

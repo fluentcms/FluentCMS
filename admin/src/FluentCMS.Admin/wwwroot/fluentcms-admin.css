@@ -305,3 +305,251 @@ td > .admin-wrap {
 body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
   --fl-toast-region-block-end: calc(var(--fl-space-16) + var(--fl-toast-region-margin));
 }
+/* Media library (media*.html; the rules of design-s4-media.css): the folders
+   beside the files where the part is 56rem wide or more, and in a region that
+   opens above them where it is narrower, as in a window of 320 CSS pixels and
+   in a dialog. The width is the part's own, so a picker follows its dialog.
+   One disclosure holds the tree in both: wide, its summary is hidden and its
+   content shows whether it is open or not. */
+.admin-media {
+  container-type: inline-size;
+  min-inline-size: 0;
+
+  & > .admin-media__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--fl-gap-m);
+    align-items: start;
+  }
+
+  & .admin-media__results {
+    min-inline-size: 0;
+  }
+
+  @container (min-width: 56rem) {
+    & > .admin-media__layout {
+      grid-template-columns: var(--fl-size-xs) minmax(0, 1fr);
+    }
+
+    & .admin-media__folders {
+      position: sticky;
+      inset-block-start: var(--fl-space-20);
+
+      & > summary {
+        display: none;
+      }
+
+      &::details-content {
+        content-visibility: visible;
+        block-size: auto;
+      }
+    }
+  }
+
+  & .admin-media__tiles {
+    --fl-tile-grid-min: 10rem;
+
+    padding: var(--fl-inset-m);
+  }
+
+  @container (max-width: 30rem) {
+    & .admin-media__tiles {
+      --fl-tile-grid-min: 6.5rem;
+
+      padding: var(--fl-space-3);
+    }
+  }
+
+  & :is(.admin-media__status, .admin-media__drop) {
+    padding: var(--fl-inset-m) var(--fl-inset-m) 0;
+  }
+
+  /* The place files are dropped on shows while files are held over the
+     library (MediaDropZone.ActiveClass). */
+  & .admin-media__drop {
+    display: none;
+  }
+}
+
+.media-drop-active .admin-media .admin-media__drop {
+  display: block;
+}
+
+/* The picker: a dialog as wide as the library's widest size. */
+.admin-media-picker {
+  --fl-dialog-width: var(--fl-size-2xl);
+}
+
+.admin-media-picker .admin-media__folders {
+  inset-block-start: 0;
+}
+
+/* The panel of a file covers the page where the window is narrow. */
+@media (max-width: 40rem) {
+  .admin-media-panel {
+    max-inline-size: 100%;
+  }
+}
+
+/* A mark in the facts of a file: an icon and a word, as "Private". */
+.admin-media__mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fl-space-1);
+  vertical-align: bottom;
+}
+
+.admin-media__quiet {
+  color: var(--fl-color-text-muted);
+}
+
+/* The entries a confirmation names: the entry and where it uses the file. */
+.admin-media__entries {
+  display: grid;
+  gap: var(--fl-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fl-font-size-s);
+
+  & span {
+    display: block;
+    color: var(--fl-color-text-muted);
+  }
+}
+
+.admin-media__skeleton {
+  aspect-ratio: 16 / 9;
+}
+
+/* The thumbnail in a row of the table. */
+.admin-thumb--s {
+  inline-size: var(--fl-space-8);
+  block-size: var(--fl-space-8);
+  border-radius: var(--fl-radius-s);
+}
+
+/* The focal point of a picture: the picture with the point on it, three crops
+   that show what the point keeps in view, and two sliders for the keyboard.
+   They run left to right in a right-to-left page too, since the point is
+   counted from the physical left of the picture. */
+.admin-focal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--fl-gap-m);
+  align-items: start;
+
+  & > .admin-focal__picker {
+    position: relative;
+    justify-self: start;
+    max-inline-size: 100%;
+    border: var(--fl-border-width) solid var(--fl-color-border);
+    border-radius: var(--fl-radius-m);
+    background-color: var(--fl-color-surface-muted);
+    overflow: hidden;
+    line-height: 0;
+    direction: ltr;
+
+    &.admin-focal__picker--active {
+      cursor: crosshair;
+    }
+
+    & > img {
+      display: block;
+      inline-size: 100%;
+      max-inline-size: 20rem;
+      max-block-size: 20rem;
+      object-fit: contain;
+    }
+  }
+
+  & .admin-focal__marker {
+    position: absolute;
+    inline-size: var(--fl-space-6);
+    block-size: var(--fl-space-6);
+    border: var(--fl-border-width-strong) solid #fff;
+    border-radius: var(--fl-radius-full);
+    background-color: color-mix(in srgb, var(--fl-color-accent) 40%, transparent);
+    box-shadow: 0 0 0 var(--fl-border-width-strong) var(--fl-color-accent);
+    translate: -50% -50%;
+    pointer-events: none;
+  }
+
+  & > .admin-focal__crops {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--fl-space-3);
+
+    & > figure {
+      display: grid;
+      gap: var(--fl-space-1);
+      margin: 0;
+      color: var(--fl-color-text-muted);
+      font-size: var(--fl-font-size-xs);
+    }
+  }
+
+  & .admin-focal__crop {
+    display: block;
+    block-size: var(--fl-space-12);
+    border: var(--fl-border-width) solid var(--fl-color-border);
+    border-radius: var(--fl-radius-s);
+    object-fit: cover;
+
+    &.admin-focal__crop--square { aspect-ratio: 1; }
+    &.admin-focal__crop--wide { aspect-ratio: 21 / 9; }
+    &.admin-focal__crop--tall { aspect-ratio: 2 / 3; }
+  }
+
+  @container (min-width: 34rem) {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+}
+
+/* The sliders of the focal point. The library has no slider. */
+.admin-focal__sliders {
+  display: grid;
+  gap: var(--fl-space-2);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  direction: ltr;
+
+  & > legend {
+    padding: 0;
+    margin-block-end: var(--fl-space-1);
+  }
+
+  & > .admin-focal__slider {
+    display: grid;
+    grid-template-columns: var(--fl-space-16) minmax(0, 1fr) var(--fl-space-12);
+    align-items: center;
+    gap: var(--fl-space-3);
+    font-size: var(--fl-font-size-s);
+
+    & > input {
+      inline-size: 100%;
+      min-inline-size: 0;
+      margin: 0;
+      accent-color: var(--fl-color-accent);
+    }
+
+    & > output {
+      color: var(--fl-color-text-muted);
+      font-variant-numeric: tabular-nums;
+      text-align: end;
+    }
+  }
+
+  & > .fl-field__help {
+    margin: 0;
+  }
+}
+
+/* The panel's image card is a container, so the focal point lays itself out
+   by the width of the drawer. */
+.admin-media-panel__image {
+  container-type: inline-size;
+}

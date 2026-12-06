@@ -32,6 +32,14 @@ function isTextPaste(event) {
     return editable && event.clipboardData?.types.includes("text/plain") === true;
 }
 
+// "Upload files" is a plain button, so it opens the chooser of the upload's input, which stays hidden.
+export function browse(zone) {
+    const input = uploadInput(zone);
+    if (input && !input.disabled) {
+        input.click();
+    }
+}
+
 // The zone takes the drops; the input is found when files come, since the upload renders again. While the input is
 // disabled, as when files of an earlier choice wait to be read, a drop or paste is not taken.
 export function listen(zone, activeClass) {

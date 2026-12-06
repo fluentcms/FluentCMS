@@ -302,7 +302,7 @@
 
     private IReadOnlyList<ResultRow> Rows(BulkProgress progress) =>
         [.. progress.Results
-            .Select((result, index) => new ResultRow(index, result, progress.Labels.GetValueOrDefault(result.Id) ?? result.Id.ToString("D")))
+            .Select((result, index) => new ResultRow(index, result, result.Label ?? progress.Labels.GetValueOrDefault(result.Id) ?? result.Id.ToString("D")))
             .Where(row => !failuresOnly || row.Result.Problem is not null)];
 
     private static RenderFragment? Text(string? text) => text is null ? null : builder => builder.AddContent(0, text);

@@ -32,6 +32,9 @@ public sealed class BulkItemResult
     /// <summary>Gets the id of the item.</summary>
     public required Guid Id { get; init; }
 
+    /// <summary>Gets the name the result shows for the item, such as a file name, or <see langword="null"/> for the label the operation was started with.</summary>
+    public string? Label { get; init; }
+
     /// <summary>Gets the status of the item after the operation, such as <c>published</c>, or <see langword="null"/> when it has none to show.</summary>
     public string? Status { get; init; }
 
