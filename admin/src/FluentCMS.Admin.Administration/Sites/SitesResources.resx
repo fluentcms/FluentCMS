@@ -15,6 +15,9 @@
   <data name="Sites.Page.Heading" xml:space="preserve">
     <value>Sites and locales</value>
   </data>
+  <data name="Sites.Page.Introduction" xml:space="preserve">
+    <value>The site you work in, and the languages its entries are written in.</value>
+  </data>
   <data name="Sites.Page.Loading" xml:space="preserve">
     <value>Loading the site…</value>
   </data>
@@ -34,10 +37,22 @@
     <value>Name</value>
   </data>
   <data name="Sites.Site.Slug" xml:space="preserve">
-    <value>Slug: {0}</value>
+    <value>Slug</value>
   </data>
   <data name="Sites.Site.DefaultLocale" xml:space="preserve">
     <value>Default locale</value>
+  </data>
+  <data name="Sites.Site.DefaultHelp" xml:space="preserve">
+    <value>The default locale is one of the enabled locales: choose “Make it the default locale” in a locale’s menu. It is neither disabled nor removed.</value>
+  </data>
+  <data name="Sites.Site.Rename" xml:space="preserve">
+    <value>Rename…</value>
+  </data>
+  <data name="Sites.Site.RenameTitle" xml:space="preserve">
+    <value>Rename the site</value>
+  </data>
+  <data name="Sites.Site.NameHelp" xml:space="preserve">
+    <value>The site switcher and the page titles show it. The slug stays as it is.</value>
   </data>
   <data name="Sites.Site.Save" xml:space="preserve">
     <value>Save</value>
@@ -45,11 +60,11 @@
   <data name="Sites.Site.NameRequired" xml:space="preserve">
     <value>A site needs a name.</value>
   </data>
-  <data name="Sites.Site.NothingChanged" xml:space="preserve">
-    <value>Nothing has changed.</value>
-  </data>
   <data name="Sites.Site.Saved" xml:space="preserve">
     <value>The site is saved.</value>
+  </data>
+  <data name="Sites.Site.DefaultSaved" xml:space="preserve">
+    <value>{0} is the default locale.</value>
   </data>
   <data name="Sites.Site.NameInvalid" xml:space="preserve">
     <value>A name has 1 to 128 characters.</value>
@@ -69,35 +84,41 @@
   <data name="Sites.Locales.Heading" xml:space="preserve">
     <value>Locales</value>
   </data>
-  <data name="Sites.Locales.Code" xml:space="preserve">
-    <value>Locale</value>
+  <data name="Sites.Locales.Count" xml:space="preserve">
+    <value>{0}, {1} enabled</value>
   </data>
-  <data name="Sites.Locales.Position" xml:space="preserve">
-    <value>Position</value>
+  <data name="Sites.Locales.Named" xml:space="preserve">
+    <value>{0} ({1})</value>
   </data>
-  <data name="Sites.Locales.State" xml:space="preserve">
-    <value>State</value>
-  </data>
-  <data name="Sites.Locales.Fallbacks" xml:space="preserve">
-    <value>Fallbacks</value>
-  </data>
-  <data name="Sites.Locales.Actions" xml:space="preserve">
-    <value>Actions</value>
+  <data name="Sites.Locales.Help" xml:space="preserve">
+    <value>Drag a locale to change the order the locale menus and the editor show. Moving, enabling and disabling take effect at once.</value>
   </data>
   <data name="Sites.Locales.Default" xml:space="preserve">
     <value>Default</value>
-  </data>
-  <data name="Sites.Locales.On" xml:space="preserve">
-    <value>Enabled</value>
   </data>
   <data name="Sites.Locales.Off" xml:space="preserve">
     <value>Disabled</value>
   </data>
   <data name="Sites.Locales.Implicit" xml:space="preserve">
-    <value>The implicit chain</value>
+    <value>Implicit fallbacks</value>
   </data>
   <data name="Sites.Locales.NoFallback" xml:space="preserve">
-    <value>None</value>
+    <value>No fallback</value>
+  </data>
+  <data name="Sites.Locales.FallsBack" xml:space="preserve">
+    <value>Falls back to {0}</value>
+  </data>
+  <data name="Sites.Locales.Line" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="Sites.Locales.Blocks" xml:space="preserve">
+    <value>Keeps {0} from being removed</value>
+  </data>
+  <data name="Sites.Locales.Switch" xml:space="preserve">
+    <value>{0} is enabled</value>
+  </data>
+  <data name="Sites.Locales.Actions" xml:space="preserve">
+    <value>Actions for {0}</value>
   </data>
   <data name="Sites.Locales.MoveUp" xml:space="preserve">
     <value>Move up</value>
@@ -105,23 +126,23 @@
   <data name="Sites.Locales.MoveDown" xml:space="preserve">
     <value>Move down</value>
   </data>
-  <data name="Sites.Locales.Enable" xml:space="preserve">
-    <value>Enable</value>
-  </data>
-  <data name="Sites.Locales.Disable" xml:space="preserve">
-    <value>Disable</value>
-  </data>
-  <data name="Sites.Locales.Remove" xml:space="preserve">
-    <value>Remove</value>
-  </data>
-  <data name="Sites.Locales.Which" xml:space="preserve">
-    <value> the locale {0}</value>
+  <data name="Sites.Locales.MakeDefault" xml:space="preserve">
+    <value>Make it the default locale</value>
   </data>
   <data name="Sites.Locales.EditFallbacks" xml:space="preserve">
-    <value>Change the fallbacks</value>
+    <value>Change the fallbacks…</value>
   </data>
-  <data name="Sites.Locales.OfWhich" xml:space="preserve">
-    <value> of {0}</value>
+  <data name="Sites.Locales.Remove" xml:space="preserve">
+    <value>Remove…</value>
+  </data>
+  <data name="Sites.Locales.RemoveTitle" xml:space="preserve">
+    <value>Remove the locale {0}?</value>
+  </data>
+  <data name="Sites.Locales.RemoveText" xml:space="preserve">
+    <value>{0} leaves the locales of {1}, with its place in the order and its fallbacks. A locale that still has entries, or that another locale names as a fallback, is not removed.</value>
+  </data>
+  <data name="Sites.Locales.RemoveConfirm" xml:space="preserve">
+    <value>Remove</value>
   </data>
   <data name="Sites.Locales.MovedUp" xml:space="preserve">
     <value>{0} moved up.</value>
@@ -156,9 +177,6 @@
   <data name="Sites.Locales.IsFallbackOfMany" xml:space="preserve">
     <value>{0} stays, since the locales {1} name it as a fallback. Take {0} out of their fallbacks first.</value>
   </data>
-  <data name="Sites.Locales.Blocks" xml:space="preserve">
-    <value>Keeps {0} from being removed</value>
-  </data>
   <data name="Sites.Locales.Gone" xml:space="preserve">
     <value>The site no longer has the locale {0}.</value>
   </data>
@@ -166,19 +184,19 @@
     <value>The locale could not be changed. Try again.</value>
   </data>
   <data name="Sites.Fallbacks.Label" xml:space="preserve">
+    <value>Fallbacks</value>
+  </data>
+  <data name="Sites.Fallbacks.Title" xml:space="preserve">
     <value>Fallbacks of {0}</value>
   </data>
   <data name="Sites.Fallbacks.Help" xml:space="preserve">
-    <value>Other locales of the site to read in turn when an entry has no translation, such as "fr-CA, fr". Leave it empty for the implicit chain.</value>
+    <value>The other locales of the site to read in turn when an entry has no translation, in this order. Leave it empty for the implicit chain.</value>
+  </data>
+  <data name="Sites.Fallbacks.Placeholder" xml:space="preserve">
+    <value>The implicit chain</value>
   </data>
   <data name="Sites.Fallbacks.Save" xml:space="preserve">
     <value>Save the fallbacks</value>
-  </data>
-  <data name="Sites.Fallbacks.Cancel" xml:space="preserve">
-    <value>Cancel</value>
-  </data>
-  <data name="Sites.Fallbacks.NothingChanged" xml:space="preserve">
-    <value>The fallbacks were not changed.</value>
   </data>
   <data name="Sites.Fallbacks.Saved" xml:space="preserve">
     <value>The fallbacks of {0} are saved.</value>
@@ -194,9 +212,6 @@
   </data>
   <data name="Sites.Add.CodeHelp" xml:space="preserve">
     <value>A language tag, such as "fr" or "pt-BR".</value>
-  </data>
-  <data name="Sites.Add.Fallbacks" xml:space="preserve">
-    <value>Fallbacks</value>
   </data>
   <data name="Sites.Add.Enabled" xml:space="preserve">
     <value>Enabled</value>
