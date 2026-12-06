@@ -13,33 +13,35 @@
 
 <FlDialog id="invite-dialog" Size="FlSize.Small" Title="@L["Users.Invite.Heading"]" Open="@Open" OpenChanged="@(open => open ? Task.CompletedTask : CloseAsync())">
     <ChildContent>
-        @if (problem is not null)
-        {
-            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@problem</FlAlert>
-        }
-        <div>@L["Users.Invite.Intro"]</div>
-        <form id="invite-form" novalidate @onsubmit="SendAsync">
-            <FlField Label="@L["Users.Invite.Email"]" Required Error="@emailError" For="invite-email">
-                <FlTextInput id="invite-email" Type="FlTextInputType.Email" dir="ltr" autocomplete="off" autofocus
-                             Value="@email" ValueChanged="@((string? value) => email = value)" ValueExpression="@(() => email)" />
-            </FlField>
-        </form>
-        @if (RolesFailed)
-        {
-            <FlAlert Tone="FlBadgeTone.Danger" Assertive>
-                <ChildContent>@L["Users.Invite.RolesFailed"]</ChildContent>
-                <Actions><FlButton Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="OnRetryRoles">@L["Users.Invite.RolesTryAgain"]</FlButton></Actions>
-            </FlAlert>
-        }
-        else if (Roles is null)
-        {
-            <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Users.Invite.RolesLoading"]</p>
-        }
-        else
-        {
-            <RoleCombobox Id="invite-roles" Label="@L["Users.Invite.Roles"]" Roles="@Roles" Value="@chosen" ValueChanged="@(value => chosen = value)"
-                          Placeholder="@L["Users.Invite.ChooseRoles"]" EmptyHelp="@L["Users.Invite.NoRole"]" Disabled="@busy" />
-        }
+        <div class="fl-stack fl-stack--gap-4">
+            @if (problem is not null)
+            {
+                <FlAlert Tone="FlBadgeTone.Danger" Assertive>@problem</FlAlert>
+            }
+            <div>@L["Users.Invite.Intro"]</div>
+            <form id="invite-form" novalidate @onsubmit="SendAsync">
+                <FlField Label="@L["Users.Invite.Email"]" Required Error="@emailError" For="invite-email">
+                    <FlTextInput id="invite-email" Type="FlTextInputType.Email" dir="ltr" autocomplete="off" autofocus
+                                 Value="@email" ValueChanged="@((string? value) => email = value)" ValueExpression="@(() => email)" />
+                </FlField>
+            </form>
+            @if (RolesFailed)
+            {
+                <FlAlert Tone="FlBadgeTone.Danger" Assertive>
+                    <ChildContent>@L["Users.Invite.RolesFailed"]</ChildContent>
+                    <Actions><FlButton Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="OnRetryRoles">@L["Users.Invite.RolesTryAgain"]</FlButton></Actions>
+                </FlAlert>
+            }
+            else if (Roles is null)
+            {
+                <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Users.Invite.RolesLoading"]</p>
+            }
+            else
+            {
+                <RoleCombobox Id="invite-roles" Label="@L["Users.Invite.Roles"]" Roles="@Roles" Value="@chosen" ValueChanged="@(value => chosen = value)"
+                              Placeholder="@L["Users.Invite.ChooseRoles"]" EmptyHelp="@L["Users.Invite.NoRole"]" Disabled="@busy" />
+            }
+        </div>
     </ChildContent>
     <Footer>
         <FlButton OnClick="CloseAsync">@Common["Common.Dialog.Cancel"]</FlButton>

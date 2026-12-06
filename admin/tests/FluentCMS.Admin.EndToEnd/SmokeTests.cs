@@ -156,8 +156,7 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
         await Expect(page.Locator(".fl-page-header__meta")).ToContainTextAsync(Repository.AdminText("Content.Form.Unsaved"));
         await tab.AnswerAsync(
             () => page.Locator(".fl-page-header__actions").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.AdminText("Content.Form.Save"), Exact = true }).ClickAsync(),
-            "PUT",
-            tab.ManagementUrl($"content/author/{id:D}"));
+            response => response.Request.Method == "PUT" && response.Url.StartsWith(tab.ManagementUrl($"content/author/{id:D}?"), StringComparison.Ordinal));
         await Expect(page.Locator("main h1")).ToHaveTextAsync($"{Mark} Grace");
 
         await page.Locator(".fl-page-header__actions").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.AdminText("Content.Form.Publish"), Exact = true }).ClickAsync();
@@ -226,8 +225,7 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
 
         await tab.AnswerAsync(
             () => actions.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.AdminText("Content.Form.Save"), Exact = true }).ClickAsync(),
-            "PUT",
-            tab.ManagementUrl($"content/landing/{id:D}"));
+            response => response.Request.Method == "PUT" && response.Url.StartsWith(tab.ManagementUrl($"content/landing/{id:D}?"), StringComparison.Ordinal));
         await Expect(page.Locator("main h1")).ToHaveTextAsync($"{Mark} Home");
         var version = Ui.Format(Repository.AdminText("Content.Versions.Version"), "2");
         await Expect(page.Locator(".fl-page-header__meta")).ToContainTextAsync(version);
@@ -268,6 +266,257 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
         await Expect(main.GetByRole(AriaRole.Textbox, new LocatorGetByRoleOptions { Name = "Text", Exact = true })).ToHaveValueAsync($"{Mark} note");
         browser.PolicyViolations.ShouldBeEmpty();
     }
+
+    // The administration of slice S4 once through, as a Super Admin of the case's own: a user invited with a role and the
+    // invitation pending, a user opened; a role of the case's own given a permission in its grid; an API key made, its secret
+    // shown and put away, then revoked; a member added and put in a group; a file uploaded, its alt text and title saved in
+    // its panel, then chosen in the picker of a media field; plugins, jobs with their dead letters, and diagnostics; an area
+    // of settings changed and its defaults opened; a locale added to the site, disabled and removed; and the four tabs of the
+    // account, with a preference saved.
+    [Fact]
+    public async Task AnAdministratorGoesThroughTheAdministrationPages()
+    {
+        var admin = await Host.CreateEditorAsync("Super Admin");
+        Guid role, landing;
+        using (var api = await Host.ManagementClientAsync())
+        {
+            using var createdRole = await api.PostAsJsonAsync("api/management/v1/roles", new { name = $"Role {Mark}", grants = Array.Empty<object>() }, TestContext.Current.CancellationToken);
+            createdRole.EnsureSuccessStatusCode();
+            role = (await createdRole.Content.ReadFromJsonAsync<JsonObject>(TestContext.Current.CancellationToken))!["id"]!.GetValue<Guid>();
+            using var group = await api.PostAsJsonAsync("api/management/v1/member-groups", new { name = Mark, roleId = "00000000-0000-7000-8000-000000000005" }, TestContext.Current.CancellationToken);
+            group.EnsureSuccessStatusCode();
+            using var created = await api.PostAsJsonAsync("api/management/v1/content/landing", new { title = $"{Mark} Landing" }, TestContext.Current.CancellationToken);
+            created.EnsureSuccessStatusCode();
+            landing = (await created.Content.ReadFromJsonAsync<JsonObject>(TestContext.Current.CancellationToken))!["id"]!.GetValue<Guid>();
+        }
+
+        var browser = await OpenBrowserAsync();
+        var tab = await SignedInTabAsync(browser, "users", admin);
+
+        await UsersAsync(tab, admin);
+        await RoleAsync(tab, role);
+        await ApiKeyAsync(browser, tab);
+        await MemberAsync(tab);
+        await MediaAsync(tab, landing);
+        await SystemPagesAsync(tab);
+        await SettingsAndSitesAsync(tab);
+        await AccountAsync(tab);
+
+        browser.PolicyViolations.ShouldBeEmpty();
+    }
+
+    private static string Users(string key) => Repository.AdministrationText("Users", key);
+
+    private async Task UsersAsync(AdminTab tab, Editor admin)
+    {
+        var page = tab.Page;
+        await Expect(tab.Page.Locator("main h1")).ToHaveTextAsync(Repository.AdministrationHeading("Users"));
+        await page.Locator(".fl-page-header__actions").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Users("Users.Invite.Heading"), Exact = true }).ClickAsync();
+        var invite = page.Locator("#invite-dialog");
+        await Expect(invite).ToBeVisibleAsync();
+        await invite.GetByRole(AriaRole.Textbox, new LocatorGetByRoleOptions { Name = Users("Users.Invite.Email"), Exact = true }).FillAsync($"{Mark}@example.com");
+        await invite.Locator("#invite-roles").ClickAsync();
+        await page.GetByRole(AriaRole.Option).Filter(new LocatorFilterOptions { HasTextRegex = new Regex("^Editor") }).First.ClickAsync();
+        // The list of several choices stays open after a choice, over the dialog's buttons.
+        await invite.Locator("#invite-roles").PressAsync("Escape");
+        await Expect(page.GetByRole(AriaRole.Listbox)).ToBeHiddenAsync();
+        await invite.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Users("Users.Invite.Send"), Exact = true }).ClickAsync();
+        await Expect(invite).ToBeHiddenAsync();
+
+        var tabs = page.GetByRole(AriaRole.Navigation, new PageGetByRoleOptions { Name = Users("Users.Tabs.Label"), Exact = true });
+        await tabs.GetByRole(AriaRole.Link).Filter(new LocatorFilterOptions { HasText = Users("Users.Tabs.Invitations") }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("users\\?tab=invitations$"));
+        await Expect(page.Locator("main tbody tr").Filter(new LocatorFilterOptions { HasText = $"{Mark}@example.com" })).ToHaveCountAsync(1);
+
+        await tabs.GetByRole(AriaRole.Link).Filter(new LocatorFilterOptions { HasText = Users("Users.Tabs.Users") }).ClickAsync();
+        await page.Locator("main tbody").GetByRole(AriaRole.Link, new LocatorGetByRoleOptions { Name = admin.Email, Exact = true }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/admin/users/[0-9a-f-]{36}$"));
+        await Expect(page.Locator("main h1")).ToHaveTextAsync(admin.Email);
+    }
+
+    private async Task RoleAsync(AdminTab tab, Guid role)
+    {
+        var page = tab.Page;
+        await page.GotoAsync(new Uri(Host.Admin, "roles").AbsoluteUri);
+        await page.Locator("main tbody").GetByRole(AriaRole.Link, new LocatorGetByRoleOptions { Name = $"Role {Mark}", Exact = true }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex($"/admin/roles/{role:D}$"));
+        var read = page.GetByRole(AriaRole.Checkbox, new PageGetByRoleOptions { Name = Ui.Format(Repository.AdministrationText("Roles", "Roles.Grid.Cell.read"), "Memo"), Exact = true });
+        await read.CheckAsync();
+        await tab.AnswerAsync(
+            () => page.Locator(".fl-page-header__actions").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.AdministrationText("Roles", "Roles.Editor.Save"), Exact = true }).ClickAsync(),
+            "PUT",
+            tab.ManagementUrl($"roles/{role:D}"));
+        await page.ReloadAsync();
+        await Expect(read).ToBeCheckedAsync();
+    }
+
+    private static string Keys(string key) => Repository.AdministrationText("ApiKeys", key);
+
+    private async Task ApiKeyAsync(AdminBrowser browser, AdminTab tab)
+    {
+        var page = tab.Page;
+        await page.GotoAsync(new Uri(Host.Admin, "api-keys").AbsoluteUri);
+        await page.Locator(".fl-page-header__actions").GetByRole(AriaRole.Link, new LocatorGetByRoleOptions { Name = Keys("ApiKeys.Page.New"), Exact = true }).ClickAsync();
+        await page.Locator("#key-name").FillAsync($"Key {Mark}");
+        await page.Locator("#key-role").SelectOptionAsync(new SelectOptionValue { Label = "Editor" });
+        await page.Locator(".fl-page-header__actions").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Keys("ApiKeys.New.Create"), Exact = true }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/admin/api-keys/[0-9a-f-]{36}$"));
+        await Expect(page.Locator("main h1")).ToHaveTextAsync($"Key {Mark}");
+
+        var card = page.Locator("#key-secret-card");
+        await browser.UnrecordedAsync(async () =>
+        {
+            await card.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Keys("ApiKeys.Secret.Show"), Exact = true }).ClickAsync();
+            var secret = card.Locator("#key-secret");
+            await Expect(secret).ToHaveAttributeAsync("type", "text");
+            browser.Mask(await secret.InputValueAsync());
+            await card.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Keys("ApiKeys.Secret.Done"), Exact = true }).ClickAsync();
+            await Expect(card).ToHaveCountAsync(0);
+        });
+
+        await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = Keys("ApiKeys.Key.More"), Exact = true }).ClickAsync();
+        await page.Locator("#key-menu").GetByRole(AriaRole.Menuitem, new LocatorGetByRoleOptions { Name = Keys("ApiKeys.Key.Revoke"), Exact = true }).ClickAsync();
+        var revoke = page.Locator("#key-revoke-dialog");
+        await revoke.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Keys("ApiKeys.Confirm.Revoke"), Exact = true }).ClickAsync();
+        await Expect(revoke).ToBeHiddenAsync();
+        await Expect(page.Locator("main").GetByText(Keys("ApiKeys.Key.RevokedNote"))).ToBeVisibleAsync();
+    }
+
+    private static string Members(string key) => Repository.AdministrationText("Members", key);
+
+    private async Task MemberAsync(AdminTab tab)
+    {
+        var page = tab.Page;
+        await page.GotoAsync(new Uri(Host.Admin, "members").AbsoluteUri);
+        await page.Locator(".fl-page-header__actions").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Members("Members.Add.Heading"), Exact = true }).ClickAsync();
+        var dialog = page.Locator("#add-member-dialog");
+        await dialog.GetByRole(AriaRole.Textbox, new LocatorGetByRoleOptions { Name = Members("Members.Add.Email"), Exact = true }).FillAsync($"{Mark}-member@example.com");
+        await dialog.GetByRole(AriaRole.Textbox, new LocatorGetByRoleOptions { Name = Members("Members.Add.DisplayName"), Exact = true }).FillAsync($"{Mark} Member");
+        await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Members("Members.Add.Submit"), Exact = true }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/admin/members/[0-9a-f-]{36}$"));
+        await Expect(page.Locator("main h1")).ToContainTextAsync($"{Mark} Member");
+
+        await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = Members("Members.Groups.AddMenu"), Exact = true }).ClickAsync();
+        await page.Locator("#add-group-menu").GetByRole(AriaRole.Menuitem).Filter(new LocatorFilterOptions { HasText = Mark }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = Ui.Format(Members("Members.Groups.RemoveLabel"), Mark), Exact = true })).ToBeVisibleAsync();
+    }
+
+    private async Task MediaAsync(AdminTab tab, Guid landing)
+    {
+        var page = tab.Page;
+        var file = $"{Mark}.png";
+        await page.GotoAsync(new Uri(Host.Admin, "media").AbsoluteUri);
+        await Expect(page.Locator("main h1")).ToHaveTextAsync(Repository.MediaText("Media.Page.Heading"));
+        await page.Locator("main input[type=file]").First.SetInputFilesAsync(new FilePayload { Name = file, MimeType = "image/png", Buffer = Png });
+        var open = page.Locator("main").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = file, Exact = true });
+        await open.ClickAsync();
+
+        var panel = page.GetByRole(AriaRole.Dialog, new PageGetByRoleOptions { Name = file, Exact = true });
+        var alt = panel.GetByLabel(Repository.MediaText("Media.Alt.Label"));
+        await alt.FillAsync($"{Mark} alt");
+        // The alt text is saved as it loses focus.
+        await tab.AnswerAsync(() => alt.PressAsync("Tab"), response => response.Request.Method == "PATCH" && response.Url.StartsWith(tab.ManagementUrl("media/"), StringComparison.Ordinal));
+        await panel.GetByRole(AriaRole.Textbox, new LocatorGetByRoleOptions { Name = Repository.MediaText("Media.Form.Title"), Exact = true }).FillAsync($"{Mark} title");
+        await tab.AnswerAsync(
+            () => panel.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.MediaText("Media.Form.Save"), Exact = true }).ClickAsync(),
+            response => response.Request.Method == "PATCH" && response.Url.StartsWith(tab.ManagementUrl("media/"), StringComparison.Ordinal));
+
+        await page.ReloadAsync();
+        await open.ClickAsync();
+        await Expect(alt).ToHaveValueAsync($"{Mark} alt");
+        await panel.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.MediaText("Media.Panel.Close"), Exact = true }).Last.ClickAsync();
+        await Expect(panel).ToBeHiddenAsync();
+
+        await page.GotoAsync(new Uri(Host.Admin, $"content/landing/{landing:D}").AbsoluteUri);
+        await Expect(page.Locator("main h1")).ToHaveTextAsync($"{Mark} Landing");
+        await page.Locator("main").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.MediaText("Media.Field.Choose"), Exact = true }).ClickAsync();
+        var picker = page.Locator(".admin-media-picker");
+        await picker.GetByRole(AriaRole.Searchbox, new LocatorGetByRoleOptions { Name = Repository.MediaText("Media.Search.Label") }).FillAsync(Mark);
+        await Expect(picker.GetByRole(AriaRole.Radio, new LocatorGetByRoleOptions { NameRegex = new Regex("^" + Regex.Escape(Ui.Format(Repository.MediaText("Media.Asset.Select"), ""))) })).ToHaveCountAsync(1);
+        await picker.GetByRole(AriaRole.Radio, new LocatorGetByRoleOptions { Name = Ui.Format(Repository.MediaText("Media.Asset.Select"), file), Exact = true }).CheckAsync();
+        await picker.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.MediaText("Media.Picker.Choose"), Exact = true }).ClickAsync();
+        await Expect(picker).ToBeHiddenAsync();
+        await Expect(page.Locator("main").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Ui.Format(Repository.MediaText("Media.Field.Remove"), $"{Mark} title"), Exact = true })).ToBeVisibleAsync();
+    }
+
+    private async Task SystemPagesAsync(AdminTab tab)
+    {
+        var page = tab.Page;
+        var main = page.Locator("main");
+        await page.GotoAsync(new Uri(Host.Admin, "plugins").AbsoluteUri);
+        await Expect(page.Locator("main h1")).ToHaveTextAsync(Repository.AdministrationHeading("Plugins"));
+        await Expect(main.GetByRole(AriaRole.Heading, new LocatorGetByRoleOptions { Name = "media", Exact = true })).ToBeVisibleAsync();
+
+        await page.GotoAsync(new Uri(Host.Admin, "jobs").AbsoluteUri);
+        await Expect(page.Locator("main h1")).ToHaveTextAsync(Repository.AdministrationHeading("Jobs"));
+        await Expect(main.Locator("tbody tr").First).ToBeVisibleAsync();
+        await main.GetByRole(AriaRole.Navigation, new LocatorGetByRoleOptions { Name = Repository.AdministrationText("Jobs", "Jobs.Tabs.Label"), Exact = true })
+            .GetByRole(AriaRole.Link).Filter(new LocatorFilterOptions { HasText = Repository.AdministrationText("Jobs", "Jobs.Tabs.DeadLetters") }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("jobs\\?tab=dead-letters$"));
+        await Expect(main.GetByRole(AriaRole.Table)).ToBeVisibleAsync();
+
+        await page.GotoAsync(new Uri(Host.Admin, "system/diagnostics").AbsoluteUri);
+        await Expect(page.Locator("main h1")).ToHaveTextAsync(Repository.AdministrationHeading("Diagnostics"));
+        var checks = main.GetByRole(AriaRole.Table, new LocatorGetByRoleOptions { Name = Repository.AdministrationText("Diagnostics", "Diagnostics.Health.Heading"), Exact = true });
+        await Expect(checks.Locator("tbody tr").Filter(new LocatorFilterOptions { HasText = "database" })).ToBeVisibleAsync();
+    }
+
+    private async Task SettingsAndSitesAsync(AdminTab tab)
+    {
+        var page = tab.Page;
+        var main = page.Locator("main");
+        await page.GotoAsync(new Uri(Host.Admin, "settings").AbsoluteUri);
+        await main.GetByRole(AriaRole.Link, new LocatorGetByRoleOptions { Name = "Blog", Exact = true }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/admin/settings/blog$"));
+        await main.GetByRole(AriaRole.Textbox, new LocatorGetByRoleOptions { Name = "Description", Exact = true }).FillAsync($"{Mark} blog");
+        await tab.AnswerAsync(
+            () => page.Locator(".fl-page-header__actions").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.AdministrationText("Settings", "Settings.Form.Save"), Exact = true }).ClickAsync(),
+            response => response.Request.Method is "PUT" or "PATCH" && response.Url.StartsWith(tab.ManagementUrl("settings/blog"), StringComparison.Ordinal));
+        await main.GetByRole(AriaRole.Link, new LocatorGetByRoleOptions { Name = Repository.AdministrationText("Settings", "Settings.Area.Defaults"), Exact = true }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/admin/settings/blog/defaults$"));
+        await Expect(main.GetByRole(AriaRole.Textbox, new LocatorGetByRoleOptions { Name = "Description", Exact = true })).ToBeVisibleAsync();
+
+        static string Sites(string key) => Repository.AdministrationText("Sites", key);
+        await page.GotoAsync(new Uri(Host.Admin, "sites").AbsoluteUri);
+        await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = Sites("Sites.Add.Heading"), Exact = true }).ClickAsync();
+        var add = page.Locator("#add-dialog");
+        await add.GetByRole(AriaRole.Textbox, new LocatorGetByRoleOptions { Name = Sites("Sites.Add.Code"), Exact = true }).FillAsync("de");
+        await add.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Sites("Sites.Add.Add"), Exact = true }).ClickAsync();
+        await Expect(add).ToBeHiddenAsync();
+        var enabled = main.GetByRole(AriaRole.Switch, new LocatorGetByRoleOptions { NameRegex = new Regex(@"\(de\)") });
+        await Expect(enabled).ToBeCheckedAsync();
+        await enabled.ClickAsync();
+        await Expect(enabled).Not.ToBeCheckedAsync();
+        await main.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { NameRegex = new Regex(@"^" + Regex.Escape(Ui.Format(Sites("Sites.Locales.Actions"), "")) + @".*\(de\)$") }).ClickAsync();
+        await page.GetByRole(AriaRole.Menuitem, new PageGetByRoleOptions { Name = Sites("Sites.Locales.Remove"), Exact = true }).ClickAsync();
+        var remove = page.Locator("#remove-dialog");
+        await remove.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Sites("Sites.Locales.RemoveConfirm"), Exact = true }).ClickAsync();
+        await Expect(remove).ToHaveCountAsync(0);
+        await Expect(enabled).ToHaveCountAsync(0);
+    }
+
+    private async Task AccountAsync(AdminTab tab)
+    {
+        var page = tab.Page;
+        static string Account(string key) => Repository.AdministrationText("Account", key);
+        await page.GotoAsync(new Uri(Host.Admin, "account").AbsoluteUri);
+        var tabs = page.GetByRole(AriaRole.Navigation, new PageGetByRoleOptions { Name = Account("Account.Tabs.Label"), Exact = true });
+        foreach (var (key, query) in new[] { ("Account.Tabs.SignIn", "sign-in"), ("Account.Tabs.Sessions", "sessions"), ("Account.Tabs.Mcp", "mcp"), ("Account.Tabs.Preferences", "preferences") })
+        {
+            await tabs.GetByRole(AriaRole.Link).Filter(new LocatorFilterOptions { HasTextRegex = new Regex("^" + Regex.Escape(Account(key))) }).ClickAsync();
+            await Expect(tabs.Locator("[aria-current=page]")).ToContainTextAsync(Account(key));
+        }
+
+        var zone = page.GetByRole(AriaRole.Combobox, new PageGetByRoleOptions { Name = Account("Account.Preferences.TimeZone"), Exact = true });
+        await zone.FillAsync("UTC");
+        await page.GetByRole(AriaRole.Option).Filter(new LocatorFilterOptions { HasText = "UTC" }).First.ClickAsync();
+        var save = page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = Account("Account.Preferences.Save"), Exact = true });
+        await tab.AnswerAsync(() => save.ClickAsync(), response => response.Request.Method == "PATCH" && response.Url.StartsWith(tab.ManagementUrl("me/preferences"), StringComparison.Ordinal));
+        await Expect(save).ToBeDisabledAsync();
+    }
+
+    // A PNG of one pixel.
+    private static readonly byte[] Png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
 
     private static async Task OpenEntryActionAsync(IPage page, string resourceKey)
     {

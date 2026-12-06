@@ -11,21 +11,23 @@
 
 <FlDialog id="add-member-dialog" Size="FlSize.Small" Title="@L["Members.Add.Heading"]" Open="@Open" OpenChanged="@(open => open ? Task.CompletedTask : CloseAsync())">
     <ChildContent>
-        @if (problem is not null)
-        {
-            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@problem</FlAlert>
-        }
-        <div>@L["Members.Add.Note"]</div>
-        <form id="add-member-form" class="fl-stack fl-stack--gap-4" novalidate @onsubmit="AddAsync">
-            <FlField Label="@L["Members.Add.Email"]" Required Error="@emailError" For="add-member-email">
-                <FlTextInput id="add-member-email" Type="FlTextInputType.Email" dir="ltr" autocomplete="off" autofocus
-                             Value="@email" ValueChanged="@((string? value) => email = value)" ValueExpression="@(() => email)" />
-            </FlField>
-            <FlField Label="@L["Members.Add.DisplayName"]" Error="@displayNameError" For="add-member-name">
-                <FlTextInput id="add-member-name" autocomplete="off" MaxLength="128"
-                             Value="@displayName" ValueChanged="@((string? value) => displayName = value)" ValueExpression="@(() => displayName)" />
-            </FlField>
-        </form>
+        <div class="fl-stack fl-stack--gap-4">
+            @if (problem is not null)
+            {
+                <FlAlert Tone="FlBadgeTone.Danger" Assertive>@problem</FlAlert>
+            }
+            <div>@L["Members.Add.Note"]</div>
+            <form id="add-member-form" class="fl-stack fl-stack--gap-4" novalidate @onsubmit="AddAsync">
+                <FlField Label="@L["Members.Add.Email"]" Required Error="@emailError" For="add-member-email">
+                    <FlTextInput id="add-member-email" Type="FlTextInputType.Email" dir="ltr" autocomplete="off" autofocus
+                                 Value="@email" ValueChanged="@((string? value) => email = value)" ValueExpression="@(() => email)" />
+                </FlField>
+                <FlField Label="@L["Members.Add.DisplayName"]" Error="@displayNameError" For="add-member-name">
+                    <FlTextInput id="add-member-name" autocomplete="off" MaxLength="128"
+                                 Value="@displayName" ValueChanged="@((string? value) => displayName = value)" ValueExpression="@(() => displayName)" />
+                </FlField>
+            </form>
+        </div>
     </ChildContent>
     <Footer>
         <FlButton OnClick="CloseAsync">@Common["Common.Dialog.Cancel"]</FlButton>

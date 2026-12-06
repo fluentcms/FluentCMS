@@ -9,22 +9,24 @@
 @inject TimeProvider Time
 @inject IStringLocalizer<ApiKeysResources> L
 
-<RecordList TItem="ApiKeyInfo"
-            Label="@L["ApiKeys.Page.Heading"]"
-            Introduction="@L["ApiKeys.Page.Intro"]"
-            CountLabel="@L["ApiKeys.List.Count"]"
-            CountLabelOne="@L["ApiKeys.List.CountOne"]"
-            SearchLabel="@L["ApiKeys.Page.Search"]"
-            EmptyIcon="FlIcons.KeyRound"
-            EmptyText="@L["ApiKeys.Page.Empty"]"
-            NoMatchText="@L["ApiKeys.Page.NoMatch"]"
-            Columns="@Columns"
-            RowId="@(key => key.Id.ToString("D"))"
-            Read="@ReadAsync">
-    <Actions>
-        <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" Href="api-keys/new">@L["ApiKeys.Page.New"]</FlButton>
-    </Actions>
-</RecordList>
+<div class="fl-stack fl-app-shell__page">
+    <RecordList TItem="ApiKeyInfo"
+                Label="@L["ApiKeys.Page.Heading"]"
+                Introduction="@L["ApiKeys.Page.Intro"]"
+                CountLabel="@L["ApiKeys.List.Count"]"
+                CountLabelOne="@L["ApiKeys.List.CountOne"]"
+                SearchLabel="@L["ApiKeys.Page.Search"]"
+                EmptyIcon="FlIcons.KeyRound"
+                EmptyText="@L["ApiKeys.Page.Empty"]"
+                NoMatchText="@L["ApiKeys.Page.NoMatch"]"
+                Columns="@Columns"
+                RowId="@(key => key.Id.ToString("D"))"
+                Read="@ReadAsync">
+        <Actions>
+            <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" Href="api-keys/new">@L["ApiKeys.Page.New"]</FlButton>
+        </Actions>
+    </RecordList>
+</div>
 
 @code {
     private IReadOnlyList<FlColumn<ApiKeyInfo>>? columns;
