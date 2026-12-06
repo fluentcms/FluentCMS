@@ -112,20 +112,6 @@ public sealed class BulkRunTests : AdminTestContext
     }
 
     [Fact]
-    public async Task AnEntryAnswered404IsGoneAndLeavesTheSelection()
-    {
-        Outcomes[2] = Failed(404, "FCMS1404", "The entry was not found.");
-        Outcomes[3] = Failed(422, "FCMS1101", "Video URL is required.");
-        var app = Load();
-
-        var run = Run(app, Publish(4));
-
-        app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 2 succeeded, 2 failed."));
-        Close(app);
-        (await Ended(run)).ShouldNotBeNull().Left.ShouldBe([(Id(3), "Entry 3")]);
-    }
-
-    [Fact]
     public async Task WhileItRunsTheDialogHasNoCloseButtonAndItsEndAnswersTheEntriesLeft()
     {
         Outcomes[3] = Failed(422, "FCMS1101", "Video URL is required.");

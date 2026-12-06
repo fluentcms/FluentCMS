@@ -438,7 +438,7 @@ public sealed class ContentListBulkTests : AdminTestContext
         var answered = Ids(json).Select((id, index) =>
         {
             var item = failing.Contains(int.Parse(id[^12..], System.Globalization.CultureInfo.InvariantCulture))
-                ? new JsonObject { ["status"] = "failed", ["problem"] = new JsonObject { ["status"] = 422, ["code"] = "FCMS1101", ["title"] = "Problem", ["detail"] = "Video URL is required." } }
+                ? new JsonObject { ["status"] = "failed", ["problem"] = new JsonObject { ["status"] = 404, ["code"] = "FCMS1404", ["title"] = "Problem", ["detail"] = "The entry was not found." } }
                 : new JsonObject { ["status"] = "succeeded", ["version"] = 2 };
             item["index"] = index;
             item["id"] = id;
