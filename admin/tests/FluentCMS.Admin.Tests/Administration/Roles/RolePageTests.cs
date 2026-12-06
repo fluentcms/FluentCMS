@@ -1,0 +1,291 @@
+using System.Net;
+using System.Text.Json.Nodes;
+using Bunit;
+using FluentCMS.Components;
+using Shouldly;
+using Xunit;
+using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
+
+namespace FluentCMS.Admin.Tests.Administration.Roles;
+
+// The editor of a role (spec 4.15; admin/design/roles-role.html): the grid and the check lists as a view over the grants, the
+// limits, the refusals by code and the conflict that reads the role again.
+public sealed class RolePageTests : RolesTestContext
+{
+    // Each case the view keeps as read: a cell with two grants, a cell under a pattern that also has a grant of its own, a
+    // pattern outside the grid and a grant the catalogue does not list. Saved unchanged, the role sends what it was read with.
+    [Fact]
+    public void EachGrantOfAStoredRoleIsShownAndAnUnchangedSaveSendsEqualGrants()
+    {
+        var read = RoleOf(Desk)["grants"]!.DeepClone().AsArray();
+        var app = Open($"roles/{Desk:D}");
+        app.WaitForAssertion(() => Box(app, "content.article.update"));
+
+        Box(app, "content.article.update").TextContent.ShouldContain("2 grants");
+        Box(app, "content.article.update").QuerySelectorAll("input").ShouldBeEmpty();
+        Tick(app, "content.article.read").HasAttribute("checked").ShouldBeTrue();
+        Tick(app, "content.*.read").HasAttribute("checked").ShouldBeTrue();
+        Tick(app, "content.tag.read").HasAttribute("checked").ShouldBeFalse();
+        Tick(app, "content.tag.read").GetAttribute("title").ShouldBe("Given by content.*.read");
+        Tick(app, "users.manage").GetAttribute("title").ShouldBe("Given by *.manage");
+        Tick(app, "media.upload").GetAttribute("title").ShouldBe("Given by media.*");
+        app.Find("main [role=note]").TextContent.ShouldContain("*.manage, media.*");
+        GrantsShown(app).ShouldBe(["content.article.update", "content.article.update", "content.*.read", "content.article.read", "*.manage", "media.*", "legacy.export"]);
+        app.Find("main [data-grant='legacy.export']").TextContent.ShouldContain("Not in the catalogue of this instance.");
+        app.Find("main [data-grant='media.*']").TextContent.ShouldContain("Resources: Press kit");
+
+        Save(app);
+
+        app.WaitForAssertion(() => Writes.Count.ShouldBe(1));
+        JsonNode.DeepEquals(LastWrite(HttpMethod.Put)["grants"], Sent(read)).ShouldBeTrue(LastWrite(HttpMethod.Put)["grants"]!.ToJsonString());
+    }
+
+    // A tick adds a grant of exactly its name beside the pattern that gives it; clearing a box takes its one grant away and
+    // leaves the pattern.
+    [Fact]
+    public void ATickAddsOrTakesAwayTheGrantOfItsNameOnly()
+    {
+        var app = Open($"roles/{Desk:D}");
+        app.WaitForAssertion(() => Box(app, "content.tag.read"));
+
+        Tick(app, "content.tag.read").Change(true);
+        Tick(app, "content.article.read").Change(false);
+        Tick(app, "settings.media.manage").Change(true);
+        Save(app);
+
+        app.WaitForAssertion(() => Writes.Count.ShouldBe(1));
+        LastWrite(HttpMethod.Put)["grants"]!.AsArray().Select(grant => (string)grant!["permission"]!).ShouldBe(
+            ["content.article.update", "content.article.update", "content.*.read", "*.manage", "media.*", "legacy.export", "content.tag.read", "settings.media.manage"]);
+    }
+
+    // "Change" of one grant of a box with several turns the same drawer to that grant's limits.
+    [Fact]
+    public void TheGrantsOfABoxWithSeveralAreChangedOneByOneInTheDrawer()
+    {
+        var app = Open($"roles/{Desk:D}");
+        app.WaitForAssertion(() => Box(app, "content.article.update"));
+
+        Box(app, "content.article.update").QuerySelector("button")!.Click();
+
+        var drawer = app.Find("dialog#role-drawer");
+        drawer.TextContent.ShouldContain("Grants of content.article.update");
+        drawer.TextContent.ShouldContain("Locales: fr");
+        drawer.TextContent.ShouldContain("Fields: title");
+        Button(app, "Add a grant of this permission").Click();
+        app.WaitForAssertion(() => app.Find("dialog#role-drawer").TextContent.ShouldContain("Limits of content.article.update"));
+        Button(app, "Done").Click();
+        Box(app, "content.article.update").TextContent.ShouldContain("3 grants");
+
+        Box(app, "content.article.update").QuerySelector("button")!.Click();
+        Button(app, "Remove grant 3").Click();
+        Button(app, "Remove grant 2").Click();
+        Button(app, "Change the limits of grant 1").Click();
+
+        app.Find("dialog#role-drawer").TextContent.ShouldContain("Limits of content.article.update");
+        Button(app, "Remove the limits").Click();
+        Tick(app, "content.article.update").HasAttribute("checked").ShouldBeTrue();
+        Save(app);
+        app.WaitForAssertion(() => Writes.Count.ShouldBe(1));
+        LastWrite(HttpMethod.Put)["grants"]![0]!.ToJsonString().ShouldBe("""{"permission":"content.article.update"}""");
+    }
+
+    [Fact]
+    public void ALimitIsSetInTheDrawerListedInTheLimitsCardAndSent()
+    {
+        var app = Open($"roles/{Reviewers:D}");
+        app.WaitForAssertion(() => Box(app, "schema.read"));
+        app.Find("main").TextContent.ShouldContain("No grant of this role is limited.");
+
+        Button(app, "Limits of schema.read").Click();
+        app.Find("dialog#role-drawer input[type=checkbox]").Change(true);
+        Button(app, "Done").Click();
+
+        app.Find("main [data-limited='schema.read']").TextContent.ShouldContain("Locales: en");
+        Box(app, "schema.read").TextContent.ShouldContain("Limited");
+        Save(app);
+        app.WaitForAssertion(() => Writes.Count.ShouldBe(1));
+        LastWrite(HttpMethod.Put)["grants"]![0]!.ToJsonString().ShouldBe("""{"permission":"schema.read","constraints":{"locales":["en"]}}""");
+    }
+
+    [Fact]
+    public void AGrantTheCallerDoesNotHoldIsMarked()
+    {
+        var app = Open($"roles/{Reviewers:D}");
+        app.WaitForAssertion(() => Box(app, "users.manage"));
+
+        Box(app, "users.manage").TextContent.ShouldContain("Not among your permissions");
+        Box(app, "schema.read").TextContent.ShouldNotContain("Not among your permissions");
+        app.Find("main [data-grant='users.manage']").TextContent.ShouldContain("Not among your permissions");
+    }
+
+    [Theory]
+    [InlineData("PUT", "FCMS3043", "A built-in role cannot be deleted, and of Super Admin only whether its holders sign in with a second factor can be changed.")]
+    [InlineData("PUT", "FCMS3052", "This change would leave no active Super Admin, so it was refused.")]
+    [InlineData("DELETE", "FCMS3044", "Not deleted: this role is still held by users, by API keys that are not revoked or by member groups. Take it from them first.")]
+    public void ARefusalIsShownByItsCode(string method, string code, string shown)
+    {
+        Refuse = (sent, _) => sent.Method == method ? Problem(HttpStatusCode.Conflict, code, "id") : null;
+        var app = Open($"roles/{Reviewers:D}");
+        app.WaitForAssertion(() => Box(app, "schema.read"));
+
+        if (method == "PUT")
+        {
+            Save(app);
+        }
+        else
+        {
+            Button(app, "Delete the role…").Click();
+            app.Find("dialog#role-delete-dialog").TextContent.ShouldContain("The role Reviewers of Main is deleted, with its 2 grants.");
+            app.FindAll("dialog#role-delete-dialog button").Single(button => button.TextContent.Trim() == "Delete the role").Click();
+        }
+
+        app.WaitForAssertion(() => Alert(app).ShouldBe(shown));
+        Navigation.Uri.ShouldEndWith($"/roles/{Reviewers:D}");
+    }
+
+    [Fact]
+    public void ARefusalAboveTheCallersReachShowsTheServersDetail()
+    {
+        Refuse = (method, _) => method == HttpMethod.Put ? ServerProblem(HttpStatusCode.Forbidden, "FCMS3103", "Forbidden", "The role grants more than the caller holds.") : null;
+        var app = Open($"roles/{Reviewers:D}");
+        app.WaitForAssertion(() => Box(app, "schema.read"));
+
+        Save(app);
+
+        app.WaitForAssertion(() => Alert(app).ShouldStartWith("Reviewers grants more than your roles hold"));
+        Alert(app).ShouldEndWith("The role grants more than the caller holds.");
+    }
+
+    [Fact]
+    public void AGrantTheServerRefusesIsMarkedInItsBox()
+    {
+        Refuse = (method, _) => method == HttpMethod.Put ? Problem(HttpStatusCode.BadRequest, "FCMS3042", "grants[1].constraints.fields") : null;
+        var app = Open($"roles/{Desk:D}");
+        app.WaitForAssertion(() => Box(app, "content.article.update"));
+
+        Save(app);
+
+        app.WaitForAssertion(() => app.Find("main .fl-card [role=alert]").TextContent.ShouldBe("The role was not saved: the server refused the grants marked."));
+        Box(app, "content.article.update").QuerySelector("button")!.GetAttribute("aria-invalid").ShouldBe("true");
+        Box(app, "content.article.read").QuerySelector("[aria-invalid]").ShouldBeNull();
+    }
+
+    // A role has no ETag: another change saved meanwhile is refused with FCMS3045, and the role is read again with what the
+    // user changed put back on it.
+    [Fact]
+    public void AConcurrentChangeReadsTheRoleAgainWithoutDroppingWhatTheUserChanged()
+    {
+        var refusals = 1;
+        Refuse = (method, _) => method == HttpMethod.Put && refusals-- > 0 ? Problem(HttpStatusCode.Conflict, "FCMS3045", "id") : null;
+        var app = Open($"roles/{Reviewers:D}");
+        app.WaitForAssertion(() => Box(app, "schema.read"));
+
+        Field(app, "Name").Change("Mine");
+        Tick(app, "roles.manage").Change(true);
+        RoleOf(Reviewers)["description"] = "Theirs";
+        Save(app);
+
+        app.WaitForAssertion(() => Alert(app).ShouldBe(
+            "Someone saved a change of this role while you edited it. The role was read again, with your changes kept on it: check it and save again."));
+        Field(app, "Name").GetAttribute("value").ShouldBe("Mine");
+        Field(app, "Description").GetAttribute("value").ShouldBe("Theirs");
+        Tick(app, "roles.manage").HasAttribute("checked").ShouldBeTrue();
+
+        Save(app);
+
+        app.WaitForAssertion(() => Writes.Count.ShouldBe(2));
+        var sent = LastWrite(HttpMethod.Put);
+        ((string)sent["name"]!, (string)sent["description"]!).ShouldBe(("Mine", "Theirs"));
+        sent["grants"]!.AsArray().Select(grant => (string)grant!["permission"]!).ShouldBe(["schema.read", "users.manage", "roles.manage"]);
+    }
+
+    [Fact]
+    public void ANewRoleIsCreatedInTheShellsSiteAndOpened()
+    {
+        var app = Open("roles/new");
+        app.WaitForAssertion(() => Field(app, "Name"));
+        app.Find("main .fl-page-header__meta").TextContent.ShouldBe("Not saved yet");
+
+        Save(app);
+        app.WaitForAssertion(() => Field(app, "Name").GetAttribute("aria-invalid").ShouldBe("true"));
+        Writes.ShouldBeEmpty();
+
+        Field(app, "Name").Change("Translators");
+        Tick(app, "content.*.read").Change(true);
+        Save(app);
+
+        app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("roles/0193a1b2-0000-7000-8000-000000000001"));
+        var sent = LastWrite(HttpMethod.Post);
+        sent["siteId"]!.GetValue<string>().ShouldBe(MainSite.ToString("D"));
+        sent["grants"]!.ToJsonString().ShouldBe("""[{"permission":"content.*.read"}]""");
+    }
+
+    [Fact]
+    public void SuperAdminShowsEveryPermissionAndHasNoDelete()
+    {
+        var app = Open($"roles/{SuperAdmin:D}");
+        app.WaitForAssertion(() => Field(app, "Name"));
+
+        Field(app, "Name").HasAttribute("readonly").ShouldBeTrue();
+        Field(app, "Description").HasAttribute("readonly").ShouldBeTrue();
+        app.FindAll("main [data-box]").ShouldBeEmpty();
+        app.Find("main code").TextContent.ShouldBe("*");
+        app.FindAll("button").ShouldNotContain(button => button.TextContent.Trim() == "Delete the role…");
+    }
+
+    [Fact]
+    public void ThePublicRoleIsEditedUnderItsNoticeAndKeepsItsName()
+    {
+        var app = Open($"roles/{SeededPublic:D}");
+        app.WaitForAssertion(() => Field(app, "Name"));
+
+        app.Find("main [role=note]").TextContent.ShouldContain("Public role of every site");
+        Field(app, "Name").HasAttribute("readonly").ShouldBeTrue();
+        app.FindAll("button").ShouldNotContain(button => button.TextContent.Trim() == "Delete the role…");
+        Tick(app, "content.article.read").Change(true);
+        Save(app);
+
+        app.WaitForAssertion(() => Writes.Count.ShouldBe(1));
+        LastWrite(HttpMethod.Put)["grants"]!.ToJsonString().ShouldBe("""[{"permission":"content.article.read"}]""");
+    }
+
+    [Fact]
+    public void ARoleOfEverySiteIsNotManagedByACallerWhoManagesTheRolesOfASite()
+    {
+        var app = Open($"roles/{SeededPublic:D}", inSite: ["roles.manage"], forInstance: []);
+
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("Role not managed here"));
+    }
+
+    [Fact]
+    public void ARoleThatDoesNotExistIsNotFound()
+    {
+        var app = Open("roles/0193a1b2-0000-7000-8000-0000000000ff");
+
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("Role not found"));
+    }
+
+    [Fact]
+    public void AChangedRoleAsksBeforeItIsLeft()
+    {
+        var app = Open($"roles/{Reviewers:D}");
+        app.WaitForAssertion(() => Box(app, "schema.read"));
+        var role = Navigation.Uri;
+        Tick(app, "roles.manage").Change(true);
+
+        Navigation.NavigateTo("roles");
+
+        app.WaitForAssertion(() => LeaveDialog(app).Instance.Open.ShouldBeTrue());
+        LeaveDialog(app).FindAll("button").Single(button => button.TextContent.Trim() == "Keep editing").Click();
+        app.WaitForAssertion(() => LeaveDialog(app).Instance.Open.ShouldBeFalse());
+        Navigation.Uri.ShouldBe(role);
+
+        Navigation.NavigateTo("roles");
+        app.WaitForAssertion(() => LeaveDialog(app).Instance.Open.ShouldBeTrue());
+        LeaveDialog(app).FindAll("button").Single(button => button.TextContent.Trim() == "Leave").Click();
+        app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("/roles"));
+    }
+
+    private static IRenderedComponent<FlDialog> LeaveDialog(IRenderedComponent<AdminApp> app) =>
+        app.FindComponents<FlDialog>().Single(dialog => dialog.Instance.Title == "Leave with unsaved changes?");
+}
