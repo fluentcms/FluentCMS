@@ -1,0 +1,81 @@
+@* The states of the whole page of one record (admin/design/users-states.html#loading, #not-found, #failed; the same in the
+   pages of members, API keys and jobs): while it is read, its header with the way back and the area's heading, a status
+   line and the cards in outline; a record the server does not know, and a read that failed, as a card whose empty state
+   carries the page's heading. *@
+
+@switch (State)
+{
+    case RecordState.Loading:
+        <div class="fl-stack fl-app-shell__page">
+            <header class="fl-page-header">
+                <FlButton class="fl-page-header__back" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.ArrowLeft" DirectionalIcon Label="@BackText" Href="@BackHref" />
+                <div class="fl-page-header__main">
+                    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">@Heading</h1></div>
+                </div>
+            </header>
+            <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@LoadingText</p>
+            <div class="fl-columns" aria-hidden="true">
+                <div class="fl-stack fl-columns__main">
+                    <div class="fl-card"><div class="fl-card__body"><div class="fl-stack fl-stack--gap-4"><span class="fl-skeleton fl-skeleton--l fl-skeleton--short"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span></div></div></div>
+                    <div class="fl-card"><div class="fl-card__body"><div class="fl-stack fl-stack--gap-4"><span class="fl-skeleton fl-skeleton--l fl-skeleton--short"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span></div></div></div>
+                </div>
+                <div class="fl-stack fl-columns__side">
+                    <div class="fl-card"><div class="fl-card__body"><div class="fl-stack fl-stack--gap-4"><span class="fl-skeleton fl-skeleton--l fl-skeleton--short"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span></div></div></div>
+                </div>
+            </div>
+        </div>
+        break;
+    case RecordState.NotFound:
+        <div class="fl-stack fl-app-shell__page">
+            <FlCard aria-labelledby="record-state-title">
+                <FlEmptyState id="record-state" HeadingLevel="1" Icon="FlIcons.Search" Title="@NotFoundHeading" Text="@NotFoundText">
+                    <Actions><FlButton Icon="FlIcons.ArrowLeft" DirectionalIcon Href="@BackHref">@BackText</FlButton></Actions>
+                </FlEmptyState>
+            </FlCard>
+        </div>
+        break;
+    case RecordState.Failed:
+        <div class="fl-stack fl-app-shell__page">
+            <FlCard aria-labelledby="record-state-title" role="alert">
+                <FlEmptyState id="record-state" HeadingLevel="1" Icon="FlIcons.TriangleAlert" Title="@FailedHeading">
+                    <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="OnRetry">@TryAgainText</FlButton></Actions>
+                </FlEmptyState>
+            </FlCard>
+        </div>
+        break;
+}
+
+@code {
+    // Ready draws nothing: the page draws the record.
+    [Parameter, EditorRequired]
+    public RecordState State { get; set; }
+
+    // The area's word for one record while it is read, as "User".
+    [Parameter, EditorRequired]
+    public string Heading { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string LoadingText { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string BackHref { get; set; } = string.Empty;
+
+    // "Back to the users", the name of the way back.
+    [Parameter, EditorRequired]
+    public string BackText { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string NotFoundHeading { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? NotFoundText { get; set; }
+
+    [Parameter, EditorRequired]
+    public string FailedHeading { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string TryAgainText { get; set; } = string.Empty;
+
+    [Parameter]
+    public EventCallback OnRetry { get; set; }
+}

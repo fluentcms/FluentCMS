@@ -188,7 +188,10 @@ public sealed class SignInTests : IAsyncDisposable
         var pending = Pending();
         _authority.Nonce = pending.Nonce;
         var loader = new HeldLoader();
-        var tab = NewTab(loader: loader);
+        // The users page reads the users, the roles and the invitations on arrival.
+        const string none = """{"items":[],"total":0,"page":1,"pageSize":25}""";
+        var pageReads = new ScriptedServer().Answer(HttpStatusCode.OK, none).Answer(HttpStatusCode.OK, none).Answer(HttpStatusCode.OK, none);
+        var tab = NewTab(api: pageReads, loader: loader);
         tab.Management.Grant(FakeManagementServer.MainSite, ["schema.read", "users.manage"]);
         tab.Management.Access[FakeManagementServer.MainSite]["instancePermissions"] = new JsonArray("users.manage");
 

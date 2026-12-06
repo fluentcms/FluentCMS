@@ -1,0 +1,60 @@
+@* Adding to a short list from the header of its card (decided in slice S4, A7): a menu button that lists what is not held
+   yet, each with a note, and acts at once on a pick: "Add a role" of a user, "Add to a group" of a member. While what it
+   lists is read, the button waits; when it could not be read, the header says so with a retry. *@
+@typeparam TItem
+@inject IStringLocalizer<CommonResources> L
+
+@if (Failed)
+{
+    <span class="fl-cluster fl-cluster--gap-2" role="alert">@FailedText<FlButton Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="OnRetry">@L["Common.Roles.TryAgain"]</FlButton></span>
+}
+else
+{
+    <FlButton Size="FlSize.Small" Icon="FlIcons.Plus" popovertarget="@Id" aria-haspopup="menu" Busy="@(Items is null)"
+              Disabled="@(Disabled || Items is { Count: 0 })">@Text</FlButton>
+    <FlMenu id="@Id" Label="@MenuLabel" Align="FlMenuAlign.End">
+        @foreach (var item in Items ?? [])
+        {
+            <FlMenuItem Description="@ItemNote(item)" OnClick="@(() => OnPick.InvokeAsync(item))">@ItemText(item)</FlMenuItem>
+        }
+    </FlMenu>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = string.Empty;
+
+    // The words of the button, such as "Add a role".
+    [Parameter, EditorRequired]
+    public string Text { get; set; } = string.Empty;
+
+    // The name of the menu, such as "Role to add".
+    [Parameter, EditorRequired]
+    public string MenuLabel { get; set; } = string.Empty;
+
+    // What can be added; null while it is read.
+    [Parameter]
+    public IReadOnlyList<TItem>? Items { get; set; }
+
+    [Parameter, EditorRequired]
+    public Func<TItem, string> ItemText { get; set; } = null!;
+
+    [Parameter]
+    public Func<TItem, string?> ItemNote { get; set; } = _ => null;
+
+    [Parameter]
+    public EventCallback<TItem> OnPick { get; set; }
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    // The items could not be read: FailedText and a retry stand in the header.
+    [Parameter]
+    public bool Failed { get; set; }
+
+    [Parameter]
+    public string? FailedText { get; set; }
+
+    [Parameter]
+    public EventCallback OnRetry { get; set; }
+}

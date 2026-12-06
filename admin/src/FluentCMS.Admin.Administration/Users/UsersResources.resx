@@ -94,7 +94,7 @@
     <value>Send the invitation</value>
   </data>
   <data name="Users.Invite.Sent" xml:space="preserve">
-    <value>An invitation was sent to {0}. It can be accepted until {1}.</value>
+    <value>An invitation was sent to {0}.</value>
   </data>
   <data name="Users.Invite.UnknownRole" xml:space="preserve">
     <value>Not sent: one of the roles no longer exists. Choose the roles again.</value>
@@ -106,7 +106,7 @@
     <value>The invitation could not be sent. Try again.</value>
   </data>
   <data name="Users.Invitations.Heading" xml:space="preserve">
-    <value>Pending invitations</value>
+    <value>Invitations</value>
   </data>
   <data name="Users.Invitations.Loading" xml:space="preserve">
     <value>Loading the invitations…</value>
@@ -205,7 +205,7 @@
     <value>Password</value>
   </data>
   <data name="Users.Detail.MustChange" xml:space="preserve">
-    <value>Must be changed at the next sign-in</value>
+    <value>Must be changed at the next sign-in.</value>
   </data>
   <data name="Users.Detail.NoChangeAsked" xml:space="preserve">
     <value>No change asked for</value>
@@ -392,5 +392,83 @@
   </data>
   <data name="Users.Logins.RemoveFailed" xml:space="preserve">
     <value>The login could not be removed. Try again.</value>
+  </data>
+  <data name="Users.Page.Introduction" xml:space="preserve">
+    <value>The people who sign in to this admin.</value>
+  </data>
+  <data name="Users.Tabs.Label" xml:space="preserve">
+    <value>Users and invitations</value>
+  </data>
+  <data name="Users.Tabs.Users" xml:space="preserve">
+    <value>Users</value>
+  </data>
+  <data name="Users.Tabs.Invitations" xml:space="preserve">
+    <value>Invitations</value>
+  </data>
+  <data name="Users.Invite.Intro" xml:space="preserve">
+    <value>The address gets a mail with a link to make its account.</value>
+  </data>
+  <data name="Users.Invite.Roles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="Users.Invite.ChooseRoles" xml:space="preserve">
+    <value>Choose roles</value>
+  </data>
+  <data name="Users.Invite.SentUntil" xml:space="preserve">
+    <value>It can be accepted until {0}.</value>
+  </data>
+  <data name="Users.Invitations.Email" xml:space="preserve">
+    <value>Email address</value>
+  </data>
+  <data name="Users.Invitations.RolesColumn" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="Users.Invitations.SentColumn" xml:space="preserve">
+    <value>Sent</value>
+  </data>
+  <data name="Users.Invitations.OpenUntil" xml:space="preserve">
+    <value>Open until</value>
+  </data>
+  <data name="Users.Invitations.Actions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="Users.Invitations.Tomorrow" xml:space="preserve">
+    <value>Tomorrow</value>
+  </data>
+  <data name="Users.Invitations.RevokeTitle" xml:space="preserve">
+    <value>Revoke the invitation?</value>
+  </data>
+  <data name="Users.Invitations.RevokeText" xml:space="preserve">
+    <value>The invitation to {0} is revoked: its link no longer works, and the address gets none of its roles. To invite the address again, send a new invitation.</value>
+  </data>
+  <data name="Users.Detail.NotFoundText" xml:space="preserve">
+    <value>There is no user at this address.</value>
+  </data>
+  <data name="Users.Detail.Reset" xml:space="preserve">
+    <value>Reset…</value>
+  </data>
+  <data name="Users.Detail.ResetWhich" xml:space="preserve">
+    <value> two-factor sign-in</value>
+  </data>
+  <data name="Users.Detail.ResetTitle" xml:space="preserve">
+    <value>Reset two-factor sign-in?</value>
+  </data>
+  <data name="Users.Detail.ResetText" xml:space="preserve">
+    <value>The authenticator and the recovery codes of {0} are removed and its sessions end; a role that requires two-factor sign-in asks it to enrol again.</value>
+  </data>
+  <data name="Users.Detail.DeactivatedText" xml:space="preserve">
+    <value>Its sessions ended, and it cannot sign in until it is reactivated.</value>
+  </data>
+  <data name="Users.State.LockedOutShort" xml:space="preserve">
+    <value>Locked out</value>
+  </data>
+  <data name="Users.Roles.AddMenu" xml:space="preserve">
+    <value>Add a role</value>
+  </data>
+  <data name="Users.Roles.RemoveLabel" xml:space="preserve">
+    <value>Remove the role {0}</value>
+  </data>
+  <data name="Users.Logins.RemoveText" xml:space="preserve">
+    <value>{0} can no longer sign in through {1}, and its sessions end. The server refuses to remove a user's last way to sign in.</value>
   </data>
 </root>

@@ -1,0 +1,111 @@
+@* One role, in a select (admin/design/api-keys-new.html): the roles the caller may hand out, read once from GET /roles when
+   the page gives none, each of a site named with its site. While they are read, or when they could not be, the field says
+   so in place of the select, and the rest of the form stays. *@
+@implements IDisposable
+@inject IManagementApi Api
+@inject AdminContext Context
+@inject IStringLocalizer<CommonResources> L
+
+<FlField Label="@Label" Required="@Required" Help="@Help" Error="@Error" For="@Id">
+    @if (failed)
+    {
+        <FlAlert Tone="FlBadgeTone.Danger" Assertive>
+            <ChildContent>@L["Common.Roles.Failed"]</ChildContent>
+            <Actions><FlButton Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="ReadAsync">@L["Common.Roles.TryAgain"]</FlButton></Actions>
+        </FlAlert>
+    }
+    else if (roles is null)
+    {
+        <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Common.Roles.Loading"]</p>
+    }
+    else
+    {
+        <FlSelect id="@Id" Options="@Options" Value="@Value?.ToString("D")" ValueChanged="@OnChangedAsync" ValueExpression="@(() => text)"
+                  Placeholder="@L["Common.Roles.Placeholder"]" Disabled="@Disabled" />
+    }
+</FlField>
+
+@code {
+    private IReadOnlyList<RoleSummary>? roles;
+    private bool failed;
+    private string? text;
+    private CancellationTokenSource? reading;
+
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = string.Empty;
+
+    [Parameter]
+    public Guid? Value { get; set; }
+
+    [Parameter]
+    public EventCallback<Guid?> ValueChanged { get; set; }
+
+    // The roles to offer, when the page has read them; read here otherwise.
+    [Parameter]
+    public IReadOnlyList<RoleSummary>? Roles { get; set; }
+
+    // Narrows the roles offered.
+    [Parameter]
+    public Func<RoleSummary, bool>? Offers { get; set; }
+
+    [Parameter]
+    public bool Required { get; set; }
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    [Parameter]
+    public string? Error { get; set; }
+
+    [Parameter]
+    public string? Help { get; set; }
+
+    private IReadOnlyList<FlSelectOption> Options =>
+        [.. (roles ?? []).Where(role => Offers?.Invoke(role) != false).Select(role => new FlSelectOption(role.Id.ToString("D"), RoleNames.Of(role, L, Context)))];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Roles is not null)
+        {
+            (roles, failed) = (Roles, false);
+        }
+        else if (roles is null && !failed && reading is null)
+        {
+            await ReadAsync();
+        }
+    }
+
+    public void Dispose()
+    {
+        reading?.Cancel();
+        reading?.Dispose();
+    }
+
+    private async Task ReadAsync()
+    {
+        reading?.Cancel();
+        reading?.Dispose();
+        var current = reading = new CancellationTokenSource();
+        (roles, failed) = (null, false);
+        try
+        {
+            roles = await Api.GetRolesAsync(current.Token);
+        }
+        catch (OperationCanceledException) when (current.IsCancellationRequested)
+        {
+        }
+        catch (Exception failure) when (failure is ApiProblemException or HttpRequestException or TaskCanceledException or JsonException)
+        {
+            failed = true;
+        }
+    }
+
+    private Task OnChangedAsync(string? value)
+    {
+        text = value;
+        return ValueChanged.InvokeAsync(Guid.TryParse(value, out var id) ? id : null);
+    }
+}
