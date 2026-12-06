@@ -203,38 +203,28 @@
                     </FlEmptyState>
                 </FlCard>
             }
+            else if (InPanel)
+            {
+                @* In a panel the groups and tabs stand in one stack with the status card under them (entry-panel.html). *@
+                <div class="fl-stack">
+                    @FormMain()
+                    @StatusCard()
+                </div>
+            }
             else
             {
                 <div class="fl-columns">
                     <div class="fl-stack fl-columns__main">
-                        @if (Untabbed is { } main)
-                        {
-                            @Groups(main)
-                        }
-                        @if (ShownTabs.Any())
-                        {
-                            <FlTabs id="@IdOf("entry-tabs")" Label="@L["Content.Form.Tabs"]" Value="@ActiveTab" ValueChanged="@(value => activeTab = value)">
-                                @foreach (var index in ShownTabs)
-                                {
-                                    var problems = ProblemsIn(tabbed[index]);
-                                    <FlTab @key="index" Value="@TabId(index)" Text="@(tabbed[index].Name!)" Status="@(problems > 0 ? FlTabStatus.Danger : null)"
-                                           StatusText="@(problems > 0 ? ProblemCount(problems) : null)">
-                                        <div class="fl-stack">@Groups(tabbed[index])</div>
-                                    </FlTab>
-                                }
-                            </FlTabs>
-                        }
+                        @FormMain()
                     </div>
                     <aside class="fl-stack fl-columns__side" aria-label="@L["Content.Form.Details"]">
-                        <EntryStatusCard Type="@(type!)" Entry="@read?.Entry" EntryId="@entryId" Site="@site" Locale="@locale" LocaleCode="@ContentCode" Locales="@locales"
-                                         Access="@access" MayUnpublish="@MayUnpublish" MayDiscard="@MayDiscard" Unsaved="@IsDirty" OnScheduleChanged="ScheduleChanged"
-                                         OnUnpublish="@(() => Ask(EntryAction.Unpublish))" OnDiscard="@(() => Ask(EntryAction.Discard))" OnCompare="@CompareIn(generation)" />
+                        @StatusCard()
                         @if (MayShowHistory)
                         {
                             <EntryLastVersions Type="@Type" EntryId="@entryId!.Value" Site="@read!.Site" Locale="@read.Locale" Version="@read.Entry!.Version"
                                                OnViewAll="@(() => historyOpen = true)" OnNewest="@(newest => lastSaved = newest)" />
                         }
-                        @if (entryId is { } infoId && !InPanel)
+                        @if (entryId is { } infoId)
                         {
                             <EntryInfoCard Type="@(type!)" Id="@infoId" Entry="@read?.Entry" Locales="@locales" />
                         }
@@ -1809,6 +1799,35 @@
     };
 
     // The fields of a tab: each group a card, named by the group, or by the tab when it has none, or else by its fields.
+    private RenderFragment FormMain() => __builder =>
+    {
+        if (Untabbed is { } main)
+        {
+            @Groups(main)
+        }
+
+        if (ShownTabs.Any())
+        {
+            <FlTabs id="@IdOf("entry-tabs")" Label="@L["Content.Form.Tabs"]" Value="@ActiveTab" ValueChanged="@(value => activeTab = value)">
+                @foreach (var index in ShownTabs)
+                {
+                    var problems = ProblemsIn(tabbed[index]);
+                    <FlTab @key="index" Value="@TabId(index)" Text="@(tabbed[index].Name!)" Status="@(problems > 0 ? FlTabStatus.Danger : null)"
+                           StatusText="@(problems > 0 ? ProblemCount(problems) : null)">
+                        <div class="fl-stack">@Groups(tabbed[index])</div>
+                    </FlTab>
+                }
+            </FlTabs>
+        }
+    };
+
+    private RenderFragment StatusCard() => __builder =>
+    {
+        <EntryStatusCard Type="@(type!)" Entry="@read?.Entry" EntryId="@entryId" Site="@site" Locale="@locale" LocaleCode="@ContentCode" Locales="@locales"
+                         Access="@access" MayUnpublish="@MayUnpublish" MayDiscard="@MayDiscard" Unsaved="@IsDirty" OnScheduleChanged="ScheduleChanged"
+                         OnUnpublish="@(() => Ask(EntryAction.Unpublish))" OnDiscard="@(() => Ask(EntryAction.Discard))" OnCompare="@CompareIn(generation)" />
+    };
+
     private RenderFragment Groups(FormTab tab) => __builder =>
     {
         foreach (var group in tab.Groups.Where(group => group.Fields.Any(Shows)))
