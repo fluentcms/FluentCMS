@@ -1,7 +1,7 @@
 @* The page of an entry that is in the trash (decided in slice S3, point 2; admin/design/entry-states.html#in-the-trash): the
    day it was moved there, the day it is removed for good, and "Restore", which the form shows only once a lookup in the
-   trash found the entry for this user. A restore that fails stays on the page; one the server refuses to the user is not
-   offered again, since a lookup is allowed to a user who may only purge. *@
+   trash found the entry for this user, and only with the restore access. A restore that fails stays on the page; one the
+   server refuses to the user is not offered again. *@
 @inject ManagementClient Client
 @inject FormatService Format
 @inject IFlToastService Toasts
@@ -28,12 +28,12 @@
             {
                 <p class="fl-empty-state__text">@L["Content.Form.InTrash.Text", AdminLabels.Entry(Type, Entry), Day(movedOn), Day(removedOn)]</p>
             }
-            @if (!refused)
+            @if (Offered)
             {
                 <p class="fl-empty-state__text">@L["Content.Form.InTrash.Hint"]</p>
             }
             <div class="fl-empty-state__actions">
-                @if (!refused)
+                @if (Offered)
                 {
                     <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Undo2" OnClick="RestoreAsync">@L["Content.Form.InTrash.Restore"]</FlButton>
                 }
@@ -62,6 +62,10 @@
     [Parameter]
     public string? Site { get; set; }
 
+    // The restore access of the type (GET /me/access); without it the page shows the facts alone.
+    [Parameter]
+    public bool MayRestore { get; set; }
+
     // The locale the lookup found the entry in.
     [Parameter]
     public string? Locale { get; set; }
@@ -76,6 +80,8 @@
     // Raised once the entry is back, so the form reads it.
     [Parameter]
     public EventCallback OnRestored { get; set; }
+
+    private bool Offered => MayRestore && !refused;
 
     private string Day(DateTimeOffset at) => DashboardTime.FullDay(Format, DateOnly.FromDateTime(Format.Local(at)));
 

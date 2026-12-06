@@ -219,6 +219,8 @@ FluentCMS.Admin.Content.EntryInTrash.Entry.set -> void
 FluentCMS.Admin.Content.EntryInTrash.EntryInTrash() -> void
 FluentCMS.Admin.Content.EntryInTrash.Locale.get -> string?
 FluentCMS.Admin.Content.EntryInTrash.Locale.set -> void
+FluentCMS.Admin.Content.EntryInTrash.MayRestore.get -> bool
+FluentCMS.Admin.Content.EntryInTrash.MayRestore.set -> void
 FluentCMS.Admin.Content.EntryInTrash.OnRestored.get -> Microsoft.AspNetCore.Components.EventCallback
 FluentCMS.Admin.Content.EntryInTrash.OnRestored.set -> void
 FluentCMS.Admin.Content.EntryInTrash.Site.get -> string?
