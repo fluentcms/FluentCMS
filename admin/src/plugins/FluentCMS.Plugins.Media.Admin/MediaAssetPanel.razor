@@ -1,0 +1,676 @@
+@* The panel of a file, a drawer over the library (spec 4.14; admin/design/media-asset.html): its locale, the focal point and
+   the alt text of an image, the details form, the facts, the entries that use it, and download, move, replace and delete.
+   Each change shows only for a user who holds its media.* permission; the server checks every call. The saves of the parts
+   and the actions go one at a time through a MediaSaveGate, and an answer about a file the panel no longer shows changes
+   nothing in it. *@
+@inject IManagementApi Api
+@inject IAdminContext Context
+@inject AdminConfiguration Configuration
+@inject NavigationManager Navigation
+@inject IFlToastService Toasts
+@inject IStringLocalizer<MediaResources> L
+
+<CascadingValue Value="@gate" IsFixed="true">
+    <FlDrawer id="@id" Title="@((asset ?? Asset)?.FileName ?? L["Media.Panel.Title"].Value)" Size="FlSize.Large" Open="@Open" OpenChanged="DrawerChangedAsync"
+              RequireAction="@Unsaved" CloseLabel="@L["Media.Panel.Close"]" class="admin-media-panel">
+        <ChildContent>
+            @if (problem is { } failed)
+            {
+                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@L["Media.Panel.Failed"]">
+                    <ChildContent>
+                        @failed.Text
+                        @if (failed.Trace is { Length: > 0 } trace)
+                        {
+                            <br /><span class="admin-media__quiet">@L["Media.Browser.Trace", trace]</span>
+                        }
+                    </ChildContent>
+                    <Actions>
+                        @if (!failed.Gone && loaded is { } id)
+                        {
+                            <FlButton OnClick="@(() => RetryAsync(id))">@L["Media.Browser.TryAgain"]</FlButton>
+                        }
+                    </Actions>
+                </FlEmptyState>
+            }
+            else if (asset is { } shown)
+            {
+                <div class="fl-stack fl-stack--gap-4">
+                    @if (!Access.Edit)
+                    {
+                        <FlAlert Tone="FlBadgeTone.Info" Announce="false" Title="@L["Media.Panel.ReadOnly"]" />
+                    }
+                    <div class="fl-cluster fl-cluster--gap-2" role="group" aria-label="@L["Media.Panel.Actions"]">
+                        @if (shown.IsPrivate)
+                        {
+                            <FlButton Icon="FlIcons.Download" Busy="@downloading" Disabled="@busy" OnClick="DownloadAsync">@L["Media.Panel.Download"]</FlButton>
+                        }
+                        else
+                        {
+                            <FlButton Icon="FlIcons.Download" Href="@MediaFormat.Resolve(Configuration.ApiBaseUrl, shown.Urls.Original)" download="@shown.FileName">@L["Media.Panel.Download"]</FlButton>
+                        }
+                        @if (Access.Edit)
+                        {
+                            <FlButton Icon="FlIcons.Folder" Disabled="@busy" OnClick="StartMove" aria-haspopup="dialog">@L["Media.Panel.Move"]</FlButton>
+                            <FlButton Icon="FlIcons.RefreshCw" Disabled="@busy" OnClick="StartReplace" aria-haspopup="dialog">@L["Media.Panel.Replace"]</FlButton>
+                        }
+                        @if (Access.Delete)
+                        {
+                            <FlButton Icon="FlIcons.Trash2" Danger Disabled="@busy" OnClick="StartDelete" aria-haspopup="dialog">@L["Media.Panel.Delete"]</FlButton>
+                        }
+                    </div>
+
+                    @if (Locales.Count > 1)
+                    {
+                        <FlField Label="@L["Media.Panel.Locale"]" Help="@L["Media.Panel.LocaleHelp"]">
+                            <FlSelect Options="@Locales" Value="@(askedLocale ?? shown.Locale)" ValueChanged="ChangeLocaleAsync" ValueExpression="() => askedLocale" />
+                        </FlField>
+                    }
+
+                    @if (IsImage(shown))
+                    {
+                        <FlCard Title="@L["Media.Panel.Image"]" HeadingLevel="3" class="admin-media-panel__image">
+                            <div class="fl-stack fl-stack--gap-4">
+                                <MediaFocalPoint Asset="@shown" ReadOnly="@(!Access.Edit)" OnChanged="Changed" OnSaved="@(_ => Saved(L["Media.Focal.Saved"]))" />
+                                <MediaAltText @ref="altText" Asset="@shown" ReadOnly="@(!Access.Edit)" OnChanged="Changed" OnSaved="@(_ => Saved(L["Media.Alt.Saved"]))" />
+                            </div>
+                        </FlCard>
+                    }
+
+                    <FlCard Title="@L["Media.Panel.Details"]" HeadingLevel="3">
+                        <MediaAssetForm @ref="form" Asset="@shown" ReadOnly="@(!Access.Edit)" OnChanged="Changed" OnSaved="@(saved => Saved(L["Media.Panel.Saved", saved.FileName]))" OnEdited="StateHasChanged" />
+                    </FlCard>
+
+                    <FlCard Title="@L["Media.Panel.File"]" HeadingLevel="3">
+                        <dl class="fl-description-list admin-facts">
+                            <div class="fl-description-list__item"><dt>@L["Media.Panel.FileName"]</dt><dd>@shown.FileName</dd></div>
+                            <div class="fl-description-list__item"><dt>@L["Media.Column.Type"]</dt><dd>@shown.MimeType</dd></div>
+                            <div class="fl-description-list__item"><dt>@L["Media.Column.Size"]</dt><dd>@MediaFormat.Size(shown.Size, L)</dd></div>
+                            @if (MediaFormat.Dimensions(shown) is { } dimensions)
+                            {
+                                <div class="fl-description-list__item"><dt>@L["Media.Column.Dimensions"]</dt><dd>@dimensions</dd></div>
+                            }
+                            <div class="fl-description-list__item"><dt>@L["Media.Panel.Folder"]</dt><dd>@FolderPath(shown.FolderId)</dd></div>
+                            @if (shown.IsPrivate)
+                            {
+                                <div class="fl-description-list__item"><dt>@L["Media.Panel.Access"]</dt><dd><span class="admin-media__mark"><FlIcon Icon="FlIcons.Lock" Size="FlSize.Small" />@L["Media.Form.Private"]</span></dd></div>
+                            }
+                        </dl>
+                    </FlCard>
+
+                    <FlCard Title="@L["Media.Usage.Heading"]" HeadingLevel="3">
+                        @Usage
+                    </FlCard>
+                </div>
+            }
+            else
+            {
+                <div class="fl-stack" aria-busy="true">
+                    <p class="fl-cluster fl-cluster--gap-2 admin-media__quiet" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Media.Panel.Loading"]</p>
+                    <span class="fl-skeleton fl-skeleton--block admin-media__skeleton"></span>
+                    <span class="fl-skeleton"></span>
+                    <span class="fl-skeleton fl-skeleton--short"></span>
+                </div>
+            }
+        </ChildContent>
+        <Footer>
+            @if (Unsaved)
+            {
+                <span class="admin-media__quiet" role="status">@L["Media.Panel.Unsaved"]</span>
+            }
+            <FlButton OnClick="CloseAsync">@L["Media.Panel.Close"]</FlButton>
+            @if (asset is not null && Access.Edit)
+            {
+                <FlButton Variant="FlButtonVariant.Primary" Busy="@(form?.Busy == true)" Disabled="@(form is not { HasChanges: true })" OnClick="SaveAsync">@L["Media.Form.Save"]</FlButton>
+            }
+        </Footer>
+    </FlDrawer>
+</CascadingValue>
+
+@if (asset is { } current)
+{
+    <FlDialog id="@($"{id}-move")" Title="@L["Media.Panel.MoveTitle", current.FileName]" Size="FlSize.Small" Open="@(step == Step.Move)" OnClose="CancelStep">
+        <ChildContent>
+            <FlField Label="@L["Media.Move.Target"]">
+                <FlSelect Options="@targets" Placeholder="@L["Media.Move.Choose"]" @bind-Value="target" />
+            </FlField>
+            @ActionError
+        </ChildContent>
+        <Footer>
+            <FlButton OnClick="CancelStep">@L["Media.Dialog.Cancel"]</FlButton>
+            <FlButton Variant="FlButtonVariant.Primary" Busy="@busy" Disabled="@(target is null)" OnClick="MoveAsync">@L["Media.Move.Save"]</FlButton>
+        </Footer>
+    </FlDialog>
+
+    <FlDialog id="@($"{id}-replace")" Title="@L["Media.Panel.ReplaceTitle", current.FileName]" Description="@ReplaceText" Open="@(step == Step.Replace)" OnClose="CancelStep">
+        <ChildContent>
+            @Entries
+            <FlFileDropZone @bind-Value="replacement" MaxSize="@MediaUploadQueue.MaxFileBytes" Title="@L["Media.Panel.ReplaceDrop"]" Hint="@L["Media.Panel.ReplaceHint"]" Disabled="@busy" aria-label="@L["Media.Panel.ReplaceFile"]" />
+            @ActionError
+        </ChildContent>
+        <Footer>
+            <FlButton OnClick="CancelStep">@L["Media.Dialog.Cancel"]</FlButton>
+            <FlButton Variant="FlButtonVariant.Primary" Danger Icon="FlIcons.RefreshCw" Busy="@busy" Disabled="@(Chosen is null)" OnClick="ReplaceAsync">@L["Media.Panel.Replace"]</FlButton>
+        </Footer>
+    </FlDialog>
+
+    <FlDialog id="@($"{id}-delete")" Title="@L["Media.Delete.Title", current.FileName]" Description="@DeleteText" Alert Open="@(step == Step.Delete)" OnClose="CancelStep">
+        <ChildContent>
+            @Entries
+            @ActionError
+        </ChildContent>
+        <Footer>
+            <FlButton OnClick="CancelStep">@L["Media.Dialog.Cancel"]</FlButton>
+            <FlButton Variant="FlButtonVariant.Primary" Danger Icon="FlIcons.Trash2" Busy="@busy" Disabled="@(usage is null)" OnClick="DeleteAsync">@L["Media.Delete.Confirm"]</FlButton>
+        </Footer>
+    </FlDialog>
+}
+
+<FlDialog id="@($"{id}-locale")" Title="@L["Media.Locale.Title"]" Description="@L["Media.Locale.Text"]" Alert Size="FlSize.Small" Open="@(askedLocale is not null)" OnClose="StayInLocale">
+    <Footer>
+        <FlButton OnClick="StayInLocale">@L["Media.Locale.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Danger OnClick="SwitchLocaleAsync">@L["Media.Locale.Confirm"]</FlButton>
+    </Footer>
+</FlDialog>
+
+<FlDialog id="@($"{id}-leave")" Title="@L["Media.Leave.Title"]" Description="@L["Media.Leave.Text"]" Alert Size="FlSize.Small" Open="@leaving" OnClose="@(() => leaving = false)">
+    <Footer>
+        <FlButton OnClick="@(() => leaving = false)">@L["Media.Leave.Stay"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Danger OnClick="LeaveAsync">@L["Media.Leave.Confirm"]</FlButton>
+    </Footer>
+</FlDialog>
+
+@code {
+    private enum Step
+    {
+        None,
+        Move,
+        Replace,
+        Delete,
+    }
+
+    private sealed record Failure(string Text, string? Trace, bool Gone);
+
+    private readonly string id = "media-panel-" + Guid.NewGuid().ToString("N");
+    private readonly MediaSaveGate gate = new();
+    private MediaAssetInfo? asset;
+    private Guid? loaded;
+    private IReadOnlyList<MediaUsageInfo>? usage;
+    private IReadOnlyList<MediaUsageRow> rows = [];
+    private bool usageFailed;
+    private Failure? problem;
+    private string? actionError;
+    private bool busy;
+    private bool downloading;
+    private bool leaving;
+    private Step step;
+    private IReadOnlyList<FlSelectOption> targets = [];
+    private string? target;
+    private IReadOnlyList<FlFile> replacement = [];
+    private int reads;
+    private int usageReads;
+    private string? askedLocale;
+    private MediaAltText? altText;
+    private MediaAssetForm? form;
+
+    [Parameter]
+    public MediaAssetInfo? Asset { get; set; }
+
+    [Parameter]
+    public bool Open { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    // The folders of the library, for a move and for the facts.
+    [Parameter]
+    public IReadOnlyList<MediaFolderInfo> Folders { get; set; } = [];
+
+    // Raised after a change the library shows: the details, the file, the folder, or a delete.
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    private MediaApi Media => new(Api);
+
+    private MediaAccess Access => MediaAccess.Of(Context.Access);
+
+    // Whether closing would lose something: a change of the form, or alt text that is typed and not saved.
+    private bool Unsaved => form?.HasChanges == true || altText?.Dirty == true;
+
+    private FlFile? Chosen => replacement.FirstOrDefault(file => file.Status != FlFileStatus.Rejected && file.BrowserFile is not null);
+
+    private IReadOnlyList<FlSelectOption> Locales =>
+        [.. (Context.Site?.Locales ?? []).Where(locale => locale.Enabled).OrderBy(locale => locale.Position).Select(locale => new FlSelectOption(locale.Code, LocaleName(locale.Code)))];
+
+    private static string LocaleName(string code)
+    {
+        try
+        {
+            return $"{System.Globalization.CultureInfo.GetCultureInfo(code).DisplayName} ({code.ToUpperInvariant()})";
+        }
+        catch (System.Globalization.CultureNotFoundException)
+        {
+            return code;
+        }
+    }
+
+    private static bool IsImage(MediaAssetInfo shown) =>
+        shown.MimeType.StartsWith("image/", StringComparison.OrdinalIgnoreCase) && shown.Urls.Thumbnail is { Length: > 0 };
+
+    private string FolderPath(Guid? folder) => folder is { } found && Folders.Any(item => item.Id == found) ? MediaFolders.Path(Folders, found) : L["Media.Folders.Root"];
+
+    private string ReplaceText => usage is null ? L["Media.Usage.Loading"]
+        : rows.Count > 0 ? L["Media.Replace.Used", MediaFormat.Number(rows.Count)] : L["Media.Replace.Unused"];
+
+    private string DeleteText => usage is null ? usageFailed ? L["Media.Usage.Failed"] : L["Media.Usage.Loading"]
+        : rows.Count > 0 ? L["Media.Delete.Used", MediaFormat.Number(rows.Count)] : L["Media.Delete.Unused"];
+
+    private RenderFragment? ActionError => actionError is { } error
+        ? @<FlAlert Tone="FlBadgeTone.Danger" Assertive Title="@ActionTitle">@error</FlAlert>
+        : null;
+
+    private string ActionTitle => step switch
+    {
+        Step.Move => L["Media.Panel.MoveFailed"],
+        Step.Replace => L["Media.Panel.ReplaceFailed"],
+        Step.Delete => L["Media.Panel.DeleteFailed"],
+        _ => L["Media.Save.Failed"],
+    };
+
+    private RenderFragment? Entries => rows.Count > 0
+        ? @<ul class="admin-media__entries">
+            @foreach (var row in rows)
+            {
+                <li @key="row.Href"><strong>@row.Label</strong> <span>@row.Type · @row.Where</span></li>
+            }
+          </ul>
+        : null;
+
+    private IReadOnlyList<FlColumn<MediaUsageRow>> UsageColumns =>
+    [
+        new("entry", L["Media.Usage.Entry"], row => @<a class="fl-link fl-link--quiet" href="@row.Href">@row.Label</a>) { RowHeader = true },
+        new("type", L["Media.Column.Type"], row => @<text>@row.Type</text>),
+        new("field", L["Media.Usage.Field"], row => @<text>@row.Where</text>),
+    ];
+
+    private RenderFragment Usage => __builder =>
+    {
+        if (usageFailed)
+        {
+            <FlAlert Tone="FlBadgeTone.Danger" Title="@L["Media.Usage.Failed"]">
+                <Actions><FlButton Size="FlSize.Small" OnClick="RetryUsageAsync">@L["Media.Browser.TryAgain"]</FlButton></Actions>
+            </FlAlert>
+        }
+        else if (usage is null)
+        {
+            <p class="fl-cluster fl-cluster--gap-2 admin-media__quiet" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Media.Usage.Loading"]</p>
+        }
+        else if (rows.Count == 0)
+        {
+            <p class="admin-media__quiet">@L["Media.Usage.None"]</p>
+        }
+        else
+        {
+            <FlTable TRow="MediaUsageRow" Label="@L["Media.Usage.Heading"]" Rows="@rows" RowId="@(row => row.Href)" Columns="@UsageColumns" Flush />
+        }
+    };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Open && Asset is { } opened && opened.Id != loaded)
+        {
+            (loaded, asset, usage, rows, usageFailed, problem, actionError, step, askedLocale, leaving) = (opened.Id, null, null, [], false, null, null, Step.None, null, false);
+            var reading = ReadAsync(opened.Id, Context.ContentLocale);
+            await ReadUsageAsync(opened.Id, Context.ContentLocale);
+            await reading;
+        }
+        else if (!Open)
+        {
+            loaded = null;
+        }
+    }
+
+    // Whether an answer about an asset is still about the one the panel shows.
+    private bool Shows(Guid asset) => Open && loaded == asset;
+
+    // The asset in the locale; a read that a later one overtook, or one of an asset the panel no longer shows, is dropped.
+    private async Task ReadAsync(Guid asset, string? locale)
+    {
+        var read = ++reads;
+        try
+        {
+            var found = await Media.GetAsync(asset, locale, CancellationToken.None);
+            if (read == reads && Shows(asset))
+            {
+                (this.asset, problem) = (found, null);
+                StateHasChanged();
+            }
+        }
+        catch (ApiProblemException failure) when (Shows(asset))
+        {
+            var gone = failure.Problem is { Status: 404 } or { Code: "FCMS1585" };
+            problem = new(gone ? L["Media.Panel.Gone"] : MediaRefusal.Text(failure.Problem, L), gone ? null : failure.Problem.TraceId, gone);
+        }
+        catch (Exception failure) when (Shows(asset) && failure is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        {
+            problem = new(L["Media.Dialog.Failed"], null, false);
+        }
+    }
+
+    private async Task RetryAsync(Guid asset)
+    {
+        problem = null;
+        await ReadAsync(asset, Context.ContentLocale);
+    }
+
+    // The entries that use the asset, read once each time the panel opens it, whatever locale it shows meanwhile.
+    private async Task ReadUsageAsync(Guid asset, string? locale)
+    {
+        var read = ++usageReads;
+        try
+        {
+            var used = await Media.UsageAsync(asset, CancellationToken.None);
+            var labelled = await MediaUsage.RowsAsync(Media, used, locale, CancellationToken.None);
+            if (read == usageReads && Shows(asset))
+            {
+                (usage, rows, usageFailed) = (used, labelled, false);
+            }
+        }
+        catch (Exception failure) when (Shows(asset) && failure is ApiProblemException or HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        {
+            usageFailed = true;
+        }
+    }
+
+    private Task RetryUsageAsync()
+    {
+        usageFailed = false;
+        return loaded is { } asset ? ReadUsageAsync(asset, Context.ContentLocale) : Task.CompletedTask;
+    }
+
+    // A switch loses the alt text and the caption of the locale that are not saved, so the user is asked first; a part whose
+    // save has not ended counts as not saved. The form keeps the values it holds that are not per locale. The read of the
+    // other locale waits for the saves under way, which end in the locale they were made in.
+    private Task ChangeLocaleAsync(string? locale)
+    {
+        if (asset is not { } shown || locale is null || locale == shown.Locale)
+        {
+            askedLocale = null;
+            return Task.CompletedTask;
+        }
+
+        if (altText?.Dirty == true || form?.LocaleDirty == true)
+        {
+            askedLocale = locale;
+            return Task.CompletedTask;
+        }
+
+        return SwitchToAsync(shown.Id, locale);
+    }
+
+    private Task SwitchLocaleAsync()
+    {
+        var locale = askedLocale;
+        askedLocale = null;
+        return asset is { } shown && locale is not null ? SwitchToAsync(shown.Id, locale) : Task.CompletedTask;
+    }
+
+    private async Task SwitchToAsync(Guid asset, string locale)
+    {
+        var leave = await gate.EnterAsync();
+        try
+        {
+            await ReadAsync(asset, locale);
+        }
+        finally
+        {
+            leave();
+        }
+    }
+
+    private void StayInLocale() => askedLocale = null;
+
+    // Whether an answer about an asset is about the one the panel shows, in the locale it shows.
+    private bool ShowsInLocale(MediaAssetInfo changed) => Shows(changed.Id) && (asset is null || asset.Locale == changed.Locale);
+
+    private void Changed(MediaAssetInfo changed)
+    {
+        if (ShowsInLocale(changed))
+        {
+            asset = changed;
+        }
+    }
+
+    private async Task Saved(string message)
+    {
+        Toasts.Show(new FlToastMessage { Title = message, Tone = FlBadgeTone.Success });
+        await OnChanged.InvokeAsync();
+    }
+
+    private Task SaveAsync() => form?.SaveChangesAsync() ?? Task.CompletedTask;
+
+    // Closing with unsaved changes asks first; the drawer stays open meanwhile.
+    private Task DrawerChangedAsync(bool open) => open ? Task.CompletedTask : CloseAsync();
+
+    private Task CloseAsync()
+    {
+        if (Unsaved)
+        {
+            leaving = true;
+            return Task.CompletedTask;
+        }
+
+        return OnClose.InvokeAsync();
+    }
+
+    private Task LeaveAsync()
+    {
+        leaving = false;
+        return OnClose.InvokeAsync();
+    }
+
+    private void CancelStep() => (step, actionError, replacement) = (Step.None, null, []);
+
+    private void StartMove()
+    {
+        if (asset is not { } shown)
+        {
+            return;
+        }
+
+        targets =
+        [
+            .. shown.FolderId is null ? Array.Empty<FlSelectOption>() : [new FlSelectOption(MediaApi.Root, L["Media.Folders.Root"])],
+            .. Folders.Where(folder => folder.Id != shown.FolderId)
+                .Select(folder => new FlSelectOption(folder.Id.ToString("D"), MediaFolders.Path(Folders, folder.Id)))
+                .OrderBy(option => option.Label, StringComparer.CurrentCultureIgnoreCase),
+        ];
+        (step, target, actionError) = (Step.Move, null, null);
+    }
+
+    private void StartReplace() => (step, replacement, actionError) = (Step.Replace, [], null);
+
+    private void StartDelete() => (step, actionError) = (Step.Delete, null);
+
+    private async Task DownloadAsync()
+    {
+        if (asset is not { } shown)
+        {
+            return;
+        }
+
+        downloading = true;
+        await RunAsync(shown.Id, async () =>
+        {
+            var download = await Media.DownloadUrlAsync(shown.Id, CancellationToken.None);
+            // The signed URL answers an attachment, so the browser saves the file and the admin stays where it is.
+            if (Shows(shown.Id))
+            {
+                Navigation.NavigateTo(MediaFormat.Resolve(Configuration.ApiBaseUrl, download.Url), forceLoad: true);
+            }
+        });
+        downloading = false;
+        if (actionError is { } error)
+        {
+            Toasts.Show(new FlToastMessage { Title = L["Media.Panel.DownloadFailed"], Text = error, Tone = FlBadgeTone.Danger });
+            actionError = null;
+        }
+    }
+
+    // A move gives the asset a new version, so the asset is read again: the next save is based on it. When that read fails,
+    // the move is still done, and the next save is based on the ETag of the move's answer.
+    private async Task MoveAsync()
+    {
+        if (asset is not { } shown || target is null)
+        {
+            return;
+        }
+
+        Guid? destination = Guid.TryParse(target, out var folder) ? folder : null;
+        await RunAsync(shown.Id, async () =>
+        {
+            var saved = await Media.MoveAsync(shown.Id, destination, CancellationToken.None);
+            MediaAssetInfo moved;
+            try
+            {
+                moved = await Media.GetAsync(shown.Id, shown.Locale, CancellationToken.None);
+            }
+            catch (Exception failure) when (failure is ApiProblemException or HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+            {
+                moved = shown with { FolderId = destination, UpdatedAt = saved.UpdatedAt, ETag = saved.ETag };
+            }
+
+            gate.Latest = moved;
+            if (ShowsInLocale(moved))
+            {
+                (asset, step) = (moved, Step.None);
+            }
+
+            Toasts.Show(new FlToastMessage { Title = L["Media.Panel.Moved", shown.FileName, FolderPath(destination)], Tone = FlBadgeTone.Success });
+            await OnChanged.InvokeAsync();
+        });
+    }
+
+    private async Task ReplaceAsync()
+    {
+        if (asset is not { } shown || Chosen is not { BrowserFile: { } file })
+        {
+            return;
+        }
+
+        await RunAsync(shown.Id, async () =>
+        {
+            MediaUploadBody body;
+            try
+            {
+                body = MediaUploadBody.Create(null, file.Name, file.Size);
+                await using var stream = file.OpenReadStream(MediaUploadQueue.MaxFileBytes);
+                await stream.ReadExactlyAsync(body.File);
+            }
+            catch (Exception failure) when (failure is not OperationCanceledException)
+            {
+                // The browser could not read the file, as one deleted since it was chosen.
+                if (Shows(shown.Id))
+                {
+                    actionError = L["Media.Upload.Failed"];
+                }
+
+                return;
+            }
+
+            // A replace gives the asset a new version and new URLs, so the asset is read again; when that read fails, the next
+            // save is based on the ETag of the replace's answer, so that it does not report the user's own replace as a conflict.
+            var changed = await Media.ReplaceAsync(shown.Id, body, CancellationToken.None);
+            MediaAssetInfo replaced;
+            try
+            {
+                replaced = await Media.GetAsync(shown.Id, shown.Locale, CancellationToken.None);
+            }
+            catch (Exception failure) when (failure is ApiProblemException or HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+            {
+                replaced = shown with
+                {
+                    FileName = changed.FileName,
+                    MimeType = changed.MimeType,
+                    Size = changed.Size,
+                    Width = changed.Width,
+                    Height = changed.Height,
+                    UpdatedAt = changed.UpdatedAt,
+                    ETag = changed.ETag,
+                };
+            }
+
+            gate.Latest = replaced;
+            if (ShowsInLocale(replaced))
+            {
+                (asset, step, replacement) = (replaced, Step.None, []);
+            }
+
+            Toasts.Show(new FlToastMessage { Title = L["Media.Panel.Replaced", replaced.FileName], Tone = FlBadgeTone.Success });
+            await OnChanged.InvokeAsync();
+        });
+    }
+
+    // The entries shown are those the user may read; removing the asset from them is what the confirmation says. Entries the
+    // user cannot see that use it make the server refuse (FCMS1594).
+    private async Task DeleteAsync()
+    {
+        if (asset is not { } shown || usage is null)
+        {
+            return;
+        }
+
+        var deleted = false;
+        await RunAsync(shown.Id, async () =>
+        {
+            await Media.DeleteAsync(shown.Id, force: rows.Count > 0, CancellationToken.None);
+            deleted = true;
+        });
+
+        if (deleted)
+        {
+            step = Step.None;
+            Toasts.Show(new FlToastMessage { Title = L["Media.Panel.Deleted", shown.FileName], Tone = FlBadgeTone.Success });
+            await OnChanged.InvokeAsync();
+            if (Shows(shown.Id))
+            {
+                await OnClose.InvokeAsync();
+            }
+        }
+    }
+
+    // An action on the asset, after the saves of its parts that are under way. A refusal is shown while the panel still
+    // shows the asset.
+    private async Task RunAsync(Guid asset, Func<Task> action)
+    {
+        (busy, actionError) = (true, null);
+        var leave = await gate.EnterAsync();
+        try
+        {
+            await action();
+        }
+        catch (ApiProblemException failure)
+        {
+            if (Shows(asset))
+            {
+                actionError = failure.Problem.Code switch
+                {
+                    "FCMS1581" or "FCMS1582" or "FCMS1583" or "FCMS1584" => L[$"Media.Upload.Refused.{failure.Problem.Code}"],
+                    "FCMS1594" => L["Media.Delete.InUse"],
+                    _ => MediaRefusal.Text(failure.Problem, L),
+                };
+            }
+        }
+        catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        {
+            if (Shows(asset))
+            {
+                actionError = L["Media.Dialog.Failed"];
+            }
+        }
+        finally
+        {
+            leave();
+            busy = false;
+        }
+    }
+}

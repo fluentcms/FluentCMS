@@ -1,0 +1,137 @@
+@* The focal point of an image, which a crop to a preset with fit=cover keeps in view: set by a click on the image, or with
+   the arrow keys on its two sliders, and saved a moment after the last key. Three crops show what the point keeps. The
+   point is in the image's own coordinates, from its physical left, so the image and the sliders run left to right in a
+   right-to-left page too. The library has no slider: the sliders are the browser's own (proposed in #3743). *@
+@inherits MediaAssetPart
+@implements IDisposable
+@inject AdminConfiguration Configuration
+
+@if (Image is { } image && image is var (thumbnail, width, height))
+{
+    <div class="fl-stack">
+        <div class="admin-focal">
+            <div class="@(ReadOnly ? "admin-focal__picker" : "admin-focal__picker admin-focal__picker--active")" dir="ltr">
+                <img src="@thumbnail" alt="" style="@($"inline-size:{Css(width)}px;block-size:{Css(height)}px")" @onclick="PickAsync" />
+                <span class="admin-focal__marker" style="@($"left:{Css(x * 100)}%;top:{Css(y * 100)}%")" aria-hidden="true"></span>
+            </div>
+            <div class="admin-focal__crops" aria-hidden="true">
+                @foreach (var crop in Crops)
+                {
+                    <figure><img class="@($"admin-focal__crop admin-focal__crop--{crop}")" src="@thumbnail" alt="" style="@($"object-position:{Css(x * 100)}% {Css(y * 100)}%")" /><figcaption>@L[$"Media.Focal.Crop.{crop}"]</figcaption></figure>
+                }
+            </div>
+        </div>
+        <fieldset class="admin-focal__sliders" disabled="@ReadOnly">
+            <legend class="fl-field__label">@L["Media.Focal.Label"]</legend>
+            @Slider("x", L["Media.Focal.X"], x, horizontal: true)
+            @Slider("y", L["Media.Focal.Y"], y, horizontal: false)
+            @if (!ReadOnly)
+            {
+                <p class="fl-field__help">@L["Media.Focal.Help"]</p>
+            }
+        </fieldset>
+        <MediaSaveNotice Error="@Error" Conflicted="@Conflicted" OnTakeTheirs="TakeTheirsAsync" OnKeepMine="KeepMineAsync" />
+    </div>
+}
+
+@code {
+    // The image is drawn at a size of its own, fitted inside a box of 280 by 280 pixels and never scaled, so that a click's
+    // offset gives the point without asking the browser for the size.
+    private const double Box = 280;
+    private static readonly TimeSpan SaveDelay = TimeSpan.FromMilliseconds(500);
+    private static readonly string[] Crops = ["square", "wide", "tall"];
+
+    private readonly string id = "media-focal-" + Guid.NewGuid().ToString("N");
+    private double x = 0.5;
+    private double y = 0.5;
+    private MediaAssetInfo? shown;
+    private CancellationTokenSource? waiting;
+
+    private (string Thumbnail, double Width, double Height)? Image =>
+        Asset is { Urls.Thumbnail: { Length: > 0 } thumbnail, Width: { } width and > 0, Height: { } height and > 0 }
+            ? (MediaFormat.Resolve(Configuration.ApiBaseUrl, thumbnail), Fit(width, width, height), Fit(height, width, height))
+            : null;
+
+    protected override void OnParametersSet()
+    {
+        if (TakeReset() || shown is null || shown.FocalPoint != Asset.FocalPoint || shown.Id != Asset.Id)
+        {
+            (x, y) = Asset.FocalPoint is { } point ? (point.X, point.Y) : (0.5, 0.5);
+        }
+
+        shown = Asset;
+    }
+
+    private static double Fit(double side, double width, double height) => Math.Round(side * Math.Min(1, Box / Math.Max(width, height)));
+
+    private static string Css(double value) => value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+    private static int Percent(double fraction) => (int)Math.Round(fraction * 100);
+
+    private RenderFragment Slider(string axis, string label, double value, bool horizontal) => __builder =>
+    {
+        var input = $"{id}-{axis}";
+        var text = L["Media.Focal.Value", Percent(value)];
+        <label class="admin-focal__slider" for="@input">
+            <span>@label</span>
+            <input type="range" id="@input" dir="ltr" min="0" max="100" step="1" value="@Percent(value)" aria-valuetext="@text"
+                   @oninput="@(args => MoveAsync(args, horizontal))" @onchange="@(args => MoveAsync(args, horizontal, save: true))" />
+            <output for="@input">@text</output>
+        </label>
+    };
+
+    private async Task PickAsync(MouseEventArgs args)
+    {
+        if (ReadOnly || Image is not { } image)
+        {
+            return;
+        }
+
+        var (_, width, height) = image;
+        x = Math.Clamp(Math.Round(args.OffsetX / width, 2), 0, 1);
+        y = Math.Clamp(Math.Round(args.OffsetY / height, 2), 0, 1);
+        waiting?.Cancel();
+        await SavePointAsync();
+    }
+
+    internal async Task MoveAsync(ChangeEventArgs args, bool horizontal, bool save = false)
+    {
+        if (ReadOnly || !int.TryParse(args.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var percent))
+        {
+            return;
+        }
+
+        var value = Math.Clamp(percent, 0, 100) / 100.0;
+        (x, y) = horizontal ? (value, y) : (x, value);
+        if (!save)
+        {
+            return;
+        }
+
+        // One save for a run of keys rather than one a step.
+        waiting?.Cancel();
+        waiting?.Dispose();
+        var run = waiting = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(SaveDelay, run.Token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+
+        await SavePointAsync();
+    }
+
+    private Task SavePointAsync() =>
+        Asset.FocalPoint is { } point && point.X == x && point.Y == y
+            ? Task.CompletedTask
+            : SaveAsync(new JsonObject { ["focalPoint"] = new JsonObject { ["x"] = x, ["y"] = y } });
+
+    public void Dispose()
+    {
+        waiting?.Cancel();
+        waiting?.Dispose();
+    }
+}

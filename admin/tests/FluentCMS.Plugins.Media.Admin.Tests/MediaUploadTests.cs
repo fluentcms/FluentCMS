@@ -1,10 +1,11 @@
+using Bunit;
 using Microsoft.AspNetCore.Components.Forms;
 using Shouldly;
 using Xunit;
 
 namespace FluentCMS.Plugins.Media.Admin.Tests;
 
-// The queue of the uploads; the component that shows it is checked again once it is rebuilt (#3743).
+// The queue of the uploads and the card that shows it: each state of a file, and the reason of one that was not uploaded.
 public sealed class MediaUploadTests : MediaTestContext
 {
     [Fact]
@@ -65,6 +66,63 @@ public sealed class MediaUploadTests : MediaTestContext
         Library.Uploads.Select(upload => upload.FileName).ShouldBe(["a.png", "b.png", "c.png"]);
         queue.Items.ShouldAllBe(item => item.State == MediaUploadState.Done);
         queue.HasUnread.ShouldBeFalse();
+    }
+
+    // Each refusal keeps its code, so that the card says why; one refused file stops no other.
+    [Theory]
+    [InlineData("setup.exe", "FCMS1583")]
+    [InlineData("logo.svg", "FCMS1584")]
+    [InlineData("notes.txt", "FCMS1581")]
+    public async Task AFileTheServerRefusesIsRefusedWithItsCodeAndTheNextIsSent(string name, string code)
+    {
+        var queue = new MediaUploadQueue(new Api.MediaApi(Library));
+
+        await queue.AddAsync([new FakeFile(name, 10), new FakeFile("photo.png", 10)], null, null, () => Task.CompletedTask, Token);
+
+        queue.Items.Select(item => (item.State, item.Code)).ShouldBe([(MediaUploadState.Refused, code), (MediaUploadState.Done, null)]);
+    }
+
+    [Fact]
+    public async Task AFileOfATypeThePickerDoesNotTakeIsRefusedUnsent()
+    {
+        var queue = new MediaUploadQueue(new Api.MediaApi(Library));
+
+        await queue.AddAsync([new FakeFile("report.pdf", 10)], null, ["image/*"], () => Task.CompletedTask, Token);
+
+        (queue.Items.Single().State, queue.Items.Single().Code).ShouldBe((MediaUploadState.Refused, MediaUploadQueue.NotAccepted));
+        Library.Requests.ShouldBeEmpty();
+    }
+
+    // A file the browser could not read, a server failure and a lost connection are worth sending again, unlike a refusal.
+    [Fact]
+    public async Task AFileUnreadAServerFailureAndANetworkFailureEachFail()
+    {
+        Library.BeforeAnswer = request => request.Content is { } content && System.Text.Encoding.Latin1.GetString(content.Bytes.Span).Contains("five.png", StringComparison.Ordinal)
+            ? throw new FluentCMS.Admin.Api.ApiProblemException(new FluentCMS.Admin.Api.ApiProblem { Status = 503 })
+            : request.Content is { } other && System.Text.Encoding.Latin1.GetString(other.Bytes.Span).Contains("lost.png", StringComparison.Ordinal)
+                ? throw new HttpRequestException("The network is down.")
+                : Task.CompletedTask;
+        var queue = new MediaUploadQueue(new Api.MediaApi(Library));
+
+        await queue.AddAsync([new FakeFile("gone.png", 10) { Fails = true }, new FakeFile("five.png", 10), new FakeFile("lost.png", 10)], null, null, () => Task.CompletedTask, Token);
+
+        queue.Items.ShouldAllBe(item => item.State == MediaUploadState.Failed);
+        queue.Clear();
+        queue.Items.ShouldBeEmpty();
+    }
+
+    // The card lists each file with its state, and the reason of one that was refused or failed.
+    [Fact]
+    public async Task TheCardSaysWhyAFileWasRefusedOrFailed()
+    {
+        UseComponents();
+        var cut = Render<MediaUpload>();
+
+        await cut.InvokeAsync(() => cut.Instance.AddAsync([new FakeFile("photo.png", 10), new FakeFile("logo.svg", 10), new FakeFile("gone.png", 10) { Fails = true }]));
+
+        cut.FindAll(".fl-file-drop-zone__file--done .fl-file-drop-zone__name").Select(name => name.TextContent).ShouldBe(["photo.png"]);
+        cut.FindAll(".fl-file-drop-zone__error").Select(error => error.TextContent).ShouldBe(
+            ["Refused: It is an SVG, which this site refuses.", "Failed: The file could not be read or uploaded. Try again."]);
     }
 
     private static CancellationToken Token => Xunit.TestContext.Current.CancellationToken;

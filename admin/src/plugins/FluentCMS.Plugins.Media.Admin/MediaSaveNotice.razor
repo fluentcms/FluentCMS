@@ -1,0 +1,31 @@
+@* What became of a save of a MediaAssetPart: a refusal, or a conflict with a change made elsewhere since the read. *@
+@inject IStringLocalizer<MediaResources> L
+
+@if (Error is { } error)
+{
+    <FlAlert Tone="FlBadgeTone.Danger" Assertive>@error</FlAlert>
+}
+else if (Conflicted)
+{
+    <FlAlert Tone="FlBadgeTone.Warning" Assertive>
+        <ChildContent>@L["Media.Conflict.Text"]</ChildContent>
+        <Actions>
+            <FlButton Size="FlSize.Small" OnClick="@OnTakeTheirs">@L["Media.Conflict.Theirs"]</FlButton>
+            <FlButton Size="FlSize.Small" OnClick="@OnKeepMine">@L["Media.Conflict.Mine"]</FlButton>
+        </Actions>
+    </FlAlert>
+}
+
+@code {
+    [Parameter]
+    public string? Error { get; set; }
+
+    [Parameter]
+    public bool Conflicted { get; set; }
+
+    [Parameter]
+    public EventCallback OnTakeTheirs { get; set; }
+
+    [Parameter]
+    public EventCallback OnKeepMine { get; set; }
+}

@@ -1,0 +1,415 @@
+@* The media library (spec 4.14; admin/design/media*.html): MediaBrowser over the folder, view, search, filters and page of
+   the address; upload by "Upload files", by dropping files on the page and by pasting; the folders created, renamed, moved
+   and deleted; and the selected files moved to another folder, one by one with a result each. Opening a file shows its
+   panel. Each action shows only for a user who holds its media.* permission; the server checks every call. *@
+@attribute [Route(PageRoute)]
+@attribute [AdminPage(PageRoute, Permission = "media.read")]
+@attribute [AdminMenuItem("Media.Menu", Section = AdminSection.Media, Icon = "image")]
+@inject IManagementApi Api
+@inject IAdminContext Context
+@inject IBulkProgressService Progress
+@inject IFlToastService Toasts
+@inject NavigationManager Navigation
+@inject IStringLocalizer<MediaResources> L
+
+<MediaDropZone Class="fl-stack fl-app-shell__page" Enabled="@Access.Upload">
+    <header class="fl-page-header">
+        <div class="fl-page-header__main">
+            <div class="fl-page-header__heading">
+                <h1 class="fl-page-header__title" tabindex="-1">@L["Media.Page.Heading"]</h1>
+                @if (total is { } count)
+                {
+                    <span class="fl-page-header__count">@MediaFormat.Number(count)<span class="fl-visually-hidden">@L["Media.Page.Files"]</span></span>
+                }
+            </div>
+            <p class="fl-page-header__subtitle">@L[uploadBusy ? "Media.Upload.Busy" : Access.Upload ? "Media.Page.Subtitle" : "Media.Page.SubtitleRead"]</p>
+        </div>
+        @if (Access.Upload)
+        {
+            <div class="fl-page-header__actions">
+                <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Upload" Disabled="@uploadBusy" OnClick="BrowseAsync">@L["Media.Upload.Label"]</FlButton>
+            </div>
+        }
+    </header>
+
+    <MediaBrowser @ref="browser"
+                  State="@state"
+                  StateChanged="Go"
+                  SelectionMode="@(Access.Select ? MediaSelection.Many : MediaSelection.None)"
+                  Selected="@selected"
+                  SelectedChanged="Select"
+                  OnOpen="OpenAsset"
+                  MayUpload="@Access.Upload"
+                  UploadBusyChanged="@(value => uploadBusy = value)"
+                  TotalChanged="@(value => total = value)"
+                  FolderActions="@(Access.ManageFolders ? FolderActions : null)"
+                  SelectionBar="@(Access.Select && selected.Count > 0 ? SelectionBar : null)" />
+</MediaDropZone>
+
+<MediaAssetPanel Asset="@openAsset" Open="@panelOpen" Folders="@Folders" OnClose="@(() => panelOpen = false)" OnChanged="AssetChangedAsync" />
+
+<FlDialog id="media-name-dialog" Title="@L[renaming ? "Media.Folder.RenameTitle" : "Media.Folder.NewTitle"]" Size="FlSize.Small" Open="@naming" OnClose="@(() => naming = false)">
+    <ChildContent>
+        <form id="media-name-form" @onsubmit="SaveNameAsync">
+            <FlField Label="@L["Media.Folder.Name"]" Required Error="@nameError"
+                     Help="@(renaming ? L["Media.Folder.In", ParentPath(state.Folder)].Value : L["Media.Folder.CreatedIn", Path(state.Folder)].Value)">
+                <FlTextInput @bind-Value="folderName" UpdateOnInput MaxLength="256" autocomplete="off" autofocus />
+            </FlField>
+        </form>
+        @DialogError(L[renaming ? "Media.Folder.RenameFailed" : "Media.Folder.CreateFailed"])
+    </ChildContent>
+    <Footer>
+        <FlButton OnClick="@(() => naming = false)">@L["Media.Dialog.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="media-name-form" Busy="@busy" Disabled="@(MediaBrowseState.Text(folderName) is null)">
+            @L[renaming ? "Media.Folder.RenameSave" : "Media.Folder.Create"]
+        </FlButton>
+    </Footer>
+</FlDialog>
+
+<FlDialog id="media-move-folder-dialog" Title="@L["Media.Folder.MoveTitle", OpenName]" Size="FlSize.Small" Open="@movingFolder" OnClose="@(() => movingFolder = false)">
+    <ChildContent>
+        <FlField Label="@L["Media.Move.Target"]">
+            <FlSelect Options="@targets" Placeholder="@L["Media.Move.Choose"]" @bind-Value="target" />
+        </FlField>
+        @DialogError(L["Media.Folder.MoveFailed"])
+    </ChildContent>
+    <Footer>
+        <FlButton OnClick="@(() => movingFolder = false)">@L["Media.Dialog.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Busy="@busy" Disabled="@(target is null)" OnClick="MoveFolderAsync">@L["Media.Move.Save"]</FlButton>
+    </Footer>
+</FlDialog>
+
+<FlDialog id="media-delete-folder-dialog" Title="@L["Media.Folder.DeleteTitle", OpenName]" Description="@L["Media.Folder.DeleteText"]" Alert Size="FlSize.Small" Open="@deleting" OnClose="@(() => deleting = false)">
+    <ChildContent>@DialogError(L["Media.Folder.DeleteFailed"])</ChildContent>
+    <Footer>
+        <FlButton OnClick="@(() => deleting = false)">@L["Media.Dialog.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Danger Icon="FlIcons.Trash2" Busy="@busy" OnClick="DeleteFolderAsync">@L["Media.Folder.Delete"]</FlButton>
+    </Footer>
+</FlDialog>
+
+<FlDialog id="media-move-dialog" Title="@L["Media.Move.AssetsTitle", MediaFormat.Number(selected.Count)]" Size="FlSize.Small" Open="@movingAssets" OnClose="@(() => movingAssets = false)">
+    <ChildContent>
+        <FlField Label="@L["Media.Move.Target"]" Help="@L["Media.Move.Help", Path(state.Folder)]">
+            <FlSelect Options="@targets" Placeholder="@L["Media.Move.Choose"]" @bind-Value="target" />
+        </FlField>
+    </ChildContent>
+    <Footer>
+        <FlButton OnClick="@(() => movingAssets = false)">@L["Media.Dialog.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Disabled="@(target is null)" OnClick="MoveAssetsAsync">@L["Media.Move.Save"]</FlButton>
+    </Footer>
+</FlDialog>
+
+@code {
+    // The route of the page, which the check of the address shares.
+    public const string PageRoute = "/media";
+
+    private MediaBrowser? browser;
+    private MediaBrowseState state = MediaBrowseState.Default;
+    private IReadOnlyList<MediaAssetInfo> selected = [];
+    private MediaAssetInfo? openAsset;
+    private bool panelOpen;
+    private bool uploadBusy;
+    private long? total;
+    private bool naming;
+    private bool renaming;
+    private string? folderName;
+    private string? nameError;
+    private bool movingFolder;
+    private bool movingAssets;
+    private IReadOnlyList<FlSelectOption> targets = [];
+    private string? target;
+    private bool deleting;
+    private bool busy;
+    private string? dialogError;
+
+    [SupplyParameterFromQuery(Name = "folder")]
+    public string? FolderQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "view")]
+    public string? ViewQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "q")]
+    public string? SearchQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "type")]
+    public string? TypeQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "tag")]
+    public string? TagQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "page")]
+    public string? PageQuery { get; set; }
+
+    private MediaAccess Access => MediaAccess.Of(Context.Access);
+
+    private IReadOnlyList<MediaFolderInfo> Folders => browser?.Folders ?? [];
+
+    private string OpenName => Folders.FirstOrDefault(folder => folder.Id == state.Folder)?.Name ?? "";
+
+    private string Path(Guid? folder) => browser?.FolderPath(folder) ?? L["Media.Folders.Root"];
+
+    private string ParentPath(Guid? folder) => Path(Folders.FirstOrDefault(item => item.Id == folder)?.ParentId);
+
+    protected override void OnParametersSet()
+    {
+        // While the router waits for the next page, this page gets that address's query, which is not its state.
+        if (!AtOwnRoute())
+        {
+            return;
+        }
+
+        var next = MediaBrowseState.Parse(FolderQuery, ViewQuery, SearchQuery, TypeQuery, TagQuery, PageQuery);
+        if (next.Folder != state.Folder || next.Query with { Page = 1 } != state.Query with { Page = 1 })
+        {
+            selected = [];
+        }
+
+        state = next;
+    }
+
+    private bool AtOwnRoute()
+    {
+        var route = Navigation.ToBaseRelativePath(Navigation.Uri);
+        var end = route.IndexOfAny(['?', '#']);
+        return string.Equals(Uri.UnescapeDataString(end < 0 ? route : route[..end]).Trim('/'), PageRoute.Trim('/'), StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void Go(MediaBrowseState next) => Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(next.ToAddress()));
+
+    private void Select(IReadOnlyList<MediaAssetInfo> files) => selected = files;
+
+    private Task BrowseAsync() => browser?.BrowseAsync() ?? Task.CompletedTask;
+
+    private void OpenAsset(MediaAssetInfo asset) => (openAsset, panelOpen) = (asset, true);
+
+    private Task AssetChangedAsync() => browser?.ReloadAsync() ?? Task.CompletedTask;
+
+    private RenderFragment<MediaOpenFolder> FolderActions => folder => __builder =>
+    {
+        <FlButton Icon="FlIcons.Plus" OnClick="StartCreate" aria-haspopup="dialog">@L["Media.Folder.New"]</FlButton>
+        @if (folder is { Id: not null, Usable: true })
+        {
+            <FlButton IconOnly Icon="FlIcons.Ellipsis" Label="@L["Media.Folder.Actions", folder.Path]" popovertarget="media-folder-menu" aria-haspopup="menu" />
+            <FlMenu id="media-folder-menu" Label="@L["Media.Folder.Actions", folder.Path]" Align="FlMenuAlign.End">
+                <FlMenuItem Icon="FlIcons.Pencil" OnClick="StartRename">@L["Media.Folder.Rename"]</FlMenuItem>
+                <FlMenuItem Icon="FlIcons.Folder" OnClick="StartMoveFolder">@L["Media.Folder.Move"]</FlMenuItem>
+                <FlMenuSeparator />
+                <FlMenuItem Icon="FlIcons.Trash2" Danger OnClick="StartDelete">@L["Media.Folder.Delete"]</FlMenuItem>
+            </FlMenu>
+        }
+    };
+
+    private RenderFragment SelectionBar => __builder =>
+    {
+        <div class="fl-toolbar fl-toolbar--selection" role="group" aria-label="@L["Media.Selection.Label"]">
+            <span class="fl-toolbar__count" role="status">@L["Media.Selection.Count", MediaFormat.Number(selected.Count)]</span>
+            <div class="fl-toolbar__group">
+                <FlButton Icon="FlIcons.Folder" OnClick="StartMoveAssets" aria-haspopup="dialog">@L["Media.Selection.Move"]</FlButton>
+            </div>
+            <div class="fl-toolbar__end">
+                <FlButton IconOnly Variant="FlButtonVariant.Subtle" Icon="FlIcons.X" Label="@L["Media.Selection.Clear"]" OnClick="@(() => selected = [])" />
+            </div>
+        </div>
+    };
+
+    private RenderFragment? DialogError(string title) => dialogError is { } error
+        ? @<FlAlert Tone="FlBadgeTone.Danger" Assertive Title="@title">@error</FlAlert>
+        : null;
+
+    private void StartCreate() => (naming, renaming, folderName, nameError, dialogError) = (true, false, null, null, null);
+
+    private void StartRename() => (naming, renaming, folderName, nameError, dialogError) = (true, true, OpenName, null, null);
+
+    private void StartMoveFolder()
+    {
+        if (state.Folder is not { } folder)
+        {
+            return;
+        }
+
+        // A folder cannot go into itself or a folder below it (FCMS1589), nor where it is.
+        var excluded = MediaFolders.WithDescendants(Folders, folder);
+        var parent = Folders.FirstOrDefault(item => item.Id == folder)?.ParentId;
+        targets = Targets(item => !excluded.Contains(item.Id) && item.Id != parent, includeRoot: parent is not null);
+        (movingFolder, target, dialogError) = (true, null, null);
+    }
+
+    private void StartMoveAssets()
+    {
+        targets = Targets(item => item.Id != state.Folder, includeRoot: state.Folder is not null);
+        (movingAssets, target) = (true, null);
+    }
+
+    private IReadOnlyList<FlSelectOption> Targets(Func<MediaFolderInfo, bool> allowed, bool includeRoot) =>
+    [
+        .. includeRoot ? [new FlSelectOption(MediaApi.Root, L["Media.Folders.Root"])] : Array.Empty<FlSelectOption>(),
+        .. Folders.Where(allowed)
+            .Select(item => new FlSelectOption(item.Id.ToString("D"), MediaFolders.Path(Folders, item.Id)))
+            .OrderBy(option => option.Label, StringComparer.CurrentCultureIgnoreCase),
+    ];
+
+    private void StartDelete() => (deleting, dialogError) = (true, null);
+
+    private MediaApi Media => new(Api);
+
+    private async Task SaveNameAsync()
+    {
+        if (busy || MediaBrowseState.Text(folderName) is not { } name)
+        {
+            return;
+        }
+
+        nameError = null;
+        await RunAsync(async () =>
+        {
+            if (renaming && state.Folder is { } folder)
+            {
+                await Media.RenameFolderAsync(folder, name, CancellationToken.None);
+                Done(L["Media.Folder.Renamed", name]);
+            }
+            else
+            {
+                await Media.CreateFolderAsync(name, state.Folder, CancellationToken.None);
+                Done(L["Media.Folder.Created", name]);
+            }
+
+            naming = false;
+        });
+
+        // A name that is taken belongs to the field.
+        if (dialogError == L["Media.Folder.NameTaken"])
+        {
+            (nameError, dialogError) = (dialogError, null);
+        }
+    }
+
+    private async Task MoveFolderAsync()
+    {
+        if (busy || target is null || state.Folder is not { } folder)
+        {
+            return;
+        }
+
+        var name = OpenName;
+        Guid? destination = Guid.TryParse(target, out var id) ? id : null;
+        await RunAsync(async () =>
+        {
+            await Media.MoveFolderAsync(folder, destination, CancellationToken.None);
+            Done(L["Media.Folder.Moved", name]);
+            movingFolder = false;
+        });
+    }
+
+    private async Task DeleteFolderAsync()
+    {
+        if (busy || state.Folder is not { } folder)
+        {
+            return;
+        }
+
+        var parent = Folders.FirstOrDefault(item => item.Id == folder)?.ParentId;
+        var name = OpenName;
+        var deleted = false;
+        await RunAsync(async () =>
+        {
+            await Media.DeleteFolderAsync(folder, CancellationToken.None);
+            (deleting, deleted) = (false, true);
+            Done(L["Media.Folder.Deleted", name]);
+        }, reload: false);
+
+        // The parent's read is the new address's; reading the deleted folder again would answer that it is gone.
+        if (deleted)
+        {
+            Go(state with { Folder = parent, Page = 1 });
+            if (browser is not null)
+            {
+                await browser.ReloadFoldersAsync();
+            }
+        }
+    }
+
+    // Each file is moved on its own and reported with its result; a refusal stops no other. The files that were not moved
+    // stay selected, to try again.
+    internal async Task MoveAssetsAsync()
+    {
+        if (target is null || selected.Count == 0)
+        {
+            return;
+        }
+
+        Guid? destination = Guid.TryParse(target, out var id) ? id : null;
+        var files = selected;
+        movingAssets = false;
+        List<MediaAssetInfo> failed = [];
+        using (var run = Progress.Start(L["Media.Move.Run", Path(destination)], files.Count))
+        {
+            foreach (var (file, index) in files.Select((file, index) => (file, index)))
+            {
+                if (run.Cancelled.IsCancellationRequested)
+                {
+                    failed.AddRange(files.Skip(index));
+                    break;
+                }
+
+                try
+                {
+                    await Media.MoveAsync(file.Id, destination, CancellationToken.None);
+                    run.Report(new BulkItemResult { Id = file.Id, Label = file.FileName, Status = L["Media.Move.Status"] });
+                }
+                catch (ApiProblemException failure)
+                {
+                    failed.Add(file);
+                    run.Report(new BulkItemResult { Id = file.Id, Label = file.FileName, Problem = failure.Problem with { Detail = MediaRefusal.Text(failure.Problem, L) } });
+                }
+                catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+                {
+                    failed.Add(file);
+                    run.Report(new BulkItemResult { Id = file.Id, Label = file.FileName, Problem = new ApiProblem { Detail = L["Media.Dialog.Failed"] } });
+                }
+            }
+        }
+
+        selected = failed;
+        if (browser is not null)
+        {
+            await browser.ReloadAsync();
+        }
+    }
+
+    private void Done(string message) => Toasts.Show(new FlToastMessage { Title = message, Tone = FlBadgeTone.Success });
+
+    // Runs an action of a dialog: a refusal shows in the dialog, and the library is read again after a success.
+    private async Task RunAsync(Func<Task> action, bool reload = true)
+    {
+        (busy, dialogError) = (true, null);
+        try
+        {
+            await action();
+            if (reload && browser is not null)
+            {
+                await browser.ReloadAsync();
+            }
+        }
+        catch (ApiProblemException failure)
+        {
+            dialogError = Refusal(failure.Problem);
+        }
+        catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        {
+            dialogError = L["Media.Dialog.Failed"];
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private string Refusal(ApiProblem problem) => problem switch
+    {
+        { Code: "FCMS1587" } => L["Media.Folder.NameTaken"],
+        { Code: "FCMS1588" } => L["Media.Folder.NotEmpty"],
+        { Code: "FCMS1589" } => L["Media.Folder.Cycle"],
+        { Code: "FCMS1586" } => L["Media.Browser.FolderNotFound"],
+        _ => MediaRefusal.Text(problem, L),
+    };
+}

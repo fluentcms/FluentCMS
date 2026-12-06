@@ -36,6 +36,10 @@ public abstract class MediaAssetPart : ComponentBase
     [Parameter]
     public EventCallback<MediaAssetInfo> OnChanged { get; set; }
 
+    // Raised after a save only, not when the user takes the other change, so that the host can say what was saved.
+    [Parameter]
+    public EventCallback<MediaAssetInfo> OnSaved { get; set; }
+
     [CascadingParameter]
     private MediaSaveGate? Gate { get; set; }
 
@@ -121,6 +125,7 @@ public abstract class MediaAssetPart : ComponentBase
             var saved = await new MediaApi(Api).UpdateAsync(basis, changes, CancellationToken.None);
             gate.Latest = saved;
             await OnChanged.InvokeAsync(saved);
+            await OnSaved.InvokeAsync(saved);
         }
         catch (MediaConflictException changed)
         {

@@ -10,12 +10,17 @@ internal enum MediaUploadState
     Uploading,
     Done,
     Refused,
+
+    // Not read or not sent, as a file deleted since it was chosen or an upload the network lost: worth sending again.
+    Failed,
 }
 
-// One file of an upload, with its state and, once refused, the code and text of its refusal.
+// One file of an upload, with its state and, once refused or failed, the code and text of why.
 internal sealed class MediaUploadItem(IBrowserFile file, Guid? folder)
 {
     public string FileName { get; } = file.Name;
+
+    public long Size { get; } = file.Size;
 
     // The folder that was open when the file was added.
     public Guid? Folder { get; } = folder;
@@ -55,7 +60,7 @@ internal sealed class MediaUploadQueue(MediaApi api)
     // Files of a choice wait to be read, which a new choice would make the browser forget.
     public bool HasUnread => _items.Any(item => item.File is not null);
 
-    public void Clear() => _items.RemoveAll(item => item.State is MediaUploadState.Done or MediaUploadState.Refused);
+    public void Clear() => _items.RemoveAll(item => item.State is MediaUploadState.Done or MediaUploadState.Refused or MediaUploadState.Failed);
 
     // Adds the files and uploads every waiting one, each into the folder it was added to; changed runs after each state.
     // False when the uploads that were already running take the files.
@@ -118,7 +123,7 @@ internal sealed class MediaUploadQueue(MediaApi api)
         catch (Exception failure) when (failure is not OperationCanceledException)
         {
             // The browser could not read the file, as one deleted since it was chosen; its message is not in the user's language.
-            item.State = MediaUploadState.Refused;
+            item.State = MediaUploadState.Failed;
             return;
         }
 
@@ -127,13 +132,17 @@ internal sealed class MediaUploadQueue(MediaApi api)
             await api.UploadAsync(body, cancellationToken);
             item.State = MediaUploadState.Done;
         }
+        catch (ApiProblemException failure) when (failure.Problem.Status >= 500)
+        {
+            item.State = MediaUploadState.Failed;
+        }
         catch (ApiProblemException failure)
         {
             (item.State, item.Code, item.Detail) = (MediaUploadState.Refused, failure.Problem.Code, failure.Problem.Detail ?? failure.Problem.Title);
         }
         catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
-            item.State = MediaUploadState.Refused;
+            item.State = MediaUploadState.Failed;
         }
     }
 }

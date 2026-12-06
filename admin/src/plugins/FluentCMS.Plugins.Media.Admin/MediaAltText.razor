@@ -1,0 +1,37 @@
+@* The alt text of an asset in the locale it was read in, saved when the field loses focus. The label carries the mark of a
+   value per locale, which a field of the library cannot hold, so the field is drawn on its classes. *@
+@inherits MediaAssetPart
+
+<div class="fl-stack" @onfocusout="SaveTextAsync">
+    <div class="fl-field">
+        <label class="fl-field__label" for="@id">@L["Media.Alt.Label"]<FlIcon Icon="FlIcons.Globe" Size="FlSize.Small" /><span class="fl-visually-hidden">@L["Media.PerLocale"]</span></label>
+        <FlTextInput id="@id" Value="@text" ValueChanged="@(value => text = value)" ValueExpression="() => text" ReadOnly="@ReadOnly" MaxLength="1000"
+                     lang="@Asset.Locale" aria-describedby="@($"{id}-help")" />
+        <p class="fl-field__help" id="@($"{id}-help")">@L[ReadOnly ? "Media.Alt.HelpReadOnly" : "Media.Alt.Help"]</p>
+    </div>
+    <MediaSaveNotice Error="@Error" Conflicted="@Conflicted" OnTakeTheirs="TakeTheirsAsync" OnKeepMine="KeepMineAsync" />
+</div>
+
+@code {
+    private readonly string id = "media-alt-" + Guid.NewGuid().ToString("N");
+    private string? text;
+    private MediaAssetInfo? shown;
+
+    // Whether the field holds text that is not saved, or a save of it has not ended.
+    public bool Dirty => !ReadOnly && (Busy || (text ?? "") != (Asset.Alt ?? ""));
+
+    // A new asset or locale, or the other change taken, shows its text; the same asset read again keeps what the user is typing.
+    protected override void OnParametersSet()
+    {
+        if (TakeReset() || shown is null || shown.Id != Asset.Id || shown.Locale != Asset.Locale || text == shown.Alt)
+        {
+            text = Asset.Alt;
+        }
+
+        shown = Asset;
+    }
+
+    // The value reaches .NET on change, which comes before the focus leaves.
+    internal Task SaveTextAsync() =>
+        ReadOnly || (text ?? "") == (Asset.Alt ?? "") ? Task.CompletedTask : SaveAsync(new JsonObject { ["alt"] = text ?? "" });
+}

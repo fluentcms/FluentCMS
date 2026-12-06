@@ -1,0 +1,99 @@
+@* The details of an asset in the panel: the title, the caption in the locale the asset was read in, the credit, the tags
+   and the private flag, saved together by the panel's Save, which is off until something changes. *@
+@inherits MediaAssetPart
+
+<div class="fl-stack">
+    <FlField Label="@L["Media.Form.Title"]">
+        <FlTextInput Value="@title" ValueChanged="@(value => Edit(() => title = value))" ValueExpression="() => title" ReadOnly="@ReadOnly" MaxLength="256" />
+    </FlField>
+    <div class="fl-field">
+        <label class="fl-field__label" for="@($"{id}-caption")">@L["Media.Form.Caption"]<FlIcon Icon="FlIcons.Globe" Size="FlSize.Small" /><span class="fl-visually-hidden">@L["Media.PerLocale"]</span></label>
+        <FlTextArea id="@($"{id}-caption")" Value="@caption" ValueChanged="@(value => Edit(() => caption = value))" ValueExpression="() => caption" ReadOnly="@ReadOnly"
+                    Rows="2" AutoGrow MaxLength="2000" lang="@Asset.Locale" />
+    </div>
+    <FlField Label="@L["Media.Form.Credit"]">
+        <FlTextInput Value="@credit" ValueChanged="@(value => Edit(() => credit = value))" ValueExpression="() => credit" ReadOnly="@ReadOnly" MaxLength="256" />
+    </FlField>
+    <FlField Label="@L["Media.Form.Tags"]" Help="@(ReadOnly ? null : L["Media.Form.TagsHelp"].Value)">
+        <FlCombobox Options="@TagOptions" Value="@tags" ValueChanged="@((List<string> value) => Edit(() => tags = Distinct(value)))" ValueExpression="() => tags" AllowNew="@(!ReadOnly)" ReadOnly="@ReadOnly" maxlength="64" />
+    </FlField>
+    <FlSwitch Label="@L["Media.Form.Private"]" Description="@L["Media.Form.PrivateHelp"]" Value="@isPrivate" ValueChanged="@(value => Edit(() => isPrivate = value))" ValueExpression="() => isPrivate" Disabled="@ReadOnly" />
+    <MediaSaveNotice Error="@Error" Conflicted="@Conflicted" OnTakeTheirs="TakeTheirsAsync" OnKeepMine="KeepMineAsync" />
+</div>
+
+@code {
+    private readonly string id = "media-form-" + Guid.NewGuid().ToString("N");
+    private string? title;
+    private string? caption;
+    private string? credit;
+    private List<string> tags = [];
+    private bool isPrivate;
+    private MediaAssetInfo? shown;
+
+    // Raised when the user changes a value, so that the panel's Save follows.
+    [Parameter]
+    public EventCallback OnEdited { get; set; }
+
+    public bool HasChanges => !ReadOnly && Changes().Count > 0;
+
+    public new bool Busy => base.Busy;
+
+    // Whether the caption, the one value of the form in the asset's locale, holds text that is not saved, or a save has not ended.
+    public bool LocaleDirty => !ReadOnly && (base.Busy || (caption ?? "").Trim() != (Asset.Caption ?? ""));
+
+    private IReadOnlyList<FlComboboxOption> TagOptions => [.. Asset.Tags.Union(tags, StringComparer.Ordinal).Select(tag => new FlComboboxOption(tag, tag))];
+
+    // A new asset, or the other change taken, shows its values; another locale of the same asset shows its caption and keeps
+    // the other values the user changed, which are not per locale; the same asset read again replaces only the values the
+    // user left alone.
+    protected override void OnParametersSet()
+    {
+        var other = TakeReset() || shown is null || shown.Id != Asset.Id;
+        var locale = other || shown!.Locale != Asset.Locale;
+        title = other || title == shown!.Title ? Asset.Title : title;
+        caption = locale || caption == shown!.Caption ? Asset.Caption : caption;
+        credit = other || credit == shown!.Credit ? Asset.Credit : credit;
+        tags = other || tags.SequenceEqual(shown!.Tags) ? [.. Asset.Tags] : tags;
+        isPrivate = other || isPrivate == shown!.IsPrivate ? Asset.IsPrivate : isPrivate;
+        shown = Asset;
+    }
+
+    private Task Edit(Action change)
+    {
+        change();
+        return OnEdited.InvokeAsync();
+    }
+
+    private static List<string> Distinct(IEnumerable<string> values) =>
+        [.. values.Select(value => value.Trim()).Where(value => value.Length > 0).Distinct(StringComparer.Ordinal)];
+
+    // Only what differs from the asset is sent; an emptied text clears the value.
+    internal JsonObject Changes()
+    {
+        var changes = new JsonObject();
+        Text(changes, "title", title, Asset.Title);
+        Text(changes, "caption", caption, Asset.Caption);
+        Text(changes, "credit", credit, Asset.Credit);
+        if (!tags.SequenceEqual(Asset.Tags))
+        {
+            changes["tags"] = new JsonArray([.. tags.Select(tag => (JsonNode)JsonValue.Create(tag))]);
+        }
+
+        if (isPrivate != Asset.IsPrivate)
+        {
+            changes["isPrivate"] = isPrivate;
+        }
+
+        return changes;
+    }
+
+    private static void Text(JsonObject changes, string name, string? value, string? stored)
+    {
+        if ((value ?? "").Trim() != (stored ?? ""))
+        {
+            changes[name] = (value ?? "").Trim();
+        }
+    }
+
+    public Task SaveChangesAsync() => Changes() is { Count: > 0 } changes ? SaveAsync(changes) : Task.CompletedTask;
+}
