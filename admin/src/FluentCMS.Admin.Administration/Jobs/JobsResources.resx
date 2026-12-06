@@ -342,4 +342,73 @@
   <data name="Jobs.Confirm.Keep" xml:space="preserve">
     <value>Keep it</value>
   </data>
+  <data name="Jobs.Page.Intro" xml:space="preserve">
+    <value>The work the host does in the background, and the events it delivers to handlers.</value>
+  </data>
+  <data name="Jobs.Tabs.Label" xml:space="preserve">
+    <value>Jobs, dead letters and failed deliveries</value>
+  </data>
+  <data name="Jobs.Tabs.Jobs" xml:space="preserve">
+    <value>Jobs</value>
+  </data>
+  <data name="Jobs.Tabs.DeadLetters" xml:space="preserve">
+    <value>Dead-lettered</value>
+  </data>
+  <data name="Jobs.Tabs.Deliveries" xml:space="preserve">
+    <value>Failed deliveries</value>
+  </data>
+  <data name="Jobs.Filters.Any" xml:space="preserve">
+    <value>Any</value>
+  </data>
+  <data name="Jobs.List.CountLabel" xml:space="preserve">
+    <value>jobs</value>
+  </data>
+  <data name="Jobs.List.CountLabelOne" xml:space="preserve">
+    <value>job</value>
+  </data>
+  <data name="Jobs.DeadJobs.NoneText" xml:space="preserve">
+    <value>A job that uses all its attempts, or is cancelled, is listed here.</value>
+  </data>
+  <data name="Jobs.Events.Lead" xml:space="preserve">
+    <value>Events that a handler could not take within its attempts, the last first. A retry delivers one again with all its attempts; a remove gives it up.</value>
+  </data>
+  <data name="Jobs.Events.NoneText" xml:space="preserve">
+    <value>An event that a handler cannot take within its attempts is listed here.</value>
+  </data>
+  <data name="Jobs.Events.RemoveAsk" xml:space="preserve">
+    <value>Remove…</value>
+  </data>
+  <data name="Jobs.Purge.Open" xml:space="preserve">
+    <value>Purge a handler…</value>
+  </data>
+  <data name="Jobs.Purge.Title" xml:space="preserve">
+    <value>Purge a handler</value>
+  </data>
+  <data name="Jobs.Purge.Text" xml:space="preserve">
+    <value>A purge removes every failed delivery of the handler, those not shown too, and none of them is delivered. It suits a handler that no longer exists, such as one of a plugin that was removed. This cannot be undone.</value>
+  </data>
+  <data name="Jobs.Purge.Handler" xml:space="preserve">
+    <value>Handler</value>
+  </data>
+  <data name="Jobs.Purge.Help" xml:space="preserve">
+    <value>The handlers of the deliveries shown.</value>
+  </data>
+  <data name="Jobs.Purge.Failed" xml:space="preserve">
+    <value>Not purged: the server did not answer. Try again.</value>
+  </data>
+  <data name="Jobs.Job.NotFoundHeading" xml:space="preserve">
+    <value>Job not found</value>
+  </data>
+  <data name="Jobs.Job.GoneHeading" xml:space="preserve">
+    <value>The job no longer exists</value>
+  </data>
+  <data name="Jobs.Job.GoneText" xml:space="preserve">
+    <value>Jobs are removed 30 days after they end.</value>
+  </data>
+  <data name="Jobs.Job.CancelAsk" xml:space="preserve">
+    <value>Cancel the job…</value>
+  </data>
+  <data name="Jobs.Confirm.CancelLater" xml:space="preserve">
+    <value>A retry runs it at once, not at the time it was set for.</value>
+  </data>
 </root>
