@@ -112,6 +112,25 @@
     }
     const count = document.querySelector('[data-mock-count]');
     if (count) count.textContent = `${chosen} selected.`;
+    mixed();
+  }
+
+  // The checkbox of a table's header: checked with every row of the page,
+  // and the library's mixed state, a dash, with some of them.
+  function mixed() {
+    for (const page of document.querySelectorAll('thead .fl-table__select input')) {
+      const rows = [...page.closest('table').querySelectorAll('tbody .fl-table__select input')];
+      const chosen = rows.filter(row => row.checked).length;
+      page.checked = rows.length > 0 && chosen === rows.length;
+      page.indeterminate = chosen > 0 && chosen < rows.length;
+    }
+  }
+
+  // A part that only the address #name shows (data-mock-at="name"), and one it hides (data-mock-not-at).
+  function parts() {
+    const name = location.hash.slice(1);
+    for (const part of document.querySelectorAll('[data-mock-at]')) part.toggleAttribute('data-mock-off', part.dataset.mockAt !== name);
+    for (const part of document.querySelectorAll('[data-mock-not-at]')) part.toggleAttribute('data-mock-off', part.dataset.mockNotAt === name);
   }
 
   // A tab and its panel, as the script of the library selects them.
@@ -197,7 +216,6 @@
     const rows = [...document.querySelectorAll('tbody .fl-table__select input')];
     const page = document.querySelector('thead .fl-table__select input');
     if (box === page) for (const row of rows) row.checked = page.checked;
-    else page.checked = rows.every(row => row.checked);
     select('some');
   });
 
@@ -288,9 +306,12 @@
     }
     openNamed();
     markState();
+    mixed();
+    parts();
     addEventListener('hashchange', () => {
       openNamed();
       markState();
+      parts();
     });
   });
 })();
