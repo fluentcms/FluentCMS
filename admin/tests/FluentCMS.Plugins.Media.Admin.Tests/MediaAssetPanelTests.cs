@@ -19,7 +19,7 @@ public sealed class MediaAssetPanelTests : MediaTestContext
         var form = Render<MediaAssetForm>(parameters => parameters.Add(part => part.Asset, Read(id)));
         form.Instance.HasChanges.ShouldBeFalse();
 
-        form.FindAll("input")[1].Change("Photo: Ada");
+        form.FindAll("input")[1].Input("Photo: Ada");
         await form.InvokeAsync(form.Instance.SaveChangesAsync);
 
         var patch = Library.Requests.Single(request => request.Method == HttpMethod.Patch);
@@ -61,7 +61,7 @@ public sealed class MediaAssetPanelTests : MediaTestContext
         panel.WaitForAssertion(() => panel.Find(".fl-card input"));
         Library.ChangeElsewhere(id, "Theirs");
 
-        panel.Find(".fl-card input").Change("Mine");
+        panel.Find(".fl-card input").Input("Mine");
         Click(panel, "Save");
         panel.WaitForAssertion(() => panel.Markup.ShouldContain("changed elsewhere"));
         Click(panel, "Use the other change");
@@ -80,7 +80,7 @@ public sealed class MediaAssetPanelTests : MediaTestContext
         panel.WaitForAssertion(() => panel.Find(".fl-card input"));
         Library.ChangeElsewhere(id, "Theirs");
 
-        panel.Find(".fl-card input").Change("Mine");
+        panel.Find(".fl-card input").Input("Mine");
         Click(panel, "Save");
         panel.WaitForAssertion(() => panel.Markup.ShouldContain("changed elsewhere"));
         Click(panel, "Save mine over it");

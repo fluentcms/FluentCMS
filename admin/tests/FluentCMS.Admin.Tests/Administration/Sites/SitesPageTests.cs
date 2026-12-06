@@ -281,11 +281,11 @@ public sealed class SitesPageTests : SitesTestContext
 
         Button(Card(app, "Site"), "Rename…").Click();
         Button(Dialog(app, "rename-dialog").Find("dialog"), "Save").HasAttribute("disabled").ShouldBeTrue();
-        app.Find("#rename-dialog-name").Change(" ");
+        app.Find("#rename-dialog-name").Input(" ");
         app.Find("#rename-form").Submit();
         FieldError(app, "#rename-dialog-name").ShouldBe("A site needs a name.");
 
-        app.Find("#rename-dialog-name").Change("Main street ");
+        app.Find("#rename-dialog-name").Input("Main street ");
         app.Find("#rename-form").Submit();
 
         app.WaitForAssertion(() => Context.Site!.Name.ShouldBe("Main street"));
@@ -302,7 +302,7 @@ public sealed class SitesPageTests : SitesTestContext
         var app = Show();
 
         Button(Card(app, "Site"), "Rename…").Click();
-        app.Find("#rename-dialog-name").Change("Main street");
+        app.Find("#rename-dialog-name").Input("Main street");
         app.Find("#rename-form").Submit();
 
         app.WaitForAssertion(() => FieldError(app, "#rename-dialog-name").ShouldBe("A name has 1 to 128 characters."));
