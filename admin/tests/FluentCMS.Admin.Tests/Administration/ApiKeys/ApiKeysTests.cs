@@ -176,6 +176,76 @@ public sealed class ApiKeysTests : AdminTestContext
     }
 
     [Fact]
+    public void ASecondSecretIsHiddenEvenWhenTheFirstWasShown()
+    {
+        var app = OpenKey();
+        Change(app, "rotate");
+        app.WaitForAssertion(() => app.Find("#key-secret-card"));
+        Button(app, "Show the secret").Click();
+        app.Find("#key-secret").GetAttribute("type").ShouldBe("text");
+
+        Change(app, "rotate");
+
+        app.WaitForAssertion(() => Bodies(HttpMethod.Post, $"api-keys/{KeyId:D}/rotate").Length.ShouldBe(2));
+        app.WaitForAssertion(() => app.Find("#key-secret").GetAttribute("type").ShouldBe("password"));
+    }
+
+    // A create or rotate still on its way asks before it is left; once left, its answer shows nothing and moves nowhere.
+    [Theory]
+    [InlineData("create", "key-leave-dialog")]
+    [InlineData("rotate", "key-secret-leave-dialog")]
+    public void AChangeOnItsWayAsksBeforeItIsLeft(string change, string dialog)
+    {
+        var held = new TaskCompletionSource();
+        var path = change == "create" ? "/api/management/v1/api-keys" : $"/api/management/v1/api-keys/{KeyId:D}/rotate";
+        var first = true;
+        Management.HoldPath = requested =>
+        {
+            if (requested != path || !first)
+            {
+                return null;
+            }
+
+            first = false;
+            return held.Task;
+        };
+        IRenderedComponent<AdminApp> app;
+        if (change == "create")
+        {
+            app = Open("api-keys/new");
+            Fill(app);
+            app.Find("#api-key-form").Submit();
+        }
+        else
+        {
+            app = OpenKey();
+            Change(app, "rotate");
+        }
+
+        Navigation.NavigateTo("api-keys");
+
+        app.WaitForAssertion(() => Dialog(app, dialog).Instance.Open.ShouldBeTrue());
+        Button(Dialog(app, dialog).Find("dialog"), "Leave").Click();
+        app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("/api-keys"));
+        held.SetResult();
+        app.WaitForAssertion(() => Management.Calls.Count(call => call.Method == HttpMethod.Get && call.Path == "api-keys").ShouldBeGreaterThan(0));
+        Navigation.Uri.ShouldEndWith("/api-keys");
+        app.FindAll("#key-secret-card").ShouldBeEmpty();
+        Holders(app, change == "create" ? Secret : RotatedSecret).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void ACreatedKeyShowsItsSecretEvenWhenTheKeyCannotBeRead()
+    {
+        Management.Answer = (method, route) => method == HttpMethod.Get && route == $"api-keys/{KeyId:D}" ? Problem(HttpStatusCode.InternalServerError, "FCMS0001") : null;
+
+        var app = Created();
+
+        app.Find("#key-secret").GetAttribute("value").ShouldBe(Secret);
+        Navigation.Uri.ShouldEndWith($"/api-keys/{KeyId:D}");
+    }
+
+    [Fact]
     public void AnOverlapTheServerRefusesIsSaidInItsDialog()
     {
         Management.Answer = (method, route) => route.EndsWith("/rotate", StringComparison.Ordinal) ? Invalid("overlapSeconds", "FCMS3026") : null;

@@ -4,6 +4,7 @@
    reaches before it checks that the role and the sites exist, so a caller without it is shown the refusal and no field
    errors. A key filled in and not made asks before it is left. The answer's secret goes to the page at once and is held by
    nothing here. *@
+@implements IDisposable
 @inject IManagementApi Api
 @inject AdminContext Context
 @inject FormatService Formats
@@ -110,7 +111,7 @@
     <span>@L["ApiKeys.New.NotSaved"]</span>
 </div>
 
-<ApiKeyLeaveGuard Id="key-leave-dialog" Asks="@(() => Unsaved)" Title="@Common["Common.Leave.Title"]" Text="@Common["Common.Leave.Text"]"
+<ApiKeyLeaveGuard Id="key-leave-dialog" Asks="@(() => Unsaved || busy)" Title="@Common["Common.Leave.Title"]" Text="@Common["Common.Leave.Text"]"
                   Leave="@Common["Common.Leave.Confirm"]" Stay="@Common["Common.Leave.Cancel"]" />
 
 @code {
@@ -134,6 +135,7 @@
     private string? formError;
     private bool busy;
     private bool created;
+    private bool disposed;
     private Guid? siteRead;
     private bool shown = false;
 
@@ -162,6 +164,8 @@
             siteRead = current.Id;
         }
     }
+
+    public void Dispose() => disposed = true;
 
     private string? Field(string path) => ApiKeyProblems.FieldError(problem, path, L);
 
@@ -244,8 +248,12 @@
             busy = false;
         }
 
+        // A form left while the key was made shows nothing and takes the user nowhere.
         created = true;
-        await OnCreated(id, secret, draft.Name);
+        if (!disposed)
+        {
+            await OnCreated(id, secret, draft.Name);
+        }
     }
 
     // The answer's record goes no further than this call.

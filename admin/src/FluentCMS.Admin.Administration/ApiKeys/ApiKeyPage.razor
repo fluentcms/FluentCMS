@@ -22,6 +22,7 @@
 }
 else if (state == State.Forbidden)
 {
+    @SecretAbove
     <div class="fl-stack fl-app-shell__page">
         <FlCard aria-labelledby="record-state-title">
             <FlEmptyState id="record-state" HeadingLevel="1" Icon="FlIcons.Lock" Title="@L["ApiKeys.Key.ForbiddenHeading"]" Text="@L["ApiKeys.Key.Forbidden"]">
@@ -32,6 +33,7 @@ else if (state == State.Forbidden)
 }
 else if (state != State.Ready || key is null)
 {
+    @SecretAbove
     <RecordPageState State="@RecordStateOf(state)" Heading="@L["ApiKeys.Key.LoadingHeading"]" LoadingText="@L["ApiKeys.Key.Loading"]" BackHref="@ApiKeyRoutes.List"
                      BackText="@L["ApiKeys.Key.BackToList"]" NotFoundHeading="@L["ApiKeys.Key.NotFoundHeading"]" NotFoundText="@L["ApiKeys.Key.NotFound"]"
                      FailedHeading="@L["ApiKeys.Key.Failed"]" TryAgainText="@L["ApiKeys.Key.TryAgain"]" OnRetry="ReadAsync" />
@@ -83,10 +85,7 @@ else
         {
             <FlAlert Tone="FlBadgeTone.Info" Announce="false">@L["ApiKeys.Key.RevokedNote"]</FlAlert>
         }
-        @if (ShownSecret is { } shownSecret)
-        {
-            <ApiKeySecretCard Title="@L[secretRotated ? "ApiKeys.Secret.RotatedTitle" : "ApiKeys.Secret.CreatedTitle"]" Secret="@shownSecret" OnDone="ForgetSecret" />
-        }
+        @SecretCard
 
         <div class="fl-columns">
             <div class="fl-stack fl-columns__main">
@@ -164,7 +163,7 @@ else
                    Confirm="@L["ApiKeys.Confirm.Revoke"]" Busy="@busy" OnCancel="Cancel" OnConfirm="ConfirmAsync" />
 }
 
-<ApiKeyLeaveGuard Id="key-secret-leave-dialog" Asks="@(() => ShownSecret is not null)" Title="@L["ApiKeys.Leave.Title"]" Text="@L["ApiKeys.Leave.Text"]"
+<ApiKeyLeaveGuard Id="key-secret-leave-dialog" Asks="@(() => ShownSecret is not null || rotating)" Title="@L["ApiKeys.Leave.Title"]" Text="@L["ApiKeys.Leave.Text"]"
                   Leave="@L["ApiKeys.Leave.Leave"]" Stay="@L["ApiKeys.Leave.Stay"]" OnLeave="ForgetSecret" />
 
 @code {
@@ -203,11 +202,26 @@ else
     private Guid? secretOf;
     private bool secretRotated;
 
+    // Counts the secrets shown, so that the card of a new one starts hidden.
+    private int secretNumber;
+    private bool rotating;
+    private bool disposed;
+
     // Null for a new key.
     [Parameter]
     public Guid? Id { get; set; }
 
     private string? ShownSecret => secret is not null && secretOf is { } owner && owner == Id ? secret : null;
+
+    private RenderFragment? SecretCard => ShownSecret is { } shownSecret
+        ? @<ApiKeySecretCard @key="secretNumber" Title="@L[secretRotated ? "ApiKeys.Secret.RotatedTitle" : "ApiKeys.Secret.CreatedTitle"]" Secret="@shownSecret" OnDone="ForgetSecret" />
+        : null;
+
+    // A key just made whose read failed or is still running keeps its secret in view: the user has not seen it yet.
+    private RenderFragment? SecretAbove => SecretCard is { } card ? @<div class="fl-stack fl-app-shell__page">@card</div> : null;
+
+    // Whether an answer is still for the key the page shows.
+    private bool Current(Guid id) => !disposed && Id == id;
 
     private RenderFragment SaveAddresses => @<FlButton Busy="@busy" OnClick="SaveAddressesAsync">@L["ApiKeys.Key.SaveAddresses"]</FlButton>;
 
@@ -235,6 +249,8 @@ else
 
     public void Dispose()
     {
+        disposed = true;
+        ForgetSecret();
         reading?.Cancel();
         reading?.Dispose();
     }
@@ -246,10 +262,15 @@ else
         _ => RecordState.Loading,
     };
 
-    // The form told the page the new key's id and secret, and the key's page opens with it.
+    // The form told the page the new key's id and secret, and the key's page opens with it; a page left meanwhile does nothing.
     private Task CreatedAsync(Guid id, string newSecret, string name)
     {
-        (secret, secretOf, secretRotated) = (newSecret, id, false);
+        if (disposed || Id is not null)
+        {
+            return Task.CompletedTask;
+        }
+
+        (secret, secretOf, secretRotated, secretNumber) = (newSecret, id, false, secretNumber + 1);
         Toasts.Show(new FlToastMessage { Title = L["ApiKeys.New.Created", name], Tone = FlBadgeTone.Success });
         Navigation.NavigateTo(ApiKeyRoutes.Key(id), replace: true);
         return Task.CompletedTask;
@@ -313,7 +334,7 @@ else
             return;
         }
 
-        await RunAsync(change switch
+        await RunAsync(id, change switch
         {
             Change.Rotate => () => RotateAsync(id),
             Change.Expire => () => ExpireAsync(id),
@@ -321,26 +342,49 @@ else
         });
     }
 
+    // The leave question also asks while the rotation runs, since its answer holds a secret shown only once.
     private async Task RotateAsync(Guid id)
     {
         var seconds = overlapHours is { } hours ? (int)Math.Clamp(Math.Round(hours * 3600), 0, int.MaxValue) : (int?)null;
-        var rotated = await Api.RotateApiKeyAsync(id, seconds, CancellationToken.None);
-        (secret, secretOf, secretRotated) = (rotated.Secret, id, true);
+        rotating = true;
+        string rotated;
+        try
+        {
+            rotated = (await Api.RotateApiKeyAsync(id, seconds, CancellationToken.None)).Secret;
+        }
+        finally
+        {
+            rotating = false;
+        }
+
+        if (!Current(id))
+        {
+            return;
+        }
+
+        (secret, secretOf, secretRotated, secretNumber) = (rotated, id, true, secretNumber + 1);
         Done(L["ApiKeys.Key.Rotated"]);
         await ReadAgainAsync(id);
     }
 
     private async Task ExpireAsync(Guid id)
     {
-        Show(await Api.ExpireApiKeyAsync(id, ApiKeyTexts.Moment(expireAt, Formats.TimeZone), CancellationToken.None));
-        Done(L["ApiKeys.Key.ExpirySet"]);
+        var expired = await Api.ExpireApiKeyAsync(id, ApiKeyTexts.Moment(expireAt, Formats.TimeZone), CancellationToken.None);
+        if (Current(id))
+        {
+            Show(expired);
+            Done(L["ApiKeys.Key.ExpirySet"]);
+        }
     }
 
     private async Task RevokeAsync(Guid id)
     {
         await Api.RevokeApiKeyAsync(id, CancellationToken.None);
-        Done(L["ApiKeys.Key.Revoked"]);
-        await ReadAgainAsync(id);
+        if (Current(id))
+        {
+            Done(L["ApiKeys.Key.Revoked"]);
+            await ReadAgainAsync(id);
+        }
     }
 
     private async Task SaveAddressesAsync()
@@ -351,10 +395,14 @@ else
         }
 
         (problem, actionError) = (null, null);
-        await RunAsync(async () =>
+        await RunAsync(id, async () =>
         {
-            Show(await Api.SetApiKeyAddressesAsync(id, ApiKeyAddresses.Parse(addresses), CancellationToken.None));
-            Done(L["ApiKeys.Key.AddressesSaved"]);
+            var saved = await Api.SetApiKeyAddressesAsync(id, ApiKeyAddresses.Parse(addresses), CancellationToken.None);
+            if (Current(id))
+            {
+                Show(saved);
+                Done(L["ApiKeys.Key.AddressesSaved"]);
+            }
         });
     }
 
@@ -363,7 +411,11 @@ else
     {
         try
         {
-            Show(await Api.GetApiKeyAsync(id, CancellationToken.None));
+            var found = await Api.GetApiKeyAsync(id, CancellationToken.None);
+            if (Current(id))
+            {
+                Show(found);
+            }
         }
         catch (Exception failure) when (failure is ApiProblemException or HttpRequestException or TaskCanceledException or JsonException)
         {
@@ -377,41 +429,51 @@ else
     }
 
     // A refusal is named by what it means: a role below the key's (403), a key gone from the caller's reach (404), a key
-    // revoked, expired or rotated meanwhile (409), or a field the server refused, which stays in its dialog or field.
-    private async Task RunAsync(Func<Task> change)
+    // revoked, expired or rotated meanwhile (409), or a field the server refused, which stays in its dialog or field. A
+    // refusal of a key the page no longer shows says nothing.
+    private async Task RunAsync(Guid id, Func<Task> change)
     {
         busy = true;
         try
         {
             await change();
         }
-        catch (ApiProblemException failure) when (ApiKeyProblems.IsRefused(failure.Problem))
-        {
-            (asked, actionError) = (null, L["ApiKeys.Key.Refused"]);
-        }
-        catch (ApiProblemException failure) when (ApiKeyProblems.IsNotFound(failure.Problem))
-        {
-            (asked, key, state) = (null, null, State.NotFound);
-        }
-        catch (ApiProblemException failure) when (failure.Problem.Code == ApiKeyProblems.NotRotatable)
-        {
-            (asked, actionError) = (null, L["ApiKeys.Key.NotRotatable"]);
-            if (Id is { } id)
-            {
-                await ReadAgainAsync(id);
-            }
-        }
-        catch (ApiProblemException failure) when (ApiKeyProblems.HasFieldErrors(failure.Problem, "overlapSeconds", "expiresAt", "allowedAddresses"))
-        {
-            problem = failure.Problem;
-        }
         catch (Exception failure) when (failure is ApiProblemException or HttpRequestException or TaskCanceledException or JsonException)
         {
-            (asked, actionError) = (null, L["ApiKeys.Key.ActionFailed"]);
+            if (Current(id))
+            {
+                await RefuseAsync(id, failure);
+            }
         }
         finally
         {
             busy = false;
+        }
+    }
+
+    private async Task RefuseAsync(Guid id, Exception failure)
+    {
+        var said = (failure as ApiProblemException)?.Problem;
+        if (said is not null && ApiKeyProblems.IsRefused(said))
+        {
+            (asked, actionError) = (null, L["ApiKeys.Key.Refused"]);
+        }
+        else if (said is not null && ApiKeyProblems.IsNotFound(said))
+        {
+            (asked, key, state) = (null, null, State.NotFound);
+        }
+        else if (said?.Code == ApiKeyProblems.NotRotatable)
+        {
+            (asked, actionError) = (null, L["ApiKeys.Key.NotRotatable"]);
+            await ReadAgainAsync(id);
+        }
+        else if (said is not null && ApiKeyProblems.HasFieldErrors(said, "overlapSeconds", "expiresAt", "allowedAddresses"))
+        {
+            problem = said;
+        }
+        else
+        {
+            (asked, actionError) = (null, L["ApiKeys.Key.ActionFailed"]);
         }
     }
 
