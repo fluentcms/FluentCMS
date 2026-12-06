@@ -235,15 +235,14 @@ public sealed class WebhookQueueTests(WebhookFixture hosts) : IClassFixture<Webh
         (slow.Requests.Count, fast.Requests.Count).ShouldBe((1, 1));
     }
 
-    // The delivery jobs ever put on the default queue. Whether that queue has a job due would also count a recurring job that
-    // the moved clock made due (#3409).
-    // The clock goes on while the test waits, so that an attempt of the publish that failed, or a job put back for a poll, comes
-    // due again: with the clock left standing, any such run waited past the test, which failed with no delay of the receiver's.
-    // Two minutes take the first two retries and stay far inside the lease and the timeout of the held deliveries.
+    // The clock goes on while the test waits, so that a failed attempt of the publish, or a job put back for a poll, comes due
+    // again rather than past the test. Two minutes take the first two retries and stay far inside the lease and the timeout of
+    // the held deliveries. The errors of earlier attempts are written out, and a publish that never runs reports its job.
     private static async Task PublishedAsync(FluentCmsTestHost host, Task published)
     {
         var moved = TimeSpan.Zero;
-        using var patience = new CancellationTokenSource(Patience);
+        using var patience = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        patience.CancelAfter(Patience);
         while (!published.IsCompleted && !patience.IsCancellationRequested)
         {
             if (moved < TimeSpan.FromMinutes(2))
@@ -252,19 +251,27 @@ public sealed class WebhookQueueTests(WebhookFixture hosts) : IClassFixture<Webh
                 moved += TimeSpan.FromSeconds(1);
             }
 
-            await Task.WhenAny(published, Task.Delay(TimeSpan.FromMilliseconds(100), Token));
+            await Task.WhenAny(published, Task.Delay(TimeSpan.FromMilliseconds(100), patience.Token));
         }
 
+        Token.ThrowIfCancellationRequested();
+        await using var scope = host.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<SystemDbContext>();
+        var job = await context.Set<Job>().AsNoTracking().SingleAsync(row => row.Type == ScheduledPublishJob.Type, Token);
+        var errors = await context.Set<JobAttempt>().AsNoTracking().Where(row => row.JobId == job.Id && row.Error != null).Select(row => row.Error).ToListAsync(Token);
         if (!published.IsCompleted)
         {
-            await using var scope = host.Services.CreateAsyncScope();
-            var context = scope.ServiceProvider.GetRequiredService<SystemDbContext>();
-            var job = await context.Set<Job>().AsNoTracking().SingleAsync(row => row.Type == ScheduledPublishJob.Type, Token);
-            var errors = await context.Set<JobAttempt>().AsNoTracking().Where(row => row.JobId == job.Id).Select(row => row.Error).ToListAsync(Token);
             throw new TimeoutException($"The scheduled publish did not run: its job is {job.Status} after {job.Attempts} attempts, due at {job.RunAt:O} on a clock at {host.Time.GetUtcNow():O}; errors: {string.Join(" | ", errors)}");
+        }
+
+        if (job.Attempts > 1)
+        {
+            TestContext.Current.TestOutputHelper?.WriteLine($"The scheduled publish ran on attempt {job.Attempts}; earlier errors: {string.Join(" | ", errors)}");
         }
     }
 
+    // The delivery jobs ever put on the default queue. Whether that queue has a job due would also count a recurring job that
+    // the moved clock made due (#3409).
     private static async Task<int> DeliveriesOnTheDefaultQueueAsync(FluentCmsTestHost host)
     {
         await using var scope = host.Services.CreateAsyncScope();
