@@ -33,6 +33,10 @@
         else
         {
             <div class="fl-stack">
+                @if (compared is not null)
+                {
+                    <div class="fl-cluster"><FlButton Variant="FlButtonVariant.Subtle" Icon="FlIcons.ArrowLeft" DirectionalIcon OnClick="BackToVersions">@L["Content.Versions.Back"]</FlButton></div>
+                }
                 @if (versions.Count > 1)
                 {
                     <div class="admin-fields">
@@ -268,6 +272,8 @@
 
         (compared, comparisons) = (left <= right ? (left, right) : (right, left), comparisons + 1);
     }
+
+    private void BackToVersions() => (compared, comparisons) = (null, comparisons + 1);
 
     private Task OnOpenChangedAsync(bool open) => open ? Task.CompletedTask : OnClose.InvokeAsync();
 

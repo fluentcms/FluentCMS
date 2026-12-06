@@ -1934,6 +1934,9 @@
   <data name="Content.Versions.To" xml:space="preserve">
     <value>To</value>
   </data>
+  <data name="Content.Versions.Back" xml:space="preserve">
+    <value>Back to versions</value>
+  </data>
   <data name="Content.Versions.Choice" xml:space="preserve">
     <value>{0}, {1}</value>
   </data>
