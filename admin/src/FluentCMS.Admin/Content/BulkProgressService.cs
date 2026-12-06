@@ -80,8 +80,9 @@ internal sealed class BulkProgressService(
         }
 
         await progress.Closed;
+        // An entry answered 404 is gone, so it leaves the selection with those that succeeded.
         var left = progress.Results
-            .Where(result => result.Problem is not null || result.Status is BulkStatuses.NotRun or BulkStatuses.NotConfirmed)
+            .Where(result => result.Problem is { Status: not 404 } || result.Status is BulkStatuses.NotRun or BulkStatuses.NotConfirmed)
             .Select(result => result.Id)
             .ToHashSet();
         left.UnionWith(ids.Where(id => !progress.Results.Any(result => result.Id == id)));
