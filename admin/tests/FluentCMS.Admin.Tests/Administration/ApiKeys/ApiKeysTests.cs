@@ -190,48 +190,37 @@ public sealed class ApiKeysTests : AdminTestContext
         app.WaitForAssertion(() => app.Find("#key-secret").GetAttribute("type").ShouldBe("password"));
     }
 
-    // A create or rotate still on its way asks before it is left; once left, its answer shows nothing and moves nowhere.
-    [Theory]
-    [InlineData("create", "key-leave-dialog")]
-    [InlineData("rotate", "key-secret-leave-dialog")]
-    public void AChangeOnItsWayAsksBeforeItIsLeft(string change, string dialog)
+    [Fact]
+    public async Task ACreateOnItsWayAsksBeforeItIsLeftAndStayingKeepsTheSecret()
     {
-        var held = new TaskCompletionSource();
-        var path = change == "create" ? "/api/management/v1/api-keys" : $"/api/management/v1/api-keys/{KeyId:D}/rotate";
-        var first = true;
-        Management.HoldPath = requested =>
-        {
-            if (requested != path || !first)
-            {
-                return null;
-            }
+        var held = Hold("/api/management/v1/api-keys");
+        var app = Open("api-keys/new");
+        Fill(app);
+        app.Find("#api-key-form").Submit();
 
-            first = false;
-            return held.Task;
-        };
-        IRenderedComponent<AdminApp> app;
-        if (change == "create")
-        {
-            app = Open("api-keys/new");
-            Fill(app);
-            app.Find("#api-key-form").Submit();
-        }
-        else
-        {
-            app = OpenKey();
-            Change(app, "rotate");
-        }
+        await app.InvokeAsync(() => Navigation.NavigateTo("api-keys"));
 
-        Navigation.NavigateTo("api-keys");
-
-        app.WaitForAssertion(() => Dialog(app, dialog).Instance.Open.ShouldBeTrue());
-        Button(Dialog(app, dialog).Find("dialog"), "Leave").Click();
-        app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("/api-keys"));
+        app.WaitForAssertion(() => Dialog(app, "key-leave-dialog").Instance.Open.ShouldBeTrue());
+        Button(Dialog(app, "key-leave-dialog").Find("dialog"), "Keep editing").Click();
         held.SetResult();
-        app.WaitForAssertion(() => Management.Calls.Count(call => call.Method == HttpMethod.Get && call.Path == "api-keys").ShouldBeGreaterThan(0));
-        Navigation.Uri.ShouldEndWith("/api-keys");
-        app.FindAll("#key-secret-card").ShouldBeEmpty();
-        Holders(app, change == "create" ? Secret : RotatedSecret).ShouldBeEmpty();
+        app.WaitForAssertion(() => app.Find("#key-secret").GetAttribute("value").ShouldBe(Secret));
+        Navigation.Uri.ShouldEndWith($"/api-keys/{KeyId:D}");
+    }
+
+    [Fact]
+    public async Task ARotationOnItsWayAsksBeforeItIsLeftAndStayingKeepsTheSecret()
+    {
+        var held = Hold($"/api/management/v1/api-keys/{KeyId:D}/rotate");
+        var app = OpenKey();
+        Change(app, "rotate");
+
+        await app.InvokeAsync(() => Navigation.NavigateTo("api-keys"));
+
+        app.WaitForAssertion(() => Dialog(app, "key-secret-leave-dialog").Instance.Open.ShouldBeTrue());
+        Button(Dialog(app, "key-secret-leave-dialog").Find("dialog"), "Stay").Click();
+        held.SetResult();
+        app.WaitForAssertion(() => app.Find("#key-secret").GetAttribute("value").ShouldBe(RotatedSecret));
+        Navigation.Uri.ShouldEndWith($"/api-keys/{KeyId:D}");
     }
 
     [Fact]
@@ -397,6 +386,15 @@ public sealed class ApiKeysTests : AdminTestContext
         app.WaitForAssertion(() => Services.GetRequiredService<AdminContext>().Status.ShouldBe(ShellStatus.Ready));
         app.WaitForAssertion(() => app.Find("main h1"));
         return app;
+    }
+
+    // Holds the first request to the path only, so the list read after a leave is answered.
+    private TaskCompletionSource Hold(string path)
+    {
+        var held = new TaskCompletionSource();
+        var holding = 1;
+        Management.HoldPath = requested => requested == path && Interlocked.Exchange(ref holding, 0) == 1 ? held.Task : null;
+        return held;
     }
 
     private IRenderedComponent<AdminApp> OpenKey()
