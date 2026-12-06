@@ -1,0 +1,120 @@
+@* "Add a member" (admin/design/members-list.html#add-dialog, #add-*): an address and an optional display name. The server
+   mails the member a link to choose its password; the new member's page opens then, as today. A refusal shows in the
+   dialog, which stays open: under the field it concerns, or in the alert on top. Cancel and Escape drop what was typed
+   without a question (decided in slice S4, A4). *@
+@implements IDisposable
+@inject IManagementApi Api
+@inject NavigationManager Navigation
+@inject IFlToastService Toasts
+@inject IStringLocalizer<MembersResources> L
+@inject IStringLocalizer<CommonResources> Common
+
+<FlDialog id="add-member-dialog" Size="FlSize.Small" Title="@L["Members.Add.Heading"]" Open="@Open" OpenChanged="@(open => open ? Task.CompletedTask : CloseAsync())">
+    <ChildContent>
+        @if (problem is not null)
+        {
+            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@problem</FlAlert>
+        }
+        <div>@L["Members.Add.Note"]</div>
+        <form id="add-member-form" class="fl-stack fl-stack--gap-4" novalidate @onsubmit="AddAsync">
+            <FlField Label="@L["Members.Add.Email"]" Required Error="@emailError" For="add-member-email">
+                <FlTextInput id="add-member-email" Type="FlTextInputType.Email" dir="ltr" autocomplete="off" autofocus
+                             Value="@email" ValueChanged="@((string? value) => email = value)" ValueExpression="@(() => email)" />
+            </FlField>
+            <FlField Label="@L["Members.Add.DisplayName"]" Error="@displayNameError" For="add-member-name">
+                <FlTextInput id="add-member-name" autocomplete="off" MaxLength="128"
+                             Value="@displayName" ValueChanged="@((string? value) => displayName = value)" ValueExpression="@(() => displayName)" />
+            </FlField>
+        </form>
+    </ChildContent>
+    <Footer>
+        <FlButton OnClick="CloseAsync">@Common["Common.Dialog.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="add-member-form" Icon="FlIcons.Plus" Busy="@busy">@L["Members.Add.Submit"]</FlButton>
+    </Footer>
+</FlDialog>
+
+@code {
+    private string? email;
+    private string? displayName;
+    private string? emailError;
+    private string? displayNameError;
+    private string? problem;
+    private bool busy;
+    private readonly CancellationTokenSource closing = new();
+
+    [Parameter]
+    public bool Open { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
+
+    public void Dispose()
+    {
+        closing.Cancel();
+        closing.Dispose();
+    }
+
+    private Task CloseAsync()
+    {
+        (email, displayName, emailError, displayNameError, problem) = (null, null, null, null, null);
+        return OnClose.InvokeAsync();
+    }
+
+    private async Task AddAsync()
+    {
+        if (busy)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            (emailError, displayNameError, problem) = (L["Members.Add.EmailRequired"], null, null);
+            return;
+        }
+
+        (busy, emailError, displayNameError, problem) = (true, null, null, null);
+        MemberRecord? added = null;
+        try
+        {
+            added = await Api.CreateMemberAsync(email.Trim(), string.IsNullOrWhiteSpace(displayName) ? null : displayName.Trim(), Closing);
+            Toasts.Show(new FlToastMessage { Title = L["Members.Add.Added", added.Email], Tone = FlBadgeTone.Success });
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception failure) when (MemberProblems.Has(failure, MemberProblems.InvalidEmail))
+        {
+            emailError = L["Members.Add.EmailInvalid"];
+        }
+        catch (Exception failure) when (MemberProblems.Has(failure, MemberProblems.EmailTaken))
+        {
+            emailError = L["Members.Add.EmailTaken"];
+        }
+        catch (Exception failure) when (MemberProblems.Has(failure, MemberProblems.InvalidMember, "displayName"))
+        {
+            displayNameError = L["Members.Add.DisplayNameInvalid"];
+        }
+        catch (Exception failure) when (MemberProblems.Has(failure, MemberProblems.NoMailLink))
+        {
+            problem = L["Members.Add.NoMailLink"];
+        }
+        catch (Exception failure) when (MemberProblems.IsFailure(failure))
+        {
+            problem = L["Members.Add.Failed"];
+        }
+        finally
+        {
+            busy = false;
+        }
+
+        if (added is not null)
+        {
+            await CloseAsync();
+            Navigation.NavigateTo($"members/{added.Id:D}");
+        }
+    }
+}

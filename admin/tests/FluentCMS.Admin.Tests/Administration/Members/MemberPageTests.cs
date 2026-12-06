@@ -1,0 +1,131 @@
+using System.Net;
+using System.Text.Json.Nodes;
+using Bunit;
+using Shouldly;
+using Xunit;
+using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
+
+namespace FluentCMS.Admin.Tests.Administration.Members;
+
+// The changes of a member (spec 4.15; admin/design/members-member.html, members-states.html): a group given and taken at
+// once, the display name in its dialog, the delete after the danger question, and each refusal where the mockup says it.
+public sealed class MemberPageTests : MembersTestContext
+{
+    [Fact]
+    public void AGroupIsAddedFromTheMenuAndTakenOutAtOnceWithAToastEach()
+    {
+        var app = Show(Ada);
+
+        Offered(app, "writers").Click();
+
+        app.WaitForAssertion(() => GroupNames(app).ShouldBe(["readers", "writers"]));
+        Bodies(HttpMethod.Put, $"members/{Ada:D}/groups/{Writers:D}").ShouldHaveSingleItem();
+        Toasts(app).ShouldContain("The member was put in the group writers.");
+        Card(app, "Groups").QuerySelectorAll(".fl-menu__item").ShouldBeEmpty();
+
+        Button(Card(app, "Groups"), "Take the member out of the group readers").Click();
+
+        app.WaitForAssertion(() => GroupNames(app).ShouldBe(["writers"]));
+        Bodies(HttpMethod.Delete, $"members/{Ada:D}/groups/{Readers:D}").ShouldHaveSingleItem();
+        Toasts(app).ShouldContain("The member was taken out of the group readers.");
+        app.WaitForAssertion(() => Card(app, "Groups").QuerySelectorAll(".fl-menu__item").Select(item => item.TextContent).ShouldBe(["readersReader"]));
+    }
+
+    [Fact]
+    public void AGroupAboveTheCallersReachIsRefusedInTheGroupsCard()
+    {
+        Management.Answer = (method, path) => method == HttpMethod.Put && path.Contains("/groups/", StringComparison.Ordinal) ? Problem(HttpStatusCode.Forbidden, "FCMS3103") : null;
+        var app = Show(Ada);
+
+        Offered(app, "writers").Click();
+
+        app.WaitForAssertion(() => Alert(Card(app, "Groups")).ShouldBe(
+            "Not changed: the group's role gives a permission you do not hold. Putting a member in a group, or taking it out, needs every grant of the group's role."));
+        GroupNames(app).ShouldBe(["readers"]);
+    }
+
+    [Fact]
+    public void AGroupChangedMeanwhileReadsTheMemberAgain()
+    {
+        Management.Answer = (method, path) => method == HttpMethod.Delete && path.Contains("/groups/", StringComparison.Ordinal) ? Problem(HttpStatusCode.Conflict, "FCMS3172") : null;
+        var app = Show(Ada);
+        var reads = Management.Count($"members/{Ada:D}");
+
+        Button(Card(app, "Groups"), "Take the member out of the group readers").Click();
+
+        app.WaitForAssertion(() => Alert(Card(app, "Groups")).ShouldBe("The groups of the member changed meanwhile; they are shown as they now stand."));
+        app.WaitForAssertion(() => Management.Count($"members/{Ada:D}").ShouldBe(reads + 1));
+    }
+
+    [Fact]
+    public void TheDisplayNameIsSavedInItsDialog()
+    {
+        var app = Show(Ada);
+
+        Button(Card(app, "Account"), "Change… the display name").Click();
+        app.Find("#name-dialog-name").Change(" Ada Lovelace ");
+        app.Find("#name-form").Submit();
+
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("Ada Lovelace"));
+        JsonNode.Parse(Bodies(HttpMethod.Patch, $"members/{Ada:D}").ShouldHaveSingleItem()!)!["displayName"]!.GetValue<string>().ShouldBe("Ada Lovelace");
+        Dialog(app, "name-dialog").Instance.Open.ShouldBeFalse();
+        Toasts(app).ShouldContain("The display name was saved.");
+    }
+
+    [Fact]
+    public void ADisplayNameTheServerRefusesIsSaidInTheDialog()
+    {
+        Management.Answer = (method, path) => method == HttpMethod.Patch ? Problem(HttpStatusCode.BadRequest, "FCMS3162", "displayName") : null;
+        var app = Show(Ada);
+
+        Button(Card(app, "Account"), "Change… the display name").Click();
+        app.Find("#name-dialog-name").Change("Ada\u0001");
+        app.Find("#name-form").Submit();
+
+        app.WaitForAssertion(() => FieldError(app, "#name-dialog-name").ShouldBe("A display name has at most 128 characters and no control character."));
+        Dialog(app, "name-dialog").Instance.Open.ShouldBeTrue();
+        MemberOf(Ada)["displayName"]!.GetValue<string>().ShouldBe("Ada");
+    }
+
+    [Fact]
+    public void TheMemberIsDeletedAfterTheQuestionAndTheListShows()
+    {
+        var app = Show(Ada);
+
+        Button(app.Find(".fl-page-header__actions"), "Delete…").Click();
+        Button(Dialog(app, "delete-dialog").Find("dialog"), "Delete the member").Click();
+
+        app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("/members"));
+        Bodies(HttpMethod.Delete, $"members/{Ada:D}").ShouldHaveSingleItem();
+        Members.Select(member => (Guid)member!["id"]!).ShouldBe([Grace]);
+        Toasts(app).ShouldContain("The member Ada (ada@example.com) was deleted.");
+    }
+
+    [Fact]
+    public void AFailedDeleteIsTheAlertOnTopOfThePage()
+    {
+        Management.Answer = (method, path) => method == HttpMethod.Delete && path == $"members/{Ada:D}" ? Problem(HttpStatusCode.InternalServerError, "FCMS0001") : null;
+        var app = Show(Ada);
+
+        Button(app.Find(".fl-page-header__actions"), "Delete…").Click();
+        Button(Dialog(app, "delete-dialog").Find("dialog"), "Delete the member").Click();
+
+        app.WaitForAssertion(() => app.Find(".fl-app-shell__page > .fl-alert--danger").TextContent.Trim().ShouldBe("The member could not be deleted. Try again."));
+        Dialog(app, "delete-dialog").Instance.Open.ShouldBeFalse();
+    }
+
+    private static string[] GroupNames(IRenderedComponent<AdminApp> app) =>
+        [.. Card(app, "Groups").QuerySelectorAll(".fl-sortable-list__content .fl-avatar__text > span").Select(item => item.TextContent)];
+
+    // A group of the add menu, whose item ends with the group's role.
+    private static AngleSharp.Dom.IElement Offered(IRenderedComponent<AdminApp> app, string group) =>
+        Card(app, "Groups").QuerySelectorAll(".fl-menu__item").Single(item => item.TextContent.StartsWith(group, StringComparison.Ordinal));
+
+    private IRenderedComponent<AdminApp> Show(Guid member)
+    {
+        var app = Load($"members/{member:D}");
+        app.WaitForAssertion(() => app.FindAll(".fl-page-header__back").ShouldNotBeEmpty());
+        app.WaitForAssertion(() => Card(app, "Groups").QuerySelectorAll(".fl-menu__item").ShouldNotBeEmpty());
+        return app;
+    }
+}
