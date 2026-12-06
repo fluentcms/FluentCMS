@@ -188,73 +188,113 @@
   <header class="fl-page-header">
     <div class="fl-page-header__main">
       <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Your account</h1></div>
+      <ul class="fl-page-header__meta"><li>Elena Marsh</li></ul>
     </div>
   </header>
 
-<section class="fl-card" aria-labelledby="o-two-factor-title">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="o-two-factor-title">Two-factor sign-in</h2></header>
+  <nav class="fl-tabs" aria-label="Your account">
+    <div class="fl-tabs__list">
+      <a class="fl-tabs__tab" href="account.html">Preferences</a>
+      <a class="fl-tabs__tab" href="account-sign-in.html" aria-current="page">Sign-in</a>
+      <a class="fl-tabs__tab" href="account-sessions.html">Sessions<span class="fl-tabs__count">4</span></a>
+      <a class="fl-tabs__tab" href="account-mcp.html">MCP clients<span class="fl-tabs__count">3</span></a>
+    </div>
+  </nav>
+
+<section class="fl-card" aria-labelledby="off-two-factor-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="off-two-factor-title">Two-factor sign-in</h2><span class="fl-badge fl-badge--dot">Off</span></header>
   <div class="fl-card__body">
     <div class="fl-stack fl-stack--gap-4">
-      <p class="admin-text fl-cluster fl-cluster--gap-2 fl-cluster--top fl-cluster--nowrap"><span class="fl-badge fl-badge--dot">Off</span><span>Two-factor sign-in is off. With it on, signing in also asks for a code from an authenticator app.</span></p>
+      <p class="admin-text">Two-factor sign-in is off. With it on, signing in also asks for a code from an authenticator app.</p>
+      <div><button class="fl-button fl-button--primary" type="button" command="show-modal" commandfor="set-up-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg>Set up two-factor sign-in</button></div>
     </div>
   </div>
-  <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button" command="show-modal" commandfor="set-up-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg>Set up two-factor sign-in</button></footer>
 </section>
 
-<p class="mock-note">The other cards of the page, as <a class="fl-link" href="account.html">account.html</a> draws them. While the recovery codes are shown they take no input.</p>
+<p class="mock-note">The other cards of the tab, as <a class="fl-link" href="account-sign-in.html">account-sign-in.html</a> draws them.</p>
 </div>
 
 <div class="fl-stack fl-app-shell__page fl-app-shell__page--form mock-state" id="required" data-mock-label="Required by a role">
   <header class="fl-page-header">
     <div class="fl-page-header__main">
       <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Your account</h1></div>
+      <ul class="fl-page-header__meta"><li>Elena Marsh</li></ul>
     </div>
   </header>
 
-<section class="fl-card" aria-labelledby="r-two-factor-title">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="r-two-factor-title">Two-factor sign-in</h2></header>
+  <nav class="fl-tabs" aria-label="Your account">
+    <div class="fl-tabs__list">
+      <a class="fl-tabs__tab" href="account.html">Preferences</a>
+      <a class="fl-tabs__tab" href="account-sign-in.html" aria-current="page">Sign-in<span class="fl-tabs__dot fl-tabs__dot--warning" role="img" aria-label="a role of yours requires two-factor sign-in"></span></a>
+      <a class="fl-tabs__tab" href="account-sessions.html">Sessions<span class="fl-tabs__count">4</span></a>
+      <a class="fl-tabs__tab" href="account-mcp.html">MCP clients<span class="fl-tabs__count">3</span></a>
+    </div>
+  </nav>
+
+<section class="fl-card" aria-labelledby="required-two-factor-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="required-two-factor-title">Two-factor sign-in</h2><span class="fl-badge fl-badge--dot">Off</span></header>
   <div class="fl-card__body">
     <div class="fl-stack fl-stack--gap-4">
-      <p class="admin-text fl-cluster fl-cluster--gap-2 fl-cluster--top fl-cluster--nowrap"><span class="fl-badge fl-badge--dot">Off</span><span>Two-factor sign-in is off. With it on, signing in also asks for a code from an authenticator app.</span></p>
       <div class="fl-alert fl-alert--warning" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-triangle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">A role of yours requires it: the next sign-in asks you to set it up.</p></div></div>
+      <p class="admin-text">Two-factor sign-in is off. With it on, signing in also asks for a code from an authenticator app.</p>
+      <div><button class="fl-button fl-button--primary" type="button" command="show-modal" commandfor="set-up-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg>Set up two-factor sign-in</button></div>
     </div>
   </div>
-  <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button" command="show-modal" commandfor="set-up-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg>Set up two-factor sign-in</button></footer>
 </section>
 
-<p class="mock-note">The other cards of the page, as <a class="fl-link" href="account.html">account.html</a> draws them. While the recovery codes are shown they take no input.</p>
+<p class="mock-note">The other cards of the tab, as <a class="fl-link" href="account-sign-in.html">account-sign-in.html</a> draws them.</p>
 </div>
 
 <div class="fl-stack fl-app-shell__page fl-app-shell__page--form mock-state" id="pending" data-mock-label="Setup not finished">
   <header class="fl-page-header">
     <div class="fl-page-header__main">
       <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Your account</h1></div>
+      <ul class="fl-page-header__meta"><li>Elena Marsh</li></ul>
     </div>
   </header>
 
-<section class="fl-card" aria-labelledby="p-two-factor-title">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="p-two-factor-title">Two-factor sign-in</h2></header>
+  <nav class="fl-tabs" aria-label="Your account">
+    <div class="fl-tabs__list">
+      <a class="fl-tabs__tab" href="account.html">Preferences</a>
+      <a class="fl-tabs__tab" href="account-sign-in.html" aria-current="page">Sign-in</a>
+      <a class="fl-tabs__tab" href="account-sessions.html">Sessions<span class="fl-tabs__count">4</span></a>
+      <a class="fl-tabs__tab" href="account-mcp.html">MCP clients<span class="fl-tabs__count">3</span></a>
+    </div>
+  </nav>
+
+<section class="fl-card" aria-labelledby="pending-two-factor-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="pending-two-factor-title">Two-factor sign-in</h2><span class="fl-badge fl-badge--dot">Off</span></header>
   <div class="fl-card__body">
     <div class="fl-stack fl-stack--gap-4">
-      <p class="admin-text fl-cluster fl-cluster--gap-2 fl-cluster--top fl-cluster--nowrap"><span class="fl-badge fl-badge--dot">Off</span><span>Two-factor sign-in is off. With it on, signing in also asks for a code from an authenticator app.</span></p>
       <div class="fl-alert" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-info"/></svg><div class="fl-alert__content"><p class="fl-alert__text">A setup was started and not finished. Setting it up again gives a new key.</p></div></div>
+      <p class="admin-text">Two-factor sign-in is off. With it on, signing in also asks for a code from an authenticator app.</p>
+      <div><button class="fl-button fl-button--primary" type="button" command="show-modal" commandfor="set-up-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg>Set up two-factor sign-in</button></div>
     </div>
   </div>
-  <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button" command="show-modal" commandfor="set-up-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg>Set up two-factor sign-in</button></footer>
 </section>
 
-<p class="mock-note">The other cards of the page, as <a class="fl-link" href="account.html">account.html</a> draws them. While the recovery codes are shown they take no input.</p>
+<p class="mock-note">The other cards of the tab, as <a class="fl-link" href="account-sign-in.html">account-sign-in.html</a> draws them.</p>
 </div>
 
 <div class="fl-stack fl-app-shell__page fl-app-shell__page--form mock-state" id="recent" data-mock-label="Needs a recent sign-in">
   <header class="fl-page-header">
     <div class="fl-page-header__main">
       <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Your account</h1></div>
+      <ul class="fl-page-header__meta"><li>Elena Marsh</li></ul>
     </div>
   </header>
 
-<section class="fl-card" aria-labelledby="n-two-factor-title">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="n-two-factor-title">Two-factor sign-in</h2></header>
+  <nav class="fl-tabs" aria-label="Your account">
+    <div class="fl-tabs__list">
+      <a class="fl-tabs__tab" href="account.html">Preferences</a>
+      <a class="fl-tabs__tab" href="account-sign-in.html" aria-current="page">Sign-in</a>
+      <a class="fl-tabs__tab" href="account-sessions.html">Sessions<span class="fl-tabs__count">4</span></a>
+      <a class="fl-tabs__tab" href="account-mcp.html">MCP clients<span class="fl-tabs__count">3</span></a>
+    </div>
+  </nav>
+
+<section class="fl-card" aria-labelledby="recent-two-factor-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="recent-two-factor-title">Two-factor sign-in</h2><span class="fl-badge fl-badge--dot">Off</span></header>
   <div class="fl-card__body">
     <div class="fl-stack fl-stack--gap-4">
       <div class="fl-alert fl-alert--warning" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-triangle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">Setting up two-factor sign-in needs a recent sign-in, and yours is more than a few minutes old. Sign in again, and the setup goes on here.</p><div class="fl-alert__actions"><button class="fl-button" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-log-out"/></svg>Sign in again</button></div></div></div>
@@ -262,24 +302,34 @@
   </div>
   <div class="fl-card__body">
     <div class="fl-stack fl-stack--gap-4">
-      <p class="admin-text fl-cluster fl-cluster--gap-2 fl-cluster--top fl-cluster--nowrap"><span class="fl-badge fl-badge--dot">Off</span><span>Two-factor sign-in is off. With it on, signing in also asks for a code from an authenticator app.</span></p>
+      <p class="admin-text">Two-factor sign-in is off. With it on, signing in also asks for a code from an authenticator app.</p>
+      <div><button class="fl-button fl-button--primary" type="button" command="show-modal" commandfor="set-up-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg>Set up two-factor sign-in</button></div>
     </div>
   </div>
-  <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button" command="show-modal" commandfor="set-up-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg>Set up two-factor sign-in</button></footer>
 </section>
 
-<p class="mock-note">The other cards of the page, as <a class="fl-link" href="account.html">account.html</a> draws them. While the recovery codes are shown they take no input.</p>
+<p class="mock-note">The other cards of the tab, as <a class="fl-link" href="account-sign-in.html">account-sign-in.html</a> draws them.</p>
 </div>
 
 <div class="fl-stack fl-app-shell__page fl-app-shell__page--form mock-state" id="unreachable" data-mock-label="Sign-in server not reached">
   <header class="fl-page-header">
     <div class="fl-page-header__main">
       <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Your account</h1></div>
+      <ul class="fl-page-header__meta"><li>Elena Marsh</li></ul>
     </div>
   </header>
 
-<section class="fl-card" aria-labelledby="u-two-factor-title">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="u-two-factor-title">Two-factor sign-in</h2></header>
+  <nav class="fl-tabs" aria-label="Your account">
+    <div class="fl-tabs__list">
+      <a class="fl-tabs__tab" href="account.html">Preferences</a>
+      <a class="fl-tabs__tab" href="account-sign-in.html" aria-current="page">Sign-in</a>
+      <a class="fl-tabs__tab" href="account-sessions.html">Sessions<span class="fl-tabs__count">4</span></a>
+      <a class="fl-tabs__tab" href="account-mcp.html">MCP clients<span class="fl-tabs__count">3</span></a>
+    </div>
+  </nav>
+
+<section class="fl-card" aria-labelledby="unreachable-two-factor-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="unreachable-two-factor-title">Two-factor sign-in</h2><span class="fl-badge fl-badge--dot">Off</span></header>
   <div class="fl-card__body">
     <div class="fl-stack fl-stack--gap-4">
       <div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The sign-in server could not be reached, so you are still signed in as before. Try again in a moment.</p><div class="fl-alert__actions"><button class="fl-button" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-log-out"/></svg>Sign in again</button></div></div></div>
@@ -287,63 +337,188 @@
   </div>
   <div class="fl-card__body">
     <div class="fl-stack fl-stack--gap-4">
-      <p class="admin-text fl-cluster fl-cluster--gap-2 fl-cluster--top fl-cluster--nowrap"><span class="fl-badge fl-badge--dot">Off</span><span>Two-factor sign-in is off. With it on, signing in also asks for a code from an authenticator app.</span></p>
+      <p class="admin-text">Two-factor sign-in is off. With it on, signing in also asks for a code from an authenticator app.</p>
+      <div><button class="fl-button fl-button--primary" type="button" command="show-modal" commandfor="set-up-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg>Set up two-factor sign-in</button></div>
     </div>
   </div>
-  <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button" command="show-modal" commandfor="set-up-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg>Set up two-factor sign-in</button></footer>
 </section>
 
-<p class="mock-note">The other cards of the page, as <a class="fl-link" href="account.html">account.html</a> draws them. While the recovery codes are shown they take no input.</p>
+<p class="mock-note">The other cards of the tab, as <a class="fl-link" href="account-sign-in.html">account-sign-in.html</a> draws them.</p>
 </div>
 
 <div class="fl-stack fl-app-shell__page fl-app-shell__page--form mock-state" id="changed" data-mock-label="Changed meanwhile">
   <header class="fl-page-header">
     <div class="fl-page-header__main">
       <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Your account</h1></div>
+      <ul class="fl-page-header__meta"><li>Elena Marsh</li></ul>
     </div>
   </header>
 
-<section class="fl-card" aria-labelledby="c-two-factor-title">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="c-two-factor-title">Two-factor sign-in</h2></header>
+  <nav class="fl-tabs" aria-label="Your account">
+    <div class="fl-tabs__list">
+      <a class="fl-tabs__tab" href="account.html">Preferences</a>
+      <a class="fl-tabs__tab" href="account-sign-in.html" aria-current="page">Sign-in</a>
+      <a class="fl-tabs__tab" href="account-sessions.html">Sessions<span class="fl-tabs__count">4</span></a>
+      <a class="fl-tabs__tab" href="account-mcp.html">MCP clients<span class="fl-tabs__count">3</span></a>
+    </div>
+  </nav>
+
+<section class="fl-card" aria-labelledby="changed-two-factor-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="changed-two-factor-title">Two-factor sign-in</h2><span class="fl-badge fl-badge--success fl-badge--dot">On</span></header>
   <div class="fl-card__body">
     <div class="fl-stack fl-stack--gap-4">
       <div class="fl-alert fl-alert--warning" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-triangle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">Two-factor sign-in was changed meanwhile, so nothing was done. Its status is shown again.</p></div></div>
     </div>
   </div>
   <div class="fl-card__body">
-    <div class="fl-stack fl-stack--gap-4">
-      <p class="admin-text fl-cluster fl-cluster--gap-2"><span class="fl-badge fl-badge--success fl-badge--dot">On</span><span>Two-factor sign-in is on. Recovery codes left: 8.</span></p>
-    </div>
+    <ul class="fl-sortable-list" aria-labelledby="changed-two-factor-title">
+      <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>Two-factor sign-in is on</span><small>Signing in also asks for a code from an authenticator app.</small></span></div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--s fl-button--danger" type="button" command="show-modal" commandfor="turn-off-dialog" aria-haspopup="dialog">Turn off…</button></span></li>
+      <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>Recovery codes</span><small>8 left</small></span></div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--s" type="button" command="show-modal" commandfor="new-codes-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>New recovery codes…</button></span></li>
+    </ul>
   </div>
-  <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-modal" commandfor="new-codes-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>New recovery codes</button><button class="fl-button fl-button--danger" type="button" command="show-modal" commandfor="turn-off-dialog" aria-haspopup="dialog">Turn off</button></footer>
 </section>
 
-<p class="mock-note">The other cards of the page, as <a class="fl-link" href="account.html">account.html</a> draws them. While the recovery codes are shown they take no input.</p>
+<p class="mock-note">The other cards of the tab, as <a class="fl-link" href="account-sign-in.html">account-sign-in.html</a> draws them.</p>
+</div>
+
+<div class="fl-stack fl-app-shell__page fl-app-shell__page--form mock-state" id="already-on" data-mock-label="On already">
+  <header class="fl-page-header">
+    <div class="fl-page-header__main">
+      <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Your account</h1></div>
+      <ul class="fl-page-header__meta"><li>Elena Marsh</li></ul>
+    </div>
+  </header>
+
+  <nav class="fl-tabs" aria-label="Your account">
+    <div class="fl-tabs__list">
+      <a class="fl-tabs__tab" href="account.html">Preferences</a>
+      <a class="fl-tabs__tab" href="account-sign-in.html" aria-current="page">Sign-in</a>
+      <a class="fl-tabs__tab" href="account-sessions.html">Sessions<span class="fl-tabs__count">4</span></a>
+      <a class="fl-tabs__tab" href="account-mcp.html">MCP clients<span class="fl-tabs__count">3</span></a>
+    </div>
+  </nav>
+
+<section class="fl-card" aria-labelledby="already-on-two-factor-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="already-on-two-factor-title">Two-factor sign-in</h2><span class="fl-badge fl-badge--success fl-badge--dot">On</span></header>
+  <div class="fl-card__body">
+    <div class="fl-stack fl-stack--gap-4">
+      <div class="fl-alert" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-info"/></svg><div class="fl-alert__content"><p class="fl-alert__text">Two-factor sign-in is on already.</p></div></div>
+    </div>
+  </div>
+  <div class="fl-card__body">
+    <ul class="fl-sortable-list" aria-labelledby="already-on-two-factor-title">
+      <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>Two-factor sign-in is on</span><small>Signing in also asks for a code from an authenticator app.</small></span></div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--s fl-button--danger" type="button" command="show-modal" commandfor="turn-off-dialog" aria-haspopup="dialog">Turn off…</button></span></li>
+      <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>Recovery codes</span><small>8 left</small></span></div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--s" type="button" command="show-modal" commandfor="new-codes-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>New recovery codes…</button></span></li>
+    </ul>
+  </div>
+</section>
+
+<p class="mock-note">The other cards of the tab, as <a class="fl-link" href="account-sign-in.html">account-sign-in.html</a> draws them.</p>
+</div>
+
+<div class="fl-stack fl-app-shell__page fl-app-shell__page--form mock-state" id="action-failed" data-mock-label="A step failed">
+  <header class="fl-page-header">
+    <div class="fl-page-header__main">
+      <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Your account</h1></div>
+      <ul class="fl-page-header__meta"><li>Elena Marsh</li></ul>
+    </div>
+  </header>
+
+  <nav class="fl-tabs" aria-label="Your account">
+    <div class="fl-tabs__list">
+      <a class="fl-tabs__tab" href="account.html">Preferences</a>
+      <a class="fl-tabs__tab" href="account-sign-in.html" aria-current="page">Sign-in</a>
+      <a class="fl-tabs__tab" href="account-sessions.html">Sessions<span class="fl-tabs__count">4</span></a>
+      <a class="fl-tabs__tab" href="account-mcp.html">MCP clients<span class="fl-tabs__count">3</span></a>
+    </div>
+  </nav>
+
+<section class="fl-card" aria-labelledby="action-failed-two-factor-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="action-failed-two-factor-title">Two-factor sign-in</h2><span class="fl-badge fl-badge--success fl-badge--dot">On</span></header>
+  <div class="fl-card__body">
+    <div class="fl-stack fl-stack--gap-4">
+      <div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">That did not work. The server did not answer, or answered with an error.</p></div></div>
+    </div>
+  </div>
+  <div class="fl-card__body">
+    <ul class="fl-sortable-list" aria-labelledby="action-failed-two-factor-title">
+      <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>Two-factor sign-in is on</span><small>Signing in also asks for a code from an authenticator app.</small></span></div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--s fl-button--danger" type="button" command="show-modal" commandfor="turn-off-dialog" aria-haspopup="dialog">Turn off…</button></span></li>
+      <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>Recovery codes</span><small>8 left</small></span></div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--s" type="button" command="show-modal" commandfor="new-codes-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>New recovery codes…</button></span></li>
+    </ul>
+  </div>
+</section>
+
+<p class="mock-note">The other cards of the tab, as <a class="fl-link" href="account-sign-in.html">account-sign-in.html</a> draws them.</p>
+</div>
+
+<div class="fl-stack fl-app-shell__page fl-app-shell__page--form mock-state" id="sign-in-failed" data-mock-label="Could not sign in again">
+  <header class="fl-page-header">
+    <div class="fl-page-header__main">
+      <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Your account</h1></div>
+      <ul class="fl-page-header__meta"><li>Elena Marsh</li></ul>
+    </div>
+  </header>
+
+  <nav class="fl-tabs" aria-label="Your account">
+    <div class="fl-tabs__list">
+      <a class="fl-tabs__tab" href="account.html">Preferences</a>
+      <a class="fl-tabs__tab" href="account-sign-in.html" aria-current="page">Sign-in</a>
+      <a class="fl-tabs__tab" href="account-sessions.html">Sessions<span class="fl-tabs__count">4</span></a>
+      <a class="fl-tabs__tab" href="account-mcp.html">MCP clients<span class="fl-tabs__count">3</span></a>
+    </div>
+  </nav>
+
+<section class="fl-card" aria-labelledby="sign-in-failed-two-factor-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="sign-in-failed-two-factor-title">Two-factor sign-in</h2><span class="fl-badge fl-badge--dot">Off</span></header>
+  <div class="fl-card__body">
+    <div class="fl-stack fl-stack--gap-4">
+      <div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The sign-in server could not be reached to sign you in again. Reload the page to sign in.</p></div></div>
+    </div>
+  </div>
+  <div class="fl-card__body">
+    <div class="fl-stack fl-stack--gap-4">
+      <p class="admin-text">Two-factor sign-in is off. With it on, signing in also asks for a code from an authenticator app.</p>
+      <div><button class="fl-button fl-button--primary" type="button" command="show-modal" commandfor="set-up-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg>Set up two-factor sign-in</button></div>
+    </div>
+  </div>
+</section>
+
+<p class="mock-note">The other cards of the tab, as <a class="fl-link" href="account-sign-in.html">account-sign-in.html</a> draws them.</p>
 </div>
 
 <div class="fl-stack fl-app-shell__page fl-app-shell__page--form mock-state" id="turned-on" data-mock-label="Turned on">
   <header class="fl-page-header">
     <div class="fl-page-header__main">
       <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Your account</h1></div>
+      <ul class="fl-page-header__meta"><li>Elena Marsh</li></ul>
     </div>
   </header>
 
-<section class="fl-card" aria-labelledby="t-two-factor-title">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="t-two-factor-title">Two-factor sign-in</h2></header>
-  <div class="fl-card__body">
-    <div class="fl-stack fl-stack--gap-4">
-      <p class="admin-text fl-cluster fl-cluster--gap-2"><span class="fl-badge fl-badge--success fl-badge--dot">On</span><span>Two-factor sign-in is on. Recovery codes left: 8.</span></p>
+  <nav class="fl-tabs" aria-label="Your account">
+    <div class="fl-tabs__list">
+      <a class="fl-tabs__tab" href="account.html">Preferences</a>
+      <a class="fl-tabs__tab" href="account-sign-in.html" aria-current="page">Sign-in</a>
+      <a class="fl-tabs__tab" href="account-sessions.html">Sessions<span class="fl-tabs__count">4</span></a>
+      <a class="fl-tabs__tab" href="account-mcp.html">MCP clients<span class="fl-tabs__count">3</span></a>
     </div>
+  </nav>
+
+<section class="fl-card" aria-labelledby="turned-on-two-factor-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="turned-on-two-factor-title">Two-factor sign-in</h2><span class="fl-badge fl-badge--success fl-badge--dot">On</span></header>
+  <div class="fl-card__body">
+    <ul class="fl-sortable-list" aria-labelledby="turned-on-two-factor-title">
+      <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>Two-factor sign-in is on</span><small>Signing in also asks for a code from an authenticator app.</small></span></div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--s fl-button--danger" type="button" command="show-modal" commandfor="turn-off-dialog" aria-haspopup="dialog">Turn off…</button></span></li>
+      <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>Recovery codes</span><small>8 left</small></span></div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--s" type="button" command="show-modal" commandfor="new-codes-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>New recovery codes…</button></span></li>
+    </ul>
   </div>
-  <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-modal" commandfor="new-codes-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>New recovery codes</button><button class="fl-button fl-button--danger" type="button" command="show-modal" commandfor="turn-off-dialog" aria-haspopup="dialog">Turn off</button></footer>
 </section>
 
-<p class="mock-note">The other cards of the page, as <a class="fl-link" href="account.html">account.html</a> draws them. While the recovery codes are shown they take no input.</p>
+<p class="mock-note">The other cards of the tab, as <a class="fl-link" href="account-sign-in.html">account-sign-in.html</a> draws them.</p>
 </div>
 
 <dialog class="fl-dialog fl-dialog--m" id="set-up-dialog" aria-labelledby="set-up-dialog-title" aria-describedby="set-up-dialog-text">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="set-up-dialog-title">Add your account to an authenticator app</h2>
+    <h2 class="fl-dialog__title" id="set-up-dialog-title">Step 1 of 2: add your account to an authenticator app</h2>
     <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="set-up-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
@@ -367,7 +542,7 @@
 </dialog>
 <dialog class="fl-dialog fl-dialog--m" id="set-up-key-only" aria-labelledby="set-up-key-only-title" aria-describedby="set-up-key-only-text">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="set-up-key-only-title">Add your account to an authenticator app</h2>
+    <h2 class="fl-dialog__title" id="set-up-key-only-title">Step 1 of 2: add your account to an authenticator app</h2>
     <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="set-up-key-only"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
@@ -388,7 +563,7 @@
 </dialog>
 <dialog class="fl-dialog fl-dialog--m" id="set-up-wrong-code" aria-labelledby="set-up-wrong-code-title" aria-describedby="set-up-wrong-code-text">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="set-up-wrong-code-title">Add your account to an authenticator app</h2>
+    <h2 class="fl-dialog__title" id="set-up-wrong-code-title">Step 1 of 2: add your account to an authenticator app</h2>
     <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="set-up-wrong-code"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
@@ -413,7 +588,7 @@
 </dialog>
 <dialog class="fl-dialog fl-dialog--m" id="set-up-no-code" aria-labelledby="set-up-no-code-title" aria-describedby="set-up-no-code-text">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="set-up-no-code-title">Add your account to an authenticator app</h2>
+    <h2 class="fl-dialog__title" id="set-up-no-code-title">Step 1 of 2: add your account to an authenticator app</h2>
     <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="set-up-no-code"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
@@ -438,7 +613,7 @@
 </dialog>
 <dialog class="fl-dialog fl-dialog--m" id="set-up-failed" aria-labelledby="set-up-failed-title" aria-describedby="set-up-failed-text">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="set-up-failed-title">Add your account to an authenticator app</h2>
+    <h2 class="fl-dialog__title" id="set-up-failed-title">Step 1 of 2: add your account to an authenticator app</h2>
     <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="set-up-failed"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
@@ -463,7 +638,7 @@
 </dialog>
 <dialog class="fl-dialog fl-dialog--m" id="codes-dialog" aria-labelledby="codes-dialog-title" aria-describedby="codes-dialog-text" closedby="none">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="codes-dialog-title">Save your recovery codes</h2>
+    <h2 class="fl-dialog__title" id="codes-dialog-title">Step 2 of 2: save your recovery codes</h2>
   </header>
   <div class="fl-dialog__body">
     <div class="fl-stack fl-stack--gap-4">
@@ -525,6 +700,26 @@ h2kq-v8pb  n4wj-3rxf</textarea>
     <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="new-codes-dialog">New recovery codes</button>
   </footer>
 </dialog>
+<dialog class="fl-dialog fl-dialog--s" id="new-codes-wrong-code" role="alertdialog" aria-labelledby="new-codes-wrong-code-title" aria-describedby="new-codes-wrong-code-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="new-codes-wrong-code-title">Replace your recovery codes?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="new-codes-wrong-code"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+      <div id="new-codes-wrong-code-text"><p class="admin-text">The 8 codes you have left stop working. The new codes are shown once, right after this.</p></div>
+<div class="fl-field">
+  <label class="fl-field__label" for="new-codes-wrong-code-code">Code from the app <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-input--mono fl-input--short" dir="ltr"><input class="fl-input__control" type="text" id="new-codes-wrong-code-code" value="418 203" inputmode="numeric" autocomplete="one-time-code" autofocus aria-describedby="new-codes-wrong-code-code-error" aria-invalid="true" required></span>
+  <p class="fl-field__error" id="new-codes-wrong-code-code-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>The code is not right, or your account is locked out for a while. Check that the clock of the device is right, or wait for the next code.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="new-codes-wrong-code">Cancel</button>
+    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="new-codes-wrong-code">New recovery codes</button>
+  </footer>
+</dialog>
 <dialog class="fl-dialog fl-dialog--s" id="turn-off-dialog" role="alertdialog" aria-labelledby="turn-off-dialog-title" aria-describedby="turn-off-dialog-text">
   <header class="fl-dialog__header">
     <h2 class="fl-dialog__title" id="turn-off-dialog-title">Turn off two-factor sign-in?</h2>
@@ -574,6 +769,9 @@ h2kq-v8pb  n4wj-3rxf</textarea>
 </div>
 <div class="fl-toast-region" id="codes-closed-toast" role="region" aria-label="Notifications" popover="manual">
   <div class="fl-toast fl-toast--info" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-info"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The recovery codes are no longer shown.</p></div><button class="fl-toast__close" type="button" aria-label="Close"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+<div class="fl-toast-region" id="codes-copied-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The recovery codes are copied.</p></div><button class="fl-toast__close" type="button" aria-label="Close"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 </div>
 
 <!-- frame: start -->

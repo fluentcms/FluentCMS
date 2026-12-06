@@ -251,15 +251,16 @@
     <header class="fl-card__header"><h2 class="fl-card__title" id="group-s4-0">Site settings</h2></header>
     <div class="fl-card__body fl-card__body--flush">
       <ul class="mock-list">
-        <li><a class="fl-link" href="settings.html">settings.html</a><span><code>settings</code></span><span>The settings areas the user may manage, who registered each, and whose settings it holds.</span></li>
+        <li><a class="fl-link" href="settings.html">settings.html</a><span><code>settings</code></span><span>The settings areas the user may manage, as tiles under “Core” and “Plugins”.</span></li>
         <li><a class="fl-link" href="settings-states.html#loading">settings-states.html#loading</a><span><code>settings</code></span><span>The areas are being read.</span></li>
         <li><a class="fl-link" href="settings-states.html#none">settings-states.html#none</a><span><code>settings</code></span><span>No area the user may manage in this site.</span></li>
         <li><a class="fl-link" href="settings-states.html#failed">settings-states.html#failed</a><span><code>settings</code></span><span>The read failed.</span></li>
         <li><a class="fl-link" href="settings-states.html#part">settings-states.html#part</a><span><code>settings</code></span><span>A user who manages part of the areas: “This site”, “The defaults of the instance”.</span></li>
         <li><a class="fl-link" href="settings-states.html#refused">settings-states.html#refused</a><span><code>settings</code></span><span>The roles of the user manage no settings here.</span></li>
-        <li><a class="fl-link" href="settings-area.html">settings-area.html</a><span><code>settings/{area}</code></span><span>AI assist in the site, following the defaults of the instance: the scopes as tabs and the generated form.</span></li>
-        <li><a class="fl-link" href="settings-area.html#own">settings-area.html#own</a><span><code>settings/{area}</code></span><span>The site’s own values, one changed: Save and “Reset to the defaults”.</span></li>
-        <li><a class="fl-link" href="settings-area.html#site-only">settings-area.html#site-only</a><span><code>settings/{area}</code></span><span>The area for a user who manages it in the site only: no tabs.</span></li>
+        <li><a class="fl-link" href="settings-area.html">settings-area.html</a><span><code>settings/{area}</code></span><span>AI assist in the site, following the defaults: the areas as tabs, the scopes as tabs of the card, the generated form.</span></li>
+        <li><a class="fl-link" href="settings-area.html#own">settings-area.html#own</a><span><code>settings/{area}</code></span><span>The site’s own values, one changed: Save, and “More actions” beside it.</span></li>
+        <li><a class="fl-link" href="settings-area.html#more-menu">settings-area.html#more-menu</a><span><code>settings/{area}</code></span><span>“More actions”: “Reset to the defaults…”.</span></li>
+        <li><a class="fl-link" href="settings-area.html#site-only">settings-area.html#site-only</a><span><code>settings/{area}</code></span><span>The area for a user who manages it in the site only: no tabs of the scopes.</span></li>
         <li><a class="fl-link" href="settings-area.html#reset-dialog">settings-area.html#reset-dialog</a><span><code>settings/{area}</code></span><span>The confirmation of a reset.</span></li>
         <li><a class="fl-link" href="settings-area.html#conflict-dialog">settings-area.html#conflict-dialog</a><span><code>settings/{area}</code></span><span>Saved elsewhere meanwhile: “Yours” and “Theirs”.</span></li>
         <li><a class="fl-link" href="settings-area.html#leave-dialog">settings-area.html#leave-dialog</a><span><code>settings/{area}</code></span><span>Leaving with unsaved changes.</span></li>
@@ -282,25 +283,39 @@
     <header class="fl-card__header"><h2 class="fl-card__title" id="group-s4-1">Sites and locales</h2></header>
     <div class="fl-card__body fl-card__body--flush">
       <ul class="mock-list">
-        <li><a class="fl-link" href="sites.html">sites.html</a><span><code>sites</code></span><span>The site and its locales in their order.</span></li>
-        <li><a class="fl-link" href="sites.html#de-menu">sites.html#de-menu</a><span><code>sites</code></span><span>The menu of a locale: Disable, “Change the fallbacks”, Remove.</span></li>
+        <li><a class="fl-link" href="sites.html">sites.html</a><span><code>sites</code></span><span>The locales in their order, each dragged by its handle, and the site beside them.</span></li>
+        <li><a class="fl-link" href="sites.html#de-menu">sites.html#de-menu</a><span><code>sites</code></span><span>The menu of a locale: the moves, “Make it the default locale”, the fallbacks, “Remove…”.</span></li>
+        <li><a class="fl-link" href="sites.html#en-menu">sites.html#en-menu</a><span><code>sites</code></span><span>The menu of the default locale.</span></li>
         <li><a class="fl-link" href="sites.html#add-dialog">sites.html#add-dialog</a><span><code>sites</code></span><span>“Add a locale”.</span></li>
-        <li><a class="fl-link" href="sites.html#fallbacks-dialog">sites.html#fallbacks-dialog</a><span><code>sites</code></span><span>The fallbacks of a locale.</span></li>
+        <li><a class="fl-link" href="sites.html#fallbacks-dialog">sites.html#fallbacks-dialog</a><span><code>sites</code></span><span>The fallbacks of a locale, as tags in their order.</span></li>
+        <li><a class="fl-link" href="sites.html#fallbacks-choosing">sites.html#fallbacks-choosing</a><span><code>sites</code></span><span>The fallbacks with the list of the locales open.</span></li>
+        <li><a class="fl-link" href="sites.html#rename-dialog">sites.html#rename-dialog</a><span><code>sites</code></span><span>“Rename the site”.</span></li>
         <li><a class="fl-link" href="sites.html#remove-dialog">sites.html#remove-dialog</a><span><code>sites</code></span><span>The confirmation of a removal.</span></li>
-        <li><a class="fl-link" href="sites.html#saved-toast">sites.html#saved-toast</a><span><code>sites</code></span><span>The site is saved.</span></li>
+        <li><a class="fl-link" href="sites.html#default-toast">sites.html#default-toast</a><span><code>sites</code></span><span>A locale was made the default.</span></li>
         <li><a class="fl-link" href="sites-states.html#loading">sites-states.html#loading</a><span><code>sites</code></span><span>The site is being read.</span></li>
         <li><a class="fl-link" href="sites-states.html#failed">sites-states.html#failed</a><span><code>sites</code></span><span>The read failed.</span></li>
-        <li><a class="fl-link" href="sites-states.html#not-valid">sites-states.html#not-valid</a><span><code>sites</code></span><span>A site without a name.</span></li>
-        <li><a class="fl-link" href="sites-states.html#name-refused">sites-states.html#name-refused</a><span><code>sites</code></span><span>A name the server refused.</span></li>
+        <li><a class="fl-link" href="sites-states.html#dragging">sites-states.html#dragging</a><span><code>sites</code></span><span>A locale lifted, and the place it would drop.</span></li>
+        <li><a class="fl-link" href="sites-states.html#one-locale">sites-states.html#one-locale</a><span><code>sites</code></span><span>A site with its default locale alone.</span></li>
         <li><a class="fl-link" href="sites-states.html#default-not-enabled">sites-states.html#default-not-enabled</a><span><code>sites</code></span><span>A default locale the site has not enabled.</span></li>
         <li><a class="fl-link" href="sites-states.html#default-not-a-tag">sites-states.html#default-not-a-tag</a><span><code>sites</code></span><span>A default locale that is no language tag.</span></li>
-        <li><a class="fl-link" href="sites-states.html#save-failed">sites-states.html#save-failed</a><span><code>sites</code></span><span>The save failed.</span></li>
-        <li><a class="fl-link" href="sites-states.html#gone">sites-states.html#gone</a><span><code>sites</code></span><span>The site no longer exists.</span></li>
+        <li><a class="fl-link" href="sites-states.html#default-failed">sites-states.html#default-failed</a><span><code>sites</code></span><span>The default locale was not saved.</span></li>
+        <li><a class="fl-link" href="sites-states.html#default-in-use">sites-states.html#default-in-use</a><span><code>sites</code></span><span>Disabling refused: the locale is the default.</span></li>
         <li><a class="fl-link" href="sites-states.html#named">sites-states.html#named</a><span><code>sites</code></span><span>A removal refused: another locale names the locale as a fallback.</span></li>
+        <li><a class="fl-link" href="sites-states.html#named-by-many">sites-states.html#named-by-many</a><span><code>sites</code></span><span>A removal refused: several locales name it.</span></li>
         <li><a class="fl-link" href="sites-states.html#has-entries">sites-states.html#has-entries</a><span><code>sites</code></span><span>A removal refused: the site has entries in the locale.</span></li>
+        <li><a class="fl-link" href="sites-states.html#locale-gone">sites-states.html#locale-gone</a><span><code>sites</code></span><span>The locale was removed elsewhere.</span></li>
         <li><a class="fl-link" href="sites-states.html#change-failed">sites-states.html#change-failed</a><span><code>sites</code></span><span>A change of a locale failed.</span></li>
+        <li><a class="fl-link" href="sites-states.html#gone">sites-states.html#gone</a><span><code>sites</code></span><span>The site no longer exists.</span></li>
+        <li><a class="fl-link" href="sites-states.html#add-no-tag">sites-states.html#add-no-tag</a><span><code>sites</code></span><span>“Add a locale” with no tag.</span></li>
         <li><a class="fl-link" href="sites-states.html#add-refused">sites-states.html#add-refused</a><span><code>sites</code></span><span>A locale the site has already.</span></li>
+        <li><a class="fl-link" href="sites-states.html#add-not-a-tag">sites-states.html#add-not-a-tag</a><span><code>sites</code></span><span>A tag that is no language tag.</span></li>
+        <li><a class="fl-link" href="sites-states.html#add-failed">sites-states.html#add-failed</a><span><code>sites</code></span><span>The locale could not be added.</span></li>
         <li><a class="fl-link" href="sites-states.html#fallbacks-refused">sites-states.html#fallbacks-refused</a><span><code>sites</code></span><span>Fallbacks the server refused.</span></li>
+        <li><a class="fl-link" href="sites-states.html#fallbacks-failed">sites-states.html#fallbacks-failed</a><span><code>sites</code></span><span>The fallbacks could not be saved.</span></li>
+        <li><a class="fl-link" href="sites-states.html#rename-no-name">sites-states.html#rename-no-name</a><span><code>sites</code></span><span>A site without a name.</span></li>
+        <li><a class="fl-link" href="sites-states.html#rename-refused">sites-states.html#rename-refused</a><span><code>sites</code></span><span>A name the server refused.</span></li>
+        <li><a class="fl-link" href="sites-states.html#rename-failed">sites-states.html#rename-failed</a><span><code>sites</code></span><span>The name could not be saved.</span></li>
+        <li><a class="fl-link" href="sites-states.html#rename-gone">sites-states.html#rename-gone</a><span><code>sites</code></span><span>The site no longer exists, in the dialog.</span></li>
       </ul>
     </div>
   </section>
@@ -308,34 +323,61 @@
     <header class="fl-card__header"><h2 class="fl-card__title" id="group-s4-2">Account</h2></header>
     <div class="fl-card__body fl-card__body--flush">
       <ul class="mock-list">
-        <li><a class="fl-link" href="account.html">account.html</a><span><code>account</code></span><span>The sessions, the MCP clients, the external logins, two-factor sign-in, the password and the preferences.</span></li>
-        <li><a class="fl-link" href="account.html#end-session-dialog">account.html#end-session-dialog</a><span><code>account</code></span><span>The confirmation of ending a session.</span></li>
-        <li><a class="fl-link" href="account.html#end-consent-dialog">account.html#end-consent-dialog</a><span><code>account</code></span><span>The confirmation of ending the consent to an MCP client.</span></li>
-        <li><a class="fl-link" href="account.html#remove-login-dialog">account.html#remove-login-dialog</a><span><code>account</code></span><span>The confirmation of removing an external login.</span></li>
-        <li><a class="fl-link" href="account.html#new-codes-dialog">account.html#new-codes-dialog</a><span><code>account</code></span><span>New recovery codes: what is lost, and the code from the app.</span></li>
-        <li><a class="fl-link" href="account.html#turn-off-dialog">account.html#turn-off-dialog</a><span><code>account</code></span><span>Turning two-factor sign-in off.</span></li>
-        <li><a class="fl-link" href="account.html#zone-popover">account.html#zone-popover</a><span><code>account</code></span><span>The time zones, open.</span></li>
+        <li><a class="fl-link" href="account.html">account.html</a><span><code>account</code></span><span>The tabs of the account; “Preferences”: the theme, and the language and formats.</span></li>
+        <li><a class="fl-link" href="account.html#changed">account.html#changed</a><span><code>account</code></span><span>A preference changed: “Save preferences” on.</span></li>
+        <li><a class="fl-link" href="account.html#loading">account.html#loading</a><span><code>account</code></span><span>The preferences are being read.</span></li>
+        <li><a class="fl-link" href="account.html#failed">account.html#failed</a><span><code>account</code></span><span>The read failed.</span></li>
+        <li><a class="fl-link" href="account.html#one-language">account.html#one-language</a><span><code>account</code></span><span>One interface language.</span></li>
+        <li><a class="fl-link" href="account.html#not-a-user">account.html#not-a-user</a><span><code>account</code></span><span>Signed in with a key or a service account.</span></li>
+        <li><a class="fl-link" href="account.html#refused">account.html#refused</a><span><code>account</code></span><span>A value the server does not know.</span></li>
+        <li><a class="fl-link" href="account.html#not-saved">account.html#not-saved</a><span><code>account</code></span><span>The save failed.</span></li>
+        <li><a class="fl-link" href="account.html#no-mcp">account.html#no-mcp</a><span><code>account</code></span><span>The MCP plugin is not enabled: no tab for its clients.</span></li>
         <li><a class="fl-link" href="account.html#preferences-saved-toast">account.html#preferences-saved-toast</a><span><code>account</code></span><span>The preferences are saved.</span></li>
-        <li><a class="fl-link" href="account-two-factor.html#off">account-two-factor.html#off</a><span><code>account</code></span><span>Two-factor sign-in off.</span></li>
-        <li><a class="fl-link" href="account-two-factor.html#required">account-two-factor.html#required</a><span><code>account</code></span><span>A role requires it.</span></li>
-        <li><a class="fl-link" href="account-two-factor.html#pending">account-two-factor.html#pending</a><span><code>account</code></span><span>A setup was started and not finished.</span></li>
-        <li><a class="fl-link" href="account-two-factor.html#recent">account-two-factor.html#recent</a><span><code>account</code></span><span>The setup needs a recent sign-in.</span></li>
-        <li><a class="fl-link" href="account-two-factor.html#unreachable">account-two-factor.html#unreachable</a><span><code>account</code></span><span>The sign-in server was not reached.</span></li>
-        <li><a class="fl-link" href="account-two-factor.html#changed">account-two-factor.html#changed</a><span><code>account</code></span><span>Changed meanwhile, so nothing was done.</span></li>
-        <li><a class="fl-link" href="account-two-factor.html#set-up-dialog">account-two-factor.html#set-up-dialog</a><span><code>account</code></span><span>The setup: the QR code, the key, the code from the app.</span></li>
-        <li><a class="fl-link" href="account-two-factor.html#set-up-key-only">account-two-factor.html#set-up-key-only</a><span><code>account</code></span><span>The setup with the key alone.</span></li>
-        <li><a class="fl-link" href="account-two-factor.html#set-up-wrong-code">account-two-factor.html#set-up-wrong-code</a><span><code>account</code></span><span>A code that is not right.</span></li>
-        <li><a class="fl-link" href="account-two-factor.html#set-up-failed">account-two-factor.html#set-up-failed</a><span><code>account</code></span><span>A step that failed: the alert in its dialog.</span></li>
-        <li><a class="fl-link" href="account-two-factor.html#codes-dialog">account-two-factor.html#codes-dialog</a><span><code>account</code></span><span>The recovery codes, shown once, with “Copy the codes”.</span></li>
-        <li><a class="fl-link" href="account-two-factor.html#turn-off-dialog">account-two-factor.html#turn-off-dialog</a><span><code>account</code></span><span>Turning it off when a role requires it.</span></li>
-        <li><a class="fl-link" href="account-states.html#loading">account-states.html#loading</a><span><code>account</code></span><span>Each card is being read.</span></li>
-        <li><a class="fl-link" href="account-states.html#failed">account-states.html#failed</a><span><code>account</code></span><span>Each read failed.</span></li>
-        <li><a class="fl-link" href="account-states.html#empty">account-states.html#empty</a><span><code>account</code></span><span>No session, no MCP client, no external login.</span></li>
-        <li><a class="fl-link" href="account-states.html#not-a-user">account-states.html#not-a-user</a><span><code>account</code></span><span>Signed in with a key or a service account.</span></li>
-        <li><a class="fl-link" href="account-states.html#refused">account-states.html#refused</a><span><code>account</code></span><span>The refusals of each card.</span></li>
-        <li><a class="fl-link" href="account-states.html#failures">account-states.html#failures</a><span><code>account</code></span><span>The failures of each card.</span></li>
-        <li><a class="fl-link" href="account-states.html#tab-ended">account-states.html#tab-ended</a><span><code>account</code></span><span>The sign-in of this tab was ended.</span></li>
-        <li><a class="fl-link" href="account-states.html#sign-in-failed">account-states.html#sign-in-failed</a><span><code>account</code></span><span>The admin could not sign in again.</span></li>
+        <li><a class="fl-link" href="account-sign-in.html">account-sign-in.html</a><span><code>account?tab=sign-in</code></span><span>“Sign-in”: the password, two-factor sign-in and the external logins.</span></li>
+        <li><a class="fl-link" href="account-sign-in.html#loading">account-sign-in.html#loading</a><span><code>account?tab=sign-in</code></span><span>Each card is being read.</span></li>
+        <li><a class="fl-link" href="account-sign-in.html#failed">account-sign-in.html#failed</a><span><code>account?tab=sign-in</code></span><span>Each read failed.</span></li>
+        <li><a class="fl-link" href="account-sign-in.html#not-a-user">account-sign-in.html#not-a-user</a><span><code>account?tab=sign-in</code></span><span>Signed in with a key or a service account.</span></li>
+        <li><a class="fl-link" href="account-sign-in.html#no-login">account-sign-in.html#no-login</a><span><code>account?tab=sign-in</code></span><span>No external login; a password page that does not come back.</span></li>
+        <li><a class="fl-link" href="account-sign-in.html#last-way-in">account-sign-in.html#last-way-in</a><span><code>account?tab=sign-in</code></span><span>A login that stays as the last way to sign in.</span></li>
+        <li><a class="fl-link" href="account-sign-in.html#already-removed">account-sign-in.html#already-removed</a><span><code>account?tab=sign-in</code></span><span>A login removed already.</span></li>
+        <li><a class="fl-link" href="account-sign-in.html#remove-failed">account-sign-in.html#remove-failed</a><span><code>account?tab=sign-in</code></span><span>The removal failed.</span></li>
+        <li><a class="fl-link" href="account-sign-in.html#sign-in-failed">account-sign-in.html#sign-in-failed</a><span><code>account?tab=sign-in</code></span><span>The admin could not sign in again.</span></li>
+        <li><a class="fl-link" href="account-sign-in.html#remove-login-dialog">account-sign-in.html#remove-login-dialog</a><span><code>account?tab=sign-in</code></span><span>The confirmation of removing an external login.</span></li>
+        <li><a class="fl-link" href="account-sign-in.html#new-codes-dialog">account-sign-in.html#new-codes-dialog</a><span><code>account?tab=sign-in</code></span><span>New recovery codes: what is lost, and the code from the app.</span></li>
+        <li><a class="fl-link" href="account-sign-in.html#turn-off-dialog">account-sign-in.html#turn-off-dialog</a><span><code>account?tab=sign-in</code></span><span>Turning two-factor sign-in off.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#off">account-two-factor.html#off</a><span><code>account?tab=sign-in</code></span><span>Two-factor sign-in off.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#required">account-two-factor.html#required</a><span><code>account?tab=sign-in</code></span><span>A role requires it: the dot on the tab.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#pending">account-two-factor.html#pending</a><span><code>account?tab=sign-in</code></span><span>A setup was started and not finished.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#recent">account-two-factor.html#recent</a><span><code>account?tab=sign-in</code></span><span>The setup needs a recent sign-in.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#unreachable">account-two-factor.html#unreachable</a><span><code>account?tab=sign-in</code></span><span>The sign-in server was not reached.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#changed">account-two-factor.html#changed</a><span><code>account?tab=sign-in</code></span><span>Changed meanwhile, so nothing was done.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#already-on">account-two-factor.html#already-on</a><span><code>account?tab=sign-in</code></span><span>On already.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#action-failed">account-two-factor.html#action-failed</a><span><code>account?tab=sign-in</code></span><span>A step failed.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#sign-in-failed">account-two-factor.html#sign-in-failed</a><span><code>account?tab=sign-in</code></span><span>The admin could not sign in again.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#set-up-dialog">account-two-factor.html#set-up-dialog</a><span><code>account?tab=sign-in</code></span><span>Step 1 of 2: the QR code, the key, the code from the app.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#set-up-key-only">account-two-factor.html#set-up-key-only</a><span><code>account?tab=sign-in</code></span><span>The setup with the key alone.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#set-up-wrong-code">account-two-factor.html#set-up-wrong-code</a><span><code>account?tab=sign-in</code></span><span>A code that is not right.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#set-up-failed">account-two-factor.html#set-up-failed</a><span><code>account?tab=sign-in</code></span><span>A step that failed: the alert in its dialog.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#codes-dialog">account-two-factor.html#codes-dialog</a><span><code>account?tab=sign-in</code></span><span>Step 2 of 2: the recovery codes, shown once, with “Copy the codes”.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#new-codes-shown">account-two-factor.html#new-codes-shown</a><span><code>account?tab=sign-in</code></span><span>The recovery codes after “New recovery codes”.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#turn-off-dialog">account-two-factor.html#turn-off-dialog</a><span><code>account?tab=sign-in</code></span><span>Turning it off when a role requires it.</span></li>
+        <li><a class="fl-link" href="account-sessions.html">account-sessions.html</a><span><code>account?tab=sessions</code></span><span>“Sessions”, with their number on the tab.</span></li>
+        <li><a class="fl-link" href="account-sessions.html#loading">account-sessions.html#loading</a><span><code>account?tab=sessions</code></span><span>The sessions are being read.</span></li>
+        <li><a class="fl-link" href="account-sessions.html#failed">account-sessions.html#failed</a><span><code>account?tab=sessions</code></span><span>The read failed.</span></li>
+        <li><a class="fl-link" href="account-sessions.html#none">account-sessions.html#none</a><span><code>account?tab=sessions</code></span><span>No session.</span></li>
+        <li><a class="fl-link" href="account-sessions.html#already-ended">account-sessions.html#already-ended</a><span><code>account?tab=sessions</code></span><span>A session that had ended already.</span></li>
+        <li><a class="fl-link" href="account-sessions.html#end-failed">account-sessions.html#end-failed</a><span><code>account?tab=sessions</code></span><span>The session could not be ended.</span></li>
+        <li><a class="fl-link" href="account-sessions.html#tab-ended">account-sessions.html#tab-ended</a><span><code>account?tab=sessions</code></span><span>The sign-in of this tab was ended.</span></li>
+        <li><a class="fl-link" href="account-sessions.html#end-session-dialog">account-sessions.html#end-session-dialog</a><span><code>account?tab=sessions</code></span><span>The confirmation of ending a session.</span></li>
+        <li><a class="fl-link" href="account-mcp.html">account-mcp.html</a><span><code>account?tab=mcp</code></span><span>“MCP clients”, with their number on the tab.</span></li>
+        <li><a class="fl-link" href="account-mcp.html#loading">account-mcp.html#loading</a><span><code>account?tab=mcp</code></span><span>The clients are being read.</span></li>
+        <li><a class="fl-link" href="account-mcp.html#failed">account-mcp.html#failed</a><span><code>account?tab=mcp</code></span><span>The read failed.</span></li>
+        <li><a class="fl-link" href="account-mcp.html#none">account-mcp.html#none</a><span><code>account?tab=mcp</code></span><span>No client.</span></li>
+        <li><a class="fl-link" href="account-mcp.html#gone">account-mcp.html#gone</a><span><code>account?tab=mcp</code></span><span>A client that no longer counts.</span></li>
+        <li><a class="fl-link" href="account-mcp.html#changed">account-mcp.html#changed</a><span><code>account?tab=mcp</code></span><span>A client changed at the same moment.</span></li>
+        <li><a class="fl-link" href="account-mcp.html#busy">account-mcp.html#busy</a><span><code>account?tab=mcp</code></span><span>Other consents are being changed.</span></li>
+        <li><a class="fl-link" href="account-mcp.html#end-failed">account-mcp.html#end-failed</a><span><code>account?tab=mcp</code></span><span>The consent could not be ended.</span></li>
+        <li><a class="fl-link" href="account-mcp.html#end-consent-dialog">account-mcp.html#end-consent-dialog</a><span><code>account?tab=mcp</code></span><span>The confirmation of ending the consent to an MCP client.</span></li>
       </ul>
     </div>
   </section>

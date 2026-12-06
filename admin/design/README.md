@@ -81,7 +81,7 @@ Moved to the library with 0.1.0-preview.3:
 | `shell.html#locale-menu` | `users` | The content locale, open |
 | `shell.html#user-menu` | `users` | The user menu, open: account, theme, interface language, sign out |
 | `shell.html#palette` | `users` | The command palette, open |
-| `shell.html#apple` | `users` | The key caps of the palette's button on an Apple platform: ⌘ K (decided in S4, point 15) |
+| `shell.html#apple` | `users` | The key caps of the palette's button on an Apple platform: ⌘ K (decided in S4, point 26) |
 | `shell.html#sign-out-dialog` | `users` | Sign out with an unsaved form |
 | `shell.html#switch-site-dialog` | `users` | Switch site with an unsaved form |
 | `shell-entry.html` | `content/article/{id}` | The frame on an entry: a trail of three levels, the type current in the sidebar |
@@ -594,21 +594,22 @@ Settings, sites and the account: the settings areas of a site and of the instanc
 
 | File | Route | State |
 | --- | --- | --- |
-| `settings.html` | `settings` | The settings areas the user may manage: the area, who registered it (core or a plugin), and whose settings it holds |
+| `settings.html` | `settings` | The settings areas the user may manage, as tiles under "Core" and "Plugins": the area, whose settings it holds, and the plugin that registered it |
 | `settings-states.html#loading` | the same | The areas are being read |
 | `settings-states.html#none` | the same | No area the user may manage in this site |
 | `settings-states.html#failed` | the same | The read failed: "Try again" |
 | `settings-states.html#part` | the same | A user who manages part of the areas: an area in "This site" alone, and one in "The defaults of the instance" alone |
 | `settings-states.html#refused` | the same | The roles of the user manage no settings here (403): no "Try again" |
-| `settings-area.html` | `settings/{area}` | The area "AI assist" in the site, which follows the defaults of the instance: the two scopes as tabs, the source of the values, the generated form (a select, texts, a secret, whole numbers, switches, JSON), Save off until something changes |
-| `settings-area.html#own` | the same | The site has its own values and one is changed: "Unsaved changes", Save on, "Reset to the defaults" |
-| `settings-area.html#site-only` | the same | The area for a user who manages it in the site only: no tabs |
+| `settings-area.html` | `settings/{area}` | The area "AI assist" in the site, which follows the defaults of the instance: the areas as tabs, "Follows the defaults" beside the title, the two scopes as tabs of the card, the generated form (a select, texts, a secret, whole numbers, switches, JSON), Save off until something changes |
+| `settings-area.html#own` | the same | The site has its own values and one is changed: "Own values", "Unsaved changes", Save on, and "More actions" beside it |
+| `settings-area.html#more-menu` | the same | "More actions": "Reset to the defaults…" |
+| `settings-area.html#site-only` | the same | The area for a user who manages it in the site only: no tabs of the scopes, and the tabs of the areas the user manages |
 | `settings-area.html#reset-dialog` | the same | The confirmation of a reset in the site |
 | `settings-area.html#conflict-dialog` | the same | Saved elsewhere meanwhile: each setting that differs with "Yours" and "Theirs", "Take theirs" and "Keep mine" |
-| `settings-area.html#leave-dialog` | the same | Leaving with unsaved changes |
+| `settings-area.html#leave-dialog` | the same | Leaving with unsaved changes, also by a tab of another area or of the other scope |
 | `settings-area.html#saved-toast`, `#reset-toast`, `#took-theirs-toast` | the same | The results |
-| `settings-defaults.html` | `settings/{area}/defaults` | The defaults of the instance of "AI assist": the same form, "Reset to the code's defaults" |
-| `settings-defaults.html#only` | the same | "Branding", an area every site reads from the defaults: no tabs |
+| `settings-defaults.html` | `settings/{area}/defaults` | The defaults of the instance of "AI assist": "Set for the instance", the same form, "Reset to the code's defaults…" under "More actions" |
+| `settings-defaults.html#only` | the same | "Branding", an area every site reads from the defaults: "The code's defaults", no tabs of the scopes |
 | `settings-defaults.html#reset-dialog` | the same | The confirmation of a reset of the defaults |
 | `settings-area-states.html#loading` | `settings/{area}` | The settings are being read |
 | `settings-area-states.html#missing` | the same | No such area, or one the user may not manage here |
@@ -618,44 +619,62 @@ Settings, sites and the account: the settings areas of a site and of the instanc
 | `settings-area-states.html#reset-conflict` | the same | A reset over an older version: nothing was reset, the settings are shown as they are now |
 | `settings-area-states.html#reset-failed` | the same | The reset failed |
 | `settings-area-states.html#plugin-page-failed` | the same | The settings page a plugin's admin half declares could not be shown |
-| `sites.html` | `sites` | The site (name, slug, default locale) and its locales in their order: state, fallbacks, move up and down, and a menu for each |
-| `sites.html#de-menu`, `#en-menu`, `#es-menu` | the same | The menu of a locale: Disable or Enable, "Change the fallbacks", Remove; the default locale has "Change the fallbacks" alone |
+| `sites.html` | `sites` | The locales of the site in their order, each with a handle to drag, its fallbacks, "Default" or a switch that enables it, and a menu; beside them the site: its name with "Rename…", its slug and its default locale. "Add a locale" is the button of the page |
+| `sites.html#de-menu`, `#en-menu`, `#es-menu`, `#fr-menu` | the same | The menu of a locale: "Move up", "Move down", "Make it the default locale" (an enabled locale), "Change the fallbacks…", "Remove…" (not the default locale) |
 | `sites.html#add-dialog` | the same | "Add a locale": the language tag, the fallbacks, Enabled |
-| `sites.html#fallbacks-dialog` | the same | The fallbacks of a locale |
+| `sites.html#fallbacks-dialog`, `#fallbacks-choosing` | the same | The fallbacks of a locale: the other locales of the site as tags in the order they are read; the list open |
+| `sites.html#rename-dialog` | the same | "Rename the site": Save off until the name changes |
 | `sites.html#remove-dialog` | the same | The confirmation of a removal (decided, point 3) |
-| `sites.html#saved-toast`, `#moved-toast`, `#disabled-toast`, `#fallbacks-toast`, `#added-toast`, `#removed-toast` | the same | The results |
+| `sites.html#saved-toast`, `#default-toast`, `#moved-toast`, `#disabled-toast`, `#enabled-toast`, `#fallbacks-toast`, `#added-toast`, `#removed-toast` | the same | The results |
 | `sites-states.html#loading` | the same | The site is being read |
 | `sites-states.html#failed` | the same | The read failed: "Try again" |
-| `sites-states.html#not-valid` | the same | A site without a name: the summary and the message at the field |
-| `sites-states.html#name-refused` | the same | A name the server refused: "A name has 1 to 128 characters." |
-| `sites-states.html#default-not-enabled`, `#default-not-a-tag` | the same | A default locale the server refused: one the site has not enabled (`FCMS2312`), and one that is no language tag (`FCMS2311`) |
-| `sites-states.html#save-failed`, `#gone` | the same | The save failed; the site no longer exists |
-| `sites-states.html#named` | the same | A removal refused because another locale names the locale as a fallback: the alert in the card, and the mark on the locale that keeps it |
+| `sites-states.html#dragging` | the same | A locale lifted by its handle, and the place it would drop |
+| `sites-states.html#one-locale` | the same | A site with its default locale alone |
+| `sites-states.html#default-not-enabled`, `#default-not-a-tag`, `#default-failed` | the same | "Make it the default locale" refused: a locale the site has not enabled (`FCMS2312`), one that is no language tag (`FCMS2311`); the save failed |
+| `sites-states.html#default-in-use` | the same | Disabling refused: the locale is the default of the site |
+| `sites-states.html#named`, `#named-by-many` | the same | A removal refused because one or several locales name the locale as a fallback: the alert in the card, and the mark on the locale that keeps it |
 | `sites-states.html#has-entries` | the same | A removal refused because the site has entries in the locale |
+| `sites-states.html#locale-gone` | the same | The locale was removed elsewhere meanwhile |
 | `sites-states.html#change-failed` | the same | A change of a locale failed |
-| `sites-states.html#add-refused`, `#add-not-a-tag`, `#fallbacks-refused` | the same | The dialogs with the message of a refusal |
-| `account.html` | `account` | The account: the sessions, the MCP clients the user allows, the external logins, and beside them two-factor sign-in (on), the password and the preferences |
-| `account.html#end-session-dialog`, `#end-consent-dialog`, `#remove-login-dialog` | the same | The confirmations (decided, point 3) |
-| `account.html#new-codes-dialog`, `#turn-off-dialog` | the same | New recovery codes and turning two-factor sign-in off: what is lost, and the code that confirms it |
-| `account.html#zone-popover` | the same | The time zones, open |
-| `account.html#session-ended-toast`, `#consent-ended-toast`, `#login-removed-toast`, `#preferences-saved-toast`, `#codes-copied-toast` | the same | The results |
-| `account-two-factor.html#off` | the same | Two-factor sign-in off |
-| `account-two-factor.html#required`, `#pending` | the same | A role requires it; a setup was started and not finished |
+| `sites-states.html#gone` | the same | The site no longer exists: nothing on the page takes input |
+| `sites-states.html#add-no-tag`, `#add-refused`, `#add-not-a-tag`, `#add-failed` | the same | "Add a locale" with no tag, a tag the site has, one that is no language tag; the request failed |
+| `sites-states.html#fallbacks-refused`, `#fallbacks-failed` | the same | Fallbacks the server refused; the request failed |
+| `sites-states.html#rename-no-name`, `#rename-refused`, `#rename-failed`, `#rename-gone` | the same | "Rename the site" without a name, with a name the server refused ("A name has 1 to 128 characters."), a failed save, and a site that no longer exists |
+| `account.html` | `account` | The account, with its areas as tabs: "Preferences" first. "Appearance" with the theme, which changes at once, and "Language and formats", saved with the account; the time zones open |
+| `account.html#changed` | the same | A preference changed: "Save preferences" on |
+| `account.html#loading`, `#failed` | the same | The preferences are being read; the read failed. The theme is there at once |
+| `account.html#one-language` | the same | One interface language, so no choice of it |
+| `account.html#not-a-user` | the same | Signed in with a key or a service account: the preferences are a user's only |
+| `account.html#refused`, `#not-saved` | the same | A value the server does not know; the save failed |
+| `account.html#no-mcp` | the same | The MCP plugin is not enabled: no tab "MCP clients" |
+| `account.html#preferences-saved-toast` | the same | The result |
+| `account-sign-in.html` | `account?tab=sign-in` | "Sign-in": the password, two-factor sign-in (on) with "Turn off…" and "New recovery codes…" beside what they change, and the external logins |
+| `account-sign-in.html#loading`, `#failed`, `#not-a-user` | the same | Each card being read; each read failed; a key or a service account |
+| `account-sign-in.html#no-login` | the same | No external login, and a password page that does not come back |
+| `account-sign-in.html#last-way-in`, `#already-removed`, `#remove-failed` | the same | A login that stays as the last way to sign in; one removed already; the removal failed |
+| `account-sign-in.html#sign-in-failed` | the same | The sign-in server was not reached to sign in again after a login was removed |
+| `account-sign-in.html#remove-login-dialog`, `#new-codes-dialog`, `#turn-off-dialog` | the same | The confirmations (decided, point 3) |
+| `account-two-factor.html#off` | the same | Two-factor sign-in off: "Set up two-factor sign-in" |
+| `account-two-factor.html#required`, `#pending` | the same | A role requires it, with a dot on the tab "Sign-in"; a setup was started and not finished |
 | `account-two-factor.html#recent`, `#unreachable` | the same | The setup needs a recent sign-in: "Sign in again"; the sign-in server was not reached |
-| `account-two-factor.html#changed` | the same | Changed meanwhile, so nothing was done |
-| `account-two-factor.html#set-up-dialog` | the same | The setup: the QR code, the key, the code from the app |
+| `account-two-factor.html#changed`, `#already-on`, `#action-failed` | the same | Changed meanwhile, so nothing was done; on already; a step that failed after its dialog closed |
+| `account-two-factor.html#sign-in-failed` | the same | The sign-in server was not reached to sign in again after two-factor sign-in was turned off |
+| `account-two-factor.html#set-up-dialog` | the same | Step 1 of 2 of the setup: the QR code, the key, the code from the app |
 | `account-two-factor.html#set-up-key-only` | the same | The address is too long for a QR code: the key alone |
 | `account-two-factor.html#set-up-wrong-code`, `#set-up-no-code`, `#set-up-failed` | the same | A code that is not right; no code; a step that failed, as an alert in its dialog |
-| `account-two-factor.html#codes-dialog` | the same | The recovery codes after turning it on: shown once, "Copy the codes", "I have saved them", and no other way to close |
-| `account-two-factor.html#new-codes-shown` | the same | The recovery codes after "New recovery codes" |
+| `account-two-factor.html#codes-dialog` | the same | Step 2 of 2: the recovery codes, shown once, "Copy the codes", "I have saved them", and no other way to close |
+| `account-two-factor.html#new-codes-shown`, `#new-codes-wrong-code` | the same | The recovery codes after "New recovery codes"; a code that is not right |
 | `account-two-factor.html#turn-off-dialog`, `#turn-off-failed` | the same | Turning it off when a role requires it; a code that is not right |
-| `account-states.html#loading` | the same | Each card is being read; the theme is there at once |
-| `account-states.html#failed` | the same | Each read failed: "Try again" in its card |
-| `account-states.html#empty` | the same | No session, no MCP client, no external login; one interface language, so no choice of it; a password page that does not come back |
-| `account-states.html#not-a-user` | the same | Signed in with a key or a service account: two-factor sign-in, the external logins and the preferences are a user's only; the MCP plugin is off, so its card is not there |
-| `account-states.html#refused`, `#failures` | the same | The refusals and the failures of each card, as an alert in the card |
-| `account-states.html#tab-ended` | the same | The sign-in of this tab was ended: the Sessions card says that the admin signs in again, as today; the other cards stay as they are |
-| `account-states.html#sign-in-failed` | the same | The sign-in server was not reached to sign in again after two-factor sign-in was turned off or a login was removed: the alert in that card |
+| `account-two-factor.html#on-toast`, `#off-toast`, `#codes-closed-toast`, `#codes-copied-toast` | the same | The results |
+| `account-sessions.html` | `account?tab=sessions` | "Sessions", with their number on the tab: the app, the moment of the sign-in, "End…" |
+| `account-sessions.html#loading`, `#failed`, `#none` | the same | Being read; the read failed; no session |
+| `account-sessions.html#already-ended`, `#end-failed` | the same | A session that had ended already; the request failed |
+| `account-sessions.html#tab-ended` | the same | The sign-in of this tab was ended: the card says that the admin signs in again, as today |
+| `account-sessions.html#end-session-dialog`, `#session-ended-toast` | the same | The confirmation and the result |
+| `account-mcp.html` | `account?tab=mcp` | "MCP clients", with their number on the tab: the client, whether the consent holds and since when, "End consent…" |
+| `account-mcp.html#loading`, `#failed`, `#none` | the same | Being read; the read failed; no client |
+| `account-mcp.html#gone`, `#changed`, `#busy`, `#end-failed` | the same | A client that no longer counts; one changed at the same moment; other consents being changed; the request failed |
+| `account-mcp.html#end-consent-dialog`, `#consent-ended-toast` | the same | The confirmation and the result |
 | `settings-narrow.html` | | The screens above framed at 320 and at 768 CSS pixels |
 
 "Site settings", "Sites and locales" and "Account" of the frame lead to these pages from the pages of this slice; the frame of the earlier pages is not changed.
@@ -665,6 +684,7 @@ Settings, sites and the account: the settings areas of a site and of the instanc
 - The areas: Branding and Preview of core, AI assist of the plugin `ai-assist`, MCP of the plugin `mcp`, Media of the plugin `media`. Branding and MCP are read from the defaults of the instance by every site.
 - AI assist: the defaults of the instance have the provider `openAi`, the model `gpt-4o-mini`, no endpoint, a key that is set and 1024 output tokens, and the site follows them (`settings-area.html`, `settings-defaults.html`). The site's own values of `settings-area.html#own` are the model `gpt-4.1`, 2048 output tokens, a daily budget of 250000 tokens and "Asset alt text" on; someone else saved `gpt-4o`, 1500 tokens and an endpoint meanwhile. The refused save of `settings-area-states.html#not-valid` has the provider `openAiCompatible`, the model `llama3.1` and an endpoint on the machine. The names of the settings are the server's member names made readable ("Api key", "Max output tokens"), as today. The messages of a refusal are sample data.
 - Northwind Journal has the locales English (default), French, German and Spanish, the last one disabled; the frame's "3 locales" counts the enabled ones. German falls back to French, then English.
+- The site of the samples keeps German falling back to French, then English, in the fallbacks dialog; `sites.html#fallbacks-choosing` shows French alone chosen, with the list open.
 - Elena Marsh has four sessions of three apps, three MCP clients (one whose consent no longer holds), the external logins Microsoft and GitHub, two-factor sign-in on with 8 recovery codes left, the time zone Europe/Berlin and the formats of English (United Kingdom).
 - The QR code is a drawing, not a code a phone reads. The key and the recovery codes are invented.
 - Authors have "Expertise", a relation to Tags, for the filter of `entry-relation.html#picker-filter`.
@@ -675,21 +695,21 @@ Every part reads the Management API, or the account API of the sign-in server, a
 
 | Part | Fed by | Access |
 | --- | --- | --- |
-| The settings areas | `GET /settings`: each area with who registered it and whether the caller may manage it in the site, in the defaults, or both | `settings.{area}.manage` in the site or on the instance; without any, 403 |
+| The settings areas, and the tabs of the areas on the page of one | `GET /settings`: each area with who registered it and whether the caller may manage it in the site, in the defaults, or both. The page of an area makes this read today, for the scopes | `settings.{area}.manage` in the site or on the instance; without any, 403 |
 | The form of an area | `GET /settings/{area}` or `/settings/{area}/defaults`: the values, their schema, the version, where the values come from, and for a secret only whether it is set | the same |
 | Save | `PUT` on the same path with `If-Match`; 412 opens "Changed elsewhere", 422 carries a message for each setting | the same |
 | Reset | `DELETE` on the same path with `If-Match`; 412 resets nothing | the same |
 | The settings page of a plugin | The page the plugin's admin half declares for the area; no half declares one today | the same |
-| The site | `GET` and `PATCH /sites/{id}` | `sites.manage` |
-| The locales | `GET` and `POST /sites/{id}/locales`, `PATCH` and `DELETE /sites/{id}/locales/{code}`; after each change the shell reads the sites again, so the header and the switcher follow | `sites.manage` |
+| The site | `GET` and `PATCH /sites/{id}`: "Rename the site" sends the name alone, "Make it the default locale" the default locale alone, as today's Save sends the members that changed | `sites.manage` |
+| The locales | `GET` and `POST /sites/{id}/locales`, `PATCH` and `DELETE /sites/{id}/locales/{code}`; a drop sends one move for each locale whose position changes, as a click on "Move up" does today; after each change the shell reads the sites again, so the header and the switcher follow | `sites.manage` |
 | Sessions | `GET /me/sessions`, and the end of one | signed in |
-| MCP clients | `GET /mcp/consents`, `DELETE /mcp/consents/{id}`; the card is there while the MCP plugin is enabled | signed in |
+| MCP clients | `GET /mcp/consents`, `DELETE /mcp/consents/{id}`; the tab is there while the MCP plugin is enabled | signed in |
 | External logins | `GET /me/logins`, and the removal of one | a user |
 | Two-factor sign-in | The account API of the sign-in server: the status, the enrolment with its key and address, the check of a code, new recovery codes, turning it off. Enrolling needs a sign-in of the last few minutes | a user |
 | Password | A link to the page of the sign-in server | |
 | Preferences | `GET` and `PATCH /me/preferences` with the members that changed; the theme is kept in the browser | a user |
 
-A page of settings makes one read; the account makes one for each card.
+A page of settings makes the reads it makes today. The account makes one read for each card when it opens, as today, whichever tab is shown: the numbers on "Sessions" and "MCP clients" and the dot on "Sign-in" come from them, and a tab that is opened later has its content already.
 
 ### What is left out of settings, sites and the account
 
@@ -700,6 +720,8 @@ A page of settings makes one read; the account makes one for each card.
 | Creating or deleting a site, and a list of all sites | Today's page changes the site of the request only; "All sites" of the navigation belongs to the administration screens |
 | Changing the slug of a site | The API does not change it |
 | A list of language tags to pick from when a locale is added | Today's page takes the tag as text and the server checks it |
+| An explicit empty chain of fallbacks | Today's page cannot set one either: an empty field is the implicit chain. A locale that has one shows "No fallback" |
+| Which scope of an area has values of its own, on the tab of the other scope | It would take a second read of the area; the title of the page says it for the scope that is shown |
 | The device, the address or "this session" of a session | The read of the sessions gives the app and the moment of the sign-in only |
 | Linking an external login, and changing the name or the e-mail address | Done on the sign-in server; today's page has neither |
 | Downloading or printing the recovery codes | Today's page shows them only; copying is added (decided, point 8) |
@@ -707,33 +729,45 @@ A page of settings makes one read; the account makes one for each card.
 ### Kept as today, not drawn in S4
 
 - **No access to the site page**: without `sites.manage` the navigation does not offer "Sites and locales", and its address shows the state of S1 (`state-no-access.html`).
-- **The default locale** cannot be disabled or removed, so its menu has no such item. The server's refusal for a change made elsewhere at the same moment ("{0} is the default locale of the site, so it stays enabled. Make another locale the default first.") is an alert in the card, as the other refusals.
-- **"The site no longer has the locale {0}."** and "That login was removed already.", "{0} no longer counts toward your clients: it was removed, or your consent was ended already." are alerts in their cards, as `account-states.html#refused` draws "That session had ended already.".
-- **The order of the locales** is saved with each move, one request for each locale whose position changes. A move that fails says "The locale could not be changed. Try again." and reads the locales again, so the table shows the order the server has, which may be partly moved.
-- **Signing in again** after two-factor sign-in was turned on or off, or an external login was removed, happens by itself, as today. When the sign-in server is not reached, the card of that action says "The sign-in server could not be reached to sign you in again. Reload the page to sign in." (`account-states.html#sign-in-failed`).
-- **The sign-in of this tab, ended from the Sessions card**: that card alone shows "The sign-in of this tab has ended. The admin signs in again." in the place of its rows, as today.
-- **A consent without a date** reads "Your consent holds" or "No consent of yours holds; the client still counts".
+- **The default locale** cannot be disabled or removed, so it has no switch and no "Remove…". The server's refusal for a change made elsewhere at the same moment is the alert of `sites-states.html#default-in-use`.
+- **The order of the locales** is saved with each move, one request for each locale whose position changes. A move that fails says "The locale could not be changed. Try again." and reads the locales again, so the list shows the order the server has, which may be partly moved.
+- **Signing in again** after two-factor sign-in was turned on or off, or an external login was removed, happens by itself, as today. When the sign-in server is not reached, the card of that action says "The sign-in server could not be reached to sign you in again. Reload the page to sign in." (`account-sign-in.html#sign-in-failed`, `account-two-factor.html#sign-in-failed`).
+- **The sign-in of this tab, ended from the Sessions card**: that card shows "The sign-in of this tab has ended. The admin signs in again." in the place of its rows, as today.
+- **The recovery codes hold the page**, as today: their dialog has no other way to close, so nothing behind it takes input, the tabs included.
+- **A consent without a date** has its badge alone, "Holds", or "No longer holds" over "The client still counts".
+- **A locale named as a fallback by locales the server does not name** keeps today's text, "{0} stays, since other locales name it as a fallback. Take it out of their fallbacks first.".
+- **"Enter a code."** stands under the code of "New recovery codes" and of "Turn off" as `account-two-factor.html#set-up-no-code` draws it for the setup.
 - **The other texts of the screens** are today's.
 
 ## Decided in slice S4
 
-Decided on 6 December 2026 with the mockups, for the maintainer's approval. Each point departs from today's screens and holds for the code of the slice. A point marked **costly to change later** shapes the code beyond the markup.
+Decided on 6 December 2026 with the mockups, for the maintainer's approval. Each point departs from today's screens and holds for the code of the slice. Points 16 to 25 came with the redraw of the same day, which designs the screens anew on the library's parts; every action, field, state, refusal and access rule of today's screens stays, on the routes and with the calls of today. A point marked **costly to change later** shapes the code beyond the markup.
 
-1. **Save of a settings area is off until something changes, and so are Save of the site and "Save preferences".** Today the settings area does this already. The site keeps Save on and answers "Nothing has changed."; the preferences keep "Save preferences" on and, with nothing changed, send no request and answer "The preferences are saved.". Drawn: one rule for every form of the slice, the one of the entry editor. "Nothing has changed." is gone, and "The preferences are saved." follows a save only.
+1. **Save of a settings area is off until something changes, and so are Save of "Rename the site", "Save the fallbacks" and "Save preferences".** Today the settings area does this already. The site keeps Save on and answers "Nothing has changed."; the preferences keep "Save preferences" on and, with nothing changed, send no request and answer "The preferences are saved.". Drawn: one rule for every form of the slice, the one of the entry editor. "Nothing has changed." is gone, and "The preferences are saved." follows a save only.
 2. **The results are toasts; a refusal or a failure is an alert in the card it belongs to.** Today each card ends with a line of text that carries both. Drawn: "The site is saved.", "{0} is enabled.", "The preferences are saved." and the like are toasts, as in S3; what went wrong stays in its card until the next action, as an alert, and a refusal of a form names each field with a link (S3, point 7).
 3. **Confirmations: what cannot be undone from the same screen, or takes access or data away, is confirmed in a dialog that names what is affected.** Confirmed with a danger button: resetting the settings of an area (today: a dialog with a primary button), removing a locale (today: at once), ending a session (today: at once), ending the consent to an MCP client (today: confirmed), removing an external login (today: at once), new recovery codes and turning two-factor sign-in off (today: an inline step with the code). Not confirmed, since the same screen undoes them: moving, enabling and disabling a locale, the fallbacks, the theme and the preferences. The same rule holds for the administration and the media screens. **Costly to change later.**
 4. **The steps of two-factor sign-in are dialogs.** Today the setup, the new codes and turning it off replace the card's content in place, and the rest of the page stays in use meanwhile; only the recovery codes, which are a dialog today too, hold the other cards. Drawn: each step is a dialog, so the page behind it takes no input until the step is finished or cancelled: a hold these three steps do not have today. The setup that needs a recent sign-in comes back to the page and opens its dialog again, as today's step. **Costly to change later.**
 5. **New recovery codes and turning two-factor sign-in off say what is lost.** Today the step has a heading and the code field. Drawn: "The {0} codes you have left stop working. The new codes are shown once, right after this." and "Signing in no longer asks for a code, and your recovery codes stop working.", before today's sentences.
 6. **The recovery codes stay a dialog that only "I have saved them" closes**, as today, and are not moved into a card: they are shown once, and a card can be scrolled away or left by a link. They stand in a read-only field, two codes on a line, so they can be selected as one text and the dialog fits a screen of 320 CSS pixels; today they are a list with one code on a line.
-7. **Fallbacks and "Add a locale" are dialogs; the actions of a locale are a menu.** Today the fallbacks form opens under the table, "Add a locale" is a card of its own under it, and each row has up to five buttons. Drawn: "Add a locale" is a button of the Locales card, the fallbacks open from the menu of the row, and the row keeps "Move up" and "Move down" as buttons.
+7. **Fallbacks and "Add a locale" are dialogs; the actions of a locale are a menu.** Today the fallbacks form opens under the table, "Add a locale" is a card of its own under it, and each row has up to five buttons. Drawn: "Add a locale" is the primary button of the page, and "Move up", "Move down", the fallbacks and the removal are in the menu of the row (see point 20 for the order).
 8. **"Copy the codes".** Today the recovery codes can only be selected by hand. Drawn: a button copies all of them, with the toast "The recovery codes are copied."; the key of the setup has no button, since it is typed into another device.
-9. **The areas are one table.** Today they are lists under the headings "Core" and "Plugin {0}". Drawn: Area, "Registered by" and "Settings of" as columns, as the other lists of the admin. The page is titled "Site settings", the label of the navigation (S1); today its heading is "Settings".
-10. **A locale shows its name beside its tag, and no position.** Today the table has the tag alone and a column with the position as a number, and the select of the default locale lists the tags alone. Drawn: the name of the language as the frame's menu shows it, the tag under it, and the order of the rows as the position; the select of the default locale and the titles of the dialogs name a locale the same way, "English (en)".
+9. **The areas are tiles under "Core" and "Plugins".** Today they are lists of links under the headings "Core" and "Plugin {0}", one heading for each plugin, and each link carries its scope in words. Drawn: one tile for an area, with whose settings it holds under its name and the plugin as a badge; the whole tile is the link. The page is titled "Site settings", the label of the navigation (S1); today its heading is "Settings".
+10. **A locale shows its name beside its tag, and no position.** Today the table has the tag alone and a column with the position as a number, and the select of the default locale lists the tags alone. Drawn: the name of the language as the frame's menu shows it, the tag under it, and the order of the rows as the position; the site's card, the tags of the fallbacks and the titles of the dialogs name a locale the same way, "English (en)".
 11. **A relation is chosen in place in a filter inside the relation picker** (`entry-relation.html#picker-filter`, issue #3792). Before the rebuild the filter opened a second picker; a picker cannot open itself, and the rebuilt one takes ids as text. Drawn: the library's combobox for several values; typing finds the entries of the target type by their label, the first 25 that match, and the chosen ones are tags in the box. No second dialog opens over the filter. The filter of the list keeps its picker.
 12. **A dialog that is cancelled says nothing.** Today "Cancel" of the fallbacks form says "The fallbacks were not changed." and "Cancel" of a two-factor step says "Nothing was changed.". Drawn: closing the dialog is the answer, for the fallbacks, "Add a locale" and the steps of two-factor sign-in alike; both texts are gone. "The recovery codes are no longer shown." stays, since it follows an action.
 13. **A failure of a step in a dialog is an alert in that dialog** (`account-two-factor.html#set-up-failed`), by point 2; today it is the line of text under the card.
 14. **Blocks inside rich text have no setting in S4** (issue #3804, `FCMS1211`): nothing is drawn, and the setting is left for a follow-up issue.
-15. **From the follow-up issues of S1 to S3**, drawn in the mockups they concern:
+16. **An area shows the other areas as tabs, and its scopes as tabs of its card.** Today the page of an area has "Back to the settings" and a navigation list of the two scopes above the form, so another area is two steps away. Drawn: the areas the user manages are link tabs under the title, each to its page (`settings/{area}`, or `settings/{area}/defaults` for an area every site reads from the defaults), and "This site" and "Instance defaults" are link tabs inside the card of the form, since they change whose values the form holds and not which form it is. A tab leaves the page, so unsaved changes ask first, as any link does. No route and no call is new: the page reads the areas today. **Costly to change later.**
+17. **Where the values come from is a badge beside the title; reset is under "More actions".** Today the source is a sentence above the form, and "Reset to the defaults" is a button beside Save whenever the scope has values of its own. Drawn: "Follows the defaults" or "Own values" in the site, "The code's defaults" or "Set for the instance" in the defaults, beside the title, where it stays in view with Save; today's sentence stays as plain text at the head of the form. The reset is the one item of the menu beside Save, shown as the button is today, and is confirmed as before (point 3): it is rare and takes values away, and Save stands alone as the action of the page.
+18. **The locales are the page; the site is a card of facts beside them.** Today the site is a form above the locales (name, slug as a line of text, a select of the default locale, Save) and the locales are a table under it. Drawn: the locales in the wide column, since they are what is worked on, and the site beside them as three facts, each changed where it stands. "Rename…" opens a dialog with the name alone, whose Save is off until the name changes and which shows today's refusals; the slug is a fact; the default locale is changed from the locales (point 19). Below the width of the two columns the site follows the locales. **Costly to change later.**
+19. **The default locale is made from a locale's menu, and saved at once.** Today it is a select in the site's form, listing the enabled locales, saved with the name by Save. Drawn: "Make it the default locale" in the menu of an enabled locale sends the same change of the site with the default locale alone, and answers "The site is saved." with "{0} is the default locale."; the refusals of today's select are an alert in the Locales card. The row of the default shows the badge "Default" in the place of its switch.
+20. **A locale is dragged to its place, and enabled by a switch in its row.** Today each row has "Move up" and "Move down" as buttons, and "Enable" or "Disable" as a button. Drawn: the library's sortable list, with a handle that is dragged, or lifted and moved with the keyboard; "Move up" and "Move down" stay in the menu of the row. A drop saves at once with the calls of today, one move for each locale whose position changes. The switch enables and disables at once, as the button does today, and a disabled locale says "Disabled" in its line.
+21. **The fallbacks are chosen, not typed.** Today they are a text of tags with commas, and an empty text is the implicit chain. Drawn: the library's combobox for several values over the other locales of the site, each chosen one a tag, in the order they are read; empty is the implicit chain, with that as the placeholder. The server's refusal "Each fallback is another locale of the site, named once." stays, for a locale removed meanwhile. "Add a locale" has the same field, where today it has the text too. Save of the fallbacks is off until they change (point 1).
+22. **The account has four tabs: Preferences, Sign-in, Sessions, MCP clients.** Today it is one page with a grid of six cards: Sessions, MCP clients, Two-factor sign-in, External logins, Password, Preferences. Drawn: link tabs under the title, each a query on the route (`account`, `account?tab=sign-in`, `?tab=sessions`, `?tab=mcp`), so a tab can be linked and the browser's Back works. "Preferences" is first, being what is opened most; "Sign-in" holds the password, two-factor sign-in and the external logins, which are one subject; "Sessions" and "MCP clients" are lists and carry their number. A role that requires two-factor sign-in while it is off puts a warning dot on "Sign-in". "MCP clients" is there while the plugin is enabled, as its card is today. The reads are today's (see "What feeds"). **Costly to change later.**
+23. **The theme stands apart from the preferences that are saved.** Today the theme is the first select of the Preferences card, above "Save preferences", though it changes at once and is kept in the browser. Drawn: a card "Appearance" with the theme alone, and a card "Language and formats" with what "Save preferences" saves, which says that it follows the account to every browser.
+24. **Two-factor sign-in shows its facts with their actions beside them, and the setup counts its steps.** Today the card has a sentence and its buttons under it. Drawn: "On" or "Off" beside the card's title; when on, "Two-factor sign-in is on" with "Turn off…" and "Recovery codes", "{0} left", with "New recovery codes…", each beside what it changes. The two dialogs of the setup are titled "Step 1 of 2: add your account to an authenticator app" and "Step 2 of 2: save your recovery codes".
+25. **An action that opens a dialog ends with "…"**: "Rename…", "Remove…", "End…", "End consent…", "Turn off…", "New recovery codes…", "Reset to the defaults…", "Change the fallbacks…". An action that acts at once has none. The administration screens do the same.
+26. **From the follow-up issues of S1 to S3**, drawn in the mockups they concern:
     - The value of "Database" on the dashboard is the provider's name alone (#3756).
     - The key caps of the palette's button are "⌘ K" on an Apple platform and "Ctrl K" elsewhere (`shell.html#apple`, #3762). The frames of the other pages show "Ctrl K".
     - The checkbox in the header of a list shows the library's mixed state, a dash, while some rows of the page are selected (#3773).
@@ -747,23 +781,20 @@ Decided on 6 December 2026 with the mockups, for the maintainer's approval. Each
 
 These follow from drawing the screens with the parts of the library and decide nothing about what the screens do.
 
-- **Scopes of an area.** "This site" and "Defaults of the instance" are tabs that are links; today they are a navigation list above the form.
-- **Source of the values.** "This site follows the defaults of the instance…" is a neutral alert in the card of the form.
 - **Save of an area** is in the page header, which stays in view, and in the bar at the foot below 768 CSS pixels, as in S3; "Unsaved changes" stands in the header.
 - **Conflict.** Each setting that differs is a pair of values, "Yours" and "Theirs", as the conflict of S3; today it is a table.
 - **A missing area** is the empty state of S1 with "Back to the settings", titled "Settings area not available".
-- **Forms.** A settings area, the site and the states of two-factor sign-in use the narrow measure of a form; each setting takes a whole row, since the schema of an area gives no width.
-- **Locales, sessions, MCP clients and external logins** are tables of the library; a table wider than its card scrolls inside it.
-- **State of a locale** is a badge: Default, Enabled, Disabled.
-- **The slug** is a read-only input; today it is a line of text.
-- **Account.** The cards stand in two columns, the lists in the wide one, and in one column where the side would be narrower than a sidebar. The order in one column is today's, but for two-factor sign-in, the password and the preferences, which follow the lists.
-- **Two-factor sign-in** shows "On" or "Off" as a badge before today's sentence.
+- **Forms.** A settings area and the account use the narrow measure of a form; each setting takes a whole row, since the schema of an area gives no width.
+- **Sessions and MCP clients** are tables of the library; a table wider than its card scrolls inside it. **External logins and the facts of two-factor sign-in** are rows of the library's sortable list without handles, as the short lists of the administration screens.
+- **The consent of an MCP client** is a badge, "Holds" or "No longer holds", over "Given {0}".
 - **Theme** is a segmented control; time zone and the two formats are comboboxes that filter as one types, with "As the browser" as their placeholder and a button that clears the value. Today all four are selects.
 - **States.** A card that is read shows "Loading…" over skeletons; a failed read is an empty state with "Try again"; "Only a user has this." is an empty state with a lock.
 
 ### New texts of S4
 
-"Site settings" as the title of the areas, "Area", "Registered by", "Core", "Plugin {0}", "Settings of", "This site and the defaults of the instance", "The defaults of the instance, which every site reads", "No settings area", "Settings area not available", "Yours", "Theirs", "Reset the settings of {0} in this site?", "Reset the defaults of the instance of {0}?", "One of the enabled locales of the site.", "Locale", "State", "Actions for {0}", "Move {0} up", "Move {0} down", "The order is the one the locale menus and the editor show. Moving, enabling and disabling a locale take effect at once.", "Remove the locale {0}?", "{0} leaves the locales of {1}, with its place in the order and its fallbacks. A locale that still has entries, or that another locale names as a fallback, is not removed.", "App", "Signed in", "Client", "Consent", "Provider", "End the sign-in of {0}?", "The sign-in of {0} stops at the app's next request. The browser stays signed in on the sign-in server, so an app it opens again signs in again.", "End the sign-in", "End your consent to {0}?", "Remove the login of {0}?", "You can no longer sign in with {0}. Removing it ends your sessions, so you sign in again at once.", "On", "Off", "Replace your recovery codes?", "The {0} codes you have left stop working. The new codes are shown once, right after this.", "Turn off two-factor sign-in?", "Signing in no longer asks for a code, and your recovery codes stop working.", "Copy the codes", "The recovery codes are copied.", "Changes at once, and is kept in this browser.", "System", "Light", "Dark", "Clear {0}", "Show the choices of {0}", and in the filter of the picker "Type to find tags by name. The first 25 that match are listed." (the type's name stands for "tags"). "Back to versions", "Publish {0}" and "Unpublish {0}" on the badges of a locale with both.
+"Site settings" as the title of the areas, "What core and the plugins let you set, for this site or for every site of the instance.", "Core", "Plugins", "Plugin {0}", "No settings area", "Settings area not available", "Settings areas", "This site", "Instance defaults", "Follows the defaults", "Own values", "The code's defaults", "Set for the instance", "More actions", "Yours", "Theirs", "Reset the settings of {0} in this site?", "Reset the defaults of the instance of {0}?", "The site you work in, and the languages its entries are written in.", "{0}, {1} enabled", "Reorder {0}", "Press Enter to lift the locale, the arrow keys to move it, and Enter again to drop it. Escape puts it back.", "{0} is enabled" as the name of a switch, "Disabled", "Implicit fallbacks", "Falls back to {0}", "No fallback", "Actions for {0}", "Make it the default locale", "{0} is the default locale.", "Drag a locale to change the order the locale menus and the editor show. Moving, enabling and disabling take effect at once.", "Rename…", "Rename the site", "The site switcher and the page titles show it. The slug stays as it is.", "The default locale is one of the enabled locales: choose “Make it the default locale” in a locale's menu. It is neither disabled nor removed.", "The other locales of the site to read in turn when an entry has no translation, in this order. Leave it empty for the implicit chain.", "Show the locales", "Remove the locale {0}?", "{0} leaves the locales of {1}, with its place in the order and its fallbacks. A locale that still has entries, or that another locale names as a fallback, is not removed.", "Preferences", "Sign-in", "MCP clients" as a tab, "Appearance", "Language and formats", "Saved with your account, so they follow you to every browser.", "App", "Signed in", "Client", "Consent", "Holds", "No longer holds", "Given {0}", "Given {0}; the client still counts", "End the sign-in of {0}?", "The sign-in of {0} stops at the app's next request. The browser stays signed in on the sign-in server, so an app it opens again signs in again.", "End the sign-in", "End your consent to {0}?", "Remove the login of {0}?", "You can no longer sign in with {0}. Removing it ends your sessions, so you sign in again at once.", "On", "Off", "Two-factor sign-in is on", "Signing in also asks for a code from an authenticator app.", "Recovery codes", "{0} left", "Step {0} of 2: {1}", "Replace your recovery codes?", "The {0} codes you have left stop working. The new codes are shown once, right after this.", "Turn off two-factor sign-in?", "Signing in no longer asks for a code, and your recovery codes stop working.", "Copy the codes", "The recovery codes are copied.", "Changes at once, and is kept in this browser.", "System", "Light", "Dark", "Clear {0}", "Show the choices of {0}", and in the filter of the picker "Type to find tags by name. The first 25 that match are listed." (the type's name stands for "tags"). "Back to versions", "Publish {0}" and "Unpublish {0}" on the badges of a locale with both.
+
+Gone with the redraw: "Area", "Registered by", "Settings of" as columns, "Position", "State", "Save" of the site with "One of the enabled locales of the site.", and the long help of the fallbacks with its example of tags.
 
 ### Rules of design.css for S4
 
@@ -776,9 +807,12 @@ The chrome of the mockups gained two things, no part of the admin: the checkbox 
 ### Stand-ins of S4
 
 - **A paragraph of plain text in a card** carries `.admin-text`. Proposed for fluentcms/FluentCMS.Components: "Card: a paragraph that is a child of the card's body keeps the browser's margins, so a card that starts or ends with a sentence has more space there than one that starts with a field. The dialog's body, the alert and the popover reset it (`& > p { margin: 0 }`, and a space between two). Do the same in `.fl-card__body`, or give a class for running text."
-- **The status of a two-factor sign-in, the loading line of a card** are a cluster with a badge or an icon, as "Loading…" in S1 (the library's issue 230).
+- **The loading line of a card** is a cluster with an icon, as "Loading…" in S1 (the library's issue 230).
+- **A row of two lines** in a list (a locale with its fallbacks, a fact of two-factor sign-in) uses `fl-avatar__text` without an avatar, as the administration screens do. Proposed for fluentcms/FluentCMS.Components: "A title with a line of secondary text under it is needed in rows of lists, tiles and menus, with no avatar beside it. Today `fl-avatar__text` gives it. Give it a part of its own, or say in the docs that `fl-avatar__text` stands alone."
+- **A switch with no visible label** in the row of a locale carries its name for assistive technology in a visually hidden label; the line under the locale says "Disabled".
+- **A badge beside the title of a card** stands in the card's header after the title; the library's header has a title and actions.
 - **The QR code** is a picture the admin draws from the address of the key; the mockup has a drawing in its place. Not a part of the library.
 - **The recovery codes** are a read-only textarea in the library's monospace variant. The library has no part for a value to copy, a text with a "Copy" button beside it. Proposed for fluentcms/FluentCMS.Components: "A read-only value with a copy button (an API key shown once, an id, recovery codes): today a host composes it from a read-only input or textarea and a button, and announces the result itself. A part would give the layout, the button's states (Copy, Copied) and the announcement." The administration screens show an API key once in the same way.
 - **The list of a combobox inside a dialog** (`entry-relation.html#picker-filter`) lies in the flow of the dialog, without the popover attribute, which the library allows; so one address shows it open.
 - **The summary of a refusal** is a danger alert with a list of links, as in S3 (the library's issue 229).
-- The tables scroll sideways inside their card at 320 pixels, as the tables of S2.
+- The tables scroll sideways inside their card at 320 pixels, as the tables of S2, and the tabs scroll in their row.
