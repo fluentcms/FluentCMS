@@ -1,0 +1,374 @@
+@* The permissions of a role (A12 to A16, A19, A20; admin/design/roles-role.html): the grid of content types by operation, the
+   check lists of core's, the plugins' and the settings' permissions, and "All grants", every grant as it is stored with the
+   field that adds one by its name. Each box is a view over the draft (GrantBoxes), so nothing the role was read with is lost
+   or widened by the view; the limits of a grant and the grants of a box with several are changed in the page's drawer. *@
+@using FluentCMS.Admin.Fields
+@inject AdminContext Context
+@inject IFlToastService Toasts
+@inject IStringLocalizer<RolesResources> L
+@inject IStringLocalizer<AdminResources> AdminL
+
+<FlCard Title="@L["Roles.Grants.Heading"]">
+    <div class="fl-stack fl-stack--gap-4">
+        @if (Refused)
+        {
+            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@L["Roles.Editor.GrantsRefused"]</FlAlert>
+        }
+        @if (Grants.Any(grant => !Catalogue.Holds(grant.Permission, RoleSite)))
+        {
+            <FlAlert Tone="FlBadgeTone.Warning" Icon="FlIcons.Lock">@L["Roles.Grants.NotHeldNote"]</FlAlert>
+        }
+        @if (Boxes.Wider is { Count: > 0 } wider)
+        {
+            <div role="note"><FlAlert Tone="FlBadgeTone.Info" Announce="false">@Named(wider.Count == 1 ? "Roles.Grants.Wider" : "Roles.Grants.WiderMany", wider)</FlAlert></div>
+        }
+        <FlTabs id="@($"{id}-tabs")" Label="@L["Roles.Grants.Kinds"]" Value="@Tab" ValueChanged="@(value => TabChanged.InvokeAsync(value))">
+            <FlTab Value="@nameof(GrantTab.Content)" Text="@L["Roles.Source.content"]" Count="@Count(GrantTab.Content)">@Grid()</FlTab>
+            <FlTab Value="@nameof(GrantTab.Core)" Text="@L["Roles.Source.core"]" Count="@Count(GrantTab.Core)">@CheckList(Boxes.Listed(GrantTab.Core))</FlTab>
+            @if (Boxes.Listed(GrantTab.Plugins).Count > 0)
+            {
+                <FlTab Value="@nameof(GrantTab.Plugins)" Text="@L["Roles.Source.plugin"]" Count="@Count(GrantTab.Plugins)">@PluginLists()</FlTab>
+            }
+            @if (Boxes.Listed(GrantTab.Settings).Count > 0)
+            {
+                <FlTab Value="@nameof(GrantTab.Settings)" Text="@L["Roles.Source.settings"]" Count="@Count(GrantTab.Settings)">@CheckList(Boxes.Listed(GrantTab.Settings))</FlTab>
+            }
+            <FlTab Value="@nameof(GrantTab.All)" Text="@L["Roles.Grants.All"]" Count="@Count(GrantTab.All)">@AllGrants()</FlTab>
+        </FlTabs>
+    </div>
+</FlCard>
+
+@code {
+    private readonly string id = ElementIds.Next("role-grants");
+    private string? adding;
+    private string? addError;
+
+    // The expression the one-way values of the boxes name.
+    private bool shown = false;
+
+    [Parameter, EditorRequired]
+    public List<GrantDraft> Grants { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public GrantCatalogue Catalogue { get; set; } = null!;
+
+    [Parameter]
+    public Guid? RoleSite { get; set; }
+
+    // While a save is in flight, since the draft it answers replaces the grants.
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    // The last save was refused for grants, which are marked.
+    [Parameter]
+    public bool Refused { get; set; }
+
+    // The tab shown, by the name of its GrantTab.
+    [Parameter]
+    public string? Tab { get; set; }
+
+    [Parameter]
+    public EventCallback<string?> TabChanged { get; set; }
+
+    // Raised after the grants changed.
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    // Opens the limits of one grant in the page's drawer.
+    [Parameter]
+    public EventCallback<GrantDraft> OnLimits { get; set; }
+
+    // Opens the grants of a permission that the role grants more than once.
+    [Parameter]
+    public EventCallback<string> OnGrants { get; set; }
+
+    private GrantBoxes Boxes => new(Grants, Catalogue);
+
+    private int? Count(GrantTab tab) => Boxes.CountIn(tab) is var count and > 0 ? count : null;
+
+    private RenderFragment Grid() => __builder =>
+    {
+        var boxes = Boxes;
+        <div class="fl-table-scroll" role="region" aria-label="@L["Roles.Grid.Label"]" tabindex="0">
+            <table class="fl-table">
+                <thead>
+                    <tr>
+                        <th scope="col">@L["Roles.Grid.Type"]</th>
+                        @foreach (var operation in GrantBoxes.Operations)
+                        {
+                            <th scope="col">@L[$"Roles.Grid.Operation.{operation}"]</th>
+                        }
+                        <th scope="col">@L["Roles.Grid.EveryAction"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var type in boxes.Types.Prepend<string?>(null))
+                    {
+                        var label = type is null ? L["Roles.Grid.EveryType"].Value : TypeLabel(type);
+                        var named = type is null ? L["Roles.Grid.EveryTypeNamed"].Value : label;
+                        <tr @key="@(type ?? "*")">
+                            <th scope="row"><span class="fl-table__title">@label</span></th>
+                            @foreach (var operation in GrantBoxes.Operations)
+                            {
+                                <td>@Cell(boxes.Box(GrantBoxes.Cell(type, operation)), L[$"Roles.Grid.Cell.{operation}", named])</td>
+                            }
+                            <td>@Cell(boxes.Box(GrantBoxes.Cell(type, null)), L["Roles.Grid.CellEveryAction", named])</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    };
+
+    private RenderFragment Cell(GrantBox box, string label) => __builder =>
+    {
+        <span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1" data-box="@box.Permission">
+            @if (box.State == BoxState.Several)
+            {
+                @SeveralButton(box)
+            }
+            else
+            {
+                <FlCheckbox Value="@(box.State == BoxState.Granted)" ValueExpression="@(() => shown)" ValueChanged="@(on => TickAsync(box.Permission, on))"
+                            Indeterminate="@(box.State == BoxState.Given)" Disabled="@Disabled"
+                            aria-label="@label" title="@GivenBy(box)" aria-invalid="@(box.Refused ? "true" : null)" />
+            }
+            @Marks(box)
+        </span>
+    };
+
+    // A lock where the role grants what the caller's access does not show it holds, and the limits beside a ticked box.
+    private RenderFragment Marks(GrantBox box) => __builder =>
+    {
+        @if (box.State is BoxState.Granted or BoxState.Several && !Catalogue.Holds(box.Permission, RoleSite))
+        {
+            <FlIcon Icon="FlIcons.Lock" Size="FlSize.Small" /><span class="fl-visually-hidden">@L["Roles.Grants.NotHeld"]</span>
+        }
+        @if (box.Single is { } grant)
+        {
+            if (box.Limited)
+            {
+                <FlButton Size="FlSize.Small" aria-haspopup="dialog" Disabled="@Disabled" OnClick="@(() => OnLimits.InvokeAsync(grant))">@L["Roles.Limits.Limited"]<span class="fl-visually-hidden">@L["Roles.Limits.LimitedOf", box.Permission]</span></FlButton>
+            }
+            else
+            {
+                <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.SlidersHorizontal" Label="@L["Roles.Limits.Of", box.Permission]"
+                          aria-haspopup="dialog" Disabled="@Disabled" OnClick="@(() => OnLimits.InvokeAsync(grant))" />
+            }
+        }
+    };
+
+    private RenderFragment SeveralButton(GrantBox box) => __builder =>
+    {
+        <FlButton Size="FlSize.Small" aria-haspopup="dialog" Disabled="@Disabled" aria-invalid="@(box.Refused ? "true" : null)"
+                  OnClick="@(() => OnGrants.InvokeAsync(box.Permission))">@L["Roles.Grid.Several", box.Grants.Count]<span class="fl-visually-hidden">@L["Roles.Grid.SeveralOf", box.Permission]</span></FlButton>
+    };
+
+    private RenderFragment PluginLists() => __builder =>
+    {
+        <div class="fl-stack fl-stack--gap-4">
+            @foreach (var plugin in Boxes.Listed(GrantTab.Plugins).GroupBy(entry => Catalogue.PluginOf(entry.Name)))
+            {
+                var labelId = $"{id}-plugin-{plugin.Key ?? "*"}";
+                <div class="fl-field" role="group" aria-labelledby="@labelId" @key="@(plugin.Key ?? "*")">
+                    <div class="fl-field__label" id="@labelId">@(plugin.Key is { } name ? L["Roles.Grants.OfPlugin", name] : L["Roles.Source.plugin"])</div>
+                    @CheckList([.. plugin])
+                </div>
+            }
+        </div>
+    };
+
+    private RenderFragment CheckList(IReadOnlyList<PermissionRecord> entries) => __builder =>
+    {
+        var boxes = Boxes;
+        <ul class="fl-sortable-list" role="list">
+            @foreach (var entry in entries)
+            {
+                var box = boxes.Box(entry.Name);
+                <li class="fl-sortable-list__item" @key="entry.Name" data-box="@entry.Name">
+                    <div class="fl-sortable-list__content">
+                        @if (box.State == BoxState.Several)
+                        {
+                            <span class="fl-avatar__text"><span>@entry.Description</span><small>@Described(box)</small></span>
+                        }
+                        else
+                        {
+                            <FlCheckbox Label="@entry.Description" Description="@Described(box)"
+                                        Value="@(box.State == BoxState.Granted)" ValueExpression="@(() => shown)" ValueChanged="@(on => TickAsync(entry.Name, on))"
+                                        Indeterminate="@(box.State == BoxState.Given)" Disabled="@Disabled"
+                                        title="@GivenBy(box)" aria-invalid="@(box.Refused ? "true" : null)" />
+                        }
+                    </div>
+                    <span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1">
+                        @if (box.State == BoxState.Several)
+                        {
+                            @SeveralButton(box)
+                        }
+                        @Marks(box)
+                    </span>
+                </li>
+            }
+        </ul>
+    };
+
+    private RenderFragment AllGrants() => __builder =>
+    {
+        <div class="fl-stack fl-stack--gap-4">
+            <div>@L["Roles.Grants.AllHelp"]</div>
+            @if (Grants.Count == 0)
+            {
+                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Shield" Title="@L["Roles.Grants.None"]" />
+            }
+            else
+            {
+                <ul class="fl-sortable-list" aria-label="@L["Roles.Grants.OfRole"]">
+                    @foreach (var grant in Grants)
+                    {
+                        var tags = LimitTexts.Tags(grant, Catalogue, Context, L);
+                        <li class="fl-sortable-list__item" @key="grant.Key" data-grant="@grant.Permission">
+                            <div class="fl-sortable-list__content">
+                                <div class="fl-stack fl-stack--gap-2">
+                                    <span class="fl-avatar__text"><strong><code dir="ltr">@grant.Permission</code></strong><small>@About(grant)</small></span>
+                                    @if (tags.Count > 0)
+                                    {
+                                        <ul class="fl-tag-list">
+                                            @foreach (var tag in tags)
+                                            {
+                                                <FlTag Text="@tag" InList />
+                                            }
+                                        </ul>
+                                    }
+                                </div>
+                            </div>
+                            <span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1">
+                                <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" aria-haspopup="dialog" Disabled="@Disabled" OnClick="@(() => OnLimits.InvokeAsync(grant))">@(tags.Count > 0 ? L["Roles.Constraints.Edit"] : L["Roles.Limits.Limit"])<span class="fl-visually-hidden">@L["Roles.Limits.OfGrant", grant.Permission]</span></FlButton>
+                                <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.X" Label="@L["Roles.Grants.RemoveNamed", grant.Permission]" Disabled="@Disabled" OnClick="@(() => RemoveAsync(grant))" />
+                            </span>
+                        </li>
+                    }
+                </ul>
+            }
+            <FlField Label="@L["Roles.Grants.Permission"]" For="@($"{id}-add")" Help="@L["Roles.Grants.AddHelp"]" Error="@addError">
+                <form class="fl-cluster fl-cluster--gap-2" @onsubmit="AddAsync">
+                    <FlTextInput Mono id="@($"{id}-add")" list="@($"{id}-names")" autocomplete="off" Disabled="@Disabled" @bind-Value="adding" />
+                    <FlButton Type="FlButtonType.Submit" Icon="FlIcons.Plus" Disabled="@Disabled">@L["Roles.Grants.Add"]</FlButton>
+                </form>
+                <datalist id="@($"{id}-names")">
+                    @foreach (var name in Suggestions)
+                    {
+                        <option value="@name"></option>
+                    }
+                </datalist>
+            </FlField>
+        </div>
+    };
+
+    // The catalogue as suggestions: every permission, the patterns of the grid and each name of the catalogue.
+    private IEnumerable<string> Suggestions =>
+        new[] { GrantCatalogue.Everything, GrantBoxes.Cell(null, null) }
+            .Concat(Catalogue.Offered(GrantCatalogue.Content).Where(name => name.Contains('*', StringComparison.Ordinal)))
+            .Concat(Catalogue.Entries.Select(entry => entry.Name))
+            .Distinct(StringComparer.Ordinal);
+
+    private string? GivenBy(GrantBox box) => box.State == BoxState.Given ? L["Roles.Grants.GivenBy", string.Join(", ", box.GivenBy)].Value : null;
+
+    // The code name of a box's permission, with the pattern that gives it and a refusal.
+    private string Described(GrantBox box)
+    {
+        var text = box.Permission;
+        if (box.State == BoxState.Given)
+        {
+            text = L["Roles.Grants.And", text, GivenBy(box)!];
+        }
+
+        if (box.Refused)
+        {
+            text = L["Roles.Grants.And", text, L["Roles.Grants.Refused"]];
+        }
+
+        return text;
+    }
+
+    // What the catalogue says of a grant, the plugin behind it, and the marks of what the caller does not hold and of a refusal.
+    private string About(GrantDraft grant)
+    {
+        string text = Catalogue.Entry(grant.Permission) is { } entry ? entry.Description
+            : grant.Permission == GrantCatalogue.Everything ? L["Roles.Grants.EverythingDescribed"]
+            : grant.Permission.Contains('*', StringComparison.Ordinal) && Catalogue.Matches(grant.Permission).Count is var count and > 0
+                ? count == 1 ? L["Roles.Grants.MatchesOne"] : L["Roles.Grants.Matches", count]
+                : L["Roles.Grants.NotInCatalogue"];
+        if (Catalogue.PluginOf(grant.Permission) is { } plugin)
+        {
+            text = L["Roles.Grants.And", text, L["Roles.Grants.OfPlugin", plugin]];
+        }
+
+        if (!Catalogue.Holds(grant.Permission, RoleSite))
+        {
+            text = L["Roles.Grants.And", text, L["Roles.Grants.NotHeld"]];
+        }
+
+        if (grant.Refused)
+        {
+            text = L["Roles.Grants.And", text, L["Roles.Grants.Refused"]];
+        }
+
+        return text;
+    }
+
+    // A text with the patterns, each as code, in place of {0}.
+    private RenderFragment Named(string key, IReadOnlyList<string> names) => __builder =>
+    {
+        var parts = L[key, "{0}"].Value.Split("{0}", 2);
+        @parts[0]
+        for (var index = 0; index < names.Count; index++)
+        {
+            if (index > 0)
+            {
+                @L["Roles.Grants.Separator"]
+            }
+
+            <code dir="ltr">@names[index]</code>
+        }
+
+        @(parts.Length > 1 ? parts[1] : null)
+    };
+
+    private string TypeLabel(string type) =>
+        Context.Schema?.Types.FirstOrDefault(item => item.Name == type) is { } described ? AdminLabels.Type(described, AdminL) : AdminLabels.Readable(type);
+
+    private async Task TickAsync(string permission, bool on)
+    {
+        if (Boxes.Tick(permission, on) is not null)
+        {
+            await OnChanged.InvokeAsync();
+        }
+    }
+
+    // An unlimited grant the role has already, by its identity, so that an empty object is none, is not added twice.
+    private async Task AddAsync()
+    {
+        addError = null;
+        if (adding?.Trim() is not { Length: > 0 } name)
+        {
+            return;
+        }
+
+        if (Grants.Any(grant => grant.Identity == GrantDraft.IdentityOf(name, null)))
+        {
+            addError = L["Roles.Grants.AlreadyGranted", name];
+            return;
+        }
+
+        Grants.Add(new GrantDraft(name, null));
+        adding = null;
+        Toasts.Show(new FlToastMessage { Title = L["Roles.Toast.Added", name], Text = L["Roles.Toast.KeepChange"], Tone = FlBadgeTone.Success });
+        await OnChanged.InvokeAsync();
+    }
+
+    private async Task RemoveAsync(GrantDraft grant)
+    {
+        Grants.Remove(grant);
+        Toasts.Show(new FlToastMessage { Title = L["Roles.Toast.Removed", grant.Permission], Text = L["Roles.Toast.KeepChange"], Tone = FlBadgeTone.Success });
+        await OnChanged.InvokeAsync();
+    }
+}

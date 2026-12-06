@@ -86,6 +86,13 @@ internal static class RolesApi
         return (await api.SendAsync(new ApiRequest(HttpMethod.Get, "media/folders"), RolesJsonContext.Default.ItemListFolderRecord, cancellationToken)).Value.Items;
     }
 
+    // GET /roles as the roles page lists it: every role the caller may read, each with its second factor.
+    public static async Task<IReadOnlyList<RoleRecord>> GetRoleRecordsAsync(this IManagementApi api, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(api);
+        return (await api.SendAsync(new ApiRequest(HttpMethod.Get, "roles"), RolesJsonContext.Default.ItemListRoleRecord, cancellationToken)).Value.Items;
+    }
+
     public static Task<RoleRecord> GetRoleAsync(this IManagementApi api, Guid id, CancellationToken cancellationToken) =>
         api.RoleAsync(new ApiRequest(HttpMethod.Get, $"roles/{id:D}"), cancellationToken);
 
@@ -110,6 +117,7 @@ internal static class RolesApi
 
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
 [JsonSerializable(typeof(RoleRecord))]
+[JsonSerializable(typeof(ItemList<RoleRecord>))]
 [JsonSerializable(typeof(ItemList<PermissionRecord>))]
 [JsonSerializable(typeof(ItemList<RowRuleRecord>))]
 [JsonSerializable(typeof(ItemList<FolderRecord>))]
