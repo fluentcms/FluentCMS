@@ -1,0 +1,80 @@
+@* The roles the caller manages (spec 4.15; admin/design/roles-list.html): roles.manage for the instance manages every role,
+   and in a site that site's roles. GET /roles answers every role the caller may read, unpaged, so the page narrows, searches
+   and pages what it read. A change of the content locale keeps the page and changes the access, so the list reads again. *@
+@page "/roles"
+@implements IDisposable
+@inject IManagementApi Api
+@inject AdminContext Context
+@inject IStringLocalizer<RolesResources> L
+
+<RecordList @ref="list"
+            TItem="RoleRecord"
+            Label="@L["Roles.Page.Heading"]"
+            Introduction="@L["Roles.List.Introduction"]"
+            CountLabel="@L["Roles.List.Count"]"
+            CountLabelOne="@L["Roles.List.CountOne"]"
+            SearchLabel="@L["Roles.List.Search"]"
+            EmptyIcon="FlIcons.Shield"
+            EmptyText="@L["Roles.List.Empty"]"
+            Columns="@Columns"
+            RowId="@(role => role.Id.ToString("D"))"
+            Read="@ReadAsync">
+    <Actions>
+        <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" Href="roles/new">@L["Roles.List.New"]</FlButton>
+    </Actions>
+</RecordList>
+
+@code {
+    private RecordList<RoleRecord>? list;
+    private IReadOnlyList<FlColumn<RoleRecord>>? columns;
+
+    // The access the list was last narrowed with.
+    private MyAccessInfo? narrowedWith;
+
+    private IReadOnlyList<FlColumn<RoleRecord>> Columns => columns ??=
+    [
+        new("name", L["Roles.List.Name"], role => @<span class="fl-cluster fl-cluster--gap-2">
+            <a href="@($"roles/{role.Id:D}")">@role.Name</a>
+            @if (role.BuiltIn)
+            {
+                <FlBadge>@L["Roles.List.BuiltIn"]</FlBadge>
+            }
+            @if (RoleScope.IsPublic(role.Id, role.SiteId, role.Name))
+            {
+                <FlBadge Tone="FlBadgeTone.Info">@L["Roles.List.PublicBadge"]</FlBadge>
+            }
+        </span>) { RowHeader = true },
+        new("site", L["Roles.List.Site"], role => @<text>@SiteName(role.SiteId)</text>),
+        new("description", L["Roles.List.Description"], role => @<text>@role.Description</text>),
+        new("twoFactor", L["Roles.List.TwoFactor"], role => @<text>@(role.RequireTwoFactor ? L["Roles.List.TwoFactorRequired"].Value : null)</text>),
+    ];
+
+    protected override void OnInitialized()
+    {
+        narrowedWith = Context.AccessInfo;
+        Context.Changed += OnContextChanged;
+    }
+
+    public void Dispose() => Context.Changed -= OnContextChanged;
+
+    private void OnContextChanged()
+    {
+        if (Context.Status != ShellStatus.Ready || Context.AccessInfo is not { } access || ReferenceEquals(access, narrowedWith))
+        {
+            return;
+        }
+
+        narrowedWith = access;
+        _ = InvokeAsync(() => list?.ReloadAsync() ?? Task.CompletedTask);
+    }
+
+    private async Task<RecordPage<RoleRecord>> ReadAsync(RecordQuery query, CancellationToken cancellationToken)
+    {
+        var managed = (await Api.GetRoleRecordsAsync(cancellationToken)).Where(role => RoleScope.Manages(Context, role.SiteId));
+        return BrowserPages.Of(managed, query, (role, search) => role.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase));
+    }
+
+    private string SiteName(Guid? site) => site is not { } id
+        ? L["Roles.List.EverySite"]
+        : Context.Sites.FirstOrDefault(item => item.Id == id)?.Name ?? id.ToString("D");
+}

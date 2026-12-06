@@ -1,0 +1,228 @@
+@* The limits of one grant, in the drawer of the role (A17; spec 4.15, rows 4.4 to 4.7): the sites the caller manages for a
+   role of every site, the locales of the sites the role reaches, the fields GET /schema shows of the type a content grant
+   names, and the rules of GET /permissions/row-rules registered for that type or for every type. A value stored that is not
+   offered is shown, marked so, and can be taken off. A list left empty is left out, as the server stores a limit that does
+   not narrow; an object left without a member is none. Only the member the user changes is written: resources and members
+   this view does not name go back as they were read. A refusal is of the value sent, so it goes once its member changes. *@
+@using System.Globalization
+@using FluentCMS.Admin.Fields
+@inject AdminContext Context
+@inject IStringLocalizer<RolesResources> L
+
+<div class="fl-stack fl-stack--gap-4">
+    <div>@L["Roles.Constraints.Help"]</div>
+    @if (Grant.LimitsRefused)
+    {
+        <FlAlert Tone="FlBadgeTone.Danger" Assertive>@L["Roles.Constraints.Refused"]</FlAlert>
+    }
+    @if (SiteChoices is { Count: > 0 } siteChoices)
+    {
+        @Choices(Sites, L["Roles.Constraints.Sites"], null, siteChoices)
+    }
+    @if (LocaleChoices is { Count: > 0 } localeChoices)
+    {
+        @Choices(Locales, L["Roles.Constraints.Locales"], null, localeChoices)
+    }
+    @if (Type is not null || Strings(Grant.Constraints, Fields) is not null)
+    {
+        @Choices(Fields, L["Roles.Constraints.Fields"], L["Roles.Constraints.FieldsHelp"], FieldChoices)
+    }
+    @if (GrantCatalogue.IsContent(Grant.Permission) || Rule(Grant.Constraints) is not null)
+    {
+        <FlField Label="@L["Roles.Constraints.RowRule"]"
+                 Help="@(Catalogue.RowRules is null ? L["Roles.Constraints.RulesUnread"].Value : null)"
+                 Error="@(Refused(RowRule) ? L["Roles.Constraints.RuleRefused", Rule(Grant.Constraints) ?? string.Empty].Value : null)">
+            <FlSelect id="@($"{id}-rule")" Options="@RuleChoices" Placeholder="@L["Roles.Constraints.NoRule"]" Disabled="@Disabled"
+                      Value="@Rule(Grant.Constraints)" ValueExpression="@(() => ruleShown)"
+                      ValueChanged="@(rule => SetAsync(RowRule, string.IsNullOrEmpty(rule) ? null : JsonValue.Create(rule)))" />
+        </FlField>
+    }
+    @if (Strings(Grant.Constraints, Resources) is { } resources)
+    {
+        <div>@L["Roles.Limits.ResourcesNamed", string.Join(", ", resources.Select(resource => LimitTexts.Resource(Grant, resource, Catalogue)))] @L["Roles.Constraints.ResourcesKept"]</div>
+    }
+</div>
+
+@code {
+    private const string Sites = "sites";
+    private const string Locales = "locales";
+    private const string Fields = "fields";
+    private const string RowRule = "rowRule";
+    private const string Resources = "resources";
+    private const string Whole = "constraints";
+
+    private readonly string id = ElementIds.Next("role-limits");
+    private string? ruleShown = null;
+
+    // The expression the one-way values of the boxes name.
+    private bool shown = false;
+
+    [Parameter, EditorRequired]
+    public GrantDraft Grant { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public GrantCatalogue Catalogue { get; set; } = null!;
+
+    // The site of the role, null for a role of every site: a role of a site grants only in that site.
+    [Parameter]
+    public Guid? RoleSite { get; set; }
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    // Raised after the grant's constraints changed.
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    private string? Type => GrantCatalogue.ContentTypeOf(Grant.Permission);
+
+    // A limit to sites narrows a role of every site only, to sites where the caller manages roles.
+    private IEnumerable<MySiteInfo> OfferedSites => RoleSite is null ? Context.Sites.Where(site => RoleScope.Manages(Context, site.Id)) : [];
+
+    private IReadOnlyList<(string Value, string Text)> SiteChoices =>
+        WithStored(Sites, [.. OfferedSites.Select(site => (site.Id.ToString("D"), site.Name))]);
+
+    // The locales of the role's site, or of the sites offered for a role of every site, in the sites' order.
+    private IReadOnlyList<(string Value, string Text)> LocaleChoices =>
+        WithStored(Locales, [.. (RoleSite is { } site ? Context.Sites.Where(item => item.Id == site) : OfferedSites)
+            .SelectMany(item => item.Locales)
+            .Select(locale => locale.Code)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(code => (code, LocaleName(code)))]);
+
+    // The fields of the type as GET /schema shows them to the caller, which leaves out those the caller cannot read.
+    private IReadOnlyList<(string Value, string Text)> FieldChoices =>
+        WithStored(Fields, [.. (Context.Schema?.Types.FirstOrDefault(item => item.Name == Type)?.Fields ?? []).Select(described => (described.Name, described.Name))]);
+
+    private IReadOnlyList<FlSelectOption> RuleChoices
+    {
+        get
+        {
+            var rules = Catalogue.RulesFor(Grant.Permission);
+            List<FlSelectOption> options = [.. rules.Select(rule => new FlSelectOption(rule, rule))];
+            if (Rule(Grant.Constraints) is { } stored && !rules.Contains(stored, StringComparer.Ordinal))
+            {
+                options.Add(new FlSelectOption(stored, L["Roles.Constraints.RuleNotListed", stored]));
+            }
+
+            return options;
+        }
+    }
+
+    private RenderFragment Choices(string member, string legend, string? help, IReadOnlyList<(string Value, string Text)> choices) => __builder =>
+    {
+        var noneChecked = Strings(Grant.Constraints, member) is not { Count: > 0 };
+        var helpText = noneChecked ? help is null ? L["Roles.Constraints.NoneChecked"].Value : L["Roles.Constraints.NoneCheckedWith", help].Value : help;
+        var refused = Refused(member);
+        <div class="fl-field" role="group" aria-labelledby="@($"{id}-{member}-label")">
+            <div class="fl-field__label" id="@($"{id}-{member}-label")">@legend</div>
+            <div class="fl-cluster fl-cluster--gap-4">
+                @foreach (var choice in choices)
+                {
+                    <FlCheckbox @key="choice.Value" Label="@choice.Text" Disabled="@Disabled"
+                                Value="@Chosen(member, choice.Value)" ValueExpression="@(() => shown)"
+                                ValueChanged="@(on => ToggleAsync(member, choice.Value, on))"
+                                aria-invalid="@(refused ? "true" : null)"
+                                aria-describedby="@($"{id}-{member}-message")" />
+                }
+            </div>
+            @if (refused)
+            {
+                <p class="fl-field__error" id="@($"{id}-{member}-message")"><FlIcon Icon="FlIcons.CircleAlert" />@L["Roles.Constraints.LimitRefused"]</p>
+            }
+            else if (helpText is not null)
+            {
+                <p class="fl-field__help" id="@($"{id}-{member}-message")">@helpText</p>
+            }
+        </div>
+    };
+
+    private bool Refused(string member) =>
+        Grant.Refusals.Any(path => path == $"{Whole}.{member}" || path.StartsWith($"{Whole}.{member}.", StringComparison.Ordinal) || path.StartsWith($"{Whole}.{member}[", StringComparison.Ordinal));
+
+    // The options, then each value stored that they do not offer, marked so, so that it can be taken off; once, since the
+    // server does not make sites or fields distinct.
+    private IReadOnlyList<(string Value, string Text)> WithStored(string member, IReadOnlyList<(string Value, string Text)> offered)
+    {
+        var options = offered.ToList();
+        foreach (var value in Strings(Grant.Constraints, member) ?? [])
+        {
+            if (!options.Any(option => Same(member, option.Value, value)))
+            {
+                options.Add((value, L["Roles.Constraints.NotOffered", member == Sites ? LimitTexts.SiteName(Context, value) : value]));
+            }
+        }
+
+        return options;
+    }
+
+    private bool Chosen(string member, string value) => Strings(Grant.Constraints, member)?.Any(stored => Same(member, stored, value)) == true;
+
+    private Task ToggleAsync(string member, string value, bool on)
+    {
+        var stored = Strings(Grant.Constraints, member) ?? [];
+        IReadOnlyList<string> next = on
+            ? stored.Any(item => Same(member, item, value)) ? stored : [.. stored, value]
+            : [.. stored.Where(item => !Same(member, item, value))];
+        return SetAsync(member, next.Count == 0 ? null : new JsonArray([.. next.Select(item => (JsonNode)JsonValue.Create(item))]));
+    }
+
+    private Task SetAsync(string member, JsonNode? value)
+    {
+        var next = Grant.Constraints?.DeepClone().AsObject() ?? [];
+        if (value is null)
+        {
+            next.Remove(member);
+        }
+        else
+        {
+            next[member] = value;
+        }
+
+        var after = next.Count == 0 ? null : next;
+        Grant.Refusals = [.. Grant.Refusals.Where(path => !ChangedBelow(path, Grant.Constraints, after))];
+        Grant.Constraints = after;
+        return OnChanged.InvokeAsync();
+    }
+
+    private static bool ChangedBelow(string path, JsonObject? before, JsonObject? after)
+    {
+        if (path == Whole)
+        {
+            return !JsonNode.DeepEquals(before, after);
+        }
+
+        if (!path.StartsWith(Whole + ".", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var member = path[(Whole.Length + 1)..].Split('.', '[')[0];
+        return !JsonNode.DeepEquals(before?[member], after?[member]);
+    }
+
+    // As the server compares them: a site by its id and a locale in any case.
+    private static bool Same(string member, string left, string right) => member switch
+    {
+        Sites => Guid.TryParse(left, out var one) && Guid.TryParse(right, out var other) ? one == other : left == right,
+        Locales => string.Equals(left, right, StringComparison.OrdinalIgnoreCase),
+        _ => left == right,
+    };
+
+    private static IReadOnlyList<string>? Strings(JsonObject? constraints, string name) => LimitTexts.Strings(constraints, name);
+
+    private static string? Rule(JsonObject? constraints) => LimitTexts.Rule(constraints);
+
+    // The code with the language in itself, which the code alone may not say.
+    private string LocaleName(string code)
+    {
+        try
+        {
+            return L["Roles.Constraints.Locale", code, CultureInfo.GetCultureInfo(code, predefinedOnly: true).NativeName];
+        }
+        catch (CultureNotFoundException)
+        {
+            return L["Roles.Constraints.LocaleCode", code];
+        }
+    }
+}

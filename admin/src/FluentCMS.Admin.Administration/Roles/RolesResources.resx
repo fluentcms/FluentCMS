@@ -30,23 +30,14 @@
   <data name="Roles.List.Site" xml:space="preserve">
     <value>Site</value>
   </data>
-  <data name="Roles.List.Kind" xml:space="preserve">
-    <value>Kind</value>
-  </data>
   <data name="Roles.List.Description" xml:space="preserve">
     <value>Description</value>
   </data>
   <data name="Roles.List.EverySite" xml:space="preserve">
     <value>Every site</value>
   </data>
-  <data name="Roles.List.Public" xml:space="preserve">
-    <value>Public, read without signing in</value>
-  </data>
   <data name="Roles.List.BuiltIn" xml:space="preserve">
     <value>Built in</value>
-  </data>
-  <data name="Roles.List.Custom" xml:space="preserve">
-    <value>Made by an administrator</value>
   </data>
   <data name="Roles.Source.core" xml:space="preserve">
     <value>Core</value>
@@ -90,44 +81,14 @@
   <data name="Roles.Grants.Refused" xml:space="preserve">
     <value>The server refused this grant.</value>
   </data>
-  <data name="Roles.Grants.Remove" xml:space="preserve">
-    <value>Remove</value>
-  </data>
-  <data name="Roles.Grants.RemoveWhich" xml:space="preserve">
-    <value> the grant {0}</value>
-  </data>
-  <data name="Roles.Grants.Removed" xml:space="preserve">
-    <value>The grant {0} was removed. Save the role to keep the change.</value>
-  </data>
-  <data name="Roles.Grants.Source" xml:space="preserve">
-    <value>Kind of permission</value>
-  </data>
   <data name="Roles.Grants.Permission" xml:space="preserve">
     <value>Permission or pattern</value>
-  </data>
-  <data name="Roles.Grants.Choose" xml:space="preserve">
-    <value>Choose a permission</value>
   </data>
   <data name="Roles.Grants.Add" xml:space="preserve">
     <value>Add the grant</value>
   </data>
-  <data name="Roles.Grants.Added" xml:space="preserve">
-    <value>The grant {0} was added. Save the role to keep it.</value>
-  </data>
   <data name="Roles.Grants.AlreadyGranted" xml:space="preserve">
     <value>The role already grants {0}.</value>
-  </data>
-  <data name="Roles.Grants.Option" xml:space="preserve">
-    <value>{0}: {1}</value>
-  </data>
-  <data name="Roles.Grants.OptionOfPlugin" xml:space="preserve">
-    <value>{0} (plugin {1})</value>
-  </data>
-  <data name="Roles.Grants.OptionNotHeld" xml:space="preserve">
-    <value>{0} (not among your permissions)</value>
-  </data>
-  <data name="Roles.Constraints.Label" xml:space="preserve">
-    <value>Limited to:</value>
   </data>
   <data name="Roles.Constraints.Sites" xml:space="preserve">
     <value>Sites</value>
@@ -146,9 +107,6 @@
   </data>
   <data name="Roles.Constraints.Edit" xml:space="preserve">
     <value>Change the limits</value>
-  </data>
-  <data name="Roles.Constraints.EditWhich" xml:space="preserve">
-    <value> of the grant {0}</value>
   </data>
   <data name="Roles.Constraints.Help" xml:space="preserve">
     <value>A limited grant reaches only what each of its limits names. A limit with nothing checked does not narrow the grant, and is left out when the role is saved.</value>
@@ -264,17 +222,8 @@
   <data name="Roles.Editor.Delete" xml:space="preserve">
     <value>Delete the role</value>
   </data>
-  <data name="Roles.Editor.DeleteQuestion" xml:space="preserve">
-    <value>Delete the role {0}? This cannot be undone.</value>
-  </data>
-  <data name="Roles.Editor.DeleteConfirm" xml:space="preserve">
-    <value>Delete</value>
-  </data>
   <data name="Roles.Editor.Cancel" xml:space="preserve">
     <value>Cancel</value>
-  </data>
-  <data name="Roles.Editor.NothingDeleted" xml:space="preserve">
-    <value>Nothing was deleted.</value>
   </data>
   <data name="Roles.Editor.Deleted" xml:space="preserve">
     <value>The role {0} was deleted.</value>
@@ -322,12 +271,243 @@
     <value>{0} grants more than your roles hold, before or after this change, so you may not make, change or delete it.</value>
   </data>
   <data name="Roles.Editor.InUse" xml:space="preserve">
-    <value>This role is still held by users, by API keys that are not revoked or by member groups. Take it from them first.</value>
+    <value>Not deleted: this role is still held by users, by API keys that are not revoked or by member groups. Take it from them first.</value>
   </data>
   <data name="Roles.Editor.SaveFailed" xml:space="preserve">
     <value>The role could not be saved. Try again.</value>
   </data>
   <data name="Roles.Editor.DeleteFailed" xml:space="preserve">
     <value>The role could not be deleted. Try again.</value>
+  </data>
+  <data name="Roles.List.Introduction" xml:space="preserve">
+    <value>A role gives its holders the permissions it grants, in its site or in every site. These are the roles you manage.</value>
+  </data>
+  <data name="Roles.List.Count" xml:space="preserve">
+    <value>roles</value>
+  </data>
+  <data name="Roles.List.CountOne" xml:space="preserve">
+    <value>role</value>
+  </data>
+  <data name="Roles.List.PublicBadge" xml:space="preserve">
+    <value>Public</value>
+  </data>
+  <data name="Roles.List.TwoFactor" xml:space="preserve">
+    <value>Second factor</value>
+  </data>
+  <data name="Roles.List.TwoFactorRequired" xml:space="preserve">
+    <value>Required</value>
+  </data>
+  <data name="Roles.Editor.NotSavedYet" xml:space="preserve">
+    <value>Not saved yet</value>
+  </data>
+  <data name="Roles.Editor.Unsaved" xml:space="preserve">
+    <value>Unsaved changes</value>
+  </data>
+  <data name="Roles.Editor.More" xml:space="preserve">
+    <value>More role actions</value>
+  </data>
+  <data name="Roles.Editor.DeleteAsk" xml:space="preserve">
+    <value>Delete the role…</value>
+  </data>
+  <data name="Roles.Editor.DeleteTitle" xml:space="preserve">
+    <value>Delete the role?</value>
+  </data>
+  <data name="Roles.Editor.DeleteText" xml:space="preserve">
+    <value>The role {0} of {1} is deleted, with its {2} grants. This cannot be undone. The server refuses it while users, API keys that are not revoked or member groups hold the role.</value>
+  </data>
+  <data name="Roles.Editor.GoneNote" xml:space="preserve">
+    <value>Someone deleted it while you had it open.</value>
+  </data>
+  <data name="Roles.Editor.SiteFixed" xml:space="preserve">
+    <value>The site of a role cannot be changed once it is made.</value>
+  </data>
+  <data name="Roles.Editor.RequireTwoFactorHelp" xml:space="preserve">
+    <value>A holder without two-factor sign-in is asked to enrol at its next sign-in.</value>
+  </data>
+  <data name="Roles.Leave.Text" xml:space="preserve">
+    <value>This role has changes that are not saved. They are lost when you leave.</value>
+  </data>
+  <data name="Roles.Grants.Kinds" xml:space="preserve">
+    <value>Kinds of permission</value>
+  </data>
+  <data name="Roles.Grants.All" xml:space="preserve">
+    <value>All grants</value>
+  </data>
+  <data name="Roles.Grants.AllHelp" xml:space="preserve">
+    <value>Every grant of the role as it is stored, also those the other tabs have no box for: a wider pattern, a second grant of a permission, and a grant the catalogue of this instance does not list.</value>
+  </data>
+  <data name="Roles.Grants.OfRole" xml:space="preserve">
+    <value>Grants of the role</value>
+  </data>
+  <data name="Roles.Grants.RemoveNamed" xml:space="preserve">
+    <value>Remove the grant {0}</value>
+  </data>
+  <data name="Roles.Grants.AddHelp" xml:space="preserve">
+    <value>A permission of the catalogue, or a pattern with * in place of whole segments, such as media.* or *.manage; * alone is every permission. A second grant of a permission is added here and gets limits of its own.</value>
+  </data>
+  <data name="Roles.Grants.GivenBy" xml:space="preserve">
+    <value>Given by {0}</value>
+  </data>
+  <data name="Roles.Grants.And" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="Roles.Grants.Separator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="Roles.Grants.Wider" xml:space="preserve">
+    <value>This role has a wider grant, {0}: a box with a line is given by it and has no grant of its own. It is listed, added and removed under “All grants”.</value>
+  </data>
+  <data name="Roles.Grants.WiderMany" xml:space="preserve">
+    <value>This role has wider grants, {0}: a box with a line is given by one of them and has no grant of its own. They are listed, added and removed under “All grants”.</value>
+  </data>
+  <data name="Roles.Grid.Label" xml:space="preserve">
+    <value>Permissions on content types</value>
+  </data>
+  <data name="Roles.Grid.Type" xml:space="preserve">
+    <value>Content type</value>
+  </data>
+  <data name="Roles.Grid.Operation.read" xml:space="preserve">
+    <value>Read</value>
+  </data>
+  <data name="Roles.Grid.Operation.create" xml:space="preserve">
+    <value>Create</value>
+  </data>
+  <data name="Roles.Grid.Operation.update" xml:space="preserve">
+    <value>Update</value>
+  </data>
+  <data name="Roles.Grid.Operation.delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Roles.Grid.Operation.publish" xml:space="preserve">
+    <value>Publish</value>
+  </data>
+  <data name="Roles.Grid.Operation.unpublish" xml:space="preserve">
+    <value>Unpublish</value>
+  </data>
+  <data name="Roles.Grid.Operation.restore" xml:space="preserve">
+    <value>Restore</value>
+  </data>
+  <data name="Roles.Grid.Operation.purge" xml:space="preserve">
+    <value>Purge</value>
+  </data>
+  <data name="Roles.Grid.Cell.read" xml:space="preserve">
+    <value>Read entries of {0}</value>
+  </data>
+  <data name="Roles.Grid.Cell.create" xml:space="preserve">
+    <value>Create entries of {0}</value>
+  </data>
+  <data name="Roles.Grid.Cell.update" xml:space="preserve">
+    <value>Update entries of {0}</value>
+  </data>
+  <data name="Roles.Grid.Cell.delete" xml:space="preserve">
+    <value>Delete entries of {0}</value>
+  </data>
+  <data name="Roles.Grid.Cell.publish" xml:space="preserve">
+    <value>Publish entries of {0}</value>
+  </data>
+  <data name="Roles.Grid.Cell.unpublish" xml:space="preserve">
+    <value>Unpublish entries of {0}</value>
+  </data>
+  <data name="Roles.Grid.Cell.restore" xml:space="preserve">
+    <value>Restore entries of {0}</value>
+  </data>
+  <data name="Roles.Grid.Cell.purge" xml:space="preserve">
+    <value>Purge entries of {0}</value>
+  </data>
+  <data name="Roles.Grid.EveryAction" xml:space="preserve">
+    <value>Every action</value>
+  </data>
+  <data name="Roles.Grid.CellEveryAction" xml:space="preserve">
+    <value>Every action on {0}</value>
+  </data>
+  <data name="Roles.Grid.EveryType" xml:space="preserve">
+    <value>Every content type</value>
+  </data>
+  <data name="Roles.Grid.EveryTypeNamed" xml:space="preserve">
+    <value>every content type</value>
+  </data>
+  <data name="Roles.Grid.Several" xml:space="preserve">
+    <value>{0} grants</value>
+  </data>
+  <data name="Roles.Grid.SeveralOf" xml:space="preserve">
+    <value> of {0}</value>
+  </data>
+  <data name="Roles.Grid.SeveralHelp" xml:space="preserve">
+    <value>A role may grant a permission more than once, each time with limits of its own. A holder may do what any one of the grants allows.</value>
+  </data>
+  <data name="Roles.Grid.GrantsOf" xml:space="preserve">
+    <value>Grants of {0}</value>
+  </data>
+  <data name="Roles.Grid.Grant" xml:space="preserve">
+    <value>Grant {0}</value>
+  </data>
+  <data name="Roles.Grid.NoLimit" xml:space="preserve">
+    <value>No limit</value>
+  </data>
+  <data name="Roles.Grid.ChangeGrant" xml:space="preserve">
+    <value> the limits of grant {0}</value>
+  </data>
+  <data name="Roles.Grid.RemoveGrant" xml:space="preserve">
+    <value>Remove grant {0}</value>
+  </data>
+  <data name="Roles.Grid.AddGrant" xml:space="preserve">
+    <value>Add a grant of this permission</value>
+  </data>
+  <data name="Roles.Limits.Heading" xml:space="preserve">
+    <value>Limits</value>
+  </data>
+  <data name="Roles.Limits.Help" xml:space="preserve">
+    <value>A limited grant reaches only what each of its limits names.</value>
+  </data>
+  <data name="Roles.Limits.Label" xml:space="preserve">
+    <value>Limited grants</value>
+  </data>
+  <data name="Roles.Limits.None" xml:space="preserve">
+    <value>No grant of this role is limited.</value>
+  </data>
+  <data name="Roles.Limits.NoneText" xml:space="preserve">
+    <value>A limit narrows a grant to sites, locales, fields or rows. Set one with the button beside a checked permission.</value>
+  </data>
+  <data name="Roles.Limits.Change" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="Roles.Limits.ChangeOf" xml:space="preserve">
+    <value> the limits of {0}</value>
+  </data>
+  <data name="Roles.Limits.Remove" xml:space="preserve">
+    <value>Remove the limits</value>
+  </data>
+  <data name="Roles.Limits.Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Roles.Limits.Limited" xml:space="preserve">
+    <value>Limited</value>
+  </data>
+  <data name="Roles.Limits.LimitedOf" xml:space="preserve">
+    <value>: the limits of {0}</value>
+  </data>
+  <data name="Roles.Limits.Of" xml:space="preserve">
+    <value>Limits of {0}</value>
+  </data>
+  <data name="Roles.Limits.Limit" xml:space="preserve">
+    <value>Limit</value>
+  </data>
+  <data name="Roles.Limits.OfGrant" xml:space="preserve">
+    <value> of {0}</value>
+  </data>
+  <data name="Roles.Limits.Tag" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Roles.Limits.ResourcesNamed" xml:space="preserve">
+    <value>Resources: {0}.</value>
+  </data>
+  <data name="Roles.Toast.Added" xml:space="preserve">
+    <value>The grant {0} was added.</value>
+  </data>
+  <data name="Roles.Toast.Removed" xml:space="preserve">
+    <value>The grant {0} was removed.</value>
+  </data>
+  <data name="Roles.Toast.KeepChange" xml:space="preserve">
+    <value>Save the role to keep the change.</value>
   </data>
 </root>
