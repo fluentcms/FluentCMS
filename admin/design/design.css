@@ -30,6 +30,14 @@
   & > dd {
     text-align: end;
   }
+
+  /* A value of more than one badge that would wrap, as a locale with a
+     publish and an unpublish scheduled: one under the other, at the end. */
+  & > dd > .admin-facts__lines {
+    display: grid;
+    justify-items: end;
+    gap: var(--fl-space-1);
+  }
 }
 
 /* Entry editor (entry*.html): the fields of a form in a grid of twelve
@@ -182,6 +190,23 @@
         outline-offset: var(--fl-focus-ring-offset);
       }
     }
+
+    /* A media or a block inside a paragraph stays in its line; the mockup
+       draws only those between paragraphs. */
+    & span.admin-editor__node {
+      display: inline-flex;
+      max-inline-size: 100%;
+      vertical-align: middle;
+    }
+
+    /* A link of the text flows with its words: the library's link is a box
+       of the size of a target, which breaks the line before the words that
+       follow a long one. A link in a sentence needs no such size (WCAG
+       2.5.8, inline). Until the library has a link for running text (its
+       issue 261). */
+    & .fl-link {
+      display: inline;
+    }
   }
 }
 
@@ -254,5 +279,18 @@
 @media (max-width: 48rem) {
   body:has(.fl-app-shell__bar) .fl-toast-region {
     --fl-toast-region-block-end: calc(var(--fl-space-16) + var(--fl-toast-region-margin));
+  }
+}
+
+/* Settings, sites and account (S4): a paragraph of plain text in a card, or
+   beside other parts in the body of a dialog. The library takes the margins
+   of the browser from a paragraph that is the child of a dialog's body, of an
+   alert or of a popover, and from none in the body of a card. A card body
+   that did the same would make this rule unnecessary. */
+.admin-text {
+  margin: 0;
+
+  & + .admin-text {
+    margin-block-start: var(--fl-space-3);
   }
 }

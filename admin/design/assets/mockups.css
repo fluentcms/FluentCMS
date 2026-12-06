@@ -130,6 +130,12 @@ body:has(.mock-state:nth-child(2 of .mock-state):target) .mock-frame-1 {
   display: none;
 }
 
+/* A part that one address shows or hides (data-mock-at, data-mock-not-at),
+   such as the key caps of an Apple platform at shell.html#apple. */
+[data-mock-off] {
+  display: none !important;
+}
+
 /* The page stays at its start when the address names a state. */
 .mock-state {
   scroll-margin-block-start: 100vh;
