@@ -7,7 +7,6 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="assets/fluentcms-components.css">
 <link rel="stylesheet" href="design.css">
-<link rel="stylesheet" href="design-s4-media.css">
 <link rel="stylesheet" href="assets/mockups.css">
 <script src="assets/mockups.js"></script>
 </head>
@@ -105,13 +104,13 @@
             <details class="fl-navigation__group">
               <summary class="fl-navigation__link"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-navigation__label">Administration</span><svg class="fl-icon fl-icon--s fl-icon--directional fl-navigation__chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg></summary>
               <ul class="fl-navigation__children">
-                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Users</span></a></li>
-                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Roles</span></a></li>
-                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">API keys</span></a></li>
-                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Members</span></a></li>
-                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Plugins</span></a></li>
-                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Jobs</span></a></li>
-                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Diagnostics</span></a></li>
+                <li><a class="fl-navigation__link" href="records-users.html"><span class="fl-navigation__label">Users</span></a></li>
+                <li><a class="fl-navigation__link" href="roles-list.html"><span class="fl-navigation__label">Roles</span></a></li>
+                <li><a class="fl-navigation__link" href="records-api-keys.html"><span class="fl-navigation__label">API keys</span></a></li>
+                <li><a class="fl-navigation__link" href="members-list.html"><span class="fl-navigation__label">Members</span></a></li>
+                <li><a class="fl-navigation__link" href="plugins.html"><span class="fl-navigation__label">Plugins</span></a></li>
+                <li><a class="fl-navigation__link" href="records-jobs.html"><span class="fl-navigation__label">Jobs</span></a></li>
+                <li><a class="fl-navigation__link" href="diagnostics.html"><span class="fl-navigation__label">Diagnostics</span></a></li>
                 <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">MCP clients</span></a></li>
                 <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">MCP instructions</span></a></li>
                 <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">MCP prompts</span></a></li>
@@ -123,8 +122,8 @@
             <details class="fl-navigation__group">
               <summary class="fl-navigation__link"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-navigation__label">Settings</span><svg class="fl-icon fl-icon--s fl-icon--directional fl-navigation__chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg></summary>
               <ul class="fl-navigation__children">
-                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Site settings</span></a></li>
-                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Sites and locales</span></a></li>
+                <li><a class="fl-navigation__link" href="settings.html"><span class="fl-navigation__label">Site settings</span></a></li>
+                <li><a class="fl-navigation__link" href="sites.html"><span class="fl-navigation__label">Sites and locales</span></a></li>
                 <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">All sites</span></a></li>
                 <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Webhooks</span></a></li>
               </ul>
@@ -208,10 +207,10 @@
           <button class="fl-button" type="button" command="show-modal" commandfor="new-folder-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-folder-plus"/></svg>New folder</button>
           <button class="fl-button fl-button--icon" type="button" aria-label="Actions for the folder Articles / 2026" popovertarget="folder-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg></button>
           <div class="fl-menu fl-menu--end" id="folder-menu" popover role="menu" aria-label="Actions for the folder Articles / 2026">
-            <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="rename-folder-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Rename folder</span></button>
-            <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="move-folder-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-folder-input"/></svg><span class="fl-menu__text">Move folder</span></button>
+            <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="rename-folder-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Rename folder…</span></button>
+            <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="move-folder-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-folder-input"/></svg><span class="fl-menu__text">Move folder…</span></button>
             <hr class="fl-menu__separator">
-            <button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="delete-folder-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg><span class="fl-menu__text">Delete folder</span></button>
+            <button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="delete-folder-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg><span class="fl-menu__text">Delete folder…</span></button>
           </div>
         </div>
       </header>
