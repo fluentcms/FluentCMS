@@ -212,6 +212,10 @@
     [Parameter]
     public string IdPrefix { get; set; } = "";
 
+    // The locale the entries of a relation filter are read in, as the picker reads its own; null is the site's default.
+    [Parameter]
+    public string? Locale { get; set; }
+
     private bool Bound => !QueryChanged.HasDelegate;
 
     private bool HasFilters => filters.Count > 0 || status is not null;
@@ -312,7 +316,7 @@
     // Inside the picker, which cannot open itself, a relation filter chooses its entries in place, by their label (README
     // point 11); a target that can be searched by neither the index nor its label takes ids as text.
     private SchemaTypeDescription? InPlaceTarget(FilterField field) =>
-        !Bound && TargetOf(field) is { } target
+        !Bound && TargetOf(field) is { } target && Context.MayRead(target.Name)
         && (ByIndex(target) || RelationReads.FiltersLabel(target, FilterTypes))
             ? target
             : null;
@@ -327,7 +331,7 @@
     {
         try
         {
-            var answer = await Client.ListEntriesAsync(target.Name, RelationReads.Page(target, [], text, ByIndex(target), null, null), cancellationToken);
+            var answer = await Client.ListEntriesAsync(target.Name, RelationReads.Page(target, [], text, ByIndex(target), null, Locale), cancellationToken);
             foreach (var entry in answer.Items)
             {
                 labels[entry.Id] = AdminLabels.Entry(target, entry);
@@ -391,7 +395,7 @@
 
             try
             {
-                foreach (var (id, entry) in await RelationReads.LabelsAsync(Client, target, missing, null, CancellationToken.None))
+                foreach (var (id, entry) in await RelationReads.LabelsAsync(Client, target, missing, Locale, CancellationToken.None))
                 {
                     labels[id] = AdminLabels.Entry(target, entry);
                 }

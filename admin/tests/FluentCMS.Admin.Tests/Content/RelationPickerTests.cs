@@ -211,6 +211,25 @@ public sealed class RelationPickerTests : RelationTesting
         App.WaitForAssertion(() => Picker.QuerySelector(".fl-toolbar")!.TextContent.ShouldContain("Ada Lovelace"));
     }
 
+    [Fact]
+    public void ARelationFilterInsideThePickerToATypeTheUserMayNotReadTakesIds()
+    {
+        var author = Field("author", "relation");
+        author["relation"] = new JsonObject { ["target"] = "author" };
+        Management.SetTypes(MainSite, Type("article", fields: [Field("title"), author]), Type("author", fields: Field("name", required: true)));
+        Management.Access[MainSite]["types"]!.AsObject().Remove("author");
+        Content.Add("article", new JsonObject { ["title"] = "Notes" });
+        StartShell();
+        Open(new RelationPickerRequest { Type = "article", Multiple = true });
+        App.WaitForAssertion(() => Rows().Count.ShouldBe(1));
+
+        Button(Picker.QuerySelector(".fl-toolbar")!, Text("Content.Filter.Add")).Click();
+        App.Find("#relation-picker-filter-dialog select").Change("author");
+
+        App.WaitForAssertion(() => App.FindAll("#relation-picker-filter-dialog input[role='combobox']").ShouldBeEmpty());
+        App.Find("#relation-picker-filter-dialog").TextContent.ShouldContain(Text("Content.Filter.IdHelp"));
+    }
+
     private Task<IReadOnlyList<ContentEntry>?> Open(RelationPickerRequest request)
     {
         Task<IReadOnlyList<ContentEntry>?> picking = null!;
