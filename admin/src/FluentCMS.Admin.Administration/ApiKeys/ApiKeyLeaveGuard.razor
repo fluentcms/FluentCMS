@@ -1,0 +1,117 @@
+@* The question before the page is left while it holds what would be lost (#3511): a new key filled in and not made, or a
+   secret that is shown once (decided in slice S4, A4 and A23). Tracked from the first moment it asks, so the site switch,
+   sign-out and a closed tab ask first, and registered then, not as the page starts: while a handler is registered, Blazor
+   takes each Back back, asks and goes again (#3395). Nothing is kept as a draft. *@
+@implements IDisposable
+@using FluentCMS.Admin.Forms
+@inject NavigationManager Navigation
+@inject FormDrafts Drafts
+
+<FlDialog id="@Id" Alert Size="FlSize.Small" Title="@Title" Description="@Text"
+          Open="@(answer is not null)" OpenChanged="@(open => { if (!open) Answer(false); })">
+    <Footer>
+        <FlButton autofocus OnClick="@(() => Answer(false))">@Stay</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" OnClick="@(() => Answer(true))">@Leave</FlButton>
+    </Footer>
+</FlDialog>
+
+@code {
+    private IDisposable? tracking;
+    private IDisposable? handler;
+    private TaskCompletionSource<bool>? answer;
+
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = string.Empty;
+
+    // Read when a navigation starts, so that a change the page makes just before it navigates counts.
+    [Parameter, EditorRequired]
+    public Func<bool> Asks { get; set; } = () => false;
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Text { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Leave { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Stay { get; set; } = string.Empty;
+
+    // After Leave, before the route changes.
+    [Parameter]
+    public EventCallback OnLeave { get; set; }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!Asks())
+        {
+            Release();
+        }
+        else if (tracking is null)
+        {
+            tracking = Drafts.TrackUnsaved();
+            handler ??= Navigation.RegisterLocationChangingHandler(OnLocationChanging);
+        }
+    }
+
+    public void Dispose()
+    {
+        Release();
+        answer?.TrySetResult(false);
+        handler?.Dispose();
+    }
+
+    private void Release()
+    {
+        tracking?.Dispose();
+        tracking = null;
+    }
+
+    // A confirmed site switch or sign-out gives the tracking up, which then stays given up until the page asks again.
+    private bool Asking => tracking is not null && Drafts.HasTracked && Asks();
+
+    private async ValueTask OnLocationChanging(LocationChangingContext context)
+    {
+        if (!Asking || SamePage(context.TargetLocation))
+        {
+            return;
+        }
+
+        answer?.TrySetResult(false);
+        var asked = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        answer = asked;
+        await InvokeAsync(StateHasChanged);
+        bool leave;
+        using (context.CancellationToken.Register(() => asked.TrySetResult(false)))
+        {
+            leave = await asked.Task;
+        }
+
+        if (answer == asked)
+        {
+            answer = null;
+            await InvokeAsync(StateHasChanged);
+        }
+
+        if (context.CancellationToken.IsCancellationRequested)
+        {
+            return;
+        }
+
+        if (!leave)
+        {
+            context.PreventNavigation();
+            return;
+        }
+
+        Release();
+        await InvokeAsync(() => OnLeave.InvokeAsync());
+    }
+
+    private void Answer(bool leave) => answer?.TrySetResult(leave);
+
+    private bool SamePage(string target) =>
+        string.Equals(Navigation.ToAbsoluteUri(target).GetLeftPart(UriPartial.Path), new Uri(Navigation.Uri).GetLeftPart(UriPartial.Path), StringComparison.Ordinal);
+}

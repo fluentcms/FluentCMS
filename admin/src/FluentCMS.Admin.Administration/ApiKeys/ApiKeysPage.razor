@@ -1,0 +1,59 @@
+@* The API keys the caller may manage (spec 4.15; admin/design/records-api-keys.html): apikeys.manage for the instance lists
+   every key, and in a site the keys bound to sites where the caller holds it, as the server decides. GET /api-keys answers
+   every such key at once, so the search, by name or prefix, and the pages are the list's own. A key opens at
+   /api-keys/{id}. *@
+@page "/api-keys"
+@inject IManagementApi Api
+@inject AdminContext Context
+@inject FormatService Formats
+@inject TimeProvider Time
+@inject IStringLocalizer<ApiKeysResources> L
+
+<RecordList TItem="ApiKeyInfo"
+            Label="@L["ApiKeys.Page.Heading"]"
+            Introduction="@L["ApiKeys.Page.Intro"]"
+            CountLabel="@L["ApiKeys.List.Count"]"
+            CountLabelOne="@L["ApiKeys.List.CountOne"]"
+            SearchLabel="@L["ApiKeys.Page.Search"]"
+            EmptyIcon="FlIcons.KeyRound"
+            EmptyText="@L["ApiKeys.Page.Empty"]"
+            NoMatchText="@L["ApiKeys.Page.NoMatch"]"
+            Columns="@Columns"
+            RowId="@(key => key.Id.ToString("D"))"
+            Read="@ReadAsync">
+    <Actions>
+        <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" Href="api-keys/new">@L["ApiKeys.Page.New"]</FlButton>
+    </Actions>
+</RecordList>
+
+@code {
+    private IReadOnlyList<FlColumn<ApiKeyInfo>>? columns;
+
+    // Read once, for the names of the keys' roles; a caller who may read no role sees each named as such.
+    private IReadOnlyList<RoleSummary>? roles;
+
+    private IReadOnlyList<FlColumn<ApiKeyInfo>> Columns => columns ??=
+    [
+        new("name", L["ApiKeys.Column.Name"], key => @<span class="fl-table__title"><a class="fl-link fl-link--quiet" href="@ApiKeyRoutes.Key(key.Id)">@key.Name</a></span>) { RowHeader = true },
+        new("class", L["ApiKeys.Column.Class"], key => @<text>@L[$"ApiKeys.Class.{key.Class}"]</text>),
+        new("prefix", L["ApiKeys.Column.Prefix"], key => @<code dir="ltr">@key.KeyPrefix</code>),
+        new("role", L["ApiKeys.Column.Role"], key => @<text>@ApiKeyTexts.Role(key, roles, Context.Sites, L)</text>),
+        new("sites", L["ApiKeys.Column.Sites"], key => @<text>@ApiKeyTexts.Sites(key, Context.Sites, L)</text>),
+        new("status", L["ApiKeys.Column.Status"], key => @<FlBadge Tone="@ApiKeyTexts.Tone(key, Time.GetUtcNow())" Dot>@ApiKeyTexts.Status(key, Time.GetUtcNow(), Formats, L)</FlBadge>),
+        new("lastUsed", L["ApiKeys.Column.LastUsed"], LastUsed),
+    ];
+
+    private async Task<RecordPage<ApiKeyInfo>> ReadAsync(RecordQuery query, CancellationToken cancellationToken)
+    {
+        var keys = await Api.GetApiKeysAsync(cancellationToken);
+        roles ??= await ApiKeyTexts.RolesAsync(Api, cancellationToken);
+        return BrowserPages.Of(
+            keys.OrderBy(key => key.Revoked).ThenByDescending(key => key.CreatedAt),
+            query,
+            (key, search) => key.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase) || key.KeyPrefix.Contains(search, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private RenderFragment LastUsed(ApiKeyInfo key) => key.LastUsedAt is { } used
+        ? @<time datetime="@used.ToString("O", System.Globalization.CultureInfo.InvariantCulture)">@Formats.DateTime(used)</time>
+        : @<text>@L["ApiKeys.LastUsed.Never"]</text>;
+}

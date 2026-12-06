@@ -102,9 +102,6 @@
   <data name="ApiKeys.New.Class" xml:space="preserve">
     <value>Class</value>
   </data>
-  <data name="ApiKeys.New.ClassHelp" xml:space="preserve">
-    <value>A delivery key reads published content, a preview key reads drafts too, and a management key calls the Management API.</value>
-  </data>
   <data name="ApiKeys.New.Role" xml:space="preserve">
     <value>Role</value>
   </data>
@@ -147,9 +144,6 @@
   <data name="ApiKeys.New.Create" xml:space="preserve">
     <value>Create key</value>
   </data>
-  <data name="ApiKeys.New.Cancel" xml:space="preserve">
-    <value>Cancel</value>
-  </data>
   <data name="ApiKeys.New.Created" xml:space="preserve">
     <value>The key {0} was created.</value>
   </data>
@@ -164,12 +158,6 @@
   </data>
   <data name="ApiKeys.New.Failed" xml:space="preserve">
     <value>The key could not be created. Try again.</value>
-  </data>
-  <data name="ApiKeys.Expiry.Date" xml:space="preserve">
-    <value>Date</value>
-  </data>
-  <data name="ApiKeys.Expiry.Time" xml:space="preserve">
-    <value>Time</value>
   </data>
   <data name="ApiKeys.Expiry.Zone" xml:space="preserve">
     <value>In the time zone {0}.</value>
@@ -243,9 +231,6 @@
   <data name="ApiKeys.Key.RateLimitServer" xml:space="preserve">
     <value>The server's limit</value>
   </data>
-  <data name="ApiKeys.Key.Addresses" xml:space="preserve">
-    <value>Allowed addresses</value>
-  </data>
   <data name="ApiKeys.Key.AnyAddress" xml:space="preserve">
     <value>Any address</value>
   </data>
@@ -254,12 +239,6 @@
   </data>
   <data name="ApiKeys.Key.RevokedNote" xml:space="preserve">
     <value>This key is revoked and cannot be changed.</value>
-  </data>
-  <data name="ApiKeys.Key.RotateHeading" xml:space="preserve">
-    <value>Rotate</value>
-  </data>
-  <data name="ApiKeys.Key.RotateText" xml:space="preserve">
-    <value>A new secret replaces the key's secret. The replaced one is still accepted for the overlap, so that clients can change over.</value>
   </data>
   <data name="ApiKeys.Key.Overlap" xml:space="preserve">
     <value>Overlap in hours</value>
@@ -279,20 +258,8 @@
   <data name="ApiKeys.Key.AddressesSaved" xml:space="preserve">
     <value>The allowed addresses were saved.</value>
   </data>
-  <data name="ApiKeys.Key.ExpireHeading" xml:space="preserve">
-    <value>Expire</value>
-  </data>
-  <data name="ApiKeys.Key.ExpireText" xml:space="preserve">
-    <value>An expiry is only brought forward. Leave the date empty to expire the key now.</value>
-  </data>
   <data name="ApiKeys.Key.Expire" xml:space="preserve">
     <value>Expire…</value>
-  </data>
-  <data name="ApiKeys.Key.RevokeHeading" xml:space="preserve">
-    <value>Revoke</value>
-  </data>
-  <data name="ApiKeys.Key.RevokeText" xml:space="preserve">
-    <value>A revoked key is refused at once and stays in the list.</value>
   </data>
   <data name="ApiKeys.Key.Revoke" xml:space="preserve">
     <value>Revoke…</value>
@@ -318,23 +285,8 @@
   <data name="ApiKeys.Confirm.RotateTitle" xml:space="preserve">
     <value>Rotate {0}?</value>
   </data>
-  <data name="ApiKeys.Confirm.RotateLongest" xml:space="preserve">
-    <value>Clients must change to the new secret. The replaced one is accepted for the longest overlap the server allows.</value>
-  </data>
-  <data name="ApiKeys.Confirm.RotateHours" xml:space="preserve">
-    <value>Clients must change to the new secret. The replaced one is accepted for {0} hours.</value>
-  </data>
-  <data name="ApiKeys.Confirm.RotateNone" xml:space="preserve">
-    <value>Clients must change to the new secret. The replaced one is refused at once.</value>
-  </data>
   <data name="ApiKeys.Confirm.ExpireTitle" xml:space="preserve">
     <value>Expire {0}?</value>
-  </data>
-  <data name="ApiKeys.Confirm.ExpireNow" xml:space="preserve">
-    <value>Clients are refused from now on.</value>
-  </data>
-  <data name="ApiKeys.Confirm.ExpireAt" xml:space="preserve">
-    <value>Clients are refused from {0}.</value>
   </data>
   <data name="ApiKeys.Confirm.RevokeTitle" xml:space="preserve">
     <value>Revoke {0}?</value>
@@ -383,5 +335,98 @@
   </data>
   <data name="ApiKeys.Error.Overlap" xml:space="preserve">
     <value>The overlap is longer than the server allows, or below 0.</value>
+  </data>
+  <data name="ApiKeys.List.Count" xml:space="preserve">
+    <value>keys</value>
+  </data>
+  <data name="ApiKeys.List.CountOne" xml:space="preserve">
+    <value>key</value>
+  </data>
+  <data name="ApiKeys.New.Key" xml:space="preserve">
+    <value>Key</value>
+  </data>
+  <data name="ApiKeys.New.Reach" xml:space="preserve">
+    <value>What the key reaches</value>
+  </data>
+  <data name="ApiKeys.New.Limits" xml:space="preserve">
+    <value>Limits</value>
+  </data>
+  <data name="ApiKeys.New.NotSaved" xml:space="preserve">
+    <value>Not saved yet</value>
+  </data>
+  <data name="ApiKeys.New.Invalid" xml:space="preserve">
+    <value>The key was not created. Check the fields marked.</value>
+  </data>
+  <data name="ApiKeys.Class.delivery.Description" xml:space="preserve">
+    <value>Reads published content.</value>
+  </data>
+  <data name="ApiKeys.Class.preview.Description" xml:space="preserve">
+    <value>Reads published content and drafts.</value>
+  </data>
+  <data name="ApiKeys.Class.management.Description" xml:space="preserve">
+    <value>Calls the Management API.</value>
+  </data>
+  <data name="ApiKeys.Status.Replaced" xml:space="preserve">
+    <value>Secret replaced</value>
+  </data>
+  <data name="ApiKeys.Key.LoadingHeading" xml:space="preserve">
+    <value>API key</value>
+  </data>
+  <data name="ApiKeys.Key.NotFoundHeading" xml:space="preserve">
+    <value>API key not found</value>
+  </data>
+  <data name="ApiKeys.Key.ForbiddenHeading" xml:space="preserve">
+    <value>API keys are not yours to manage here</value>
+  </data>
+  <data name="ApiKeys.Key.More" xml:space="preserve">
+    <value>More key actions</value>
+  </data>
+  <data name="ApiKeys.Key.AddressesLabel" xml:space="preserve">
+    <value>Addresses the key is accepted from</value>
+  </data>
+  <data name="ApiKeys.Key.ExpireHelp" xml:space="preserve">
+    <value>Leave the date empty to expire the key now.</value>
+  </data>
+  <data name="ApiKeys.Confirm.RotateText" xml:space="preserve">
+    <value>A new secret replaces the key's secret, and clients must change to it. The replaced one is still accepted for the overlap, so that clients can change over.</value>
+  </data>
+  <data name="ApiKeys.Confirm.ExpireText" xml:space="preserve">
+    <value>Clients are refused from the time you set. An expiry is only brought forward, so this cannot be undone.</value>
+  </data>
+  <data name="ApiKeys.Secret.Warning" xml:space="preserve">
+    <value>Copy the secret now and keep it safe. It is not shown again.</value>
+  </data>
+  <data name="ApiKeys.Secret.Hidden" xml:space="preserve">
+    <value>It is hidden until you show it.</value>
+  </data>
+  <data name="ApiKeys.Secret.Show" xml:space="preserve">
+    <value>Show the secret</value>
+  </data>
+  <data name="ApiKeys.Secret.Hide" xml:space="preserve">
+    <value>Hide the secret</value>
+  </data>
+  <data name="ApiKeys.Secret.Copy" xml:space="preserve">
+    <value>Copy the secret</value>
+  </data>
+  <data name="ApiKeys.Secret.Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="ApiKeys.Secret.Copied" xml:space="preserve">
+    <value>Copied to the clipboard.</value>
+  </data>
+  <data name="ApiKeys.Secret.NotCopied" xml:space="preserve">
+    <value>The browser did not let it be copied. Show it, select it and copy it yourself.</value>
+  </data>
+  <data name="ApiKeys.Leave.Title" xml:space="preserve">
+    <value>Leave this page?</value>
+  </data>
+  <data name="ApiKeys.Leave.Text" xml:space="preserve">
+    <value>The secret goes with it and cannot be shown again.</value>
+  </data>
+  <data name="ApiKeys.Leave.Leave" xml:space="preserve">
+    <value>Leave</value>
+  </data>
+  <data name="ApiKeys.Leave.Stay" xml:space="preserve">
+    <value>Stay</value>
   </data>
 </root>

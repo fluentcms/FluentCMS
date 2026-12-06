@@ -1,0 +1,265 @@
+@* A new API key (spec 4.15; admin/design/api-keys-new.html): its name, its class as radio buttons with what each may do (decided
+   in slice S4, A24), its role, what it reaches (the sites, the current one ticked, and the content types) and its limits
+   (expiry as one date and time, A25, rate limit and allowed addresses). The server checks apikeys.manage where the key
+   reaches before it checks that the role and the sites exist, so a caller without it is shown the refusal and no field
+   errors. A key filled in and not made asks before it is left. The answer's secret goes to the page at once and is held by
+   nothing here. *@
+@implements IDisposable
+@inject IManagementApi Api
+@inject AdminContext Context
+@inject FormatService Formats
+@inject IStringLocalizer<ApiKeysResources> L
+@inject IStringLocalizer<CommonResources> Common
+@inject IStringLocalizer<AdminResources> AdminTexts
+
+<PageCrumb Text="@L["ApiKeys.New.Heading"]" />
+<div class="fl-app-shell__band fl-app-shell__band--sticky">
+    <header class="fl-page-header">
+        <FlButton class="fl-page-header__back" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.ArrowLeft" DirectionalIcon Label="@L["ApiKeys.Key.BackToList"]" Href="@ApiKeyRoutes.List" />
+        <div class="fl-page-header__main">
+            <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">@L["ApiKeys.New.Heading"]</h1></div>
+            <ul class="fl-page-header__meta"><li>@L["ApiKeys.New.NotSaved"]</li></ul>
+        </div>
+        <div class="fl-page-header__actions">
+            <FlButton class="fl-app-shell__repeated" Variant="FlButtonVariant.Primary" Busy="@busy" OnClick="CreateAsync">@L["ApiKeys.New.Create"]</FlButton>
+        </div>
+    </header>
+</div>
+
+<form id="api-key-form" class="fl-stack fl-app-shell__page" novalidate @onsubmit="CreateAsync">
+    @if (formError is { } refusal)
+    {
+        <FlAlert Tone="FlBadgeTone.Danger" Assertive>@refusal</FlAlert>
+    }
+    <div class="fl-columns">
+        <div class="fl-stack fl-columns__main">
+            <FlCard Title="@L["ApiKeys.New.Key"]">
+                <div class="fl-stack fl-stack--gap-4">
+                    <FlField Label="@L["ApiKeys.New.Name"]" Required Help="@L["ApiKeys.New.NameHelp"]" Error="@(nameError ?? Field("name"))" For="key-name">
+                        <FlTextInput id="key-name" Value="@name" ValueExpression="@(() => name)" ValueChanged="@(value => (name, nameError) = (value, null))"
+                                     MaxLength="128" Disabled="@busy" autocomplete="off" />
+                    </FlField>
+                    <FlField Label="@L["ApiKeys.New.Class"]" Error="@Field("class")">
+                        <FlRadioGroup Options="@Classes" Value="@keyClass" ValueExpression="@(() => keyClass)" ValueChanged="@((string? value) => keyClass = value ?? Delivery)" name="key-class" />
+                    </FlField>
+                    <RoleSelect Id="key-role" Label="@L["ApiKeys.New.Role"]" Help="@L["ApiKeys.New.RoleHelp"]" Required Disabled="@busy"
+                                Error="@(roleError ?? Field("roleId"))" Value="@roleId" ValueChanged="@(value => (roleId, roleError) = (value, null))" />
+                </div>
+            </FlCard>
+            <FlCard Title="@L["ApiKeys.New.Reach"]">
+                <div class="fl-stack fl-stack--gap-4">
+                    @{
+                        var siteError = sitesError ?? Field("siteIds");
+                    }
+                    <div class="fl-field" role="group" aria-labelledby="key-sites-label" aria-describedby="@Described("key-sites", siteError)">
+                        <div class="fl-field__label" id="key-sites-label">@L["ApiKeys.New.Sites"]</div>
+                        <div class="fl-cluster fl-cluster--gap-4">
+                            @if (MayBindToNoSite)
+                            {
+                                <FlCheckbox id="key-every-site" Label="@L["ApiKeys.New.EverySite"]" Disabled="@busy" Value="@everySite" ValueExpression="@(() => everySite)"
+                                            ValueChanged="@(value => (everySite, sitesError) = (value, null))" aria-invalid="@Invalid(siteError)" />
+                            }
+                            @foreach (var site in Context.Sites)
+                            {
+                                <FlCheckbox @key="site.Id" id="@($"key-site-{site.Id:N}")" Label="@site.Name" Disabled="@(busy || everySite)" Value="@sites.Contains(site.Id)"
+                                            ValueExpression="@(() => shown)" ValueChanged="@(value => Choose(sites, site.Id, value))" aria-invalid="@Invalid(siteError)" />
+                            }
+                        </div>
+                        @Message("key-sites", siteError, L["ApiKeys.New.SitesHelp"])
+                    </div>
+                    @if (Context.Schema?.Types is { Count: > 0 } schemaTypes)
+                    {
+                        var typeError = Field("typeNames");
+                        <div class="fl-field" role="group" aria-labelledby="key-types-label" aria-describedby="@Described("key-types", typeError)">
+                            <div class="fl-field__label" id="key-types-label">@L["ApiKeys.New.Types"]</div>
+                            <div class="fl-cluster fl-cluster--gap-4">
+                                @foreach (var type in schemaTypes)
+                                {
+                                    <FlCheckbox @key="type.Name" id="@($"key-type-{type.Name}")" Label="@AdminLabels.Type(type, AdminTexts)" Disabled="@busy" Value="@types.Contains(type.Name)"
+                                                ValueExpression="@(() => shown)" ValueChanged="@(value => Choose(types, type.Name, value))" aria-invalid="@Invalid(typeError)" />
+                                }
+                            </div>
+                            @Message("key-types", typeError, L["ApiKeys.New.TypesHelp"])
+                        </div>
+                    }
+                </div>
+            </FlCard>
+        </div>
+        <div class="fl-stack fl-columns__side">
+            <FlCard Title="@L["ApiKeys.New.Limits"]">
+                <div class="fl-stack fl-stack--gap-4">
+                    <FlField Label="@L["ApiKeys.New.Expiry"]" Help="@ExpiryHelp" Error="@Field("expiresAt")" For="key-expiry">
+                        <FlDateInput TValue="DateTime?" id="key-expiry" WithTime Disabled="@busy" Value="@expiresAt" ValueExpression="@(() => expiresAt)"
+                                     ValueChanged="@((DateTime? value) => expiresAt = value)" />
+                    </FlField>
+                    <FlField Label="@L["ApiKeys.New.RateLimit"]" Help="@L["ApiKeys.New.RateLimitHelp"]" Error="@Field("rateLimit")" For="key-rate">
+                        <FlNumberInput TValue="decimal?" id="key-rate" class="fl-input--short" Min="1" Step="1" Disabled="@busy" Value="@rateLimit" ValueExpression="@(() => rateLimit)"
+                                       ValueChanged="@((decimal? value) => rateLimit = value)" />
+                    </FlField>
+                    <FlField Label="@L["ApiKeys.New.Addresses"]" Help="@L["ApiKeys.New.AddressesHelp"]" Error="@Field("allowedAddresses")" For="key-addresses">
+                        <FlTextArea id="key-addresses" Rows="3" Mono Disabled="@busy" Value="@addresses" ValueExpression="@(() => addresses)"
+                                    ValueChanged="@(value => addresses = value)" spellcheck="false" dir="ltr" />
+                    </FlField>
+                </div>
+            </FlCard>
+        </div>
+    </div>
+</form>
+
+<div class="fl-app-shell__bar">
+    <FlButton Variant="FlButtonVariant.Primary" Busy="@busy" OnClick="CreateAsync">@L["ApiKeys.New.Create"]</FlButton>
+    <span>@L["ApiKeys.New.NotSaved"]</span>
+</div>
+
+<ApiKeyLeaveGuard Id="key-leave-dialog" Asks="@(() => Unsaved || busy)" Title="@Common["Common.Leave.Title"]" Text="@Common["Common.Leave.Text"]"
+                  Leave="@Common["Common.Leave.Confirm"]" Stay="@Common["Common.Leave.Cancel"]" />
+
+@code {
+    private const string Delivery = "delivery";
+    private const string Permission = "apikeys.manage";
+    private static readonly string[] ClassNames = [Delivery, "preview", "management"];
+
+    private string? name;
+    private string keyClass = Delivery;
+    private Guid? roleId;
+    private bool everySite;
+    private readonly HashSet<Guid> sites = [];
+    private readonly HashSet<string> types = new(StringComparer.Ordinal);
+    private DateTime? expiresAt;
+    private decimal? rateLimit;
+    private string? addresses;
+    private string? nameError;
+    private string? roleError;
+    private string? sitesError;
+    private ApiProblem? problem;
+    private string? formError;
+    private bool busy;
+    private bool created;
+    private bool disposed;
+    private Guid? siteRead;
+    private bool shown = false;
+
+    // Told the new key's id and secret, which this form does not keep.
+    [Parameter, EditorRequired]
+    public Func<Guid, string, string, Task> OnCreated { get; set; } = null!;
+
+    // A key bound to no site reaches every one, which needs the permission for the instance.
+    private bool MayBindToNoSite => Context.Access.AllowsForInstance(Permission);
+
+    // What the user filled in since the page opened, until the key is made.
+    private bool Unsaved => !created
+        && (!string.IsNullOrWhiteSpace(name) || keyClass != Delivery || roleId is not null || everySite || types.Count > 0 || expiresAt is not null
+            || rateLimit is not null || !string.IsNullOrWhiteSpace(addresses) || !sites.SetEquals(siteRead is { } site ? [site] : []));
+
+    private IReadOnlyList<FlRadioOption> Classes =>
+        [.. ClassNames.Select(value => new FlRadioOption(value, L[$"ApiKeys.Class.{value}"]) { Description = L[$"ApiKeys.Class.{value}.Description"] })];
+
+    private string ExpiryHelp => $"{L["ApiKeys.New.ExpiryHelp"]} {L["ApiKeys.Expiry.Zone", Formats.ZoneId]}";
+
+    protected override void OnInitialized()
+    {
+        if (Context.Site is { } current)
+        {
+            sites.Add(current.Id);
+            siteRead = current.Id;
+        }
+    }
+
+    public void Dispose() => disposed = true;
+
+    private string? Field(string path) => ApiKeyProblems.FieldError(problem, path, L);
+
+    private static string? Invalid(string? error) => error is null ? null : "true";
+
+    private static string Described(string id, string? error) => error is null ? $"{id}-help" : $"{id}-error {id}-help";
+
+    private RenderFragment Message(string id, string? error, string help) => @<text>
+        @if (error is not null)
+        {
+            <p class="fl-field__error" id="@($"{id}-error")"><FlIcon Icon="FlIcons.CircleAlert" />@error</p>
+        }
+        <p class="fl-field__help" id="@($"{id}-help")">@help</p>
+    </text>;
+
+    private void Choose<T>(HashSet<T> chosen, T value, bool on)
+    {
+        if (on)
+        {
+            chosen.Add(value);
+        }
+        else
+        {
+            chosen.Remove(value);
+        }
+
+        sitesError = null;
+    }
+
+    private async Task CreateAsync()
+    {
+        if (busy || created)
+        {
+            return;
+        }
+
+        (problem, formError) = (null, null);
+        nameError = string.IsNullOrWhiteSpace(name) ? L["ApiKeys.New.NameRequired"].Value : null;
+        roleError = roleId is null ? L["ApiKeys.New.RoleRequired"].Value : null;
+        sitesError = !everySite && sites.Count == 0 ? L["ApiKeys.Error.Sites"].Value : null;
+        if (nameError is not null || roleError is not null || sitesError is not null)
+        {
+            formError = L["ApiKeys.New.Invalid"];
+            return;
+        }
+
+        var draft = new ApiKeyDraft(name!.Trim(), keyClass, roleId!.Value)
+        {
+            SiteIds = everySite ? null : [.. sites],
+            TypeNames = types.Count == 0 ? null : [.. types],
+            ExpiresAt = ApiKeyTexts.Moment(expiresAt, Formats.TimeZone),
+            RateLimit = rateLimit is { } limit ? (int)Math.Clamp(limit, 0, int.MaxValue) : null,
+            AllowedAddresses = ApiKeyAddresses.Parse(addresses),
+        };
+
+        busy = true;
+        Guid id;
+        string secret;
+        try
+        {
+            (id, secret) = await CreateKeyAsync(draft);
+        }
+        catch (ApiProblemException failure) when (ApiKeyProblems.IsRefused(failure.Problem))
+        {
+            formError = L["ApiKeys.New.Refused"];
+            return;
+        }
+        catch (ApiProblemException failure) when (ApiKeyProblems.HasFieldErrors(failure.Problem, "name", "class", "roleId", "siteIds", "typeNames", "expiresAt", "rateLimit", "allowedAddresses"))
+        {
+            (problem, formError) = (failure.Problem, L["ApiKeys.New.Invalid"]);
+            return;
+        }
+        catch (Exception failure) when (failure is ApiProblemException or HttpRequestException or TaskCanceledException or JsonException)
+        {
+            formError = L["ApiKeys.New.Failed"];
+            return;
+        }
+        finally
+        {
+            busy = false;
+        }
+
+        // A form left while the key was made shows nothing and takes the user nowhere.
+        created = true;
+        if (!disposed)
+        {
+            await OnCreated(id, secret, draft.Name);
+        }
+    }
+
+    // The answer's record goes no further than this call.
+    private async Task<(Guid Id, string Secret)> CreateKeyAsync(ApiKeyDraft draft)
+    {
+        var answer = await Api.CreateApiKeyAsync(draft, CancellationToken.None);
+        return (answer.Id, answer.Secret);
+    }
+}
