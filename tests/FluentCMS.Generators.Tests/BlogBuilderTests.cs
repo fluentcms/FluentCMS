@@ -46,7 +46,7 @@ public sealed class BlogFixture : IAsyncLifetime
 // The builders the generator emitted into the Blog sample, against the seeded sample.
 public sealed class BlogBuilderTests(BlogFixture fixture) : IClassFixture<BlogFixture>
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private static readonly Guid Asset = Guid.NewGuid();
 

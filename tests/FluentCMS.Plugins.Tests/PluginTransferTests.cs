@@ -17,7 +17,7 @@ namespace FluentCMS.Plugins.Tests;
 // A plugin's own ITransferContributor, the sample plugin's, writes its folder on export and reads it on import.
 public sealed class PluginTransferTests
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
     public async Task ThePluginsContributorWritesItsFolderOnExportAndReadsItOnImport()

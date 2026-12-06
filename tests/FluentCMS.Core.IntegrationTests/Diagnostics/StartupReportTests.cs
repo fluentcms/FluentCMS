@@ -27,7 +27,7 @@ namespace FluentCMS.Core.IntegrationTests.Diagnostics;
 // share one, and those of one web host set-up share that.
 public sealed class StartupReportTests(CmsWebHosts webHosts, NoteHostFixture fixture) : IClassFixture<CmsWebHosts>, IClassFixture<NoteHostFixture>
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly FluentCmsTestHost _shared = fixture.Host;
 

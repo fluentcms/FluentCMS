@@ -110,6 +110,12 @@ public interface IDataProvider
             ? ReadSiteAsync(context, site, cancellationToken)
             : context.Set<Entities.Site>().AnyAsync(row => row.Id == site, cancellationToken);
 
+    // LockSiteAsync, shared, in a transaction that BeginWriteAsync did not begin (PluginDbContext<T>.HoldSiteAsync): its wait
+    // gives up after lockTimeout with an error that IsLockTimeout recognises, and the transaction keeps its own bound after
+    // it. The default sets none, which is enough where the database has one writer.
+    Task<bool> HoldSiteAsync(DbContext context, Guid site, TimeSpan lockTimeout, CancellationToken cancellationToken) =>
+        LockSiteAsync(context, site, exclusive: false, cancellationToken);
+
     // Locks the row of cms_document of that primary key to the end of the context's transaction, with the lock an update of
     // it takes, and changes nothing: a hold, by which a write takes a row in its place in the lock order (spec 4.5, "Lock
     // order as built"). With draftVersion, only a row outside the trash at that version; without, the row in the trash too.

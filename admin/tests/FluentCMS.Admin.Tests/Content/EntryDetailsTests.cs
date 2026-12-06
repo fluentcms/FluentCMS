@@ -216,7 +216,7 @@ public sealed class EntryDetailsTests : ContentFormTestContext
 
         NoticeButton(app, Text("Content.Form.CopyFrom", "English")).Click();
         app.WaitForAssertion(() => AllTaken().ShouldBeTrue());
-        var save = HoldOnce($"post/{id:D}");
+        var save = HoldOnce($"post/{id:D}?fallback=none");
         Save(app);
         app.WaitForAssertion(() => AllTaken().ShouldBeTrue());
         await Release(app, copy);

@@ -31,7 +31,7 @@ public sealed class AdminHostingTests : IAsyncDisposable
         + "img-src 'self' data: blob: https://localhost; font-src 'self'; connect-src 'self' https://localhost; "
         + "base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly HostUnderTest _host = new();
 

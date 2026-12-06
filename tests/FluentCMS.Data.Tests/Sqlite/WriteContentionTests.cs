@@ -146,12 +146,19 @@ public abstract class WriteContentionTests : IDisposable
             }
         }
 
+        // A reader that failed took its load away from the case, so its exception fails the case.
         public void Dispose()
         {
             _stop.Cancel();
-            Task.WaitAll(_loops.Where(loop => !loop.IsFaulted).ToArray());
-            _stop.Dispose();
-            _reading.Dispose();
+            try
+            {
+                Task.WhenAll(_loops).GetAwaiter().GetResult();
+            }
+            finally
+            {
+                _stop.Dispose();
+                _reading.Dispose();
+            }
         }
 
         private Task Loop(string connectionString, TimeSpan offset) => Task.Run(async () =>

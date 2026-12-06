@@ -100,6 +100,7 @@ internal static class AuthorizationServerRegistration
                 server.AddEventHandler(ResourceIndicatorHandler.AuthorizationDescriptor);
                 server.AddEventHandler(ResourceIndicatorHandler.TokenDescriptor);
                 server.AddEventHandler(SingleFactorTokenHandler.Descriptor);
+                server.AddEventHandler(UnreadableKeyHandler.Descriptor);
 
                 // An error of authorize or logout that cannot go back to the client reaches the endpoint, which shows the error page.
                 server.UseAspNetCore()
@@ -143,7 +144,6 @@ internal static class AuthorizationServerRegistration
 
         services.AddSingleton<SigningKeyStore>();
         services.AddSingleton<IValidateOptions<ClientOptions>, KeyOverlapCheck>();
-        services.AddSingleton<IValidateOptions<SecurityOptions>, SigningCertificateValidity>();
         services.AddSingleton<SigningCertificates>();
         services.AddSingleton<SigningKeyRing>();
         services.AddSingleton<IOptionsChangeTokenSource<OpenIddictServerOptions>>(provider => provider.GetRequiredService<SigningKeyRing>().ServerChanges);

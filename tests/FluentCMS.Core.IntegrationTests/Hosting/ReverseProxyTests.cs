@@ -16,7 +16,7 @@ public sealed class ReverseProxyTests(CmsWebHosts hosts) : IClassFixture<CmsWebH
     private const string Proxy = "10.0.0.1";
     private const string Section = "FluentCms:ReverseProxy:";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly CmsWebHost _host = new();
 

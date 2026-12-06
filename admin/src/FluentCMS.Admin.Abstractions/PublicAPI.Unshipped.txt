@@ -470,6 +470,10 @@ FluentCMS.Admin.Api.TypeAccessInfo.Drafts.init -> void
 FluentCMS.Admin.Api.TypeAccessInfo.Equals(FluentCMS.Admin.Api.TypeAccessInfo? other) -> bool
 FluentCMS.Admin.Api.TypeAccessInfo.Publish.get -> bool
 FluentCMS.Admin.Api.TypeAccessInfo.Publish.init -> void
+FluentCMS.Admin.Api.TypeAccessInfo.Purge.get -> bool
+FluentCMS.Admin.Api.TypeAccessInfo.Purge.init -> void
+FluentCMS.Admin.Api.TypeAccessInfo.Restore.get -> bool
+FluentCMS.Admin.Api.TypeAccessInfo.Restore.init -> void
 FluentCMS.Admin.Api.TypeAccessInfo.TypeAccessInfo() -> void
 FluentCMS.Admin.Api.TypeAccessInfo.Unpublish.get -> bool
 FluentCMS.Admin.Api.TypeAccessInfo.Unpublish.init -> void

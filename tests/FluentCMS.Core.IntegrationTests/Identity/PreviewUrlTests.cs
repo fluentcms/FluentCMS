@@ -20,7 +20,7 @@ public sealed class PreviewUrlTests : IAsyncLifetime
 {
     private const string Template = "https://www.example.com/{locale}/stories/{slug}?title={title}&preview={token}";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly FluentCmsTestHost _host = AuthorizationServerTests.NewHost(withServiceClient: false).WithContentTypes<Story>();
 

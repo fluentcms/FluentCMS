@@ -67,6 +67,23 @@ public sealed class TransferTests : IDisposable
         target.Read(context => context.Versions.AsNoTracking().Select(version => version.Origin).Distinct().ToList()).ShouldBe([Origin.Import]);
     }
 
+    // A value as deep as an entry stores it is written to the package and read back from it, past the serializer's default
+    // depth of 64.
+    [Fact]
+    public async Task AnEntryAsDeepAsItIsStoredIsExportedAndImported()
+    {
+        var body = """{"type":"doc","content":[""" + string.Concat(Enumerable.Repeat("""{"type":"blockquote","content":[""", 62))
+            + """{"type":"paragraph"}""" + string.Concat(Enumerable.Repeat("]}", 62)) + "]}";
+        var id = IdOf(await CreateAsSystemAsync(_source, "article", new ContentDocument { ["title"] = "Deep", ["body"] = new RichText(body) }));
+        var target = Target();
+
+        var result = await ImportAsync(target, await ExportAsync(_source));
+
+        result.Total.Errors.ShouldBe(0);
+        ContentCounts(result).ShouldBe(TransferCounts.None with { Created = 1 });
+        await ShouldReadAlikeAsync(_source, target, [("article", id, "Deep")]);
+    }
+
     // #3305: a batch of entries is read in a fixed number of queries, so the export of 150 entries costs one batch more than
     // the export of three, where it read each entry's rows one by one before.
     [Fact]

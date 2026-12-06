@@ -108,6 +108,8 @@ public static class FluentCmsServiceCollectionExtensions
         services.TryAddSingleton<IProblemDescriber, ProblemDescriber>();
 
         services.AddProductionStartupChecks();
+        // Before the migrations, as the checks above, so that a refused host never touches the database.
+        services.AddHostedService<SigningCertificateValidity>();
         services.AddFluentCmsOptions(DatabaseOptions.Section, StorageErrorCodes.InvalidDatabaseSetting, new DatabaseOptions { SchemaSyncOutsideDevelopment = builder.SchemaSyncOutsideDevelopment });
         services.AddFluentCmsOptions(SecurityOptions.Section, HostErrorCodes.InvalidOption, new SecurityOptions(), security => security.Validate());
         services.AddFluentCmsOptions(ReverseProxyOptions.Section, HostErrorCodes.InvalidOption, builder.ReverseProxy, proxy => proxy.Validate());

@@ -8,7 +8,7 @@ namespace FluentCMS.Admin.ApiTests;
 
 public sealed class TestHostTests
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     // The admin signs in with the code flow and PKCE and calls the Management API with the token, as AsUserAsync does.
     [Fact]

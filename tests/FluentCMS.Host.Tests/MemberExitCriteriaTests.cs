@@ -23,7 +23,7 @@ public sealed partial class MemberExitCriteriaTests : IAsyncDisposable
     private const string ShopRedirect = "https://shop.example/signed-in";
     private const string Address = "mia@example.com";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly HostUnderTest _host = new();
     private readonly FakeSmtpServer _smtp = new();

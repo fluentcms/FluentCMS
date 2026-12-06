@@ -30,7 +30,7 @@ public sealed class PreviewTokenTargetTests : IAsyncLifetime
     private const string NewsDesk = "news-desk";
     private const string Populate = "populate=reporter,contributors,beats";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
     private static readonly string[] KeyTypes = ["dispatch", "reporter"];
     private static readonly byte[] Png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAAFElEQVR42mPQztlAEmIY1TAoNAAALmO38Z6fgBcAAAAASUVORK5CYII=");
 

@@ -59,7 +59,8 @@ internal sealed class KeysListCommand : HostCommand
             keys.Select(key => (IReadOnlyList<string>)
                 [key.Id.ToString("D"), key.Use, key.Algorithm, State(key, keys, security, now), Moment(key.CreatedAt), Moment(key.ActiveFrom), Moment(key.RetiredAt)]));
 
-        var certificates = context.Services.GetRequiredService<SigningCertificates>().Describe();
+        var configured = context.Services.GetRequiredService<SigningCertificates>();
+        var certificates = configured.Describe();
         if (certificates.Count > 0)
         {
             await context.Output.WriteLineAsync();
@@ -68,6 +69,12 @@ internal sealed class KeysListCommand : HostCommand
                 ["CERTIFICATE", "ROLE", "NOT BEFORE", "NOT AFTER"],
                 certificates.Select(certificate => (IReadOnlyList<string>)
                     [certificate.Thumbprint, certificate.Signs ? "signs" : "validates", Moment(certificate.NotBefore), Moment(certificate.NotAfter)]));
+        }
+
+        // The host does not start with it, and the command, which signs nothing, says so.
+        if (configured.UnusableAt(now) is { } unusable)
+        {
+            await context.Error.WriteLineAsync($"{SigningCertificateValidity.Refusal(unusable, security.SigningCertificate.Path)} The host does not start until then ({OidcErrorCodes.SigningCertificateUnusable}).");
         }
 
         return CommandExitCodes.Success;
@@ -123,9 +130,10 @@ internal sealed class KeysRotateCommand : HostCommand
         foreach (var use in uses)
         {
             var (key, made) = await store.RotateAsync(use, rotation.PublishLead, overlap, cancellationToken);
-            await context.Output.WriteLineAsync(made
-                ? $"Made the {KeyCommandSupport.Name(use)} key {key.Id:D}. It is accepted now and {KeyCommandSupport.Verb(use)} from {Moment(key.ActiveFrom)} UTC; the key before it is accepted until {Moment(key.ActiveFrom + overlap)} UTC and removed by the job {OidcKeysJob.RecurringName} after that."
-                : $"The {KeyCommandSupport.Name(use)} key {key.Id:D} is upcoming already and {KeyCommandSupport.Verb(use)} from {Moment(key.ActiveFrom)} UTC, so no key was made.");
+            await context.Output.WriteLineAsync(
+                !made ? $"The {KeyCommandSupport.Name(use)} key {key.Id:D} is upcoming already and {KeyCommandSupport.Verb(use)} from {Moment(key.ActiveFrom)} UTC, so no key was made."
+                : key.ActiveFrom == key.CreatedAt ? $"Made the {KeyCommandSupport.Name(use)} key {key.Id:D}, which {KeyCommandSupport.Verb(use)} now: no key before it is accepted for more than {(int)KeyOverlap.ClockAllowance.TotalMinutes} minutes, so there is none to publish it ahead of, and those keep the dates they have."
+                : $"Made the {KeyCommandSupport.Name(use)} key {key.Id:D}. It is accepted now and {KeyCommandSupport.Verb(use)} from {Moment(key.ActiveFrom)} UTC; the key before it is accepted until {Moment(key.ActiveFrom + overlap)} UTC and removed by the job {OidcKeysJob.RecurringName} after that.");
         }
 
         return CommandExitCodes.Success;

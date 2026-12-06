@@ -31,7 +31,7 @@ public sealed class DeliveryCacheTests(DeliveryCacheFixture fixture) : IClassFix
 {
     private const string PrivateCacheControl = "max-age=60, private, stale-while-revalidate=300";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly FluentCmsTestHost _host = fixture.Host;
     private readonly DeliveryCacheFixture.Evictions _invalidations = fixture.Invalidations;

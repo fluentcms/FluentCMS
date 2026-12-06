@@ -24,7 +24,7 @@ namespace FluentCMS.Core.IntegrationTests.Management;
 // changes at once on two instances leave one.
 public sealed class SuperAdminTests : IAsyncDisposable
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("fluentcms-super-admin-");

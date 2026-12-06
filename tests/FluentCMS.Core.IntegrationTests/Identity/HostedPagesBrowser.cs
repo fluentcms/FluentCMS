@@ -13,7 +13,7 @@ namespace FluentCMS.Core.IntegrationTests.Identity;
 // own, and posts a page's form with the antiforgery token the page rendered.
 internal sealed partial class HostedPagesBrowser : IDisposable
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly CookieContainer _cookies = new();
     private readonly HttpClient _client;

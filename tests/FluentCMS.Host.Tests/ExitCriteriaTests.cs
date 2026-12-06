@@ -23,7 +23,7 @@ public sealed partial class ExitCriteriaTests : IAsyncDisposable
     private const string EditorRedirect = "https://app.example/signed-in";
     private const string Password = "Correct-Horse-Battery-9";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly HostUnderTest _host = new();
     private readonly FakeSmtpServer _smtp = new();

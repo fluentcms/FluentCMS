@@ -16,6 +16,7 @@ internal static class ContentRequests
     private static readonly string[] PreviewTokenKeys = ["minutes", "locale"];
     private static readonly string[] BulkKeys = ["operation", "entries", "items", "cap", "patch"];
     private static readonly string[] ItemKeys = ["id", "patch", "expectedVersion"];
+    private const string FallbackParameter = "fallback";
 
     // With a time zone, at is the wall-clock time there and has no offset; without one, it is an instant and has one.
     public static ScheduleRequest Schedule(JsonElement body)
@@ -65,12 +66,23 @@ internal static class ContentRequests
         return RequestQuery.Parse(request, api, single: false).Filter;
     }
 
-    // What the bridge reads, the site and the locale, and for a bulk request its filter.
-    public static void OnlyParameters(HttpRequest request, bool filter)
+    // A full update says with fallback=none that its values were read without fallback, so that none of them is an echo
+    // of the chain and each is stored as sent.
+    public static UpdateOptions Update(HttpRequest request) =>
+        request.Query[FallbackParameter] switch
+        {
+            [] => new UpdateOptions(),
+            ["none"] => new UpdateOptions { ReadFallback = LocaleFallback.None },
+            _ => throw new ValidationException([new ValidationError(FallbackParameter, QueryErrorCodes.InvalidValue, "fallback takes none.")]),
+        };
+
+    // What the bridge reads, the site and the locale, for a bulk request its filter and for a full update its fallback.
+    public static void OnlyParameters(HttpRequest request, bool filter, bool fallback = false)
     {
         var refused = request.Query.Keys
             .Where(key => key is not (RequestBridge.SiteParameter or RequestBridge.LocaleParameter)
-                && !(filter && (key == "filter" || key.StartsWith("filter[", StringComparison.Ordinal))))
+                && !(filter && (key == "filter" || key.StartsWith("filter[", StringComparison.Ordinal)))
+                && !(fallback && key == FallbackParameter))
             .Select(key => new ValidationError(key, QueryErrorCodes.InvalidParameter, $"'{key}' does not apply to this request."))
             .ToList();
         if (refused.Count > 0)

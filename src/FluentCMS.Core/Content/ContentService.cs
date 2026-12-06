@@ -216,12 +216,15 @@ internal sealed partial class ContentService(
         return await RespondAsync(write, row);
     }
 
-    public Task<ContentDocument> UpdateAsync(string type, Guid id, ContentDocument entry, int expectedVersion, CancellationToken cancellationToken = default)
+    public Task<ContentDocument> UpdateAsync(string type, Guid id, ContentDocument entry, int expectedVersion, CancellationToken cancellationToken) =>
+        UpdateAsync(type, id, entry, expectedVersion, null, cancellationToken);
+
+    public Task<ContentDocument> UpdateAsync(string type, Guid id, ContentDocument entry, int expectedVersion, UpdateOptions? options = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(type);
         ArgumentNullException.ThrowIfNull(entry);
 
-        return SaveAsync(type, id, entry, expectedVersion, isPatch: false, cancellationToken);
+        return SaveAsync(type, id, entry, expectedVersion, isPatch: false, echoes: options?.ReadFallback != LocaleFallback.None, cancellationToken);
     }
 
     public Task<ContentDocument> PatchAsync(string type, Guid id, ContentDocument patch, int expectedVersion, CancellationToken cancellationToken = default)
@@ -229,7 +232,7 @@ internal sealed partial class ContentService(
         ArgumentNullException.ThrowIfNull(type);
         ArgumentNullException.ThrowIfNull(patch);
 
-        return SaveAsync(type, id, patch, expectedVersion, isPatch: true, cancellationToken);
+        return SaveAsync(type, id, patch, expectedVersion, isPatch: true, echoes: false, cancellationToken);
     }
 
     public async Task DeleteAsync(string type, Guid id, CancellationToken cancellationToken = default)
@@ -775,7 +778,7 @@ internal sealed partial class ContentService(
         }
     }
 
-    private async Task<ContentDocument> SaveAsync(string typeName, Guid id, ContentDocument changes, int expectedVersion, bool isPatch, CancellationToken cancellationToken)
+    private async Task<ContentDocument> SaveAsync(string typeName, Guid id, ContentDocument changes, int expectedVersion, bool isPatch, bool echoes, CancellationToken cancellationToken)
     {
         using var span = Span(isPatch ? "patch" : "update", typeName);
 
@@ -828,7 +831,7 @@ internal sealed partial class ContentService(
                 var draft = await store.ReadDraftAsync(type, document, cancellationToken);
                 var (stored, rows) = draft;
                 var sent = WithoutFallbacks(changes);
-                if (!isPatch)
+                if (echoes)
                 {
                     sent = await WithoutFallbackEchoesAsync(write, id, sent, stored, cancellationToken);
                 }
@@ -1075,7 +1078,8 @@ internal sealed partial class ContentService(
 
     // A full update sends back what a read gave it, and for a field empty in this locale that was another locale's
     // value. Sent unchanged it is not a translation, so it counts as not sent; a different value is an edit. A patch
-    // names what it changes. The chain is only read when there is such a field.
+    // names what it changes, and so does an update whose values were read without fallback, which can echo nothing.
+    // The chain is only read when there is such a field.
     private async Task<ContentDocument> WithoutFallbackEchoesAsync(WriteScope write, Guid id, ContentDocument sent, ContentDocument stored, CancellationToken cancellationToken)
     {
         List<(SchemaField Field, object? Read)> candidates = [];

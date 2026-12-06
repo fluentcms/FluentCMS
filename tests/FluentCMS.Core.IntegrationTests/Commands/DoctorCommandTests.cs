@@ -14,7 +14,7 @@ namespace FluentCMS.Core.IntegrationTests.Commands;
 // `doctor`: the startup report of a host that is not started, and why it would not start.
 public sealed class DoctorCommandTests : IAsyncDisposable
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("fluentcms-doctor-");
     private readonly CmsWebHost _webHost = new();

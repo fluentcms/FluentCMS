@@ -63,6 +63,16 @@ internal sealed class SigningKeyRing(SigningKeyStore store, SecurityOptions secu
         }
     }
 
+    // The active key of each use the server generates, when the key ring could not read it. While there is one the server
+    // issues nothing, and signs or encrypts nothing with another key in its place (ADR 0008).
+    public IReadOnlyList<SigningKey> UnreadableActive(DateTimeOffset now) => UnreadableActive(Current, now);
+
+    public IReadOnlyList<SigningKey> UnreadableActive(SigningKeySet set, DateTimeOffset now) =>
+        [.. Generated
+            .Select(use => SigningKeyStates.ActiveOf(set.Rows.Where(row => row.Use == use), now))
+            .OfType<SigningKey>()
+            .Where(active => !set.Keys.ContainsKey(active.Id))];
+
     // Before a request is authenticated. Nothing is read until the options were built once: the first read is theirs.
     public ValueTask RefreshAsync(CancellationToken cancellationToken)
     {
@@ -171,7 +181,8 @@ internal sealed class SigningKeyRing(SigningKeyStore store, SecurityOptions secu
             }
         }
 
-        Volatile.Write(ref _nextRead, (now + ReadInterval).UtcTicks);
+        // From the end of the read, as after one that failed: a slow read is not followed by the next at once.
+        Volatile.Write(ref _nextRead, (time.GetUtcNow() + ReadInterval).UtcTicks);
         if (previous is not null && Same(previous.Rows, rows) && previous.Keys.Count == keys.Count && keys.Keys.All(previous.Keys.ContainsKey))
         {
             return false;
@@ -201,6 +212,10 @@ internal sealed class SigningKeyRing(SigningKeyStore store, SecurityOptions secu
             if (log && active is not null && _active.GetValueOrDefault(use) != active.Id)
             {
                 OidcLog.KeyActive(logger, active.Id, use, active.ActiveFrom);
+                if (!_set.Keys.ContainsKey(active.Id) && Generated.Contains(use))
+                {
+                    OidcLog.KeyUnreadable(logger, active.Id, use, active.ActiveFrom);
+                }
             }
 
             _active[use] = active?.Id;

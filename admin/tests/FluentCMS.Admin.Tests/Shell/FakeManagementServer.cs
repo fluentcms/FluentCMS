@@ -163,6 +163,8 @@ internal sealed class FakeManagementServer : HttpMessageHandler
                 ["delete"] = true,
                 ["publish"] = true,
                 ["unpublish"] = true,
+                ["restore"] = true,
+                ["purge"] = true,
                 ["creatableFields"] = new JsonArray([.. names.Select(name => name.DeepClone())]),
                 ["updatableFields"] = new JsonArray([.. names.Select(name => name.DeepClone())]),
                 ["conditional"] = new JsonArray(),

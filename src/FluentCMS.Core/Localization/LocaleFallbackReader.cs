@@ -95,16 +95,29 @@ internal sealed class LocaleFallbackReader(ContentQueryEngine engine, SchemaMode
     }
 
     // An entry by id that has no row in the requested locale: read from the first locale of the chain that has one, under
-    // the requested locale, with what that locale and the ones after it serve named under "fallbacks".
+    // the requested locale, with what that locale and the ones after it serve named under "fallbacks". A field the caller
+    // may read in the requested locale but not in the serving one is not asked of it, and falls back further.
     public async Task<ContentDocument?> ReadFromChainAsync(string typeName, ContentQuery query, Guid id, FallbackChain chain, PopulateBudget budget, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(chain);
 
+        var localized = schema.FindContentType(typeName) is { } type
+            ? type.Fields.Where(field => field.Localizable && !field.Hidden).Select(field => field.Name).ToList()
+            : [];
+        var readable = await engine.SelectableAsync(typeName, query with { Locale = chain.Requested }, query.Select.Count == 0 ? localized : query.Select, cancellationToken);
         var fallbacks = chain.Fallbacks.ToList();
         for (var index = 0; index < fallbacks.Count; index++)
         {
-            var read = await ReadAsync(typeName, query, fallbacks[index], [id], [.. query.Select], budget, cancellationToken);
+            var servable = await engine.SelectableAsync(typeName, query with { Locale = fallbacks[index] }, readable, cancellationToken);
+            var hidden = readable.Except(servable).ToHashSet();
+            List<string> select = [.. query.Select.Where(path => !hidden.Contains(path))];
+            if (query.Select.Count > 0 && select.Count == 0)
+            {
+                select = ["id"];
+            }
+
+            var read = await ReadAsync(typeName, query, fallbacks[index], [id], select, budget, cancellationToken);
             if (read.Count == 0)
             {
                 continue;
@@ -112,18 +125,27 @@ internal sealed class LocaleFallbackReader(ContentQueryEngine engine, SchemaMode
 
             var entry = read[0];
             var served = new ContentDocument();
-            if (schema.FindContentType(typeName) is { } type)
+            foreach (var name in localized)
             {
-                foreach (var name in type.Fields.Where(field => field.Localizable && !field.Hidden).Select(field => field.Name))
+                if (entry.TryGetValue(name, out var value) && !IsMissing(value))
                 {
-                    if (entry.TryGetValue(name, out var value) && !IsMissing(value))
-                    {
-                        served[name] = fallbacks[index];
-                    }
+                    served[name] = fallbacks[index];
                 }
             }
 
+            // Present and empty, so that the later locales are asked for it.
+            List<string> asked = [.. localized.Where(name => hidden.Contains(name) && !entry.ContainsKey(name))];
+            foreach (var name in asked)
+            {
+                entry[name] = null;
+            }
+
             await ApplyAsync(typeName, query, read, new FallbackChain(fallbacks.Skip(index)), budget, cancellationToken);
+            foreach (var name in asked.Where(name => entry[name] is null))
+            {
+                entry.Remove(name);
+            }
+
             if (entry.TryGetValue(FallbacksKey, out var further) && further is ContentDocument map)
             {
                 foreach (var (name, locale) in map)

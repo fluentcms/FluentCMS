@@ -11,6 +11,9 @@ namespace FluentCMS.Core.Api.Management;
 // The shapes of the content group that are not an entry or a list of entries. Names are camel case, enum values too.
 internal static class ManagementJson
 {
+    // A problem can hold the stored entry as its current one.
+    private static readonly JsonSerializerOptions ProblemJson = new(JsonSerializerOptions.Web) { MaxDepth = JsonDepth.Written };
+
     public static JsonObject Published(PublishResult<ContentDocument> result) => new()
     {
         ["entry"] = ContentJson.Entry(result.Entry),
@@ -97,7 +100,7 @@ internal static class ManagementJson
 
         if (item.Problem is { } problem)
         {
-            json["problem"] = JsonSerializer.SerializeToNode(ProblemWriter.Details(ProblemMapper.Map(problem, authenticated, codes)), JsonSerializerOptions.Web);
+            json["problem"] = JsonSerializer.SerializeToNode(ProblemWriter.Details(ProblemMapper.Map(problem, authenticated, codes)), ProblemJson);
         }
 
         return json;

@@ -103,7 +103,7 @@ public sealed class EntryPanelTests : ContentFormTestContext
         var app = Open("Hello");
         Input(app, "title").Input("Changed");
         var held = new TaskCompletionSource();
-        Management.HoldPath = path => path.EndsWith($"content/article/{id:D}", StringComparison.Ordinal) ? held.Task : null;
+        Management.HoldPath = path => path.EndsWith($"content/article/{id:D}?fallback=none", StringComparison.Ordinal) ? held.Task : null;
         FootButton(app, "Save").Click();
         Close(app);
         app.WaitForAssertion(() => Dialog(app, "Close with unsaved changes?").Instance.Open.ShouldBeTrue());

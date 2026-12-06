@@ -12,7 +12,7 @@ namespace FluentCMS.Core.IntegrationTests.Identity;
 
 public sealed class EmailOptionsTests : IAsyncDisposable
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly CmsWebHost _host = new();
 

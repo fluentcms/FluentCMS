@@ -129,7 +129,7 @@ public class EffectiveAccessTests
         var held = await access.HeldAsync(["media.read", "media.upload"], Token);
 
         content.Types.Keys.ShouldBe(["article", "secret"], ignoreOrder: true);
-        content.Types.Values.ShouldAllBe(may => !may.Drafts && !may.Create && !may.Update && !may.Delete && !may.Publish && !may.Unpublish);
+        content.Types.Values.ShouldAllBe(may => !may.Drafts && !may.Create && !may.Update && !may.Delete && !may.Publish && !may.Unpublish && !may.Restore && !may.Purge);
         held.ShouldBeEmpty();
     }
 
@@ -249,7 +249,7 @@ public class EffectiveAccessTests
         var content = await access.ContentAsync(Token);
 
         content.Schema.ShouldBeSameAs(Model);
-        content.Types.Values.ShouldAllBe(may => may.Drafts && may.Create && may.Update && may.Delete && may.Publish && may.Unpublish);
+        content.Types.Values.ShouldAllBe(may => may.Drafts && may.Create && may.Update && may.Delete && may.Publish && may.Unpublish && may.Restore && may.Purge);
         content.Types["article"].UpdatableFields.ShouldBe(["title", "body", "note"], ignoreOrder: true);
     }
 

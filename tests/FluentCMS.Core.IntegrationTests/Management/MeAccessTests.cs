@@ -45,7 +45,7 @@ public sealed class MeAccessTests(AdminFixture fixture) : IClassFixture<AdminFix
         access.Json["types"]!.AsObject().Select(type => type.Key).ShouldBe(["page", "person"]);
 
         var page = access.Json["types"]!["page"]!;
-        page.ToJsonString().ShouldBe("""{"drafts":true,"create":true,"update":true,"delete":false,"publish":true,"unpublish":false,"creatableFields":["title","section","owner","meta"],"updatableFields":["title"],"conditional":[]}""");
+        page.ToJsonString().ShouldBe("""{"drafts":true,"create":true,"update":true,"delete":false,"publish":true,"unpublish":false,"restore":false,"purge":false,"creatableFields":["title","section","owner","meta"],"updatableFields":["title"],"conditional":[]}""");
         var person = access.Json["types"]!["person"]!;
         person["publish"]!.GetValue<bool>().ShouldBeFalse();
         person["update"]!.GetValue<bool>().ShouldBeTrue();
@@ -103,6 +103,55 @@ public sealed class MeAccessTests(AdminFixture fixture) : IClassFixture<AdminFix
         created.Status.ShouldBe(HttpStatusCode.Created, created.Body?.ToJsonString());
         var mine = created.Json["id"]!.GetValue<string>();
         (await AdminFixture.SendAsync(editor, HttpMethod.Patch, $"content/page/{mine}", """{ "section": "sport" }""", "\"1\"")).Status.ShouldBe(HttpStatusCode.OK);
+    }
+
+    // An editor that may restore pages from the trash but not purge them (#3817): the answer says so, and the trash routes
+    // answer as it says.
+    [Fact]
+    public async Task AnEditorThatMayRestoreButNotPurgeReadsSo()
+    {
+        var role = await fixture.CreateRoleAsync($$"""
+            { "name": "Restorer {{Guid.NewGuid():N}}", "grants": [
+              { "permission": "content.page.read" },
+              { "permission": "content.page.restore" }
+            ] }
+            """);
+        using var editor = await fixture.Host.AsUserAsync(await fixture.Host.CreateUserAsync(await RoleNameAsync(role), cancellationToken: Token));
+
+        var page = (await fixture.GetAsync("me/access", editor)).Json["types"]!["page"]!;
+
+        page["restore"]!.GetValue<bool>().ShouldBeTrue();
+        page["purge"]!.GetValue<bool>().ShouldBeFalse();
+        Strings(page["conditional"]).ShouldBeEmpty();
+
+        var id = await TrashedPageAsync();
+        (await AdminFixture.SendAsync(editor, HttpMethod.Delete, $"content/page/trash/{id}")).Status.ShouldBe(HttpStatusCode.Forbidden);
+        (await AdminFixture.SendAsync(editor, HttpMethod.Post, $"content/page/trash/{id}/restore")).Status.ShouldBe(HttpStatusCode.OK);
+    }
+
+    // A restore and a purge that only a row rule gives are conditional: the service asks the rule of each entry in the trash.
+    [Fact]
+    public async Task ARestoreOrAPurgeThatOnlyARowRuleGivesIsConditional()
+    {
+        var role = await fixture.CreateRoleAsync($$"""
+            { "name": "Own trash {{Guid.NewGuid():N}}", "grants": [
+              { "permission": "content.page.read" },
+              { "permission": "content.page.restore", "constraints": { "rowRule": "own-entries" } },
+              { "permission": "content.page.purge", "constraints": { "rowRule": "own-entries" } }
+            ] }
+            """);
+        using var editor = await fixture.Host.AsUserAsync(await fixture.Host.CreateUserAsync(await RoleNameAsync(role), cancellationToken: Token));
+
+        var page = (await fixture.GetAsync("me/access", editor)).Json["types"]!["page"]!;
+
+        page["restore"]!.GetValue<bool>().ShouldBeTrue();
+        page["purge"]!.GetValue<bool>().ShouldBeTrue();
+        Strings(page["conditional"]).ShouldBe(["restore", "purge"]);
+
+        // The row rule refuses an entry the editor did not create, which is what "conditional" warned of.
+        var id = await TrashedPageAsync();
+        (await AdminFixture.SendAsync(editor, HttpMethod.Post, $"content/page/trash/{id}/restore")).Status.ShouldBe(HttpStatusCode.NotFound);
+        (await AdminFixture.SendAsync(editor, HttpMethod.Delete, $"content/page/trash/{id}")).Status.ShouldBe(HttpStatusCode.NotFound);
     }
 
     // A core route asks for a grant with no resource limit, so one limited to resources is not listed as held, and the
@@ -191,11 +240,22 @@ public sealed class MeAccessTests(AdminFixture fixture) : IClassFixture<AdminFix
         Strings(access.Json["permissions"]).ShouldNotContain(name => name.StartsWith("content.", StringComparison.Ordinal));
         access.Json["types"]!["page"]!["conditional"]!.AsArray().ShouldBeEmpty();
         access.Json["types"]!["page"]!["unpublish"]!.GetValue<bool>().ShouldBeTrue();
+        access.Json["types"]!["page"]!["restore"]!.GetValue<bool>().ShouldBeTrue();
+        access.Json["types"]!["page"]!["purge"]!.GetValue<bool>().ShouldBeTrue();
     }
 
     [Fact]
     public async Task TheRouteTakesNoQuery() =>
         (await fixture.GetAsync("me/access?unknown=x")).Status.ShouldBe(HttpStatusCode.BadRequest);
+
+    private async Task<string> TrashedPageAsync()
+    {
+        var created = await fixture.PostAsync("content/page", """{ "title": "Binned", "section": "news" }""");
+        created.Status.ShouldBe(HttpStatusCode.Created, created.Body?.ToJsonString());
+        var id = created.Json["id"]!.GetValue<string>();
+        (await fixture.DeleteAsync($"content/page/{id}")).Status.ShouldBe(HttpStatusCode.NoContent);
+        return id;
+    }
 
     private async Task<string> RoleNameAsync(string id) => (await fixture.GetAsync($"roles/{id}")).Json["name"]!.GetValue<string>();
 

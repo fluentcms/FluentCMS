@@ -10,6 +10,9 @@ internal enum ContentParameters
     Single,
     List,
     Filter,
+
+    // How the values of a full update were read.
+    ReadFallback,
 }
 
 // A body of a content route, which the OpenAPI document writes for each content type.
