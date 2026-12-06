@@ -14,7 +14,7 @@
 <main class="mock-page">
   <header>
     <h1>FluentCMS admin: mockups of slices S1 to S4</h1>
-    <p>The shell, the dashboard, the lists, the entry editor, and the settings, the sites and the account of the rebuilt admin, drawn on the stylesheet of FluentCMS.Components 0.1.0-preview.3 before any of it is coded. The settings, the sites and the account (slice S4) await approval; what was decided for them is in the README. The bar at the end of each page sets the theme, the density and the direction, and the state where a page holds several. <a class="fl-link" href="README.md">README.md</a> has the sample data, what feeds each part, and what was decided for S1 and S2.</p>
+    <p>The shell, the dashboard, the lists, the entry editor, and the settings, the sites, the account, administration and media of the rebuilt admin, drawn on the stylesheet of FluentCMS.Components 0.1.0-preview.3 before any of it is coded. The screens of slice S4 (settings, sites, account, administration, media) await approval; what was decided for them is in the README. The bar at the end of each page sets the theme, the density and the direction, and the state where a page holds several. <a class="fl-link" href="README.md">README.md</a> has the sample data, what feeds each part, and what was decided for S1 and S2.</p>
   </header>
   <section class="fl-card" aria-labelledby="group-0">
     <header class="fl-card__header"><h2 class="fl-card__title" id="group-0">The shell</h2></header>
@@ -121,9 +121,9 @@
     <header class="fl-card__header"><h2 class="fl-card__title" id="group-7">Record lists of administration</h2></header>
     <div class="fl-card__body fl-card__body--flush">
       <ul class="mock-list">
-        <li><a class="fl-link" href="records-users.html">records-users.html</a><span><code>users</code></span><span>The shared record list with a search: Users.</span></li>
+        <li><a class="fl-link" href="records-users.html">records-users.html</a><span><code>users</code></span><span>The shared record list with a search: Users. In S4 it is the tab “Users”, with “Invite a user”.</span></li>
         <li><a class="fl-link" href="records-api-keys.html">records-api-keys.html</a><span><code>api-keys</code></span><span>With an introduction, “New key” and a wide table: API keys.</span></li>
-        <li><a class="fl-link" href="records-jobs.html">records-jobs.html</a><span><code>jobs</code></span><span>With filters of the page and no search, and many pages: Jobs.</span></li>
+        <li><a class="fl-link" href="records-jobs.html">records-jobs.html</a><span><code>jobs</code></span><span>With filters of the page and no search, and many pages: Jobs. In S4 it is the tab “Jobs”.</span></li>
         <li><a class="fl-link" href="records-states.html#loading">records-states.html#loading</a><span><code>users</code></span><span>The rows are being read.</span></li>
         <li><a class="fl-link" href="records-states.html#empty">records-states.html#empty</a><span><code>users</code></span><span>Nothing yet.</span></li>
         <li><a class="fl-link" href="records-states.html#no-match">records-states.html#no-match</a><span><code>users</code></span><span>Nothing matches the search.</span></li>
@@ -246,7 +246,7 @@
     </div>
   </section>
   <!-- /slice S3 -->
-  <!-- slice S4: settings, sites, account -->
+  <!-- slice S4 -->
   <section class="fl-card" aria-labelledby="group-s4-0">
     <header class="fl-card__header"><h2 class="fl-card__title" id="group-s4-0">Site settings</h2></header>
     <div class="fl-card__body fl-card__body--flush">
@@ -393,12 +393,130 @@
       </ul>
     </div>
   </section>
+  <section class="fl-card" aria-labelledby="group-s4-5">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s4-5">Administration</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="users-invitations.html#invitations">users-invitations.html</a><span><code>users?tab=invitations</code></span><span>The tab “Invitations” and the invitation dialog, with their refusals and states.</span></li>
+        <li><a class="fl-link" href="users-user.html">users-user.html</a><span><code>users/{id}</code></span><span>A user: account, roles, sessions, external logins.</span></li>
+        <li><a class="fl-link" href="users-states.html#above-reach">users-states.html</a><span><code>users/{id}</code></span><span>Refusals, a deactivated and a locked-out user, the own user, parts and page states.</span></li>
+        <li><a class="fl-link" href="roles-list.html">roles-list.html</a><span><code>roles</code></span><span>The roles the user manages.</span></li>
+        <li><a class="fl-link" href="roles-role.html#role">roles-role.html</a><span><code>roles/{id}</code></span><span>A role: the grid of grants, all grants as a list, the limits in a drawer, invalid, refused, changed by another, in use.</span></li>
+        <li><a class="fl-link" href="roles-new.html#new">roles-new.html</a><span><code>roles/new</code></span><span>A new role: empty, a role of every site, invalid, refused.</span></li>
+        <li><a class="fl-link" href="roles-states.html#super-admin">roles-states.html</a><span><code>roles/{id}</code></span><span>Super Admin, a built-in role, the Public roles and the page states.</span></li>
+        <li><a class="fl-link" href="api-keys-new.html#new">api-keys-new.html</a><span><code>api-keys/new</code></span><span>A new key: empty, filled, invalid, the roles not read, refused.</span></li>
+        <li><a class="fl-link" href="api-keys-key.html#key">api-keys-key.html</a><span><code>api-keys/{id}</code></span><span>A key: the secret shown once, rotate, expire, revoke, its states.</span></li>
+        <li><a class="fl-link" href="api-keys-states.html#loading">api-keys-states.html</a><span><code>api-keys/{id}</code></span><span>The page states of a key.</span></li>
+        <li><a class="fl-link" href="members-list.html#members">members-list.html</a><span><code>members</code></span><span>The tab “Members”, its filters and the dialog “Add a member”.</span></li>
+        <li><a class="fl-link" href="members-groups.html#groups">members-groups.html</a><span><code>members/groups</code></span><span>The tab “Groups” and the dialog of a group, with their states.</span></li>
+        <li><a class="fl-link" href="members-member.html">members-member.html</a><span><code>members/{id}</code></span><span>A member: account, groups, sessions, external logins.</span></li>
+        <li><a class="fl-link" href="members-states.html#added">members-states.html</a><span><code>members/{id}</code></span><span>A member just added, and the states of a member.</span></li>
+        <li><a class="fl-link" href="plugins.html#plugins">plugins.html</a><span><code>plugins</code></span><span>The plugins and their switch for each site, with their states.</span></li>
+        <li><a class="fl-link" href="jobs-dead-letters.html#dead-letters">jobs-dead-letters.html</a><span><code>jobs?tab=dead-letters</code></span><span>The tab “Dead-lettered”, with its states.</span></li>
+        <li><a class="fl-link" href="jobs-deliveries.html#deliveries">jobs-deliveries.html</a><span><code>jobs?tab=deliveries</code></span><span>The tab “Failed deliveries” and the purge of a handler, with their states.</span></li>
+        <li><a class="fl-link" href="jobs-job.html#dead-lettered">jobs-job.html</a><span><code>jobs/{id}</code></span><span>A job and its attempts, in each status, with its refusals.</span></li>
+        <li><a class="fl-link" href="diagnostics.html#well">diagnostics.html</a><span><code>system/diagnostics</code></span><span>The four tiles, health and the startup report: all well, problems, the states.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s4-6">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s4-6">Media</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="media.html">media.html</a><span><code>media</code></span><span>The library: the folders, the open folder, search, Type, Tag, the files as tiles.</span></li>
+        <li><a class="fl-link" href="media.html#delete-folder-dialog">media.html#delete-folder-dialog</a><span><code>media</code></span><span>Deleting a folder, and the refusal of one that is not empty.</span></li>
+        <li><a class="fl-link" href="media.html#new-folder-taken-dialog">media.html#new-folder-taken-dialog</a><span><code>media</code></span><span>A new folder whose name is taken.</span></li>
+        <li><a class="fl-link" href="media.html#move-folder-dialog">media.html#move-folder-dialog</a><span><code>media</code></span><span>Moving a folder.</span></li>
+        <li><a class="fl-link" href="media.html#rename-folder-taken-dialog">media.html#rename-folder-taken-dialog</a><span><code>media</code></span><span>A rename to a name that is taken.</span></li>
+        <li><a class="fl-link" href="media.html#rename-folder-gone-dialog">media.html#rename-folder-gone-dialog</a><span><code>media</code></span><span>A rename of a folder that is gone.</span></li>
+        <li><a class="fl-link" href="media.html#move-folder-cycle-dialog">media.html#move-folder-cycle-dialog</a><span><code>media</code></span><span>A folder moved into itself.</span></li>
+        <li><a class="fl-link" href="media.html#move-folder-forbidden-dialog">media.html#move-folder-forbidden-dialog</a><span><code>media</code></span><span>A folder change the user may not make.</span></li>
+        <li><a class="fl-link" href="media.html#new-folder-failed-dialog">media.html#new-folder-failed-dialog</a><span><code>media</code></span><span>A folder change that failed.</span></li>
+        <li><a class="fl-link" href="media-list.html">media-list.html</a><span><code>media</code></span><span>The files as a table, with a search and two filters applied.</span></li>
+        <li><a class="fl-link" href="media-selection.html">media-selection.html</a><span><code>media</code></span><span>Files selected: the bar and “Move”.</span></li>
+        <li><a class="fl-link" href="media-selection.html#move-choose-dialog">media-selection.html#move-choose-dialog</a><span><code>media</code></span><span>The move of the selected files, no folder chosen yet: “Move” is off.</span></li>
+        <li><a class="fl-link" href="media-selection.html#move-dialog">media-selection.html#move-dialog</a><span><code>media</code></span><span>The move of the selected files, the folder chosen.</span></li>
+        <li><a class="fl-link" href="media-selection.html#move-progress">media-selection.html#move-progress</a><span><code>media</code></span><span>The move running.</span></li>
+        <li><a class="fl-link" href="media-selection.html#move-done">media-selection.html#move-done</a><span><code>media</code></span><span>The result of a move, file by file, two failed.</span></li>
+        <li><a class="fl-link" href="media-upload.html#queue">media-upload.html#queue</a><span><code>media</code></span><span>An upload: each file waiting, uploading, done, refused or failed, with its reason.</span></li>
+        <li><a class="fl-link" href="media-upload.html#finished">media-upload.html#finished</a><span><code>media</code></span><span>The upload finished: “Clear finished”.</span></li>
+        <li><a class="fl-link" href="media-upload.html#drop">media-upload.html#drop</a><span><code>media</code></span><span>Files held over the page.</span></li>
+        <li><a class="fl-link" href="media-upload.html#pasted">media-upload.html#pasted</a><span><code>media</code></span><span>A pasted image.</span></li>
+        <li><a class="fl-link" href="media-states.html#loading">media-states.html#loading</a><span><code>media</code></span><span>The files are being read.</span></li>
+        <li><a class="fl-link" href="media-states.html#empty-library">media-states.html#empty-library</a><span><code>media</code></span><span>A library with no file and no folder.</span></li>
+        <li><a class="fl-link" href="media-states.html#empty-folder">media-states.html#empty-folder</a><span><code>media</code></span><span>An empty folder.</span></li>
+        <li><a class="fl-link" href="media-states.html#no-match">media-states.html#no-match</a><span><code>media</code></span><span>No file matches the search and the filters.</span></li>
+        <li><a class="fl-link" href="media-states.html#failed">media-states.html#failed</a><span><code>media</code></span><span>The read failed.</span></li>
+        <li><a class="fl-link" href="media-states.html#folder-gone">media-states.html#folder-gone</a><span><code>media</code></span><span>The folder of the address no longer exists.</span></li>
+        <li><a class="fl-link" href="media-states.html#no-access">media-states.html#no-access</a><span><code>media</code></span><span>A folder the user may not see.</span></li>
+        <li><a class="fl-link" href="media-states.html#folders-failed">media-states.html#folders-failed</a><span><code>media</code></span><span>The folders could not be read; the files could.</span></li>
+        <li><a class="fl-link" href="media-read-only.html">media-read-only.html</a><span><code>media</code></span><span>The library for a user who may only read.</span></li>
+        <li><a class="fl-link" href="media-read-only.html#asset-panel">media-read-only.html#asset-panel</a><span><code>media</code></span><span>The panel of a file, read-only.</span></li>
+        <li><a class="fl-link" href="media-access.html#upload-only">media-access.html#upload-only</a><span><code>media</code></span><span>A user who may upload and not change: no check boxes.</span></li>
+        <li><a class="fl-link" href="media-access.html#upload-only-panel">media-access.html#upload-only-panel</a><span><code>media</code></span><span>The panel for that user: Download alone.</span></li>
+        <li><a class="fl-link" href="media-access.html#no-delete">media-access.html#no-delete</a><span><code>media</code></span><span>A user who may change and not delete.</span></li>
+        <li><a class="fl-link" href="media-access.html#no-delete-panel">media-access.html#no-delete-panel</a><span><code>media</code></span><span>The panel for that user: Move and Replace, no Delete.</span></li>
+        <li><a class="fl-link" href="media-asset.html#asset-panel">media-asset.html#asset-panel</a><span><code>media</code></span><span>The panel of an image: focal point, alt text, details, facts, “Used in”, actions.</span></li>
+        <li><a class="fl-link" href="media-asset.html#asset-panel-move-dialog">media-asset.html#asset-panel-move-dialog</a><span><code>media</code></span><span>Moving a file.</span></li>
+        <li><a class="fl-link" href="media-asset.html#asset-panel-replace-dialog">media-asset.html#asset-panel-replace-dialog</a><span><code>media</code></span><span>Replacing the file: the entries that use it, and the new file to choose.</span></li>
+        <li><a class="fl-link" href="media-asset.html#asset-panel-replace-chosen-dialog">media-asset.html#asset-panel-replace-chosen-dialog</a><span><code>media</code></span><span>Replacing the file, the new one chosen.</span></li>
+        <li><a class="fl-link" href="media-asset.html#asset-panel-delete-dialog">media-asset.html#asset-panel-delete-dialog</a><span><code>media</code></span><span>Deleting a file that entries use.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#loading-panel">media-asset-states.html#loading-panel</a><span><code>media</code></span><span>The panel loading.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#failed-panel">media-asset-states.html#failed-panel</a><span><code>media</code></span><span>The file could not be read.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#gone-panel">media-asset-states.html#gone-panel</a><span><code>media</code></span><span>The file was deleted elsewhere.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#unsaved-panel">media-asset-states.html#unsaved-panel</a><span><code>media</code></span><span>Details changed and not saved.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#unsaved-panel-leave-dialog">media-asset-states.html#unsaved-panel-leave-dialog</a><span><code>media</code></span><span>Closing the panel with unsaved changes.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#unsaved-panel-locale-dialog">media-asset-states.html#unsaved-panel-locale-dialog</a><span><code>media</code></span><span>Switching the locale with unsaved changes.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#conflict-panel">media-asset-states.html#conflict-panel</a><span><code>media</code></span><span>Changed elsewhere: the notice at the image part and at the form.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#refused-panel">media-asset-states.html#refused-panel</a><span><code>media</code></span><span>A save the server refused.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#french-panel">media-asset-states.html#french-panel</a><span><code>media</code></span><span>Another locale with no alt text or caption yet; “Used in” being read.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#french-panel-delete-reading-dialog">media-asset-states.html#french-panel-delete-reading-dialog</a><span><code>media</code></span><span>Deleting while “Used in” is read.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#document-panel">media-asset-states.html#document-panel</a><span><code>media</code></span><span>A private PDF that no entry uses.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#document-panel-delete-dialog">media-asset-states.html#document-panel-delete-dialog</a><span><code>media</code></span><span>Deleting a file no entry uses.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#video-panel">media-asset-states.html#video-panel</a><span><code>media</code></span><span>A video.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#video-panel-replace-refused-dialog">media-asset-states.html#video-panel-replace-refused-dialog</a><span><code>media</code></span><span>A new file the server refused.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#video-panel-move-refused-dialog">media-asset-states.html#video-panel-move-refused-dialog</a><span><code>media</code></span><span>A move the server refused.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#document-panel-delete-refused-dialog">media-asset-states.html#document-panel-delete-refused-dialog</a><span><code>media</code></span><span>A delete refused: entries the user cannot see use the file.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#usage-failed-panel">media-asset-states.html#usage-failed-panel</a><span><code>media</code></span><span>“Used in” could not be read.</span></li>
+        <li><a class="fl-link" href="media-presets.html">media-presets.html</a><span><code>media/presets</code></span><span>The image presets.</span></li>
+        <li><a class="fl-link" href="media-presets.html#new-preset-dialog">media-presets.html#new-preset-dialog</a><span><code>media/presets</code></span><span>A new preset.</span></li>
+        <li><a class="fl-link" href="media-presets.html#taken-preset-dialog">media-presets.html#taken-preset-dialog</a><span><code>media/presets</code></span><span>A new preset whose name is taken.</span></li>
+        <li><a class="fl-link" href="media-presets.html#change-preset-dialog">media-presets.html#change-preset-dialog</a><span><code>media/presets</code></span><span>Changing a preset.</span></li>
+        <li><a class="fl-link" href="media-presets.html#refused-preset-dialog">media-presets.html#refused-preset-dialog</a><span><code>media/presets</code></span><span>A value the server refused, at its field.</span></li>
+        <li><a class="fl-link" href="media-presets.html#forbidden-preset-dialog">media-presets.html#forbidden-preset-dialog</a><span><code>media/presets</code></span><span>A save the user may not make.</span></li>
+        <li><a class="fl-link" href="media-presets.html#delete-preset-refused-dialog">media-presets.html#delete-preset-refused-dialog</a><span><code>media/presets</code></span><span>A delete the server refused.</span></li>
+        <li><a class="fl-link" href="media-presets.html#delete-preset-dialog">media-presets.html#delete-preset-dialog</a><span><code>media/presets</code></span><span>Deleting a preset.</span></li>
+        <li><a class="fl-link" href="media-presets.html#loading">media-presets.html#loading</a><span><code>media/presets</code></span><span>The presets are being read.</span></li>
+        <li><a class="fl-link" href="media-presets.html#empty">media-presets.html#empty</a><span><code>media/presets</code></span><span>No preset yet.</span></li>
+        <li><a class="fl-link" href="media-presets.html#failed">media-presets.html#failed</a><span><code>media/presets</code></span><span>The read failed.</span></li>
+        <li><a class="fl-link" href="media-presets.html#no-access">media-presets.html#no-access</a><span><code>media/presets</code></span><span>A user who may not manage the presets: the shell’s “No access”.</span></li>
+        <li><a class="fl-link" href="media-picker.html#picker-one">media-picker.html#picker-one</a><span><code>content/{type}/{id}</code></span><span>The picker for one image.</span></li>
+        <li><a class="fl-link" href="media-picker.html#picker-many">media-picker.html#picker-many</a><span><code>content/{type}/{id}</code></span><span>The picker for several images or videos.</span></li>
+        <li><a class="fl-link" href="media-picker.html#picker-upload">media-picker.html#picker-upload</a><span><code>content/{type}/{id}</code></span><span>An upload inside the picker, with a file the field does not take.</span></li>
+        <li><a class="fl-link" href="media-picker.html#picker-uploaded">media-picker.html#picker-uploaded</a><span><code>content/{type}/{id}</code></span><span>After the upload: the new files first.</span></li>
+        <li><a class="fl-link" href="media-picker-states.html#picker-loading">media-picker-states.html#picker-loading</a><span><code>content/{type}/{id}</code></span><span>The picker loading.</span></li>
+        <li><a class="fl-link" href="media-picker-states.html#picker-empty">media-picker-states.html#picker-empty</a><span><code>content/{type}/{id}</code></span><span>A folder with no file of the accepted type.</span></li>
+        <li><a class="fl-link" href="media-picker-states.html#picker-no-match">media-picker-states.html#picker-no-match</a><span><code>content/{type}/{id}</code></span><span>No match in the picker.</span></li>
+        <li><a class="fl-link" href="media-picker-states.html#picker-failed">media-picker-states.html#picker-failed</a><span><code>content/{type}/{id}</code></span><span>The read failed in the picker.</span></li>
+        <li><a class="fl-link" href="media-picker-states.html#picker-folders-failed">media-picker-states.html#picker-folders-failed</a><span><code>content/{type}/{id}</code></span><span>The folders could not be read in the picker.</span></li>
+        <li><a class="fl-link" href="media-picker-states.html#picker-choose-failed">media-picker-states.html#picker-choose-failed</a><span><code>content/{type}/{id}</code></span><span>The chosen assets could not be read; the dialog stays open.</span></li>
+        <li><a class="fl-link" href="media-field.html#closed">media-field.html#closed</a><span><code>content/{type}/{id}</code></span><span>The media fields of an entry, “Details” on each image.</span></li>
+        <li><a class="fl-link" href="media-field.html#open">media-field.html#open</a><span><code>content/{type}/{id}</code></span><span>The details of a chosen image: alt text and focal point at the field.</span></li>
+        <li><a class="fl-link" href="media-field.html#conflict">media-field.html#conflict</a><span><code>content/{type}/{id}</code></span><span>The details changed elsewhere.</span></li>
+        <li><a class="fl-link" href="media-field.html#read-only">media-field.html#read-only</a><span><code>content/{type}/{id}</code></span><span>The details for a user who may not change the file.</span></li>
+        <li><a class="fl-link" href="media-field.html#none">media-field.html#none</a><span><code>content/{type}/{id}</code></span><span>No asset chosen, the picker that could not be opened, and a chosen file that cannot be read.</span></li>
+        <li><a class="fl-link" href="media-narrow.html">media-narrow.html</a><span></span><span>The media screens at 320 and at 768.</span></li>
+      </ul>
+    </div>
+  </section>
   <section class="fl-card" aria-labelledby="group-s4-4">
     <header class="fl-card__header"><h2 class="fl-card__title" id="group-s4-4">Changed in the earlier slices</h2></header>
     <div class="fl-card__body fl-card__body--flush">
       <ul class="mock-list">
         <li><a class="fl-link" href="shell.html#apple">shell.html#apple</a><span><code>users</code></span><span>The key caps of the palette’s button on an Apple platform.</span></li>
         <li><a class="fl-link" href="dashboard.html">dashboard.html</a><span></span><span>“Database” is the provider’s name alone.</span></li>
+        <li><a class="fl-link" href="records-jobs.html">records-jobs.html</a><span><code>jobs</code></span><span>“Apply” of the filters stays on the row of Type and Queue.</span></li>
+        <li><a class="fl-link" href="entry.html">entry.html</a><span><code>content/article/{id}</code></span><span>“Details” on the chosen image of “Cover”, and “Choose an asset” opens the media picker.</span></li>
         <li><a class="fl-link" href="list-selection.html">list-selection.html</a><span><code>content/article</code></span><span>The checkbox of the header shows the mixed state while some rows are selected.</span></li>
         <li><a class="fl-link" href="entry-inspector.html#compare-panel">entry-inspector.html#compare-panel</a><span><code>content/article/{id}</code></span><span>“Back to versions”, and no values for a change that only moved an item or changed formatting.</span></li>
         <li><a class="fl-link" href="entry-inspector.html#both-scheduled">entry-inspector.html#both-scheduled</a><span><code>content/article/{id}</code></span><span>A locale with a publish and an unpublish scheduled.</span></li>
@@ -409,7 +527,7 @@
       </ul>
     </div>
   </section>
-  <!-- /slice S4: settings, sites, account -->
+  <!-- /slice S4 -->
 </main>
 </body>
 </html>
