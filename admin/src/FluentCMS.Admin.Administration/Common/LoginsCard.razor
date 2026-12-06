@@ -33,6 +33,7 @@
                 }
                 else
                 {
+                    @Intro
                     <RowList TItem="LoginItem" Label="@Text("Heading")" Items="@logins" Key="@(login => login.Provider)">
                         <Content>
                             <span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><FlIcon Icon="FlIcons.KeyRound" />@Name(context)</span>
@@ -95,6 +96,14 @@
     [Parameter]
     public EventCallback OnRemoved { get; set; }
 
+    // What the page says above the logins while there are any, as what a removal does.
+    [Parameter]
+    public RenderFragment? Intro { get; set; }
+
+    // False where OnRemoved leaves the page, as the user's own removal, which revokes the token a read would use.
+    [Parameter]
+    public bool ReadsAgainAfterRemove { get; set; } = true;
+
     private enum SectionState
     {
         Loading,
@@ -154,7 +163,7 @@
             await Remove(login.Provider, Closing);
             Toasts.Show(new FlToastMessage { Title = Text("Removed", Name(login)), Tone = FlBadgeTone.Success });
             await OnRemoved.InvokeAsync();
-            again = true;
+            again = ReadsAgainAfterRemove;
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {

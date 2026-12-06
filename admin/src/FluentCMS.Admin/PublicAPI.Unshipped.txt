@@ -132,6 +132,12 @@ FluentCMS.Admin.Accessibility.HeadingFocus.Enabled.set -> void
 FluentCMS.Admin.Accessibility.HeadingFocus.HeadingFocus() -> void
 FluentCMS.Admin.Accessibility.HeadingFocus.Path.get -> string!
 FluentCMS.Admin.Accessibility.HeadingFocus.Path.set -> void
+FluentCMS.Admin.Account.QrCodeImage
+FluentCMS.Admin.Account.QrCodeImage.Label.get -> string!
+FluentCMS.Admin.Account.QrCodeImage.Label.set -> void
+FluentCMS.Admin.Account.QrCodeImage.QrCodeImage() -> void
+FluentCMS.Admin.Account.QrCodeImage.Text.get -> string!
+FluentCMS.Admin.Account.QrCodeImage.Text.set -> void
 FluentCMS.Admin.AdminApp
 FluentCMS.Admin.AdminApp.AdminApp() -> void
 FluentCMS.Admin.AdminApp.Dispose() -> void
@@ -466,6 +472,7 @@ FluentCMS.Admin._Imports.Execute() -> void
 FluentCMS.Admin._Imports._Imports() -> void
 override FluentCMS.Admin.Accessibility.HeadingFocus.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.Accessibility.HeadingFocus.OnParametersSet() -> void
+override FluentCMS.Admin.Account.QrCodeImage.OnParametersSet() -> void
 override FluentCMS.Admin.AdminApp.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.AdminApp.OnInitializedAsync() -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.Authentication.LoginCallbackPage.OnInitializedAsync() -> System.Threading.Tasks.Task!
@@ -492,6 +499,7 @@ override FluentCMS.Admin.Shell.UserMenu.OnInitialized() -> void
 static FluentCMS.Admin.AdminHostBuilderExtensions.AddFluentCmsAdmin(this Microsoft.AspNetCore.Components.WebAssembly.Hosting.WebAssemblyHostBuilder! builder) -> System.Threading.Tasks.Task!
 static FluentCMS.Admin.AdminHostBuilderExtensions.AddFluentCmsAdmin<TResources>(this Microsoft.AspNetCore.Components.WebAssembly.Hosting.WebAssemblyHostBuilder! builder) -> System.Threading.Tasks.Task!
 ~override FluentCMS.Admin.Accessibility.HeadingFocus.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Account.QrCodeImage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.AdminApp.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Authentication.LoginCallbackPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Authentication.SignInGate.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void

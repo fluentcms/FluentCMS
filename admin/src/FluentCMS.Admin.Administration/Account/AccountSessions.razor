@@ -1,0 +1,71 @@
+@* The user's sessions from GET /me/sessions (spec 4.3; admin/design/account-sessions.html), on the shared card: each row is
+   one authorization, a sign-in through a client, ended after the question, which stops that sign-in at its next request and
+   leaves the browser's own sign-in alive. The API does not say which row is this tab's; ending that one makes the next read a
+   401, and then the card says so in place of the rows while the session's own path signs the tab in again. The page counts
+   the rows for its tab, and has no count once this tab's sign-in has ended. *@
+@inject ManagementClient Client
+@inject IStringLocalizer<AccountResources> L
+
+@if (signedOut)
+{
+    <FlCard Title="@L["Account.Sessions.Heading"]">
+        <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LogOut" />@L["Account.Sessions.ThisTabEnded"]</p>
+    </FlCard>
+}
+else
+{
+    <SessionsCard Texts="@L" Prefix="Account.Sessions" IdStem="account" Owner="@Owner" Read="@ReadAsync" End="@EndAsync"
+                  Refusal="@Refusal" ReadsAgain="@(failure => AccountProblems.Has(failure, AccountProblems.SessionNotFound))">
+        <Intro><div>@L["Account.Sessions.Explained"]</div></Intro>
+    </SessionsCard>
+}
+
+@code {
+    private bool signedOut;
+
+    // The user's name, which the question of an end names.
+    [Parameter, EditorRequired]
+    public string Owner { get; set; } = string.Empty;
+
+    [Parameter]
+    public EventCallback<long?> OnCounted { get; set; }
+
+    private async Task<IReadOnlyList<SessionItem>> ReadAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var sessions = (await Client.GetMySessionsAsync(cancellationToken))
+                .Select(session => new SessionItem(session.Id, session.ClientId, session.ClientName, session.CreatedAt)).ToList();
+            await OnCounted.InvokeAsync(sessions.Count);
+            return sessions;
+        }
+        catch (Exception exception) when (AccountProblems.IsSignedOut(exception))
+        {
+            await SignedOutAsync();
+            throw;
+        }
+    }
+
+    private async Task EndAsync(Guid id, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await Client.EndMySessionAsync(id, cancellationToken);
+        }
+        catch (Exception exception) when (AccountProblems.IsSignedOut(exception))
+        {
+            await SignedOutAsync();
+            throw;
+        }
+    }
+
+    private async Task SignedOutAsync()
+    {
+        signedOut = true;
+        await OnCounted.InvokeAsync(null);
+        StateHasChanged();
+    }
+
+    private string? Refusal(Exception exception) =>
+        AccountProblems.Has(exception, AccountProblems.SessionNotFound) ? L["Account.Sessions.AlreadyEnded"].Value : null;
+}
