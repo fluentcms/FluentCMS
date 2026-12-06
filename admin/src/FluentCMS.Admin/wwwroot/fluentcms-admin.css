@@ -590,3 +590,15 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
 .admin-media-panel__image {
   container-type: inline-size;
 }
+
+/* A paragraph of plain text in a card (sites.html, the foot of its cards): the
+   library resets the margins of a paragraph in a dialog, an alert and a
+   popover, and not in a card. It goes once the card does the same (proposed in
+   admin/design/README.md, "Stand-ins of S4"). */
+.admin-text {
+  margin: 0;
+
+  & + .admin-text {
+    margin-block-start: var(--fl-space-3);
+  }
+}
