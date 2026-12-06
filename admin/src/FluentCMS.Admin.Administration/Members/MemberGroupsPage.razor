@@ -1,0 +1,219 @@
+@* The member groups of the instance with their role (spec 4.15; admin/design/members-groups.html): the tab "Groups" of the
+   members, at its own route (decided in slice S4, A1), as a table of the whole width (A28). "New group" in the page header
+   and "Change" of a row open the dialog of a group (A3); "Change" reads the group first, since a save replaces it. A group
+   is deleted after the danger question. Its members are the members list filtered by it. Making, changing and deleting a
+   group need every grant of its role (FCMS3103), which the server decides; the page names the refusal. *@
+@page "/members/groups"
+@implements IDisposable
+@inject IManagementApi Api
+@inject AdminContext Context
+@inject IFlToastService Toasts
+@inject IStringLocalizer<MembersResources> L
+@inject IStringLocalizer<CommonResources> Common
+
+<div class="fl-stack fl-app-shell__page">
+    <header class="fl-page-header">
+        <div class="fl-page-header__main">
+            <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">@L["Members.Page.Heading"]</h1></div>
+            <p class="fl-page-header__subtitle">@L["Members.Page.Introduction"]</p>
+        </div>
+        <div class="fl-page-header__actions">@NewButton(FlButtonVariant.Primary)</div>
+    </header>
+    @MembersPage.MembersTabs(L, MembersPage.GroupsTab, membersCount, loading || failed ? null : groups.Count)
+    <div>@L["Members.GroupList.Intro"]</div>
+    <FlCard aria-label="@L["Members.GroupsPage.Heading"]" aria-busy="@(loading ? "true" : null)" Flush>
+        @if (problem is not null)
+        {
+            <div class="fl-card__body"><FlAlert Tone="FlBadgeTone.Danger" Assertive>@problem</FlAlert></div>
+        }
+        <FlTable TRow="MemberGroupRecord" Label="@L["Members.GroupsPage.Heading"]" Rows="@groups" RowId="@(row => row.Id.ToString("D"))"
+                 Columns="@columns" Loading="@loading" Flush EmptyContent="@Nothing" />
+    </FlCard>
+</div>
+
+<GroupDialog Open="@editing" GroupId="@changing?.Id" GroupName="@changing?.Name" GroupDescription="@changing?.Description" GroupRole="@changing?.RoleId"
+             OnClose="@(() => (editing, changing) = (false, null))" OnChanged="ReadAsync" />
+
+<ConfirmDialog Id="delete-group-dialog" Open="@(asking is not null)" Title="@L["Members.GroupList.DeleteTitle"]"
+               Text="@(asking is { } group ? L["Members.GroupList.DeleteText", group.Name, group.Members] : " ")" Confirm="@L["Members.GroupList.DeleteConfirm"]"
+               Busy="@busy" OnCancel="@(() => asking = null)" OnConfirm="DeleteAsync" />
+
+@code {
+    private IReadOnlyList<FlColumn<MemberGroupRecord>> columns = [];
+    private IReadOnlyList<MemberGroupRecord> groups = [];
+    private bool loading = true;
+    private bool failed;
+    private long? membersCount;
+    private bool editing;
+    private MemberGroupRecord? changing;
+    private MemberGroupRecord? asking;
+    private string? problem;
+    private bool busy;
+    private readonly CancellationTokenSource closing = new();
+
+    private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
+
+    private RenderFragment NewButton(FlButtonVariant variant) =>
+        @<FlButton Variant="@variant" Icon="FlIcons.Plus" aria-haspopup="dialog" OnClick="@(() => (editing, changing, problem) = (true, null, null))">@L["Members.GroupForm.NewHeading"]</FlButton>;
+
+    protected override void OnInitialized() => columns =
+    [
+        new("name", L["Members.GroupForm.Name"], row => @<span class="fl-table__title"><code dir="ltr">@row.Name</code></span>) { RowHeader = true },
+        new("description", L["Members.GroupList.Description"], row => @<text>@(string.IsNullOrEmpty(row.Description) ? L["Members.GroupList.NoDescription"] : row.Description)</text>),
+        new("role", L["Members.GroupForm.Role"], row => @<text>@MemberTexts.Role(row, Common, Context)</text>),
+        new("members", L["Members.GroupList.MembersColumn"], row =>
+            @<a class="fl-link fl-link--quiet" href="@($"members?{MembersApi.GroupFilter}={row.Id:D}")">
+                @(row.Members == 1 ? L["Members.GroupList.MembersOne"] : L["Members.GroupList.Members", row.Members])<span class="fl-visually-hidden">@L["Members.GroupList.MembersOf", row.Name]</span>
+            </a>),
+        new("actions", L["Members.GroupList.Actions"], row =>
+            @<span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1">
+                <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" aria-haspopup="dialog" Disabled="@busy" OnClick="@(() => ChangeAsync(row))">
+                    @L["Members.GroupList.Change"]<span class="fl-visually-hidden">@L["Members.GroupList.Which", row.Name]</span>
+                </FlButton>
+                <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" aria-haspopup="dialog" Disabled="@busy" OnClick="@(() => (asking, problem) = (row, null))">
+                    @L["Members.GroupList.Delete"]<span class="fl-visually-hidden">@L["Members.GroupList.Which", row.Name]</span>
+                </FlButton>
+            </span>) { Actions = true },
+    ];
+
+    protected override Task OnInitializedAsync() => Task.WhenAll(ReadAsync(), CountMembersAsync());
+
+    public void Dispose()
+    {
+        closing.Cancel();
+        closing.Dispose();
+    }
+
+    private async Task ReadAsync()
+    {
+        (loading, failed) = (true, false);
+        StateHasChanged();
+        try
+        {
+            groups = await Api.GetMemberGroupsAsync(Closing);
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception failure) when (MemberProblems.IsFailure(failure))
+        {
+            (groups, failed) = ([], true);
+        }
+
+        loading = false;
+        StateHasChanged();
+    }
+
+    // The count of the tab "Members" (A2).
+    private async Task CountMembersAsync()
+    {
+        try
+        {
+            membersCount = (await Api.GetMembersAsync(new RecordQuery(null, 1, 1), Closing)).Total;
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception failure) when (MemberProblems.IsFailure(failure))
+        {
+            membersCount = null;
+        }
+    }
+
+    private RenderFragment Nothing => __builder =>
+    {
+        if (failed)
+        {
+            <div role="alert">
+                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@L["Members.GroupList.Failed"]">
+                    <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="ReadAsync">@L["Members.GroupList.TryAgain"]</FlButton></Actions>
+                </FlEmptyState>
+            </div>
+        }
+        else
+        {
+            <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Users" Title="@L["Members.GroupList.None"]" Text="@L["Members.GroupList.NoneText"]" Actions="@NewButton(FlButtonVariant.Secondary)" />
+        }
+    };
+
+    // The dialog takes the group as the server has it now, not as the list read it: a save replaces the group, description
+    // included, so a value another change made since the list was read would otherwise be written back.
+    private async Task ChangeAsync(MemberGroupRecord group)
+    {
+        if (busy)
+        {
+            return;
+        }
+
+        (busy, problem) = (true, null);
+        var gone = false;
+        try
+        {
+            changing = await Api.GetMemberGroupAsync(group.Id, Closing);
+            editing = true;
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception failure) when (MemberProblems.Has(failure, MemberProblems.GroupNotFound))
+        {
+            (problem, gone) = (L["Members.GroupList.AlreadyDeleted", group.Name], true);
+        }
+        catch (Exception failure) when (MemberProblems.IsFailure(failure))
+        {
+            problem = L["Members.GroupList.ReadFailed", group.Name];
+        }
+        finally
+        {
+            busy = false;
+        }
+
+        if (gone)
+        {
+            await ReadAsync();
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (busy || asking is not { } group)
+        {
+            return;
+        }
+
+        busy = true;
+        var changed = true;
+        try
+        {
+            await Api.DeleteMemberGroupAsync(group.Id, Closing);
+            Toasts.Show(new FlToastMessage { Title = L["Members.GroupList.Deleted", group.Name], Tone = FlBadgeTone.Success });
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception failure) when (MemberProblems.IsAboveReach(failure))
+        {
+            (problem, changed) = (L["Members.GroupList.AboveReach", group.Name], false);
+        }
+        catch (Exception failure) when (MemberProblems.Has(failure, MemberProblems.GroupNotFound))
+        {
+            problem = L["Members.GroupList.AlreadyDeleted", group.Name];
+        }
+        catch (Exception failure) when (MemberProblems.IsFailure(failure))
+        {
+            (problem, changed) = (L["Members.GroupList.DeleteFailed"], false);
+        }
+        finally
+        {
+            (busy, asking) = (false, null);
+        }
+
+        if (changed)
+        {
+            await ReadAsync();
+        }
+    }
+}

@@ -163,6 +163,10 @@
     [Parameter]
     public string? EmptyText { get; set; }
 
+    // The line under EmptyText, as what makes a first record.
+    [Parameter]
+    public string? EmptyNote { get; set; }
+
     [Parameter]
     public string? NoMatchText { get; set; }
 
@@ -405,7 +409,7 @@
         }
         else if (NarrowedBy(shown) is null)
         {
-            <FlEmptyState Size="FlSize.Small" Icon="@EmptyIcon" Title="@NothingText(shown)" Actions="@EmptyActions" />
+            <FlEmptyState Size="FlSize.Small" Icon="@EmptyIcon" Title="@NothingText(shown)" Text="@EmptyNote" Actions="@EmptyActions" />
         }
         else
         {

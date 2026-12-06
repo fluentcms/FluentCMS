@@ -1,0 +1,195 @@
+@* The members of the instance (spec 4.15; admin/design/members-list.html): the tab "Members" of the links "Members" and
+   "Groups" (decided in slice S4, A1), each with its count (A2), read in pages with a search by name and address and the
+   filters group, verified and active, and "Add a member" in the page header, which opens a dialog (A3) and then the new
+   member's page. Every call needs members.manage for the instance, which the shell's gate asks for before the page shows. *@
+@page "/members"
+@implements IDisposable
+@using System.Globalization
+@inject IManagementApi Api
+@inject FormatService Formats
+@inject TimeProvider Time
+@inject IStringLocalizer<MembersResources> L
+@inject IStringLocalizer<AdminResources> Admin
+
+<div class="fl-stack fl-app-shell__page">
+    <RecordList @ref="list"
+                TItem="MemberRecord"
+                Label="@L["Members.Page.Heading"]"
+                Introduction="@L["Members.Page.Introduction"]"
+                Read="@Api.GetMembersAsync"
+                Columns="@columns"
+                RowId="@(member => member.Id.ToString("D"))"
+                Filters="@Filters"
+                FilterContent="@FilterButtons"
+                SearchLabel="@L["Members.List.Search"]"
+                EmptyText="@L["Members.List.Empty"]"
+                EmptyNote="@L["Members.List.EmptyText"]"
+                EmptyIcon="FlIcons.Users"
+                EmptyActions="@AddButton(FlButtonVariant.Secondary)"
+                Actions="@AddButton(FlButtonVariant.Primary)"
+                Tabs="@Tabs"
+                OnCounted="Counted" />
+</div>
+
+<AddMemberDialog Open="@adding" OnClose="@(() => adding = false)" />
+
+@code {
+    private static readonly IReadOnlyList<string> Filters = [MembersApi.GroupFilter, MembersApi.VerifiedFilter, MembersApi.ActiveFilter];
+
+    private RecordList<MemberRecord>? list;
+    private IReadOnlyList<FlColumn<MemberRecord>> columns = [];
+    private IReadOnlyList<MemberGroupRecord>? groups;
+    private bool groupsFailed;
+    private long? membersCount;
+    private bool adding;
+    private readonly CancellationTokenSource closing = new();
+
+    [SupplyParameterFromQuery(Name = MembersApi.GroupFilter)]
+    public string? Group { get; set; }
+
+    [SupplyParameterFromQuery(Name = MembersApi.VerifiedFilter)]
+    public string? Verified { get; set; }
+
+    [SupplyParameterFromQuery(Name = MembersApi.ActiveFilter)]
+    public string? Active { get; set; }
+
+    private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
+
+    private RenderFragment Tabs => MembersTabs(L, MembersTab, membersCount, groups?.Count);
+
+    private RenderFragment AddButton(FlButtonVariant variant) =>
+        @<FlButton Variant="@variant" Icon="FlIcons.Plus" aria-haspopup="dialog" OnClick="@(() => adding = true)">@L["Members.Add.Heading"]</FlButton>;
+
+    internal const string MembersTab = "members";
+    internal const string GroupsTab = "groups";
+
+    // The links of the two lists, members and members/groups, each with its count while it is known.
+    internal static RenderFragment MembersTabs(IStringLocalizer<MembersResources> texts, string current, long? members, long? groups) =>
+        @<LinkTabs Label="@texts["Members.Tabs.Label"]" Current="@current" Tabs="@([
+            new LinkTab(MembersTab, texts["Members.Tabs.Members"], "members", members),
+            new LinkTab(GroupsTab, texts["Members.Tabs.Groups"], "members/groups", groups),
+        ])" />;
+
+    protected override void OnInitialized() => columns =
+    [
+        new("member", L["Members.List.Member"], MemberCell) { RowHeader = true },
+        new("groups", L["Members.List.Groups"], member => @<text>@(member.Groups.Count == 0 ? L["Members.List.NoGroup"] : string.Join(", ", member.Groups.Select(group => group.Name)))</text>),
+        new("state", L["Members.List.State"], StateCell),
+        new("lastLoginAt", L["Members.List.LastSignIn"], LastSignIn),
+    ];
+
+    protected override Task OnInitializedAsync() => ReadGroupsAsync();
+
+    public void Dispose()
+    {
+        closing.Cancel();
+        closing.Dispose();
+    }
+
+    // The list's total is the tab's count while it reads the whole list; a search or a filter narrows it, so then the
+    // count is read on its own once (A2).
+    private async Task Counted(RecordCount count)
+    {
+        if (count.Query.Search is null && count.Query.Filters.Count == 0)
+        {
+            membersCount = count.Total;
+        }
+        else if (membersCount is null)
+        {
+            try
+            {
+                membersCount = (await Api.GetMembersAsync(new RecordQuery(null, 1, 1), Closing)).Total;
+            }
+            catch (OperationCanceledException) when (closing.IsCancellationRequested)
+            {
+            }
+            catch (Exception failure) when (MemberProblems.IsFailure(failure))
+            {
+                membersCount = null;
+            }
+        }
+    }
+
+    private async Task ReadGroupsAsync()
+    {
+        (groups, groupsFailed) = (null, false);
+        try
+        {
+            groups = await Api.GetMemberGroupsAsync(Closing);
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception failure) when (MemberProblems.IsFailure(failure))
+        {
+            groupsFailed = true;
+        }
+    }
+
+    private void SetFilter(string name, string? value) => list?.SetFilter(name, value);
+
+    // Each filter is a menu button that shows its value; the groups, read for the filter, say when they could not be.
+    private RenderFragment FilterButtons => @<div class="fl-toolbar__group">
+        @if (groupsFailed)
+        {
+            <span class="fl-cluster fl-cluster--gap-2" role="alert">
+                <FlIcon Icon="FlIcons.TriangleAlert" />@L["Members.Filters.GroupsFailed"]
+                <FlButton Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="ReadGroupsAsync">@L["Members.Filters.TryAgain"]</FlButton>
+            </span>
+        }
+        else
+        {
+            @FilterMenu("members-group-menu", MembersApi.GroupFilter, L["Members.Filters.Group"], Group, L["Members.Filters.AnyGroup"],
+                [.. (groups ?? []).Select(group => (group.Id.ToString("D"), group.Name))], busy: groups is null)
+        }
+        @FilterMenu("members-verified-menu", MembersApi.VerifiedFilter, L["Members.Filters.Verified"], Verified, L["Members.Filters.Any"],
+            [("true", L["Members.Filters.VerifiedOnly"]), ("false", L["Members.Filters.NotVerifiedOnly"])])
+        @FilterMenu("members-active-menu", MembersApi.ActiveFilter, L["Members.Filters.Active"], Active, L["Members.Filters.Any"],
+            [("true", L["Members.Filters.ActiveOnly"]), ("false", L["Members.Filters.DeactivatedOnly"])])
+    </div>;
+
+    private RenderFragment FilterMenu(string id, string name, string label, string? value, string any, IReadOnlyList<(string Value, string Text)> choices, bool busy = false) =>
+        @<text>
+            <FlButton IconEnd="FlIcons.ChevronDown" popovertarget="@id" aria-haspopup="menu" Busy="@busy">
+                <span class="fl-toolbar__label">@label</span><span class="fl-toolbar__value">@(choices.Where(choice => choice.Value == value).Select(choice => choice.Text).FirstOrDefault() ?? L["Members.Filters.Any"].Value)</span>
+            </FlButton>
+            <FlMenu id="@id" Label="@label">
+                <FlMenuGroup Value="@(value ?? "")" ValueChanged="@((string chosen) => SetFilter(name, chosen))" aria-label="@label">
+                    <FlMenuItem Choice="">@any</FlMenuItem>
+                    @foreach (var choice in choices)
+                    {
+                        <FlMenuItem @key="choice.Value" Choice="@choice.Value">@choice.Text</FlMenuItem>
+                    }
+                </FlMenuGroup>
+            </FlMenu>
+        </text>;
+
+    // A member shows as its name with the address under it, or as its address alone (A27).
+    private RenderFragment MemberCell(MemberRecord member) => string.IsNullOrWhiteSpace(member.DisplayName)
+        ? @<span class="fl-table__title"><a class="fl-link fl-link--quiet" href="@($"members/{member.Id:D}")"><span dir="ltr">@member.Email</span></a></span>
+        : @<span class="fl-table__title"><span class="fl-avatar__text"><a class="fl-link fl-link--quiet" href="@($"members/{member.Id:D}")">@member.DisplayName</a><small dir="ltr">@member.Email</small></span></span>;
+
+    private RenderFragment StateCell(MemberRecord member) =>
+        @<span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1">
+            @if (member.DeactivatedAt is null)
+            {
+                <FlBadge Tone="FlBadgeTone.Success" Dot>@L["Members.State.Active"]</FlBadge>
+            }
+            else
+            {
+                <FlBadge Dot>@L["Members.State.Deactivated"]</FlBadge>
+            }
+            @if (!member.EmailVerified)
+            {
+                <FlBadge Tone="FlBadgeTone.Warning">@L["Members.Detail.NotVerified"]</FlBadge>
+            }
+            @if (MemberTexts.LockedOut(member, Time.GetUtcNow()) is not null)
+            {
+                <FlBadge Tone="FlBadgeTone.Danger" Dot>@L["Members.State.LockedOutShort"]</FlBadge>
+            }
+        </span>;
+
+    private RenderFragment LastSignIn(MemberRecord member) => member.LastLoginAt is { } last
+        ? @<time datetime="@last.ToString("O", CultureInfo.InvariantCulture)">@FluentCMS.Admin.Dashboard.DashboardTime.FullDayAndTime(Formats, Admin, last)</time>
+        : @<text>@L["Members.List.NeverSignedIn"]</text>;
+}
