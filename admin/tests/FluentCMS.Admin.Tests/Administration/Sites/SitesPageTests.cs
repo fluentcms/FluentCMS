@@ -125,6 +125,44 @@ public sealed class SitesPageTests : SitesTestContext
     }
 
     [Fact]
+    public async Task ASiteSwitchDuringAMoveStopsItAndSendsNothingToTheOtherSite()
+    {
+        var shop = new Guid("0193a1b2-0000-7000-8000-00000000a002");
+        Management.AddSite(shop, "Shop", "shop");
+        Management.Grant(shop, ["schema.read", "sites.manage"]);
+        AddLocale("fr", 1);
+        AddLocale("de", 2);
+        var held = new TaskCompletionSource();
+        Management.HoldPath = path => path.EndsWith($"sites/{MainSite:D}/locales/de", StringComparison.Ordinal) ? held.Task : null;
+        var app = Show();
+
+        MenuItem(app, "Deutsch (de)", "Move up").Click();
+        app.WaitForAssertion(() => Management.Calls.ShouldContain(call => call.Path == $"sites/{MainSite:D}/locales/de"));
+        await app.InvokeAsync(() => Context.SwitchSiteAsync(shop));
+
+        app.WaitForAssertion(() => Management.Cancelled.ShouldHaveSingleItem());
+        app.WaitForAssertion(() => Context.Site!.Id.ShouldBe(shop));
+        Management.Calls.ShouldNotContain(call => call.Method == HttpMethod.Patch && call.Path.StartsWith($"sites/{shop:D}", StringComparison.Ordinal));
+        Bodies(HttpMethod.Patch, $"sites/{MainSite:D}/locales/fr").ShouldBeEmpty();
+        Toasts(app).ShouldNotContain("de moved up.");
+        app.Find("main h1").TextContent.ShouldBe("Sites and locales");
+    }
+
+    [Fact]
+    public void ALocaleWithNoFallbackGoesBackToTheImplicitChain()
+    {
+        AddLocale("fr", 1, []);
+        var app = Show();
+
+        MenuItem(app, "Français (fr)", "Change the fallbacks…").Click();
+        Button(Dialog(app, "fallbacks-dialog").Find("dialog"), "Save the fallbacks").HasAttribute("disabled").ShouldBeFalse();
+        app.Find("#fallbacks-form").Submit();
+
+        app.WaitForAssertion(() => Rows(app)[1][1].ShouldBe("Implicit fallbacks"));
+        Bodies(HttpMethod.Patch, $"sites/{MainSite:D}/locales/fr").ShouldBe(["""{"fallbacks":null}"""]);
+    }
+
+    [Fact]
     public void ALocaleIsMadeTheDefaultFromItsMenuAtOnce()
     {
         AddLocale("fr", 1);

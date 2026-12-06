@@ -90,7 +90,7 @@
                     </ChildContent>
                     <Footer>
                         <FlButton OnClick="CloseAdd">@Common["Common.Dialog.Cancel"]</FlButton>
-                        <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="add-form" Busy="@busy">@L["Sites.Add.Add"]</FlButton>
+                        <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="add-form" Disabled="@gone" Busy="@busy">@L["Sites.Add.Add"]</FlButton>
                     </Footer>
                 </FlDialog>
 
@@ -107,7 +107,7 @@
                     </ChildContent>
                     <Footer>
                         <FlButton OnClick="CloseFallbacks">@Common["Common.Dialog.Cancel"]</FlButton>
-                        <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="fallbacks-form" Disabled="@(!ChainChanged)" Busy="@busy">@L["Sites.Fallbacks.Save"]</FlButton>
+                        <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="fallbacks-form" Disabled="@(!ChainChanged || gone)" Busy="@busy">@L["Sites.Fallbacks.Save"]</FlButton>
                     </Footer>
                 </FlDialog>
 
@@ -123,7 +123,7 @@
                     </ChildContent>
                     <Footer>
                         <FlButton OnClick="CloseRename">@Common["Common.Dialog.Cancel"]</FlButton>
-                        <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="rename-form" Disabled="@(name == shown.Name)" Busy="@busy">@L["Sites.Site.Save"]</FlButton>
+                        <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="rename-form" Disabled="@(name?.Trim() == shown.Name || gone)" Busy="@busy">@L["Sites.Site.Save"]</FlButton>
                     </Footer>
                 </FlDialog>
 
@@ -144,6 +144,9 @@
     private IReadOnlyList<SiteLocaleRecord> locales = [];
     private RecordState state = RecordState.Loading;
     private bool busy;
+
+    // The order a drag began from, until its drop is saved.
+    private IReadOnlyList<SiteLocaleRecord>? dragBefore;
 
     // The site the page shows no longer exists: its controls stay drawn and out of use.
     private bool gone;
@@ -186,9 +189,15 @@
     private RenderFragment RenameButton =>
         @<FlButton Size="FlSize.Small" Icon="FlIcons.Pencil" aria-haspopup="dialog" Disabled="@(busy || gone)" OnClick="AskRename">@L["Sites.Site.Rename"]</FlButton>;
 
-    // The chosen fallbacks differ from the locale's own, in their order.
+    // The chain the dialog would send: none chosen is the implicit chain, which differs from an explicit empty one.
+    private IReadOnlyList<string>? Chosen => chain.Length == 0 ? null : chain;
+
     private bool ChainChanged =>
-        editing is { } code && !chain.SequenceEqual(locales.FirstOrDefault(locale => locale.Code == code)?.Fallbacks ?? [], StringComparer.OrdinalIgnoreCase);
+        editing is { } code && locales.FirstOrDefault(locale => locale.Code == code)?.Fallbacks is var own
+        && !(Chosen is null ? own is null : own is not null && Chosen.SequenceEqual(own, StringComparer.OrdinalIgnoreCase));
+
+    // The site a change began in is still the one the page shows; after a switch its late answer is dropped.
+    private bool Shows(Guid id) => site?.Id == id;
 
     protected override async Task OnInitializedAsync()
     {
@@ -218,6 +227,7 @@
         }
     }
 
+    // The token of a read also ends the changes made in the site it read, so a switch stops them before their next call.
     private async Task ReadAsync()
     {
         if (Context.Site is not { } shown)
@@ -228,7 +238,7 @@
         reading?.Cancel();
         reading?.Dispose();
         var current = reading = CancellationTokenSource.CreateLinkedTokenSource(Closing);
-        (siteId, site, state, gone, blocked, localesProblem) = (shown.Id, null, RecordState.Loading, false, null, null);
+        (siteId, site, state, gone, blocked, localesProblem, dragBefore) = (shown.Id, null, RecordState.Loading, false, null, null, null);
         (adding, renaming, editing, removing) = (false, false, null, null);
         try
         {
@@ -248,37 +258,47 @@
         }
     }
 
-    private async Task<bool> ReadLocalesAsync()
+    private async Task<bool> ReadLocalesAsync(Guid id, CancellationToken token)
     {
         try
         {
-            locales = await Api.GetLocalesAsync(site!.Id, Closing);
+            var read = await Api.GetLocalesAsync(id, token);
+            if (!Shows(id))
+            {
+                return false;
+            }
+
+            locales = read;
             return true;
         }
-        catch (Exception exception) when (SiteProblems.IsFailure(exception))
+        catch (Exception exception) when (SiteProblems.IsFailure(exception) || exception is OperationCanceledException)
         {
             return false;
         }
     }
 
-    private async Task AfterChangeAsync()
+    private async Task<bool> AfterChangeAsync(Guid id, CancellationToken token)
     {
-        if (await ReadLocalesAsync())
+        if (!await ReadLocalesAsync(id, token))
         {
-            await Context.ReadSitesAsync();
+            return false;
         }
+
+        await Context.ReadSitesAsync();
+        return true;
     }
 
-    private async Task SiteGoneAsync()
+    private async Task SiteGoneAsync(Guid id)
     {
         gone = true;
-        await Context.ReadSitesAsync(siteId);
+        await Context.ReadSitesAsync(id);
     }
 
     private void AskRename() => (renaming, name, nameError, renameProblem) = (true, site?.Name, null, null);
 
     private void CloseRename() => (renaming, name, nameError, renameProblem) = (false, null, null, null);
 
+    // A name left as it is, spaces aside, is not sent.
     private Task RenameAsync()
     {
         nameError = null;
@@ -288,7 +308,7 @@
             return Task.CompletedTask;
         }
 
-        return ChangeSiteAsync(name.Trim(), null);
+        return name.Trim() == site?.Name ? Task.CompletedTask : ChangeSiteAsync(name.Trim(), null);
     }
 
     // The same change of the site as the name, with the default locale alone (point 18); its refusals are in the Locales card.
@@ -296,21 +316,28 @@
 
     private async Task ChangeSiteAsync(string? newName, string? defaultLocale)
     {
-        if (busy || site is not { } current)
+        if (busy || site is not { } current || reading is not { } shown)
         {
             return;
         }
 
+        var (id, token) = (current.Id, shown.Token);
         var renames = newName is not null;
         Problem? problem = null;
         (busy, renameProblem, localesProblem, blocked) = (true, null, renames ? localesProblem : null, renames ? blocked : null);
         try
         {
-            site = await Api.ChangeSiteAsync(current.Id, newName, defaultLocale, Closing);
+            var changed = await Api.ChangeSiteAsync(id, newName, defaultLocale, token);
+            if (!Shows(id))
+            {
+                return;
+            }
+
+            site = changed;
             Toasts.Show(new FlToastMessage
             {
                 Title = L["Sites.Site.Saved"],
-                Text = defaultLocale is null ? null : L["Sites.Site.DefaultSaved", Named(site.DefaultLocale)].Value,
+                Text = defaultLocale is null ? null : L["Sites.Site.DefaultSaved", Named(changed.DefaultLocale)].Value,
                 Tone = FlBadgeTone.Success,
             });
             if (renames)
@@ -321,7 +348,7 @@
             await Context.ReadSitesAsync();
             return;
         }
-        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
             return;
         }
@@ -332,17 +359,20 @@
         catch (Exception exception) when (SiteProblems.Has(exception, SiteProblems.LocaleNotAllowed, "defaultLocale"))
         {
             problem = new Problem(L["Sites.Site.Refused"], L["Sites.Site.DefaultNotEnabled"]);
-            await ReadLocalesAsync();
+            await ReadLocalesAsync(id, token);
         }
         catch (Exception exception) when (SiteProblems.Has(exception, SiteProblems.InvalidLocale, "defaultLocale"))
         {
             problem = new Problem(L["Sites.Site.Refused"], L["Sites.Site.DefaultInvalid"]);
-            await ReadLocalesAsync();
+            await ReadLocalesAsync(id, token);
         }
         catch (Exception exception) when (SiteProblems.Has(exception, SiteProblems.SiteNotFound))
         {
-            problem = new Problem(null, L["Sites.Page.Gone"]);
-            await SiteGoneAsync();
+            if (Shows(id))
+            {
+                problem = new Problem(null, L["Sites.Page.Gone"]);
+                await SiteGoneAsync(id);
+            }
         }
         catch (Exception exception) when (SiteProblems.IsFailure(exception))
         {
@@ -351,6 +381,11 @@
         finally
         {
             busy = false;
+        }
+
+        if (!Shows(id))
+        {
+            return;
         }
 
         if (renames)
@@ -364,37 +399,59 @@
     }
 
     // The order of the locales is their positions: the moved locale and those it passes, and any that share a position or
-    // leave a gap, are given their place in the list, one call each.
-    private Task ReorderAsync(IReadOnlyList<SiteLocaleRecord> order, string moved, bool up)
+    // leave a gap, are given their place in the list, one call each. The order before the move comes back when the locales
+    // cannot be read after it.
+    private Task ReorderAsync(IReadOnlyList<SiteLocaleRecord> before, IReadOnlyList<SiteLocaleRecord> order, string moved, bool up)
     {
+        if (busy || gone || site is null)
+        {
+            locales = before;
+            return Task.CompletedTask;
+        }
+
         locales = order;
-        return LocaleChangeAsync(async token =>
+        return LocaleChangeAsync(async (id, token) =>
         {
             for (var position = 0; position < order.Count; position++)
             {
                 if (order[position].Position != position)
                 {
-                    await Api.MoveLocaleAsync(site!.Id, order[position].Code, position, token);
+                    await Api.MoveLocaleAsync(id, order[position].Code, position, token);
                 }
             }
-        }, up ? L["Sites.Locales.MovedUp", moved] : L["Sites.Locales.MovedDown", moved], moved);
+        }, up ? L["Sites.Locales.MovedUp", moved] : L["Sites.Locales.MovedDown", moved], moved, before: before);
     }
 
     private Task MoveAsync(int index, int by)
     {
         var order = locales.ToList();
         (order[index], order[index + by]) = (order[index + by], order[index]);
-        return ReorderAsync(order, order[index + by].Code, by < 0);
+        return ReorderAsync(locales, order, order[index + by].Code, by < 0);
     }
 
-    // The list tells the new order first, and then the move it was.
-    private void Reordered(IReadOnlyList<SiteLocaleRecord> order) => locales = order;
+    // The list tells the new order first, and then the move it was; a list that is busy keeps the order it holds.
+    private void Reordered(IReadOnlyList<SiteLocaleRecord> order)
+    {
+        if (!busy && !gone)
+        {
+            (dragBefore, locales) = (locales, order);
+        }
+    }
 
-    private Task DroppedAsync(FlSortableMove move) => ReorderAsync(locales, move.ItemId, move.NewIndex < move.OldIndex);
+    private Task DroppedAsync(FlSortableMove move)
+    {
+        if (dragBefore is not { } before)
+        {
+            return Task.CompletedTask;
+        }
+
+        dragBefore = null;
+        return ReorderAsync(before, locales, move.ItemId, move.NewIndex < move.OldIndex);
+    }
 
     private Task EnableAsync(SiteLocaleRecord locale, bool enabled) =>
         LocaleChangeAsync(
-            token => Api.EnableLocaleAsync(site!.Id, locale.Code, enabled, token),
+            (id, token) => Api.EnableLocaleAsync(id, locale.Code, enabled, token),
             enabled ? L["Sites.Locales.Enabled", locale.Code] : L["Sites.Locales.Disabled", locale.Code],
             locale.Code);
 
@@ -404,7 +461,7 @@
     {
         if (removing is { } locale)
         {
-            await LocaleChangeAsync(token => Api.RemoveLocaleAsync(site!.Id, locale.Code, token), L["Sites.Locales.Removed", locale.Code], locale.Code);
+            await LocaleChangeAsync((id, token) => Api.RemoveLocaleAsync(id, locale.Code, token), L["Sites.Locales.Removed", locale.Code], locale.Code);
             removing = null;
         }
     }
@@ -414,32 +471,39 @@
 
     private void CloseFallbacks() => (editing, chain, fallbacksError, fallbacksProblem) = (null, [], null, null);
 
-    // None chosen goes back to the implicit chain.
     private Task SaveFallbacksAsync()
     {
-        if (editing is not { } code || !ChainChanged)
+        if (editing is not { } code || !ChainChanged || gone)
         {
             return Task.CompletedTask;
         }
 
-        IReadOnlyList<string>? chosen = chain.Length == 0 ? null : chain;
-        return LocaleChangeAsync(token => Api.SetFallbacksAsync(site!.Id, code, chosen, token), L["Sites.Fallbacks.Saved", code], code, fallbacks: true);
+        var chosen = Chosen;
+        return LocaleChangeAsync((id, token) => Api.SetFallbacksAsync(id, code, chosen, token), L["Sites.Fallbacks.Saved", code], code, fallbacks: true);
     }
 
     // A change of a locale, after which the locales are read again, and the sites, which the switchers show. A refusal is
-    // named in the Locales card, or in the dialog of the fallbacks; a locale that is gone is read away.
-    private async Task LocaleChangeAsync(Func<CancellationToken, Task> change, string done, string code, bool fallbacks = false)
+    // named in the Locales card, or in the dialog of the fallbacks; a locale that is gone is read away. A change whose site
+    // the shell no longer shows leaves the page as it is.
+    private async Task LocaleChangeAsync(Func<Guid, CancellationToken, Task> change, string done, string code, bool fallbacks = false,
+        IReadOnlyList<SiteLocaleRecord>? before = null)
     {
-        if (busy || site is null)
+        if (busy || site is null || reading is not { } shown)
         {
             return;
         }
 
+        var (id, token) = (site.Id, shown.Token);
         (busy, localesProblem, fallbacksError, fallbacksProblem, blocked) = (true, null, null, null, null);
         var changed = false;
         try
         {
-            await change(Closing);
+            await change(id, token);
+            if (!Shows(id))
+            {
+                return;
+            }
+
             Toasts.Show(new FlToastMessage { Title = done, Tone = FlBadgeTone.Success });
             changed = true;
             if (fallbacks)
@@ -447,7 +511,11 @@
                 CloseFallbacks();
             }
         }
-        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception) when (!Shows(id))
         {
             return;
         }
@@ -479,7 +547,7 @@
         {
             var problem = new Problem(null, L["Sites.Page.Gone"]);
             (localesProblem, fallbacksProblem) = (problem, fallbacks ? problem : null);
-            await SiteGoneAsync();
+            await SiteGoneAsync(id);
         }
         catch (Exception exception) when (SiteProblems.IsFailure(exception))
         {
@@ -494,9 +562,10 @@
             busy = false;
         }
 
-        if (changed)
+        var read = changed && await AfterChangeAsync(id, token);
+        if (!read && before is not null && Shows(id))
         {
-            await AfterChangeAsync();
+            locales = before;
         }
     }
 
@@ -506,7 +575,7 @@
 
     private async Task AddAsync()
     {
-        if (busy || site is null)
+        if (busy || gone || site is null || reading is not { } shown)
         {
             return;
         }
@@ -518,16 +587,26 @@
             return;
         }
 
+        var (id, token) = (site.Id, shown.Token);
         var code = newCode.Trim();
         var added = false;
         busy = true;
         try
         {
-            var locale = await Api.AddLocaleAsync(site.Id, code, newEnabled, newFallbacks.Length == 0 ? null : newFallbacks, Closing);
+            var locale = await Api.AddLocaleAsync(id, code, newEnabled, newFallbacks.Length == 0 ? null : newFallbacks, token);
+            if (!Shows(id))
+            {
+                return;
+            }
+
             Toasts.Show(new FlToastMessage { Title = L["Sites.Add.Added", locale.Code], Tone = FlBadgeTone.Success });
             added = true;
         }
-        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception) when (!Shows(id))
         {
             return;
         }
@@ -546,7 +625,7 @@
         catch (Exception exception) when (SiteProblems.Has(exception, SiteProblems.SiteNotFound))
         {
             addProblem = new Problem(null, L["Sites.Page.Gone"]);
-            await SiteGoneAsync();
+            await SiteGoneAsync(id);
         }
         catch (Exception exception) when (SiteProblems.IsFailure(exception))
         {
@@ -560,7 +639,7 @@
         if (added)
         {
             CloseAdd();
-            await AfterChangeAsync();
+            await AfterChangeAsync(id, token);
         }
     }
 
