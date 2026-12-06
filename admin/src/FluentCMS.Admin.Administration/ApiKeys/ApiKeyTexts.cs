@@ -2,6 +2,7 @@ using System.Text.Json;
 using FluentCMS.Admin.Administration.Common;
 using FluentCMS.Admin.Api;
 using FluentCMS.Admin.Localization;
+using FluentCMS.Components;
 using Microsoft.Extensions.Localization;
 
 namespace FluentCMS.Admin.Administration.ApiKeys;
@@ -64,6 +65,43 @@ internal static class ApiKeyTexts
             { ExpiresAt: { } expires } => localizer["ApiKeys.Status.Expires", formats.DateTime(expires)],
             _ => localizer["ApiKeys.Status.Active"],
         };
+    }
+
+    // The page header has no room for the whole of a rotated key's state (decided in slice S4, A26).
+    public static string ShortStatus(ApiKeyInfo key, DateTimeOffset now, FormatService formats, IStringLocalizer localizer)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        ArgumentNullException.ThrowIfNull(localizer);
+        return key is { Revoked: false, PreviousKeyExpiresAt: not null } && !key.Expired(now)
+            ? localizer["ApiKeys.Status.Replaced"]
+            : Status(key, now, formats, localizer);
+    }
+
+    public static FlBadgeTone Tone(ApiKeyInfo key, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        return key switch
+        {
+            { Revoked: true } => FlBadgeTone.Neutral,
+            _ when key.Expired(now) => FlBadgeTone.Danger,
+            { PreviousKeyExpiresAt: not null } => FlBadgeTone.Pending,
+            { ExpiresAt: not null } => FlBadgeTone.Warning,
+            _ => FlBadgeTone.Success,
+        };
+    }
+
+    // A moment the browser's date and time control gives, in the user's time zone. A time that the zone skips, as in a change
+    // to summer time, takes the offset the zone has before it.
+    public static DateTimeOffset? Moment(DateTime? local, TimeZoneInfo zone)
+    {
+        ArgumentNullException.ThrowIfNull(zone);
+        if (local is not { } chosen)
+        {
+            return null;
+        }
+
+        var unspecified = DateTime.SpecifyKind(chosen, DateTimeKind.Unspecified);
+        return new DateTimeOffset(unspecified, zone.GetUtcOffset(unspecified));
     }
 
     // The site's name as GET /me/sites gives it; a site the caller has no role in is not named there.
