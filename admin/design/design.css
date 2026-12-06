@@ -294,3 +294,296 @@
     margin-block-start: var(--fl-space-3);
   }
 }
+
+/* ---- Slice S4: the media screens ----
+   What the media library, its picker, the panel of a file and the media field need and the library lacks.
+   Every rule reads the tokens of the library and is the media half's own: a page layout, a thumbnail and the
+   focal point of a picture are out of the scope of the library. */
+
+/* The library and the picker (media*.html): the folders beside the files
+   where the part is 56rem wide or more, and in a region that opens above them
+   where it is narrower, as in a window of 320 CSS pixels and in a dialog. The
+   width is the part's own, not the window's, so the picker follows its
+   dialog. */
+.admin-media {
+  container-type: inline-size;
+  min-inline-size: 0;
+
+  & > .admin-media__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--fl-gap-m);
+    align-items: start;
+  }
+
+  & .admin-media__tree {
+    display: none;
+  }
+
+  & .admin-media__results {
+    min-inline-size: 0;
+  }
+
+  @container (min-width: 56rem) {
+    & > .admin-media__layout {
+      grid-template-columns: var(--fl-size-xs) minmax(0, 1fr);
+    }
+
+    & .admin-media__tree {
+      display: block;
+      position: sticky;
+      inset-block-start: var(--fl-space-20);
+    }
+
+    & .admin-media__fold {
+      display: none;
+    }
+  }
+
+  /* The tiles of a folder: smaller than the library's default, so that a
+     folder shows more of its files, and with the inset of the card around
+     them, since the toolbar above them is flush. */
+  & .admin-media__tiles {
+    --fl-tile-grid-min: 10rem;
+
+    padding: var(--fl-inset-m);
+  }
+
+  /* Two tiles side by side in a window of 320 CSS pixels. */
+  @container (max-width: 30rem) {
+    & .admin-media__tiles {
+      --fl-tile-grid-min: 6.5rem;
+
+      padding: var(--fl-space-3);
+    }
+  }
+
+  /* A line of status above the tiles, and the place files are dropped on. */
+  & :is(.admin-media__status, .admin-media__drop) {
+    padding: var(--fl-inset-m) var(--fl-inset-m) 0;
+  }
+}
+
+/* The picker (media-picker.html): a dialog as wide as the library's widest
+   size, since pictures are found by looking at many. The dialog's own
+   property sets it. */
+.admin-media-picker {
+  --fl-dialog-width: var(--fl-size-2xl);
+}
+
+/* The panel of a file (media-asset.html): the drawer covers the page where
+   the window is narrow, since the page behind it is of no use beside it. */
+@media (max-width: 40rem) {
+  .admin-media-panel {
+    max-inline-size: 100%;
+  }
+}
+
+/* A mark in the facts of a file: an icon and a word, as "Private". */
+.admin-media__mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fl-space-1);
+  vertical-align: bottom;
+}
+
+/* The folders of the picker stay at the top of its dialog as the files
+   scroll. */
+.admin-media-picker .admin-media__tree {
+  inset-block-start: 0;
+}
+
+/* The files of the picker scroll inside the dialog; what was chosen stays in
+   view in its footer. */
+.admin-media-picker__chosen {
+  margin-inline-end: auto;
+  color: var(--fl-color-text-muted);
+}
+
+/* A line of plain text in a card, in the muted colour. */
+.admin-media__quiet {
+  color: var(--fl-color-text-muted);
+}
+
+/* The entries a confirmation names: one line each, the entry and where it
+   uses the file. */
+.admin-media__entries {
+  display: grid;
+  gap: var(--fl-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fl-font-size-s);
+
+  & span {
+    display: block;
+    color: var(--fl-color-text-muted);
+  }
+}
+
+/* The picture of a file while its panel loads. */
+.admin-media__skeleton {
+  aspect-ratio: 16 / 9;
+}
+
+/* The thumbnail of design.css in a row of the table. */
+.admin-thumb--s {
+  inline-size: var(--fl-space-8);
+  block-size: var(--fl-space-8);
+  border-radius: var(--fl-radius-s);
+}
+
+/* The focal point of a picture (media-asset.html, media-field.html): the
+   picture with the point on it, three crops that show what the point keeps in
+   view, and two sliders for the keyboard. The picture and the sliders run
+   left to right in a right-to-left page too, since the point is counted from
+   the physical left of the picture. */
+.admin-focal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--fl-gap-m);
+  align-items: start;
+
+  & > .admin-focal__picker {
+    position: relative;
+    justify-self: start;
+    max-inline-size: 100%;
+    border: var(--fl-border-width) solid var(--fl-color-border);
+    border-radius: var(--fl-radius-m);
+    background-color: var(--fl-color-surface-muted);
+    overflow: hidden;
+    line-height: 0;
+
+    &.admin-focal__picker--active {
+      cursor: crosshair;
+    }
+
+    & > img {
+      display: block;
+      inline-size: 100%;
+      max-inline-size: 20rem;
+      max-block-size: 20rem;
+      object-fit: contain;
+    }
+  }
+
+  /* The point: a ring that reads on a light and on a dark picture. */
+  & .admin-focal__marker {
+    position: absolute;
+    inline-size: var(--fl-space-6);
+    block-size: var(--fl-space-6);
+    border: var(--fl-border-width-strong) solid #fff;
+    border-radius: var(--fl-radius-full);
+    background-color: color-mix(in srgb, var(--fl-color-accent) 40%, transparent);
+    box-shadow: 0 0 0 var(--fl-border-width-strong) var(--fl-color-accent);
+    translate: -50% -50%;
+    pointer-events: none;
+  }
+
+  & > .admin-focal__crops {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--fl-space-3);
+
+    & > figure {
+      display: grid;
+      gap: var(--fl-space-1);
+      margin: 0;
+      color: var(--fl-color-text-muted);
+      font-size: var(--fl-font-size-xs);
+    }
+  }
+
+  & .admin-focal__crop {
+    display: block;
+    block-size: var(--fl-space-12);
+    border: var(--fl-border-width) solid var(--fl-color-border);
+    border-radius: var(--fl-radius-s);
+    object-fit: cover;
+
+    &.admin-focal__crop--square { aspect-ratio: 1; }
+    &.admin-focal__crop--wide { aspect-ratio: 21 / 9; }
+    &.admin-focal__crop--tall { aspect-ratio: 2 / 3; }
+  }
+
+  /* Beside the picture where the part has the room. */
+  @container (min-width: 34rem) {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+}
+
+/* The sliders of the focal point: the name, the browser's range control and
+   the value, on one line each. The library has no slider. */
+.admin-focal__sliders {
+  display: grid;
+  gap: var(--fl-space-2);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  & > legend {
+    padding: 0;
+    margin-block-end: var(--fl-space-1);
+  }
+
+  & > .admin-focal__slider {
+    display: grid;
+    grid-template-columns: var(--fl-space-16) minmax(0, 1fr) var(--fl-space-12);
+    align-items: center;
+    gap: var(--fl-space-3);
+    font-size: var(--fl-font-size-s);
+
+    & > input {
+      inline-size: 100%;
+      min-inline-size: 0;
+      margin: 0;
+      accent-color: var(--fl-color-accent);
+    }
+
+    & > output {
+      color: var(--fl-color-text-muted);
+      font-variant-numeric: tabular-nums;
+      text-align: end;
+    }
+  }
+
+  & > .fl-field__help {
+    margin: 0;
+  }
+}
+
+/* The media field (media-field.html): the details of a chosen file open
+   under its row, inside the item of the list, and as wide as the item. */
+.admin-media-details {
+  container-type: inline-size;
+  display: grid;
+  flex: 0 0 100%;
+  gap: var(--fl-gap-m);
+  padding: var(--fl-space-2) var(--fl-space-1-5) var(--fl-space-3);
+}
+
+/* The row of a file whose details are open: the item wraps, so the details
+   take a row of their own under the name and the buttons. */
+.admin-media-row--open {
+  flex-wrap: wrap;
+}
+
+/* The files of the picker (media-picker.html) lie in its dialog, not in a
+   card, so they take no inset of their own. */
+.admin-media .admin-media__tiles.admin-media__tiles--plain {
+  padding: 0;
+}
+
+/* The form of a preset (media-presets.html): the width and the height side
+   by side. */
+.admin-preset__size {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--fl-gap-m);
+}
+
+.admin-media-details[hidden] {
+  display: none;
+}

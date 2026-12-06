@@ -1,0 +1,145 @@
+using System.Net;
+using Bunit;
+using FluentCMS.Components;
+using Shouldly;
+using Xunit;
+using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
+
+namespace FluentCMS.Admin.Tests.Administration.Jobs;
+
+// The tabs "Dead-lettered" and "Failed deliveries" of the jobs: a retry acts at once and answers with a toast, a remove and a
+// purge ask first; a refusal says why in the alert of the list, or of the purge's dialog, which stays open (decided in slice
+// S4).
+public sealed class JobsPageTests : JobsTestContext
+{
+    [Fact]
+    public void ARetriedDeadLetterLeavesTheListWithAToastAndTheCountOfTheTabIsReadAgain()
+    {
+        var app = Load("jobs?tab=dead-letters");
+        app.WaitForAssertion(() => RowHeads(app).ShouldBe(["search.rebuild"]));
+        app.Find("main .fl-tabs__tab[aria-current=page]").TextContent.ShouldBe("Dead-lettered 1");
+
+        Button(app, Retry("search.rebuild")).Click();
+
+        app.WaitForAssertion(() => Toasts(app).ShouldBe(["Retried search.rebuild: the job is pending again."]));
+        Management.Calls.ShouldContain(call => call.Method == HttpMethod.Post && call.Path == $"jobs/{Rebuild:D}/retry");
+        app.WaitForAssertion(() => app.Find("main .fl-tabs__tab[aria-current=page]").TextContent.ShouldBe("Dead-lettered 0"));
+        RowHeads(app).ShouldBeEmpty();
+        app.Find("main .fl-empty-state__title").TextContent.ShouldBe("No job is dead-lettered.");
+        Alerts(app).ShouldBeEmpty();
+    }
+
+    public static TheoryData<HttpStatusCode, string, string, bool> RetryRefusals => new()
+    {
+        { HttpStatusCode.NotFound, "FCMS3132", "search.rebuild no longer exists: jobs are removed 30 days after they end.", true },
+        { HttpStatusCode.Conflict, "FCMS3133", "search.rebuild is no longer dead-lettered: it was retried meanwhile.", true },
+        { HttpStatusCode.ServiceUnavailable, "FCMS9999", "search.rebuild was not retried: the server did not answer. Try again.", false },
+    };
+
+    [Theory]
+    [MemberData(nameof(RetryRefusals))]
+    public void ARefusedRetrySaysWhyInTheAlertOfTheListAndARowThatChangedMeanwhileLeavesIt(HttpStatusCode status, string code, string text, bool leaves)
+    {
+        Management.Answer = (method, path) => method == HttpMethod.Post && path.EndsWith("/retry", StringComparison.Ordinal) ? Problem(status, code, "id") : null;
+        var app = Load("jobs?tab=dead-letters");
+        app.WaitForAssertion(() => RowHeads(app).ShouldBe(["search.rebuild"]));
+
+        Button(app, Retry("search.rebuild")).Click();
+
+        app.WaitForAssertion(() => Alerts(app).ShouldBe([text]));
+        RowHeads(app).ShouldBe(leaves ? [] : ["search.rebuild"]);
+        Toasts(app).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void ARetriedDeliveryLeavesTheListAtOnceAndARemoveAsksFirst()
+    {
+        var app = Load("jobs?tab=deliveries");
+        app.WaitForAssertion(() => RowHeads(app).ShouldBe(["EntryPublishedEvent", "EntryTrashedEvent", "EntryPurgedEvent"]));
+
+        Button(app, $"Retry{Which("EntryPublishedEvent", "search.content.published")}").Click();
+
+        app.WaitForAssertion(() => Toasts(app).ShouldBe(["EntryPublishedEvent is delivered to search.content.published again."]));
+        RowHeads(app).ShouldBe(["EntryTrashedEvent", "EntryPurgedEvent"]);
+        Dialog(app, "remove-delivery-dialog").Instance.Open.ShouldBeFalse();
+
+        Button(app, $"Remove…{Which("EntryTrashedEvent", "search.content.trashed")}").Click();
+
+        Dialog(app, "remove-delivery-dialog").Instance.Open.ShouldBeTrue();
+        app.Find("#remove-delivery-dialog-text").TextContent.ShouldBe("The failed delivery of EntryTrashedEvent to search.content.trashed is removed, and never delivered.");
+        Management.Calls.ShouldNotContain(call => call.Method == HttpMethod.Delete);
+
+        DialogButton(app, "remove-delivery-dialog", "Remove").Click();
+
+        app.WaitForAssertion(() => RowHeads(app).ShouldBe(["EntryPurgedEvent"]));
+        Management.Calls.ShouldContain(call => call.Method == HttpMethod.Delete && call.Path == $"events/dead-letter/{Trashed:D}");
+        Toasts(app).ShouldContain("The failed delivery of EntryTrashedEvent to search.content.trashed is removed.");
+        Dialog(app, "remove-delivery-dialog").Instance.Open.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void ARemoveOfADeliveryRetriedMeanwhileTakesTheRowOutAndSaysWhy()
+    {
+        Management.Answer = (method, path) => method == HttpMethod.Delete && path.StartsWith("events/dead-letter/", StringComparison.Ordinal) ? Problem(HttpStatusCode.Conflict, "FCMS3139", "id") : null;
+        var app = Load("jobs?tab=deliveries");
+        app.WaitForAssertion(() => RowHeads(app).Length.ShouldBe(3));
+
+        Button(app, $"Remove…{Which("EntryTrashedEvent", "search.content.trashed")}").Click();
+        DialogButton(app, "remove-delivery-dialog", "Remove").Click();
+
+        app.WaitForAssertion(() => Alerts(app).ShouldBe(["The delivery of EntryTrashedEvent to search.content.trashed is no longer failed: it was retried meanwhile."]));
+        RowHeads(app).ShouldBe(["EntryPublishedEvent", "EntryPurgedEvent"]);
+        Toasts(app).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void APurgeAsksForTheHandlerInItsDialogAndRemovesEveryDeliveryOfIt()
+    {
+        var app = Load("jobs?tab=deliveries");
+        app.WaitForAssertion(() => RowHeads(app).Length.ShouldBe(3));
+
+        Button(app, "Purge a handler…").Click();
+
+        Dialog(app, "purge-dialog").Instance.Open.ShouldBeTrue();
+        app.FindAll("#purge-dialog-handler option").Select(option => option.TextContent).ShouldBe(["Choose a handler", "search.content.published", "search.content.trashed"]);
+        DialogButton(app, "purge-dialog", "Purge").HasAttribute("disabled").ShouldBeTrue();
+
+        app.Find("#purge-dialog-handler").Change("search.content.trashed");
+        DialogButton(app, "purge-dialog", "Purge").Click();
+
+        app.WaitForAssertion(() => Toasts(app).ShouldBe(["6 failed deliveries to search.content.trashed are removed."]));
+        Management.Calls.ShouldContain(call => call.Method == HttpMethod.Delete && call.Path == "events/dead-letter");
+        RowHeads(app).ShouldBe(["EntryPublishedEvent"]);
+        Dialog(app, "purge-dialog").Instance.Open.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void APurgeTheServerDoesNotAnswerKeepsTheDialogOpenWithTheReason()
+    {
+        Management.Answer = (method, path) => method == HttpMethod.Delete && path == "events/dead-letter" ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) : null;
+        var app = Load("jobs?tab=deliveries");
+        app.WaitForAssertion(() => RowHeads(app).Length.ShouldBe(3));
+        Button(app, "Purge a handler…").Click();
+        app.Find("#purge-dialog-handler").Change("search.content.trashed");
+
+        DialogButton(app, "purge-dialog", "Purge").Click();
+
+        app.WaitForAssertion(() => app.Find("#purge-dialog .fl-alert").TextContent.Trim().ShouldBe("Not purged: the server did not answer. Try again."));
+        Dialog(app, "purge-dialog").Instance.Open.ShouldBeTrue();
+        RowHeads(app).Length.ShouldBe(3);
+        Toasts(app).ShouldBeEmpty();
+    }
+
+    private static string Retry(string type) => $"Retry {type}, {Format(Now.AddMinutes(-5))}";
+
+    private static string Which(string eventType, string handler) => $" {eventType} to {handler}, {Format(Now.AddHours(-2))}";
+
+    // A time as the pages show it, in the formats of the tests' culture and in UTC.
+    private static string Format(DateTimeOffset value) => value.ToString("g", System.Globalization.CultureInfo.GetCultureInfo(PseudoCulture.LeftToRight));
+
+    private static IRenderedComponent<FlDialog> Dialog(IRenderedComponent<AdminApp> app, string id) =>
+        app.FindComponents<FlDialog>().Single(dialog => dialog.Find("dialog").Id == id);
+
+    private static AngleSharp.Dom.IElement DialogButton(IRenderedComponent<AdminApp> app, string id, string text) =>
+        app.FindAll($"dialog#{id} button").Single(button => button.TextContent.Trim() == text);
+}

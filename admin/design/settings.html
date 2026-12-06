@@ -101,13 +101,13 @@
             <details class="fl-navigation__group">
               <summary class="fl-navigation__link"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-navigation__label">Administration</span><svg class="fl-icon fl-icon--s fl-icon--directional fl-navigation__chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg></summary>
               <ul class="fl-navigation__children">
-                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Users</span></a></li>
-                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Roles</span></a></li>
-                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">API keys</span></a></li>
-                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Members</span></a></li>
-                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Plugins</span></a></li>
-                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Jobs</span></a></li>
-                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Diagnostics</span></a></li>
+                <li><a class="fl-navigation__link" href="records-users.html"><span class="fl-navigation__label">Users</span></a></li>
+                <li><a class="fl-navigation__link" href="roles-list.html"><span class="fl-navigation__label">Roles</span></a></li>
+                <li><a class="fl-navigation__link" href="records-api-keys.html"><span class="fl-navigation__label">API keys</span></a></li>
+                <li><a class="fl-navigation__link" href="members-list.html"><span class="fl-navigation__label">Members</span></a></li>
+                <li><a class="fl-navigation__link" href="plugins.html"><span class="fl-navigation__label">Plugins</span></a></li>
+                <li><a class="fl-navigation__link" href="records-jobs.html"><span class="fl-navigation__label">Jobs</span></a></li>
+                <li><a class="fl-navigation__link" href="diagnostics.html"><span class="fl-navigation__label">Diagnostics</span></a></li>
                 <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">MCP clients</span></a></li>
                 <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">MCP instructions</span></a></li>
                 <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">MCP prompts</span></a></li>
@@ -183,47 +183,46 @@
   <header class="fl-page-header">
     <div class="fl-page-header__main">
       <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Site settings</h1></div>
+      <ul class="fl-page-header__meta"><li>What core and the plugins let you set, for this site or for every site of the instance.</li></ul>
     </div>
   </header>
 
-  <section class="fl-card" aria-label="Settings areas">
-    <div class="fl-card__body fl-card__body--flush">
-      <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Settings areas" tabindex="0">
-        <table class="fl-table">
-          <thead><tr>
-          <th scope="col">Area</th>
-          <th scope="col">Registered by</th>
-          <th scope="col">Settings of</th>
-          </tr></thead>
-          <tbody>
-          <tr>
-          <th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="settings-defaults.html#only">Branding</a></span></th>
-          <td>Core</td>
-          <td>The defaults of the instance, which every site reads</td>
-          </tr>
-          <tr>
-          <th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Preview</a></span></th>
-          <td>Core</td>
-          <td>This site and the defaults of the instance</td>
-          </tr>
-          <tr>
-          <th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="settings-area.html">AI assist</a></span></th>
-          <td>Plugin ai-assist</td>
-          <td>This site and the defaults of the instance</td>
-          </tr>
-          <tr>
-          <th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">MCP</a></span></th>
-          <td>Plugin mcp</td>
-          <td>The defaults of the instance, which every site reads</td>
-          </tr>
-          <tr>
-          <th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Media</a></span></th>
-          <td>Plugin media</td>
-          <td>This site and the defaults of the instance</td>
-          </tr>
-          </tbody>
-        </table>
-      </div>
+  <section class="fl-card" aria-labelledby="core-1">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="core-1">Core</h2></header>
+    <div class="fl-card__body">
+      <ul class="fl-tile-grid" role="list" aria-labelledby="core-1">
+        <li class="fl-tile-grid__tile">
+          <p class="fl-tile-grid__title"><a class="fl-tile-grid__action" href="settings-defaults.html#only">Branding</a></p>
+          <p class="fl-tile-grid__meta">The defaults of the instance, which every site reads</p>
+        </li>
+        <li class="fl-tile-grid__tile">
+          <p class="fl-tile-grid__title"><a class="fl-tile-grid__action" href="#">Preview</a></p>
+          <p class="fl-tile-grid__meta">This site and the defaults of the instance</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="fl-card" aria-labelledby="plugins-1">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="plugins-1">Plugins</h2></header>
+    <div class="fl-card__body">
+      <ul class="fl-tile-grid" role="list" aria-labelledby="plugins-1">
+        <li class="fl-tile-grid__tile">
+          <p class="fl-tile-grid__title"><a class="fl-tile-grid__action" href="settings-area.html">AI assist</a></p>
+          <p class="fl-tile-grid__meta">This site and the defaults of the instance</p>
+          <p class="fl-tile-grid__meta"><span class="fl-badge fl-badge--square">Plugin ai-assist</span></p>
+        </li>
+        <li class="fl-tile-grid__tile">
+          <p class="fl-tile-grid__title"><a class="fl-tile-grid__action" href="#">MCP</a></p>
+          <p class="fl-tile-grid__meta">The defaults of the instance, which every site reads</p>
+          <p class="fl-tile-grid__meta"><span class="fl-badge fl-badge--square">Plugin mcp</span></p>
+        </li>
+        <li class="fl-tile-grid__tile">
+          <p class="fl-tile-grid__title"><a class="fl-tile-grid__action" href="#">Media</a></p>
+          <p class="fl-tile-grid__meta">This site and the defaults of the instance</p>
+          <p class="fl-tile-grid__meta"><span class="fl-badge fl-badge--square">Plugin media</span></p>
+        </li>
+      </ul>
     </div>
   </section>
 </div>

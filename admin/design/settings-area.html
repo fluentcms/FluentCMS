@@ -23,6 +23,7 @@
 <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
 <symbol id="i-chevrons-up-down" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5" /><path d="m7 9 5-5 5 5" /></symbol>
 <symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m16 9-5.5 5.5L8 12" /></symbol>
+<symbol id="i-ellipsis-vertical" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" /><circle cx="12" cy="5" r="1" /><circle cx="12" cy="19" r="1" /></symbol>
 <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /></symbol>
 <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></symbol>
 <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></symbol>
@@ -107,13 +108,13 @@
             <details class="fl-navigation__group">
               <summary class="fl-navigation__link"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-navigation__label">Administration</span><svg class="fl-icon fl-icon--s fl-icon--directional fl-navigation__chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg></summary>
               <ul class="fl-navigation__children">
-                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Users</span></a></li>
-                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Roles</span></a></li>
-                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">API keys</span></a></li>
-                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Members</span></a></li>
-                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Plugins</span></a></li>
-                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Jobs</span></a></li>
-                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Diagnostics</span></a></li>
+                <li><a class="fl-navigation__link" href="records-users.html"><span class="fl-navigation__label">Users</span></a></li>
+                <li><a class="fl-navigation__link" href="roles-list.html"><span class="fl-navigation__label">Roles</span></a></li>
+                <li><a class="fl-navigation__link" href="records-api-keys.html"><span class="fl-navigation__label">API keys</span></a></li>
+                <li><a class="fl-navigation__link" href="members-list.html"><span class="fl-navigation__label">Members</span></a></li>
+                <li><a class="fl-navigation__link" href="plugins.html"><span class="fl-navigation__label">Plugins</span></a></li>
+                <li><a class="fl-navigation__link" href="records-jobs.html"><span class="fl-navigation__label">Jobs</span></a></li>
+                <li><a class="fl-navigation__link" href="diagnostics.html"><span class="fl-navigation__label">Diagnostics</span></a></li>
                 <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">MCP clients</span></a></li>
                 <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">MCP instructions</span></a></li>
                 <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">MCP prompts</span></a></li>
@@ -190,7 +191,8 @@
   <header class="fl-page-header mock-with mock-with-1 mock-with-3">
     <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="settings.html" aria-label="Back to Site settings"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
     <div class="fl-page-header__main">
-      <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">AI assist</h1></div>
+      <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">AI assist</h1><span class="fl-badge">Follows the defaults</span></div>
+      <ul class="fl-page-header__meta"><li>Plugin ai-assist</li></ul>
     </div>
     <div class="fl-page-header__actions">
       <button class="fl-button fl-button--primary fl-app-shell__repeated" type="button" aria-keyshortcuts="Control+S" disabled>Save</button>
@@ -199,27 +201,39 @@
   <header class="fl-page-header mock-with mock-with-2">
     <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="settings.html" aria-label="Back to Site settings"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
     <div class="fl-page-header__main">
-      <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">AI assist</h1></div>
-      <ul class="fl-page-header__meta"><li>Unsaved changes</li></ul>
+      <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">AI assist</h1><span class="fl-badge fl-badge--accent">Own values</span></div>
+      <ul class="fl-page-header__meta"><li>Plugin ai-assist</li><li>Unsaved changes</li></ul>
     </div>
     <div class="fl-page-header__actions">
-      <button class="fl-button" type="button" command="show-modal" commandfor="reset-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-undo-2"/></svg>Reset to the defaults</button>
       <button class="fl-button fl-button--primary fl-app-shell__repeated" type="button" aria-keyshortcuts="Control+S">Save</button>
+      <button class="fl-button fl-button--icon" type="button" popovertarget="more-menu" aria-haspopup="menu" aria-expanded="false" aria-label="More actions"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
+      <div class="fl-menu fl-menu--end" id="more-menu" popover role="menu" aria-label="More actions">
+        <button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="reset-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-undo-2"/></svg><span class="fl-menu__text">Reset to the defaults…</span></button>
+      </div>
     </div>
   </header>
 </div>
 
 <div class="fl-stack fl-app-shell__page fl-app-shell__page--form mock-state" id="follows" data-mock-label="Follows the defaults">
-  <nav class="fl-tabs" aria-label="Whose settings">
+  <nav class="fl-tabs" aria-label="Settings areas">
     <div class="fl-tabs__list">
-      <a class="fl-tabs__tab" href="settings-area.html" aria-current="page">This site</a>
-      <a class="fl-tabs__tab" href="settings-defaults.html">Defaults of the instance</a>
+      <a class="fl-tabs__tab" href="settings-defaults.html#only">Branding</a>
+      <a class="fl-tabs__tab" href="#">Preview</a>
+      <a class="fl-tabs__tab" href="settings-area.html" aria-current="page">AI assist</a>
+      <a class="fl-tabs__tab" href="#">MCP</a>
+      <a class="fl-tabs__tab" href="#">Media</a>
     </div>
   </nav>
   <section class="fl-card" aria-label="Settings of AI assist in this site">
   <div class="fl-card__body">
 <div class="fl-stack fl-stack--gap-4">
-<div class="fl-alert" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-info"/></svg><div class="fl-alert__content"><p class="fl-alert__text">This site follows the defaults of the instance. Saving makes the settings the site’s own.</p></div></div>
+<nav class="fl-tabs" aria-label="Whose settings">
+    <div class="fl-tabs__list">
+      <a class="fl-tabs__tab" href="settings-area.html" aria-current="page">This site</a>
+      <a class="fl-tabs__tab" href="settings-defaults.html">Instance defaults</a>
+    </div>
+  </nav>
+<p class="admin-text">This site follows the defaults of the instance. Saving makes the settings the site’s own.</p>
 <div class="admin-fields">
 <div class="fl-field">
   <label class="fl-field__label" for="provider">Provider</label>
@@ -270,16 +284,25 @@
 </div>
 
 <div class="fl-stack fl-app-shell__page fl-app-shell__page--form mock-state" id="own" data-mock-label="The site’s own, changed">
-  <nav class="fl-tabs" aria-label="Whose settings">
+  <nav class="fl-tabs" aria-label="Settings areas">
     <div class="fl-tabs__list">
-      <a class="fl-tabs__tab" href="settings-area.html" aria-current="page">This site</a>
-      <a class="fl-tabs__tab" href="settings-defaults.html">Defaults of the instance</a>
+      <a class="fl-tabs__tab" href="settings-defaults.html#only">Branding</a>
+      <a class="fl-tabs__tab" href="#">Preview</a>
+      <a class="fl-tabs__tab" href="settings-area.html" aria-current="page">AI assist</a>
+      <a class="fl-tabs__tab" href="#">MCP</a>
+      <a class="fl-tabs__tab" href="#">Media</a>
     </div>
   </nav>
   <section class="fl-card" aria-label="Settings of AI assist in this site">
   <div class="fl-card__body">
 <div class="fl-stack fl-stack--gap-4">
-<div class="fl-alert" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-info"/></svg><div class="fl-alert__content"><p class="fl-alert__text">These are this site’s own settings.</p></div></div>
+<nav class="fl-tabs" aria-label="Whose settings">
+    <div class="fl-tabs__list">
+      <a class="fl-tabs__tab" href="settings-area.html" aria-current="page">This site</a>
+      <a class="fl-tabs__tab" href="settings-defaults.html">Instance defaults</a>
+    </div>
+  </nav>
+<p class="admin-text">These are this site’s own settings.</p>
 <div class="admin-fields">
 <div class="fl-field">
   <label class="fl-field__label" for="o-provider">Provider</label>
@@ -330,10 +353,17 @@
 </div>
 
 <div class="fl-stack fl-app-shell__page fl-app-shell__page--form mock-state" id="site-only" data-mock-label="Managed in the site only">
+  <nav class="fl-tabs" aria-label="Settings areas">
+    <div class="fl-tabs__list">
+      <a class="fl-tabs__tab" href="#">Preview</a>
+      <a class="fl-tabs__tab" href="settings-area.html#site-only" aria-current="page">AI assist</a>
+      <a class="fl-tabs__tab" href="settings-defaults.html#granted">Media</a>
+    </div>
+  </nav>
   <section class="fl-card" aria-label="Settings of AI assist in this site">
   <div class="fl-card__body">
 <div class="fl-stack fl-stack--gap-4">
-<div class="fl-alert" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-info"/></svg><div class="fl-alert__content"><p class="fl-alert__text">This site follows the defaults of the instance. Saving makes the settings the site’s own.</p></div></div>
+<p class="admin-text">This site follows the defaults of the instance. Saving makes the settings the site’s own.</p>
 <div class="admin-fields">
 <div class="fl-field">
   <label class="fl-field__label" for="s-provider">Provider</label>
