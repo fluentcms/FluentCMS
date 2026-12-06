@@ -8,18 +8,19 @@ in every `media-*.html` and folds into `design.css` with the slice.
 
 | File | Route | What it shows |
 | --- | --- | --- |
-| `media.html` | `media` | The library: the folders as a tree beside the files, the open folder as the title of the card, "New folder" and the actions of the folder, search, Type, Tag, Grid and List, the files as tiles, the pager. Dialogs: `#new-folder-dialog`, `#new-folder-taken-dialog`, `#rename-folder-dialog`, `#move-folder-dialog`, `#delete-folder-dialog`. Toasts: `#folder-created-toast`, `#folder-renamed-toast`, `#folder-moved-toast`. |
+| `media.html` | `media` | The library: the folders as a tree beside the files, the open folder as the title of the card, "New folder" and the actions of the folder, search, Type, Tag, Grid and List, the files as tiles, the pager. Dialogs: `#new-folder-dialog`, `#new-folder-taken-dialog`, `#rename-folder-dialog`, `#move-folder-dialog`, `#delete-folder-dialog`, and the refusals `#rename-folder-taken-dialog`, `#rename-folder-gone-dialog`, `#move-folder-cycle-dialog`, `#move-folder-forbidden-dialog`, `#new-folder-failed-dialog`. Toasts: `#folder-created-toast`, `#folder-renamed-toast`, `#folder-moved-toast`. |
 | `media-list.html` | `media?view=list&q=…&type=…&tag=…` | The same library as a table, with a search and two filters applied and "Clear filters". |
-| `media-selection.html` | `media` | Twelve files selected: the selection bar with "Move". `#move-dialog` chooses the folder, `#move-progress` runs, `#move-stop` asks before stopping, `#move-done` and `#move-done-all` give the result per file. |
+| `media-selection.html` | `media` | Twelve files selected: the selection bar with "Move". `#move-choose-dialog` opens with no folder chosen and "Move" off, `#move-dialog` has the folder chosen, `#move-progress` runs, `#move-stop` asks before stopping, `#move-done` and `#move-done-all` give the result per file. |
 | `media-upload.html` | `media` | An upload: `#queue` (waiting, uploading, done, refused for its type, as a program, as an SVG, as too large, failed), `#finished` with "Clear finished", `#drop` while files are held over the page, `#pasted`. Toasts: `#finished-toast`, `#uploaded-toast`. |
 | `media-states.html` | `media` | `#loading`, `#empty-library`, `#empty-folder`, `#no-match`, `#failed`, `#folder-gone`, `#no-access`, `#folders-failed`; `#folder-deleted-toast`. |
 | `media-read-only.html` | `media` | A user with `media.read` only: no upload, no selection, no folder actions; `#asset-panel` is the panel with every field read-only and Download alone. |
+| `media-access.html` | `media` | Two more users: `#upload-only` (`media.read` and `media.upload`: "Upload files", no check boxes, no folder actions; `#upload-only-panel` is read-only with Download alone) and `#no-delete` (`media.read`, `media.upload` and `media.update`: check boxes and "Move"; `#no-delete-panel` has Move and Replace and no Delete). |
 | `media-asset.html` | `media` (the panel over the library) | `#asset-panel`: the actions, the locale, the focal point with three crops, the alt text, the details form, the facts, "Used in". Dialogs: `#asset-panel-move-dialog`, `#asset-panel-replace-dialog`, `#asset-panel-replace-chosen-dialog`, `#asset-panel-delete-dialog`. Toasts: `#alt-saved-toast`, `#focal-saved-toast`, `#saved-toast`, `#moved-toast`, `#replaced-toast`, `#deleted-toast`. |
-| `media-asset-states.html` | `media` | Panels: `#loading-panel`, `#failed-panel`, `#gone-panel`, `#unsaved-panel` (with `#unsaved-panel-leave-dialog` and `#unsaved-panel-locale-dialog`), `#conflict-panel` (the conflict notice of the image part and of the form), `#refused-panel`, `#french-panel` (another locale with no value yet, "Used in" still being read, `#french-panel-delete-reading-dialog`), `#document-panel` (a private PDF no entry uses: no image part, the delete of an unused file), `#video-panel` (`#video-panel-replace-refused-dialog`, `#video-panel-delete-refused-dialog`). |
-| `media-presets.html` | `media/presets` | `#presets` (the table), `#loading`, `#empty`, `#failed`, `#no-access`. Dialogs: `#new-preset-dialog`, `#taken-preset-dialog`, `#change-preset-dialog`, `#refused-preset-dialog`, `#delete-preset-dialog`. Toasts: `#preset-added-toast`, `#preset-saved-toast`, `#preset-deleted-toast`. |
-| `media-picker.html` | any editor (`IMediaPicker`) | The picker as a dialog: `#picker-one` (one image: radio tiles and "Choose"), `#picker-many` (several images or videos: check tiles, the Type menu held to the accepted types, the count kept across folders), `#picker-upload` (an upload inside, in place), `#picker-uploaded` (after it). |
+| `media-asset-states.html` | `media` | Panels: `#loading-panel`, `#failed-panel`, `#gone-panel`, `#unsaved-panel` (with `#unsaved-panel-leave-dialog` and `#unsaved-panel-locale-dialog`), `#conflict-panel` (the conflict notice of the image part and of the form), `#refused-panel`, `#french-panel` (another locale with no value yet, "Used in" still being read, `#french-panel-delete-reading-dialog`), `#document-panel` (a private PDF no entry uses: no image part, the delete of an unused file), `#document-panel-delete-refused-dialog`, `#video-panel` (`#video-panel-replace-refused-dialog`, `#video-panel-move-refused-dialog`), `#usage-failed-panel` ("Used in" not read). |
+| `media-presets.html` | `media/presets` | `#presets` (the table), `#loading`, `#empty`, `#failed`, `#no-access`. Dialogs: `#new-preset-dialog`, `#taken-preset-dialog`, `#change-preset-dialog`, `#refused-preset-dialog` (a value the server refuses, at its field), `#forbidden-preset-dialog`, `#delete-preset-dialog`, `#delete-preset-refused-dialog`. Toasts: `#preset-added-toast`, `#preset-saved-toast`, `#preset-deleted-toast`. |
+| `media-picker.html` | any editor (`IMediaPicker`) | The picker as a dialog, with Grid and List as the library: `#picker-one` (one image: radio tiles and "Choose"), `#picker-many` (several images or videos: check tiles, the Type menu held to the accepted types, the count kept across folders), `#picker-upload` (an upload inside, in place), `#picker-uploaded` (after it). |
 | `media-picker-states.html` | any editor | `#picker-loading`, `#picker-empty`, `#picker-no-match`, `#picker-failed`, `#picker-folders-failed`, `#picker-choose-failed`. |
-| `media-field.html` | `content/{type}/{id}` | The media field of an entry: `#closed`, `#open` ("Details" of a chosen image: alt text and focal point at the field), `#conflict`, `#read-only`, `#none` ("No asset chosen." and a choice that could not be read). Toasts: `#alt-saved-toast`, `#focal-saved-toast`. |
+| `media-field.html` | `content/{type}/{id}` | The media field of an entry: `#closed`, `#open` ("Details" of a chosen image: alt text and focal point at the field), `#conflict`, `#read-only`, `#none` ("No asset chosen.", "The media picker could not be opened. Try again." at the field, and a chosen file that cannot be read, shown by its id). Toasts: `#alt-saved-toast`, `#focal-saved-toast`. |
 | `media-narrow.html` | — | The media screens framed at 320 and at 768 CSS pixels. |
 
 ### Sample data of media
@@ -51,14 +52,44 @@ Every call is one today's admin makes; none is added.
   `GET media/{id}/usage`, `POST media/{id}/replace`,
   `POST media/{id}/download-url` for a private file, and the delete of a file,
   forced when entries use it (FCMS1594 when entries the user cannot see use
-  it). The locales come from `GET schema`.
+  it).
+- "Used in": `GET media/{id}/usage` gives the entries by type; their labels
+  are read per type (`MediaApi.EntriesAsync`, in pieces, with the label field
+  of the type from `GET schema`). An entry whose label cannot be read is
+  shown by its id, as today.
+- The locales of the panel are the enabled ones of `Context.Site.Locales`
+  (code, position, enabled), in their order. The site holds no names: the
+  name beside the tag ("English (EN)") is the culture name the client makes
+  from the code, in the language of the admin. Today the select shows the
+  code alone.
 - The presets: `GET media/presets`, `PUT media/presets/{name}`,
   `DELETE media/presets/{name}`.
 - The picker and the field: the same reads as the library, held to the
   accepted types of `MediaPickerRequest` (`Multiple`, `Selected`, `Accept`,
   `Locale`).
-- Permissions: `media.read`, `media.upload`, `media.update`,
-  `media.folders.manage`, `media.delete`, `media.presets.manage`.
+- No call lists the tags in use, so the Tags box of the panel and the Tag
+  filter take free entry only: nothing is suggested.
+
+### Access rules of the media screens
+
+Each permission and what it shows; the pages keep to it.
+
+| Permission | What needs it |
+| --- | --- |
+| `media.read` | The page, the tree, the files, the panel and Download. The "Choose an asset" button of a media field, where the field is not read-only. |
+| `media.upload` | "Upload files", dropping and pasting on the page, and "Upload files" inside the picker. |
+| `media.update` | The check boxes and "Move" of the selection; in the panel Move, "Replace the file", the focal point, the alt text and the details form; "Details" of the field as an editable part (read-only without it). |
+| `media.delete` | Delete in the panel. |
+| `media.folders.manage` | "New folder" and the menu of the open folder. |
+| `media.presets.manage` | The page of the presets and its link in the navigation. |
+
+Drawn: every permission (`media*.html` with Elena Marsh), `media.read` alone
+(`media-read-only.html`), read and upload (`media-access.html#upload-only`),
+read, upload and update (`media-access.html#no-delete`). Not drawn, and
+following the same table: the picker for a user without `media.upload` (no
+"Upload files" in its toolbar, and no button in its empty state), and a media
+field for a user without `media.read` or in a read-only editor (the rows with
+no "Choose an asset" and no "Remove").
 
 ### What is left out of the media screens
 
@@ -73,6 +104,24 @@ Not in today's admin or its API, so not drawn:
 - Restoring a deleted file: the server keeps it, the admin has no screen for
   it, so every text says "cannot be brought back from here".
 - A choice of the page size.
+
+### Refusals shown as the alert of another drawing
+
+- The folder dialogs: a refusal at a field is the name taken (FCMS1587, drawn
+  for new and for rename). Every other refusal is an alert in the dialog, as
+  `media.html#move-folder-cycle-dialog` (FCMS1589), `#rename-folder-gone-dialog`
+  (FCMS1586), `#move-folder-forbidden-dialog` (403, "You may not make this
+  change.") and `#new-folder-failed-dialog` ("The change could not be saved.
+  Try again.") draw it; each of the four dialogs shows each of them the same
+  way. The delete dialog shows them in the place of "not empty".
+- The panel: a refused or failed move is the alert of
+  `media-asset-states.html#video-panel-move-refused-dialog`; a refused replace
+  the one of `#video-panel-replace-refused-dialog`; a refused delete the one of
+  `#document-panel-delete-refused-dialog`, with the server's text.
+- The presets: a value the server refuses is shown at its field
+  (`#refused-preset-dialog`); any other refusal of a save is the alert of
+  `#forbidden-preset-dialog`, and of a delete the one of
+  `#delete-preset-refused-dialog`.
 
 ### Kept as today, not drawn in the media screens
 
@@ -113,6 +162,11 @@ Each line: what the mockup does, what today's admin does, and why.
 - A private file carries a "Private" mark on its tile and in its row. Today:
   only in the panel.
 - At 320 two tiles stand in a row.
+- Where the folder of the address is gone (`#folder-gone`) or may not be
+  seen (`#no-access`), the card has no "New folder" and no folder menu.
+  Today: both still render for `media.folders.manage`. Why: there is no
+  folder to act on, and each would only be refused. Where the folders could
+  not be read (`#folders-failed`) "New folder" stays, as today.
 
 ### Selection and move
 
@@ -188,6 +242,18 @@ Each line: what the mockup does, what today's admin does, and why.
   danger button is off until a file is chosen. Today: a drop zone always in
   the panel, replacing on drop with no confirmation. Why: the old file
   cannot be brought back and every entry that uses it changes.
+- The dialog of a replace says that the file name becomes the new file's,
+  and that the title and the texts stay: the server takes the name from the
+  new file, so the name shown changes where the file has no title.
+- A panel that could not be read, or whose file is gone, is an empty state
+  with "Try again" and the trace id. Today: one line of text in the panel,
+  with neither. Why: the failed reads of S1 to S3.
+- "Used in" that could not be read is an alert in its card with "Try again";
+  Delete stays off until it is read. Today: the failure is a line at the top
+  of the panel, with the text of a failed save, and Delete stays off. Why: a
+  failure where it belongs, and a way out.
+- Tags take free entry only: no call lists the tags in use, so the combobox
+  suggests nothing.
 - The conflict notice of a part stays at that part, with "Use the other
   change" and "Save mine over it", as today.
 
@@ -205,12 +271,28 @@ Each line: what the mockup does, what today's admin does, and why.
   name this preset stop working." Today: a dialog with a primary button.
 - Results are toasts: "Preset {0} added.", "saved.", "deleted.", as today's
   announcements.
+- The help of the name keeps today's rule ("Lower-case letters, digits and
+  hyphens, such as card or hero-wide.") and adds that it cannot change later;
+  the help of the quality is today's ("From 1 to 100; 80 when left empty.");
+  the name taken is today's text ("A preset named {0} exists. Change it from
+  the list."). The format "auto" reads "Auto" in the table and the select,
+  with today's meaning as the help. Today: "Best the browser takes". Why: a
+  word that fits a column.
+- A save is `PUT media/presets/{name}`, which creates or replaces, so a
+  change is never refused as "gone": the refusals drawn are a value the
+  server refuses, at its field, and 403.
+- A user without `media.presets.manage` who opens the address gets the
+  shell's "No access" state, in the form of `state-no-access.html`, as today.
 
 ### The picker
 
 - The picker is the library inside the library's dialog, 64rem wide: the
-  folders, search, Tag and the files as tiles. It has no List view: a file
-  is chosen by looking.
+  folders, search, Tag, Grid and List, and the files. Grid and List stay, as
+  today; the list is the table of `media-list.html` with a radio button or a
+  check box in each row, and is not drawn again.
+- A choice that could not be read keeps the dialog open with today's text,
+  "The chosen assets could not be read. Try again.", as an alert above the
+  files. Today: the same text as a line in the dialog.
 - **Costly.** One file: the tiles are radio buttons and "Choose" confirms.
   Today: a click on a tile chooses and closes. Why: the relation picker of
   S3 works so, and a click can be taken back before it changes the entry.
@@ -230,16 +312,28 @@ Each line: what the mockup does, what today's admin does, and why.
 - Each chosen image has a "Details" button in its row; the details (the
   focal point and the alt text of the locale the entry is edited in) open
   under the row, as wide as the item, with a line that says they are saved
-  on the file for every entry that uses it. Today: an icon toggle "Alt text
-  and focal point of {0}".
+  on the file for every entry that uses it. Today: a text button "Alt text
+  and focal point of {0}" after "Remove", opening the same two parts under
+  the row. Why: a short word in the row; the full name stays for screen
+  readers.
 - "Details" is on images only. Today: on any chosen file. Why: neither
   value means anything for a PDF or a video.
 - Without `media.update` the details are read-only, with a notice.
+- A field of several files is ordered by the handle of the library's
+  sortable list (Enter lifts, the arrow keys move, Enter drops) and by the
+  up and down buttons. Today: the up and down buttons, and Alt with an arrow
+  key. This follows #3807 and the relation field of S3: Alt with an arrow no
+  longer moves, the handle does.
+- A chosen file that cannot be read is shown by its id in its row, as today,
+  with a line "This file could not be read." where the facts would be; it has
+  no "Details". "The media picker could not be opened. Try again." is the
+  error of the field, under its buttons, as today. A failed read of a choice
+  stays in the picker, as today.
 
 ### Rules of `design-s4-media.css`
 
 `.admin-media` and its parts (the layout, the fold, the tiles, the status
-line, the drop place), `.admin-media-picker`, `.admin-media-panel`,
+line, the drop place), `.admin-media-picker` and `.admin-media-picker__chosen`, `.admin-media-panel`,
 `.admin-media__quiet`, `.admin-media__mark`, `.admin-media__entries`,
 `.admin-media__skeleton`, `.admin-thumb--s`, `.admin-focal` and
 `.admin-focal__sliders`, `.admin-media-details`, `.admin-media-row--open`,
@@ -272,9 +366,15 @@ A group "Media", in the format of the other groups:
 <li><a class="fl-link" href="media.html#delete-folder-dialog">media.html#delete-folder-dialog</a><span><code>media</code></span><span>Deleting a folder, and the refusal of one that is not empty.</span></li>
 <li><a class="fl-link" href="media.html#new-folder-taken-dialog">media.html#new-folder-taken-dialog</a><span><code>media</code></span><span>A new folder whose name is taken.</span></li>
 <li><a class="fl-link" href="media.html#move-folder-dialog">media.html#move-folder-dialog</a><span><code>media</code></span><span>Moving a folder.</span></li>
+<li><a class="fl-link" href="media.html#rename-folder-taken-dialog">media.html#rename-folder-taken-dialog</a><span><code>media</code></span><span>A rename to a name that is taken.</span></li>
+<li><a class="fl-link" href="media.html#rename-folder-gone-dialog">media.html#rename-folder-gone-dialog</a><span><code>media</code></span><span>A rename of a folder that is gone.</span></li>
+<li><a class="fl-link" href="media.html#move-folder-cycle-dialog">media.html#move-folder-cycle-dialog</a><span><code>media</code></span><span>A folder moved into itself.</span></li>
+<li><a class="fl-link" href="media.html#move-folder-forbidden-dialog">media.html#move-folder-forbidden-dialog</a><span><code>media</code></span><span>A folder change the user may not make.</span></li>
+<li><a class="fl-link" href="media.html#new-folder-failed-dialog">media.html#new-folder-failed-dialog</a><span><code>media</code></span><span>A folder change that failed.</span></li>
 <li><a class="fl-link" href="media-list.html">media-list.html</a><span><code>media</code></span><span>The files as a table, with a search and two filters applied.</span></li>
 <li><a class="fl-link" href="media-selection.html">media-selection.html</a><span><code>media</code></span><span>Files selected: the bar and “Move”.</span></li>
-<li><a class="fl-link" href="media-selection.html#move-dialog">media-selection.html#move-dialog</a><span><code>media</code></span><span>Choosing the folder the selected files move to.</span></li>
+<li><a class="fl-link" href="media-selection.html#move-choose-dialog">media-selection.html#move-choose-dialog</a><span><code>media</code></span><span>The move of the selected files, no folder chosen yet: “Move” is off.</span></li>
+<li><a class="fl-link" href="media-selection.html#move-dialog">media-selection.html#move-dialog</a><span><code>media</code></span><span>The move of the selected files, the folder chosen.</span></li>
 <li><a class="fl-link" href="media-selection.html#move-progress">media-selection.html#move-progress</a><span><code>media</code></span><span>The move running.</span></li>
 <li><a class="fl-link" href="media-selection.html#move-done">media-selection.html#move-done</a><span><code>media</code></span><span>The result of a move, file by file, two failed.</span></li>
 <li><a class="fl-link" href="media-upload.html#queue">media-upload.html#queue</a><span><code>media</code></span><span>An upload: each file waiting, uploading, done, refused or failed, with its reason.</span></li>
@@ -291,6 +391,10 @@ A group "Media", in the format of the other groups:
 <li><a class="fl-link" href="media-states.html#folders-failed">media-states.html#folders-failed</a><span><code>media</code></span><span>The folders could not be read; the files could.</span></li>
 <li><a class="fl-link" href="media-read-only.html">media-read-only.html</a><span><code>media</code></span><span>The library for a user who may only read.</span></li>
 <li><a class="fl-link" href="media-read-only.html#asset-panel">media-read-only.html#asset-panel</a><span><code>media</code></span><span>The panel of a file, read-only.</span></li>
+<li><a class="fl-link" href="media-access.html#upload-only">media-access.html#upload-only</a><span><code>media</code></span><span>A user who may upload and not change: no check boxes.</span></li>
+<li><a class="fl-link" href="media-access.html#upload-only-panel">media-access.html#upload-only-panel</a><span><code>media</code></span><span>The panel for that user: Download alone.</span></li>
+<li><a class="fl-link" href="media-access.html#no-delete">media-access.html#no-delete</a><span><code>media</code></span><span>A user who may change and not delete.</span></li>
+<li><a class="fl-link" href="media-access.html#no-delete-panel">media-access.html#no-delete-panel</a><span><code>media</code></span><span>The panel for that user: Move and Replace, no Delete.</span></li>
 <li><a class="fl-link" href="media-asset.html#asset-panel">media-asset.html#asset-panel</a><span><code>media</code></span><span>The panel of an image: focal point, alt text, details, facts, “Used in”, actions.</span></li>
 <li><a class="fl-link" href="media-asset.html#asset-panel-move-dialog">media-asset.html#asset-panel-move-dialog</a><span><code>media</code></span><span>Moving a file.</span></li>
 <li><a class="fl-link" href="media-asset.html#asset-panel-replace-dialog">media-asset.html#asset-panel-replace-dialog</a><span><code>media</code></span><span>Replacing the file: the entries that use it, and the new file to choose.</span></li>
@@ -310,17 +414,21 @@ A group "Media", in the format of the other groups:
 <li><a class="fl-link" href="media-asset-states.html#document-panel-delete-dialog">media-asset-states.html#document-panel-delete-dialog</a><span><code>media</code></span><span>Deleting a file no entry uses.</span></li>
 <li><a class="fl-link" href="media-asset-states.html#video-panel">media-asset-states.html#video-panel</a><span><code>media</code></span><span>A video.</span></li>
 <li><a class="fl-link" href="media-asset-states.html#video-panel-replace-refused-dialog">media-asset-states.html#video-panel-replace-refused-dialog</a><span><code>media</code></span><span>A new file the server refused.</span></li>
-<li><a class="fl-link" href="media-asset-states.html#video-panel-delete-refused-dialog">media-asset-states.html#video-panel-delete-refused-dialog</a><span><code>media</code></span><span>A delete refused: entries the user cannot see use the file.</span></li>
+<li><a class="fl-link" href="media-asset-states.html#video-panel-move-refused-dialog">media-asset-states.html#video-panel-move-refused-dialog</a><span><code>media</code></span><span>A move the server refused.</span></li>
+<li><a class="fl-link" href="media-asset-states.html#document-panel-delete-refused-dialog">media-asset-states.html#document-panel-delete-refused-dialog</a><span><code>media</code></span><span>A delete refused: entries the user cannot see use the file.</span></li>
+<li><a class="fl-link" href="media-asset-states.html#usage-failed-panel">media-asset-states.html#usage-failed-panel</a><span><code>media</code></span><span>“Used in” could not be read.</span></li>
 <li><a class="fl-link" href="media-presets.html">media-presets.html</a><span><code>media/presets</code></span><span>The image presets.</span></li>
 <li><a class="fl-link" href="media-presets.html#new-preset-dialog">media-presets.html#new-preset-dialog</a><span><code>media/presets</code></span><span>A new preset.</span></li>
 <li><a class="fl-link" href="media-presets.html#taken-preset-dialog">media-presets.html#taken-preset-dialog</a><span><code>media/presets</code></span><span>A new preset whose name is taken.</span></li>
 <li><a class="fl-link" href="media-presets.html#change-preset-dialog">media-presets.html#change-preset-dialog</a><span><code>media/presets</code></span><span>Changing a preset.</span></li>
-<li><a class="fl-link" href="media-presets.html#refused-preset-dialog">media-presets.html#refused-preset-dialog</a><span><code>media/presets</code></span><span>A save the server refused.</span></li>
+<li><a class="fl-link" href="media-presets.html#refused-preset-dialog">media-presets.html#refused-preset-dialog</a><span><code>media/presets</code></span><span>A value the server refused, at its field.</span></li>
+<li><a class="fl-link" href="media-presets.html#forbidden-preset-dialog">media-presets.html#forbidden-preset-dialog</a><span><code>media/presets</code></span><span>A save the user may not make.</span></li>
+<li><a class="fl-link" href="media-presets.html#delete-preset-refused-dialog">media-presets.html#delete-preset-refused-dialog</a><span><code>media/presets</code></span><span>A delete the server refused.</span></li>
 <li><a class="fl-link" href="media-presets.html#delete-preset-dialog">media-presets.html#delete-preset-dialog</a><span><code>media/presets</code></span><span>Deleting a preset.</span></li>
 <li><a class="fl-link" href="media-presets.html#loading">media-presets.html#loading</a><span><code>media/presets</code></span><span>The presets are being read.</span></li>
 <li><a class="fl-link" href="media-presets.html#empty">media-presets.html#empty</a><span><code>media/presets</code></span><span>No preset yet.</span></li>
 <li><a class="fl-link" href="media-presets.html#failed">media-presets.html#failed</a><span><code>media/presets</code></span><span>The read failed.</span></li>
-<li><a class="fl-link" href="media-presets.html#no-access">media-presets.html#no-access</a><span><code>media/presets</code></span><span>A user who may not manage the presets.</span></li>
+<li><a class="fl-link" href="media-presets.html#no-access">media-presets.html#no-access</a><span><code>media/presets</code></span><span>A user who may not manage the presets: the shell’s “No access”.</span></li>
 <li><a class="fl-link" href="media-picker.html#picker-one">media-picker.html#picker-one</a><span><code>content/{type}/{id}</code></span><span>The picker for one image.</span></li>
 <li><a class="fl-link" href="media-picker.html#picker-many">media-picker.html#picker-many</a><span><code>content/{type}/{id}</code></span><span>The picker for several images or videos.</span></li>
 <li><a class="fl-link" href="media-picker.html#picker-upload">media-picker.html#picker-upload</a><span><code>content/{type}/{id}</code></span><span>An upload inside the picker, with a file the field does not take.</span></li>
@@ -330,12 +438,12 @@ A group "Media", in the format of the other groups:
 <li><a class="fl-link" href="media-picker-states.html#picker-no-match">media-picker-states.html#picker-no-match</a><span><code>content/{type}/{id}</code></span><span>No match in the picker.</span></li>
 <li><a class="fl-link" href="media-picker-states.html#picker-failed">media-picker-states.html#picker-failed</a><span><code>content/{type}/{id}</code></span><span>The read failed in the picker.</span></li>
 <li><a class="fl-link" href="media-picker-states.html#picker-folders-failed">media-picker-states.html#picker-folders-failed</a><span><code>content/{type}/{id}</code></span><span>The folders could not be read in the picker.</span></li>
-<li><a class="fl-link" href="media-picker-states.html#picker-choose-failed">media-picker-states.html#picker-choose-failed</a><span><code>content/{type}/{id}</code></span><span>The chosen files could not be read.</span></li>
+<li><a class="fl-link" href="media-picker-states.html#picker-choose-failed">media-picker-states.html#picker-choose-failed</a><span><code>content/{type}/{id}</code></span><span>The chosen assets could not be read; the dialog stays open.</span></li>
 <li><a class="fl-link" href="media-field.html#closed">media-field.html#closed</a><span><code>content/{type}/{id}</code></span><span>The media fields of an entry, “Details” on each image.</span></li>
 <li><a class="fl-link" href="media-field.html#open">media-field.html#open</a><span><code>content/{type}/{id}</code></span><span>The details of a chosen image: alt text and focal point at the field.</span></li>
 <li><a class="fl-link" href="media-field.html#conflict">media-field.html#conflict</a><span><code>content/{type}/{id}</code></span><span>The details changed elsewhere.</span></li>
 <li><a class="fl-link" href="media-field.html#read-only">media-field.html#read-only</a><span><code>content/{type}/{id}</code></span><span>The details for a user who may not change the file.</span></li>
-<li><a class="fl-link" href="media-field.html#none">media-field.html#none</a><span><code>content/{type}/{id}</code></span><span>No asset chosen, and a choice that could not be read.</span></li>
+<li><a class="fl-link" href="media-field.html#none">media-field.html#none</a><span><code>content/{type}/{id}</code></span><span>No asset chosen, the picker that could not be opened, and a chosen file that cannot be read.</span></li>
 <li><a class="fl-link" href="media-narrow.html">media-narrow.html</a><span><code>—</code></span><span>The media screens at 320 and at 768.</span></li>
 ```
 
@@ -414,7 +522,8 @@ Proposed issues for FluentCMS.Components (generic parts only):
 - "Replace the file of {0}" · "These {0} entries use this file, and show the
   new one once it is replaced. The file it replaces cannot be brought back
   from here." · "Drop the new file here, or choose one" · "One file. The
-  name, the title and the texts of this one stay." · "The file was not
+  title and the texts of this one stay; the file name becomes the new
+  file’s." · "The file was not
   replaced"
 - "Delete {0}?" · "These {0} entries use this file. Deleting it takes it out
   of them. The file cannot be brought back from here." · "No entry uses this
@@ -422,24 +531,28 @@ Proposed issues for FluentCMS.Components (generic parts only):
   where this file is used…" · "No entry uses this file."
 - "A private file is served only through a signed link that expires."
 - "A preset is a size and a format under a name. A site asks for an image in
-  a preset by that name." · "New preset" · "Image addresses carry it, so it
-  cannot change later." · "The name of a preset does not change: image
+  a preset by that name." · "New preset" · "Lower-case letters, digits and hyphens, such as card or hero-wide. Image
+  addresses carry it, so it cannot change later." · "The name of a preset does not change: image
   addresses carry it." · "Leave the width or the height empty to keep the
   proportions of the image." · "Cover crops the image around its focal
   point. Contain keeps all of it. Fill stretches it." · "Auto sends the best
   format the browser that asks takes." · "Delete the preset {0}?" · "Image
   addresses that name this preset stop working. It cannot be brought back
   from here." · "No preset yet." · "Without a preset a site gets each image
-  as it was uploaded." · "You may not manage the image presets."
+  as it was uploaded." · "The preset was not saved" · "The preset was not
+  deleted" · "Auto"
 - "Choose an image" · "Choose files" · "This field takes one image." · "This
   field takes images and videos, as many as you choose." · "{0} chosen" ·
   "{0} chosen, {1} of them in another folder" · "None chosen" · "Choose {0}"
   · "This field does not take this type." · "The new files are first below."
-  · "This folder has no image." · "The chosen files could not be read, so
-  nothing was added to the field."
+  · "This folder has no image."
 - "Details" · "Saved on the file, for every entry that uses it. The alt text
   is the one of the locale this entry is edited in, {0}." · "You may read
-  the details of this file, and not change them."
+  the details of this file, and not change them." · "This file could not be
+  read."
+- "Where this file is used could not be read." · "The file was not moved" ·
+  "The folder was not renamed" · "The folder was not moved" · "The folder
+  was not created"
 
 ## Changes wanted in existing mockups
 

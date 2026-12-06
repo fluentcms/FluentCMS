@@ -339,6 +339,22 @@
     <button class="fl-button fl-button--primary" type="button" command="close" commandfor="move-dialog" data-mock-next="move-progress">Move</button>
   </footer>
 </dialog>
+<dialog class="fl-dialog fl-dialog--s" id="move-choose-dialog" aria-labelledby="move-choose-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="move-choose-dialog-title">Move 12 files</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="move-choose-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-field">
+      <label class="fl-field__label" for="move-choose-target">Move to</label>
+      <span class="fl-select"><select class="fl-select__control" id="move-choose-target" aria-describedby="move-choose-help"><option value="" selected>Choose a folder</option><option>All media</option><option>Articles</option><option>Articles / 2025</option><option>Authors</option><option>Brand</option><option>Brand / Logos</option><option>Documents</option><option>Events</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+      <p class="fl-field__help" id="move-choose-help">The files leave Articles / 2026. Entries that use them keep them.</p>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="move-choose-dialog">Cancel</button> <button class="fl-button fl-button--primary" type="button" command="close" commandfor="move-choose-dialog" disabled>Move</button>
+  </footer>
+</dialog>
 <dialog class="fl-dialog fl-dialog--l" id="move-progress" aria-labelledby="move-progress-title" closedby="none">
   <header class="fl-dialog__header">
     <h2 class="fl-dialog__title" id="move-progress-title">Move to Articles / 2025</h2>

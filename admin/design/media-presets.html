@@ -276,20 +276,13 @@
   </section>
 </div>
 <div class="fl-stack fl-app-shell__page mock-state" id="no-access" data-mock-label="No access">
-  <header class="fl-page-header">
-    <div class="fl-page-header__main">
-      <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Image presets</h1></div>
-      <p class="fl-page-header__subtitle">A preset is a size and a format under a name. A site asks for an image in a preset by that name.</p>
-    </div>
-
-  </header>
-  <section class="fl-card" aria-label="Image presets">
-    <div class="fl-card__body fl-card__body--flush">
+  <section class="fl-card" aria-labelledby="no-access-title">
+    <div class="fl-card__body">
       <div class="fl-empty-state">
         <span class="fl-empty-state__icon"><svg class="fl-icon" aria-hidden="true"><use href="#i-lock"/></svg></span>
-        <p class="fl-empty-state__title">You may not manage the image presets.</p>
-        <p class="fl-empty-state__text">Ask an administrator of this site for the permission.</p>
-
+        <h1 class="fl-empty-state__title" id="no-access-title" tabindex="-1">No access</h1>
+        <p class="fl-empty-state__text">Your roles in this site do not let you see this page.</p>
+        <div class="fl-empty-state__actions"><a class="fl-button" href="dashboard.html"><svg class="fl-icon" aria-hidden="true"><use href="#i-house"/></svg>Home</a></div>
       </div>
     </div>
   </section>
@@ -305,7 +298,7 @@
       <div class="fl-field">
         <label class="fl-field__label" for="new-preset-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
         <span class="fl-input"><input class="fl-input__control" type="text" id="new-preset-name" value="" maxlength="64" required autocomplete="off" spellcheck="false" aria-describedby="new-preset-name-help"></span>
-        <p class="fl-field__help" id="new-preset-name-help">Image addresses carry it, so it cannot change later.</p>
+        <p class="fl-field__help" id="new-preset-name-help">Lower-case letters, digits and hyphens, such as card or hero-wide. Image addresses carry it, so it cannot change later.</p>
       </div>
       <div class="admin-preset__size">
       <div class="fl-field">
@@ -328,7 +321,7 @@
       <div class="fl-field">
         <label class="fl-field__label" for="new-preset-quality">Quality</label>
         <span class="fl-input"><input class="fl-input__control" type="number" inputmode="numeric" id="new-preset-quality" min="1" max="100" value="80" aria-describedby="new-preset-quality-help"></span>
-        <p class="fl-field__help" id="new-preset-quality-help">From 1 to 100.</p>
+        <p class="fl-field__help" id="new-preset-quality-help">From 1 to 100; 80 when left empty.</p>
       </div>
       <div class="fl-field">
         <label class="fl-field__label" for="new-preset-format">Format</label>
@@ -352,7 +345,7 @@
       <div class="fl-field">
         <label class="fl-field__label" for="taken-preset-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
         <span class="fl-input"><input class="fl-input__control" type="text" id="taken-preset-name" value="hero" maxlength="64" required autocomplete="off" spellcheck="false" aria-describedby="taken-preset-name-error" aria-invalid="true"></span>
-        <p class="fl-field__error" id="taken-preset-name-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>A preset of this name is already there.</p>
+        <p class="fl-field__error" id="taken-preset-name-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>A preset named hero exists. Change it from the list.</p>
       </div>
       <div class="admin-preset__size">
       <div class="fl-field">
@@ -375,7 +368,7 @@
       <div class="fl-field">
         <label class="fl-field__label" for="taken-preset-quality">Quality</label>
         <span class="fl-input"><input class="fl-input__control" type="number" inputmode="numeric" id="taken-preset-quality" min="1" max="100" value="80" aria-describedby="taken-preset-quality-help"></span>
-        <p class="fl-field__help" id="taken-preset-quality-help">From 1 to 100.</p>
+        <p class="fl-field__help" id="taken-preset-quality-help">From 1 to 100; 80 when left empty.</p>
       </div>
       <div class="fl-field">
         <label class="fl-field__label" for="taken-preset-format">Format</label>
@@ -422,7 +415,7 @@
       <div class="fl-field">
         <label class="fl-field__label" for="change-preset-quality">Quality</label>
         <span class="fl-input"><input class="fl-input__control" type="number" inputmode="numeric" id="change-preset-quality" min="1" max="100" value="82" aria-describedby="change-preset-quality-help"></span>
-        <p class="fl-field__help" id="change-preset-quality-help">From 1 to 100.</p>
+        <p class="fl-field__help" id="change-preset-quality-help">From 1 to 100; 80 when left empty.</p>
       </div>
       <div class="fl-field">
         <label class="fl-field__label" for="change-preset-format">Format</label>
@@ -443,7 +436,6 @@
   </header>
   <div class="fl-dialog__body">
     <div class="fl-stack fl-stack--gap-4">
-      <div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__title">The preset was not saved</p><p class="fl-alert__text">The preset no longer exists. It was deleted elsewhere.</p></div></div>
       <div class="fl-stack fl-stack--gap-4">
       <div class="fl-field">
         <label class="fl-field__label" for="refused-preset-name">Name</label>
@@ -453,8 +445,8 @@
       <div class="admin-preset__size">
       <div class="fl-field">
         <label class="fl-field__label" for="refused-preset-width">Width</label>
-        <span class="fl-input"><input class="fl-input__control" type="number" inputmode="numeric" id="refused-preset-width" min="1" max="16384" value="2400" aria-describedby="refused-preset-width-help"></span>
-        <p class="fl-field__help" id="refused-preset-width-help">In pixels.</p>
+        <span class="fl-input"><input class="fl-input__control" type="number" inputmode="numeric" id="refused-preset-width" min="1" max="16384" value="40000" aria-invalid="true" aria-describedby="refused-preset-width-error"></span>
+        <p class="fl-field__error" id="refused-preset-width-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>The width is at most 16384 pixels.</p>
       </div>
       <div class="fl-field">
         <label class="fl-field__label" for="refused-preset-height">Height</label>
@@ -471,7 +463,7 @@
       <div class="fl-field">
         <label class="fl-field__label" for="refused-preset-quality">Quality</label>
         <span class="fl-input"><input class="fl-input__control" type="number" inputmode="numeric" id="refused-preset-quality" min="1" max="100" value="82" aria-describedby="refused-preset-quality-help"></span>
-        <p class="fl-field__help" id="refused-preset-quality-help">From 1 to 100.</p>
+        <p class="fl-field__help" id="refused-preset-quality-help">From 1 to 100; 80 when left empty.</p>
       </div>
       <div class="fl-field">
         <label class="fl-field__label" for="refused-preset-format">Format</label>
@@ -484,6 +476,70 @@
   <footer class="fl-dialog__footer">
     <button class="fl-button" type="button" command="close" commandfor="refused-preset-dialog">Cancel</button>
     <button class="fl-button fl-button--primary" type="button" command="close" commandfor="refused-preset-dialog">Save</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog" id="forbidden-preset-dialog" aria-labelledby="forbidden-preset-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="forbidden-preset-dialog-title">Change the preset hero</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="forbidden-preset-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+      <div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__title">The preset was not saved</p><p class="fl-alert__text">You may not make this change.</p></div></div>
+      <div class="fl-stack fl-stack--gap-4">
+      <div class="fl-field">
+        <label class="fl-field__label" for="forbidden-preset-name">Name</label>
+        <span class="fl-input"><input class="fl-input__control" type="text" id="forbidden-preset-name" value="hero" readonly aria-describedby="forbidden-preset-name-help"></span>
+        <p class="fl-field__help" id="forbidden-preset-name-help">The name of a preset does not change: image addresses carry it.</p>
+      </div>
+      <div class="admin-preset__size">
+      <div class="fl-field">
+        <label class="fl-field__label" for="forbidden-preset-width">Width</label>
+        <span class="fl-input"><input class="fl-input__control" type="number" inputmode="numeric" id="forbidden-preset-width" min="1" max="16384" value="2400" aria-describedby="forbidden-preset-width-help"></span>
+        <p class="fl-field__help" id="forbidden-preset-width-help">In pixels.</p>
+      </div>
+      <div class="fl-field">
+        <label class="fl-field__label" for="forbidden-preset-height">Height</label>
+        <span class="fl-input"><input class="fl-input__control" type="number" inputmode="numeric" id="forbidden-preset-height" min="1" max="16384" value="1200" aria-describedby="forbidden-preset-height-help"></span>
+        <p class="fl-field__help" id="forbidden-preset-height-help">In pixels.</p>
+      </div>
+      </div>
+      <div class="admin-media__quiet">Leave the width or the height empty to keep the proportions of the image.</div>
+      <div class="fl-field">
+        <label class="fl-field__label" for="forbidden-preset-fit">Fit</label>
+        <span class="fl-select"><select class="fl-select__control" id="forbidden-preset-fit" aria-describedby="forbidden-preset-fit-help"><option value="">Default</option><option>Contain</option><option selected>Cover</option><option>Fill</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+        <p class="fl-field__help" id="forbidden-preset-fit-help">Cover crops the image around its focal point. Contain keeps all of it. Fill stretches it.</p>
+      </div>
+      <div class="fl-field">
+        <label class="fl-field__label" for="forbidden-preset-quality">Quality</label>
+        <span class="fl-input"><input class="fl-input__control" type="number" inputmode="numeric" id="forbidden-preset-quality" min="1" max="100" value="82" aria-describedby="forbidden-preset-quality-help"></span>
+        <p class="fl-field__help" id="forbidden-preset-quality-help">From 1 to 100; 80 when left empty.</p>
+      </div>
+      <div class="fl-field">
+        <label class="fl-field__label" for="forbidden-preset-format">Format</label>
+        <span class="fl-select"><select class="fl-select__control" id="forbidden-preset-format" aria-describedby="forbidden-preset-format-help"><option value="">Default</option><option>Auto</option><option selected>WebP</option><option>AVIF</option><option>JPEG</option><option>PNG</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+        <p class="fl-field__help" id="forbidden-preset-format-help">Auto sends the best format the browser that asks takes.</p>
+      </div>
+    </div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="forbidden-preset-dialog">Cancel</button> <button class="fl-button fl-button--primary" type="button" command="close" commandfor="forbidden-preset-dialog">Save</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="delete-preset-refused-dialog" role="alertdialog" aria-labelledby="delete-preset-refused-dialog-title" aria-describedby="delete-preset-refused-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="delete-preset-refused-dialog-title">Delete the preset hero?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="delete-preset-refused-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+      <div id="delete-preset-refused-text">Image addresses that name this preset stop working. It cannot be brought back from here.</div>
+      <div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__title">The preset was not deleted</p><p class="fl-alert__text">You may not make this change.</p></div></div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="delete-preset-refused-dialog" autofocus>Cancel</button> <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="delete-preset-refused-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg>Delete the preset</button>
   </footer>
 </dialog>
 <dialog class="fl-dialog fl-dialog--s" id="delete-preset-dialog" role="alertdialog" aria-labelledby="delete-preset-dialog-title" aria-describedby="delete-preset-text">

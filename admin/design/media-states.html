@@ -650,7 +650,7 @@
 <div class="fl-stack fl-app-shell__page mock-state" id="folders-failed" data-mock-label="Folders not read">
   <header class="fl-page-header">
     <div class="fl-page-header__main">
-      <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Media</h1><span class="fl-page-header__count">214<span class="fl-visually-hidden"> files</span></span></div>
+      <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Media</h1><span class="fl-page-header__count">12<span class="fl-visually-hidden"> files</span></span></div>
       <p class="fl-page-header__subtitle">Drop files anywhere on this page, or paste them, to upload them to the open folder.</p>
     </div>
     <div class="fl-page-header__actions">
@@ -669,7 +669,10 @@
     <section class="fl-card admin-media__results" aria-labelledby="ff-folder-title">
       <header class="fl-card__header">
         <h2 class="fl-card__title" id="ff-folder-title">All media</h2>
+        <div class="fl-card__actions">
+          <button class="fl-button" type="button" command="show-modal" commandfor="root-new-folder-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-folder-plus"/></svg>New folder</button>
 
+        </div>
       </header>
       <div class="fl-card__body fl-card__body--flush">
       <div class="fl-toolbar" role="group" aria-label="Search and filters">
@@ -720,8 +723,8 @@
       </div>
       <footer class="fl-card__footer">
       <nav class="fl-pagination" aria-label="Pages of the files">
-        <p class="fl-pagination__range">1 to 48 of 214</p>
-        <ul class="fl-pagination__pages" role="list"><li><span class="fl-pagination__step" role="link" aria-disabled="true" aria-label="Previous page"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-chevron-left"/></svg></span></li><li><a class="fl-pagination__page" href="#" aria-label="Page 1" aria-current="page">1</a></li><li><a class="fl-pagination__page" href="#" aria-label="Page 2">2</a></li><li><a class="fl-pagination__page" href="#" aria-label="Page 3">3</a></li><li><a class="fl-pagination__page" href="#" aria-label="Page 4">4</a></li><li><a class="fl-pagination__page" href="#" aria-label="Page 5">5</a></li><li><a class="fl-pagination__step" href="#" rel="next" aria-label="Next page"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li></ul>
+        <p class="fl-pagination__range">1 to 12 of 12</p>
+        <ul class="fl-pagination__pages" role="list"><li><span class="fl-pagination__step" role="link" aria-disabled="true" aria-label="Previous page"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-chevron-left"/></svg></span></li><li><a class="fl-pagination__page" href="#" aria-label="Page 1" aria-current="page">1</a></li><li><span class="fl-pagination__step" role="link" aria-disabled="true" aria-label="Next page"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-chevron-right"/></svg></span></li></ul>
       </nav>
       </footer>
     </section>

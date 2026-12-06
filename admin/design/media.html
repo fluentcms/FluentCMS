@@ -407,6 +407,66 @@
     <button class="fl-button" type="button" command="close" commandfor="asset-panel">Close</button>
   </footer>
 </dialog>
+<dialog class="fl-dialog fl-dialog--s" id="rename-folder-taken-dialog" aria-labelledby="rename-folder-taken-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="rename-folder-taken-dialog-title">Rename folder</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="rename-folder-taken-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-field"><label class="fl-field__label" for="rename-folder-taken-name">Folder name <span class="fl-field__required" aria-hidden="true">*</span></label><span class="fl-input"><input class="fl-input__control" type="text" id="rename-folder-taken-name" value="2025" maxlength="256" required autocomplete="off" aria-invalid="true" aria-describedby="rename-folder-taken-name-error"></span><p class="fl-field__error" id="rename-folder-taken-name-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>A folder of this name is already there.</p></div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="rename-folder-taken-dialog">Cancel</button> <button class="fl-button fl-button--primary" type="button" command="close" commandfor="rename-folder-taken-dialog">Rename</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="rename-folder-gone-dialog" aria-labelledby="rename-folder-gone-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="rename-folder-gone-dialog-title">Rename folder</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="rename-folder-gone-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4"><div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__title">The folder was not renamed</p><p class="fl-alert__text">The folder no longer exists.</p></div></div></div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="rename-folder-gone-dialog" autofocus>Close</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="move-folder-cycle-dialog" aria-labelledby="move-folder-cycle-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="move-folder-cycle-dialog-title">Move the folder 2026</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="move-folder-cycle-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4"><div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__title">The folder was not moved</p><p class="fl-alert__text">A folder cannot move into itself or into a folder inside it.</p></div></div><div class="fl-field"><label class="fl-field__label" for="move-folder-cycle-target">Move to</label><span class="fl-select"><select class="fl-select__control" id="move-folder-cycle-target"><option value="">Choose a folder</option><option>All media</option><option>Articles</option><option>Articles / 2025</option><option>Authors</option><option>Brand</option><option>Brand / Logos</option><option>Documents</option><option>Events</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span></div></div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="move-folder-cycle-dialog">Cancel</button> <button class="fl-button fl-button--primary" type="button" command="close" commandfor="move-folder-cycle-dialog">Move</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="move-folder-forbidden-dialog" aria-labelledby="move-folder-forbidden-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="move-folder-forbidden-dialog-title">Move the folder 2026</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="move-folder-forbidden-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4"><div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__title">The folder was not moved</p><p class="fl-alert__text">You may not make this change.</p></div></div><div class="fl-field"><label class="fl-field__label" for="move-folder-forbidden-target">Move to</label><span class="fl-select"><select class="fl-select__control" id="move-folder-forbidden-target"><option value="">Choose a folder</option><option>All media</option><option>Articles</option><option>Articles / 2025</option><option>Authors</option><option>Brand</option><option>Brand / Logos</option><option>Documents</option><option selected>Events</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span></div></div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="move-folder-forbidden-dialog">Cancel</button> <button class="fl-button fl-button--primary" type="button" command="close" commandfor="move-folder-forbidden-dialog">Move</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="new-folder-failed-dialog" aria-labelledby="new-folder-failed-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="new-folder-failed-dialog-title">New folder</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="new-folder-failed-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4"><div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__title">The folder was not created</p><p class="fl-alert__text">The change could not be saved. Try again.</p></div></div><div class="fl-field"><label class="fl-field__label" for="new-folder-failed-name">Folder name <span class="fl-field__required" aria-hidden="true">*</span></label><span class="fl-input"><input class="fl-input__control" type="text" id="new-folder-failed-name" value="Covers" maxlength="256" required autocomplete="off"></span></div></div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="new-folder-failed-dialog">Cancel</button> <button class="fl-button fl-button--primary" type="button" command="close" commandfor="new-folder-failed-dialog">Create</button>
+  </footer>
+</dialog>
 <div class="fl-toast-region" id="folder-created-toast" role="region" aria-label="Notifications" popover="manual">
   <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">Folder Covers created.</p></div><button class="fl-toast__close" type="button" aria-label="Close"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 </div>
