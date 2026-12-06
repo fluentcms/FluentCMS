@@ -1,0 +1,51 @@
+@* Several roles in one combobox (decided in slice S4, A9; admin/design/users-invitations.html#invite-filled): the chosen
+   roles are tags in the box, and the list shows each role with its site, or "Every site". The page reads the roles, and
+   says itself while they are read or could not be. *@
+@inject AdminContext Context
+@inject IStringLocalizer<CommonResources> L
+
+<FlField Label="@Label" Help="@(Value.Count == 0 ? EmptyHelp : null)" For="@Id">
+    <FlCombobox TValue="string[]" id="@Id" Options="@Options" Value="@chosen" ValueChanged="@OnChangedAsync" ValueExpression="@(() => chosen)"
+                Placeholder="@Placeholder" Disabled="@Disabled" />
+</FlField>
+
+@code {
+    private string[] chosen = [];
+
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<RoleSummary> Roles { get; set; } = [];
+
+    // The ids of the roles chosen, in the order they were chosen.
+    [Parameter]
+    public IReadOnlyList<Guid> Value { get; set; } = [];
+
+    [Parameter]
+    public EventCallback<IReadOnlyList<Guid>> ValueChanged { get; set; }
+
+    [Parameter]
+    public string? Placeholder { get; set; }
+
+    // The help while no role is chosen, such as what an invitation without a role gives.
+    [Parameter]
+    public string? EmptyHelp { get; set; }
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    private IReadOnlyList<FlComboboxOption> Options =>
+        [.. Roles.Select(role => new FlComboboxOption(role.Id.ToString("D"), role.Name) { Note = RoleNames.Note(role, L, Context) })];
+
+    protected override void OnParametersSet() => chosen = [.. Value.Select(id => id.ToString("D"))];
+
+    private Task OnChangedAsync(string[] values)
+    {
+        chosen = values;
+        return ValueChanged.InvokeAsync([.. values.Select(Guid.Parse)]);
+    }
+}

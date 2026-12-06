@@ -1,0 +1,27 @@
+@* A fact of a description list with the action that changes it beside the value (decided in slice S4, A6): "Active" and
+   "Deactivate" in the row "State". *@
+
+<div class="fl-description-list__item">
+    <dt>@Term</dt>
+    <dd>
+        @if (Action is null)
+        {
+            @ChildContent
+        }
+        else
+        {
+            <span class="fl-cluster fl-cluster--between fl-cluster--gap-2"><span>@ChildContent</span>@Action</span>
+        }
+    </dd>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Term { get; set; } = string.Empty;
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter]
+    public RenderFragment? Action { get; set; }
+}

@@ -108,4 +108,34 @@
   <data name="Common.Leave.Cancel" xml:space="preserve">
     <value>Keep editing</value>
   </data>
+  <data name="Common.Roles.EverySite" xml:space="preserve">
+    <value>Every site</value>
+  </data>
+  <data name="Common.Dialog.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Common.Sessions.EndTitle" xml:space="preserve">
+    <value>End the session?</value>
+  </data>
+  <data name="Common.Sessions.EndText" xml:space="preserve">
+    <value>The session of {0}, signed in {1}, ends at its next request. {2} signs in again to go on there.</value>
+  </data>
+  <data name="Common.Sessions.EndTextNoTime" xml:space="preserve">
+    <value>The session of {0} ends at its next request. {1} signs in again to go on there.</value>
+  </data>
+  <data name="Common.Sessions.EndConfirm" xml:space="preserve">
+    <value>End the session</value>
+  </data>
+  <data name="Common.Sessions.SignedIn" xml:space="preserve">
+    <value>Signed in</value>
+  </data>
+  <data name="Common.Sessions.NoTime" xml:space="preserve">
+    <value>Sign-in time unknown</value>
+  </data>
+  <data name="Common.Logins.RemoveTitle" xml:space="preserve">
+    <value>Remove the login?</value>
+  </data>
+  <data name="Common.Logins.RemoveConfirm" xml:space="preserve">
+    <value>Remove the login</value>
+  </data>
 </root>
