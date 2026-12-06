@@ -1,4 +1,5 @@
 using FluentCMS.Admin.Api;
+using FluentCMS.Components;
 using Microsoft.Extensions.Localization;
 
 namespace FluentCMS.Admin.Administration.Jobs;
@@ -32,6 +33,14 @@ internal static class JobTexts
 
     public static string Status(string status, IStringLocalizer<JobsResources> texts) =>
         JobsApi.Statuses.Contains(status, StringComparer.Ordinal) ? texts[$"Jobs.Status.{status}"] : status;
+
+    public static FlBadgeTone Tone(string status) => status switch
+    {
+        "running" => FlBadgeTone.Info,
+        "succeeded" => FlBadgeTone.Success,
+        "dead_lettered" => FlBadgeTone.Danger,
+        _ => FlBadgeTone.Neutral,
+    };
 
     public static string Outcome(string? outcome, IStringLocalizer<JobsResources> texts) =>
         outcome is null ? texts["Jobs.Outcome.None"]
