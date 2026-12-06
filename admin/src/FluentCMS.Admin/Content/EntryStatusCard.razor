@@ -232,23 +232,38 @@
             return;
         }
 
-        if (entry.Status is { } status)
+        // With both moments pending the badges stand one under the other, each naming what it does (entry-inspector.html#both-scheduled).
+        if (entry.ScheduledPublishAt is not null && entry.ScheduledUnpublishAt is not null)
         {
-            <FlBadge Tone="@EntryStatuses.Tone(status)" Dot>@L[$"Content.Status.{status}"]</FlBadge>
+            <span class="admin-facts__lines">
+                @StatusBadge(entry)
+                @Pending(entry.ScheduledPublishAt, publish: true, named: true)
+                @Pending(entry.ScheduledUnpublishAt, publish: false, named: true)
+            </span>
+            return;
         }
 
+        @StatusBadge(entry)
         @Pending(entry.ScheduledPublishAt, publish: true)
         @Pending(entry.ScheduledUnpublishAt, publish: false)
     };
 
-    private RenderFragment Pending(DateTimeOffset? at, bool publish) => __builder =>
+    private RenderFragment StatusBadge(ContentEntry entry) => __builder =>
+    {
+        if (entry.Status is { } status)
+        {
+            <FlBadge Tone="@EntryStatuses.Tone(status)" Dot>@L[$"Content.Status.{status}"]</FlBadge>
+        }
+    };
+
+    private RenderFragment Pending(DateTimeOffset? at, bool publish, bool named = false) => __builder =>
     {
         if (at is not { } moment)
         {
             return;
         }
 
-        <text>@Space<FlBadge Tone="@(publish ? FlBadgeTone.Pending : FlBadgeTone.Danger)" Icon="FlIcons.Clock"><span class="fl-visually-hidden">@($"{L[publish ? "Content.Badge.PublishAt" : "Content.Badge.UnpublishAt"]} ")</span><time datetime="@moment.ToString("O", System.Globalization.CultureInfo.InvariantCulture)">@Clock.Moment(moment)</time></FlBadge></text>
+        <text>@Space<FlBadge Tone="@(publish ? FlBadgeTone.Pending : FlBadgeTone.Danger)" Icon="FlIcons.Clock"><span class="@(named ? null : "fl-visually-hidden")">@($"{L[publish ? "Content.Badge.PublishAt" : "Content.Badge.UnpublishAt"]} ")</span><time datetime="@moment.ToString("O", System.Globalization.CultureInfo.InvariantCulture)">@Clock.Moment(moment)</time></FlBadge></text>
     };
 
     private RenderFragment Foot => __builder =>

@@ -21,7 +21,7 @@
               Open="@open" OpenChanged="OnOpenChanged">
         <ChildContent>
             <div class="fl-stack fl-stack--gap-3">
-                <ListToolbar @key="shown" Type="@target" Searchable="@Searches" Query="@criteria" QueryChanged="OnCriteriaAsync" Flush IdPrefix="@(DialogId + "-")" />
+                <ListToolbar @key="shown" Type="@target" Searchable="@Searches" Query="@criteria" QueryChanged="OnCriteriaAsync" Flush IdPrefix="@(DialogId + "-")" Locale="@shown.Request.Locale" />
                 @if (failed)
                 {
                     <div role="alert">

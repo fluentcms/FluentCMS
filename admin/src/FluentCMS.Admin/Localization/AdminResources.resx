@@ -557,6 +557,9 @@
   <data name="Content.Filter.IdHelp" xml:space="preserve">
     <value>The id of an entry.</value>
   </data>
+  <data name="Content.Filter.EntriesHelp" xml:space="preserve">
+    <value>Type to find entries of {0}. The first {1} that match are listed.</value>
+  </data>
   <data name="Content.Filter.IdsHelp" xml:space="preserve">
     <value>The ids of entries, separated with commas.</value>
   </data>
@@ -1933,6 +1936,9 @@
   </data>
   <data name="Content.Versions.To" xml:space="preserve">
     <value>To</value>
+  </data>
+  <data name="Content.Versions.Back" xml:space="preserve">
+    <value>Back to versions</value>
   </data>
   <data name="Content.Versions.Choice" xml:space="preserve">
     <value>{0}, {1}</value>

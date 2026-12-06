@@ -41,6 +41,20 @@ public sealed class EntryPanelTests : ContentFormTestContext
         app.WaitForAssertion(() => ListReads().ShouldBeGreaterThan(lists));
     }
 
+    // The fields stand in the groups of the page in one stack, the status card under them, without the page's columns.
+    [Fact]
+    public void ThePanelsFieldsStandInTheGroupsOfThePageInOneStack()
+    {
+        Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        var app = Open("Hello");
+
+        var panel = app.Find("dialog#entry-panel");
+        panel.QuerySelectorAll(".fl-columns, aside").ShouldBeEmpty();
+        panel.QuerySelector(".fl-card .admin-fields [id$='title']").ShouldNotBeNull();
+        panel.QuerySelector("[id$='card-status']").ShouldNotBeNull();
+        panel.QuerySelector("p.fl-cluster")!.TextContent.ShouldNotContain(" by ");
+    }
+
     // A press that begins before a change of a field is rendered ends on the same button, so its click is not lost.
     [Fact]
     public void TheButtonsAtTheFootStayTheSameAcrossTheFormsRenders()

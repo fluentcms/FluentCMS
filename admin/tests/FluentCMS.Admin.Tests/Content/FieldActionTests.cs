@@ -1,13 +1,20 @@
+using System.Reflection;
 using System.Text.Json.Nodes;
+using Bunit;
 using FluentCMS.Admin.Api;
+using FluentCMS.Admin.Content;
 using FluentCMS.Admin.Fields;
+using FluentCMS.Admin.Plugins;
+using FluentCMS.Admin.Plugins.Sample;
+using FluentCMS.Components;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
+using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
 
 namespace FluentCMS.Admin.Tests.Content;
 
-// What an action on a field answers and which value fits a field (spec 5.5). The menu of the actions in the form is checked
-// again once the form is rebuilt (#3743).
+// What an action on a field answers and which value fits a field (spec 5.5).
 public sealed class FieldActionTests
 {
     // The contract's result for another locale (#3513): it names the locale, and the results of before name none.
@@ -46,4 +53,307 @@ public sealed class FieldActionTests
     [InlineData("integer", false, "null", true)]
     public void AValueFitsAFieldOnlyInTheShapeOfItsType(string type, bool multiple, string json, bool fits) =>
         FieldValues.Fits(new SchemaFieldDescription { Name = "value", Type = type, Multiple = multiple, Validation = new() }, JsonNode.Parse(json)).ShouldBe(fits);
+}
+
+// The field actions of the admin halves in the form (A-38, spec 5.1), through the sample half: the menu of a field whose type
+// an enabled half's action names, on the fields its FieldsFrom names and that the caller may change; the half loaded when
+// the menu first opens; and a result that goes into the draft as an unsaved change, or leaves it as it was.
+public sealed class FieldActionFormTests : ContentFormTestContext
+{
+    private const string Sample = "FluentCMS.Admin.Plugins.Sample.";
+    private const string FieldsRead = "reviews/fields";
+
+    private readonly SampleLoader loader = new();
+    private readonly List<string?> fieldReads = [];
+    private readonly Guid review;
+    private readonly Guid other;
+
+    public FieldActionFormTests()
+    {
+        Management.SetTypes(MainSite, Type("review", fields: [Field("title"), Field("body", "longText"), Field("rating", "integer")]));
+        review = Content.Add("review", new JsonObject { ["title"] = "great", ["body"] = "A fine place.", ["rating"] = 4 });
+        other = Content.Add("review", new JsonObject { ["title"] = "poor", ["body"] = "Cold soup.", ["rating"] = 1 });
+        var content = Management.Respond;
+        Management.Respond = (request, path, body) => path == FieldsRead ? FieldsAnswer(request) : content?.Invoke(request, path, body);
+    }
+
+    [Fact]
+    public void TheSampleHalfsActionShowsOnItsFieldTypesAndItsHalfLoadsWhenTheMenuFirstOpens()
+    {
+        var app = LoadReview(Reviews);
+
+        Menus(app).ShouldBe(["title", "body"]);
+        loader.Loads.ShouldBe(0);
+
+        Open(app, "title");
+        app.WaitForAssertion(() => Items(app, "title").ShouldBe(["Shout"]));
+        loader.Loads.ShouldBe(1);
+        Form(app).HasUnsavedChanges.ShouldBeFalse();
+
+        Run(app, "title", "Shout");
+
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("GREAT"));
+        Form(app).HasUnsavedChanges.ShouldBeTrue();
+        app.WaitForAssertion(() => Toasts(app).ShouldContain(Text("Content.FieldActions.Changed", "Shout", "Title")));
+        Content.Writes.ShouldBeEmpty();
+
+        Open(app, "body");
+        app.WaitForAssertion(() => Items(app, "body").ShouldBe(["Shout"]));
+        loader.Loads.ShouldBe(1);
+
+        Save(app);
+        app.WaitForAssertion(() => Content.Writes.ShouldHaveSingleItem().Body["title"]!.GetValue<string>().ShouldBe("GREAT"));
+    }
+
+    [Fact]
+    public void AnActionThatAsksIsConfirmedFirstAndItsCancelLeavesTheDraft()
+    {
+        var app = LoadReview(Reviews with { FieldActions = [Declared("ClearFieldAction", "clear")] });
+        Open(app, "title");
+        app.WaitForAssertion(() => Items(app, "title").ShouldBe(["Clear"]));
+
+        Run(app, "title", "Clear");
+        app.WaitForAssertion(() => Dialog(app, "Clear").Instance.Open.ShouldBeTrue());
+        Dialog(app, "Clear").Find("p").TextContent.ShouldBe("Clear title?");
+        Answer(app, "Clear", Text("Content.FieldActions.Cancel"));
+
+        app.WaitForAssertion(() => app.FindComponents<FlDialog>().ShouldNotContain(found => found.Instance.Open));
+        Input(app, "title").GetAttribute("value").ShouldBe("great");
+        Form(app).HasUnsavedChanges.ShouldBeFalse();
+
+        Run(app, "title", "Clear");
+        app.WaitForAssertion(() => Dialog(app, "Clear").Instance.Open.ShouldBeTrue());
+        Answer(app, "Clear", "Clear");
+
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBeNullOrEmpty());
+        Form(app).HasUnsavedChanges.ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData("ThrowingFieldAction", "throw", "Throw", "Content.FieldActions.Failed")]
+    [InlineData("ObjectFieldAction", "object", "Object", "Content.FieldActions.WrongValue")]
+    public void AnActionThatFailsOrGivesAValueTheFieldDoesNotTakeSaysSoAndLeavesTheDraft(string type, string name, string label, string said)
+    {
+        var app = LoadReview(Reviews with { FieldActions = [Declared(type, name)] });
+        Open(app, "title");
+        app.WaitForAssertion(() => Items(app, "title").ShouldBe([label]));
+
+        Run(app, "title", label);
+
+        app.WaitForAssertion(() => Toasts(app).ShouldContain(Text(said)));
+        Input(app, "title").GetAttribute("value").ShouldBe("great");
+        Form(app).HasUnsavedChanges.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void AnActionThatDoesNotApplyToTheFieldIsLeftOut()
+    {
+        var app = LoadReview(Reviews with { FieldActions = [Declared("NeverFieldAction", "never")] });
+
+        Open(app, "title");
+
+        app.WaitForAssertion(() => Menu(app, "title").Find(".fl-menu__item").TextContent.Trim().ShouldBe(Text("Content.FieldActions.None")));
+        Items(app, "title").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void FieldsFromNamesTheFieldsBeforeTheHalfLoadsAndIsReadOnce()
+    {
+        var app = LoadReview(Reviews with { FieldActions = [Declared("ShoutAction", "shout", fieldsFrom: FieldsRead + "#fields")] });
+
+        app.WaitForAssertion(() => Menus(app).ShouldBe(["body"]));
+        fieldReads.ShouldHaveSingleItem();
+        loader.Loads.ShouldBe(0);
+    }
+
+    [Fact]
+    public void AFieldTheCallerMayNotChangeHasNoActions()
+    {
+        Management.Access[MainSite]["types"]!["review"]!["updatableFields"] = new JsonArray("body", "rating");
+
+        var app = LoadReview(Reviews);
+
+        Menus(app).ShouldBe(["body"]);
+    }
+
+    [Fact]
+    public void ACallerWhoMayNotChangeTheEntryHasNoActionsAndReadsNoFieldsFrom()
+    {
+        Management.Access[MainSite]["types"]!["review"]!["update"] = false;
+
+        var app = LoadReview(Reviews with { FieldActions = [Declared("ShoutAction", "shout", fieldsFrom: FieldsRead + "#fields")] });
+
+        Menus(app).ShouldBeEmpty();
+        fieldReads.ShouldBeEmpty();
+    }
+
+    // The result of an action asked on one entry never reaches the next entry the form shows.
+    [Fact]
+    public async Task AResultThatComesAfterTheFormLoadedAnotherEntryIsDropped()
+    {
+        HeldFieldAction.Release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        HeldFieldAction.Answered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var app = LoadReview(Reviews with { FieldActions = [Declared("HeldFieldAction", "held")] });
+        Open(app, "title");
+        app.WaitForAssertion(() => Items(app, "title").ShouldBe(["Held"]));
+        Run(app, "title", "Held");
+
+        Navigation.NavigateTo($"content/review/{other:D}");
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("poor"));
+        HeldFieldAction.Release.SetResult();
+        await HeldFieldAction.Answered.Task.WaitAsync(Xunit.TestContext.Current.CancellationToken);
+
+        // The menu's continuation after the action is posted to the renderer, which these calls let run first.
+        await app.InvokeAsync(() => { });
+        await app.InvokeAsync(() => { });
+        Toasts(app).ShouldNotContain(text => text.StartsWith("Held changed", StringComparison.Ordinal));
+        Input(app, "title").GetAttribute("value").ShouldBe("poor");
+        Form(app).HasUnsavedChanges.ShouldBeFalse();
+    }
+
+    // An action that throws ObjectDisposedException once its menu went with the entry was stopped, not failed.
+    [Fact]
+    public async Task AnActionThatFindsItsFormGoneIsNotAFailure()
+    {
+        DisposedFieldAction.Release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        DisposedFieldAction.Thrown = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var app = LoadReview(Reviews with { FieldActions = [Declared("DisposedFieldAction", "disposed")] });
+        Open(app, "title");
+        app.WaitForAssertion(() => Items(app, "title").ShouldBe(["Disposed"]));
+        Run(app, "title", "Disposed");
+
+        Navigation.NavigateTo($"content/review/{other:D}");
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("poor"));
+        DisposedFieldAction.Release.SetResult();
+        await DisposedFieldAction.Thrown.Task.WaitAsync(Xunit.TestContext.Current.CancellationToken);
+
+        await app.InvokeAsync(() => { });
+        await app.InvokeAsync(() => { });
+        Toasts(app).ShouldNotContain(Text("Content.FieldActions.Failed"));
+    }
+
+    // Without unsaved changes the form moves to the locale at once; the value is an unsaved change there, and the locale the
+    // form showed keeps its value.
+    [Fact]
+    public void AValueForAnotherLocaleMovesTheFormThereAsAnUnsavedChange()
+    {
+        var app = LoadTwoLocales();
+
+        RunElsewhere(app);
+
+        app.WaitForAssertion(() => Navigation.Uri.ShouldBe($"http://localhost/content/review/{review:D}?locale=fr"));
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("ailleurs"));
+        Input(app, "body").GetAttribute("value").ShouldBe("Un bel endroit.");
+        Form(app).HasUnsavedChanges.ShouldBeTrue();
+        Content.Writes.ShouldBeEmpty();
+
+        Save(app);
+        app.WaitForAssertion(() => Content.Writes.ShouldHaveSingleItem().Locale.ShouldBe("fr"));
+        Content.Writes[0].Body["title"]!.GetValue<string>().ShouldBe("ailleurs");
+    }
+
+    // A declined leave keeps the locale shown as the user left it, drops the value and says so.
+    [Fact]
+    public void ADeclinedLeaveDropsTheValueAndSaysSo()
+    {
+        var app = LoadTwoLocales();
+        Input(app, "body").Input("Mine");
+
+        RunElsewhere(app);
+        app.WaitForAssertion(() => Dialog(app, Text("Content.Form.Leave.Title")).Instance.Open.ShouldBeTrue());
+        Answer(app, Text("Content.Form.Leave.Title"), Text("Content.Form.Leave.Cancel"));
+
+        app.WaitForAssertion(() => Toasts(app).ShouldContain(Text("Content.FieldActions.Stayed", "Elsewhere", "fr")));
+        Navigation.Uri.ShouldBe($"http://localhost/content/review/{review:D}?locale=en");
+        Input(app, "body").GetAttribute("value").ShouldBe("Mine");
+        Input(app, "title").GetAttribute("value").ShouldBe("great");
+    }
+
+    private static AdminPluginManifest Reviews => AdminPluginManifestJson.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, AdminPluginManifest.FileName)));
+
+    private static AdminManifestFieldAction Declared(string type, string name, string? fieldsFrom = null) =>
+        new() { Type = Sample + type, Name = name, FieldTypes = ["text", "longText"], FieldsFrom = fieldsFrom };
+
+    private HttpResponseMessage FieldsAnswer(HttpRequestMessage request)
+    {
+        lock (fieldReads)
+        {
+            fieldReads.Add(request.RequestUri!.Query);
+        }
+
+        return Json(new JsonObject { ["fields"] = new JsonObject { ["review"] = new JsonArray("body") } });
+    }
+
+    private IRenderedComponent<AdminApp> LoadReview(AdminPluginManifest half)
+    {
+        Services.AddSingleton(new AdminPluginCatalog([half], []));
+        Services.AddScoped<IAdminAssemblyLoader>(_ => loader);
+        Management.Plugins[MainSite] = [Plugin("reviews", enabled: true)];
+        var app = Load($"content/review/{review:D}");
+        app.WaitForAssertion(() => Input(app, "title"));
+        return app;
+    }
+
+    // The review in English and French, its title and body localizable, with the sample's action that gives a value for French.
+    private IRenderedComponent<AdminApp> LoadTwoLocales()
+    {
+        Management.AddLocale(MainSite, "fr", 1);
+        var title = Field("title");
+        title["localizable"] = true;
+        var body = Field("body", "longText");
+        body["localizable"] = true;
+        var localized = Type("review", fields: [title, body, Field("rating", "integer")]);
+        localized["localized"] = true;
+        Management.SetTypes(MainSite, localized);
+        Content.Add("review", new JsonObject { ["title"] = "génial", ["body"] = "Un bel endroit.", ["rating"] = 4 }, id: review, locale: "fr");
+        ElsewhereFieldAction.Locale = "fr";
+        var app = LoadReview(Reviews with { FieldActions = [Declared("ElsewhereFieldAction", "elsewhere")] });
+        app.WaitForAssertion(() => Navigation.Uri.ShouldBe($"http://localhost/content/review/{review:D}?locale=en"));
+        return app;
+    }
+
+    private static void RunElsewhere(IRenderedComponent<AdminApp> app)
+    {
+        Open(app, "title");
+        app.WaitForAssertion(() => Items(app, "title").ShouldBe(["Elsewhere"]));
+        Run(app, "title", "Elsewhere");
+    }
+
+    private static ContentForm Form(IRenderedComponent<AdminApp> app) => app.FindComponent<ContentForm>().Instance;
+
+    // The fields with a menu of actions, by name.
+    private static string[] Menus(IRenderedComponent<AdminApp> app) =>
+        [.. app.FindComponents<FieldActionMenu>().Select(menu => menu.Instance.FieldLabel.ToLowerInvariant())];
+
+    private static IRenderedComponent<FieldActionMenu> Menu(IRenderedComponent<AdminApp> app, string field) =>
+        app.FindComponents<FieldActionMenu>().Single(menu => string.Equals(menu.Instance.FieldLabel, field, StringComparison.OrdinalIgnoreCase));
+
+    // The menu's button, which opens the library's popover and reads the actions that apply.
+    private static void Open(IRenderedComponent<AdminApp> app, string field)
+    {
+        var menu = Menu(app, field);
+        _ = menu.InvokeAsync(() => menu.FindComponents<FlButton>()[0].Instance.OnClick.InvokeAsync());
+    }
+
+    private static string[] Items(IRenderedComponent<AdminApp> app, string field) =>
+        [.. Menu(app, field).FindComponents<FlMenuItem>().Where(item => !item.Instance.Disabled && !item.Instance.Busy).Select(item => item.Find(".fl-menu__text").TextContent.Trim())];
+
+    private static void Run(IRenderedComponent<AdminApp> app, string field, string label)
+    {
+        var item = Menu(app, field).FindComponents<FlMenuItem>().Single(found => found.Find(".fl-menu__text").TextContent.Trim() == label);
+        _ = item.InvokeAsync(() => item.Instance.OnClick.InvokeAsync());
+    }
+
+    private sealed class SampleLoader : IAdminAssemblyLoader
+    {
+        private int loads;
+
+        public int Loads => loads;
+
+        public Task<Assembly> LoadAsync(string assemblyName, CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref loads);
+            return Task.FromResult(typeof(ReviewsAdminPlugin).Assembly);
+        }
+    }
 }

@@ -182,6 +182,14 @@ td > .admin-wrap {
   & > dd {
     text-align: end;
   }
+
+  /* A value of more than one badge that would wrap, as a locale with a
+     publish and an unpublish scheduled: one under the other, at the end. */
+  & > dd > .admin-facts__lines {
+    display: grid;
+    justify-items: end;
+    gap: var(--fl-space-1);
+  }
 }
 
 /* Entry editor (the media field, an embedded media of the rich text): the
