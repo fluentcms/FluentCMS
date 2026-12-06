@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FluentCMS admin mockups · Slices S1 to S3</title>
+<title>FluentCMS admin mockups · Slices S1 to S4</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="assets/fluentcms-components.css">
 <link rel="stylesheet" href="design.css">
@@ -13,8 +13,8 @@
 <body class="fl-root" data-mock-index>
 <main class="mock-page">
   <header>
-    <h1>FluentCMS admin: mockups of slices S1 to S3</h1>
-    <p>The shell, the dashboard, the lists and the entry editor of the rebuilt admin, drawn on the stylesheet of FluentCMS.Components 0.1.0-preview.3 before any of it is coded. The entry editor (slice S3) awaits approval; its questions are in the README. The bar at the end of each page sets the theme, the density and the direction, and the state where a page holds several. <a class="fl-link" href="README.md">README.md</a> has the sample data, what feeds each part, and what was decided for S1 and S2.</p>
+    <h1>FluentCMS admin: mockups of slices S1 to S4</h1>
+    <p>The shell, the dashboard, the lists, the entry editor, and the settings, the sites and the account of the rebuilt admin, drawn on the stylesheet of FluentCMS.Components 0.1.0-preview.3 before any of it is coded. The settings, the sites and the account (slice S4) await approval; what was decided for them is in the README. The bar at the end of each page sets the theme, the density and the direction, and the state where a page holds several. <a class="fl-link" href="README.md">README.md</a> has the sample data, what feeds each part, and what was decided for S1 and S2.</p>
   </header>
   <section class="fl-card" aria-labelledby="group-0">
     <header class="fl-card__header"><h2 class="fl-card__title" id="group-0">The shell</h2></header>
@@ -246,6 +246,124 @@
     </div>
   </section>
   <!-- /slice S3 -->
+  <!-- slice S4: settings, sites, account -->
+  <section class="fl-card" aria-labelledby="group-s4-0">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s4-0">Site settings</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="settings.html">settings.html</a><span><code>settings</code></span><span>The settings areas the user may manage, who registered each, and whose settings it holds.</span></li>
+        <li><a class="fl-link" href="settings-states.html#loading">settings-states.html#loading</a><span><code>settings</code></span><span>The areas are being read.</span></li>
+        <li><a class="fl-link" href="settings-states.html#none">settings-states.html#none</a><span><code>settings</code></span><span>No area the user may manage in this site.</span></li>
+        <li><a class="fl-link" href="settings-states.html#failed">settings-states.html#failed</a><span><code>settings</code></span><span>The read failed.</span></li>
+        <li><a class="fl-link" href="settings-states.html#part">settings-states.html#part</a><span><code>settings</code></span><span>A user who manages part of the areas: “This site”, “The defaults of the instance”.</span></li>
+        <li><a class="fl-link" href="settings-states.html#refused">settings-states.html#refused</a><span><code>settings</code></span><span>The roles of the user manage no settings here.</span></li>
+        <li><a class="fl-link" href="settings-area.html">settings-area.html</a><span><code>settings/{area}</code></span><span>AI assist in the site, following the defaults of the instance: the scopes as tabs and the generated form.</span></li>
+        <li><a class="fl-link" href="settings-area.html#own">settings-area.html#own</a><span><code>settings/{area}</code></span><span>The site’s own values, one changed: Save and “Reset to the defaults”.</span></li>
+        <li><a class="fl-link" href="settings-area.html#site-only">settings-area.html#site-only</a><span><code>settings/{area}</code></span><span>The area for a user who manages it in the site only: no tabs.</span></li>
+        <li><a class="fl-link" href="settings-area.html#reset-dialog">settings-area.html#reset-dialog</a><span><code>settings/{area}</code></span><span>The confirmation of a reset.</span></li>
+        <li><a class="fl-link" href="settings-area.html#conflict-dialog">settings-area.html#conflict-dialog</a><span><code>settings/{area}</code></span><span>Saved elsewhere meanwhile: “Yours” and “Theirs”.</span></li>
+        <li><a class="fl-link" href="settings-area.html#leave-dialog">settings-area.html#leave-dialog</a><span><code>settings/{area}</code></span><span>Leaving with unsaved changes.</span></li>
+        <li><a class="fl-link" href="settings-area.html#saved-toast">settings-area.html#saved-toast</a><span><code>settings/{area}</code></span><span>The settings are saved.</span></li>
+        <li><a class="fl-link" href="settings-defaults.html">settings-defaults.html</a><span><code>settings/{area}/defaults</code></span><span>The defaults of the instance of AI assist.</span></li>
+        <li><a class="fl-link" href="settings-defaults.html#only">settings-defaults.html#only</a><span><code>settings/{area}/defaults</code></span><span>Branding, an area every site reads from the defaults.</span></li>
+        <li><a class="fl-link" href="settings-defaults.html#reset-dialog">settings-defaults.html#reset-dialog</a><span><code>settings/{area}/defaults</code></span><span>The confirmation of a reset of the defaults.</span></li>
+        <li><a class="fl-link" href="settings-area-states.html#loading">settings-area-states.html#loading</a><span><code>settings/{area}</code></span><span>The settings are being read.</span></li>
+        <li><a class="fl-link" href="settings-area-states.html#missing">settings-area-states.html#missing</a><span><code>settings/{area}</code></span><span>No such area, or one the user may not manage here.</span></li>
+        <li><a class="fl-link" href="settings-area-states.html#read-failed">settings-area-states.html#read-failed</a><span><code>settings/{area}</code></span><span>The read failed.</span></li>
+        <li><a class="fl-link" href="settings-area-states.html#not-valid">settings-area-states.html#not-valid</a><span><code>settings/{area}</code></span><span>A save the server refused: the summary, and the message at each field.</span></li>
+        <li><a class="fl-link" href="settings-area-states.html#save-failed">settings-area-states.html#save-failed</a><span><code>settings/{area}</code></span><span>The save failed.</span></li>
+        <li><a class="fl-link" href="settings-area-states.html#reset-conflict">settings-area-states.html#reset-conflict</a><span><code>settings/{area}</code></span><span>A reset over an older version.</span></li>
+        <li><a class="fl-link" href="settings-area-states.html#reset-failed">settings-area-states.html#reset-failed</a><span><code>settings/{area}</code></span><span>The reset failed.</span></li>
+        <li><a class="fl-link" href="settings-area-states.html#plugin-page-failed">settings-area-states.html#plugin-page-failed</a><span><code>settings/{area}</code></span><span>The settings page of a plugin could not be shown.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s4-1">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s4-1">Sites and locales</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="sites.html">sites.html</a><span><code>sites</code></span><span>The site and its locales in their order.</span></li>
+        <li><a class="fl-link" href="sites.html#de-menu">sites.html#de-menu</a><span><code>sites</code></span><span>The menu of a locale: Disable, “Change the fallbacks”, Remove.</span></li>
+        <li><a class="fl-link" href="sites.html#add-dialog">sites.html#add-dialog</a><span><code>sites</code></span><span>“Add a locale”.</span></li>
+        <li><a class="fl-link" href="sites.html#fallbacks-dialog">sites.html#fallbacks-dialog</a><span><code>sites</code></span><span>The fallbacks of a locale.</span></li>
+        <li><a class="fl-link" href="sites.html#remove-dialog">sites.html#remove-dialog</a><span><code>sites</code></span><span>The confirmation of a removal.</span></li>
+        <li><a class="fl-link" href="sites.html#saved-toast">sites.html#saved-toast</a><span><code>sites</code></span><span>The site is saved.</span></li>
+        <li><a class="fl-link" href="sites-states.html#loading">sites-states.html#loading</a><span><code>sites</code></span><span>The site is being read.</span></li>
+        <li><a class="fl-link" href="sites-states.html#failed">sites-states.html#failed</a><span><code>sites</code></span><span>The read failed.</span></li>
+        <li><a class="fl-link" href="sites-states.html#not-valid">sites-states.html#not-valid</a><span><code>sites</code></span><span>A site without a name.</span></li>
+        <li><a class="fl-link" href="sites-states.html#name-refused">sites-states.html#name-refused</a><span><code>sites</code></span><span>A name the server refused.</span></li>
+        <li><a class="fl-link" href="sites-states.html#default-not-enabled">sites-states.html#default-not-enabled</a><span><code>sites</code></span><span>A default locale the site has not enabled.</span></li>
+        <li><a class="fl-link" href="sites-states.html#default-not-a-tag">sites-states.html#default-not-a-tag</a><span><code>sites</code></span><span>A default locale that is no language tag.</span></li>
+        <li><a class="fl-link" href="sites-states.html#save-failed">sites-states.html#save-failed</a><span><code>sites</code></span><span>The save failed.</span></li>
+        <li><a class="fl-link" href="sites-states.html#gone">sites-states.html#gone</a><span><code>sites</code></span><span>The site no longer exists.</span></li>
+        <li><a class="fl-link" href="sites-states.html#named">sites-states.html#named</a><span><code>sites</code></span><span>A removal refused: another locale names the locale as a fallback.</span></li>
+        <li><a class="fl-link" href="sites-states.html#has-entries">sites-states.html#has-entries</a><span><code>sites</code></span><span>A removal refused: the site has entries in the locale.</span></li>
+        <li><a class="fl-link" href="sites-states.html#change-failed">sites-states.html#change-failed</a><span><code>sites</code></span><span>A change of a locale failed.</span></li>
+        <li><a class="fl-link" href="sites-states.html#add-refused">sites-states.html#add-refused</a><span><code>sites</code></span><span>A locale the site has already.</span></li>
+        <li><a class="fl-link" href="sites-states.html#fallbacks-refused">sites-states.html#fallbacks-refused</a><span><code>sites</code></span><span>Fallbacks the server refused.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s4-2">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s4-2">Account</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="account.html">account.html</a><span><code>account</code></span><span>The sessions, the MCP clients, the external logins, two-factor sign-in, the password and the preferences.</span></li>
+        <li><a class="fl-link" href="account.html#end-session-dialog">account.html#end-session-dialog</a><span><code>account</code></span><span>The confirmation of ending a session.</span></li>
+        <li><a class="fl-link" href="account.html#end-consent-dialog">account.html#end-consent-dialog</a><span><code>account</code></span><span>The confirmation of ending the consent to an MCP client.</span></li>
+        <li><a class="fl-link" href="account.html#remove-login-dialog">account.html#remove-login-dialog</a><span><code>account</code></span><span>The confirmation of removing an external login.</span></li>
+        <li><a class="fl-link" href="account.html#new-codes-dialog">account.html#new-codes-dialog</a><span><code>account</code></span><span>New recovery codes: what is lost, and the code from the app.</span></li>
+        <li><a class="fl-link" href="account.html#turn-off-dialog">account.html#turn-off-dialog</a><span><code>account</code></span><span>Turning two-factor sign-in off.</span></li>
+        <li><a class="fl-link" href="account.html#zone-popover">account.html#zone-popover</a><span><code>account</code></span><span>The time zones, open.</span></li>
+        <li><a class="fl-link" href="account.html#preferences-saved-toast">account.html#preferences-saved-toast</a><span><code>account</code></span><span>The preferences are saved.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#off">account-two-factor.html#off</a><span><code>account</code></span><span>Two-factor sign-in off.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#required">account-two-factor.html#required</a><span><code>account</code></span><span>A role requires it.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#pending">account-two-factor.html#pending</a><span><code>account</code></span><span>A setup was started and not finished.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#recent">account-two-factor.html#recent</a><span><code>account</code></span><span>The setup needs a recent sign-in.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#unreachable">account-two-factor.html#unreachable</a><span><code>account</code></span><span>The sign-in server was not reached.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#changed">account-two-factor.html#changed</a><span><code>account</code></span><span>Changed meanwhile, so nothing was done.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#set-up-dialog">account-two-factor.html#set-up-dialog</a><span><code>account</code></span><span>The setup: the QR code, the key, the code from the app.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#set-up-key-only">account-two-factor.html#set-up-key-only</a><span><code>account</code></span><span>The setup with the key alone.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#set-up-wrong-code">account-two-factor.html#set-up-wrong-code</a><span><code>account</code></span><span>A code that is not right.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#set-up-failed">account-two-factor.html#set-up-failed</a><span><code>account</code></span><span>A step that failed: the alert in its dialog.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#codes-dialog">account-two-factor.html#codes-dialog</a><span><code>account</code></span><span>The recovery codes, shown once, with “Copy the codes”.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#turn-off-dialog">account-two-factor.html#turn-off-dialog</a><span><code>account</code></span><span>Turning it off when a role requires it.</span></li>
+        <li><a class="fl-link" href="account-states.html#loading">account-states.html#loading</a><span><code>account</code></span><span>Each card is being read.</span></li>
+        <li><a class="fl-link" href="account-states.html#failed">account-states.html#failed</a><span><code>account</code></span><span>Each read failed.</span></li>
+        <li><a class="fl-link" href="account-states.html#empty">account-states.html#empty</a><span><code>account</code></span><span>No session, no MCP client, no external login.</span></li>
+        <li><a class="fl-link" href="account-states.html#not-a-user">account-states.html#not-a-user</a><span><code>account</code></span><span>Signed in with a key or a service account.</span></li>
+        <li><a class="fl-link" href="account-states.html#refused">account-states.html#refused</a><span><code>account</code></span><span>The refusals of each card.</span></li>
+        <li><a class="fl-link" href="account-states.html#failures">account-states.html#failures</a><span><code>account</code></span><span>The failures of each card.</span></li>
+        <li><a class="fl-link" href="account-states.html#tab-ended">account-states.html#tab-ended</a><span><code>account</code></span><span>The sign-in of this tab was ended.</span></li>
+        <li><a class="fl-link" href="account-states.html#sign-in-failed">account-states.html#sign-in-failed</a><span><code>account</code></span><span>The admin could not sign in again.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s4-3">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s4-3">Settings, sites and the account, narrow</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="settings-narrow.html">settings-narrow.html</a><span></span><span>The screens above framed at 320 and at 768 CSS pixels.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s4-4">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s4-4">Changed in the earlier slices</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="shell.html#apple">shell.html#apple</a><span><code>users</code></span><span>The key caps of the palette’s button on an Apple platform.</span></li>
+        <li><a class="fl-link" href="dashboard.html">dashboard.html</a><span></span><span>“Database” is the provider’s name alone.</span></li>
+        <li><a class="fl-link" href="list-selection.html">list-selection.html</a><span><code>content/article</code></span><span>The checkbox of the header shows the mixed state while some rows are selected.</span></li>
+        <li><a class="fl-link" href="entry-inspector.html#compare-panel">entry-inspector.html#compare-panel</a><span><code>content/article/{id}</code></span><span>“Back to versions”, and no values for a change that only moved an item or changed formatting.</span></li>
+        <li><a class="fl-link" href="entry-inspector.html#both-scheduled">entry-inspector.html#both-scheduled</a><span><code>content/article/{id}</code></span><span>A locale with a publish and an unpublish scheduled.</span></li>
+        <li><a class="fl-link" href="entry-side-by-side.html#no-translation">entry-side-by-side.html#no-translation</a><span><code>content/article/{id}</code></span><span>“No translation in DE” as the help of “Side by side with”.</span></li>
+        <li><a class="fl-link" href="entry-panel.html#entry-panel">entry-panel.html#entry-panel</a><span><code>content/article</code></span><span>The status line of the side panel without “by {name}”.</span></li>
+        <li><a class="fl-link" href="entry-relation.html#picker-filter">entry-relation.html#picker-filter</a><span><code>content/article/{id}</code></span><span>A filter on a relation inside the relation picker.</span></li>
+        <li><a class="fl-link" href="entry-rich-text.html#body-entry-popover">entry-rich-text.html#body-entry-popover</a><span><code>content/article/{id}</code></span><span>The popover of a link to an entry, with lines for its text.</span></li>
+      </ul>
+    </div>
+  </section>
+  <!-- /slice S4: settings, sites, account -->
 </main>
 </body>
 </html>
