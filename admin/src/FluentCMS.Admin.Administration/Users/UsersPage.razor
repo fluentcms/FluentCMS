@@ -1,0 +1,206 @@
+@* The users of the instance and their invitations (spec 4.15; admin/design/records-users.html, users-invitations.html): two
+   tabs that are links, users and users?tab=invitations (decided in slice S4, A1), each with its count (A2), and "Invite a
+   user" in the page header, which opens the invitation in a dialog (A3). Every call needs users.manage for the instance,
+   which the shell's gate asks for before the page shows. *@
+@page "/users"
+@implements IDisposable
+@inject IManagementApi Api
+@inject AdminContext Context
+@inject FormatService Formats
+@inject TimeProvider Time
+@inject IStringLocalizer<UsersResources> L
+@inject IStringLocalizer<CommonResources> Common
+@inject IStringLocalizer<AdminResources> Admin
+
+@if (OnInvitations)
+{
+    <div class="fl-stack fl-app-shell__page">
+        <header class="fl-page-header">
+            <div class="fl-page-header__main">
+                <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">@L["Users.Page.Heading"]</h1></div>
+                <p class="fl-page-header__subtitle">@L["Users.Page.Introduction"]</p>
+            </div>
+            <div class="fl-page-header__actions">@InviteButton(FlButtonVariant.Primary)</div>
+        </header>
+        @Tabs
+        <UserInvitations @ref="invitationsList" Roles="@roles" OnCounted="@(count => invitationsCount = count)" Empty="@InviteButton(FlButtonVariant.Secondary)" />
+    </div>
+}
+else
+{
+    <div class="fl-stack fl-app-shell__page">
+        <RecordList TItem="UserRecord"
+                    Label="@L["Users.Page.Heading"]"
+                    Introduction="@L["Users.Page.Introduction"]"
+                    Read="@Api.GetUsersAsync"
+                    Columns="@columns"
+                    RowId="@(user => user.Id.ToString("D"))"
+                    SearchLabel="@L["Users.List.Search"]"
+                    EmptyText="@L["Users.List.Empty"]"
+                    EmptyIcon="FlIcons.Users"
+                    Actions="@InviteButton(FlButtonVariant.Primary)"
+                    Tabs="@Tabs"
+                    OnCounted="Counted" />
+    </div>
+}
+
+<InviteDialog Open="@inviting" Roles="@roles" RolesFailed="@rolesFailed" OnRetryRoles="ReadRolesAsync"
+              OnClose="@(() => inviting = false)" OnChanged="SentAsync" />
+
+@code {
+    private const string UsersTab = "users";
+    private const string InvitationsTab = "invitations";
+
+    private IReadOnlyList<FlColumn<UserRecord>> columns = [];
+    private UserInvitations? invitationsList;
+    private long? invitationsCount;
+    private IReadOnlyList<RoleSummary>? roles;
+    private bool rolesFailed;
+    private long? usersCount;
+    private bool inviting;
+    private string? shownTab;
+    private readonly CancellationTokenSource closing = new();
+
+    [SupplyParameterFromQuery(Name = LinkTab.QueryName)]
+    public string? Tab { get; set; }
+
+    private bool OnInvitations => LinkTab.Chosen(Tab, UsersTab, InvitationsTab) == InvitationsTab;
+
+    private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
+
+    private RenderFragment Tabs => @<LinkTabs Label="@L["Users.Tabs.Label"]" Current="@(OnInvitations ? InvitationsTab : UsersTab)" Tabs="@([
+        new LinkTab(UsersTab, L["Users.Tabs.Users"], LinkTab.Of("users", null), usersCount),
+        new LinkTab(InvitationsTab, L["Users.Tabs.Invitations"], LinkTab.Of("users", InvitationsTab), invitationsCount),
+    ])" />;
+
+    private RenderFragment InviteButton(FlButtonVariant variant) =>
+        @<FlButton Variant="@variant" Icon="FlIcons.Send" aria-haspopup="dialog" OnClick="@(() => inviting = true)">@L["Users.Invite.Heading"]</FlButton>;
+
+    protected override void OnInitialized() => columns =
+    [
+        new("userName", L["Users.List.Name"], user => @<span class="fl-table__title"><a class="fl-link fl-link--quiet" href="@($"users/{user.Id:D}")">@user.UserName</a></span>) { RowHeader = true },
+        new("email", L["Users.List.Email"], user => @<span dir="ltr">@user.Email</span>),
+        new("roles", L["Users.List.Roles"], user => @<text>@string.Join(", ", user.Roles.Select(role => RoleNames.Of(role.Name, role.SiteId, Common, Context)))</text>),
+        new("state", L["Users.List.State"], StateCell),
+    ];
+
+    // The tab shown reads its own list; the other tab's count is one more small read (A2). Roles name the roles of each
+    // invitation and are offered to a new one.
+    protected override async Task OnParametersSetAsync()
+    {
+        var tab = OnInvitations ? InvitationsTab : UsersTab;
+        if (tab == shownTab)
+        {
+            return;
+        }
+
+        var first = shownTab is null;
+        shownTab = tab;
+        if (OnInvitations)
+        {
+            await Task.WhenAll(first ? ReadRolesAsync() : Task.CompletedTask, usersCount is null ? CountUsersAsync() : Task.CompletedTask);
+        }
+        else if (first)
+        {
+            await Task.WhenAll(ReadRolesAsync(), CountInvitationsAsync());
+        }
+    }
+
+    public void Dispose()
+    {
+        closing.Cancel();
+        closing.Dispose();
+    }
+
+    // The list's total is the tab's count while it reads the whole list; a search or a filter narrows it, so then the
+    // count is read on its own once.
+    private async Task Counted(RecordCount count)
+    {
+        if (count.Query.Search is null && count.Query.Filters.Count == 0)
+        {
+            usersCount = count.Total;
+        }
+        else if (usersCount is null)
+        {
+            await CountUsersAsync();
+        }
+    }
+
+    private async Task CountUsersAsync()
+    {
+        try
+        {
+            usersCount = (await Api.GetUsersAsync(new RecordQuery(null, 1, 1), Closing)).Total;
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception failure) when (UserProblems.IsFailure(failure))
+        {
+            usersCount = null;
+        }
+    }
+
+    private async Task ReadRolesAsync()
+    {
+        (roles, rolesFailed) = (null, false);
+        try
+        {
+            roles = await Api.GetRolesAsync(Closing);
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception failure) when (UserProblems.IsFailure(failure))
+        {
+            rolesFailed = true;
+        }
+    }
+
+    // The count of the tab "Invitations" while the tab "Users" shows.
+    private async Task CountInvitationsAsync()
+    {
+        try
+        {
+            invitationsCount = (await Api.GetInvitationsAsync(Closing)).Count;
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception failure) when (UserProblems.IsFailure(failure))
+        {
+            invitationsCount = null;
+        }
+    }
+
+    // A send ends the pending invitations to the address before the mail goes, and a mail that fails does not bring them
+    // back, so the invitations are read again whatever the answer. A role that no longer exists reads the roles again.
+    private Task SentAsync(bool rolesGone) => Task.WhenAll(
+        OnInvitations && invitationsList is not null ? invitationsList.ReloadAsync() : CountInvitationsAsync(),
+        rolesGone ? ReadRolesAsync() : Task.CompletedTask);
+
+    // Deactivated, or locked out until a time, or active; then two-factor sign-in and a password that must change.
+    private RenderFragment StateCell(UserRecord user) =>
+        @<span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1">
+            @if (user.DeactivatedAt is not null)
+            {
+                <FlBadge Dot>@L["Users.State.Deactivated"]</FlBadge>
+            }
+            else if (UserTexts.LockedOut(user, Time.GetUtcNow()) is { } end)
+            {
+                <FlBadge Tone="FlBadgeTone.Danger" Dot>@L["Users.State.LockedOut", FluentCMS.Admin.Dashboard.DashboardTime.FullDayAndTime(Formats, Admin, end)]</FlBadge>
+            }
+            else
+            {
+                <FlBadge Tone="FlBadgeTone.Success" Dot>@L["Users.State.Active"]</FlBadge>
+            }
+            @if (user.TwoFactorEnabled)
+            {
+                <FlBadge>@L["Users.State.TwoFactor"]</FlBadge>
+            }
+            @if (user.MustChangePassword)
+            {
+                <FlBadge Tone="FlBadgeTone.Warning">@L["Users.State.MustChangePassword"]</FlBadge>
+            }
+        </span>;
+}
