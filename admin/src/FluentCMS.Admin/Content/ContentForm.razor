@@ -1798,7 +1798,6 @@
         }
     };
 
-    // The fields of a tab: each group a card, named by the group, or by the tab when it has none, or else by its fields.
     private RenderFragment FormMain() => __builder =>
     {
         if (Untabbed is { } main)
@@ -1828,6 +1827,7 @@
                          OnUnpublish="@(() => Ask(EntryAction.Unpublish))" OnDiscard="@(() => Ask(EntryAction.Discard))" OnCompare="@CompareIn(generation)" />
     };
 
+    // The fields of a tab: each group a card, named by the group, or by the tab when it has none, or else by its fields.
     private RenderFragment Groups(FormTab tab) => __builder =>
     {
         foreach (var group in tab.Groups.Where(group => group.Fields.Any(Shows)))

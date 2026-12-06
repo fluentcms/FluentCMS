@@ -296,6 +296,11 @@ public sealed class VersionHistoryTests : ContentFormTestContext
 
         panel.WaitForAssertion(() => Rows(panel).Count.ShouldBe(2));
         app.FindComponents<VersionComparison>().ShouldBeEmpty();
+        var compare = panel.FindComponents<FlButton>().Single(button => button.Find("button").TextContent.Trim() == "Compare").Instance;
+        var compareElement = compare.GetType().GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+            .Where(field => field.FieldType == typeof(Microsoft.AspNetCore.Components.ElementReference))
+            .Select(field => ((Microsoft.AspNetCore.Components.ElementReference)field.GetValue(compare)!).Id).First();
+        app.WaitForAssertion(() => Focused().ShouldBe(compareElement));
         panel.FindAll("button").ShouldNotContain(button => button.TextContent.Trim() == "Back to versions");
     }
 

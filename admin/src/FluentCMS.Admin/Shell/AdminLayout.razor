@@ -10,6 +10,7 @@
 @using FluentCMS.Admin.Authentication
 @using FluentCMS.Admin.Configuration
 @using FluentCMS.Admin.Forms
+@using Microsoft.JSInterop
 @inject IStringLocalizer<AdminResources> L
 @inject IAdminSession Session
 @inject AdminContext Context
@@ -114,9 +115,22 @@ else
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender && await Document.IsApplePlatformAsync())
+        if (!firstRender)
         {
-            apple = true;
+            return;
+        }
+
+        try
+        {
+            apple = await Document.IsApplePlatformAsync();
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException)
+        {
+            // The key caps keep "Ctrl".
+        }
+
+        if (apple)
+        {
             StateHasChanged();
         }
     }
