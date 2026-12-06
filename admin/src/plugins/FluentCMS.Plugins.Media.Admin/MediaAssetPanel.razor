@@ -239,22 +239,10 @@
     private FlFile? Chosen => replacement.FirstOrDefault(file => file.Status != FlFileStatus.Rejected && file.BrowserFile is not null);
 
     private IReadOnlyList<FlSelectOption> Locales =>
-        [.. (Context.Site?.Locales ?? []).Where(locale => locale.Enabled).OrderBy(locale => locale.Position).Select(locale => new FlSelectOption(locale.Code, LocaleName(locale.Code)))];
+        [.. (Context.Site?.Locales ?? []).Where(locale => locale.Enabled).OrderBy(locale => locale.Position).Select(locale => new FlSelectOption(locale.Code, MediaFormat.LocaleName(locale.Code)))];
 
-    private static string LocaleName(string code)
-    {
-        try
-        {
-            return $"{System.Globalization.CultureInfo.GetCultureInfo(code).DisplayName} ({code.ToUpperInvariant()})";
-        }
-        catch (System.Globalization.CultureNotFoundException)
-        {
-            return code;
-        }
-    }
-
-    private static bool IsImage(MediaAssetInfo shown) =>
-        shown.MimeType.StartsWith("image/", StringComparison.OrdinalIgnoreCase) && shown.Urls.Thumbnail is { Length: > 0 };
+    // The focal point draws itself only for an image with a thumbnail; the alt text is offered for any image.
+    private static bool IsImage(MediaAssetInfo shown) => MediaFormat.IsImage(shown.MimeType);
 
     private string FolderPath(Guid? folder) => folder is { } found && Folders.Any(item => item.Id == found) ? MediaFolders.Path(Folders, found) : L["Media.Folders.Root"];
 
