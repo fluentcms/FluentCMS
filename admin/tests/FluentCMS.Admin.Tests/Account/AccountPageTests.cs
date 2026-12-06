@@ -174,6 +174,7 @@ public sealed class AccountPageTests : AccountTestContext
         Management.Logins.Add(new JsonObject { ["provider"] = "GitHub", ["providerKey"] = "1", ["displayName"] = "GitHub" });
         Management.Answer = (method, path) => method == HttpMethod.Delete ? NoContent() : null;
         var app = Load("account?tab=sign-in");
+        var reads = Management.Count("me/logins");
 
         Button(Card(app, "External logins"), "Remove…, the login of GitHub").Click();
         app.WaitForAssertion(() => Dialog(app, "account-remove-login-dialog").TextContent.ShouldContain("You can no longer sign in with GitHub."));
@@ -182,6 +183,9 @@ public sealed class AccountPageTests : AccountTestContext
         app.WaitForAssertion(() => SignIns.ShouldBe([AccountPage.Route]));
         Management.Calls.ShouldContain(call => call.Method == HttpMethod.Delete && call.Path == "me/logins/GitHub");
         Toasts(app).ShouldContain("The login of GitHub is removed.");
+
+        // The removal revoked the token a read would use.
+        Management.Count("me/logins").ShouldBe(reads);
     }
 
     [Fact]

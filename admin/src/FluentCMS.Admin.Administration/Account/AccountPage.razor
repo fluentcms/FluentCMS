@@ -23,12 +23,12 @@
     </header>
     <CascadingValue Value="hold" IsFixed="true">
         <div inert="@hold.Held">
-            <LinkTabs Label="@L["Account.Tabs.Label"]" Current="@Current" Tabs="@Tabs" />
+            <LinkTabs Label="@L["Account.Tabs.Label"]" Current="@Shown" Tabs="@Tabs" />
         </div>
-        <div class="fl-stack" hidden="@(Current != PreferencesTab)" inert="@hold.Held">
+        <div class="fl-stack" hidden="@(Shown != PreferencesTab)" inert="@hold.Held">
             <AccountPreferences />
         </div>
-        <div class="fl-stack" hidden="@(Current != SignInTab)">
+        <div class="fl-stack" hidden="@(Shown != SignInTab)">
             <div inert="@hold.Held">
                 <FlCard Title="@L["Account.Password.Heading"]">
                     <div class="fl-cluster fl-cluster--between fl-cluster--gap-4">
@@ -37,15 +37,15 @@
                     </div>
                 </FlCard>
             </div>
-            <AccountTwoFactor OnStatus="@(warn => requiredOff = warn)" />
+            <AccountTwoFactor OnStatus="@(warn => requiredOff = warn)" OnStep="@(open => stepOpen = open)" />
             <div inert="@hold.Held">
                 <AccountLogins Owner="@Owner" />
             </div>
         </div>
-        <div class="fl-stack" hidden="@(Current != SessionsTab)" inert="@hold.Held">
+        <div class="fl-stack" hidden="@(Shown != SessionsTab)" inert="@hold.Held">
             <AccountSessions Owner="@Owner" OnCounted="@(count => sessionsCount = count)" />
         </div>
-        <div class="fl-stack" hidden="@(Current != McpTab)" inert="@hold.Held">
+        <div class="fl-stack" hidden="@(Shown != McpTab)" inert="@hold.Held">
             <AccountMcpConsents OnCounted="@(count => consentsCount = count)" OnShown="@(shown => consentsShown = shown)" />
         </div>
     </CascadingValue>
@@ -66,6 +66,7 @@
     private long? consentsCount;
     private bool consentsShown;
     private bool requiredOff;
+    private bool stepOpen;
 
     [SupplyParameterFromQuery(Name = LinkTab.QueryName)]
     public string? Tab { get; set; }
@@ -73,6 +74,10 @@
     private string Current => consentsShown
         ? LinkTab.Chosen(Tab, PreferencesTab, SignInTab, SessionsTab, McpTab)
         : LinkTab.Chosen(Tab, PreferencesTab, SignInTab, SessionsTab);
+
+    // A two-factor step, or the codes and the sign-in after them, keeps Sign-in shown whatever the query says, as after Back,
+    // so that its dialog is not left in a hidden panel.
+    private string Shown => hold.Held || stepOpen ? SignInTab : Current;
 
     private IReadOnlyList<LinkTab> Tabs
     {

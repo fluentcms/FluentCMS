@@ -89,6 +89,37 @@ public sealed class AccountTwoFactorTests : AccountTestContext
     }
 
     [Fact]
+    public void WhileTheCodesAreShownTheTabCannotBeLeft()
+    {
+        EnrolAnswers();
+        var app = Load(SignInRoute);
+        Button(Card(app, Heading), "Set up two-factor sign-in").Click();
+        app.WaitForAssertion(() => app.Find("#set-up-form"));
+        Send(app, "set-up", "123456");
+        app.WaitForAssertion(() => app.Find("#codes-dialog-codes"));
+
+        Navigation.NavigateTo("account?tab=sessions");
+
+        Navigation.Uri.ShouldBe("http://localhost/" + SignInRoute);
+        app.Find("#codes-dialog-codes").GetAttribute("value").ShouldBe(string.Join("  ", Codes));
+        Shown(app).QuerySelector("#codes-dialog-codes").ShouldNotBeNull();
+    }
+
+    [Fact]
+    public void AnotherTabInTheQueryLeavesAnOpenStepShown()
+    {
+        EnrolAnswers();
+        var app = Load(SignInRoute);
+        Button(Card(app, Heading), "Set up two-factor sign-in").Click();
+        app.WaitForAssertion(() => app.Find("#set-up-form"));
+
+        Navigation.NavigateTo("account?tab=sessions");
+
+        app.WaitForAssertion(() => Shown(app).QuerySelector("#set-up-form").ShouldNotBeNull());
+        Dialog(app, "set-up-dialog").QuerySelector("code")!.TextContent.ShouldBe(GroupedKey);
+    }
+
+    [Fact]
     public void AFailedTurnOnIsSaidInTheDialog()
     {
         EnrolAnswers();

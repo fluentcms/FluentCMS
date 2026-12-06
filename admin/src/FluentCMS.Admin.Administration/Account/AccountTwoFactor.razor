@@ -160,7 +160,11 @@
     </Footer>
 </FlDialog>
 
-@* Only "I have saved them" closes it: Escape and the backdrop do nothing, and nothing behind it takes input. *@
+@* Only "I have saved them" closes it: Escape and the backdrop do nothing, nothing behind it takes input, and the page stays. *@
+@if (recoveryCodes is not null)
+{
+    <NavigationLock OnBeforeInternalNavigation="@(navigation => navigation.PreventNavigation())" ConfirmExternalNavigation="true" />
+}
 <FlDialog id="codes-dialog" RequireAction Title="@CodesTitle" aria-describedby="codes-dialog-text" Open="@(step == Step.Codes && recoveryCodes is not null)">
     <ChildContent>
         @if (recoveryCodes is not null)
@@ -224,6 +228,12 @@
     [Parameter]
     public EventCallback<bool> OnStatus { get; set; }
 
+    // Whether a step's dialog is open, which keeps the tab Sign-in shown under it when the query names another tab.
+    [Parameter]
+    public EventCallback<bool> OnStep { get; set; }
+
+    private bool stepTold;
+
     private string SignInRoute => LinkTab.Of(AccountPage.Route, AccountPage.SignInTab);
 
     private string CodesTitle => signInAfterCodes
@@ -259,6 +269,15 @@
             {
                 await EnrolAsync();
             }
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if ((step != Step.None) != stepTold)
+        {
+            stepTold = !stepTold;
+            await OnStep.InvokeAsync(stepTold);
         }
     }
 
@@ -370,7 +389,7 @@
             CloseStep();
             Toasts.Show(new FlToastMessage { Title = L["Account.TwoFactor.TurnedOff"], Tone = FlBadgeTone.Success });
             await TellAsync();
-            if (!await AccountSignIn.AgainAsync(Session))
+            if (!await AccountSignIn.AgainAsync(Session, Navigation))
             {
                 notice = (L["Account.Page.SignInFailed"], FlBadgeTone.Danger);
             }
@@ -388,7 +407,7 @@
         {
             Hold?.Set(false);
         }
-        else if (!await AccountSignIn.AgainAsync(Session))
+        else if (!await AccountSignIn.AgainAsync(Session, Navigation))
         {
             Hold?.Set(false);
             notice = (L["Account.Page.SignInFailed"], FlBadgeTone.Danger);

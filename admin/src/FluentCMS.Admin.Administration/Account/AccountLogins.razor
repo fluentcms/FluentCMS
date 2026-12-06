@@ -4,6 +4,7 @@
    server is not reached, the card says so. A key or a service account, which the route refuses, has no logins. *@
 @inject ManagementClient Client
 @inject IAdminSession Session
+@inject NavigationManager Navigation
 @inject IStringLocalizer<AccountResources> L
 
 @if (refused)
@@ -16,7 +17,7 @@ else
 {
     <LoginsCard Texts="@L" Prefix="Account.Logins" IdStem="account" Owner="@Owner" Read="@ReadAsync"
                 Remove="@((provider, token) => Client.RemoveMyLoginAsync(provider, token))" Refusal="@Refusal"
-                ReadsAgain="@(failure => AccountProblems.Has(failure, AccountProblems.LoginNotFound))" OnRemoved="SignInAgainAsync">
+                ReadsAgain="@(failure => AccountProblems.Has(failure, AccountProblems.LoginNotFound))" OnRemoved="SignInAgainAsync" ReadsAgainAfterRemove="false">
         <Intro>
             @if (signInFailed)
             {
@@ -54,5 +55,5 @@ else
         : null;
 
     // The new security stamp ends this tab's refresh token too, so it signs in again now rather than at its next refresh.
-    private async Task SignInAgainAsync() => signInFailed = !await AccountSignIn.AgainAsync(Session);
+    private async Task SignInAgainAsync() => signInFailed = !await AccountSignIn.AgainAsync(Session, Navigation);
 }
