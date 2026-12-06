@@ -12,11 +12,16 @@ namespace FluentCMS.Admin.Administration.Account;
 // when the authorization server could not be reached, which the page then says, as for a failed action.
 internal static class AccountSignIn
 {
-    public static async Task<bool> AgainAsync(IAdminSession session)
+    public static async Task<bool> AgainAsync(IAdminSession session, NavigationManager navigation)
     {
         try
         {
             await session.SignInAsync(AdministrationAreas.AccountRoute, CancellationToken.None);
+            return true;
+        }
+        catch (TabStorageRefusedException)
+        {
+            navigation.NavigateTo(navigation.BaseUri + AdministrationAreas.AccountRoute, forceLoad: true);
             return true;
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or InvalidOperationException or TaskCanceledException)

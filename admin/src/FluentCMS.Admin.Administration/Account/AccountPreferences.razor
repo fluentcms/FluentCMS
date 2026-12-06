@@ -1,0 +1,303 @@
+@* The theme and the preferences of GET /me/preferences (spec 4.1, 4.3, 4.17; admin/design/account.html). The theme is the
+   shell's, kept in the browser, and applies as it is chosen, so it stands in a card of its own (decided in slice S4, point
+   22). The interface language, shown when more than one culture is offered, the time zone and the cultures of dates and of
+   numbers follow the user to every browser. "Save preferences" is off until one changes (point 1), and PATCH sends only the
+   members that changed, so that a change made in another tab meanwhile stays. The help under each shows a date, a time or a
+   number as the choice will show it. The formats apply at once; a new language reloads the app in it. The result is a
+   toast, a refusal an alert in the card with the field named (point 2). *@
+@inherits AccountCard
+@using System.Globalization
+@inject ManagementClient Client
+@inject ShellTheme Theme
+@inject InterfaceCulture Interface
+@inject InterfaceCultureOptions Cultures
+@inject IInterfaceLanguage Language
+@inject FormatService Formats
+@inject TimeProvider Time
+@inject IFlToastService Toasts
+@inject IStringLocalizer<AccountResources> L
+
+<FlCard Title="@L["Account.Appearance.Heading"]">
+    <FlField Label="@L["Account.Preferences.Theme"]" Help="@L["Account.Appearance.Help"]">
+        <FlSegmented Options="@themes" Value="@ThemeChoice" ValueChanged="@OnThemeChanged" ValueExpression="@(() => ThemeChoice)" Disabled="@Held" />
+    </FlField>
+</FlCard>
+
+<FlCard Title="@L["Account.Formats.Heading"]" aria-busy="@(state == AccountSectionState.Loading ? "true" : null)" Footer="@(state == AccountSectionState.Ready ? SaveButton : null)">
+    <ChildContent>
+        @switch (state)
+        {
+            case AccountSectionState.Loading:
+                <div class="fl-stack fl-stack--gap-4">
+                    <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Account.Page.Loading"]</p>
+                    <div class="fl-stack fl-stack--gap-4" aria-hidden="true"><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span><span class="fl-skeleton"></span></div>
+                </div>
+                break;
+            case AccountSectionState.Refused:
+                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Lock" Title="@L["Account.Page.NotAUserTitle"]" Text="@L["Account.Page.NotAUserText"]" />
+                break;
+            case AccountSectionState.Failed:
+                <div role="alert">
+                    <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@L["Account.Preferences.Failed"]">
+                        <Actions><FlButton Icon="FlIcons.RefreshCw" Disabled="@Held" OnClick="TryAgainAsync">@L["Account.Page.TryAgain"]</FlButton></Actions>
+                    </FlEmptyState>
+                </div>
+                break;
+            default:
+                var preview = Formats.Preview(Shown(DateKey), Shown(NumberKey), Shown(ZoneKey));
+                var now = Time.GetUtcNow();
+                <div class="fl-stack fl-stack--gap-4">
+                    @if (problem is not null)
+                    {
+                        <FlAlert Tone="FlBadgeTone.Danger" Assertive>@problem</FlAlert>
+                    }
+                    <div>@L["Account.Formats.Explained"]</div>
+                    @if (ChoosesLanguage)
+                    {
+                        <FlField Label="@L["Account.Preferences.Language"]" For="account-language" Error="@errors.GetValueOrDefault(CultureKey)">
+                            <FlSelect id="account-language" Options="@languages" Value="@LanguageShown" ValueChanged="@(value => Choose(CultureKey, value))"
+                                      ValueExpression="@(() => LanguageShown)" Disabled="@Held" />
+                        </FlField>
+                    }
+                    <FlField Label="@L["Account.Preferences.TimeZone"]" For="account-zone" Help="@L["Account.Preferences.TimeZoneExample", preview.Time(now)]"
+                             Error="@errors.GetValueOrDefault(ZoneKey)">
+                        <FlCombobox TValue="string" id="account-zone" Options="@ZoneOptions" Value="@ZoneShown" ValueChanged="@(value => Choose(ZoneKey, value))"
+                                    ValueExpression="@(() => ZoneShown)" Placeholder="@L["Account.Preferences.AsTheBrowser"]" Clearable Disabled="@Held" />
+                    </FlField>
+                    <FlField Label="@L["Account.Preferences.DateFormat"]" For="account-dates" Help="@L["Account.Preferences.DateFormatExample", preview.Date(now), preview.Time(now)]"
+                             Error="@errors.GetValueOrDefault(DateKey)">
+                        <FlCombobox TValue="string" id="account-dates" Options="@Formatted(DateKey)" Value="@DatesShown" ValueChanged="@(value => Choose(DateKey, value))"
+                                    ValueExpression="@(() => DatesShown)" Placeholder="@L["Account.Preferences.AsTheBrowser"]" Clearable Disabled="@Held" />
+                    </FlField>
+                    <FlField Label="@L["Account.Preferences.NumberFormat"]" For="account-numbers" Help="@L["Account.Preferences.NumberFormatExample", preview.Number(ExampleNumber)]"
+                             Error="@errors.GetValueOrDefault(NumberKey)">
+                        <FlCombobox TValue="string" id="account-numbers" Options="@Formatted(NumberKey)" Value="@NumbersShown" ValueChanged="@(value => Choose(NumberKey, value))"
+                                    ValueExpression="@(() => NumbersShown)" Placeholder="@L["Account.Preferences.AsTheBrowser"]" Clearable Disabled="@Held" />
+                    </FlField>
+                </div>
+                break;
+        }
+    </ChildContent>
+</FlCard>
+
+@code {
+    // The members of the preferences, as the API names them.
+    private const string CultureKey = "culture";
+    private const string ZoneKey = "timeZone";
+    private const string DateKey = "dateFormat";
+    private const string NumberKey = "numberFormat";
+
+    private const string SystemTheme = "system";
+    private const string LightTheme = "light";
+    private const string DarkTheme = "dark";
+
+    private const decimal ExampleNumber = 1234567.89m;
+
+    private static IReadOnlyList<FlComboboxOption>? zones;
+    private static IReadOnlyList<FlComboboxOption>? formatCultures;
+
+    private readonly Dictionary<string, string?> saved = [];
+    private readonly Dictionary<string, string?> chosen = [];
+    private readonly Dictionary<string, string> errors = [];
+    private IReadOnlyList<FlSegmentedOption> themes = [];
+    private IReadOnlyList<FlSelectOption> languages = [];
+    private AccountSectionState state = AccountSectionState.Loading;
+    private string? problem;
+    private bool saving;
+
+    private string? LanguageShown => Shown(CultureKey);
+
+    private string? ZoneShown => Shown(ZoneKey);
+
+    private string? DatesShown => Shown(DateKey);
+
+    private string? NumbersShown => Shown(NumberKey);
+
+    // A choice of one culture is none.
+    private bool ChoosesLanguage => Cultures.Offered.Count > 1;
+
+    private string ThemeChoice => Theme.Mode switch
+    {
+        FlTheme.Light => LightTheme,
+        FlTheme.Dark => DarkTheme,
+        _ => SystemTheme,
+    };
+
+    private RenderFragment SaveButton => @<FlButton Variant="FlButtonVariant.Primary" Disabled="@(Held || Changes.Count == 0)" Busy="@saving" OnClick="SaveAsync">@L["Account.Preferences.Save"]</FlButton>;
+
+    // The members whose choice differs from what is saved.
+    private Dictionary<string, string?> Changes =>
+        chosen.Where(item => !string.Equals(item.Value, saved.GetValueOrDefault(item.Key), StringComparison.Ordinal)).ToDictionary();
+
+    // The IANA zones the platform knows; on a desktop, a zone without an IANA id is left out, since the server takes none.
+    private static IReadOnlyList<FlComboboxOption> Zones => zones ??=
+    [
+        .. TimeZoneInfo.GetSystemTimeZones()
+            .Select(zone => zone.HasIanaId ? zone.Id : TimeZoneInfo.TryConvertWindowsIdToIanaId(zone.Id, out var iana) ? iana : null).OfType<string>()
+            .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).Select(id => new FlComboboxOption(id, id)),
+    ];
+
+    // A saved zone the browser does not list, as one a newer platform knows, is offered too, so that the field shows it.
+    private IReadOnlyList<FlComboboxOption> ZoneOptions =>
+        Shown(ZoneKey) is { } zone && !Zones.Any(option => option.Value == zone) ? [new FlComboboxOption(zone, zone), .. Zones] : Zones;
+
+    // The cultures whose conventions dates and numbers may follow, by their own names; a saved one that is not among them, as
+    // a neutral culture another client saved, is offered too.
+    private IReadOnlyList<FlComboboxOption> Formatted(string member)
+    {
+        formatCultures ??= [.. CultureInfo.GetCultures(CultureTypes.SpecificCultures).OrderBy(culture => culture.NativeName, StringComparer.CurrentCulture)
+            .Select(culture => new FlComboboxOption(culture.Name, culture.NativeName))];
+        return Shown(member) is { } name && !formatCultures.Any(option => option.Value == name)
+            ? [new FlComboboxOption(name, NativeName(name)), .. formatCultures]
+            : formatCultures;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Theme.Changed += OnChanged;
+        themes =
+        [
+            new(SystemTheme, L["Account.Appearance.System"]),
+            new(LightTheme, L["Account.Appearance.Light"]),
+            new(DarkTheme, L["Account.Appearance.Dark"]),
+        ];
+        languages = [.. Cultures.Offered.Select(name => new FlSelectOption(name, LanguageName(name)))];
+        await LoadAsync();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            Theme.Changed -= OnChanged;
+        }
+
+        base.Dispose(disposing);
+    }
+
+    private Task TryAgainAsync() => Held ? Task.CompletedTask : LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        state = AccountSectionState.Loading;
+        try
+        {
+            Keep(await Client.GetMyPreferencesAsync(CancellationToken.None));
+            state = AccountSectionState.Ready;
+        }
+        catch (Exception exception) when (AccountProblems.IsRefused(exception))
+        {
+            state = AccountSectionState.Refused;
+        }
+        catch (Exception exception) when (AccountProblems.IsFailure(exception))
+        {
+            state = AccountSectionState.Failed;
+        }
+    }
+
+    // A language none was chosen for shows as the one the app runs in.
+    private void Keep(MyPreferences preferences)
+    {
+        saved[CultureKey] = Offered(preferences.Culture) ?? Offered(Interface.Culture.Name);
+        saved[ZoneKey] = preferences.TimeZone;
+        saved[DateKey] = preferences.DateFormat;
+        saved[NumberKey] = preferences.NumberFormat;
+    }
+
+    private string? Shown(string member) => chosen.TryGetValue(member, out var value) ? value : saved.GetValueOrDefault(member);
+
+    private void Choose(string member, string? value)
+    {
+        if (!Held)
+        {
+            chosen[member] = string.IsNullOrEmpty(value) ? null : value;
+            errors.Remove(member);
+        }
+    }
+
+    private async Task OnThemeChanged(string? value)
+    {
+        if (!Held)
+        {
+            await Theme.ChooseAsync(value switch
+            {
+                LightTheme => FlTheme.Light,
+                DarkTheme => FlTheme.Dark,
+                _ => null,
+            });
+        }
+    }
+
+    // A value the server refuses is named on its field, and the choices stay as they are until the user changes them.
+    private async Task SaveAsync()
+    {
+        var changed = Changes;
+        if (Held || saving || changed.Count == 0)
+        {
+            return;
+        }
+
+        saving = true;
+        problem = null;
+        errors.Clear();
+        try
+        {
+            var answer = await Client.ChangeMyPreferencesAsync(changed, CancellationToken.None);
+            Keep(answer);
+            chosen.Clear();
+            Formats.Apply(answer.DateFormat, answer.NumberFormat, answer.TimeZone);
+            if (changed.ContainsKey(CultureKey) && await Language.FollowAsync(answer.Culture, atStart: false))
+            {
+                return;
+            }
+
+            Toasts.Show(new FlToastMessage { Title = L["Account.Preferences.Saved"], Tone = FlBadgeTone.Success });
+        }
+        catch (Exception exception) when (AccountProblems.IsFailure(exception))
+        {
+            List<string> refused = exception is ApiProblemException { Problem.Errors: var problems }
+                ? [.. changed.Keys.Where(member => problems.Any(error => error.Path == member))]
+                : [];
+            foreach (var member in refused)
+            {
+                errors[member] = L["Account.Preferences.Refused"];
+            }
+
+            problem = refused.Count > 0 ? L["Account.Preferences.RefusedSome"] : L["Account.Preferences.NotSaved"];
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    // An offered culture that is the name or one of its parents, as the start chooses.
+    private string? Offered(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return null;
+        }
+
+        return Cultures.Offered.FirstOrDefault(offered => string.Equals(offered, name, StringComparison.OrdinalIgnoreCase)
+            || name.StartsWith(offered + "-", StringComparison.OrdinalIgnoreCase));
+    }
+
+    // The culture's name in its own language, from the resources when they have it.
+    private string LanguageName(string name) =>
+        L[$"Account.Preferences.Language.{name}"] is { ResourceNotFound: false } named ? named.Value : NativeName(name);
+
+    private static string NativeName(string name)
+    {
+        try
+        {
+            return CultureInfo.GetCultureInfo(name).NativeName;
+        }
+        catch (CultureNotFoundException)
+        {
+            return name;
+        }
+    }
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+}

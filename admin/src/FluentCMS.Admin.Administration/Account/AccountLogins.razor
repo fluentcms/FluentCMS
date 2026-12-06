@@ -1,0 +1,59 @@
+@* The user's external logins from GET /me/logins (spec 4.3; admin/design/account-sign-in.html), on the shared card: each
+   removed after the question, unless it is the last way to sign in. Removing one gives the user a new security stamp on the
+   server, which ends its sessions, this tab's access token among them, so the tab signs in again at once; when the sign-in
+   server is not reached, the card says so. A key or a service account, which the route refuses, has no logins. *@
+@inject ManagementClient Client
+@inject IAdminSession Session
+@inject NavigationManager Navigation
+@inject IStringLocalizer<AccountResources> L
+
+@if (refused)
+{
+    <FlCard Title="@L["Account.Logins.Heading"]">
+        <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Lock" Title="@L["Account.Page.NotAUserTitle"]" Text="@L["Account.Page.NotAUserText"]" />
+    </FlCard>
+}
+else
+{
+    <LoginsCard Texts="@L" Prefix="Account.Logins" IdStem="account" Owner="@Owner" Read="@ReadAsync"
+                Remove="@((provider, token) => Client.RemoveMyLoginAsync(provider, token))" Refusal="@Refusal"
+                ReadsAgain="@(failure => AccountProblems.Has(failure, AccountProblems.LoginNotFound))" OnRemoved="SignInAgainAsync" ReadsAgainAfterRemove="false">
+        <Intro>
+            @if (signInFailed)
+            {
+                <FlAlert Tone="FlBadgeTone.Danger" Assertive>@L["Account.Page.SignInFailed"]</FlAlert>
+            }
+            <div>@L["Account.Logins.Explained"]</div>
+        </Intro>
+    </LoginsCard>
+}
+
+@code {
+    private bool refused;
+    private bool signInFailed;
+
+    [Parameter, EditorRequired]
+    public string Owner { get; set; } = string.Empty;
+
+    private async Task<IReadOnlyList<LoginItem>> ReadAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return [.. (await Client.GetMyLoginsAsync(cancellationToken)).Select(login => new LoginItem(login.Provider, login.DisplayName))];
+        }
+        catch (Exception exception) when (AccountProblems.IsRefused(exception))
+        {
+            refused = true;
+            StateHasChanged();
+            throw;
+        }
+    }
+
+    private string? Refusal(Exception exception, LoginItem login) =>
+        AccountProblems.Has(exception, AccountProblems.LastWayIn) ? L["Account.Logins.LastWayIn"].Value
+        : AccountProblems.Has(exception, AccountProblems.LoginNotFound) ? L["Account.Logins.AlreadyRemoved"].Value
+        : null;
+
+    // The new security stamp ends this tab's refresh token too, so it signs in again now rather than at its next refresh.
+    private async Task SignInAgainAsync() => signInFailed = !await AccountSignIn.AgainAsync(Session, Navigation);
+}

@@ -1,0 +1,141 @@
+@* The account page of the signed-in user (spec 4.3, A-09; admin/design/account*.html): four link tabs on the route, decided in
+   slice S4 (point 21): Preferences, Sign-in (the password, two-factor sign-in, the external logins), Sessions and MCP clients,
+   the last while the MCP plugin is enabled. Every card reads when the page opens, whichever tab is shown, so the counts of the
+   tabs and the dot of Sign-in are known and a tab opened later has its content already; the other tabs stay in the page,
+   hidden. While the recovery codes hold the page, everything but two-factor sign-in is inert. It loads with this assembly on
+   its first visit, as an open route, so that it is not part of the first download (A-41). *@
+@page "/account"
+@implements IDisposable
+@using FluentCMS.Admin.Configuration
+@inject AdminConfiguration Configuration
+@inject IAdminSession Session
+@inject AdminContext Context
+@inject FormatService Formats
+@inject NavigationManager Navigation
+@inject IStringLocalizer<AccountResources> L
+
+<div class="fl-stack fl-app-shell__page fl-app-shell__page--form">
+    <header class="fl-page-header">
+        <div class="fl-page-header__main">
+            <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">@L["Account.Page.Heading"]</h1></div>
+            <ul class="fl-page-header__meta"><li>@Owner</li></ul>
+        </div>
+    </header>
+    <CascadingValue Value="hold" IsFixed="true">
+        <div inert="@hold.Held">
+            <LinkTabs Label="@L["Account.Tabs.Label"]" Current="@Shown" Tabs="@Tabs" />
+        </div>
+        <div class="fl-stack" hidden="@(Shown != PreferencesTab)" inert="@hold.Held">
+            <AccountPreferences />
+        </div>
+        <div class="fl-stack" hidden="@(Shown != SignInTab)">
+            <div inert="@hold.Held">
+                <FlCard Title="@L["Account.Password.Heading"]">
+                    <div class="fl-cluster fl-cluster--between fl-cluster--gap-4">
+                        <div>@(ReturnsHere ? L["Account.Password.Text"] : L["Account.Password.TextElsewhere"])</div>
+                        <a class="fl-button" href="@ChangePasswordUrl" @onclick="ChangePasswordAsync" @onclick:preventDefault><FlIcon Icon="FlIcons.KeyRound" />@L["Account.Password.Change"]</a>
+                    </div>
+                </FlCard>
+            </div>
+            <AccountTwoFactor OnStatus="@(warn => requiredOff = warn)" OnStep="@(open => stepOpen = open)" />
+            <div inert="@hold.Held">
+                <AccountLogins Owner="@Owner" />
+            </div>
+        </div>
+        <div class="fl-stack" hidden="@(Shown != SessionsTab)" inert="@hold.Held">
+            <AccountSessions Owner="@Owner" OnCounted="@(count => sessionsCount = count)" />
+        </div>
+        <div class="fl-stack" hidden="@(Shown != McpTab)" inert="@hold.Held">
+            <AccountMcpConsents OnCounted="@(count => consentsCount = count)" OnShown="@(shown => consentsShown = shown)" />
+        </div>
+    </CascadingValue>
+</div>
+
+@code {
+    public const string Route = AdministrationAreas.AccountRoute;
+
+    // The query of the tab Sign-in, which the setup of two-factor sign-in comes back to after a sign-in.
+    internal const string SignInTab = "sign-in";
+
+    private const string PreferencesTab = "preferences";
+    private const string SessionsTab = "sessions";
+    private const string McpTab = "mcp";
+
+    private readonly AccountHold hold = new();
+    private long? sessionsCount;
+    private long? consentsCount;
+    private bool consentsShown;
+    private bool requiredOff;
+    private bool stepOpen;
+
+    [SupplyParameterFromQuery(Name = LinkTab.QueryName)]
+    public string? Tab { get; set; }
+
+    private string Current => consentsShown
+        ? LinkTab.Chosen(Tab, PreferencesTab, SignInTab, SessionsTab, McpTab)
+        : LinkTab.Chosen(Tab, PreferencesTab, SignInTab, SessionsTab);
+
+    // A two-factor step, or the codes and the sign-in after them, keeps Sign-in shown whatever the query says, as after Back,
+    // so that its dialog is not left in a hidden panel.
+    private string Shown => hold.Held || stepOpen ? SignInTab : Current;
+
+    private IReadOnlyList<LinkTab> Tabs
+    {
+        get
+        {
+            List<LinkTab> tabs =
+            [
+                new(PreferencesTab, L["Account.Tabs.Preferences"], LinkTab.Of(Route, null)),
+                new(SignInTab, L["Account.Tabs.SignIn"], LinkTab.Of(Route, SignInTab))
+                {
+                    Status = requiredOff ? FlTabStatus.Warning : null,
+                    StatusText = requiredOff ? L["Account.Tabs.Required"].Value : null,
+                },
+                new(SessionsTab, L["Account.Tabs.Sessions"], LinkTab.Of(Route, SessionsTab), sessionsCount),
+            ];
+            if (consentsShown)
+            {
+                tabs.Add(new(McpTab, L["Account.Tabs.Mcp"], LinkTab.Of(Route, McpTab), consentsCount));
+            }
+
+            return tabs;
+        }
+    }
+
+    private string Owner => Context.User?.Name ?? Session.User?.Name ?? Session.User?.Email ?? string.Empty;
+
+    private Uri ChangePasswordPage => new(Configuration.Authority.AbsoluteUri.TrimEnd('/') + "/account/change-password");
+
+    private Uri Here => new(Navigation.BaseUri + Route);
+
+    // The hosted page returns only to a local URL, so it comes back here only when the admin is on the authority's origin, as
+    // in the reference host; on another origin it returns to its own host.
+    private bool ReturnsHere =>
+        string.Equals(ChangePasswordPage.GetLeftPart(UriPartial.Authority), Here.GetLeftPart(UriPartial.Authority), StringComparison.OrdinalIgnoreCase);
+
+    // Under the authority's path base, where the hosted pages are.
+    private string ChangePasswordUrl => ReturnsHere
+        ? $"{ChangePasswordPage.AbsoluteUri}?ReturnUrl={Uri.EscapeDataString(Here.AbsolutePath)}"
+        : ChangePasswordPage.AbsoluteUri;
+
+    // Through the session, which marks the tab first: the change ends the user's sessions, this tab's with them, and the
+    // return signs in again however young the sign-in is.
+    private Task ChangePasswordAsync() => hold.Held ? Task.CompletedTask : Session.ChangePasswordAsync(ChangePasswordUrl, CancellationToken.None);
+
+    // The times of the sessions follow formats saved on this page.
+    protected override void OnInitialized()
+    {
+        hold.Changed += OnChanged;
+        Context.Changed += OnChanged;
+        Formats.Changed += OnChanged;
+    }
+
+    public void Dispose()
+    {
+        hold.Changed -= OnChanged;
+        Context.Changed -= OnChanged;
+        Formats.Changed -= OnChanged;
+    }
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+}

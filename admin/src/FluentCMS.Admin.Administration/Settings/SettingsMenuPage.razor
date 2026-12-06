@@ -1,0 +1,148 @@
+@* The settings areas the caller may manage in the site and for the instance, from GET /settings, as tiles under "Core" and
+   "Plugins" (spec 4.16; admin/design/settings.html, settings-states.html; decided in slice S4, point 9). An area links to
+   the site's values when the caller may manage them, else to the defaults; an area read from the defaults only offers them
+   alone, and is left out for a caller who may not manage them. The list is read again in the site the user switches to. *@
+@page "/settings"
+@implements IDisposable
+@inject IManagementApi Api
+@inject AdminContext Context
+@inject IStringLocalizer<SettingsResources> L
+
+<div class="fl-stack fl-app-shell__page">
+    <header class="fl-page-header">
+        <div class="fl-page-header__main">
+            <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">@L["Settings.Page.Heading"]</h1></div>
+            <ul class="fl-page-header__meta"><li>@L["Settings.Page.Introduction"]</li></ul>
+        </div>
+    </header>
+
+    @if (areas is null && failure is null)
+    {
+        <FlCard aria-label="@L["Settings.Menu.Areas"]" aria-busy="true">
+            <div class="fl-stack fl-stack--gap-4">
+                <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Settings.Menu.Loading"]</p>
+                <div class="fl-stack fl-stack--gap-4" aria-hidden="true">
+                    <span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span>
+                </div>
+            </div>
+        </FlCard>
+    }
+    else if (failure is { Status: 403 })
+    {
+        <FlCard aria-label="@L["Settings.Menu.Areas"]" role="alert">
+            <FlEmptyState Icon="FlIcons.Lock" Title="@L["Settings.Menu.Forbidden"]" />
+        </FlCard>
+    }
+    else if (failure is not null)
+    {
+        <FlCard aria-label="@L["Settings.Menu.Areas"]" role="alert">
+            <FlEmptyState Icon="FlIcons.TriangleAlert" Title="@(failure is { Code.Length: > 0, Title: { Length: > 0 } title } ? title : L["Settings.Menu.Failed"])">
+                <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="ReadAsync">@L["Settings.Menu.TryAgain"]</FlButton></Actions>
+            </FlEmptyState>
+        </FlCard>
+    }
+    else if (areas!.Count == 0)
+    {
+        <FlCard aria-label="@L["Settings.Menu.Areas"]">
+            <FlEmptyState Icon="FlIcons.Settings" Title="@L["Settings.Menu.NoneTitle"]" Text="@L["Settings.Menu.None"]" />
+        </FlCard>
+    }
+    else
+    {
+        @Group(L["Settings.Menu.Core"], [.. areas.Where(item => item.Area.Plugin is null)])
+        @Group(L["Settings.Menu.Plugins"], [.. areas.Where(item => item.Area.Plugin is not null)])
+    }
+</div>
+
+@code {
+    private readonly CancellationTokenSource cancellation = new();
+
+    private IReadOnlyList<LinkedArea>? areas;
+    private ApiProblem? failure;
+
+    // The site the list was read in.
+    private Guid? site;
+
+    protected override void OnInitialized() => Context.Changed += OnContextChanged;
+
+    protected override Task OnInitializedAsync() => ReadAsync();
+
+    public void Dispose()
+    {
+        Context.Changed -= OnContextChanged;
+        cancellation.Cancel();
+        cancellation.Dispose();
+    }
+
+    private void OnContextChanged() => _ = InvokeAsync(async () =>
+    {
+        if (Context.Status == ShellStatus.Ready && Context.Site?.Id != site)
+        {
+            await ReadAsync();
+            StateHasChanged();
+        }
+    });
+
+    private async Task ReadAsync()
+    {
+        var reading = site = Context.Site?.Id;
+        (areas, failure) = (null, null);
+        IReadOnlyList<LinkedArea>? found = null;
+        ApiProblem? problem = null;
+        try
+        {
+            found = SettingsMenu.Linked(await Api.GetSettingsAreasAsync(cancellation.Token), L);
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (ApiProblemException exception)
+        {
+            problem = exception.Problem;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            problem = new ApiProblem();
+        }
+
+        if (reading == site)
+        {
+            (areas, failure) = (found, problem);
+        }
+    }
+
+    // A card of tiles, each a link to the area's page with whose settings it holds and, for a plugin's, the plugin.
+    private RenderFragment Group(string heading, IReadOnlyList<LinkedArea> items) => __builder =>
+    {
+        if (items.Count == 0)
+        {
+            return;
+        }
+
+        <FlCard Title="@heading">
+            <ul class="fl-tile-grid" role="list" aria-label="@heading">
+                @foreach (var item in items)
+                {
+                    <li @key="item.Area.Area" class="fl-tile-grid__tile">
+                        <p class="fl-tile-grid__title"><a class="fl-tile-grid__action" href="@item.Address">@item.Label</a></p>
+                        <p class="fl-tile-grid__meta">@ScopeText(item.Area)</p>
+                        @if (item.Area.Plugin is { } plugin)
+                        {
+                            <p class="fl-tile-grid__meta"><FlBadge Square>@L["Settings.Menu.Plugin", plugin]</FlBadge></p>
+                        }
+                    </li>
+                }
+            </ul>
+        </FlCard>
+    };
+
+    private string ScopeText(SettingsAreaInfo area) =>
+        SettingsCalls.IsDefaultsOnly(area.Area) ? L["Settings.Menu.DefaultsOnly"]
+            : (area.Site, area.Defaults) switch
+            {
+                (true, true) => L["Settings.Menu.SiteAndDefaults"],
+                (true, false) => L["Settings.Menu.SiteOnly"],
+                _ => L["Settings.Menu.DefaultsOnlyGranted"],
+            };
+}

@@ -28,6 +28,7 @@
                 </div>
                 break;
             default:
+                @Intro
                 @if (sessions.Count == 0)
                 {
                     <FlEmptyState Size="FlSize.Small" Icon="FlIcons.LogOut" Title="@Text("None")" />
@@ -93,6 +94,10 @@
     // A refusal after which the sessions are read again, as for a session that had ended already.
     [Parameter]
     public Func<Exception, bool> ReadsAgain { get; set; } = _ => false;
+
+    // What the page says above the rows once they are read, as what ending a session does.
+    [Parameter]
+    public RenderFragment? Intro { get; set; }
 
     private enum SectionState
     {
