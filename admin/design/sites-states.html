@@ -666,11 +666,11 @@
         <span class="fl-sortable-list__actions fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><span class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="nb-fr-enabled" checked><label class="fl-switch__label" for="nb-fr-enabled"><span class="fl-visually-hidden">French (fr) is enabled</span></label></span><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for French (fr)" aria-haspopup="menu"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></span>
       </li>
       <li class="fl-sortable-list__item"><button class="fl-sortable-list__handle" type="button" aria-pressed="false" aria-label="Reorder German (de)" aria-describedby="nb-order-help"><svg class="fl-icon" aria-hidden="true"><use href="#i-grip-vertical"/></svg></button>
-        <div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>German <code dir="ltr">de</code></span><small>Falls back to <code dir="ltr">fr, en</code></small></span></div>
+        <div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>German <code dir="ltr">de</code></span><small>Falls back to <code dir="ltr">fr, en</code> · <strong>Keeps <code dir="ltr">fr</code> from being removed</strong></small></span></div>
         <span class="fl-sortable-list__actions fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><span class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="nb-de-enabled" checked><label class="fl-switch__label" for="nb-de-enabled"><span class="fl-visually-hidden">German (de) is enabled</span></label></span><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for German (de)" aria-haspopup="menu"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></span>
       </li>
       <li class="fl-sortable-list__item"><button class="fl-sortable-list__handle" type="button" aria-pressed="false" aria-label="Reorder Spanish (es)" aria-describedby="nb-order-help"><svg class="fl-icon" aria-hidden="true"><use href="#i-grip-vertical"/></svg></button>
-        <div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>Spanish <code dir="ltr">es</code></span><small>Falls back to <code dir="ltr">fr</code></small></span></div>
+        <div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>Spanish <code dir="ltr">es</code></span><small>Falls back to <code dir="ltr">fr</code> · <strong>Keeps <code dir="ltr">fr</code> from being removed</strong></small></span></div>
         <span class="fl-sortable-list__actions fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><span class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="nb-es-enabled" checked><label class="fl-switch__label" for="nb-es-enabled"><span class="fl-visually-hidden">Spanish (es) is enabled</span></label></span><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for Spanish (es)" aria-haspopup="menu"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></span>
       </li>
     </ol>
@@ -1046,6 +1046,38 @@
     <button class="fl-button fl-button--primary" type="button" command="close" commandfor="add-not-a-tag">Add the locale</button>
   </footer>
 </dialog>
+<dialog class="fl-dialog fl-dialog--s" id="add-fallbacks-refused" aria-labelledby="add-fallbacks-refused-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="add-fallbacks-refused-title">Add a locale</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="add-fallbacks-refused"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The locale was not added.</p></div></div>
+<div class="fl-field">
+  <label class="fl-field__label" for="add-fallbacks-refused-tag">Locale <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-input--mono fl-input--short" dir="ltr"><input class="fl-input__control" type="text" id="add-fallbacks-refused-tag" value="pt-BR" autocomplete="off" autofocus aria-describedby="add-fallbacks-refused-tag-help" required></span>
+  <p class="fl-field__help" id="add-fallbacks-refused-tag-help">A language tag, such as "fr" or "pt-BR".</p>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="add-fallbacks-refused-fallbacks">Fallbacks</label>
+  <div class="fl-combobox">
+    <div class="fl-combobox__box">
+      <div class="fl-combobox__values"><span class="fl-combobox__tag"><span class="fl-combobox__tag-label">Portuguese (pt)</span><button class="fl-combobox__remove" type="button" tabindex="-1" aria-label="Remove Portuguese (pt)"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-x"/></svg></button></span><input class="fl-combobox__input" type="text" role="combobox" id="add-fallbacks-refused-fallbacks" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-describedby="add-fallbacks-refused-fallbacks-error add-fallbacks-refused-fallbacks-help" aria-invalid="true"></div>
+      <button class="fl-combobox__action" type="button" tabindex="-1" aria-label="Show the locales"><svg class="fl-icon" aria-hidden="true"><use href="#i-chevrons-up-down"/></svg></button>
+    </div>
+  </div>
+  <p class="fl-field__error" id="add-fallbacks-refused-fallbacks-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>Each fallback is another locale of the site, named once.</p>
+  <p class="fl-field__help" id="add-fallbacks-refused-fallbacks-help">The other locales of the site to read in turn when an entry has no translation, in this order. Leave it empty for the implicit chain.</p>
+</div>
+<div class="fl-field"><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="add-fallbacks-refused-enabled" checked><label class="fl-switch__label" for="add-fallbacks-refused-enabled">Enabled</label></div></div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="add-fallbacks-refused">Cancel</button>
+    <button class="fl-button fl-button--primary" type="button" command="close" commandfor="add-fallbacks-refused">Add the locale</button>
+  </footer>
+</dialog>
 <dialog class="fl-dialog fl-dialog--s" id="add-failed" aria-labelledby="add-failed-title">
   <header class="fl-dialog__header">
     <h2 class="fl-dialog__title" id="add-failed-title">Add a locale</h2>
@@ -1200,7 +1232,7 @@
 <div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The site was not saved.</p></div></div>
 <div class="fl-field">
   <label class="fl-field__label" for="rename-refused-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <span class="fl-input"><input class="fl-input__control" type="text" id="rename-refused-name" value="Northwind Journal: stories, releases and field notes from the people who build, write and translate for the Northwind family of sites" maxlength="128" autocomplete="off" autofocus aria-describedby="rename-refused-name-error" aria-invalid="true" required></span>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="rename-refused-name" value="Northwind Journal: stories, releases and field notes from the people who build, write and translate for the Northwind sites" maxlength="128" autocomplete="off" autofocus aria-describedby="rename-refused-name-error" aria-invalid="true" required></span>
   <p class="fl-field__error" id="rename-refused-name-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>A name has 1 to 128 characters.</p>
 </div>
     </div>

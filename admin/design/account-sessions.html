@@ -465,7 +465,7 @@
     <div class="fl-tabs__list">
       <a class="fl-tabs__tab" href="account.html">Preferences</a>
       <a class="fl-tabs__tab" href="account-sign-in.html">Sign-in</a>
-      <a class="fl-tabs__tab" href="account-sessions.html" aria-current="page">Sessions<span class="fl-tabs__count">3</span></a>
+      <a class="fl-tabs__tab" href="account-sessions.html" aria-current="page">Sessions</a>
       <a class="fl-tabs__tab" href="account-mcp.html">MCP clients<span class="fl-tabs__count">3</span></a>
     </div>
   </nav>
@@ -485,22 +485,22 @@
 
 <dialog class="fl-dialog fl-dialog--s" id="end-session-dialog" role="alertdialog" aria-labelledby="end-session-dialog-title" aria-describedby="end-session-dialog-text">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="end-session-dialog-title">End the sign-in of FluentCMS admin?</h2>
+    <h2 class="fl-dialog__title" id="end-session-dialog-title">End the session of FluentCMS admin?</h2>
     <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="end-session-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
     <div class="fl-stack fl-stack--gap-4">
-      <div id="end-session-dialog-text"><p class="admin-text">The sign-in of 30 Nov 2026, 16:20 stops at the app’s next request. The browser stays signed in on the sign-in server, so an app it opens again signs in again.</p></div>
+      <div id="end-session-dialog-text"><p class="admin-text">The sign-in of FluentCMS admin of 30 Nov 2026, 16:20 stops at the app’s next request. The browser stays signed in on the sign-in server, so an app it opens again signs in again.</p></div>
     </div>
   </div>
   <footer class="fl-dialog__footer">
     <button class="fl-button" type="button" command="close" commandfor="end-session-dialog" autofocus>Cancel</button>
-    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="end-session-dialog">End the sign-in</button>
+    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="end-session-dialog">End the session</button>
   </footer>
 </dialog>
 
 <div class="fl-toast-region" id="session-ended-toast" role="region" aria-label="Notifications" popover="manual">
-  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The sign-in of FluentCMS admin is ended.</p></div><button class="fl-toast__close" type="button" aria-label="Close"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The session of FluentCMS admin is ended.</p></div><button class="fl-toast__close" type="button" aria-label="Close"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 </div>
 
 <!-- frame: start -->

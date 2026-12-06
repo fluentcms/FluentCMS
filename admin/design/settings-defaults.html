@@ -209,6 +209,16 @@
       <button class="fl-button fl-button--primary fl-app-shell__repeated" type="button" aria-keyshortcuts="Control+S" disabled>Save</button>
     </div>
   </header>
+  <header class="fl-page-header mock-with mock-with-3">
+    <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="settings.html" aria-label="Back to Site settings"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
+    <div class="fl-page-header__main">
+      <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Media</h1><span class="fl-badge">The code’s defaults</span></div>
+      <ul class="fl-page-header__meta"><li>Plugin media</li></ul>
+    </div>
+    <div class="fl-page-header__actions">
+      <button class="fl-button fl-button--primary fl-app-shell__repeated" type="button" aria-keyshortcuts="Control+S" disabled>Save</button>
+    </div>
+  </header>
 </div>
 
 <div class="fl-stack fl-app-shell__page fl-app-shell__page--form mock-state" id="both" data-mock-label="An area of a site and the instance">
@@ -227,7 +237,7 @@
 <nav class="fl-tabs" aria-label="Whose settings">
     <div class="fl-tabs__list">
       <a class="fl-tabs__tab" href="settings-area.html">This site</a>
-      <a class="fl-tabs__tab" href="settings-defaults.html" aria-current="page"">Instance defaults</a>
+      <a class="fl-tabs__tab" href="settings-defaults.html" aria-current="page">Instance defaults</a>
     </div>
   </nav>
 <p class="admin-text">These are the defaults the instance sets.</p>
@@ -293,7 +303,7 @@
   <section class="fl-card" aria-label="Defaults of the instance of Branding">
   <div class="fl-card__body">
 <div class="fl-stack fl-stack--gap-4">
-<p class="admin-text">These are the defaults of the instance, which every site reads. The instance follows the code’s defaults. Saving makes them the instance’s own.</p>
+<p class="admin-text">These are the defaults of the instance. The instance follows the code’s defaults. Saving makes them the instance’s own.</p>
 <div class="admin-fields">
 <div class="fl-field">
   <label class="fl-field__label" for="b-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
@@ -316,6 +326,24 @@
   <span class="fl-input"><input class="fl-input__control" type="text" id="b-text-color" value="#18181b" dir="ltr" required></span>
 </div>
 </div>
+</div>
+  </div>
+</section>
+</div>
+
+<div class="fl-stack fl-app-shell__page fl-app-shell__page--form mock-state" id="granted" data-mock-label="Managed in the defaults only">
+  <nav class="fl-tabs" aria-label="Settings areas">
+    <div class="fl-tabs__list">
+      <a class="fl-tabs__tab" href="#">Preview</a>
+      <a class="fl-tabs__tab" href="settings-area.html#site-only">AI assist</a>
+      <a class="fl-tabs__tab" href="settings-defaults.html#granted" aria-current="page">Media</a>
+    </div>
+  </nav>
+  <section class="fl-card" aria-label="Defaults of the instance of Media">
+  <div class="fl-card__body">
+<div class="fl-stack fl-stack--gap-4">
+<p class="admin-text">These are the defaults of the instance. The instance follows the code’s defaults. Saving makes them the instance’s own.</p>
+<p class="mock-note">The form of the area, as the other states of this page draw one.</p>
 </div>
   </div>
 </section>
