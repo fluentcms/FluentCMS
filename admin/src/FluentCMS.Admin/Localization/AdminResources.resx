@@ -557,6 +557,9 @@
   <data name="Content.Filter.IdHelp" xml:space="preserve">
     <value>The id of an entry.</value>
   </data>
+  <data name="Content.Filter.EntriesHelp" xml:space="preserve">
+    <value>Type to find entries of {0}. The first {1} that match are listed.</value>
+  </data>
   <data name="Content.Filter.IdsHelp" xml:space="preserve">
     <value>The ids of entries, separated with commas.</value>
   </data>
