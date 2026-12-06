@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API key · FluentCMS</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/fluentcms-components.css">
+<link rel="stylesheet" href="design.css">
+<link rel="stylesheet" href="assets/mockups.css">
+<script src="assets/mockups.js"></script>
+</head>
+<body class="fl-root">
+<!-- The icons of this page, from the icon set of the library (Lucide, ISC license). -->
+<svg class="mock-sprite" width="0" height="0" aria-hidden="true">
+<symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></symbol>
+<symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14" /><path d="m19 12-7 7-7-7" /></symbol>
+<symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></symbol>
+<symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></symbol>
+<symbol id="i-arrow-up-down" viewBox="0 0 24 24"><path d="m21 16-4 4-4-4" /><path d="M17 20V4" /><path d="m3 8 4-4 4 4" /><path d="M7 4v16" /></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+<symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+<symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
+<symbol id="i-chevrons-up-down" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5" /><path d="m7 9 5-5 5 5" /></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /></symbol>
+<symbol id="i-file-text" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></symbol>
+<symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></symbol>
+<symbol id="i-loader-circle" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></symbol>
+<symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" /></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol>
+<symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" /></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /></symbol>
+<symbol id="i-sliders-horizontal" viewBox="0 0 24 24"><path d="M10 5H3" /><path d="M12 19H3" /><path d="M14 3v4" /><path d="M16 17v4" /><path d="M21 12h-9" /><path d="M21 19h-5" /><path d="M21 5h-7" /><path d="M8 10v4" /><path d="M8 12H3" /></symbol>
+<symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol>
+<symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+</svg>
+<!-- The frame is the same on every screen: the shell, the navigation, the
+     header and the dialogs after the main region. What is between
+     "frame: start" and "frame: end" is copied as it is. What changes with the
+     screen: the link that carries aria-current="page" (in a group, the group
+     is open), the trail of the breadcrumb, and the main region. What changes
+     with the user: the entries the access hides are absent. -->
+
+<!-- frame: start -->
+<div class="fl-app-shell">
+  <a class="fl-app-shell__skip" href="#main">Skip to main content</a>
+
+  <aside class="fl-app-shell__sidebar">
+    <dialog class="fl-drawer fl-drawer--start fl-app-shell__drawer" id="nav-drawer" closedby="any" aria-labelledby="nav-drawer-title">
+    <header class="fl-drawer__header">
+      <h2 class="fl-drawer__title" id="nav-drawer-title">Navigation</h2>
+      <button class="fl-button fl-button--subtle fl-button--icon fl-drawer__close" type="button" aria-label="Close" command="close" commandfor="nav-drawer"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </header>
+    <div class="fl-drawer__body">
+    <nav class="fl-navigation" aria-label="Main">
+      <a class="fl-navigation__brand" href="dashboard.html"><svg class="fl-icon fl-icon--l fl-navigation__logo" viewBox="12 9 59 62" aria-hidden="true"><g fill="currentColor" stroke="none"><path d="M36.171 36.3545L24.5878 43.0105H24.5855L13 49.6689V62.9856L24.5855 69.644H24.5878V56.3273L36.171 49.6689H36.1733L47.7565 43.0105L36.171 36.3545Z"/><path d="M58.4132 36.3545V49.6689V49.6712L46.8277 56.3296L35.2422 62.9856V62.988L46.8277 69.644L58.4132 62.988H58.4155L69.9987 56.3296V43.0129L58.4132 36.3545Z"/><path d="M35.9381 23.1759H35.9404L47.4072 29.7651L58.8785 36.3542V23.1759L47.4072 16.5891V16.5868L35.9404 10H35.9381L24.4714 16.5868V16.5891L13 23.1759V36.3542L24.4714 29.7651L35.9381 23.1759Z"/></g></svg><span class="fl-navigation__name">FluentCMS</span></a>
+      <div class="fl-navigation__switcher">
+        <button class="fl-button fl-button--l fl-button--block" type="button" popovertarget="site-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-avatar fl-avatar--s fl-avatar--category-6" aria-hidden="true">NJ</span><span class="fl-avatar__text" aria-hidden="true"><span>Northwind Journal</span><small>Site · 3 locales</small></span><span class="fl-visually-hidden">Site: Northwind Journal, 3 locales. Switch site</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevrons-up-down"/></svg></button>
+        <div class="fl-menu" id="site-menu" popover role="menu" aria-label="Site">
+          <div class="fl-menu__group" role="group" aria-label="Site">
+            <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Northwind Journal<span class="fl-menu__description">3 locales</span></span></button>
+            <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Northwind Docs<span class="fl-menu__description">2 locales</span></span></button>
+            <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Northwind Careers<span class="fl-menu__description">1 locale</span></span></button>
+          </div>
+          <hr class="fl-menu__separator">
+          <a class="fl-menu__item" role="menuitem" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-menu__text">Sites and locales</span></a>
+        </div>
+      </div>
+      <div class="fl-navigation__body">
+        <ul class="fl-navigation__list">
+          <li><a class="fl-navigation__link" href="dashboard.html"><svg class="fl-icon" aria-hidden="true"><use href="#i-house"/></svg><span class="fl-navigation__label">Home</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-activity"/></svg><span class="fl-navigation__label">Activity log</span></a></li>
+        </ul>
+        <div class="fl-navigation__heading" id="nav-collections">Collections</div>
+        <ul class="fl-navigation__list" aria-labelledby="nav-collections">
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Articles</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Authors</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Pages</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Events</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Tags</span><span class="fl-navigation__badge">Global<span class="fl-visually-hidden">, shared by all sites</span></span></a></li>
+        </ul>
+        <div class="fl-navigation__heading" id="nav-singletons">Singletons</div>
+        <ul class="fl-navigation__list" aria-labelledby="nav-singletons">
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-navigation__label">Homepage</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-navigation__label">Navigation</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-navigation__label">Footer</span></a></li>
+        </ul>
+        <div class="fl-navigation__heading" id="nav-media">Media</div>
+        <ul class="fl-navigation__list" aria-labelledby="nav-media">
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-image"/></svg><span class="fl-navigation__label">Media</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-sliders-horizontal"/></svg><span class="fl-navigation__label">Image presets</span></a></li>
+        </ul>
+        <div class="fl-navigation__heading" id="nav-manage">Manage</div>
+        <ul class="fl-navigation__list" aria-labelledby="nav-manage">
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg><span class="fl-navigation__label">Trash</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up-down"/></svg><span class="fl-navigation__label">Export and import</span></a></li>
+          <li>
+            <details class="fl-navigation__group" open>
+              <summary class="fl-navigation__link"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-navigation__label">Administration</span><svg class="fl-icon fl-icon--s fl-icon--directional fl-navigation__chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg></summary>
+              <ul class="fl-navigation__children">
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Users</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Roles</span></a></li>
+                <li><a class="fl-navigation__link" href="#" aria-current="page"><span class="fl-navigation__label">API keys</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Members</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Plugins</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Jobs</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Diagnostics</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">MCP clients</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">MCP instructions</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">MCP prompts</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">AI usage</span></a></li>
+              </ul>
+            </details>
+          </li>
+          <li>
+            <details class="fl-navigation__group">
+              <summary class="fl-navigation__link"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-navigation__label">Settings</span><svg class="fl-icon fl-icon--s fl-icon--directional fl-navigation__chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg></summary>
+              <ul class="fl-navigation__children">
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Site settings</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Sites and locales</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">All sites</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Webhooks</span></a></li>
+              </ul>
+            </details>
+          </li>
+        </ul>
+      </div>
+    </nav>
+    </div>
+    </dialog>
+  </aside>
+
+  <header class="fl-app-shell__header">
+    <button class="fl-button fl-button--subtle fl-button--icon fl-app-shell__menu" type="button" aria-label="Open the navigation" aria-haspopup="dialog" command="show-modal" commandfor="nav-drawer"><svg class="fl-icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+    <div class="fl-app-shell__start">
+      <nav class="fl-breadcrumb" aria-label="Breadcrumb">
+        <ol class="fl-breadcrumb__list">
+          <li class="fl-breadcrumb__item"><span class="fl-breadcrumb__text">Administration</span></li>
+          <li class="fl-breadcrumb__item"><svg class="fl-icon fl-icon--s fl-icon--directional fl-breadcrumb__separator" aria-hidden="true"><use href="#i-chevron-right"/></svg><a class="fl-breadcrumb__link" href="records-api-keys.html">API keys</a></li>
+          <li class="fl-breadcrumb__item"><svg class="fl-icon fl-icon--s fl-icon--directional fl-breadcrumb__separator" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="fl-breadcrumb__current" aria-current="page">API key</span></li>
+        </ol>
+      </nav>
+    </div>
+    <div class="fl-app-shell__end">
+      <button class="fl-button" type="button" command="show-modal" commandfor="palette" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" aria-label="Go to a page"><svg class="fl-icon" aria-hidden="true"><use href="#i-search"/></svg><span class="fl-app-shell__detail">Go to…</span><kbd class="fl-kbd fl-app-shell__detail">Ctrl</kbd><kbd class="fl-kbd fl-app-shell__detail">K</kbd></button>
+      <button class="fl-button" type="button" popovertarget="locale-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Content locale: EN, English"><svg class="fl-icon" aria-hidden="true"><use href="#i-globe"/></svg><span class="fl-app-shell__detail">EN</span><svg class="fl-icon fl-icon--s fl-app-shell__detail" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+      <div class="fl-menu fl-menu--end" id="locale-menu" popover role="menu" aria-labelledby="locale-menu-label">
+        <div class="fl-menu__group" role="group" aria-labelledby="locale-menu-label">
+          <div class="fl-menu__label" id="locale-menu-label">Content locale</div>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">English</span><span class="fl-badge fl-badge--square fl-menu__badge">EN</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Français</span><span class="fl-badge fl-badge--square fl-menu__badge">FR</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Deutsch</span><span class="fl-badge fl-badge--square fl-menu__badge">DE</span></button>
+        </div>
+      </div>
+      <span class="fl-divider fl-divider--vertical fl-app-shell__detail" role="separator" aria-orientation="vertical"></span>
+      <button class="fl-button fl-button--subtle fl-button--l" type="button" popovertarget="user-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-avatar fl-avatar--category-4" aria-hidden="true">EM</span><span class="fl-avatar__text fl-app-shell__detail" aria-hidden="true"><span>Elena Marsh</span><small>Administrator</small></span><span class="fl-visually-hidden">Elena Marsh, Administrator. Open the user menu</span><svg class="fl-icon fl-icon--s fl-app-shell__detail" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+      <div class="fl-menu fl-menu--end" id="user-menu" popover role="menu" aria-label="Elena Marsh">
+        <a class="fl-menu__item" role="menuitem" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-user"/></svg><span class="fl-menu__text">Account<span class="fl-menu__description">elena@northwind.example</span></span></a>
+        <hr class="fl-menu__separator">
+        <div class="fl-menu__group" role="group" aria-label="Theme">
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true" data-mock-theme="auto"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">System theme</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false" data-mock-theme="light"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Light theme</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false" data-mock-theme="dark"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Dark theme</span></button>
+        </div>
+        <hr class="fl-menu__separator">
+        <div class="fl-menu__group" role="group" aria-labelledby="language-menu-label">
+          <div class="fl-menu__label" id="language-menu-label">Interface language</div>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">English</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Deutsch</span></button>
+        </div>
+        <hr class="fl-menu__separator">
+        <a class="fl-menu__item" role="menuitem" href="sign-in.html"><svg class="fl-icon" aria-hidden="true"><use href="#i-log-out"/></svg><span class="fl-menu__text">Sign out</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main class="fl-app-shell__main" id="main" tabindex="-1">
+<!-- frame: end -->
+
+<div class="fl-stack fl-app-shell__page mock-state" id="loading" data-mock-label="Loading">
+<header class="fl-page-header">
+  <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="records-api-keys.html" aria-label="Back to the API keys"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
+  <div class="fl-page-header__main">
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">API key</h1></div>
+  </div>
+</header>
+<p class="fl-cluster fl-cluster--gap-2" role="status"><svg class="fl-icon fl-icon--spin" aria-hidden="true"><use href="#i-loader-circle"/></svg>Reading the key…</p>
+<div class="fl-stack" aria-hidden="true"><div class="fl-card"><div class="fl-card__body"><div class="fl-stack fl-stack--gap-4"><span class="fl-skeleton fl-skeleton--l fl-skeleton--short"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span></div></div></div><div class="fl-card"><div class="fl-card__body"><div class="fl-stack fl-stack--gap-4"><span class="fl-skeleton fl-skeleton--l fl-skeleton--short"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span></div></div></div></div>
+</div>
+
+<div class="fl-stack fl-app-shell__page mock-state" id="not-found" data-mock-label="Not found">
+<section class="fl-card" aria-labelledby="not-found-title">
+  <div class="fl-card__body">
+<div class="fl-empty-state">
+  <span class="fl-empty-state__icon"><svg class="fl-icon fl-icon--l" aria-hidden="true"><use href="#i-search"/></svg></span>
+  <h1 class="fl-empty-state__title" id="not-found-title" tabindex="-1">API key not found</h1>
+  <p class="fl-empty-state__text">There is no such key, or it is not one you manage.</p>
+  <div class="fl-empty-state__actions"><a class="fl-button" href="records-api-keys.html"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg>Back to the API keys</a></div>
+</div>
+  </div>
+</section>
+</div>
+
+<div class="fl-stack fl-app-shell__page mock-state" id="forbidden" data-mock-label="No access">
+<section class="fl-card" aria-labelledby="forbidden-title">
+  <div class="fl-card__body">
+<div class="fl-empty-state">
+  <span class="fl-empty-state__icon"><svg class="fl-icon fl-icon--l" aria-hidden="true"><use href="#i-lock"/></svg></span>
+  <h1 class="fl-empty-state__title" id="forbidden-title" tabindex="-1">API keys are not yours to manage here</h1>
+  <p class="fl-empty-state__text">Your roles do not let you manage keys in this site.</p>
+  <div class="fl-empty-state__actions"><a class="fl-button" href="records-api-keys.html"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg>Back to the API keys</a></div>
+</div>
+  </div>
+</section>
+</div>
+
+<div class="fl-stack fl-app-shell__page mock-state" id="failed" data-mock-label="Read failed">
+<section class="fl-card" aria-labelledby="failed-title">
+  <div class="fl-card__body">
+<div role="alert">
+<div class="fl-empty-state">
+  <span class="fl-empty-state__icon"><svg class="fl-icon fl-icon--l" aria-hidden="true"><use href="#i-triangle-alert"/></svg></span>
+  <h1 class="fl-empty-state__title" id="failed-title" tabindex="-1">The key could not be read.</h1>
+  <div class="fl-empty-state__actions"><button class="fl-button" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Try again</button></div>
+</div>
+</div>
+  </div>
+</section>
+</div>
+
+<div class="fl-stack fl-app-shell__page mock-state" id="new-roles-failed" data-mock-label="New key: roles not read">
+<header class="fl-page-header">
+  <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="records-api-keys.html" aria-label="Back to the API keys"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
+  <div class="fl-page-header__main">
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">New key</h1></div>
+  </div>
+</header>
+<section class="fl-card" aria-labelledby="roles-failed-title">
+  <div class="fl-card__body">
+<div role="alert">
+<div class="fl-empty-state">
+  <span class="fl-empty-state__icon"><svg class="fl-icon fl-icon--l" aria-hidden="true"><use href="#i-triangle-alert"/></svg></span>
+  <p class="fl-empty-state__title" id="roles-failed-title">The roles, sites and content types could not be read.</p>
+  <p class="fl-empty-state__text">A key needs a role, so the form is not shown.</p>
+  <div class="fl-empty-state__actions"><button class="fl-button" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Try again</button></div>
+</div>
+</div>
+  </div>
+</section>
+</div>
+
+<!-- frame: start -->
+  </main>
+
+  <dialog class="fl-command-palette" id="palette" closedby="any" aria-label="Go to a page">
+    <div class="fl-command-palette__search">
+      <svg class="fl-icon fl-icon--l" aria-hidden="true"><use href="#i-search"/></svg>
+      <input class="fl-command-palette__input" type="text" role="combobox" aria-label="Go to a page" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" aria-activedescendant="palette-o1" placeholder="Go to a page or start an entry" autocomplete="off" spellcheck="false">
+      <kbd class="fl-kbd">Esc</kbd>
+    </div>
+    <div class="fl-command-palette__list" role="listbox" id="palette-list" aria-label="Results">
+      <div class="fl-command-palette__group" role="group" aria-labelledby="palette-g1">
+        <div class="fl-command-palette__label" id="palette-g1">Go to</div>
+        <a class="fl-command-palette__option" role="option" id="palette-o1" aria-selected="true" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-house"/></svg><span class="fl-command-palette__text">Home</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o2" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-activity"/></svg><span class="fl-command-palette__text">Activity log</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o3" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Articles<span class="fl-command-palette__meta">Collection</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o4" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Authors<span class="fl-command-palette__meta">Collection</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o5" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Pages<span class="fl-command-palette__meta">Collection</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o6" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Events<span class="fl-command-palette__meta">Collection</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o7" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Tags<span class="fl-command-palette__meta">Collection · Global</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o8" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-command-palette__text">Homepage<span class="fl-command-palette__meta">Singleton</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o9" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-command-palette__text">Navigation<span class="fl-command-palette__meta">Singleton</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o10" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-command-palette__text">Footer<span class="fl-command-palette__meta">Singleton</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o11" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-image"/></svg><span class="fl-command-palette__text">Media</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o12" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-sliders-horizontal"/></svg><span class="fl-command-palette__text">Image presets<span class="fl-command-palette__meta">Media</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o13" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg><span class="fl-command-palette__text">Trash</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o14" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up-down"/></svg><span class="fl-command-palette__text">Export and import</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o15" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Users<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o16" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Roles<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o17" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">API keys<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o18" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Members<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o19" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Plugins<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o20" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Jobs<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o21" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Diagnostics<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o22" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">MCP clients<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o23" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">MCP instructions<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o24" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">MCP prompts<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o25" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">AI usage<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o26" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-command-palette__text">Site settings<span class="fl-command-palette__meta">Settings</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o27" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-command-palette__text">Sites and locales<span class="fl-command-palette__meta">Settings</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o28" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-command-palette__text">All sites<span class="fl-command-palette__meta">Settings</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o29" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-command-palette__text">Webhooks<span class="fl-command-palette__meta">Settings</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o30" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-user"/></svg><span class="fl-command-palette__text">Account</span></a>
+      </div>
+      <div class="fl-command-palette__group" role="group" aria-labelledby="palette-g2">
+        <div class="fl-command-palette__label" id="palette-g2">New entry</div>
+        <a class="fl-command-palette__option" role="option" id="palette-o31" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Articles</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o32" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Authors</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o33" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Pages</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o34" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Events</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o35" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Tags</span></a>
+      </div>
+    </div>
+    <p class="fl-command-palette__empty" role="status" hidden><svg class="fl-icon fl-icon--l" aria-hidden="true"><use href="#i-search"/></svg><strong>Nothing matches</strong><span>Try the name of a content type or of a page.</span></p>
+    <footer class="fl-command-palette__footer">
+      <span><kbd class="fl-kbd"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-arrow-up"/></svg></kbd><kbd class="fl-kbd"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-arrow-down"/></svg></kbd> to move</span>
+      <span><kbd class="fl-kbd">Enter</kbd> to open</span>
+      <span><kbd class="fl-kbd">Esc</kbd> to close</span>
+    </footer>
+  </dialog>
+</div>
+<!-- frame: end -->
+</body>
+</html>

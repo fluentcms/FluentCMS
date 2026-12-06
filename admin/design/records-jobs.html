@@ -22,6 +22,7 @@
 <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol>
 <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
 <symbol id="i-chevrons-up-down" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5" /><path d="m7 9 5-5 5 5" /></symbol>
+<symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m16 9-5.5 5.5L8 12" /></symbol>
 <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /></symbol>
 <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></symbol>
 <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></symbol>
@@ -30,6 +31,7 @@
 <symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol>
 <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" /></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol>
+<symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" /></symbol>
 <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></symbol>
 <symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></symbol>
 <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /></symbol>
@@ -199,8 +201,10 @@
             <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Succeeded</span></button>
             <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Dead-lettered</span></button>
           </div>
-          <span class="fl-input fl-input--short"><input class="fl-input__control" type="text" placeholder="Type" aria-label="Type"></span>
-          <span class="fl-input fl-input--short"><input class="fl-input__control" type="text" placeholder="Queue" aria-label="Queue"></span>
+        </div>
+        <div class="fl-toolbar__search"><span class="fl-input"><input class="fl-input__control" type="text" placeholder="Type" aria-label="Type"></span></div>
+        <div class="fl-toolbar__search"><span class="fl-input"><input class="fl-input__control" type="text" placeholder="Queue" aria-label="Queue"></span></div>
+        <div class="fl-toolbar__group">
           <button class="fl-button" type="submit">Apply</button>
         </div>
       </div>
@@ -427,7 +431,95 @@
     </footer>
   </section>
 
-  <p class="mock-note">Under the list: the dead letters, which slice S4 draws with the rest of the page.</p>
+  <section class="fl-card" aria-labelledby="dead">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="dead">Dead-lettered jobs</h2></header>
+    <div class="fl-card__body">
+  <div class="fl-stack fl-stack--gap-4">
+  <div>Jobs that used all their attempts, and jobs that were cancelled, the last first. A retry runs one again, with as many attempts again as a new job gets.</div>
+  </div>
+    </div>
+    <div class="fl-card__body fl-card__body--flush">
+  <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Dead-lettered jobs" tabindex="0">
+    <table class="fl-table">
+      <thead><tr><th scope="col">Type</th><th scope="col">Queue</th><th scope="col" class="fl-table__num">Attempts</th><th scope="col">Dead-lettered</th><th scope="col">Last error</th><th class="fl-table__actions"><span class="fl-visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+  <tr><th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="jobs-job.html">webhooks.deliver</a></span></th><td>webhooks</td><td class="fl-table__num">5</td><td><time>2 Dec 2026, 08:44</time></td><td><span class="admin-clip">The endpoint answered 503 Service Unavailable.</span></td><td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-popover" commandfor="job-retried-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Retry<span class="fl-visually-hidden"> webhooks.deliver, 2 Dec 2026, 08:44</span></button></td></tr>
+  <tr><th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">members.send_mail</a></span></th><td>mail</td><td class="fl-table__num">5</td><td><time>2 Dec 2026, 07:58</time></td><td><span class="admin-clip">The SMTP server refused the recipient (550).</span></td><td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-popover" commandfor="job-retried-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Retry<span class="fl-visually-hidden"> members.send_mail, 2 Dec 2026, 07:58</span></button></td></tr>
+  <tr><th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">content.schedule.publish</a></span></th><td>default</td><td class="fl-table__num">0</td><td><time>1 Dec 2026, 17:20</time></td><td><span class="admin-clip">Cancelled by elena.marsh.</span></td><td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-popover" commandfor="job-retried-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Retry<span class="fl-visually-hidden"> content.schedule.publish, 1 Dec 2026, 17:20</span></button></td></tr>
+  <tr><th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">newsletter.send_issue</a></span></th><td>mail</td><td class="fl-table__num">3</td><td><time>30 Nov 2026, 06:04</time></td><td><span class="admin-clip">It ran past its timeout and was abandoned (FCMS2508): 00:10:00</span></td><td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-popover" commandfor="job-retried-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Retry<span class="fl-visually-hidden"> newsletter.send_issue, 30 Nov 2026, 06:04</span></button></td></tr>
+  </tbody>
+    </table>
+  </div>
+    </div>
+    <footer class="fl-card__footer"><button class="fl-button" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>More</button></footer>
+  </section>
+  <section class="fl-card" aria-labelledby="events">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="events">Failed event deliveries</h2></header>
+    <div class="fl-card__body">
+  <div class="fl-stack fl-stack--gap-4">
+  <div>Events that a handler could not take within its attempts, the last first. A retry delivers one again with all its attempts; a remove gives it up. To give up every failed delivery of a handler, such as one of a plugin that was removed, purge the handler.</div>
+  </div>
+    </div>
+    <div class="fl-card__body fl-card__body--flush">
+  <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Failed event deliveries" tabindex="0">
+    <table class="fl-table">
+      <thead><tr><th scope="col">Event</th><th scope="col">Handler</th><th scope="col" class="fl-table__num">Attempts</th><th scope="col">Occurred</th><th scope="col">Last error</th><th class="fl-table__actions"><span class="fl-visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+  <tr><th scope="row"><span class="fl-table__title"><code dir="ltr">content.published</code></span></th><td><code dir="ltr">search.index</code></td><td class="fl-table__num">8</td><td><time>2 Dec 2026, 08:12</time></td><td><span class="admin-clip">The search service did not answer within 30 s.</span></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-popover" commandfor="delivery-retried-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Retry<span class="fl-visually-hidden"> content.published to search.index, 2 Dec 2026, 08:12</span></button><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="remove-delivery-dialog" aria-haspopup="dialog">Remove<span class="fl-visually-hidden"> content.published to search.index, 2 Dec 2026, 08:12</span></button></span></td></tr>
+  <tr><th scope="row"><span class="fl-table__title"><code dir="ltr">media.uploaded</code></span></th><td><code dir="ltr">newsletter.assets</code></td><td class="fl-table__num">8</td><td><time>1 Dec 2026, 22:31</time></td><td><span class="admin-clip">No handler is registered under this name.</span></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-popover" commandfor="delivery-retried-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Retry<span class="fl-visually-hidden"> media.uploaded to newsletter.assets, 1 Dec 2026, 22:31</span></button><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="remove-delivery-dialog" aria-haspopup="dialog">Remove<span class="fl-visually-hidden"> media.uploaded to newsletter.assets, 1 Dec 2026, 22:31</span></button></span></td></tr>
+  <tr><th scope="row"><span class="fl-table__title"><code dir="ltr">content.unpublished</code></span></th><td><code dir="ltr">newsletter.assets</code></td><td class="fl-table__num">8</td><td><time>1 Dec 2026, 21:07</time></td><td><span class="admin-clip">No handler is registered under this name.</span></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-popover" commandfor="delivery-retried-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Retry<span class="fl-visually-hidden"> content.unpublished to newsletter.assets, 1 Dec 2026, 21:07</span></button><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="remove-delivery-dialog" aria-haspopup="dialog">Remove<span class="fl-visually-hidden"> content.unpublished to newsletter.assets, 1 Dec 2026, 21:07</span></button></span></td></tr>
+  </tbody>
+    </table>
+  </div>
+    </div>
+    <footer class="fl-card__footer"><button class="fl-button" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>More</button></footer>
+  <div class="fl-card__body">
+  <div class="fl-field">
+    <label class="fl-field__label" for="purge">Handler to purge</label>
+    <div class="fl-cluster fl-cluster--gap-2"><span class="fl-select"><select class="fl-select__control" id="purge"><option value="">Choose a handler</option><option selected>newsletter.assets</option><option>search.index</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span><button class="fl-button fl-button--danger" type="button" command="show-modal" commandfor="purge-dialog" aria-haspopup="dialog">Purge…</button></div>
+    <p class="fl-field__help" id="purge-help">The handlers of the deliveries shown. A purge removes every failed delivery of the handler, those not shown too.</p>
+  </div>
+    </div>
+  </section>
+</div>
+
+<dialog class="fl-dialog fl-dialog--s" id="remove-delivery-dialog" role="alertdialog" aria-labelledby="remove-delivery-dialog-title" aria-describedby="remove-delivery-dialog-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="remove-delivery-dialog-title">Remove the delivery?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="remove-delivery-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <p id="remove-delivery-dialog-text">The failed delivery of content.published to search.index is removed, and never delivered.</p>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="remove-delivery-dialog" autofocus>Cancel</button>
+    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="remove-delivery-dialog">Remove</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="purge-dialog" role="alertdialog" aria-labelledby="purge-dialog-title" aria-describedby="purge-dialog-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="purge-dialog-title">Purge the handler?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="purge-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <p id="purge-dialog-text">Every failed delivery to newsletter.assets is removed, also those not shown here, and none of them is delivered.</p>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="purge-dialog" autofocus>Cancel</button>
+    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="purge-dialog">Purge</button>
+  </footer>
+</dialog>
+<div class="fl-toast-region" id="job-retried-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">Retried webhooks.deliver: the job is pending again.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="job-retried-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+<div class="fl-toast-region" id="delivery-retried-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">content.published is delivered to search.index again.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="delivery-retried-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+<div class="fl-toast-region" id="delivery-removed-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The failed delivery of content.published to search.index is removed.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="delivery-removed-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+<div class="fl-toast-region" id="purged-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">2 failed deliveries to newsletter.assets are removed.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="purged-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 </div>
 
 <!-- frame: start -->
