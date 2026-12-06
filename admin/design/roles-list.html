@@ -184,7 +184,7 @@
 <header class="fl-page-header">
   <div class="fl-page-header__main">
     <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Roles</h1><span class="fl-page-header__count">14<span class="fl-visually-hidden"> roles</span></span></div>
-    <p class="fl-page-header__subtitle">The roles you manage. A role gives its holders the permissions it grants, in its site or in every site.</p>
+    <p class="fl-page-header__subtitle">A role gives its holders the permissions it grants, in its site or in every site. These are the roles you manage.</p>
   </div>
   <div class="fl-page-header__actions"><a class="fl-button fl-button--primary" href="roles-new.html"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>New role</a></div>
 </header>
@@ -195,22 +195,22 @@
     </div>
 <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Roles" tabindex="0">
   <table class="fl-table">
-    <thead><tr><th scope="col">Name</th><th scope="col">Site</th><th scope="col">Kind</th><th scope="col">Description</th></tr></thead>
+    <thead><tr><th scope="col">Name</th><th scope="col">Site</th><th scope="col">Description</th><th scope="col">Second factor</th></tr></thead>
     <tbody>
-<tr><th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Administrator</a></span></th><td>Every site</td><td>Built in</td><td>Manages the instance, except what only Super Admin may.</td></tr>
-<tr><th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Developer</a></span></th><td>Every site</td><td>Made by an administrator</td><td>Changes the schema and manages API keys.</td></tr>
-<tr><th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Editor</a></span></th><td>Every site</td><td>Built in</td><td>Writes and publishes entries.</td></tr>
-<tr><th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Importer</a></span></th><td>Northwind Journal</td><td>Made by an administrator</td><td>Creates and updates entries from the import script.</td></tr>
-<tr><th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Press</a></span></th><td>Northwind Journal</td><td>Made by an administrator</td><td>Reads press releases before they are published.</td></tr>
-<tr><th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Preview reader</a></span></th><td>Northwind Journal</td><td>Made by an administrator</td><td>Reads drafts for the preview of the website.</td></tr>
-<tr><th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Public</a></span></th><td>Every site</td><td>Public, read without signing in</td><td>What anyone reads in a site without a Public role of its own.</td></tr>
-<tr><th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Public</a></span></th><td>Northwind Careers</td><td>Public, read without signing in</td><td>Open positions and the pages of the careers site.</td></tr>
-<tr><th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Public reader</a></span></th><td>Northwind Docs</td><td>Made by an administrator</td><td>Published entries, for the build of the docs site.</td></tr>
-<tr><th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Public reader</a></span></th><td>Northwind Journal</td><td>Made by an administrator</td><td>Published entries, for the website and the app.</td></tr>
-<tr><th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Reviewer</a></span></th><td>Every site</td><td>Made by an administrator</td><td>Reads drafts and comments on them.</td></tr>
-<tr><th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Subscriber</a></span></th><td>Northwind Journal</td><td>Made by an administrator</td><td>Reads the articles behind the paywall.</td></tr>
-<tr><th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="roles-built-in.html">Super Admin</a></span></th><td>Every site</td><td>Built in</td><td>Holds every permission.</td></tr>
-<tr><th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="roles-role.html">Translator</a></span></th><td>Northwind Journal</td><td>Made by an administrator</td><td>Translates articles and pages into German and French.</td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><a class="fl-link fl-link--quiet" href="#">Administrator</a><span class="fl-badge">Built in</span></span></span></th><td>Every site</td><td>Manages the instance, except what only Super Admin may.</td><td>Required</td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><a class="fl-link fl-link--quiet" href="#">Developer</a></span></span></th><td>Every site</td><td>Changes the schema and manages API keys.</td><td>Required</td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><a class="fl-link fl-link--quiet" href="#">Editor</a><span class="fl-badge">Built in</span></span></span></th><td>Every site</td><td>Writes and publishes entries.</td><td></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><a class="fl-link fl-link--quiet" href="#">Importer</a></span></span></th><td>Northwind Journal</td><td>Creates and updates entries from the import script.</td><td></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><a class="fl-link fl-link--quiet" href="#">Press</a></span></span></th><td>Northwind Journal</td><td>Reads press releases before they are published.</td><td></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><a class="fl-link fl-link--quiet" href="#">Preview reader</a></span></span></th><td>Northwind Journal</td><td>Reads drafts for the preview of the website.</td><td></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><a class="fl-link fl-link--quiet" href="#">Public</a><span class="fl-badge fl-badge--info">Public</span></span></span></th><td>Every site</td><td>What anyone reads in a site without a Public role of its own.</td><td></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><a class="fl-link fl-link--quiet" href="#">Public</a><span class="fl-badge fl-badge--info">Public</span></span></span></th><td>Northwind Careers</td><td>Open positions and the pages of the careers site.</td><td></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><a class="fl-link fl-link--quiet" href="#">Public reader</a></span></span></th><td>Northwind Docs</td><td>Published entries, for the build of the docs site.</td><td></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><a class="fl-link fl-link--quiet" href="#">Public reader</a></span></span></th><td>Northwind Journal</td><td>Published entries, for the website and the app.</td><td></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><a class="fl-link fl-link--quiet" href="#">Reviewer</a></span></span></th><td>Every site</td><td>Reads drafts and comments on them.</td><td></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><a class="fl-link fl-link--quiet" href="#">Subscriber</a></span></span></th><td>Northwind Journal</td><td>Reads the articles behind the paywall.</td><td></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><a class="fl-link fl-link--quiet" href="roles-states.html#super-admin">Super Admin</a><span class="fl-badge">Built in</span></span></span></th><td>Every site</td><td>Holds every permission.</td><td>Required</td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><a class="fl-link fl-link--quiet" href="roles-role.html">Translator</a></span></span></th><td>Northwind Journal</td><td>Translates articles and pages into German and French.</td><td></td></tr>
 </tbody>
   </table>
 </div>

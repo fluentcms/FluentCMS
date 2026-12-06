@@ -15,7 +15,6 @@
 <svg class="mock-sprite" width="0" height="0" aria-hidden="true">
 <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></symbol>
 <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14" /><path d="m19 12-7 7-7-7" /></symbol>
-<symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></symbol>
 <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></symbol>
 <symbol id="i-arrow-up-down" viewBox="0 0 24 24"><path d="m21 16-4 4-4-4" /><path d="M17 20V4" /><path d="m3 8 4-4 4 4" /><path d="M7 4v16" /></symbol>
 <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
@@ -145,8 +144,7 @@
       <nav class="fl-breadcrumb" aria-label="Breadcrumb">
         <ol class="fl-breadcrumb__list">
           <li class="fl-breadcrumb__item"><span class="fl-breadcrumb__text">Administration</span></li>
-          <li class="fl-breadcrumb__item"><svg class="fl-icon fl-icon--s fl-icon--directional fl-breadcrumb__separator" aria-hidden="true"><use href="#i-chevron-right"/></svg><a class="fl-breadcrumb__link" href="members-list.html">Members</a></li>
-          <li class="fl-breadcrumb__item"><svg class="fl-icon fl-icon--s fl-icon--directional fl-breadcrumb__separator" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="fl-breadcrumb__current" aria-current="page">Member groups</span></li>
+          <li class="fl-breadcrumb__item"><svg class="fl-icon fl-icon--s fl-icon--directional fl-breadcrumb__separator" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="fl-breadcrumb__current" aria-current="page">Members</span></li>
         </ol>
       </nav>
     </div>
@@ -188,246 +186,80 @@
 
 <div class="fl-stack fl-app-shell__page mock-state" id="groups" data-mock-label="Groups">
 <header class="fl-page-header">
-  <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="members-list.html" aria-label="Back to the members"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
   <div class="fl-page-header__main">
-    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Member groups</h1></div>
-    <p class="fl-page-header__subtitle">The members of a group hold its role. Row rules read the groups of a member by their names.</p>
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Members</h1></div>
+    <p class="fl-page-header__subtitle">The people who sign in to the sites, not to this admin.</p>
   </div>
+  <div class="fl-page-header__actions"><button class="fl-button fl-button--primary" type="button" command="show-modal" commandfor="group-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>New group</button></div>
 </header>
-<div class="fl-columns">
-<div class="fl-stack fl-columns__main">
-<section class="fl-card" aria-labelledby="g-groups">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="g-groups">Groups</h2></header>
+<nav class="fl-tabs" aria-label="Members and groups"><div class="fl-tabs__list"><a class="fl-tabs__tab" href="members-list.html">Members<span class="fl-tabs__count">214</span></a><a class="fl-tabs__tab" href="members-groups.html" aria-current="page">Groups<span class="fl-tabs__count">4</span></a></div></nav>
+<div>The members of a group hold its role. Row rules read the groups of a member by their names.</div>
+<section class="fl-card" aria-label="Member groups">
   <div class="fl-card__body fl-card__body--flush">
 <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Member groups" tabindex="0">
   <table class="fl-table">
-    <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Members</th><th class="fl-table__actions"><span class="fl-visually-hidden">Actions</span></th></tr></thead>
+    <thead><tr><th scope="col">Name</th><th scope="col">Description</th><th scope="col">Role</th><th scope="col">Members</th><th class="fl-table__actions"><span class="fl-visually-hidden">Actions</span></th></tr></thead>
     <tbody>
-<tr><th scope="row"><span class="fl-table__title"><span class="fl-avatar__text"><code dir="ltr">partners</code><small>Agencies that read drafts before they are published.</small></span></span></th><td>Reviewer</td><td><a class="fl-link fl-link--quiet" href="members-list.html">6 members<span class="fl-visually-hidden"> in the group partners</span></a></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s" type="button">Change<span class="fl-visually-hidden"> the group partners</span></button><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="g-delete-group-dialog" aria-haspopup="dialog">Delete<span class="fl-visually-hidden"> the group partners</span></button></span></td></tr>
-<tr><th scope="row"><span class="fl-table__title"><span class="fl-avatar__text"><code dir="ltr">press</code><small>Journalists who read press releases under embargo.</small></span></span></th><td>Press (Northwind Journal)</td><td><a class="fl-link fl-link--quiet" href="members-list.html">41 members<span class="fl-visually-hidden"> in the group press</span></a></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s" type="button">Change<span class="fl-visually-hidden"> the group press</span></button><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="g-delete-group-dialog" aria-haspopup="dialog">Delete<span class="fl-visually-hidden"> the group press</span></button></span></td></tr>
-<tr><th scope="row"><span class="fl-table__title"><code dir="ltr">staff</code></span></th><td>Subscriber (Northwind Journal)</td><td><a class="fl-link fl-link--quiet" href="members-list.html">1 member<span class="fl-visually-hidden"> in the group staff</span></a></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s" type="button">Change<span class="fl-visually-hidden"> the group staff</span></button><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="g-delete-group-dialog" aria-haspopup="dialog">Delete<span class="fl-visually-hidden"> the group staff</span></button></span></td></tr>
-<tr><th scope="row"><span class="fl-table__title"><span class="fl-avatar__text"><code dir="ltr">subscribers</code><small>Readers with a paid subscription.</small></span></span></th><td>Subscriber (Northwind Journal)</td><td><a class="fl-link fl-link--quiet" href="members-list.html">172 members<span class="fl-visually-hidden"> in the group subscribers</span></a></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s" type="button">Change<span class="fl-visually-hidden"> the group subscribers</span></button><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="g-delete-group-dialog" aria-haspopup="dialog">Delete<span class="fl-visually-hidden"> the group subscribers</span></button></span></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><code dir="ltr">partners</code></span></th><td>Agencies that read drafts before they are published.</td><td>Reviewer</td><td><a class="fl-link fl-link--quiet" href="members-list.html">6 members<span class="fl-visually-hidden"> in the group partners</span></a></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="group-change" aria-haspopup="dialog">Change<span class="fl-visually-hidden"> the group partners</span></button><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="delete-group-dialog" aria-haspopup="dialog">Delete…<span class="fl-visually-hidden"> the group partners</span></button></span></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><code dir="ltr">press</code></span></th><td>Journalists who read press releases under embargo.</td><td>Press (Northwind Journal)</td><td><a class="fl-link fl-link--quiet" href="members-list.html">41 members<span class="fl-visually-hidden"> in the group press</span></a></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="group-change" aria-haspopup="dialog">Change<span class="fl-visually-hidden"> the group press</span></button><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="delete-group-dialog" aria-haspopup="dialog">Delete…<span class="fl-visually-hidden"> the group press</span></button></span></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><code dir="ltr">staff</code></span></th><td>None</td><td>Subscriber (Northwind Journal)</td><td><a class="fl-link fl-link--quiet" href="members-list.html">1 member<span class="fl-visually-hidden"> in the group staff</span></a></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="group-change" aria-haspopup="dialog">Change<span class="fl-visually-hidden"> the group staff</span></button><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="delete-group-dialog" aria-haspopup="dialog">Delete…<span class="fl-visually-hidden"> the group staff</span></button></span></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><code dir="ltr">subscribers</code></span></th><td>Readers with a paid subscription.</td><td>Subscriber (Northwind Journal)</td><td><a class="fl-link fl-link--quiet" href="members-list.html">172 members<span class="fl-visually-hidden"> in the group subscribers</span></a></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="group-change" aria-haspopup="dialog">Change<span class="fl-visually-hidden"> the group subscribers</span></button><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="delete-group-dialog" aria-haspopup="dialog">Delete…<span class="fl-visually-hidden"> the group subscribers</span></button></span></td></tr>
 </tbody>
   </table>
 </div>
   </div>
 </section>
 </div>
-<div class="fl-stack fl-columns__side">
-<section class="fl-card" aria-labelledby="g-form">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="g-form">New group</h2></header>
-  <div class="fl-card__body">
-<form class="fl-stack fl-stack--gap-4">
-<div class="fl-field">
-  <label class="fl-field__label" for="g-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="g-name" maxlength="64" autocomplete="off" aria-describedby="g-name-help" required></span>
-  <p class="fl-field__help" id="g-name-help">Lower-case letters, digits, '-' and '_', starting with a letter or a digit. Row rules read the groups of a member by this name.</p>
-</div>
-<div class="fl-field">
-  <label class="fl-field__label" for="g-description">Description (optional)</label>
-  <textarea class="fl-textarea" id="g-description" rows="2" maxlength="512"></textarea>
-</div>
-<div class="fl-field">
-  <label class="fl-field__label" for="g-role">Role <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <span class="fl-select"><select class="fl-select__control" id="g-role" aria-describedby="g-role-help" required><option value="" selected>Choose a role</option><option>Press (Northwind Journal)</option><option>Reviewer</option><option>Subscriber (Northwind Journal)</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
-  <p class="fl-field__help" id="g-role-help">The members of the group hold this role.</p>
-</div>
-</form>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button" command="show-popover" commandfor="g-created-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Create the group</button></footer>
-</section>
-</div>
-</div>
-</div>
 
-<div class="fl-stack fl-app-shell__page mock-state" id="change" data-mock-label="Change a group">
+<div class="fl-stack fl-app-shell__page mock-state" id="refused" data-mock-label="Delete refused">
 <header class="fl-page-header">
-  <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="members-list.html" aria-label="Back to the members"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
   <div class="fl-page-header__main">
-    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Member groups</h1></div>
-    <p class="fl-page-header__subtitle">The members of a group hold its role. Row rules read the groups of a member by their names.</p>
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Members</h1></div>
+    <p class="fl-page-header__subtitle">The people who sign in to the sites, not to this admin.</p>
   </div>
+  <div class="fl-page-header__actions"><button class="fl-button fl-button--primary" type="button" command="show-modal" commandfor="group-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>New group</button></div>
 </header>
-<div class="fl-columns">
-<div class="fl-stack fl-columns__main">
-<section class="fl-card" aria-labelledby="c-groups">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="c-groups">Groups</h2></header>
-  <div class="fl-card__body fl-card__body--flush">
-<div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Member groups" tabindex="0">
-  <table class="fl-table">
-    <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Members</th><th class="fl-table__actions"><span class="fl-visually-hidden">Actions</span></th></tr></thead>
-    <tbody>
-<tr><th scope="row"><span class="fl-table__title"><span class="fl-avatar__text"><code dir="ltr">partners</code><small>Agencies that read drafts before they are published.</small></span></span></th><td>Reviewer</td><td><a class="fl-link fl-link--quiet" href="members-list.html">6 members<span class="fl-visually-hidden"> in the group partners</span></a></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s" type="button">Change<span class="fl-visually-hidden"> the group partners</span></button><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="c-delete-group-dialog" aria-haspopup="dialog">Delete<span class="fl-visually-hidden"> the group partners</span></button></span></td></tr>
-<tr><th scope="row"><span class="fl-table__title"><span class="fl-avatar__text"><code dir="ltr">press</code><small>Journalists who read press releases under embargo.</small></span></span></th><td>Press (Northwind Journal)</td><td><a class="fl-link fl-link--quiet" href="members-list.html">41 members<span class="fl-visually-hidden"> in the group press</span></a></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s" type="button">Change<span class="fl-visually-hidden"> the group press</span></button><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="c-delete-group-dialog" aria-haspopup="dialog">Delete<span class="fl-visually-hidden"> the group press</span></button></span></td></tr>
-<tr><th scope="row"><span class="fl-table__title"><code dir="ltr">staff</code></span></th><td>Subscriber (Northwind Journal)</td><td><a class="fl-link fl-link--quiet" href="members-list.html">1 member<span class="fl-visually-hidden"> in the group staff</span></a></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s" type="button">Change<span class="fl-visually-hidden"> the group staff</span></button><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="c-delete-group-dialog" aria-haspopup="dialog">Delete<span class="fl-visually-hidden"> the group staff</span></button></span></td></tr>
-<tr><th scope="row"><span class="fl-table__title"><span class="fl-avatar__text"><code dir="ltr">subscribers</code><small>Readers with a paid subscription.</small></span></span></th><td>Subscriber (Northwind Journal)</td><td><a class="fl-link fl-link--quiet" href="members-list.html">172 members<span class="fl-visually-hidden"> in the group subscribers</span></a></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s" type="button">Change<span class="fl-visually-hidden"> the group subscribers</span></button><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="c-delete-group-dialog" aria-haspopup="dialog">Delete<span class="fl-visually-hidden"> the group subscribers</span></button></span></td></tr>
-</tbody>
-  </table>
-</div>
-  </div>
-</section>
-</div>
-<div class="fl-stack fl-columns__side">
-<section class="fl-card" aria-labelledby="c-form">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="c-form">Change the group press</h2></header>
-  <div class="fl-card__body">
-<form class="fl-stack fl-stack--gap-4">
-<div class="fl-field">
-  <label class="fl-field__label" for="c-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="c-name" value="press" maxlength="64" autocomplete="off" aria-describedby="c-name-help" required></span>
-  <p class="fl-field__help" id="c-name-help">Lower-case letters, digits, '-' and '_', starting with a letter or a digit. Row rules read the groups of a member by this name.</p>
-</div>
-<div class="fl-field">
-  <label class="fl-field__label" for="c-description">Description (optional)</label>
-  <textarea class="fl-textarea" id="c-description" rows="2" maxlength="512">Journalists who read press releases under embargo.</textarea>
-</div>
-<div class="fl-field">
-  <label class="fl-field__label" for="c-role">Role <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <span class="fl-select"><select class="fl-select__control" id="c-role" aria-describedby="c-role-help" required><option value="">Choose a role</option><option selected>Press (Northwind Journal)</option><option>Reviewer</option><option>Subscriber (Northwind Journal)</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
-  <p class="fl-field__help" id="c-role-help">The members of the group hold this role.</p>
-</div>
-</form>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button" command="show-popover" commandfor="c-saved-toast">Save the group</button><button class="fl-button" type="button">Cancel</button></footer>
-</section>
-</div>
-</div>
-</div>
-
-<div class="fl-stack fl-app-shell__page mock-state" id="invalid" data-mock-label="Invalid">
-<header class="fl-page-header">
-  <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="members-list.html" aria-label="Back to the members"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
-  <div class="fl-page-header__main">
-    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Member groups</h1></div>
-    <p class="fl-page-header__subtitle">The members of a group hold its role. Row rules read the groups of a member by their names.</p>
-  </div>
-</header>
-<div class="fl-columns">
-<div class="fl-stack fl-columns__main">
-<section class="fl-card" aria-labelledby="i-groups">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="i-groups">Groups</h2></header>
-  <div class="fl-card__body fl-card__body--flush">
-<div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Member groups" tabindex="0">
-  <table class="fl-table">
-    <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Members</th><th class="fl-table__actions"><span class="fl-visually-hidden">Actions</span></th></tr></thead>
-    <tbody>
-<tr><th scope="row"><span class="fl-table__title"><span class="fl-avatar__text"><code dir="ltr">partners</code><small>Agencies that read drafts before they are published.</small></span></span></th><td>Reviewer</td><td><a class="fl-link fl-link--quiet" href="members-list.html">6 members<span class="fl-visually-hidden"> in the group partners</span></a></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s" type="button">Change<span class="fl-visually-hidden"> the group partners</span></button><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="i-delete-group-dialog" aria-haspopup="dialog">Delete<span class="fl-visually-hidden"> the group partners</span></button></span></td></tr>
-<tr><th scope="row"><span class="fl-table__title"><span class="fl-avatar__text"><code dir="ltr">press</code><small>Journalists who read press releases under embargo.</small></span></span></th><td>Press (Northwind Journal)</td><td><a class="fl-link fl-link--quiet" href="members-list.html">41 members<span class="fl-visually-hidden"> in the group press</span></a></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s" type="button">Change<span class="fl-visually-hidden"> the group press</span></button><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="i-delete-group-dialog" aria-haspopup="dialog">Delete<span class="fl-visually-hidden"> the group press</span></button></span></td></tr>
-<tr><th scope="row"><span class="fl-table__title"><code dir="ltr">staff</code></span></th><td>Subscriber (Northwind Journal)</td><td><a class="fl-link fl-link--quiet" href="members-list.html">1 member<span class="fl-visually-hidden"> in the group staff</span></a></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s" type="button">Change<span class="fl-visually-hidden"> the group staff</span></button><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="i-delete-group-dialog" aria-haspopup="dialog">Delete<span class="fl-visually-hidden"> the group staff</span></button></span></td></tr>
-<tr><th scope="row"><span class="fl-table__title"><span class="fl-avatar__text"><code dir="ltr">subscribers</code><small>Readers with a paid subscription.</small></span></span></th><td>Subscriber (Northwind Journal)</td><td><a class="fl-link fl-link--quiet" href="members-list.html">172 members<span class="fl-visually-hidden"> in the group subscribers</span></a></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s" type="button">Change<span class="fl-visually-hidden"> the group subscribers</span></button><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="i-delete-group-dialog" aria-haspopup="dialog">Delete<span class="fl-visually-hidden"> the group subscribers</span></button></span></td></tr>
-</tbody>
-  </table>
-</div>
-  </div>
-</section>
-</div>
-<div class="fl-stack fl-columns__side">
-<section class="fl-card" aria-labelledby="i-form">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="i-form">New group</h2></header>
-  <div class="fl-card__body">
-<form class="fl-stack fl-stack--gap-4">
-<div class="fl-field">
-  <label class="fl-field__label" for="i-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="i-name" value="News Letter" maxlength="64" autocomplete="off" aria-describedby="i-name-error i-name-help" aria-invalid="true" required></span>
-  <p class="fl-field__error" id="i-name-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>A group name is 1 to 64 lower-case letters, digits, '-' or '_', and starts with a letter or a digit.</p>
-  <p class="fl-field__help" id="i-name-help">Lower-case letters, digits, '-' and '_', starting with a letter or a digit. Row rules read the groups of a member by this name.</p>
-</div>
-<div class="fl-field">
-  <label class="fl-field__label" for="i-description">Description (optional)</label>
-  <textarea class="fl-textarea" id="i-description" rows="2" maxlength="512"></textarea>
-</div>
-<div class="fl-field">
-  <label class="fl-field__label" for="i-role">Role <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <span class="fl-select"><select class="fl-select__control" id="i-role" aria-describedby="i-role-error i-role-help" aria-invalid="true" required><option value="" selected>Choose a role</option><option>Press (Northwind Journal)</option><option>Reviewer</option><option>Subscriber (Northwind Journal)</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
-  <p class="fl-field__error" id="i-role-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>Choose the role the members of the group hold.</p>
-  <p class="fl-field__help" id="i-role-help">The members of the group hold this role.</p>
-</div>
-</form>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button" command="show-popover" commandfor="i-created-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Create the group</button></footer>
-</section>
-</div>
-</div>
-</div>
-
-<div class="fl-stack fl-app-shell__page mock-state" id="refused" data-mock-label="Refused">
-<header class="fl-page-header">
-  <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="members-list.html" aria-label="Back to the members"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
-  <div class="fl-page-header__main">
-    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Member groups</h1></div>
-    <p class="fl-page-header__subtitle">The members of a group hold its role. Row rules read the groups of a member by their names.</p>
-  </div>
-</header>
-<div class="fl-columns">
-<div class="fl-stack fl-columns__main">
-<section class="fl-card" aria-labelledby="r-groups">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="r-groups">Groups</h2></header>
+<nav class="fl-tabs" aria-label="Members and groups"><div class="fl-tabs__list"><a class="fl-tabs__tab" href="members-list.html">Members<span class="fl-tabs__count">214</span></a><a class="fl-tabs__tab" href="members-groups.html" aria-current="page">Groups<span class="fl-tabs__count">4</span></a></div></nav>
+<div>The members of a group hold its role. Row rules read the groups of a member by their names.</div>
+<section class="fl-card" aria-label="Member groups">
   <div class="fl-card__body">
 <div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The group partners was not deleted: its role gives a permission you do not hold. Deleting a group needs every grant of its role.</p></div></div>
   </div>
   <div class="fl-card__body fl-card__body--flush">
 <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Member groups" tabindex="0">
   <table class="fl-table">
-    <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Members</th><th class="fl-table__actions"><span class="fl-visually-hidden">Actions</span></th></tr></thead>
+    <thead><tr><th scope="col">Name</th><th scope="col">Description</th><th scope="col">Role</th><th scope="col">Members</th><th class="fl-table__actions"><span class="fl-visually-hidden">Actions</span></th></tr></thead>
     <tbody>
-<tr><th scope="row"><span class="fl-table__title"><span class="fl-avatar__text"><code dir="ltr">partners</code><small>Agencies that read drafts before they are published.</small></span></span></th><td>Reviewer</td><td><a class="fl-link fl-link--quiet" href="members-list.html">6 members<span class="fl-visually-hidden"> in the group partners</span></a></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s" type="button">Change<span class="fl-visually-hidden"> the group partners</span></button><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="r-delete-group-dialog" aria-haspopup="dialog">Delete<span class="fl-visually-hidden"> the group partners</span></button></span></td></tr>
-<tr><th scope="row"><span class="fl-table__title"><span class="fl-avatar__text"><code dir="ltr">press</code><small>Journalists who read press releases under embargo.</small></span></span></th><td>Press (Northwind Journal)</td><td><a class="fl-link fl-link--quiet" href="members-list.html">41 members<span class="fl-visually-hidden"> in the group press</span></a></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s" type="button">Change<span class="fl-visually-hidden"> the group press</span></button><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="r-delete-group-dialog" aria-haspopup="dialog">Delete<span class="fl-visually-hidden"> the group press</span></button></span></td></tr>
-<tr><th scope="row"><span class="fl-table__title"><code dir="ltr">staff</code></span></th><td>Subscriber (Northwind Journal)</td><td><a class="fl-link fl-link--quiet" href="members-list.html">1 member<span class="fl-visually-hidden"> in the group staff</span></a></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s" type="button">Change<span class="fl-visually-hidden"> the group staff</span></button><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="r-delete-group-dialog" aria-haspopup="dialog">Delete<span class="fl-visually-hidden"> the group staff</span></button></span></td></tr>
-<tr><th scope="row"><span class="fl-table__title"><span class="fl-avatar__text"><code dir="ltr">subscribers</code><small>Readers with a paid subscription.</small></span></span></th><td>Subscriber (Northwind Journal)</td><td><a class="fl-link fl-link--quiet" href="members-list.html">172 members<span class="fl-visually-hidden"> in the group subscribers</span></a></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s" type="button">Change<span class="fl-visually-hidden"> the group subscribers</span></button><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="r-delete-group-dialog" aria-haspopup="dialog">Delete<span class="fl-visually-hidden"> the group subscribers</span></button></span></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><code dir="ltr">partners</code></span></th><td>Agencies that read drafts before they are published.</td><td>Reviewer</td><td><a class="fl-link fl-link--quiet" href="members-list.html">6 members<span class="fl-visually-hidden"> in the group partners</span></a></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="group-change" aria-haspopup="dialog">Change<span class="fl-visually-hidden"> the group partners</span></button><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="delete-group-dialog" aria-haspopup="dialog">Delete…<span class="fl-visually-hidden"> the group partners</span></button></span></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><code dir="ltr">press</code></span></th><td>Journalists who read press releases under embargo.</td><td>Press (Northwind Journal)</td><td><a class="fl-link fl-link--quiet" href="members-list.html">41 members<span class="fl-visually-hidden"> in the group press</span></a></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="group-change" aria-haspopup="dialog">Change<span class="fl-visually-hidden"> the group press</span></button><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="delete-group-dialog" aria-haspopup="dialog">Delete…<span class="fl-visually-hidden"> the group press</span></button></span></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><code dir="ltr">staff</code></span></th><td>None</td><td>Subscriber (Northwind Journal)</td><td><a class="fl-link fl-link--quiet" href="members-list.html">1 member<span class="fl-visually-hidden"> in the group staff</span></a></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="group-change" aria-haspopup="dialog">Change<span class="fl-visually-hidden"> the group staff</span></button><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="delete-group-dialog" aria-haspopup="dialog">Delete…<span class="fl-visually-hidden"> the group staff</span></button></span></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><code dir="ltr">subscribers</code></span></th><td>Readers with a paid subscription.</td><td>Subscriber (Northwind Journal)</td><td><a class="fl-link fl-link--quiet" href="members-list.html">172 members<span class="fl-visually-hidden"> in the group subscribers</span></a></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="group-change" aria-haspopup="dialog">Change<span class="fl-visually-hidden"> the group subscribers</span></button><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="delete-group-dialog" aria-haspopup="dialog">Delete…<span class="fl-visually-hidden"> the group subscribers</span></button></span></td></tr>
 </tbody>
   </table>
 </div>
   </div>
 </section>
 </div>
-<div class="fl-stack fl-columns__side">
-<section class="fl-card" aria-labelledby="r-form">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="r-form">Change the group partners</h2></header>
-  <div class="fl-card__body">
-<form class="fl-stack fl-stack--gap-4">
-<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">Not saved: the role gives a permission you do not hold. Making or changing a group needs every grant of its role, the one it has and the one it gets.</p></div></div>
-<div class="fl-field">
-  <label class="fl-field__label" for="r-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="r-name" value="partners" maxlength="64" autocomplete="off" aria-describedby="r-name-help" required></span>
-  <p class="fl-field__help" id="r-name-help">Lower-case letters, digits, '-' and '_', starting with a letter or a digit. Row rules read the groups of a member by this name.</p>
-</div>
-<div class="fl-field">
-  <label class="fl-field__label" for="r-description">Description (optional)</label>
-  <textarea class="fl-textarea" id="r-description" rows="2" maxlength="512">Agencies that read drafts before they are published.</textarea>
-</div>
-<div class="fl-field">
-  <label class="fl-field__label" for="r-role">Role <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <span class="fl-select"><select class="fl-select__control" id="r-role" aria-describedby="r-role-help" required><option value="">Choose a role</option><option>Press (Northwind Journal)</option><option selected>Reviewer</option><option>Subscriber (Northwind Journal)</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
-  <p class="fl-field__help" id="r-role-help">The members of the group hold this role.</p>
-</div>
-</form>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button" command="show-popover" commandfor="r-saved-toast">Save the group</button><button class="fl-button" type="button">Cancel</button></footer>
-</section>
-</div>
-</div>
-</div>
 
 <div class="fl-stack fl-app-shell__page mock-state" id="loading" data-mock-label="Loading">
 <header class="fl-page-header">
-  <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="members-list.html" aria-label="Back to the members"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
   <div class="fl-page-header__main">
-    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Member groups</h1></div>
-    <p class="fl-page-header__subtitle">The members of a group hold its role. Row rules read the groups of a member by their names.</p>
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Members</h1></div>
+    <p class="fl-page-header__subtitle">The people who sign in to the sites, not to this admin.</p>
   </div>
+  <div class="fl-page-header__actions"><button class="fl-button fl-button--primary" type="button" command="show-modal" commandfor="group-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>New group</button></div>
 </header>
-<div class="fl-columns">
-<div class="fl-stack fl-columns__main">
-<section class="fl-card" aria-labelledby="l-groups" aria-busy="true">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="l-groups">Groups</h2></header>
+<nav class="fl-tabs" aria-label="Members and groups"><div class="fl-tabs__list"><a class="fl-tabs__tab" href="members-list.html">Members<span class="fl-tabs__count">214</span></a><a class="fl-tabs__tab" href="members-groups.html" aria-current="page">Groups<span class="fl-tabs__count">4</span></a></div></nav>
+<div>The members of a group hold its role. Row rules read the groups of a member by their names.</div>
+<section class="fl-card" aria-label="Member groups" aria-busy="true">
   <div class="fl-card__body fl-card__body--flush">
 <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Member groups" tabindex="0">
   <table class="fl-table" aria-busy="true">
-    <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Members</th><th class="fl-table__actions"><span class="fl-visually-hidden">Actions</span></th></tr></thead>
+    <thead><tr><th scope="col">Name</th><th scope="col">Description</th><th scope="col">Role</th><th scope="col">Members</th><th class="fl-table__actions"><span class="fl-visually-hidden">Actions</span></th></tr></thead>
     <tbody aria-hidden="true">
-<tr><td><span class="fl-skeleton"></span></td><td><span class="fl-skeleton"></span></td><td><span class="fl-skeleton"></span></td><td><span class="fl-skeleton"></span></td></tr>
-<tr><td><span class="fl-skeleton fl-skeleton--short"></span></td><td><span class="fl-skeleton fl-skeleton--short"></span></td><td><span class="fl-skeleton fl-skeleton--short"></span></td><td><span class="fl-skeleton fl-skeleton--short"></span></td></tr>
-<tr><td><span class="fl-skeleton"></span></td><td><span class="fl-skeleton"></span></td><td><span class="fl-skeleton"></span></td><td><span class="fl-skeleton"></span></td></tr>
+<tr><td><span class="fl-skeleton"></span></td><td><span class="fl-skeleton"></span></td><td><span class="fl-skeleton"></span></td><td><span class="fl-skeleton"></span></td><td><span class="fl-skeleton"></span></td></tr>
+<tr><td><span class="fl-skeleton fl-skeleton--short"></span></td><td><span class="fl-skeleton fl-skeleton--short"></span></td><td><span class="fl-skeleton fl-skeleton--short"></span></td><td><span class="fl-skeleton fl-skeleton--short"></span></td><td><span class="fl-skeleton fl-skeleton--short"></span></td></tr>
+<tr><td><span class="fl-skeleton"></span></td><td><span class="fl-skeleton"></span></td><td><span class="fl-skeleton"></span></td><td><span class="fl-skeleton"></span></td><td><span class="fl-skeleton"></span></td></tr>
 </tbody>
   </table>
 </div>
@@ -435,53 +267,28 @@
   </div>
 </section>
 </div>
-<div class="fl-stack fl-columns__side">
-<section class="fl-card" aria-labelledby="l-form">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="l-form">New group</h2></header>
-  <div class="fl-card__body">
-<form class="fl-stack fl-stack--gap-4">
-<div class="fl-field">
-  <label class="fl-field__label" for="l-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="l-name" maxlength="64" autocomplete="off" aria-describedby="l-name-help" required></span>
-  <p class="fl-field__help" id="l-name-help">Lower-case letters, digits, '-' and '_', starting with a letter or a digit. Row rules read the groups of a member by this name.</p>
-</div>
-<div class="fl-field">
-  <label class="fl-field__label" for="l-description">Description (optional)</label>
-  <textarea class="fl-textarea" id="l-description" rows="2" maxlength="512"></textarea>
-</div>
-<div class="fl-field">
-  <label class="fl-field__label" for="l-role">Role <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <span class="fl-select"><select class="fl-select__control" id="l-role" aria-describedby="l-role-help" required><option value="" selected>Choose a role</option><option>Press (Northwind Journal)</option><option>Reviewer</option><option>Subscriber (Northwind Journal)</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
-  <p class="fl-field__help" id="l-role-help">The members of the group hold this role.</p>
-</div>
-</form>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button" command="show-popover" commandfor="l-created-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Create the group</button></footer>
-</section>
-</div>
-</div>
-</div>
 
 <div class="fl-stack fl-app-shell__page mock-state" id="none" data-mock-label="None">
 <header class="fl-page-header">
-  <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="members-list.html" aria-label="Back to the members"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
   <div class="fl-page-header__main">
-    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Member groups</h1></div>
-    <p class="fl-page-header__subtitle">The members of a group hold its role. Row rules read the groups of a member by their names.</p>
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Members</h1></div>
+    <p class="fl-page-header__subtitle">The people who sign in to the sites, not to this admin.</p>
   </div>
+  <div class="fl-page-header__actions"><button class="fl-button fl-button--primary" type="button" command="show-modal" commandfor="group-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>New group</button></div>
 </header>
-<div class="fl-columns">
-<div class="fl-stack fl-columns__main">
-<section class="fl-card" aria-labelledby="n-groups">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="n-groups">Groups</h2></header>
+<nav class="fl-tabs" aria-label="Members and groups"><div class="fl-tabs__list"><a class="fl-tabs__tab" href="members-list.html">Members<span class="fl-tabs__count">214</span></a><a class="fl-tabs__tab" href="members-groups.html" aria-current="page">Groups<span class="fl-tabs__count">0</span></a></div></nav>
+<div>The members of a group hold its role. Row rules read the groups of a member by their names.</div>
+<section class="fl-card" aria-label="Member groups">
   <div class="fl-card__body fl-card__body--flush">
 <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Member groups" tabindex="0">
   <table class="fl-table">
-    <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Members</th><th class="fl-table__actions"><span class="fl-visually-hidden">Actions</span></th></tr></thead>
-    <tbody><tr><td class="fl-table__empty" colspan="4">
+    <thead><tr><th scope="col">Name</th><th scope="col">Description</th><th scope="col">Role</th><th scope="col">Members</th><th class="fl-table__actions"><span class="fl-visually-hidden">Actions</span></th></tr></thead>
+    <tbody><tr><td class="fl-table__empty" colspan="5">
 <div class="fl-empty-state fl-empty-state--s">
   <span class="fl-empty-state__icon"><svg class="fl-icon" aria-hidden="true"><use href="#i-users"/></svg></span>
   <p class="fl-empty-state__title">There are no member groups yet.</p>
+  <p class="fl-empty-state__text">The members of a group hold its role.</p>
+  <div class="fl-empty-state__actions"><button class="fl-button" type="button" command="show-modal" commandfor="group-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>New group</button></div>
 </div>
 </td></tr></tbody>
   </table>
@@ -489,50 +296,23 @@
   </div>
 </section>
 </div>
-<div class="fl-stack fl-columns__side">
-<section class="fl-card" aria-labelledby="n-form">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="n-form">New group</h2></header>
-  <div class="fl-card__body">
-<form class="fl-stack fl-stack--gap-4">
-<div class="fl-field">
-  <label class="fl-field__label" for="n-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="n-name" maxlength="64" autocomplete="off" aria-describedby="n-name-help" required></span>
-  <p class="fl-field__help" id="n-name-help">Lower-case letters, digits, '-' and '_', starting with a letter or a digit. Row rules read the groups of a member by this name.</p>
-</div>
-<div class="fl-field">
-  <label class="fl-field__label" for="n-description">Description (optional)</label>
-  <textarea class="fl-textarea" id="n-description" rows="2" maxlength="512"></textarea>
-</div>
-<div class="fl-field">
-  <label class="fl-field__label" for="n-role">Role <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <span class="fl-select"><select class="fl-select__control" id="n-role" aria-describedby="n-role-help" required><option value="" selected>Choose a role</option><option>Press (Northwind Journal)</option><option>Reviewer</option><option>Subscriber (Northwind Journal)</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
-  <p class="fl-field__help" id="n-role-help">The members of the group hold this role.</p>
-</div>
-</form>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button" command="show-popover" commandfor="n-created-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Create the group</button></footer>
-</section>
-</div>
-</div>
-</div>
 
 <div class="fl-stack fl-app-shell__page mock-state" id="failed" data-mock-label="Read failed">
 <header class="fl-page-header">
-  <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="members-list.html" aria-label="Back to the members"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
   <div class="fl-page-header__main">
-    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Member groups</h1></div>
-    <p class="fl-page-header__subtitle">The members of a group hold its role. Row rules read the groups of a member by their names.</p>
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Members</h1></div>
+    <p class="fl-page-header__subtitle">The people who sign in to the sites, not to this admin.</p>
   </div>
+  <div class="fl-page-header__actions"><button class="fl-button fl-button--primary" type="button" command="show-modal" commandfor="group-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>New group</button></div>
 </header>
-<div class="fl-columns">
-<div class="fl-stack fl-columns__main">
-<section class="fl-card" aria-labelledby="x-groups">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="x-groups">Groups</h2></header>
+<nav class="fl-tabs" aria-label="Members and groups"><div class="fl-tabs__list"><a class="fl-tabs__tab" href="members-list.html">Members<span class="fl-tabs__count">214</span></a><a class="fl-tabs__tab" href="members-groups.html" aria-current="page">Groups<span class="fl-tabs__count">4</span></a></div></nav>
+<div>The members of a group hold its role. Row rules read the groups of a member by their names.</div>
+<section class="fl-card" aria-label="Member groups">
   <div class="fl-card__body fl-card__body--flush">
 <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Member groups" tabindex="0">
   <table class="fl-table">
-    <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Members</th><th class="fl-table__actions"><span class="fl-visually-hidden">Actions</span></th></tr></thead>
-    <tbody><tr><td class="fl-table__empty" colspan="4">
+    <thead><tr><th scope="col">Name</th><th scope="col">Description</th><th scope="col">Role</th><th scope="col">Members</th><th class="fl-table__actions"><span class="fl-visually-hidden">Actions</span></th></tr></thead>
+    <tbody><tr><td class="fl-table__empty" colspan="5">
 <div role="alert">
 <div class="fl-empty-state fl-empty-state--s">
   <span class="fl-empty-state__icon"><svg class="fl-icon" aria-hidden="true"><use href="#i-triangle-alert"/></svg></span>
@@ -546,140 +326,159 @@
   </div>
 </section>
 </div>
-<div class="fl-stack fl-columns__side">
-<section class="fl-card" aria-labelledby="x-form">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="x-form">New group</h2></header>
-  <div class="fl-card__body">
-<form class="fl-stack fl-stack--gap-4">
+
+<dialog class="fl-dialog fl-dialog--s" id="group-dialog" aria-labelledby="group-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="group-dialog-title">New group</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="group-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
 <div class="fl-field">
-  <label class="fl-field__label" for="x-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="x-name" maxlength="64" autocomplete="off" aria-describedby="x-name-help" required></span>
-  <p class="fl-field__help" id="x-name-help">Lower-case letters, digits, '-' and '_', starting with a letter or a digit. Row rules read the groups of a member by this name.</p>
+  <label class="fl-field__label" for="group-dialog-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="group-dialog-name" maxlength="64" autocomplete="off" aria-describedby="group-dialog-name-help" required></span>
+  <p class="fl-field__help" id="group-dialog-name-help">Lower-case letters, digits, '-' and '_', starting with a letter or a digit.</p>
 </div>
 <div class="fl-field">
-  <label class="fl-field__label" for="x-description">Description (optional)</label>
-  <textarea class="fl-textarea" id="x-description" rows="2" maxlength="512"></textarea>
+  <label class="fl-field__label" for="group-dialog-description">Description (optional)</label>
+  <textarea class="fl-textarea" id="group-dialog-description" rows="2" maxlength="512"></textarea>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="group-dialog-role">Role <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-select"><select class="fl-select__control" id="group-dialog-role" aria-describedby="group-dialog-role-help" required><option value="" selected>Choose a role</option><option>Press (Northwind Journal)</option><option>Reviewer</option><option>Subscriber (Northwind Journal)</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+  <p class="fl-field__help" id="group-dialog-role-help">The members of the group hold this role.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="group-dialog">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="group-dialog">Create the group</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="group-change" aria-labelledby="group-change-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="group-change-title">Change the group press</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="group-change"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div class="fl-field">
+  <label class="fl-field__label" for="group-change-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="group-change-name" value="press" maxlength="64" autocomplete="off" aria-describedby="group-change-name-help" required></span>
+  <p class="fl-field__help" id="group-change-name-help">Lower-case letters, digits, '-' and '_', starting with a letter or a digit.</p>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="group-change-description">Description (optional)</label>
+  <textarea class="fl-textarea" id="group-change-description" rows="2" maxlength="512">Journalists who read press releases under embargo.</textarea>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="group-change-role">Role <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-select"><select class="fl-select__control" id="group-change-role" aria-describedby="group-change-role-help" required><option value="">Choose a role</option><option selected>Press (Northwind Journal)</option><option>Reviewer</option><option>Subscriber (Northwind Journal)</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+  <p class="fl-field__help" id="group-change-role-help">The members of the group hold this role.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="group-change">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="group-change">Save the group</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="group-invalid" aria-labelledby="group-invalid-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="group-invalid-title">New group</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="group-invalid"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div class="fl-field">
+  <label class="fl-field__label" for="group-invalid-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="group-invalid-name" value="News Letter" maxlength="64" autocomplete="off" aria-describedby="group-invalid-name-error group-invalid-name-help" aria-invalid="true" required></span>
+  <p class="fl-field__error" id="group-invalid-name-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>A group name is 1 to 64 lower-case letters, digits, '-' or '_', and starts with a letter or a digit.</p>
+  <p class="fl-field__help" id="group-invalid-name-help">Lower-case letters, digits, '-' and '_', starting with a letter or a digit.</p>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="group-invalid-description">Description (optional)</label>
+  <textarea class="fl-textarea" id="group-invalid-description" rows="2" maxlength="512"></textarea>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="group-invalid-role">Role <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-select"><select class="fl-select__control" id="group-invalid-role" aria-describedby="group-invalid-role-error group-invalid-role-help" aria-invalid="true" required><option value="" selected>Choose a role</option><option>Press (Northwind Journal)</option><option>Reviewer</option><option>Subscriber (Northwind Journal)</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+  <p class="fl-field__error" id="group-invalid-role-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>Choose the role the members of the group hold.</p>
+  <p class="fl-field__help" id="group-invalid-role-help">The members of the group hold this role.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="group-invalid">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="group-invalid">Create the group</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="group-refused" aria-labelledby="group-refused-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="group-refused-title">Change the group partners</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="group-refused"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">Not saved: the role gives a permission you do not hold. Making or changing a group needs every grant of its role, the one it has and the one it gets.</p></div></div>
+<div class="fl-field">
+  <label class="fl-field__label" for="group-refused-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="group-refused-name" value="partners" maxlength="64" autocomplete="off" aria-describedby="group-refused-name-help" required></span>
+  <p class="fl-field__help" id="group-refused-name-help">Lower-case letters, digits, '-' and '_', starting with a letter or a digit.</p>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="group-refused-description">Description (optional)</label>
+  <textarea class="fl-textarea" id="group-refused-description" rows="2" maxlength="512">Agencies that read drafts before they are published.</textarea>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="group-refused-role">Role <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-select"><select class="fl-select__control" id="group-refused-role" aria-describedby="group-refused-role-help" required><option value="">Choose a role</option><option>Press (Northwind Journal)</option><option selected>Reviewer</option><option>Subscriber (Northwind Journal)</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+  <p class="fl-field__help" id="group-refused-role-help">The members of the group hold this role.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="group-refused">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="group-refused">Save the group</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="group-roles-failed" aria-labelledby="group-roles-failed-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="group-roles-failed-title">New group</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="group-roles-failed"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div class="fl-field">
+  <label class="fl-field__label" for="group-roles-failed-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="group-roles-failed-name" value="newsletter" maxlength="64" autocomplete="off" aria-describedby="group-roles-failed-name-help" required></span>
+  <p class="fl-field__help" id="group-roles-failed-name-help">Lower-case letters, digits, '-' and '_', starting with a letter or a digit.</p>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="group-roles-failed-description">Description (optional)</label>
+  <textarea class="fl-textarea" id="group-roles-failed-description" rows="2" maxlength="512"></textarea>
 </div>
 <div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The roles could not be loaded.</p><div class="fl-alert__actions"><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Try again</button></div></div></div>
-</form>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button" command="show-popover" commandfor="x-created-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Create the group</button></footer>
-</section>
-</div>
-</div>
-</div>
-
-<dialog class="fl-dialog fl-dialog--s" id="g-delete-group-dialog" role="alertdialog" aria-labelledby="g-delete-group-dialog-title" aria-describedby="g-delete-group-dialog-text">
-  <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="g-delete-group-dialog-title">Delete the group?</h2>
-    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="g-delete-group-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
-  </header>
-  <div class="fl-dialog__body">
-    <p id="g-delete-group-dialog-text">The group partners is deleted. Its 6 members leave it and lose what its role gives them. This cannot be undone.</p>
+    </div>
   </div>
   <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="g-delete-group-dialog" autofocus>Cancel</button>
-    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="g-delete-group-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg>Delete the group</button>
+    <button class="fl-button" type="button" command="close" commandfor="group-roles-failed">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="group-roles-failed">Create the group</button>
   </footer>
 </dialog>
-<div class="fl-toast-region" id="g-created-toast" role="region" aria-label="Notifications" popover="manual">
-  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The group newsletter was created.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="g-created-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-</div>
-<dialog class="fl-dialog fl-dialog--s" id="c-delete-group-dialog" role="alertdialog" aria-labelledby="c-delete-group-dialog-title" aria-describedby="c-delete-group-dialog-text">
+<dialog class="fl-dialog fl-dialog--s" id="delete-group-dialog" role="alertdialog" aria-labelledby="delete-group-dialog-title" aria-describedby="delete-group-dialog-text">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="c-delete-group-dialog-title">Delete the group?</h2>
-    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="c-delete-group-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <h2 class="fl-dialog__title" id="delete-group-dialog-title">Delete the group?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="delete-group-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
-    <p id="c-delete-group-dialog-text">The group partners is deleted. Its 6 members leave it and lose what its role gives them. This cannot be undone.</p>
+    <p id="delete-group-dialog-text">The group partners is deleted. Its 6 members leave it and lose what its role gives them. This cannot be undone.</p>
   </div>
   <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="c-delete-group-dialog" autofocus>Cancel</button>
-    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="c-delete-group-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg>Delete the group</button>
+    <button class="fl-button" type="button" command="close" commandfor="delete-group-dialog" autofocus>Cancel</button>
+    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="delete-group-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg>Delete the group</button>
   </footer>
 </dialog>
-<div class="fl-toast-region" id="c-saved-toast" role="region" aria-label="Notifications" popover="manual">
-  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The group press was saved.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="c-saved-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+<div class="fl-toast-region" id="created-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The group newsletter was created.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="created-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 </div>
-<dialog class="fl-dialog fl-dialog--s" id="i-delete-group-dialog" role="alertdialog" aria-labelledby="i-delete-group-dialog-title" aria-describedby="i-delete-group-dialog-text">
-  <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="i-delete-group-dialog-title">Delete the group?</h2>
-    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="i-delete-group-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
-  </header>
-  <div class="fl-dialog__body">
-    <p id="i-delete-group-dialog-text">The group partners is deleted. Its 6 members leave it and lose what its role gives them. This cannot be undone.</p>
-  </div>
-  <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="i-delete-group-dialog" autofocus>Cancel</button>
-    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="i-delete-group-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg>Delete the group</button>
-  </footer>
-</dialog>
-<div class="fl-toast-region" id="i-created-toast" role="region" aria-label="Notifications" popover="manual">
-  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The group newsletter was created.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="i-created-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-</div>
-<dialog class="fl-dialog fl-dialog--s" id="r-delete-group-dialog" role="alertdialog" aria-labelledby="r-delete-group-dialog-title" aria-describedby="r-delete-group-dialog-text">
-  <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="r-delete-group-dialog-title">Delete the group?</h2>
-    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="r-delete-group-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
-  </header>
-  <div class="fl-dialog__body">
-    <p id="r-delete-group-dialog-text">The group partners is deleted. Its 6 members leave it and lose what its role gives them. This cannot be undone.</p>
-  </div>
-  <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="r-delete-group-dialog" autofocus>Cancel</button>
-    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="r-delete-group-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg>Delete the group</button>
-  </footer>
-</dialog>
-<div class="fl-toast-region" id="r-saved-toast" role="region" aria-label="Notifications" popover="manual">
-  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The group press was saved.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="r-saved-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-</div>
-<dialog class="fl-dialog fl-dialog--s" id="l-delete-group-dialog" role="alertdialog" aria-labelledby="l-delete-group-dialog-title" aria-describedby="l-delete-group-dialog-text">
-  <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="l-delete-group-dialog-title">Delete the group?</h2>
-    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="l-delete-group-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
-  </header>
-  <div class="fl-dialog__body">
-    <p id="l-delete-group-dialog-text">The group partners is deleted. Its 6 members leave it and lose what its role gives them. This cannot be undone.</p>
-  </div>
-  <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="l-delete-group-dialog" autofocus>Cancel</button>
-    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="l-delete-group-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg>Delete the group</button>
-  </footer>
-</dialog>
-<div class="fl-toast-region" id="l-created-toast" role="region" aria-label="Notifications" popover="manual">
-  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The group newsletter was created.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="l-created-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-</div>
-<dialog class="fl-dialog fl-dialog--s" id="n-delete-group-dialog" role="alertdialog" aria-labelledby="n-delete-group-dialog-title" aria-describedby="n-delete-group-dialog-text">
-  <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="n-delete-group-dialog-title">Delete the group?</h2>
-    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="n-delete-group-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
-  </header>
-  <div class="fl-dialog__body">
-    <p id="n-delete-group-dialog-text">The group partners is deleted. Its 6 members leave it and lose what its role gives them. This cannot be undone.</p>
-  </div>
-  <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="n-delete-group-dialog" autofocus>Cancel</button>
-    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="n-delete-group-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg>Delete the group</button>
-  </footer>
-</dialog>
-<div class="fl-toast-region" id="n-created-toast" role="region" aria-label="Notifications" popover="manual">
-  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The group newsletter was created.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="n-created-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-</div>
-<dialog class="fl-dialog fl-dialog--s" id="x-delete-group-dialog" role="alertdialog" aria-labelledby="x-delete-group-dialog-title" aria-describedby="x-delete-group-dialog-text">
-  <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="x-delete-group-dialog-title">Delete the group?</h2>
-    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="x-delete-group-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
-  </header>
-  <div class="fl-dialog__body">
-    <p id="x-delete-group-dialog-text">The group partners is deleted. Its 6 members leave it and lose what its role gives them. This cannot be undone.</p>
-  </div>
-  <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="x-delete-group-dialog" autofocus>Cancel</button>
-    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="x-delete-group-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg>Delete the group</button>
-  </footer>
-</dialog>
-<div class="fl-toast-region" id="x-created-toast" role="region" aria-label="Notifications" popover="manual">
-  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The group newsletter was created.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="x-created-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+<div class="fl-toast-region" id="saved-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The group press was saved.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="saved-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 </div>
 <div class="fl-toast-region" id="group-deleted-toast" role="region" aria-label="Notifications" popover="manual">
   <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The group partners was deleted.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="group-deleted-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>

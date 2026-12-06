@@ -27,8 +27,10 @@
 <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /></symbol>
 <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></symbol>
 <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></symbol>
+<symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l4 2" /></symbol>
 <symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
 <symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></symbol>
 <symbol id="i-loader-circle" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></symbol>
 <symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol>
 <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" /></symbol>
@@ -192,15 +194,36 @@
     <p class="fl-page-header__subtitle">What the instance found when it started, and how its health checks answer now.</p>
   </div>
 </header>
+<div class="fl-stat-tile-group">
+<a href="#w-health" class="fl-stat-tile">
+  <p class="fl-stat-tile__label">Health</p>
+  <svg class="fl-icon" aria-hidden="true"><use href="#i-activity"/></svg>
+  <p class="fl-stat-tile__value">Healthy</p>
+  <p class="fl-stat-tile__note">5 checks in 52 ms</p>
+</a>
+<a href="#w-migrations" class="fl-stat-tile">
+  <p class="fl-stat-tile__label">Pending migrations</p>
+  <svg class="fl-icon" aria-hidden="true"><use href="#i-history"/></svg>
+  <p class="fl-stat-tile__value">0</p>
+  <p class="fl-stat-tile__note">The database is up to date</p>
+</a>
+<a href="#w-schema" class="fl-stat-tile">
+  <p class="fl-stat-tile__label">Schema</p>
+  <svg class="fl-icon" aria-hidden="true"><use href="#i-layers"/></svg>
+  <p class="fl-stat-tile__value">In step</p>
+  <p class="fl-stat-tile__note">The code is what the database has</p>
+</a>
+<a href="#w-insecure" class="fl-stat-tile">
+  <p class="fl-stat-tile__label">Insecure defaults</p>
+  <svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg>
+  <p class="fl-stat-tile__value">0</p>
+  <p class="fl-stat-tile__note">No setting of a developer machine</p>
+</a>
+</div>
 <div class="fl-columns">
 <div class="fl-stack fl-columns__main">
 <section class="fl-card" aria-labelledby="w-health">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="w-health">Health</h2><div class="fl-card__actions"><button class="fl-button fl-button--s" type="button" command="show-popover" commandfor="w-checked-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Check again</button></div></header>
-  <div class="fl-card__body">
-<div class="fl-stack fl-stack--gap-4">
-<div class="fl-cluster fl-cluster--gap-2"><span class="fl-badge fl-badge--success fl-badge--dot">Healthy</span><span>Healthy, in 52 ms for every check.</span></div>
-</div>
-  </div>
+  <header class="fl-card__header"><h2 class="fl-card__title" id="w-health">Health checks</h2><div class="fl-card__actions"><button class="fl-button fl-button--s" type="button" command="show-popover" commandfor="w-checked-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Check again</button></div></header>
   <div class="fl-card__body fl-card__body--flush">
 <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Health" tabindex="0">
   <table class="fl-table">
@@ -308,16 +331,36 @@
     <p class="fl-page-header__subtitle">What the instance found when it started, and how its health checks answer now.</p>
   </div>
 </header>
-<div class="fl-alert fl-alert--warning" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-triangle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__title">Insecure defaults</p><p class="fl-alert__text">2 settings are ones that only suit a developer machine. They are listed under the startup report.</p></div></div>
+<div class="fl-stat-tile-group">
+<a href="#b-health" class="fl-stat-tile">
+  <p class="fl-stat-tile__label">Health</p>
+  <svg class="fl-icon" aria-hidden="true"><use href="#i-activity"/></svg>
+  <p class="fl-stat-tile__value">Unhealthy</p>
+  <p class="fl-stat-tile__note">1 check unhealthy, 1 degraded, of 5</p>
+</a>
+<a href="#b-migrations" class="fl-stat-tile">
+  <p class="fl-stat-tile__label">Pending migrations</p>
+  <svg class="fl-icon" aria-hidden="true"><use href="#i-history"/></svg>
+  <p class="fl-stat-tile__value">2</p>
+  <p class="fl-stat-tile__note">In 2 streams</p>
+</a>
+<a href="#b-schema" class="fl-stat-tile">
+  <p class="fl-stat-tile__label">Schema</p>
+  <svg class="fl-icon" aria-hidden="true"><use href="#i-layers"/></svg>
+  <p class="fl-stat-tile__value">Differs</p>
+  <p class="fl-stat-tile__note">The code differs from the database</p>
+</a>
+<a href="#b-insecure" class="fl-stat-tile">
+  <p class="fl-stat-tile__label">Insecure defaults</p>
+  <svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg>
+  <p class="fl-stat-tile__value">2</p>
+  <p class="fl-stat-tile__note">Settings that only suit a developer machine</p>
+</a>
+</div>
 <div class="fl-columns">
 <div class="fl-stack fl-columns__main">
 <section class="fl-card" aria-labelledby="b-health">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="b-health">Health</h2><div class="fl-card__actions"><button class="fl-button fl-button--s" type="button" command="show-popover" commandfor="b-checked-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Check again</button></div></header>
-  <div class="fl-card__body">
-<div class="fl-stack fl-stack--gap-4">
-<div class="fl-cluster fl-cluster--gap-2"><span class="fl-badge fl-badge--danger fl-badge--dot">Unhealthy</span><span>Unhealthy, in 30,012 ms for every check.</span></div>
-</div>
-  </div>
+  <header class="fl-card__header"><h2 class="fl-card__title" id="b-health">Health checks</h2><div class="fl-card__actions"><button class="fl-button fl-button--s" type="button" command="show-popover" commandfor="b-checked-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Check again</button></div></header>
   <div class="fl-card__body fl-card__body--flush">
 <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Health" tabindex="0">
   <table class="fl-table">
@@ -442,12 +485,7 @@
 <div class="fl-columns">
 <div class="fl-stack fl-columns__main">
 <section class="fl-card" aria-labelledby="i-health">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="i-health">Health</h2><div class="fl-card__actions"><button class="fl-button fl-button--s" type="button" command="show-popover" commandfor="i-checked-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Check again</button></div></header>
-  <div class="fl-card__body">
-<div class="fl-stack fl-stack--gap-4">
-<div class="fl-cluster fl-cluster--gap-2"><span class="fl-badge fl-badge--success fl-badge--dot">Healthy</span><span>Healthy, in 52 ms for every check.</span></div>
-</div>
-  </div>
+  <header class="fl-card__header"><h2 class="fl-card__title" id="i-health">Health checks</h2><div class="fl-card__actions"><button class="fl-button fl-button--s" type="button" command="show-popover" commandfor="i-checked-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Check again</button></div></header>
   <div class="fl-card__body fl-card__body--flush">
 <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Health" tabindex="0">
   <table class="fl-table">
@@ -553,12 +591,7 @@
 <div class="fl-columns">
 <div class="fl-stack fl-columns__main">
 <section class="fl-card" aria-labelledby="n-health">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="n-health">Health</h2><div class="fl-card__actions"><button class="fl-button fl-button--s" type="button" command="show-popover" commandfor="n-checked-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Check again</button></div></header>
-  <div class="fl-card__body">
-<div class="fl-stack fl-stack--gap-4">
-<div class="fl-cluster fl-cluster--gap-2"><span class="fl-badge fl-badge--success fl-badge--dot">Healthy</span><span>Healthy, in 52 ms for every check.</span></div>
-</div>
-  </div>
+  <header class="fl-card__header"><h2 class="fl-card__title" id="n-health">Health checks</h2><div class="fl-card__actions"><button class="fl-button fl-button--s" type="button" command="show-popover" commandfor="n-checked-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Check again</button></div></header>
   <div class="fl-card__body fl-card__body--flush">
 <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Health" tabindex="0">
   <table class="fl-table">
@@ -600,7 +633,7 @@
 <div class="fl-columns">
 <div class="fl-stack fl-columns__main">
 <section class="fl-card" aria-labelledby="l-health" aria-busy="true">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="l-health">Health</h2></header>
+  <header class="fl-card__header"><h2 class="fl-card__title" id="l-health">Health checks</h2></header>
   <div class="fl-card__body fl-card__body--flush">
 <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Health" tabindex="0">
   <table class="fl-table" aria-busy="true">
@@ -637,7 +670,7 @@
 <div class="fl-columns">
 <div class="fl-stack fl-columns__main">
 <section class="fl-card" aria-labelledby="x-health">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="x-health">Health</h2><div class="fl-card__actions"><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Check again</button></div></header>
+  <header class="fl-card__header"><h2 class="fl-card__title" id="x-health">Health checks</h2><div class="fl-card__actions"><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Check again</button></div></header>
   <div class="fl-card__body fl-card__body--flush">
 <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Health" tabindex="0">
   <table class="fl-table">
@@ -680,15 +713,38 @@
     <p class="fl-page-header__subtitle">What the instance found when it started, and how its health checks answer now.</p>
   </div>
 </header>
+<div class="fl-stat-tile-group">
+<a href="#c-health" class="fl-stat-tile">
+  <p class="fl-stat-tile__label">Health</p>
+  <svg class="fl-icon" aria-hidden="true"><use href="#i-activity"/></svg>
+  <p class="fl-stat-tile__value">Healthy</p>
+  <p class="fl-stat-tile__note">5 checks in 52 ms</p>
+</a>
+<a href="#c-migrations" class="fl-stat-tile">
+  <p class="fl-stat-tile__label">Pending migrations</p>
+  <svg class="fl-icon" aria-hidden="true"><use href="#i-history"/></svg>
+  <p class="fl-stat-tile__value">0</p>
+  <p class="fl-stat-tile__note">The database is up to date</p>
+</a>
+<a href="#c-schema" class="fl-stat-tile">
+  <p class="fl-stat-tile__label">Schema</p>
+  <svg class="fl-icon" aria-hidden="true"><use href="#i-layers"/></svg>
+  <p class="fl-stat-tile__value">In step</p>
+  <p class="fl-stat-tile__note">The code is what the database has</p>
+</a>
+<a href="#c-insecure" class="fl-stat-tile">
+  <p class="fl-stat-tile__label">Insecure defaults</p>
+  <svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg>
+  <p class="fl-stat-tile__value">0</p>
+  <p class="fl-stat-tile__note">No setting of a developer machine</p>
+</a>
+</div>
 <div class="fl-columns">
 <div class="fl-stack fl-columns__main">
 <section class="fl-card" aria-labelledby="c-health">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="c-health">Health</h2><div class="fl-card__actions"><button class="fl-button fl-button--s" type="button" command="show-popover" commandfor="c-checked-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Check again</button></div></header>
+  <header class="fl-card__header"><h2 class="fl-card__title" id="c-health">Health checks</h2><div class="fl-card__actions"><button class="fl-button fl-button--s" type="button" command="show-popover" commandfor="c-checked-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Check again</button></div></header>
   <div class="fl-card__body">
-<div class="fl-stack fl-stack--gap-4">
 <div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The checks could not be run again; those shown are from before.</p></div></div>
-<div class="fl-cluster fl-cluster--gap-2"><span class="fl-badge fl-badge--success fl-badge--dot">Healthy</span><span>Healthy, in 52 ms for every check.</span></div>
-</div>
   </div>
   <div class="fl-card__body fl-card__body--flush">
 <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Health" tabindex="0">

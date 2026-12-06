@@ -199,16 +199,15 @@
 <section class="fl-card" aria-labelledby="key">
   <header class="fl-card__header"><h2 class="fl-card__title" id="key">Key</h2></header>
   <div class="fl-card__body">
-<div class="admin-fields">
-<div class="fl-field admin-span-6">
+<div class="fl-stack fl-stack--gap-4">
+<div class="fl-field">
   <label class="fl-field__label" for="name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
   <span class="fl-input"><input class="fl-input__control" type="text" id="name" maxlength="128" autocomplete="off" aria-describedby="name-help" required></span>
   <p class="fl-field__help" id="name-help">Tells the key apart in the list and in the activity log.</p>
 </div>
-<div class="fl-field admin-span-6">
-  <label class="fl-field__label" for="class">Class</label>
-  <span class="fl-select"><select class="fl-select__control" id="class" aria-describedby="class-help"><option selected>Delivery</option><option>Preview</option><option>Management</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
-  <p class="fl-field__help" id="class-help">A delivery key reads published content, a preview key reads drafts too, and a management key calls the Management API.</p>
+<div class="fl-field" role="radiogroup" aria-labelledby="class-label">
+  <div class="fl-field__label" id="class-label">Class</div>
+  <div class="fl-radio-group"><div class="fl-radio-group__item"><input class="fl-radio-group__control" type="radio" name="class" id="class-1" aria-describedby="class-1-d" checked><label class="fl-radio-group__label" for="class-1">Delivery</label><p class="fl-radio-group__description" id="class-1-d">Reads published content.</p></div><div class="fl-radio-group__item"><input class="fl-radio-group__control" type="radio" name="class" id="class-2" aria-describedby="class-2-d"><label class="fl-radio-group__label" for="class-2">Preview</label><p class="fl-radio-group__description" id="class-2-d">Reads published content and drafts.</p></div><div class="fl-radio-group__item"><input class="fl-radio-group__control" type="radio" name="class" id="class-3" aria-describedby="class-3-d"><label class="fl-radio-group__label" for="class-3">Management</label><p class="fl-radio-group__description" id="class-3-d">Calls the Management API.</p></div></div>
 </div>
 <div class="fl-field">
   <label class="fl-field__label" for="role">Role <span class="fl-field__required" aria-hidden="true">*</span></label>
@@ -269,16 +268,15 @@
 <section class="fl-card" aria-labelledby="f-key">
   <header class="fl-card__header"><h2 class="fl-card__title" id="f-key">Key</h2></header>
   <div class="fl-card__body">
-<div class="admin-fields">
-<div class="fl-field admin-span-6">
+<div class="fl-stack fl-stack--gap-4">
+<div class="fl-field">
   <label class="fl-field__label" for="f-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
   <span class="fl-input"><input class="fl-input__control" type="text" id="f-name" value="Newsletter service" maxlength="128" autocomplete="off" aria-describedby="f-name-help" required></span>
   <p class="fl-field__help" id="f-name-help">Tells the key apart in the list and in the activity log.</p>
 </div>
-<div class="fl-field admin-span-6">
-  <label class="fl-field__label" for="f-class">Class</label>
-  <span class="fl-select"><select class="fl-select__control" id="f-class" aria-describedby="f-class-help"><option selected>Delivery</option><option>Preview</option><option>Management</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
-  <p class="fl-field__help" id="f-class-help">A delivery key reads published content, a preview key reads drafts too, and a management key calls the Management API.</p>
+<div class="fl-field" role="radiogroup" aria-labelledby="f-class-label">
+  <div class="fl-field__label" id="f-class-label">Class</div>
+  <div class="fl-radio-group"><div class="fl-radio-group__item"><input class="fl-radio-group__control" type="radio" name="f-class" id="f-class-1" aria-describedby="f-class-1-d" checked><label class="fl-radio-group__label" for="f-class-1">Delivery</label><p class="fl-radio-group__description" id="f-class-1-d">Reads published content.</p></div><div class="fl-radio-group__item"><input class="fl-radio-group__control" type="radio" name="f-class" id="f-class-2" aria-describedby="f-class-2-d"><label class="fl-radio-group__label" for="f-class-2">Preview</label><p class="fl-radio-group__description" id="f-class-2-d">Reads published content and drafts.</p></div><div class="fl-radio-group__item"><input class="fl-radio-group__control" type="radio" name="f-class" id="f-class-3" aria-describedby="f-class-3-d"><label class="fl-radio-group__label" for="f-class-3">Management</label><p class="fl-radio-group__description" id="f-class-3-d">Calls the Management API.</p></div></div>
 </div>
 <div class="fl-field">
   <label class="fl-field__label" for="f-role">Role <span class="fl-field__required" aria-hidden="true">*</span></label>
@@ -341,17 +339,16 @@
 <section class="fl-card" aria-labelledby="i-key">
   <header class="fl-card__header"><h2 class="fl-card__title" id="i-key">Key</h2></header>
   <div class="fl-card__body">
-<div class="admin-fields">
-<div class="fl-field admin-span-6">
+<div class="fl-stack fl-stack--gap-4">
+<div class="fl-field">
   <label class="fl-field__label" for="i-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
   <span class="fl-input"><input class="fl-input__control" type="text" id="i-name" value="" maxlength="128" autocomplete="off" aria-describedby="i-name-error i-name-help" aria-invalid="true" required></span>
   <p class="fl-field__error" id="i-name-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>Enter a name.</p>
   <p class="fl-field__help" id="i-name-help">Tells the key apart in the list and in the activity log.</p>
 </div>
-<div class="fl-field admin-span-6">
-  <label class="fl-field__label" for="i-class">Class</label>
-  <span class="fl-select"><select class="fl-select__control" id="i-class" aria-describedby="i-class-help"><option selected>Delivery</option><option>Preview</option><option>Management</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
-  <p class="fl-field__help" id="i-class-help">A delivery key reads published content, a preview key reads drafts too, and a management key calls the Management API.</p>
+<div class="fl-field" role="radiogroup" aria-labelledby="i-class-label">
+  <div class="fl-field__label" id="i-class-label">Class</div>
+  <div class="fl-radio-group"><div class="fl-radio-group__item"><input class="fl-radio-group__control" type="radio" name="i-class" id="i-class-1" aria-describedby="i-class-1-d" checked><label class="fl-radio-group__label" for="i-class-1">Delivery</label><p class="fl-radio-group__description" id="i-class-1-d">Reads published content.</p></div><div class="fl-radio-group__item"><input class="fl-radio-group__control" type="radio" name="i-class" id="i-class-2" aria-describedby="i-class-2-d"><label class="fl-radio-group__label" for="i-class-2">Preview</label><p class="fl-radio-group__description" id="i-class-2-d">Reads published content and drafts.</p></div><div class="fl-radio-group__item"><input class="fl-radio-group__control" type="radio" name="i-class" id="i-class-3" aria-describedby="i-class-3-d"><label class="fl-radio-group__label" for="i-class-3">Management</label><p class="fl-radio-group__description" id="i-class-3-d">Calls the Management API.</p></div></div>
 </div>
 <div class="fl-field">
   <label class="fl-field__label" for="i-role">Role <span class="fl-field__required" aria-hidden="true">*</span></label>
@@ -419,16 +416,15 @@ office</textarea>
 <section class="fl-card" aria-labelledby="r-key">
   <header class="fl-card__header"><h2 class="fl-card__title" id="r-key">Key</h2></header>
   <div class="fl-card__body">
-<div class="admin-fields">
-<div class="fl-field admin-span-6">
+<div class="fl-stack fl-stack--gap-4">
+<div class="fl-field">
   <label class="fl-field__label" for="r-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
   <span class="fl-input"><input class="fl-input__control" type="text" id="r-name" value="Newsletter service" maxlength="128" autocomplete="off" aria-describedby="r-name-help" required></span>
   <p class="fl-field__help" id="r-name-help">Tells the key apart in the list and in the activity log.</p>
 </div>
-<div class="fl-field admin-span-6">
-  <label class="fl-field__label" for="r-class">Class</label>
-  <span class="fl-select"><select class="fl-select__control" id="r-class" aria-describedby="r-class-help"><option>Delivery</option><option>Preview</option><option selected>Management</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
-  <p class="fl-field__help" id="r-class-help">A delivery key reads published content, a preview key reads drafts too, and a management key calls the Management API.</p>
+<div class="fl-field" role="radiogroup" aria-labelledby="r-class-label">
+  <div class="fl-field__label" id="r-class-label">Class</div>
+  <div class="fl-radio-group"><div class="fl-radio-group__item"><input class="fl-radio-group__control" type="radio" name="r-class" id="r-class-1" aria-describedby="r-class-1-d"><label class="fl-radio-group__label" for="r-class-1">Delivery</label><p class="fl-radio-group__description" id="r-class-1-d">Reads published content.</p></div><div class="fl-radio-group__item"><input class="fl-radio-group__control" type="radio" name="r-class" id="r-class-2" aria-describedby="r-class-2-d"><label class="fl-radio-group__label" for="r-class-2">Preview</label><p class="fl-radio-group__description" id="r-class-2-d">Reads published content and drafts.</p></div><div class="fl-radio-group__item"><input class="fl-radio-group__control" type="radio" name="r-class" id="r-class-3" aria-describedby="r-class-3-d" checked><label class="fl-radio-group__label" for="r-class-3">Management</label><p class="fl-radio-group__description" id="r-class-3-d">Calls the Management API.</p></div></div>
 </div>
 <div class="fl-field">
   <label class="fl-field__label" for="r-role">Role <span class="fl-field__required" aria-hidden="true">*</span></label>
@@ -491,16 +487,15 @@ office</textarea>
 <section class="fl-card" aria-labelledby="x-key">
   <header class="fl-card__header"><h2 class="fl-card__title" id="x-key">Key</h2></header>
   <div class="fl-card__body">
-<div class="admin-fields">
-<div class="fl-field admin-span-6">
+<div class="fl-stack fl-stack--gap-4">
+<div class="fl-field">
   <label class="fl-field__label" for="x-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
   <span class="fl-input"><input class="fl-input__control" type="text" id="x-name" value="Newsletter service" maxlength="128" autocomplete="off" aria-describedby="x-name-help" required></span>
   <p class="fl-field__help" id="x-name-help">Tells the key apart in the list and in the activity log.</p>
 </div>
-<div class="fl-field admin-span-6">
-  <label class="fl-field__label" for="x-class">Class</label>
-  <span class="fl-select"><select class="fl-select__control" id="x-class" aria-describedby="x-class-help"><option selected>Delivery</option><option>Preview</option><option>Management</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
-  <p class="fl-field__help" id="x-class-help">A delivery key reads published content, a preview key reads drafts too, and a management key calls the Management API.</p>
+<div class="fl-field" role="radiogroup" aria-labelledby="x-class-label">
+  <div class="fl-field__label" id="x-class-label">Class</div>
+  <div class="fl-radio-group"><div class="fl-radio-group__item"><input class="fl-radio-group__control" type="radio" name="x-class" id="x-class-1" aria-describedby="x-class-1-d" checked><label class="fl-radio-group__label" for="x-class-1">Delivery</label><p class="fl-radio-group__description" id="x-class-1-d">Reads published content.</p></div><div class="fl-radio-group__item"><input class="fl-radio-group__control" type="radio" name="x-class" id="x-class-2" aria-describedby="x-class-2-d"><label class="fl-radio-group__label" for="x-class-2">Preview</label><p class="fl-radio-group__description" id="x-class-2-d">Reads published content and drafts.</p></div><div class="fl-radio-group__item"><input class="fl-radio-group__control" type="radio" name="x-class" id="x-class-3" aria-describedby="x-class-3-d"><label class="fl-radio-group__label" for="x-class-3">Management</label><p class="fl-radio-group__description" id="x-class-3-d">Calls the Management API.</p></div></div>
 </div>
 <div class="fl-field">
   <label class="fl-field__label" for="x-role">Role <span class="fl-field__required" aria-hidden="true">*</span></label>

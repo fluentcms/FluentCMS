@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Users · FluentCMS</title>
+<title>Invitations · FluentCMS</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="assets/fluentcms-components.css">
 <link rel="stylesheet" href="design.css">
@@ -22,12 +22,12 @@
 <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
 <symbol id="i-chevrons-up-down" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5" /><path d="m7 9 5-5 5 5" /></symbol>
 <symbol id="i-circle-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><line x1="12" x2="12" y1="8" y2="12" /><line x1="12" x2="12.01" y1="16" y2="16" /></symbol>
+<symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m16 9-5.5 5.5L8 12" /></symbol>
 <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /></symbol>
 <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></symbol>
 <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></symbol>
 <symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
 <symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></symbol>
-<symbol id="i-loader-circle" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></symbol>
 <symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol>
 <symbol id="i-mail" viewBox="0 0 24 24"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" /><rect x="2" y="4" width="20" height="16" rx="2" /></symbol>
 <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" /></symbol>
@@ -185,168 +185,73 @@
   <main class="fl-app-shell__main" id="main" tabindex="-1">
 <!-- frame: end -->
 
-<div class="fl-stack fl-app-shell__page mock-state" id="filled" data-mock-label="Filled">
+<div class="fl-stack fl-app-shell__page mock-state" id="invitations" data-mock-label="Invitations">
 <header class="fl-page-header">
   <div class="fl-page-header__main">
-    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Users</h1><span class="fl-page-header__count">12<span class="fl-visually-hidden"> users</span></span></div>
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Users</h1></div>
+    <p class="fl-page-header__subtitle">The people who sign in to this admin.</p>
   </div>
+  <div class="fl-page-header__actions"><button class="fl-button fl-button--primary" type="button" command="show-modal" commandfor="invite-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-send"/></svg>Invite a user</button></div>
 </header>
-<p class="mock-note">The list of users, as <a class="fl-link" href="records-users.html">records-users.html</a> draws it.</p>
-<div class="fl-columns">
-<div class="fl-stack fl-columns__main">
-<section class="fl-card" aria-labelledby="f-pending">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="f-pending">Pending invitations</h2></header>
+<nav class="fl-tabs" aria-label="Users and invitations"><div class="fl-tabs__list"><a class="fl-tabs__tab" href="records-users.html">Users<span class="fl-tabs__count">12</span></a><a class="fl-tabs__tab" href="users-invitations.html" aria-current="page">Invitations<span class="fl-tabs__count">4</span></a></div></nav>
+<section class="fl-card" aria-label="Invitations">
   <div class="fl-card__body fl-card__body--flush">
-<div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Pending invitations" tabindex="0">
+<div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Invitations" tabindex="0">
   <table class="fl-table">
     <thead><tr><th scope="col">Email address</th><th scope="col">Roles</th><th scope="col">Sent</th><th scope="col">Open until</th><th class="fl-table__actions"><span class="fl-visually-hidden">Actions</span></th></tr></thead>
     <tbody>
-<tr><th scope="row"><span class="fl-table__title"><span dir="ltr">sam.okafor@northwind.example</span></span></th><td>Editor</td><td><time>1 Dec 2026, 16:20</time></td><td><time>8 Dec 2026, 16:20</time></td><td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="f-revoke-dialog" aria-haspopup="dialog">Revoke<span class="fl-visually-hidden"> the invitation to sam.okafor@northwind.example</span></button></td></tr>
-<tr><th scope="row"><span class="fl-table__title"><span dir="ltr">lucia.moreno@northwind.example</span></span></th><td>Translator (Northwind Journal), Reviewer</td><td><time>30 Nov 2026, 10:05</time></td><td><time>7 Dec 2026, 10:05</time></td><td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="f-revoke-dialog" aria-haspopup="dialog">Revoke<span class="fl-visually-hidden"> the invitation to lucia.moreno@northwind.example</span></button></td></tr>
-<tr><th scope="row"><span class="fl-table__title"><span dir="ltr">kenji.sato@northwind.example</span></span></th><td>No role</td><td><time>27 Nov 2026, 14:30</time></td><td><time>4 Dec 2026, 14:30</time></td><td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="f-revoke-dialog" aria-haspopup="dialog">Revoke<span class="fl-visually-hidden"> the invitation to kenji.sato@northwind.example</span></button></td></tr>
-<tr><th scope="row"><span class="fl-table__title"><span dir="ltr">ops@northwind.example</span></span></th><td>Developer, a role you may not read</td><td><time>26 Nov 2026, 09:12</time></td><td><time>3 Dec 2026, 09:12</time></td><td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="f-revoke-dialog" aria-haspopup="dialog">Revoke<span class="fl-visually-hidden"> the invitation to ops@northwind.example</span></button></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span dir="ltr">sam.okafor@northwind.example</span></span></th><td>Editor</td><td><time>1 Dec 2026, 16:20</time></td><td><time>8 Dec 2026, 16:20</time></td><td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="revoke-dialog" aria-haspopup="dialog">Revoke<span class="fl-visually-hidden"> the invitation to sam.okafor@northwind.example</span></button></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span dir="ltr">lucia.moreno@northwind.example</span></span></th><td>Translator (Northwind Journal), Reviewer</td><td><time>30 Nov 2026, 10:05</time></td><td><time>7 Dec 2026, 10:05</time></td><td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="revoke-dialog" aria-haspopup="dialog">Revoke<span class="fl-visually-hidden"> the invitation to lucia.moreno@northwind.example</span></button></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span dir="ltr">kenji.sato@northwind.example</span></span></th><td>No role</td><td><time>27 Nov 2026, 14:30</time></td><td><time>4 Dec 2026, 14:30</time></td><td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="revoke-dialog" aria-haspopup="dialog">Revoke<span class="fl-visually-hidden"> the invitation to kenji.sato@northwind.example</span></button></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span dir="ltr">ops@northwind.example</span></span></th><td>Developer, a role you may not read</td><td><time>26 Nov 2026, 09:12</time></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><time>3 Dec 2026, 09:12</time><span class="fl-badge fl-badge--warning">Tomorrow</span></span></td><td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="revoke-dialog" aria-haspopup="dialog">Revoke<span class="fl-visually-hidden"> the invitation to ops@northwind.example</span></button></td></tr>
 </tbody>
   </table>
 </div>
   </div>
 </section>
 </div>
-<div class="fl-stack fl-columns__side">
-<section class="fl-card" aria-labelledby="f-invite">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="f-invite">Invite a user</h2></header>
-  <div class="fl-card__body">
-<form class="fl-stack fl-stack--gap-4">
-<div class="fl-field">
-  <label class="fl-field__label" for="f-email">Email address <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="email" id="f-email" value="dana.whitfield@northwind.example" autocomplete="off" required></span>
-</div>
-<div class="fl-field" role="group" aria-labelledby="f-chosen-label"><div class="fl-field__label" id="f-chosen-label">Roles of the new user</div><ul class="fl-tag-list"><li class="fl-tag"><span class="fl-tag__label">Editor</span><button class="fl-tag__remove" type="button" aria-label="Remove the role Editor from the invitation"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-x"/></svg></button></li><li class="fl-tag"><span class="fl-tag__label">Reviewer</span><button class="fl-tag__remove" type="button" aria-label="Remove the role Reviewer from the invitation"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-x"/></svg></button></li></ul></div>
-<div class="fl-field">
-  <label class="fl-field__label" for="f-role">Role</label>
-  <div class="fl-cluster fl-cluster--gap-2"><span class="fl-select"><select class="fl-select__control" id="f-role"><option value="">Choose a role</option><option>Administrator</option><option>Developer</option><option>Press (Northwind Journal)</option><option selected>Translator (Northwind Journal)</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span><button class="fl-button" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add the role</button></div>
-</div>
-</form>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-send"/></svg>Send the invitation</button></footer>
-</section>
-</div>
-</div>
-</div>
 
-<div class="fl-stack fl-app-shell__page mock-state" id="invalid" data-mock-label="Invalid">
+<div class="fl-stack fl-app-shell__page mock-state" id="refused" data-mock-label="Revoke refused">
 <header class="fl-page-header">
   <div class="fl-page-header__main">
-    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Users</h1><span class="fl-page-header__count">12<span class="fl-visually-hidden"> users</span></span></div>
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Users</h1></div>
+    <p class="fl-page-header__subtitle">The people who sign in to this admin.</p>
   </div>
+  <div class="fl-page-header__actions"><button class="fl-button fl-button--primary" type="button" command="show-modal" commandfor="invite-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-send"/></svg>Invite a user</button></div>
 </header>
-<p class="mock-note">The list of users, as <a class="fl-link" href="records-users.html">records-users.html</a> draws it.</p>
-<div class="fl-columns">
-<div class="fl-stack fl-columns__main">
-<section class="fl-card" aria-labelledby="i-pending">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="i-pending">Pending invitations</h2></header>
-  <div class="fl-card__body fl-card__body--flush">
-<div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Pending invitations" tabindex="0">
-  <table class="fl-table">
-    <thead><tr><th scope="col">Email address</th><th scope="col">Roles</th><th scope="col">Sent</th><th scope="col">Open until</th><th class="fl-table__actions"><span class="fl-visually-hidden">Actions</span></th></tr></thead>
-    <tbody>
-<tr><th scope="row"><span class="fl-table__title"><span dir="ltr">sam.okafor@northwind.example</span></span></th><td>Editor</td><td><time>1 Dec 2026, 16:20</time></td><td><time>8 Dec 2026, 16:20</time></td><td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="i-revoke-dialog" aria-haspopup="dialog">Revoke<span class="fl-visually-hidden"> the invitation to sam.okafor@northwind.example</span></button></td></tr>
-<tr><th scope="row"><span class="fl-table__title"><span dir="ltr">lucia.moreno@northwind.example</span></span></th><td>Translator (Northwind Journal), Reviewer</td><td><time>30 Nov 2026, 10:05</time></td><td><time>7 Dec 2026, 10:05</time></td><td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="i-revoke-dialog" aria-haspopup="dialog">Revoke<span class="fl-visually-hidden"> the invitation to lucia.moreno@northwind.example</span></button></td></tr>
-<tr><th scope="row"><span class="fl-table__title"><span dir="ltr">kenji.sato@northwind.example</span></span></th><td>No role</td><td><time>27 Nov 2026, 14:30</time></td><td><time>4 Dec 2026, 14:30</time></td><td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="i-revoke-dialog" aria-haspopup="dialog">Revoke<span class="fl-visually-hidden"> the invitation to kenji.sato@northwind.example</span></button></td></tr>
-<tr><th scope="row"><span class="fl-table__title"><span dir="ltr">ops@northwind.example</span></span></th><td>Developer, a role you may not read</td><td><time>26 Nov 2026, 09:12</time></td><td><time>3 Dec 2026, 09:12</time></td><td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="i-revoke-dialog" aria-haspopup="dialog">Revoke<span class="fl-visually-hidden"> the invitation to ops@northwind.example</span></button></td></tr>
-</tbody>
-  </table>
-</div>
-  </div>
-</section>
-</div>
-<div class="fl-stack fl-columns__side">
-<section class="fl-card" aria-labelledby="i-invite">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="i-invite">Invite a user</h2></header>
-  <div class="fl-card__body">
-<form class="fl-stack fl-stack--gap-4">
-<div class="fl-field">
-  <label class="fl-field__label" for="i-email">Email address <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="email" id="i-email" value="jonas@northwind.example" autocomplete="off" aria-describedby="i-email-error" aria-invalid="true" required></span>
-  <p class="fl-field__error" id="i-email-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>A user has this email address already.</p>
-</div>
-<div class="fl-field" role="group" aria-labelledby="i-chosen-label"><div class="fl-field__label" id="i-chosen-label">Roles of the new user</div><ul class="fl-tag-list"><li class="fl-tag"><span class="fl-tag__label">Editor</span><button class="fl-tag__remove" type="button" aria-label="Remove the role Editor from the invitation"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-x"/></svg></button></li></ul></div>
-<div class="fl-field">
-  <label class="fl-field__label" for="i-role">Role</label>
-  <div class="fl-cluster fl-cluster--gap-2"><span class="fl-select"><select class="fl-select__control" id="i-role"><option value="" selected>Choose a role</option><option>Administrator</option><option>Developer</option><option>Press (Northwind Journal)</option><option>Reviewer</option><option>Translator (Northwind Journal)</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span><button class="fl-button" type="button" disabled><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add the role</button></div>
-</div>
-</form>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-send"/></svg>Send the invitation</button></footer>
-</section>
-</div>
-</div>
-</div>
-
-<div class="fl-stack fl-app-shell__page mock-state" id="refused" data-mock-label="Refused">
-<header class="fl-page-header">
-  <div class="fl-page-header__main">
-    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Users</h1><span class="fl-page-header__count">12<span class="fl-visually-hidden"> users</span></span></div>
-  </div>
-</header>
-<p class="mock-note">The list of users, as <a class="fl-link" href="records-users.html">records-users.html</a> draws it.</p>
-<div class="fl-columns">
-<div class="fl-stack fl-columns__main">
-<section class="fl-card" aria-labelledby="r-pending">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="r-pending">Pending invitations</h2></header>
+<nav class="fl-tabs" aria-label="Users and invitations"><div class="fl-tabs__list"><a class="fl-tabs__tab" href="records-users.html">Users<span class="fl-tabs__count">12</span></a><a class="fl-tabs__tab" href="users-invitations.html" aria-current="page">Invitations<span class="fl-tabs__count">4</span></a></div></nav>
+<section class="fl-card" aria-label="Invitations">
   <div class="fl-card__body">
 <div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The invitation to ops@northwind.example was not revoked: one of its roles gives a permission you do not hold. Revoking an invitation needs every grant of its roles.</p></div></div>
   </div>
   <div class="fl-card__body fl-card__body--flush">
-<div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Pending invitations" tabindex="0">
+<div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Invitations" tabindex="0">
   <table class="fl-table">
     <thead><tr><th scope="col">Email address</th><th scope="col">Roles</th><th scope="col">Sent</th><th scope="col">Open until</th><th class="fl-table__actions"><span class="fl-visually-hidden">Actions</span></th></tr></thead>
     <tbody>
-<tr><th scope="row"><span class="fl-table__title"><span dir="ltr">sam.okafor@northwind.example</span></span></th><td>Editor</td><td><time>1 Dec 2026, 16:20</time></td><td><time>8 Dec 2026, 16:20</time></td><td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="r-revoke-dialog" aria-haspopup="dialog">Revoke<span class="fl-visually-hidden"> the invitation to sam.okafor@northwind.example</span></button></td></tr>
-<tr><th scope="row"><span class="fl-table__title"><span dir="ltr">lucia.moreno@northwind.example</span></span></th><td>Translator (Northwind Journal), Reviewer</td><td><time>30 Nov 2026, 10:05</time></td><td><time>7 Dec 2026, 10:05</time></td><td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="r-revoke-dialog" aria-haspopup="dialog">Revoke<span class="fl-visually-hidden"> the invitation to lucia.moreno@northwind.example</span></button></td></tr>
-<tr><th scope="row"><span class="fl-table__title"><span dir="ltr">kenji.sato@northwind.example</span></span></th><td>No role</td><td><time>27 Nov 2026, 14:30</time></td><td><time>4 Dec 2026, 14:30</time></td><td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="r-revoke-dialog" aria-haspopup="dialog">Revoke<span class="fl-visually-hidden"> the invitation to kenji.sato@northwind.example</span></button></td></tr>
-<tr><th scope="row"><span class="fl-table__title"><span dir="ltr">ops@northwind.example</span></span></th><td>Developer, a role you may not read</td><td><time>26 Nov 2026, 09:12</time></td><td><time>3 Dec 2026, 09:12</time></td><td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="r-revoke-dialog" aria-haspopup="dialog">Revoke<span class="fl-visually-hidden"> the invitation to ops@northwind.example</span></button></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span dir="ltr">sam.okafor@northwind.example</span></span></th><td>Editor</td><td><time>1 Dec 2026, 16:20</time></td><td><time>8 Dec 2026, 16:20</time></td><td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="revoke-dialog" aria-haspopup="dialog">Revoke<span class="fl-visually-hidden"> the invitation to sam.okafor@northwind.example</span></button></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span dir="ltr">lucia.moreno@northwind.example</span></span></th><td>Translator (Northwind Journal), Reviewer</td><td><time>30 Nov 2026, 10:05</time></td><td><time>7 Dec 2026, 10:05</time></td><td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="revoke-dialog" aria-haspopup="dialog">Revoke<span class="fl-visually-hidden"> the invitation to lucia.moreno@northwind.example</span></button></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span dir="ltr">kenji.sato@northwind.example</span></span></th><td>No role</td><td><time>27 Nov 2026, 14:30</time></td><td><time>4 Dec 2026, 14:30</time></td><td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="revoke-dialog" aria-haspopup="dialog">Revoke<span class="fl-visually-hidden"> the invitation to kenji.sato@northwind.example</span></button></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span dir="ltr">ops@northwind.example</span></span></th><td>Developer, a role you may not read</td><td><time>26 Nov 2026, 09:12</time></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><time>3 Dec 2026, 09:12</time><span class="fl-badge fl-badge--warning">Tomorrow</span></span></td><td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="revoke-dialog" aria-haspopup="dialog">Revoke<span class="fl-visually-hidden"> the invitation to ops@northwind.example</span></button></td></tr>
 </tbody>
   </table>
 </div>
   </div>
 </section>
-</div>
-<div class="fl-stack fl-columns__side">
-<section class="fl-card" aria-labelledby="r-invite">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="r-invite">Invite a user</h2></header>
-  <div class="fl-card__body">
-<form class="fl-stack fl-stack--gap-4">
-<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">Not sent: a role of the invitation, or of a pending invitation to this address, gives a permission you do not hold. Sending an invitation needs every grant of its roles.</p></div></div>
-<div class="fl-field">
-  <label class="fl-field__label" for="r-email">Email address <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="email" id="r-email" value="dana.whitfield@northwind.example" autocomplete="off" required></span>
-</div>
-<div class="fl-field" role="group" aria-labelledby="r-chosen-label"><div class="fl-field__label" id="r-chosen-label">Roles of the new user</div><ul class="fl-tag-list"><li class="fl-tag"><span class="fl-tag__label">Administrator</span><button class="fl-tag__remove" type="button" aria-label="Remove the role Administrator from the invitation"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-x"/></svg></button></li></ul></div>
-<div class="fl-field">
-  <label class="fl-field__label" for="r-role">Role</label>
-  <div class="fl-cluster fl-cluster--gap-2"><span class="fl-select"><select class="fl-select__control" id="r-role"><option value="" selected>Choose a role</option><option>Developer</option><option>Editor</option><option>Press (Northwind Journal)</option><option>Reviewer</option><option>Translator (Northwind Journal)</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span><button class="fl-button" type="button" disabled><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add the role</button></div>
-</div>
-</form>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-send"/></svg>Send the invitation</button></footer>
-</section>
-</div>
-</div>
 </div>
 
 <div class="fl-stack fl-app-shell__page mock-state" id="loading" data-mock-label="Loading">
 <header class="fl-page-header">
   <div class="fl-page-header__main">
-    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Users</h1><span class="fl-page-header__count">12<span class="fl-visually-hidden"> users</span></span></div>
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Users</h1></div>
+    <p class="fl-page-header__subtitle">The people who sign in to this admin.</p>
   </div>
+  <div class="fl-page-header__actions"><button class="fl-button fl-button--primary" type="button" command="show-modal" commandfor="invite-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-send"/></svg>Invite a user</button></div>
 </header>
-<p class="mock-note">The list of users, as <a class="fl-link" href="records-users.html">records-users.html</a> draws it.</p>
-<div class="fl-columns">
-<div class="fl-stack fl-columns__main">
-<section class="fl-card" aria-labelledby="l-pending" aria-busy="true">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="l-pending">Pending invitations</h2></header>
+<nav class="fl-tabs" aria-label="Users and invitations"><div class="fl-tabs__list"><a class="fl-tabs__tab" href="records-users.html">Users<span class="fl-tabs__count">12</span></a><a class="fl-tabs__tab" href="users-invitations.html" aria-current="page">Invitations<span class="fl-tabs__count">4</span></a></div></nav>
+<section class="fl-card" aria-label="Invitations" aria-busy="true">
   <div class="fl-card__body fl-card__body--flush">
-<div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Pending invitations" tabindex="0">
+<div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Invitations" tabindex="0">
   <table class="fl-table" aria-busy="true">
     <thead><tr><th scope="col">Email address</th><th scope="col">Roles</th><th scope="col">Sent</th><th scope="col">Open until</th><th class="fl-table__actions"><span class="fl-visually-hidden">Actions</span></th></tr></thead>
     <tbody aria-hidden="true">
@@ -360,44 +265,26 @@
   </div>
 </section>
 </div>
-<div class="fl-stack fl-columns__side">
-<section class="fl-card" aria-labelledby="l-invite">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="l-invite">Invite a user</h2></header>
-  <div class="fl-card__body">
-<form class="fl-stack fl-stack--gap-4">
-<div class="fl-field">
-  <label class="fl-field__label" for="l-email">Email address <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="email" id="l-email" autocomplete="off" required></span>
-</div>
-<div class="fl-field" role="group" aria-labelledby="l-chosen-label"><div class="fl-field__label" id="l-chosen-label">Roles of the new user</div><p class="fl-field__help">No role chosen: the new user gets no role until one is added.</p></div>
-<p class="fl-cluster fl-cluster--gap-2" role="status"><svg class="fl-icon fl-icon--spin" aria-hidden="true"><use href="#i-loader-circle"/></svg>Loading the roles…</p>
-</form>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-send"/></svg>Send the invitation</button></footer>
-</section>
-</div>
-</div>
-</div>
 
 <div class="fl-stack fl-app-shell__page mock-state" id="none" data-mock-label="None">
 <header class="fl-page-header">
   <div class="fl-page-header__main">
-    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Users</h1><span class="fl-page-header__count">12<span class="fl-visually-hidden"> users</span></span></div>
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Users</h1></div>
+    <p class="fl-page-header__subtitle">The people who sign in to this admin.</p>
   </div>
+  <div class="fl-page-header__actions"><button class="fl-button fl-button--primary" type="button" command="show-modal" commandfor="invite-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-send"/></svg>Invite a user</button></div>
 </header>
-<p class="mock-note">The list of users, as <a class="fl-link" href="records-users.html">records-users.html</a> draws it.</p>
-<div class="fl-columns">
-<div class="fl-stack fl-columns__main">
-<section class="fl-card" aria-labelledby="n-pending">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="n-pending">Pending invitations</h2></header>
+<nav class="fl-tabs" aria-label="Users and invitations"><div class="fl-tabs__list"><a class="fl-tabs__tab" href="records-users.html">Users<span class="fl-tabs__count">12</span></a><a class="fl-tabs__tab" href="users-invitations.html" aria-current="page">Invitations<span class="fl-tabs__count">4</span></a></div></nav>
+<section class="fl-card" aria-label="Invitations">
   <div class="fl-card__body fl-card__body--flush">
-<div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Pending invitations" tabindex="0">
+<div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Invitations" tabindex="0">
   <table class="fl-table">
     <thead><tr><th scope="col">Email address</th><th scope="col">Roles</th><th scope="col">Sent</th><th scope="col">Open until</th><th class="fl-table__actions"><span class="fl-visually-hidden">Actions</span></th></tr></thead>
     <tbody><tr><td class="fl-table__empty" colspan="5">
 <div class="fl-empty-state fl-empty-state--s">
   <span class="fl-empty-state__icon"><svg class="fl-icon" aria-hidden="true"><use href="#i-mail"/></svg></span>
   <p class="fl-empty-state__title">No invitation is waiting to be accepted.</p>
+  <div class="fl-empty-state__actions"><button class="fl-button" type="button" command="show-modal" commandfor="invite-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-send"/></svg>Invite a user</button></div>
 </div>
 </td></tr></tbody>
   </table>
@@ -405,41 +292,19 @@
   </div>
 </section>
 </div>
-<div class="fl-stack fl-columns__side">
-<section class="fl-card" aria-labelledby="n-invite">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="n-invite">Invite a user</h2></header>
-  <div class="fl-card__body">
-<form class="fl-stack fl-stack--gap-4">
-<div class="fl-field">
-  <label class="fl-field__label" for="n-email">Email address <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="email" id="n-email" autocomplete="off" required></span>
-</div>
-<div class="fl-field" role="group" aria-labelledby="n-chosen-label"><div class="fl-field__label" id="n-chosen-label">Roles of the new user</div><p class="fl-field__help">No role chosen: the new user gets no role until one is added.</p></div>
-<div class="fl-field">
-  <label class="fl-field__label" for="n-role">Role</label>
-  <div class="fl-cluster fl-cluster--gap-2"><span class="fl-select"><select class="fl-select__control" id="n-role"><option value="" selected>Choose a role</option><option>Administrator</option><option>Developer</option><option>Editor</option><option>Press (Northwind Journal)</option><option>Reviewer</option><option>Translator (Northwind Journal)</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span><button class="fl-button" type="button" disabled><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add the role</button></div>
-</div>
-</form>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-send"/></svg>Send the invitation</button></footer>
-</section>
-</div>
-</div>
-</div>
 
 <div class="fl-stack fl-app-shell__page mock-state" id="failed" data-mock-label="Read failed">
 <header class="fl-page-header">
   <div class="fl-page-header__main">
-    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Users</h1><span class="fl-page-header__count">12<span class="fl-visually-hidden"> users</span></span></div>
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Users</h1></div>
+    <p class="fl-page-header__subtitle">The people who sign in to this admin.</p>
   </div>
+  <div class="fl-page-header__actions"><button class="fl-button fl-button--primary" type="button" command="show-modal" commandfor="invite-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-send"/></svg>Invite a user</button></div>
 </header>
-<p class="mock-note">The list of users, as <a class="fl-link" href="records-users.html">records-users.html</a> draws it.</p>
-<div class="fl-columns">
-<div class="fl-stack fl-columns__main">
-<section class="fl-card" aria-labelledby="x-pending">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="x-pending">Pending invitations</h2></header>
+<nav class="fl-tabs" aria-label="Users and invitations"><div class="fl-tabs__list"><a class="fl-tabs__tab" href="records-users.html">Users<span class="fl-tabs__count">12</span></a><a class="fl-tabs__tab" href="users-invitations.html" aria-current="page">Invitations<span class="fl-tabs__count">4</span></a></div></nav>
+<section class="fl-card" aria-label="Invitations">
   <div class="fl-card__body fl-card__body--flush">
-<div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Pending invitations" tabindex="0">
+<div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Invitations" tabindex="0">
   <table class="fl-table">
     <thead><tr><th scope="col">Email address</th><th scope="col">Roles</th><th scope="col">Sent</th><th scope="col">Open until</th><th class="fl-table__actions"><span class="fl-visually-hidden">Actions</span></th></tr></thead>
     <tbody><tr><td class="fl-table__empty" colspan="5">
@@ -456,64 +321,233 @@
   </div>
 </section>
 </div>
-<div class="fl-stack fl-columns__side">
-<section class="fl-card" aria-labelledby="x-invite">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="x-invite">Invite a user</h2></header>
-  <div class="fl-card__body">
-<form class="fl-stack fl-stack--gap-4">
-<div class="fl-field">
-  <label class="fl-field__label" for="x-email">Email address <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="email" id="x-email" autocomplete="off" required></span>
-</div>
-<div class="fl-field" role="group" aria-labelledby="x-chosen-label"><div class="fl-field__label" id="x-chosen-label">Roles of the new user</div><p class="fl-field__help">No role chosen: the new user gets no role until one is added.</p></div>
-<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The roles could not be loaded.</p><div class="fl-alert__actions"><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Try again</button></div></div></div>
-</form>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-send"/></svg>Send the invitation</button></footer>
-</section>
-</div>
-</div>
-</div>
 
-<dialog class="fl-dialog fl-dialog--s" id="f-revoke-dialog" role="alertdialog" aria-labelledby="f-revoke-dialog-title" aria-describedby="f-revoke-dialog-text">
+<dialog class="fl-dialog fl-dialog--s" id="invite-dialog" aria-labelledby="invite-dialog-title">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="f-revoke-dialog-title">Revoke the invitation?</h2>
-    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="f-revoke-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <h2 class="fl-dialog__title" id="invite-dialog-title">Invite a user</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="invite-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
-    <p id="f-revoke-dialog-text">The invitation to sam.okafor@northwind.example is revoked: its link no longer works, and the address gets none of its roles. To invite the address again, send a new invitation.</p>
+    <div class="fl-stack fl-stack--gap-4">
+<div>The address gets a mail with a link to make its account.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="invite-dialog-email">Email address <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="email" id="invite-dialog-email" autocomplete="off" required></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="invite-dialog-roles">Roles</label>
+  <div class="fl-combobox">
+  <div class="fl-combobox__box">
+    <div class="fl-combobox__values"><input class="fl-combobox__input" type="text" role="combobox" id="invite-dialog-roles" aria-expanded="false" aria-controls="invite-dialog-roles-list" aria-autocomplete="list" autocomplete="off" placeholder="Choose roles" aria-describedby="invite-dialog-roles-help"></div>
+    <button class="fl-combobox__action" type="button" tabindex="-1" aria-label="Show the list" popovertarget="invite-dialog-roles-popover"><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+  </div>
+  <div class="fl-combobox__popover" id="invite-dialog-roles-popover" popover>
+    <ul class="fl-combobox__list" role="listbox" id="invite-dialog-roles-list" aria-label="Roles" aria-multiselectable="true">
+      <li class="fl-combobox__option" role="option" id="invite-dialog-roles-o1" aria-selected="false"><span class="fl-combobox__option-label">Administrator</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-dialog-roles-o2" aria-selected="false"><span class="fl-combobox__option-label">Developer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-dialog-roles-o3" aria-selected="false"><span class="fl-combobox__option-label">Editor</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-dialog-roles-o4" aria-selected="false"><span class="fl-combobox__option-label">Press</span><span class="fl-combobox__option-note">Northwind Journal</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-dialog-roles-o5" aria-selected="false"><span class="fl-combobox__option-label">Reviewer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-dialog-roles-o6" aria-selected="false"><span class="fl-combobox__option-label">Translator</span><span class="fl-combobox__option-note">Northwind Journal</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+    </ul>
+  </div>
+</div>
+  <p class="fl-field__help" id="invite-dialog-roles-help">No role chosen: the new user gets no role until one is added.</p>
+</div>
+    </div>
   </div>
   <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="f-revoke-dialog" autofocus>Cancel</button>
-    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="f-revoke-dialog">Revoke</button>
+    <button class="fl-button" type="button" command="close" commandfor="invite-dialog">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="invite-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-send"/></svg>Send the invitation</button>
   </footer>
 </dialog>
-<dialog class="fl-dialog fl-dialog--s" id="i-revoke-dialog" role="alertdialog" aria-labelledby="i-revoke-dialog-title" aria-describedby="i-revoke-dialog-text">
+<dialog class="fl-dialog fl-dialog--s" id="invite-filled" aria-labelledby="invite-filled-title">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="i-revoke-dialog-title">Revoke the invitation?</h2>
-    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="i-revoke-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <h2 class="fl-dialog__title" id="invite-filled-title">Invite a user</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="invite-filled"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
-    <p id="i-revoke-dialog-text">The invitation to sam.okafor@northwind.example is revoked: its link no longer works, and the address gets none of its roles. To invite the address again, send a new invitation.</p>
+    <div class="fl-stack fl-stack--gap-4">
+<div>The address gets a mail with a link to make its account.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="invite-filled-email">Email address <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="email" id="invite-filled-email" value="dana.whitfield@northwind.example" autocomplete="off" required></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="invite-filled-roles">Roles</label>
+  <div class="fl-combobox">
+  <div class="fl-combobox__box">
+    <div class="fl-combobox__values"><span class="fl-combobox__tag"><span class="fl-combobox__tag-label">Editor</span><button class="fl-combobox__remove" type="button" aria-label="Remove Editor"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-x"/></svg></button></span><span class="fl-combobox__tag"><span class="fl-combobox__tag-label">Reviewer</span><button class="fl-combobox__remove" type="button" aria-label="Remove Reviewer"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-x"/></svg></button></span><input class="fl-combobox__input" type="text" role="combobox" id="invite-filled-roles" aria-expanded="false" aria-controls="invite-filled-roles-list" aria-autocomplete="list" autocomplete="off"></div>
+    <button class="fl-combobox__action" type="button" tabindex="-1" aria-label="Show the list" popovertarget="invite-filled-roles-popover"><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+  </div>
+  <div class="fl-combobox__popover" id="invite-filled-roles-popover" popover>
+    <ul class="fl-combobox__list" role="listbox" id="invite-filled-roles-list" aria-label="Roles" aria-multiselectable="true">
+      <li class="fl-combobox__option" role="option" id="invite-filled-roles-o1" aria-selected="false"><span class="fl-combobox__option-label">Administrator</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-filled-roles-o2" aria-selected="false"><span class="fl-combobox__option-label">Developer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-filled-roles-o3" aria-selected="true"><span class="fl-combobox__option-label">Editor</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-filled-roles-o4" aria-selected="false"><span class="fl-combobox__option-label">Press</span><span class="fl-combobox__option-note">Northwind Journal</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-filled-roles-o5" aria-selected="true"><span class="fl-combobox__option-label">Reviewer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-filled-roles-o6" aria-selected="false"><span class="fl-combobox__option-label">Translator</span><span class="fl-combobox__option-note">Northwind Journal</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+    </ul>
+  </div>
+</div>
+</div>
+    </div>
   </div>
   <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="i-revoke-dialog" autofocus>Cancel</button>
-    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="i-revoke-dialog">Revoke</button>
+    <button class="fl-button" type="button" command="close" commandfor="invite-filled">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="invite-filled"><svg class="fl-icon" aria-hidden="true"><use href="#i-send"/></svg>Send the invitation</button>
   </footer>
 </dialog>
-<dialog class="fl-dialog fl-dialog--s" id="r-revoke-dialog" role="alertdialog" aria-labelledby="r-revoke-dialog-title" aria-describedby="r-revoke-dialog-text">
+<dialog class="fl-dialog fl-dialog--s" id="invite-open" aria-labelledby="invite-open-title">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="r-revoke-dialog-title">Revoke the invitation?</h2>
-    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="r-revoke-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <h2 class="fl-dialog__title" id="invite-open-title">Invite a user</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="invite-open"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
-    <p id="r-revoke-dialog-text">The invitation to sam.okafor@northwind.example is revoked: its link no longer works, and the address gets none of its roles. To invite the address again, send a new invitation.</p>
+    <div class="fl-stack fl-stack--gap-4">
+<div>The address gets a mail with a link to make its account.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="invite-open-email">Email address <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="email" id="invite-open-email" value="dana.whitfield@northwind.example" autocomplete="off" required></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="invite-open-roles">Roles</label>
+  <div class="fl-combobox">
+  <div class="fl-combobox__box">
+    <div class="fl-combobox__values"><span class="fl-combobox__tag"><span class="fl-combobox__tag-label">Editor</span><button class="fl-combobox__remove" type="button" aria-label="Remove Editor"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-x"/></svg></button></span><input class="fl-combobox__input" type="text" role="combobox" id="invite-open-roles" aria-expanded="true" aria-controls="invite-open-roles-list" aria-autocomplete="list" autocomplete="off"></div>
+    <button class="fl-combobox__action" type="button" tabindex="-1" aria-label="Show the list"><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+  </div>
+  <div class="fl-combobox__popover" id="invite-open-roles-popover">
+    <ul class="fl-combobox__list" role="listbox" id="invite-open-roles-list" aria-label="Roles" aria-multiselectable="true">
+      <li class="fl-combobox__option" role="option" id="invite-open-roles-o1" aria-selected="false"><span class="fl-combobox__option-label">Administrator</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-open-roles-o2" aria-selected="false"><span class="fl-combobox__option-label">Developer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-open-roles-o3" aria-selected="true"><span class="fl-combobox__option-label">Editor</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-open-roles-o4" aria-selected="false"><span class="fl-combobox__option-label">Press</span><span class="fl-combobox__option-note">Northwind Journal</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-open-roles-o5" aria-selected="false"><span class="fl-combobox__option-label">Reviewer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-open-roles-o6" aria-selected="false"><span class="fl-combobox__option-label">Translator</span><span class="fl-combobox__option-note">Northwind Journal</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+    </ul>
+  </div>
+</div>
+</div>
+    </div>
   </div>
   <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="r-revoke-dialog" autofocus>Cancel</button>
-    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="r-revoke-dialog">Revoke</button>
+    <button class="fl-button" type="button" command="close" commandfor="invite-open">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="invite-open"><svg class="fl-icon" aria-hidden="true"><use href="#i-send"/></svg>Send the invitation</button>
   </footer>
 </dialog>
+<dialog class="fl-dialog fl-dialog--s" id="invite-invalid" aria-labelledby="invite-invalid-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="invite-invalid-title">Invite a user</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="invite-invalid"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div>The address gets a mail with a link to make its account.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="invite-invalid-email">Email address <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="email" id="invite-invalid-email" value="jonas@northwind.example" autocomplete="off" aria-describedby="invite-invalid-email-error" aria-invalid="true" required></span>
+  <p class="fl-field__error" id="invite-invalid-email-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>A user has this email address already.</p>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="invite-invalid-roles">Roles</label>
+  <div class="fl-combobox">
+  <div class="fl-combobox__box">
+    <div class="fl-combobox__values"><span class="fl-combobox__tag"><span class="fl-combobox__tag-label">Editor</span><button class="fl-combobox__remove" type="button" aria-label="Remove Editor"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-x"/></svg></button></span><input class="fl-combobox__input" type="text" role="combobox" id="invite-invalid-roles" aria-expanded="false" aria-controls="invite-invalid-roles-list" aria-autocomplete="list" autocomplete="off"></div>
+    <button class="fl-combobox__action" type="button" tabindex="-1" aria-label="Show the list" popovertarget="invite-invalid-roles-popover"><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+  </div>
+  <div class="fl-combobox__popover" id="invite-invalid-roles-popover" popover>
+    <ul class="fl-combobox__list" role="listbox" id="invite-invalid-roles-list" aria-label="Roles" aria-multiselectable="true">
+      <li class="fl-combobox__option" role="option" id="invite-invalid-roles-o1" aria-selected="false"><span class="fl-combobox__option-label">Administrator</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-invalid-roles-o2" aria-selected="false"><span class="fl-combobox__option-label">Developer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-invalid-roles-o3" aria-selected="true"><span class="fl-combobox__option-label">Editor</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-invalid-roles-o4" aria-selected="false"><span class="fl-combobox__option-label">Press</span><span class="fl-combobox__option-note">Northwind Journal</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-invalid-roles-o5" aria-selected="false"><span class="fl-combobox__option-label">Reviewer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-invalid-roles-o6" aria-selected="false"><span class="fl-combobox__option-label">Translator</span><span class="fl-combobox__option-note">Northwind Journal</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+    </ul>
+  </div>
+</div>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="invite-invalid">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="invite-invalid"><svg class="fl-icon" aria-hidden="true"><use href="#i-send"/></svg>Send the invitation</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="invite-refused" aria-labelledby="invite-refused-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="invite-refused-title">Invite a user</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="invite-refused"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">Not sent: a role of the invitation, or of a pending invitation to this address, gives a permission you do not hold. Sending an invitation needs every grant of its roles.</p></div></div>
+<div>The address gets a mail with a link to make its account.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="invite-refused-email">Email address <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="email" id="invite-refused-email" value="dana.whitfield@northwind.example" autocomplete="off" required></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="invite-refused-roles">Roles</label>
+  <div class="fl-combobox">
+  <div class="fl-combobox__box">
+    <div class="fl-combobox__values"><span class="fl-combobox__tag"><span class="fl-combobox__tag-label">Administrator</span><button class="fl-combobox__remove" type="button" aria-label="Remove Administrator"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-x"/></svg></button></span><input class="fl-combobox__input" type="text" role="combobox" id="invite-refused-roles" aria-expanded="false" aria-controls="invite-refused-roles-list" aria-autocomplete="list" autocomplete="off"></div>
+    <button class="fl-combobox__action" type="button" tabindex="-1" aria-label="Show the list" popovertarget="invite-refused-roles-popover"><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+  </div>
+  <div class="fl-combobox__popover" id="invite-refused-roles-popover" popover>
+    <ul class="fl-combobox__list" role="listbox" id="invite-refused-roles-list" aria-label="Roles" aria-multiselectable="true">
+      <li class="fl-combobox__option" role="option" id="invite-refused-roles-o1" aria-selected="true"><span class="fl-combobox__option-label">Administrator</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-refused-roles-o2" aria-selected="false"><span class="fl-combobox__option-label">Developer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-refused-roles-o3" aria-selected="false"><span class="fl-combobox__option-label">Editor</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-refused-roles-o4" aria-selected="false"><span class="fl-combobox__option-label">Press</span><span class="fl-combobox__option-note">Northwind Journal</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-refused-roles-o5" aria-selected="false"><span class="fl-combobox__option-label">Reviewer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-refused-roles-o6" aria-selected="false"><span class="fl-combobox__option-label">Translator</span><span class="fl-combobox__option-note">Northwind Journal</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+    </ul>
+  </div>
+</div>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="invite-refused">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="invite-refused"><svg class="fl-icon" aria-hidden="true"><use href="#i-send"/></svg>Send the invitation</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="invite-roles-failed" aria-labelledby="invite-roles-failed-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="invite-roles-failed-title">Invite a user</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="invite-roles-failed"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div>The address gets a mail with a link to make its account.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="invite-roles-failed-email">Email address <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="email" id="invite-roles-failed-email" value="dana.whitfield@northwind.example" autocomplete="off" required></span>
+</div>
+<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The roles could not be loaded.</p><div class="fl-alert__actions"><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Try again</button></div></div></div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="invite-roles-failed">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="invite-roles-failed"><svg class="fl-icon" aria-hidden="true"><use href="#i-send"/></svg>Send the invitation</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="revoke-dialog" role="alertdialog" aria-labelledby="revoke-dialog-title" aria-describedby="revoke-dialog-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="revoke-dialog-title">Revoke the invitation?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="revoke-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <p id="revoke-dialog-text">The invitation to sam.okafor@northwind.example is revoked: its link no longer works, and the address gets none of its roles. To invite the address again, send a new invitation.</p>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="revoke-dialog" autofocus>Cancel</button>
+    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="revoke-dialog">Revoke</button>
+  </footer>
+</dialog>
+<div class="fl-toast-region" id="sent-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">An invitation was sent to dana.whitfield@northwind.example.</p><p class="fl-toast__text">It can be accepted until 9 Dec 2026, 09:04.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="sent-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+<div class="fl-toast-region" id="revoked-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The invitation to sam.okafor@northwind.example was revoked.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="revoked-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
 
 <!-- frame: start -->
   </main>

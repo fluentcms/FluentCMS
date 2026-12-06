@@ -191,8 +191,8 @@
 <header class="fl-page-header">
   <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="roles-list.html" aria-label="Back to the roles"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
   <div class="fl-page-header__main">
-    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Super Admin</h1></div>
-    <ul class="fl-page-header__meta"><li>Every site</li><li>Built in</li></ul>
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Super Admin</h1><span class="fl-page-header__state"><span class="fl-badge">Built in</span></span></div>
+    <ul class="fl-page-header__meta"><li>Every site</li></ul>
   </div>
   <div class="fl-page-header__actions"><button class="fl-button fl-button--primary" type="button">Save</button></div>
 </header>
@@ -205,40 +205,33 @@
   <span class="fl-input"><input class="fl-input__control" type="text" id="s-name" value="Super Admin" maxlength="128" autocomplete="off" aria-describedby="s-name-help" required readonly></span>
   <p class="fl-field__help" id="s-name-help">A built-in role keeps its name.</p>
 </div>
-<div class="admin-span-6"><dl class="fl-description-list">
-  <div class="fl-description-list__item"><dt>Site</dt><dd>Every site</dd></div>
-</dl></div>
+<div class="fl-field admin-span-6">
+  <label class="fl-field__label" for="s-site">Site</label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="s-site" value="Every site" autocomplete="off" aria-describedby="s-site-help" readonly></span>
+  <p class="fl-field__help" id="s-site-help">The site of a role cannot be changed once it is made.</p>
+</div>
 <div class="fl-field">
   <label class="fl-field__label" for="s-description">Description</label>
   <textarea class="fl-textarea" id="s-description" rows="2" maxlength="512" readonly>Holds every permission.</textarea>
 </div>
-<div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="s-two-factor" checked><label class="fl-checkbox__label" for="s-two-factor">Its holders sign in with a second factor</label></div>
-<p>Super Admin holds every permission. Of it, only whether its holders sign in with a second factor can be changed.</p>
+<div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="s-two-factor" checked aria-describedby="s-two-factor-d"><label class="fl-switch__label" for="s-two-factor">Its holders sign in with a second factor</label><p class="fl-switch__description" id="s-two-factor-d">Super Admin holds every permission. Of it, only whether its holders sign in with a second factor can be changed.</p></div>
 </div>
   </div>
 </section>
-<section class="fl-card" aria-labelledby="s-grants">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="s-grants">Grants</h2></header>
+<section class="fl-card" aria-labelledby="s-permissions">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="s-permissions">Permissions</h2></header>
   <div class="fl-card__body">
-<div class="fl-stack fl-stack--gap-4">
-<ul class="fl-sortable-list" aria-label="Grants">
-  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><div class="fl-stack fl-stack--gap-2">
-<div class="fl-cluster fl-cluster--between fl-cluster--nowrap fl-cluster--top"><div class="fl-cluster fl-cluster--gap-2"><strong><code dir="ltr">*</code></strong><span class="fl-badge fl-badge--warning">Not among your permissions</span></div></div>
-<div>Every permission, also those of plugins and content types added later.</div>
-</div></div></li>
-</ul>
-<div class="fl-alert fl-alert--warning" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-triangle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">A grant marked as not among your permissions is one your access does not show you hold where this role applies. The server refuses a role that grants more than you hold.</p></div></div>
-</div>
+<div class="fl-cluster fl-cluster--gap-2"><code dir="ltr">*</code><span>Every permission, also those of plugins and content types added later.</span></div>
   </div>
 </section>
 </div>
 
-<div class="fl-stack fl-app-shell__page mock-state" id="last-super-admin" data-mock-label="Fixed role refused">
+<div class="fl-stack fl-app-shell__page mock-state" id="fixed" data-mock-label="Fixed role refused">
 <header class="fl-page-header">
   <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="roles-list.html" aria-label="Back to the roles"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
   <div class="fl-page-header__main">
-    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Super Admin</h1></div>
-    <ul class="fl-page-header__meta"><li>Every site</li><li>Built in</li></ul>
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Super Admin</h1><span class="fl-page-header__state"><span class="fl-badge">Built in</span></span></div>
+    <ul class="fl-page-header__meta"><li>Every site</li></ul>
   </div>
   <div class="fl-page-header__actions"><button class="fl-button fl-button--primary" type="button">Save</button></div>
 </header>
@@ -252,30 +245,63 @@
   <span class="fl-input"><input class="fl-input__control" type="text" id="x-name" value="Super Admin" maxlength="128" autocomplete="off" aria-describedby="x-name-help" required readonly></span>
   <p class="fl-field__help" id="x-name-help">A built-in role keeps its name.</p>
 </div>
-<div class="admin-span-6"><dl class="fl-description-list">
-  <div class="fl-description-list__item"><dt>Site</dt><dd>Every site</dd></div>
-</dl></div>
+<div class="fl-field admin-span-6">
+  <label class="fl-field__label" for="x-site">Site</label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="x-site" value="Every site" autocomplete="off" aria-describedby="x-site-help" readonly></span>
+  <p class="fl-field__help" id="x-site-help">The site of a role cannot be changed once it is made.</p>
+</div>
 <div class="fl-field">
   <label class="fl-field__label" for="x-description">Description</label>
   <textarea class="fl-textarea" id="x-description" rows="2" maxlength="512" readonly>Holds every permission.</textarea>
 </div>
-<div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="x-two-factor" checked><label class="fl-checkbox__label" for="x-two-factor">Its holders sign in with a second factor</label></div>
-<p>Super Admin holds every permission. Of it, only whether its holders sign in with a second factor can be changed.</p>
+<div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="x-two-factor" checked aria-describedby="x-two-factor-d"><label class="fl-switch__label" for="x-two-factor">Its holders sign in with a second factor</label><p class="fl-switch__description" id="x-two-factor-d">Super Admin holds every permission. Of it, only whether its holders sign in with a second factor can be changed.</p></div>
 </div>
   </div>
 </section>
-<section class="fl-card" aria-labelledby="x-grants">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="x-grants">Grants</h2></header>
+<section class="fl-card" aria-labelledby="x-permissions">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="x-permissions">Permissions</h2></header>
   <div class="fl-card__body">
-<div class="fl-stack fl-stack--gap-4">
-<ul class="fl-sortable-list" aria-label="Grants">
-  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><div class="fl-stack fl-stack--gap-2">
-<div class="fl-cluster fl-cluster--between fl-cluster--nowrap fl-cluster--top"><div class="fl-cluster fl-cluster--gap-2"><strong><code dir="ltr">*</code></strong><span class="fl-badge fl-badge--warning">Not among your permissions</span></div></div>
-<div>Every permission, also those of plugins and content types added later.</div>
-</div></div></li>
-</ul>
-<div class="fl-alert fl-alert--warning" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-triangle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">A grant marked as not among your permissions is one your access does not show you hold where this role applies. The server refuses a role that grants more than you hold.</p></div></div>
+<div class="fl-cluster fl-cluster--gap-2"><code dir="ltr">*</code><span>Every permission, also those of plugins and content types added later.</span></div>
+  </div>
+</section>
 </div>
+
+<div class="fl-stack fl-app-shell__page mock-state" id="last-super-admin" data-mock-label="Last Super Admin">
+<header class="fl-page-header">
+  <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="roles-list.html" aria-label="Back to the roles"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
+  <div class="fl-page-header__main">
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Super Admin</h1><span class="fl-page-header__state"><span class="fl-badge">Built in</span></span></div>
+    <ul class="fl-page-header__meta"><li>Every site</li></ul>
+  </div>
+  <div class="fl-page-header__actions"><button class="fl-button fl-button--primary" type="button">Save</button></div>
+</header>
+<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">This change would leave no active Super Admin, so it was refused.</p></div></div>
+<section class="fl-card" aria-labelledby="y-details">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="y-details">Role</h2></header>
+  <div class="fl-card__body">
+<div class="admin-fields">
+<div class="fl-field admin-span-6">
+  <label class="fl-field__label" for="y-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="y-name" value="Super Admin" maxlength="128" autocomplete="off" aria-describedby="y-name-help" required readonly></span>
+  <p class="fl-field__help" id="y-name-help">A built-in role keeps its name.</p>
+</div>
+<div class="fl-field admin-span-6">
+  <label class="fl-field__label" for="y-site">Site</label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="y-site" value="Every site" autocomplete="off" aria-describedby="y-site-help" readonly></span>
+  <p class="fl-field__help" id="y-site-help">The site of a role cannot be changed once it is made.</p>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="y-description">Description</label>
+  <textarea class="fl-textarea" id="y-description" rows="2" maxlength="512" readonly>Holds every permission.</textarea>
+</div>
+<div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="y-two-factor" checked aria-describedby="y-two-factor-d"><label class="fl-switch__label" for="y-two-factor">Its holders sign in with a second factor</label><p class="fl-switch__description" id="y-two-factor-d">Super Admin holds every permission. Of it, only whether its holders sign in with a second factor can be changed.</p></div>
+</div>
+  </div>
+</section>
+<section class="fl-card" aria-labelledby="y-permissions">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="y-permissions">Permissions</h2></header>
+  <div class="fl-card__body">
+<div class="fl-cluster fl-cluster--gap-2"><code dir="ltr">*</code><span>Every permission, also those of plugins and content types added later.</span></div>
   </div>
 </section>
 </div>
@@ -284,8 +310,8 @@
 <header class="fl-page-header">
   <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="roles-list.html" aria-label="Back to the roles"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
   <div class="fl-page-header__main">
-    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Public</h1></div>
-    <ul class="fl-page-header__meta"><li>Northwind Careers</li><li>Public, read without signing in</li></ul>
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Public</h1><span class="fl-page-header__state"><span class="fl-badge fl-badge--info">Public</span></span></div>
+    <ul class="fl-page-header__meta"><li>Northwind Careers</li></ul>
   </div>
   <div class="fl-page-header__actions"><button class="fl-button fl-button--primary" type="button">Save</button></div>
 </header>
@@ -298,82 +324,104 @@
   <label class="fl-field__label" for="p-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
   <span class="fl-input"><input class="fl-input__control" type="text" id="p-name" value="Public" maxlength="128" autocomplete="off" required></span>
 </div>
-<div class="admin-span-6"><dl class="fl-description-list">
-  <div class="fl-description-list__item"><dt>Site</dt><dd>Northwind Careers</dd></div>
-</dl></div>
+<div class="fl-field admin-span-6">
+  <label class="fl-field__label" for="p-site">Site</label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="p-site" value="Northwind Careers" autocomplete="off" aria-describedby="p-site-help" readonly></span>
+  <p class="fl-field__help" id="p-site-help">The site of a role cannot be changed once it is made.</p>
+</div>
 <div class="fl-field">
   <label class="fl-field__label" for="p-description">Description</label>
   <textarea class="fl-textarea" id="p-description" rows="2" maxlength="512">Open positions and the pages of the careers site.</textarea>
 </div>
-<div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-two-factor"><label class="fl-checkbox__label" for="p-two-factor">Its holders sign in with a second factor</label></div>
+<div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="p-two-factor" aria-describedby="p-two-factor-d"><label class="fl-switch__label" for="p-two-factor">Its holders sign in with a second factor</label><p class="fl-switch__description" id="p-two-factor-d">A holder without two-factor sign-in is asked to enrol at its next sign-in.</p></div>
 </div>
   </div>
 </section>
-<section class="fl-card" aria-labelledby="p-grants">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="p-grants">Grants</h2></header>
+<section class="fl-card" aria-labelledby="p-permissions">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="p-permissions">Permissions</h2></header>
+  <div class="fl-tabs fl-tabs--contained">
+    <div class="fl-tabs__list" role="tablist" aria-label="Kinds of permission">
+      <button class="fl-tabs__tab" type="button" role="tab" id="p-tab-content" aria-selected="true" aria-controls="p-panel-content">Content types<span class="fl-tabs__count">2</span></button>
+      <button class="fl-tabs__tab" type="button" role="tab" id="p-tab-core" aria-selected="false" aria-controls="p-panel-core" tabindex="-1">Core</button>
+      <button class="fl-tabs__tab" type="button" role="tab" id="p-tab-plugins" aria-selected="false" aria-controls="p-panel-plugins" tabindex="-1">Plugins</button>
+      <button class="fl-tabs__tab" type="button" role="tab" id="p-tab-settings" aria-selected="false" aria-controls="p-panel-settings" tabindex="-1">Settings</button>
+    </div>
+    <div class="fl-tabs__panel" role="tabpanel" id="p-panel-content" aria-labelledby="p-tab-content" tabindex="0">
+<div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Permissions on content types" tabindex="0">
+  <table class="fl-table">
+    <thead><tr><th scope="col">Content type</th><th scope="col">Read</th><th scope="col">Create</th><th scope="col">Update</th><th scope="col">Delete</th><th scope="col">Publish</th><th scope="col">Unpublish</th><th scope="col">Restore</th><th scope="col">Every action</th></tr></thead>
+    <tbody>
+<tr><th scope="row"><span class="fl-table__title">Every content type</span></th><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-all-read" aria-label="Read entries of every content type"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-all-create" aria-label="Create entries of every content type"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-all-update" aria-label="Update entries of every content type"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-all-delete" aria-label="Delete entries of every content type"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-all-publish" aria-label="Publish entries of every content type"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-all-unpublish" aria-label="Unpublish entries of every content type"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-all-restore" aria-label="Restore entries of every content type"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-all-all" aria-label="Every action on every content type"></span></span></td></tr>
+<tr><th scope="row"><span class="fl-table__title">Article</span></th><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-article-read" aria-label="Read entries of Article"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-article-create" aria-label="Create entries of Article"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-article-update" aria-label="Update entries of Article"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-article-delete" aria-label="Delete entries of Article"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-article-publish" aria-label="Publish entries of Article"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-article-unpublish" aria-label="Unpublish entries of Article"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-article-restore" aria-label="Restore entries of Article"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-article-all" aria-label="Every action on Article"></span></span></td></tr>
+<tr><th scope="row"><span class="fl-table__title">Author</span></th><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-author-read" aria-label="Read entries of Author"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-author-create" aria-label="Create entries of Author"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-author-update" aria-label="Update entries of Author"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-author-delete" aria-label="Delete entries of Author"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-author-publish" aria-label="Publish entries of Author"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-author-unpublish" aria-label="Unpublish entries of Author"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-author-restore" aria-label="Restore entries of Author"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-author-all" aria-label="Every action on Author"></span></span></td></tr>
+<tr><th scope="row"><span class="fl-table__title">Page</span></th><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-page-read" aria-label="Read entries of Page" checked></span><button class="fl-button fl-button--s" type="button" command="show-modal" commandfor="p-limits-drawer" aria-haspopup="dialog">Limited<span class="fl-visually-hidden">: the limits of content.page.read</span></button></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-page-create" aria-label="Create entries of Page"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-page-update" aria-label="Update entries of Page"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-page-delete" aria-label="Delete entries of Page"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-page-publish" aria-label="Publish entries of Page"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-page-unpublish" aria-label="Unpublish entries of Page"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-page-restore" aria-label="Restore entries of Page"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-page-all" aria-label="Every action on Page"></span></span></td></tr>
+<tr><th scope="row"><span class="fl-table__title">Event</span></th><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-event-read" aria-label="Read entries of Event" checked></span><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Limits of content.event.read" command="show-modal" commandfor="p-limits-drawer" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-sliders-horizontal"/></svg></button></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-event-create" aria-label="Create entries of Event"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-event-update" aria-label="Update entries of Event"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-event-delete" aria-label="Delete entries of Event"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-event-publish" aria-label="Publish entries of Event"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-event-unpublish" aria-label="Unpublish entries of Event"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-event-restore" aria-label="Restore entries of Event"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-event-all" aria-label="Every action on Event"></span></span></td></tr>
+<tr><th scope="row"><span class="fl-table__title">Tag</span></th><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-tag-read" aria-label="Read entries of Tag"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-tag-create" aria-label="Create entries of Tag"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-tag-update" aria-label="Update entries of Tag"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-tag-delete" aria-label="Delete entries of Tag"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-tag-publish" aria-label="Publish entries of Tag"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-tag-unpublish" aria-label="Unpublish entries of Tag"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-tag-restore" aria-label="Restore entries of Tag"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-tag-all" aria-label="Every action on Tag"></span></span></td></tr>
+<tr><th scope="row"><span class="fl-table__title">Homepage</span></th><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-homepage-read" aria-label="Read entries of Homepage"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-homepage-create" aria-label="Create entries of Homepage"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-homepage-update" aria-label="Update entries of Homepage"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-homepage-delete" aria-label="Delete entries of Homepage"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-homepage-publish" aria-label="Publish entries of Homepage"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-homepage-unpublish" aria-label="Unpublish entries of Homepage"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-homepage-restore" aria-label="Restore entries of Homepage"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-homepage-all" aria-label="Every action on Homepage"></span></span></td></tr>
+<tr><th scope="row"><span class="fl-table__title">Navigation</span></th><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-navigation-read" aria-label="Read entries of Navigation"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-navigation-create" aria-label="Create entries of Navigation"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-navigation-update" aria-label="Update entries of Navigation"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-navigation-delete" aria-label="Delete entries of Navigation"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-navigation-publish" aria-label="Publish entries of Navigation"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-navigation-unpublish" aria-label="Unpublish entries of Navigation"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-navigation-restore" aria-label="Restore entries of Navigation"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-navigation-all" aria-label="Every action on Navigation"></span></span></td></tr>
+<tr><th scope="row"><span class="fl-table__title">Footer</span></th><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-footer-read" aria-label="Read entries of Footer"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-footer-create" aria-label="Create entries of Footer"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-footer-update" aria-label="Update entries of Footer"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-footer-delete" aria-label="Delete entries of Footer"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-footer-publish" aria-label="Publish entries of Footer"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-footer-unpublish" aria-label="Unpublish entries of Footer"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-footer-restore" aria-label="Restore entries of Footer"></span></span></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-c-footer-all" aria-label="Every action on Footer"></span></span></td></tr>
+    </tbody>
+  </table>
+</div>
+    </div>
+    <div class="fl-tabs__panel" role="tabpanel" id="p-panel-core" aria-labelledby="p-tab-core" tabindex="0" hidden>
+<div class="fl-card__body">
+<ul class="fl-sortable-list" role="list">
+  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-k-media-read" aria-describedby="p-k-media-read-d"><label class="fl-checkbox__label" for="p-k-media-read">Read media and folders</label><p class="fl-checkbox__description" id="p-k-media-read-d"><code dir="ltr">media.read</code></p></div></div></li>
+  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-k-media-upload" aria-describedby="p-k-media-upload-d"><label class="fl-checkbox__label" for="p-k-media-upload">Upload media</label><p class="fl-checkbox__description" id="p-k-media-upload-d"><code dir="ltr">media.upload</code></p></div></div></li>
+  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-k-media-update" aria-describedby="p-k-media-update-d"><label class="fl-checkbox__label" for="p-k-media-update">Change media</label><p class="fl-checkbox__description" id="p-k-media-update-d"><code dir="ltr">media.update</code></p></div></div></li>
+  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-k-media-delete" aria-describedby="p-k-media-delete-d"><label class="fl-checkbox__label" for="p-k-media-delete">Delete media</label><p class="fl-checkbox__description" id="p-k-media-delete-d"><code dir="ltr">media.delete</code></p></div></div></li>
+  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-k-media-folders-manage" aria-describedby="p-k-media-folders-manage-d"><label class="fl-checkbox__label" for="p-k-media-folders-manage">Manage media folders</label><p class="fl-checkbox__description" id="p-k-media-folders-manage-d"><code dir="ltr">media.folders.manage</code></p></div></div></li>
+  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-k-schema-read" aria-describedby="p-k-schema-read-d"><label class="fl-checkbox__label" for="p-k-schema-read">Read the content types and their fields</label><p class="fl-checkbox__description" id="p-k-schema-read-d"><code dir="ltr">schema.read</code></p></div></div></li>
+  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-k-content-trash-purge" aria-describedby="p-k-content-trash-purge-d"><label class="fl-checkbox__label" for="p-k-content-trash-purge">Purge the trash</label><p class="fl-checkbox__description" id="p-k-content-trash-purge-d"><code dir="ltr">content.trash.purge</code></p></div></div></li>
+  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-k-users-manage" aria-describedby="p-k-users-manage-d"><label class="fl-checkbox__label" for="p-k-users-manage">Manage users, invitations and sessions</label><p class="fl-checkbox__description" id="p-k-users-manage-d"><code dir="ltr">users.manage</code></p></div></div></li>
+  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-k-roles-manage" aria-describedby="p-k-roles-manage-d"><label class="fl-checkbox__label" for="p-k-roles-manage">Manage roles</label><p class="fl-checkbox__description" id="p-k-roles-manage-d"><code dir="ltr">roles.manage</code></p></div></div></li>
+  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-k-apikeys-manage" aria-describedby="p-k-apikeys-manage-d"><label class="fl-checkbox__label" for="p-k-apikeys-manage">Manage API keys</label><p class="fl-checkbox__description" id="p-k-apikeys-manage-d"><code dir="ltr">apikeys.manage</code></p></div></div></li>
+  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-k-members-manage" aria-describedby="p-k-members-manage-d"><label class="fl-checkbox__label" for="p-k-members-manage">Manage members and their groups</label><p class="fl-checkbox__description" id="p-k-members-manage-d"><code dir="ltr">members.manage</code></p></div></div></li>
+  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-k-plugins-manage" aria-describedby="p-k-plugins-manage-d"><label class="fl-checkbox__label" for="p-k-plugins-manage">Enable and disable plugins</label><p class="fl-checkbox__description" id="p-k-plugins-manage-d"><code dir="ltr">plugins.manage</code></p></div></div></li>
+  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-k-jobs-manage" aria-describedby="p-k-jobs-manage-d"><label class="fl-checkbox__label" for="p-k-jobs-manage">Read, cancel and retry jobs</label><p class="fl-checkbox__description" id="p-k-jobs-manage-d"><code dir="ltr">jobs.manage</code></p></div></div></li>
+  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-k-system-read" aria-describedby="p-k-system-read-d"><label class="fl-checkbox__label" for="p-k-system-read">Read the diagnostics</label><p class="fl-checkbox__description" id="p-k-system-read-d"><code dir="ltr">system.read</code></p></div></div></li>
+</ul>
+</div>
+    </div>
+    <div class="fl-tabs__panel" role="tabpanel" id="p-panel-plugins" aria-labelledby="p-tab-plugins" tabindex="0" hidden>
+<div class="fl-card__body"><div class="fl-stack fl-stack--gap-4">
+<div class="fl-field" role="group" aria-labelledby="p-pl-Comments"><div class="fl-field__label" id="p-pl-Comments">Plugin: Comments</div>
+<ul class="fl-sortable-list" role="list">
+  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-k-comments-read" aria-describedby="p-k-comments-read-d"><label class="fl-checkbox__label" for="p-k-comments-read">Read comments</label><p class="fl-checkbox__description" id="p-k-comments-read-d"><code dir="ltr">comments.read</code></p></div></div></li>
+  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-k-comments-moderate" aria-describedby="p-k-comments-moderate-d"><label class="fl-checkbox__label" for="p-k-comments-moderate">Approve and remove comments</label><p class="fl-checkbox__description" id="p-k-comments-moderate-d"><code dir="ltr">comments.moderate</code></p></div></div></li>
+</ul></div>
+<div class="fl-field" role="group" aria-labelledby="p-pl-Newsletter"><div class="fl-field__label" id="p-pl-Newsletter">Plugin: Newsletter</div>
+<ul class="fl-sortable-list" role="list">
+  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-k-newsletter-send" aria-describedby="p-k-newsletter-send-d"><label class="fl-checkbox__label" for="p-k-newsletter-send">Send an issue</label><p class="fl-checkbox__description" id="p-k-newsletter-send-d"><code dir="ltr">newsletter.send</code></p></div></div></li>
+</ul></div>
+<div class="fl-field" role="group" aria-labelledby="p-pl-SEO"><div class="fl-field__label" id="p-pl-SEO">Plugin: SEO</div>
+<ul class="fl-sortable-list" role="list">
+  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-k-seo-audit-run" aria-describedby="p-k-seo-audit-run-d"><label class="fl-checkbox__label" for="p-k-seo-audit-run">Run the audit of an entry</label><p class="fl-checkbox__description" id="p-k-seo-audit-run-d"><code dir="ltr">seo.audit.run</code></p></div></div></li>
+  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-k-seo-settings-manage" aria-describedby="p-k-seo-settings-manage-d"><label class="fl-checkbox__label" for="p-k-seo-settings-manage">Change the settings of the audit</label><p class="fl-checkbox__description" id="p-k-seo-settings-manage-d"><code dir="ltr">seo.settings.manage</code></p></div></div></li>
+</ul></div>
+</div></div>
+    </div>
+    <div class="fl-tabs__panel" role="tabpanel" id="p-panel-settings" aria-labelledby="p-tab-settings" tabindex="0" hidden>
+<div class="fl-card__body">
+<ul class="fl-sortable-list" role="list">
+  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-k-settings---manage" aria-describedby="p-k-settings---manage-d"><label class="fl-checkbox__label" for="p-k-settings---manage">Change every group of settings</label><p class="fl-checkbox__description" id="p-k-settings---manage-d"><code dir="ltr">settings.*.manage</code></p></div></div></li>
+  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-k-settings-general-manage" aria-describedby="p-k-settings-general-manage-d"><label class="fl-checkbox__label" for="p-k-settings-general-manage">Change the general settings</label><p class="fl-checkbox__description" id="p-k-settings-general-manage-d"><code dir="ltr">settings.general.manage</code></p></div></div></li>
+  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-k-settings-mail-manage" aria-describedby="p-k-settings-mail-manage-d"><label class="fl-checkbox__label" for="p-k-settings-mail-manage">Change the mail settings</label><p class="fl-checkbox__description" id="p-k-settings-mail-manage-d"><code dir="ltr">settings.mail.manage</code></p></div></div></li>
+  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-k-settings-media-manage" aria-describedby="p-k-settings-media-manage-d"><label class="fl-checkbox__label" for="p-k-settings-media-manage">Change the media settings</label><p class="fl-checkbox__description" id="p-k-settings-media-manage-d"><code dir="ltr">settings.media.manage</code></p></div></div></li>
+</ul>
+</div>
+    </div>
+  </div>
+</section>
+<section class="fl-card" aria-labelledby="p-limits">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="p-limits">Limits</h2></header>
   <div class="fl-card__body">
 <div class="fl-stack fl-stack--gap-4">
-<ul class="fl-sortable-list" aria-label="Grants">
-  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><div class="fl-stack fl-stack--gap-2">
-<div class="fl-cluster fl-cluster--between fl-cluster--nowrap fl-cluster--top"><div class="fl-cluster fl-cluster--gap-2"><strong><code dir="ltr">content.position.read</code></strong></div><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Remove the grant content.position.read"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-<div>Read entries of Position.</div>
-<details class="fl-disclosure">
-  <summary class="fl-disclosure__summary"><svg class="fl-icon fl-icon--directional fl-disclosure__chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="fl-disclosure__label">Change the limits<span class="fl-visually-hidden"> of the grant content.position.read</span></span></summary>
-  <div class="fl-disclosure__content"><div class="fl-stack fl-stack--gap-4">
-<div>A limited grant reaches only what each of its limits names. A limit with nothing checked does not narrow the grant, and is left out when the role is saved.</div>
-<div class="fl-field" role="group" aria-labelledby="p-g1-locales-label">
-  <div class="fl-field__label" id="p-g1-locales-label">Locales</div>
-  <div class="fl-cluster fl-cluster--gap-4"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-g1-locales-1"><label class="fl-checkbox__label" for="p-g1-locales-1">en (English)</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-g1-locales-2"><label class="fl-checkbox__label" for="p-g1-locales-2">de (Deutsch)</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-g1-locales-3"><label class="fl-checkbox__label" for="p-g1-locales-3">fr (Français)</label></div></div>
-  <p class="fl-field__help" id="p-g1-locales-help">With nothing checked, this does not narrow the grant.</p>
-</div>
-<div class="fl-field" role="group" aria-labelledby="p-g1-fields-label">
-  <div class="fl-field__label" id="p-g1-fields-label">Fields</div>
-  <div class="fl-cluster fl-cluster--gap-4"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-g1-fields-1"><label class="fl-checkbox__label" for="p-g1-fields-1"><code dir="ltr">title</code></label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-g1-fields-2"><label class="fl-checkbox__label" for="p-g1-fields-2"><code dir="ltr">slug</code></label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-g1-fields-3"><label class="fl-checkbox__label" for="p-g1-fields-3"><code dir="ltr">summary</code></label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-g1-fields-4"><label class="fl-checkbox__label" for="p-g1-fields-4"><code dir="ltr">body</code></label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-g1-fields-5"><label class="fl-checkbox__label" for="p-g1-fields-5"><code dir="ltr">hero</code></label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-g1-fields-6"><label class="fl-checkbox__label" for="p-g1-fields-6"><code dir="ltr">author</code></label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-g1-fields-7"><label class="fl-checkbox__label" for="p-g1-fields-7"><code dir="ltr">tags</code></label></div></div>
-  <p class="fl-field__help" id="p-g1-fields-help">Fields you cannot read are not listed. With nothing checked, this does not narrow the grant.</p>
-</div>
-<div class="fl-field">
-  <label class="fl-field__label" for="p-g1-rule">Row rule</label>
-  <span class="fl-select"><select class="fl-select__control" id="p-g1-rule"><option value="" selected>No row rule</option><option>Own entries</option><option>Entries of the own desk</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
-</div>
-  </div></div>
-</details>
-</div></div></li>
-  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><div class="fl-stack fl-stack--gap-2">
-<div class="fl-cluster fl-cluster--between fl-cluster--nowrap fl-cluster--top"><div class="fl-cluster fl-cluster--gap-2"><strong><code dir="ltr">content.page.read</code></strong></div><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Remove the grant content.page.read"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-<div>Read entries of Page.</div>
-<div class="fl-cluster fl-cluster--gap-2"><span>Limited to:</span><ul class="fl-tag-list"><li class="fl-tag"><span class="fl-tag__label">Fields: title, body</span></li></ul></div>
-<details class="fl-disclosure">
-  <summary class="fl-disclosure__summary"><svg class="fl-icon fl-icon--directional fl-disclosure__chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="fl-disclosure__label">Change the limits<span class="fl-visually-hidden"> of the grant content.page.read</span></span></summary>
-  <div class="fl-disclosure__content"><div class="fl-stack fl-stack--gap-4">
-<div>A limited grant reaches only what each of its limits names. A limit with nothing checked does not narrow the grant, and is left out when the role is saved.</div>
-<div class="fl-field" role="group" aria-labelledby="p-g2-locales-label">
-  <div class="fl-field__label" id="p-g2-locales-label">Locales</div>
-  <div class="fl-cluster fl-cluster--gap-4"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-g2-locales-1"><label class="fl-checkbox__label" for="p-g2-locales-1">en (English)</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-g2-locales-2"><label class="fl-checkbox__label" for="p-g2-locales-2">de (Deutsch)</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-g2-locales-3"><label class="fl-checkbox__label" for="p-g2-locales-3">fr (Français)</label></div></div>
-  <p class="fl-field__help" id="p-g2-locales-help">With nothing checked, this does not narrow the grant.</p>
-</div>
-<div class="fl-field" role="group" aria-labelledby="p-g2-fields-label">
-  <div class="fl-field__label" id="p-g2-fields-label">Fields</div>
-  <div class="fl-cluster fl-cluster--gap-4"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-g2-fields-1" checked><label class="fl-checkbox__label" for="p-g2-fields-1"><code dir="ltr">title</code></label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-g2-fields-2"><label class="fl-checkbox__label" for="p-g2-fields-2"><code dir="ltr">slug</code></label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-g2-fields-3"><label class="fl-checkbox__label" for="p-g2-fields-3"><code dir="ltr">summary</code></label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-g2-fields-4" checked><label class="fl-checkbox__label" for="p-g2-fields-4"><code dir="ltr">body</code></label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-g2-fields-5"><label class="fl-checkbox__label" for="p-g2-fields-5"><code dir="ltr">hero</code></label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-g2-fields-6"><label class="fl-checkbox__label" for="p-g2-fields-6"><code dir="ltr">author</code></label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-g2-fields-7"><label class="fl-checkbox__label" for="p-g2-fields-7"><code dir="ltr">tags</code></label></div></div>
-  <p class="fl-field__help" id="p-g2-fields-help">Fields you cannot read are not listed.</p>
-</div>
-<div class="fl-field">
-  <label class="fl-field__label" for="p-g2-rule">Row rule</label>
-  <span class="fl-select"><select class="fl-select__control" id="p-g2-rule"><option value="" selected>No row rule</option><option>Own entries</option><option>Entries of the own desk</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
-</div>
-  </div></div>
-</details>
-</div></div></li>
+<div>A limited grant reaches only what each of its limits names.</div>
+<ul class="fl-sortable-list" aria-label="Limited grants">
+  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><div class="fl-stack fl-stack--gap-2"><strong><code dir="ltr">content.page.read</code></strong><ul class="fl-tag-list"><li class="fl-tag"><span class="fl-tag__label">Fields: title, body</span></li></ul></div></div><button class="fl-button fl-button--s" type="button" command="show-modal" commandfor="p-limits-drawer" aria-haspopup="dialog">Change<span class="fl-visually-hidden"> the limits of content.page.read</span></button></li>
 </ul>
-<div class="admin-fields">
-<div class="fl-field admin-span-4">
-  <label class="fl-field__label" for="p-kind">Kind of permission</label>
-  <span class="fl-select"><select class="fl-select__control" id="p-kind"><option>Core</option><option selected>Content types</option><option>Plugins</option><option>Settings</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
-</div>
-<div class="fl-field admin-span-8">
-  <label class="fl-field__label" for="p-permission">Permission or pattern</label>
-  <div class="fl-cluster fl-cluster--gap-2"><span class="fl-select"><select class="fl-select__control" id="p-permission"><option value="" selected>Choose a permission</option><option>content.article.create: Create entries of Article</option><option>content.article.publish: Publish entries of Article (not among your permissions)</option><option>content.page.read: Read entries of Page</option><option>content.*.read: Read entries of every content type</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span><button class="fl-button" type="button" disabled><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add the grant</button></div>
-</div>
-</div>
 </div>
   </div>
 </section>
@@ -447,6 +495,7 @@
 <header class="fl-page-header">
   <div class="fl-page-header__main">
     <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Roles</h1><span class="fl-page-header__count">0<span class="fl-visually-hidden"> roles</span></span></div>
+    <p class="fl-page-header__subtitle">A role gives its holders the permissions it grants, in its site or in every site. These are the roles you manage.</p>
   </div>
   <div class="fl-page-header__actions"><a class="fl-button fl-button--primary" href="roles-new.html"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>New role</a></div>
 </header>
@@ -457,7 +506,7 @@
     </div>
 <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Roles" tabindex="0">
   <table class="fl-table">
-    <thead><tr><th scope="col">Name</th><th scope="col">Site</th><th scope="col">Kind</th><th scope="col">Description</th></tr></thead>
+    <thead><tr><th scope="col">Name</th><th scope="col">Site</th><th scope="col">Description</th><th scope="col">Second factor</th></tr></thead>
     <tbody><tr><td class="fl-table__empty" colspan="4">
 <div class="fl-empty-state fl-empty-state--s">
   <span class="fl-empty-state__icon"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg></span>
@@ -469,6 +518,32 @@
   </div>
 </section>
 </div>
+
+<dialog class="fl-drawer" id="p-limits-drawer" closedby="any" aria-labelledby="p-limits-drawer-title">
+  <header class="fl-drawer__header">
+    <h2 class="fl-drawer__title" id="p-limits-drawer-title">Limits of content.page.read</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-drawer__close" type="button" aria-label="Close" command="close" commandfor="p-limits-drawer"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-drawer__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div>A limited grant reaches only what each of its limits names. A limit with nothing checked does not narrow the grant, and is left out when the role is saved.</div>
+<div class="fl-field" role="group" aria-labelledby="p-limits-drawer-locales-label">
+  <div class="fl-field__label" id="p-limits-drawer-locales-label">Locales</div>
+  <div class="fl-cluster fl-cluster--gap-4"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-limits-drawer-locales-1"><label class="fl-checkbox__label" for="p-limits-drawer-locales-1">en (English)</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-limits-drawer-locales-2" checked><label class="fl-checkbox__label" for="p-limits-drawer-locales-2">de (Deutsch)</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-limits-drawer-locales-3" checked><label class="fl-checkbox__label" for="p-limits-drawer-locales-3">fr (Français)</label></div></div>
+</div>
+<div class="fl-field" role="group" aria-labelledby="p-limits-drawer-fields-label">
+  <div class="fl-field__label" id="p-limits-drawer-fields-label">Fields</div>
+  <div class="fl-cluster fl-cluster--gap-4"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-limits-drawer-fields-1" checked><label class="fl-checkbox__label" for="p-limits-drawer-fields-1"><code dir="ltr">title</code></label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-limits-drawer-fields-2"><label class="fl-checkbox__label" for="p-limits-drawer-fields-2"><code dir="ltr">slug</code></label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-limits-drawer-fields-3" checked><label class="fl-checkbox__label" for="p-limits-drawer-fields-3"><code dir="ltr">summary</code></label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-limits-drawer-fields-4" checked><label class="fl-checkbox__label" for="p-limits-drawer-fields-4"><code dir="ltr">body</code></label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-limits-drawer-fields-5"><label class="fl-checkbox__label" for="p-limits-drawer-fields-5"><code dir="ltr">hero</code></label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-limits-drawer-fields-6"><label class="fl-checkbox__label" for="p-limits-drawer-fields-6"><code dir="ltr">author</code></label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-limits-drawer-fields-7"><label class="fl-checkbox__label" for="p-limits-drawer-fields-7"><code dir="ltr">tags</code></label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="p-limits-drawer-fields-8" checked><label class="fl-checkbox__label" for="p-limits-drawer-fields-8"><code dir="ltr">teaser</code> (not offered here)</label></div></div>
+  <p class="fl-field__help" id="p-limits-drawer-fields-help">Fields you cannot read are not listed.</p>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="p-limits-drawer-rule">Row rule</label>
+  <span class="fl-select"><select class="fl-select__control" id="p-limits-drawer-rule"><option value="" selected>No row rule</option><option>Own entries</option><option>Entries of the own desk</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+</div>
+    </div>
+  </div>
+  <footer class="fl-drawer__footer"><button class="fl-button fl-button--subtle" type="button" command="close" commandfor="p-limits-drawer">Remove the limits</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="p-limits-drawer">Done</button></footer>
+</dialog>
 
 <!-- frame: start -->
   </main>

@@ -20,7 +20,6 @@
 <symbol id="i-arrow-up-down" viewBox="0 0 24 24"><path d="m21 16-4 4-4-4" /><path d="M17 20V4" /><path d="m3 8 4-4 4 4" /><path d="M7 4v16" /></symbol>
 <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
 <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
-<symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol>
 <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
 <symbol id="i-chevrons-up-down" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5" /><path d="m7 9 5-5 5 5" /></symbol>
 <symbol id="i-circle-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><line x1="12" x2="12" y1="8" y2="12" /><line x1="12" x2="12.01" y1="16" y2="16" /></symbol>
@@ -204,33 +203,29 @@
 <section class="fl-card" aria-labelledby="de-account">
   <header class="fl-card__header"><h2 class="fl-card__title" id="de-account">Account</h2></header>
   <div class="fl-card__body">
-<div class="fl-stack fl-stack--gap-4">
 <dl class="fl-description-list">
-  <div class="fl-description-list__item"><dt>Email address</dt><dd><span dir="ltr">emeka@example.org</span></dd></div>
-  <div class="fl-description-list__item"><dt>Address</dt><dd>Verified</dd></div>
+  <div class="fl-description-list__item"><dt>Display name</dt><dd><span class="fl-cluster fl-cluster--between fl-cluster--gap-2"><span>Emeka Obi</span><button class="fl-button fl-button--s" type="button" command="show-modal" commandfor="de-name-dialog" aria-haspopup="dialog">Change…<span class="fl-visually-hidden"> the display name</span></button></span></dd></div>
+  <div class="fl-description-list__item"><dt>Email address</dt><dd><span class="fl-cluster fl-cluster--between fl-cluster--gap-2"><span><span dir="ltr">emeka@example.org</span></span><span class="fl-badge fl-badge--success">Verified</span></span></dd></div>
   <div class="fl-description-list__item"><dt>Created</dt><dd><time>18 Jun 2025, 16:03</time></dd></div>
   <div class="fl-description-list__item"><dt>Last sign-in</dt><dd><time>3 Sep 2026, 21:15</time></dd></div>
   <div class="fl-description-list__item"><dt>State</dt><dd><span class="fl-cluster fl-cluster--between fl-cluster--gap-2"><span>Deactivated on <time>4 Sep 2026, 09:12</time></span><button class="fl-button fl-button--s" type="button" command="show-popover" commandfor="de-reactivated-toast">Reactivate</button></span></dd></div>
 </dl>
-<div class="fl-field">
-  <label class="fl-field__label" for="de-name">Display name</label>
-  <div class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><span class="fl-input"><input class="fl-input__control" type="text" id="de-name" value="Emeka Obi" maxlength="128" autocomplete="off" aria-describedby="de-name-help"></span><button class="fl-button" type="button" command="show-popover" commandfor="de-renamed-toast">Save the name</button></div>
-  <p class="fl-field__help" id="de-name-help">Left empty, the member has none.</p>
-</div>
-</div>
   </div>
 </section>
 <section class="fl-card" aria-labelledby="de-groups">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="de-groups">Groups</h2></header>
+  <header class="fl-card__header"><h2 class="fl-card__title" id="de-groups">Groups</h2><div class="fl-card__actions"><button class="fl-button fl-button--s" type="button" popovertarget="de-add-group-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add to a group</button>
+<div class="fl-menu fl-menu--end" id="de-add-group-menu" popover role="menu" aria-label="Group to put the member in">
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-popover" commandfor="put-in-toast"><span class="fl-menu__text">partners<span class="fl-menu__description">Reviewer</span></span></button>
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-popover" commandfor="put-in-toast"><span class="fl-menu__text">press<span class="fl-menu__description">Press (Northwind Journal)</span></span></button>
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-popover" commandfor="put-in-toast"><span class="fl-menu__text">staff<span class="fl-menu__description">Subscriber (Northwind Journal)</span></span></button>
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-popover" commandfor="put-in-toast"><span class="fl-menu__text">subscribers<span class="fl-menu__description">Subscriber (Northwind Journal)</span></span></button>
+</div></div></header>
   <div class="fl-card__body">
 <div class="fl-stack fl-stack--gap-4">
 <div class="fl-empty-state fl-empty-state--s">
   <span class="fl-empty-state__icon"><svg class="fl-icon" aria-hidden="true"><use href="#i-users"/></svg></span>
   <p class="fl-empty-state__title">The member is in no group.</p>
-</div>
-<div class="fl-field">
-  <label class="fl-field__label" for="de-add-group">Group to put the member in</label>
-  <div class="fl-cluster fl-cluster--gap-2"><span class="fl-select"><select class="fl-select__control" id="de-add-group"><option value="" selected>Choose a group</option><option>partners</option><option>press</option><option>staff</option><option>subscribers</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span><button class="fl-button" type="button" disabled><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Put in the group</button></div>
+  <p class="fl-empty-state__text">A group gives its members a role.</p>
 </div>
 </div>
   </div>
@@ -272,34 +267,28 @@
 <section class="fl-card" aria-labelledby="nv-account">
   <header class="fl-card__header"><h2 class="fl-card__title" id="nv-account">Account</h2></header>
   <div class="fl-card__body">
-<div class="fl-stack fl-stack--gap-4">
 <dl class="fl-description-list">
-  <div class="fl-description-list__item"><dt>Email address</dt><dd><span dir="ltr">chen.jing@example.org</span></dd></div>
-  <div class="fl-description-list__item"><dt>Address</dt><dd>Not verified</dd></div>
+  <div class="fl-description-list__item"><dt>Display name</dt><dd><span class="fl-cluster fl-cluster--between fl-cluster--gap-2"><span>None</span><button class="fl-button fl-button--s" type="button" command="show-modal" commandfor="nv-name-dialog" aria-haspopup="dialog">Change…<span class="fl-visually-hidden"> the display name</span></button></span></dd></div>
+  <div class="fl-description-list__item"><dt>Email address</dt><dd><span class="fl-cluster fl-cluster--between fl-cluster--gap-2"><span><span dir="ltr">chen.jing@example.org</span></span><span class="fl-badge fl-badge--warning">Not verified</span></span></dd></div>
   <div class="fl-description-list__item"><dt>Created</dt><dd><time>30 Nov 2026, 23:10</time></dd></div>
   <div class="fl-description-list__item"><dt>Last sign-in</dt><dd>Never</dd></div>
   <div class="fl-description-list__item"><dt>State</dt><dd><span class="fl-cluster fl-cluster--between fl-cluster--gap-2"><span>Active</span><button class="fl-button fl-button--s" type="button" command="show-popover" commandfor="nv-deactivated-toast">Deactivate</button></span></dd></div>
   <div class="fl-description-list__item"><dt>Lockout</dt><dd>Locked out until <time>2 Dec 2026, 09:40</time>. A lockout ends by itself; no action ends it early.</dd></div>
 </dl>
-<div class="fl-field">
-  <label class="fl-field__label" for="nv-name">Display name</label>
-  <div class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><span class="fl-input"><input class="fl-input__control" type="text" id="nv-name" value="" maxlength="128" autocomplete="off" aria-describedby="nv-name-help"></span><button class="fl-button" type="button" command="show-popover" commandfor="nv-renamed-toast">Save the name</button></div>
-  <p class="fl-field__help" id="nv-name-help">Left empty, the member has none.</p>
-</div>
-</div>
   </div>
 </section>
 <section class="fl-card" aria-labelledby="nv-groups">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="nv-groups">Groups</h2></header>
+  <header class="fl-card__header"><h2 class="fl-card__title" id="nv-groups">Groups</h2><div class="fl-card__actions"><button class="fl-button fl-button--s" type="button" popovertarget="nv-add-group-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add to a group</button>
+<div class="fl-menu fl-menu--end" id="nv-add-group-menu" popover role="menu" aria-label="Group to put the member in">
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-popover" commandfor="put-in-toast"><span class="fl-menu__text">partners<span class="fl-menu__description">Reviewer</span></span></button>
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-popover" commandfor="put-in-toast"><span class="fl-menu__text">press<span class="fl-menu__description">Press (Northwind Journal)</span></span></button>
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-popover" commandfor="put-in-toast"><span class="fl-menu__text">staff<span class="fl-menu__description">Subscriber (Northwind Journal)</span></span></button>
+</div></div></header>
   <div class="fl-card__body">
 <div class="fl-stack fl-stack--gap-4">
 <ul class="fl-sortable-list" aria-label="Groups">
-  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content">subscribers</div><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-popover" commandfor="nv-taken-out-toast">Take out<span class="fl-visually-hidden"> of the group subscribers</span></button></li>
+  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>subscribers</span><small>Subscriber (Northwind Journal)</small></span></div><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Take the member out of the group subscribers" command="show-popover" commandfor="nv-taken-out-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></li>
 </ul>
-<div class="fl-field">
-  <label class="fl-field__label" for="nv-add-group">Group to put the member in</label>
-  <div class="fl-cluster fl-cluster--gap-2"><span class="fl-select"><select class="fl-select__control" id="nv-add-group"><option value="" selected>Choose a group</option><option>partners</option><option>press</option><option>staff</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span><button class="fl-button" type="button" disabled><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Put in the group</button></div>
-</div>
 </div>
   </div>
 </section>
@@ -341,35 +330,28 @@
 <section class="fl-card" aria-labelledby="ar-account">
   <header class="fl-card__header"><h2 class="fl-card__title" id="ar-account">Account</h2></header>
   <div class="fl-card__body">
-<div class="fl-stack fl-stack--gap-4">
 <dl class="fl-description-list">
-  <div class="fl-description-list__item"><dt>Email address</dt><dd><span dir="ltr">b.ortiz@pressroom.example</span></dd></div>
-  <div class="fl-description-list__item"><dt>Address</dt><dd>Verified</dd></div>
+  <div class="fl-description-list__item"><dt>Display name</dt><dd><span class="fl-cluster fl-cluster--between fl-cluster--gap-2"><span>Bruno Ortiz</span><button class="fl-button fl-button--s" type="button" command="show-modal" commandfor="ar-name-dialog" aria-haspopup="dialog">Change…<span class="fl-visually-hidden"> the display name</span></button></span></dd></div>
+  <div class="fl-description-list__item"><dt>Email address</dt><dd><span class="fl-cluster fl-cluster--between fl-cluster--gap-2"><span><span dir="ltr">b.ortiz@pressroom.example</span></span><span class="fl-badge fl-badge--success">Verified</span></span></dd></div>
   <div class="fl-description-list__item"><dt>Created</dt><dd><time>9 Jan 2026, 12:40</time></dd></div>
   <div class="fl-description-list__item"><dt>Last sign-in</dt><dd><time>1 Dec 2026, 19:20</time></dd></div>
   <div class="fl-description-list__item"><dt>State</dt><dd><span class="fl-cluster fl-cluster--between fl-cluster--gap-2"><span>Active</span><button class="fl-button fl-button--s" type="button" command="show-popover" commandfor="ar-deactivated-toast">Deactivate</button></span></dd></div>
 </dl>
-<div class="fl-field">
-  <label class="fl-field__label" for="ar-name">Display name</label>
-  <div class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><span class="fl-input"><input class="fl-input__control" type="text" id="ar-name" value="Bruno Ortiz" maxlength="128" autocomplete="off" aria-describedby="ar-name-help"></span><button class="fl-button" type="button" command="show-popover" commandfor="ar-renamed-toast">Save the name</button></div>
-  <p class="fl-field__help" id="ar-name-help">Left empty, the member has none.</p>
-</div>
-</div>
   </div>
 </section>
 <section class="fl-card" aria-labelledby="ar-groups">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="ar-groups">Groups</h2></header>
+  <header class="fl-card__header"><h2 class="fl-card__title" id="ar-groups">Groups</h2><div class="fl-card__actions"><button class="fl-button fl-button--s" type="button" popovertarget="ar-add-group-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add to a group</button>
+<div class="fl-menu fl-menu--end" id="ar-add-group-menu" popover role="menu" aria-label="Group to put the member in">
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-popover" commandfor="put-in-toast"><span class="fl-menu__text">partners<span class="fl-menu__description">Reviewer</span></span></button>
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-popover" commandfor="put-in-toast"><span class="fl-menu__text">staff<span class="fl-menu__description">Subscriber (Northwind Journal)</span></span></button>
+</div></div></header>
   <div class="fl-card__body">
 <div class="fl-stack fl-stack--gap-4">
 <div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">Not changed: the group's role gives a permission you do not hold. Putting a member in a group, or taking it out, needs every grant of the group's role.</p></div></div>
 <ul class="fl-sortable-list" aria-label="Groups">
-  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content">press</div><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-popover" commandfor="ar-taken-out-toast">Take out<span class="fl-visually-hidden"> of the group press</span></button></li>
-  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content">subscribers</div><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-popover" commandfor="ar-taken-out-toast">Take out<span class="fl-visually-hidden"> of the group subscribers</span></button></li>
+  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>press</span><small>Press (Northwind Journal)</small></span></div><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Take the member out of the group press" command="show-popover" commandfor="ar-taken-out-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></li>
+  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>subscribers</span><small>Subscriber (Northwind Journal)</small></span></div><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Take the member out of the group subscribers" command="show-popover" commandfor="ar-taken-out-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></li>
 </ul>
-<div class="fl-field">
-  <label class="fl-field__label" for="ar-add-group">Group to put the member in</label>
-  <div class="fl-cluster fl-cluster--gap-2"><span class="fl-select"><select class="fl-select__control" id="ar-add-group"><option value="" selected>Choose a group</option><option>partners</option><option>staff</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span><button class="fl-button" type="button" disabled><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Put in the group</button></div>
-</div>
 </div>
   </div>
 </section>
@@ -412,35 +394,27 @@
 <section class="fl-card" aria-labelledby="ch-account">
   <header class="fl-card__header"><h2 class="fl-card__title" id="ch-account">Account</h2></header>
   <div class="fl-card__body">
-<div class="fl-stack fl-stack--gap-4">
 <dl class="fl-description-list">
-  <div class="fl-description-list__item"><dt>Email address</dt><dd><span dir="ltr">b.ortiz@pressroom.example</span></dd></div>
-  <div class="fl-description-list__item"><dt>Address</dt><dd>Verified</dd></div>
+  <div class="fl-description-list__item"><dt>Display name</dt><dd><span class="fl-cluster fl-cluster--between fl-cluster--gap-2"><span>Bruno Ortiz</span><button class="fl-button fl-button--s" type="button" command="show-modal" commandfor="ch-name-dialog" aria-haspopup="dialog">Change…<span class="fl-visually-hidden"> the display name</span></button></span></dd></div>
+  <div class="fl-description-list__item"><dt>Email address</dt><dd><span class="fl-cluster fl-cluster--between fl-cluster--gap-2"><span><span dir="ltr">b.ortiz@pressroom.example</span></span><span class="fl-badge fl-badge--success">Verified</span></span></dd></div>
   <div class="fl-description-list__item"><dt>Created</dt><dd><time>9 Jan 2026, 12:40</time></dd></div>
   <div class="fl-description-list__item"><dt>Last sign-in</dt><dd><time>1 Dec 2026, 19:20</time></dd></div>
   <div class="fl-description-list__item"><dt>State</dt><dd><span class="fl-cluster fl-cluster--between fl-cluster--gap-2"><span>Active</span><button class="fl-button fl-button--s" type="button" command="show-popover" commandfor="ch-deactivated-toast">Deactivate</button></span></dd></div>
 </dl>
-<div class="fl-field">
-  <label class="fl-field__label" for="ch-name">Display name</label>
-  <div class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><span class="fl-input"><input class="fl-input__control" type="text" id="ch-name" value="Bruno Ortiz" maxlength="128" autocomplete="off" aria-describedby="ch-name-error ch-name-help" aria-invalid="true"></span><button class="fl-button" type="button" command="show-popover" commandfor="ch-renamed-toast">Save the name</button></div>
-  <p class="fl-field__error" id="ch-name-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>A display name has at most 128 characters and no control character.</p>
-  <p class="fl-field__help" id="ch-name-help">Left empty, the member has none.</p>
-</div>
-</div>
   </div>
 </section>
 <section class="fl-card" aria-labelledby="ch-groups">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="ch-groups">Groups</h2></header>
+  <header class="fl-card__header"><h2 class="fl-card__title" id="ch-groups">Groups</h2><div class="fl-card__actions"><button class="fl-button fl-button--s" type="button" popovertarget="ch-add-group-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add to a group</button>
+<div class="fl-menu fl-menu--end" id="ch-add-group-menu" popover role="menu" aria-label="Group to put the member in">
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-popover" commandfor="put-in-toast"><span class="fl-menu__text">partners<span class="fl-menu__description">Reviewer</span></span></button>
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-popover" commandfor="put-in-toast"><span class="fl-menu__text">staff<span class="fl-menu__description">Subscriber (Northwind Journal)</span></span></button>
+</div></div></header>
   <div class="fl-card__body">
 <div class="fl-stack fl-stack--gap-4">
 <ul class="fl-sortable-list" aria-label="Groups">
-  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content">press</div><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-popover" commandfor="ch-taken-out-toast">Take out<span class="fl-visually-hidden"> of the group press</span></button></li>
-  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content">subscribers</div><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-popover" commandfor="ch-taken-out-toast">Take out<span class="fl-visually-hidden"> of the group subscribers</span></button></li>
+  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>press</span><small>Press (Northwind Journal)</small></span></div><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Take the member out of the group press" command="show-popover" commandfor="ch-taken-out-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></li>
+  <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>subscribers</span><small>Subscriber (Northwind Journal)</small></span></div><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Take the member out of the group subscribers" command="show-popover" commandfor="ch-taken-out-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></li>
 </ul>
-<div class="fl-field">
-  <label class="fl-field__label" for="ch-add-group">Group to put the member in</label>
-  <div class="fl-cluster fl-cluster--gap-2"><span class="fl-select"><select class="fl-select__control" id="ch-add-group"><option value="" selected>Choose a group</option><option>partners</option><option>staff</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span><button class="fl-button" type="button" disabled><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Put in the group</button></div>
-</div>
 </div>
   </div>
 </section>
@@ -483,20 +457,13 @@
 <section class="fl-card" aria-labelledby="pa-account">
   <header class="fl-card__header"><h2 class="fl-card__title" id="pa-account">Account</h2></header>
   <div class="fl-card__body">
-<div class="fl-stack fl-stack--gap-4">
 <dl class="fl-description-list">
-  <div class="fl-description-list__item"><dt>Email address</dt><dd><span dir="ltr">b.ortiz@pressroom.example</span></dd></div>
-  <div class="fl-description-list__item"><dt>Address</dt><dd>Verified</dd></div>
+  <div class="fl-description-list__item"><dt>Display name</dt><dd><span class="fl-cluster fl-cluster--between fl-cluster--gap-2"><span>Bruno Ortiz</span><button class="fl-button fl-button--s" type="button" command="show-modal" commandfor="pa-name-dialog" aria-haspopup="dialog">Change…<span class="fl-visually-hidden"> the display name</span></button></span></dd></div>
+  <div class="fl-description-list__item"><dt>Email address</dt><dd><span class="fl-cluster fl-cluster--between fl-cluster--gap-2"><span><span dir="ltr">b.ortiz@pressroom.example</span></span><span class="fl-badge fl-badge--success">Verified</span></span></dd></div>
   <div class="fl-description-list__item"><dt>Created</dt><dd><time>9 Jan 2026, 12:40</time></dd></div>
   <div class="fl-description-list__item"><dt>Last sign-in</dt><dd><time>1 Dec 2026, 19:20</time></dd></div>
   <div class="fl-description-list__item"><dt>State</dt><dd><span class="fl-cluster fl-cluster--between fl-cluster--gap-2"><span>Active</span><button class="fl-button fl-button--s" type="button" command="show-popover" commandfor="pa-deactivated-toast">Deactivate</button></span></dd></div>
 </dl>
-<div class="fl-field">
-  <label class="fl-field__label" for="pa-name">Display name</label>
-  <div class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><span class="fl-input"><input class="fl-input__control" type="text" id="pa-name" value="Bruno Ortiz" maxlength="128" autocomplete="off" aria-describedby="pa-name-help"></span><button class="fl-button" type="button" command="show-popover" commandfor="pa-renamed-toast">Save the name</button></div>
-  <p class="fl-field__help" id="pa-name-help">Left empty, the member has none.</p>
-</div>
-</div>
   </div>
 </section>
 <section class="fl-card" aria-labelledby="pa-groups">
@@ -579,192 +546,24 @@
 </section>
 </div>
 
-<div class="fl-stack fl-app-shell__page mock-state" id="add-invalid" data-mock-label="Add: invalid">
-<header class="fl-page-header">
-  <div class="fl-page-header__main">
-    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Members</h1><span class="fl-page-header__count">214<span class="fl-visually-hidden"> members</span></span></div>
-    <p class="fl-page-header__subtitle">The people who sign in to the sites, not to this admin.</p>
-  </div>
-  <div class="fl-page-header__actions"><a class="fl-button" href="members-groups.html"><svg class="fl-icon" aria-hidden="true"><use href="#i-users"/></svg>Member groups</a></div>
-</header>
-<p class="mock-note">The list of members, as <a class="fl-link" href="members-list.html">members-list.html</a> draws it.</p>
-<section class="fl-card" aria-labelledby="ai-add">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="ai-add">Add a member</h2></header>
-  <div class="fl-card__body">
-<form class="fl-stack fl-stack--gap-4">
-<div>The member is sent a link to choose its password, which also verifies its address.</div>
-<div class="admin-fields">
-<div class="fl-field admin-span-6">
-  <label class="fl-field__label" for="ai-email">Email address <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="email" id="ai-email" value="ada.keller@example.org" autocomplete="off" aria-describedby="ai-email-error" aria-invalid="true" required></span>
-  <p class="fl-field__error" id="ai-email-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>A member has this email address already.</p>
-</div>
-<div class="fl-field admin-span-6">
-  <label class="fl-field__label" for="ai-display-name">Display name (optional)</label>
-  <span class="fl-input"><input class="fl-input__control" type="text" id="ai-display-name" value="Ada Keller" maxlength="128" autocomplete="off"></span>
-</div>
-</div>
-</form>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add the member</button></footer>
-</section>
-</div>
-
-<div class="fl-stack fl-app-shell__page mock-state" id="add-refused" data-mock-label="Add: refused">
-<header class="fl-page-header">
-  <div class="fl-page-header__main">
-    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Members</h1><span class="fl-page-header__count">214<span class="fl-visually-hidden"> members</span></span></div>
-    <p class="fl-page-header__subtitle">The people who sign in to the sites, not to this admin.</p>
-  </div>
-  <div class="fl-page-header__actions"><a class="fl-button" href="members-groups.html"><svg class="fl-icon" aria-hidden="true"><use href="#i-users"/></svg>Member groups</a></div>
-</header>
-<p class="mock-note">The list of members, as <a class="fl-link" href="members-list.html">members-list.html</a> draws it.</p>
-<section class="fl-card" aria-labelledby="af-add">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="af-add">Add a member</h2></header>
-  <div class="fl-card__body">
-<form class="fl-stack fl-stack--gap-4">
-<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">Not added: the link that lets a new member choose its password has nowhere to go. Set FluentCms:PublicOrigin, or the reset-password link of the members' options, on the server.</p></div></div>
-<div>The member is sent a link to choose its password, which also verifies its address.</div>
-<div class="admin-fields">
-<div class="fl-field admin-span-6">
-  <label class="fl-field__label" for="af-email">Email address <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="email" id="af-email" value="kofi.mensah@example.org" autocomplete="off" required></span>
-</div>
-<div class="fl-field admin-span-6">
-  <label class="fl-field__label" for="af-display-name">Display name (optional)</label>
-  <span class="fl-input"><input class="fl-input__control" type="text" id="af-display-name" value="Kofi Mensah" maxlength="128" autocomplete="off"></span>
-</div>
-</div>
-</form>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add the member</button></footer>
-</section>
-</div>
-
-<div class="fl-stack fl-app-shell__page mock-state" id="none" data-mock-label="No members">
-<header class="fl-page-header">
-  <div class="fl-page-header__main">
-    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Members</h1><span class="fl-page-header__count">0<span class="fl-visually-hidden"> members</span></span></div>
-    <p class="fl-page-header__subtitle">The people who sign in to the sites, not to this admin.</p>
-  </div>
-  <div class="fl-page-header__actions"><a class="fl-button" href="members-groups.html"><svg class="fl-icon" aria-hidden="true"><use href="#i-users"/></svg>Member groups</a></div>
-</header>
-<section class="fl-card" aria-label="Members">
-  <div class="fl-card__body fl-card__body--flush">
-    <div class="fl-toolbar" role="group" aria-label="Search and filters">
-<div class="fl-toolbar__search"><span class="fl-input fl-search-field"><svg class="fl-icon fl-input__icon" aria-hidden="true"><use href="#i-search"/></svg><input class="fl-input__control fl-search-field__control" type="search" placeholder="Search by name or email address" aria-label="Search by name or email address" maxlength="256"><button class="fl-input__action fl-search-field__clear" type="button" aria-label="Clear"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></span></div>
-<div class="fl-toolbar__group">
-<button class="fl-button" type="button" popovertarget="no-group-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">Group</span><span class="fl-toolbar__value">Any</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
-<div class="fl-menu" id="no-group-menu" popover role="menu" aria-label="Group">
-  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Any group</span></button>
-  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">partners</span></button>
-  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">press</span></button>
-  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">staff</span></button>
-  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">subscribers</span></button>
-</div>
-<button class="fl-button" type="button" popovertarget="no-verified-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">Email address</span><span class="fl-toolbar__value">Any</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
-<div class="fl-menu" id="no-verified-menu" popover role="menu" aria-label="Email address">
-  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Any</span></button>
-  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Verified</span></button>
-  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Not verified</span></button>
-</div>
-<button class="fl-button" type="button" popovertarget="no-state-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">State</span><span class="fl-toolbar__value">Any</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
-<div class="fl-menu" id="no-state-menu" popover role="menu" aria-label="State">
-  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Any</span></button>
-  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Active</span></button>
-  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Deactivated</span></button>
-</div>
+<dialog class="fl-dialog fl-dialog--s" id="de-name-dialog" aria-labelledby="de-name-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="de-name-dialog-title">Change the display name</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="de-name-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div class="fl-field">
+  <label class="fl-field__label" for="de-name-dialog-name">Display name</label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="de-name-dialog-name" value="Emeka Obi" maxlength="128" autocomplete="off" aria-describedby="de-name-dialog-name-help"></span>
+  <p class="fl-field__help" id="de-name-dialog-name-help">Left empty, the member has none.</p>
 </div>
     </div>
-<div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Members" tabindex="0">
-  <table class="fl-table">
-    <thead><tr><th scope="col">Email address</th><th scope="col">Display name</th><th scope="col">Groups</th><th scope="col">State</th><th scope="col">Last sign-in</th></tr></thead>
-    <tbody><tr><td class="fl-table__empty" colspan="5">
-<div class="fl-empty-state fl-empty-state--s">
-  <span class="fl-empty-state__icon"><svg class="fl-icon" aria-hidden="true"><use href="#i-users"/></svg></span>
-  <p class="fl-empty-state__title">There are no members yet.</p>
-</div>
-</td></tr></tbody>
-  </table>
-</div>
   </div>
-</section>
-<section class="fl-card" aria-labelledby="no-add">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="no-add">Add a member</h2></header>
-  <div class="fl-card__body">
-<form class="fl-stack fl-stack--gap-4">
-<div>The member is sent a link to choose its password, which also verifies its address.</div>
-<div class="admin-fields">
-<div class="fl-field admin-span-6">
-  <label class="fl-field__label" for="no-email">Email address <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="email" id="no-email" autocomplete="off" required></span>
-</div>
-<div class="fl-field admin-span-6">
-  <label class="fl-field__label" for="no-display-name">Display name (optional)</label>
-  <span class="fl-input"><input class="fl-input__control" type="text" id="no-display-name" maxlength="128" autocomplete="off"></span>
-</div>
-</div>
-</form>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add the member</button></footer>
-</section>
-</div>
-
-<div class="fl-stack fl-app-shell__page mock-state" id="groups-failed" data-mock-label="List: groups not loaded">
-<header class="fl-page-header">
-  <div class="fl-page-header__main">
-    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Members</h1><span class="fl-page-header__count">214<span class="fl-visually-hidden"> members</span></span></div>
-    <p class="fl-page-header__subtitle">The people who sign in to the sites, not to this admin.</p>
-  </div>
-  <div class="fl-page-header__actions"><a class="fl-button" href="members-groups.html"><svg class="fl-icon" aria-hidden="true"><use href="#i-users"/></svg>Member groups</a></div>
-</header>
-<section class="fl-card" aria-label="Members">
-  <div class="fl-card__body fl-card__body--flush">
-    <div class="fl-toolbar" role="group" aria-label="Search and filters">
-<div class="fl-toolbar__search"><span class="fl-input fl-search-field"><svg class="fl-icon fl-input__icon" aria-hidden="true"><use href="#i-search"/></svg><input class="fl-input__control fl-search-field__control" type="search" placeholder="Search by name or email address" aria-label="Search by name or email address" maxlength="256"><button class="fl-input__action fl-search-field__clear" type="button" aria-label="Clear"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></span></div>
-<div class="fl-toolbar__group">
-<span class="fl-cluster fl-cluster--gap-2" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-triangle-alert"/></svg>The groups could not be loaded.<button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Try again</button></span>
-<button class="fl-button" type="button" popovertarget="gf-verified-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">Email address</span><span class="fl-toolbar__value">Any</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
-<div class="fl-menu" id="gf-verified-menu" popover role="menu" aria-label="Email address">
-  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Any</span></button>
-  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Verified</span></button>
-  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Not verified</span></button>
-</div>
-<button class="fl-button" type="button" popovertarget="gf-state-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-toolbar__label">State</span><span class="fl-toolbar__value">Any</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
-<div class="fl-menu" id="gf-state-menu" popover role="menu" aria-label="State">
-  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Any</span></button>
-  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Active</span></button>
-  <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Deactivated</span></button>
-</div>
-</div>
-    </div>
-<div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Members" tabindex="0">
-  <table class="fl-table">
-    <thead><tr><th scope="col">Email address</th><th scope="col">Display name</th><th scope="col">Groups</th><th scope="col">State</th><th scope="col">Last sign-in</th></tr></thead>
-    <tbody>
-<tr><th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#"><span dir="ltr">ada.keller@example.org</span></a></span></th><td>Ada Keller</td><td>subscribers</td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-badge fl-badge--success fl-badge--dot">Active</span></span></td><td><time>2 Dec 2026, 07:44</time></td></tr>
-<tr><th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="members-member.html"><span dir="ltr">b.ortiz@pressroom.example</span></a></span></th><td>Bruno Ortiz</td><td>press, subscribers</td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-badge fl-badge--success fl-badge--dot">Active</span></span></td><td><time>1 Dec 2026, 19:20</time></td></tr>
-<tr><th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#"><span dir="ltr">chen.jing@example.org</span></a></span></th><td></td><td>subscribers</td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-badge fl-badge--success fl-badge--dot">Active</span><span class="fl-badge fl-badge--warning">Address not verified</span></span></td><td>Never</td></tr>
-<tr><th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#"><span dir="ltr">d.fontaine@agence.example</span></a></span></th><td>Delphine Fontaine</td><td>partners</td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-badge fl-badge--success fl-badge--dot">Active</span></span></td><td><time>28 Nov 2026, 10:02</time></td></tr>
-<tr><th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#"><span dir="ltr">emeka@example.org</span></a></span></th><td>Emeka Obi</td><td></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-badge fl-badge--dot">Deactivated</span></span></td><td><time>3 Sep 2026, 21:15</time></td></tr>
-<tr><th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#"><span dir="ltr">f.lindqvist@example.org</span></a></span></th><td>Frida Lindqvist</td><td>subscribers</td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-badge fl-badge--success fl-badge--dot">Active</span><span class="fl-badge fl-badge--danger fl-badge--dot">Locked out until 2 Dec 2026, 09:40</span></span></td><td><time>30 Nov 2026, 08:31</time></td></tr>
-<tr><th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#"><span dir="ltr">g.romano@pressroom.example</span></a></span></th><td>Giulia Romano</td><td>press</td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-badge fl-badge--success fl-badge--dot">Active</span></span></td><td><time>2 Dec 2026, 08:50</time></td></tr>
-<tr><th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#"><span dir="ltr">hana.sato@example.org</span></a></span></th><td>Hana Sato</td><td>subscribers</td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-badge fl-badge--success fl-badge--dot">Active</span></span></td><td><time>29 Nov 2026, 22:48</time></td></tr>
-<tr><th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#"><span dir="ltr">i.petrov@example.org</span></a></span></th><td></td><td>subscribers</td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-badge fl-badge--success fl-badge--dot">Active</span><span class="fl-badge fl-badge--warning">Address not verified</span></span></td><td>Never</td></tr>
-<tr><th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#"><span dir="ltr">jules.martin@example.org</span></a></span></th><td>Jules Martin</td><td>subscribers, staff</td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><span class="fl-badge fl-badge--success fl-badge--dot">Active</span></span></td><td><time>2 Dec 2026, 06:12</time></td></tr>
-</tbody>
-  </table>
-</div>
-  </div>
-  <footer class="fl-card__footer">
-<nav class="fl-pagination" aria-label="Pages of Members">
-  <p class="fl-pagination__range">1 to 10 of 214</p>
-  <ul class="fl-pagination__pages" role="list"><li><span class="fl-pagination__step" role="link" aria-disabled="true" aria-label="Previous page"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-chevron-left"/></svg></span></li><li><a class="fl-pagination__page" href="#" aria-label="Page 1" aria-current="page">1</a></li><li><a class="fl-pagination__page" href="#" aria-label="Page 2">2</a></li><li><a class="fl-pagination__page" href="#" aria-label="Page 3">3</a></li><li><a class="fl-pagination__step" href="#" aria-label="Next page"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li></ul>
-</nav>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="de-name-dialog">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="de-name-dialog">Save the name</button>
   </footer>
-</section>
-</div>
-
+</dialog>
 <dialog class="fl-dialog fl-dialog--s" id="de-delete-dialog" role="alertdialog" aria-labelledby="de-delete-dialog-title" aria-describedby="de-delete-dialog-text">
   <header class="fl-dialog__header">
     <h2 class="fl-dialog__title" id="de-delete-dialog-title">Delete the member?</h2>
@@ -781,12 +580,27 @@
 <div class="fl-toast-region" id="de-reactivated-toast" role="region" aria-label="Notifications" popover="manual">
   <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The member was reactivated.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="de-reactivated-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 </div>
-<div class="fl-toast-region" id="de-renamed-toast" role="region" aria-label="Notifications" popover="manual">
-  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The display name was saved.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="de-renamed-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-</div>
 <div class="fl-toast-region" id="de-taken-out-toast" role="region" aria-label="Notifications" popover="manual">
   <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The member was taken out of the group press.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="de-taken-out-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 </div>
+<dialog class="fl-dialog fl-dialog--s" id="nv-name-dialog" aria-labelledby="nv-name-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="nv-name-dialog-title">Change the display name</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="nv-name-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div class="fl-field">
+  <label class="fl-field__label" for="nv-name-dialog-name">Display name</label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="nv-name-dialog-name" value="" maxlength="128" autocomplete="off" aria-describedby="nv-name-dialog-name-help"></span>
+  <p class="fl-field__help" id="nv-name-dialog-name-help">Left empty, the member has none.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="nv-name-dialog">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="nv-name-dialog">Save the name</button>
+  </footer>
+</dialog>
 <dialog class="fl-dialog fl-dialog--s" id="nv-delete-dialog" role="alertdialog" aria-labelledby="nv-delete-dialog-title" aria-describedby="nv-delete-dialog-text">
   <header class="fl-dialog__header">
     <h2 class="fl-dialog__title" id="nv-delete-dialog-title">Delete the member?</h2>
@@ -802,9 +616,6 @@
 </dialog>
 <div class="fl-toast-region" id="nv-deactivated-toast" role="region" aria-label="Notifications" popover="manual">
   <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The member was deactivated.</p><p class="fl-toast__text">Its sessions ended, and it cannot sign in until it is reactivated.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="nv-deactivated-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-</div>
-<div class="fl-toast-region" id="nv-renamed-toast" role="region" aria-label="Notifications" popover="manual">
-  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The display name was saved.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="nv-renamed-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 </div>
 <div class="fl-toast-region" id="nv-taken-out-toast" role="region" aria-label="Notifications" popover="manual">
   <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The member was taken out of the group subscribers.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="nv-taken-out-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
@@ -822,6 +633,24 @@
     <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="nv-remove-login-dialog">Remove the login</button>
   </footer>
 </dialog>
+<dialog class="fl-dialog fl-dialog--s" id="ar-name-dialog" aria-labelledby="ar-name-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="ar-name-dialog-title">Change the display name</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="ar-name-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div class="fl-field">
+  <label class="fl-field__label" for="ar-name-dialog-name">Display name</label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="ar-name-dialog-name" value="Bruno Ortiz" maxlength="128" autocomplete="off" aria-describedby="ar-name-dialog-name-help"></span>
+  <p class="fl-field__help" id="ar-name-dialog-name-help">Left empty, the member has none.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="ar-name-dialog">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="ar-name-dialog">Save the name</button>
+  </footer>
+</dialog>
 <dialog class="fl-dialog fl-dialog--s" id="ar-delete-dialog" role="alertdialog" aria-labelledby="ar-delete-dialog-title" aria-describedby="ar-delete-dialog-text">
   <header class="fl-dialog__header">
     <h2 class="fl-dialog__title" id="ar-delete-dialog-title">Delete the member?</h2>
@@ -837,9 +666,6 @@
 </dialog>
 <div class="fl-toast-region" id="ar-deactivated-toast" role="region" aria-label="Notifications" popover="manual">
   <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The member was deactivated.</p><p class="fl-toast__text">Its sessions ended, and it cannot sign in until it is reactivated.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="ar-deactivated-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-</div>
-<div class="fl-toast-region" id="ar-renamed-toast" role="region" aria-label="Notifications" popover="manual">
-  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The display name was saved.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="ar-renamed-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 </div>
 <div class="fl-toast-region" id="ar-taken-out-toast" role="region" aria-label="Notifications" popover="manual">
   <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The member was taken out of the group press.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="ar-taken-out-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
@@ -870,6 +696,24 @@
     <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="ar-remove-login-dialog">Remove the login</button>
   </footer>
 </dialog>
+<dialog class="fl-dialog fl-dialog--s" id="ch-name-dialog" aria-labelledby="ch-name-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="ch-name-dialog-title">Change the display name</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="ch-name-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div class="fl-field">
+  <label class="fl-field__label" for="ch-name-dialog-name">Display name</label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="ch-name-dialog-name" value="Bruno Ortiz" maxlength="128" autocomplete="off" aria-describedby="ch-name-dialog-name-help"></span>
+  <p class="fl-field__help" id="ch-name-dialog-name-help">Left empty, the member has none.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="ch-name-dialog">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="ch-name-dialog">Save the name</button>
+  </footer>
+</dialog>
 <dialog class="fl-dialog fl-dialog--s" id="ch-delete-dialog" role="alertdialog" aria-labelledby="ch-delete-dialog-title" aria-describedby="ch-delete-dialog-text">
   <header class="fl-dialog__header">
     <h2 class="fl-dialog__title" id="ch-delete-dialog-title">Delete the member?</h2>
@@ -885,9 +729,6 @@
 </dialog>
 <div class="fl-toast-region" id="ch-deactivated-toast" role="region" aria-label="Notifications" popover="manual">
   <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The member was deactivated.</p><p class="fl-toast__text">Its sessions ended, and it cannot sign in until it is reactivated.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="ch-deactivated-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-</div>
-<div class="fl-toast-region" id="ch-renamed-toast" role="region" aria-label="Notifications" popover="manual">
-  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The display name was saved.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="ch-renamed-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 </div>
 <div class="fl-toast-region" id="ch-taken-out-toast" role="region" aria-label="Notifications" popover="manual">
   <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The member was taken out of the group press.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="ch-taken-out-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
@@ -918,6 +759,24 @@
     <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="ch-remove-login-dialog">Remove the login</button>
   </footer>
 </dialog>
+<dialog class="fl-dialog fl-dialog--s" id="pa-name-dialog" aria-labelledby="pa-name-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="pa-name-dialog-title">Change the display name</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="pa-name-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div class="fl-field">
+  <label class="fl-field__label" for="pa-name-dialog-name">Display name</label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="pa-name-dialog-name" value="Bruno Ortiz" maxlength="128" autocomplete="off" aria-describedby="pa-name-dialog-name-help"></span>
+  <p class="fl-field__help" id="pa-name-dialog-name-help">Left empty, the member has none.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="pa-name-dialog">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="pa-name-dialog">Save the name</button>
+  </footer>
+</dialog>
 <dialog class="fl-dialog fl-dialog--s" id="pa-delete-dialog" role="alertdialog" aria-labelledby="pa-delete-dialog-title" aria-describedby="pa-delete-dialog-text">
   <header class="fl-dialog__header">
     <h2 class="fl-dialog__title" id="pa-delete-dialog-title">Delete the member?</h2>
@@ -933,9 +792,6 @@
 </dialog>
 <div class="fl-toast-region" id="pa-deactivated-toast" role="region" aria-label="Notifications" popover="manual">
   <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The member was deactivated.</p><p class="fl-toast__text">Its sessions ended, and it cannot sign in until it is reactivated.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="pa-deactivated-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-</div>
-<div class="fl-toast-region" id="pa-renamed-toast" role="region" aria-label="Notifications" popover="manual">
-  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The display name was saved.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="pa-renamed-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 </div>
 <div class="fl-toast-region" id="pa-taken-out-toast" role="region" aria-label="Notifications" popover="manual">
   <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The member was taken out of the group press.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="pa-taken-out-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
@@ -966,6 +822,9 @@
     <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="pa-remove-login-dialog">Remove the login</button>
   </footer>
 </dialog>
+<div class="fl-toast-region" id="put-in-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The member was put in the group partners.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="put-in-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
 
 <!-- frame: start -->
   </main>

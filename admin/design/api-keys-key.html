@@ -25,6 +25,7 @@
 <symbol id="i-circle-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><line x1="12" x2="12" y1="8" y2="12" /><line x1="12" x2="12.01" y1="16" y2="16" /></symbol>
 <symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m16 9-5.5 5.5L8 12" /></symbol>
 <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></symbol>
+<symbol id="i-ellipsis-vertical" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" /><circle cx="12" cy="5" r="1" /><circle cx="12" cy="19" r="1" /></symbol>
 <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /></symbol>
 <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></symbol>
 <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></symbol>
@@ -40,6 +41,7 @@
 <symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></symbol>
 <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /></symbol>
 <symbol id="i-sliders-horizontal" viewBox="0 0 24 24"><path d="M10 5H3" /><path d="M12 19H3" /><path d="M14 3v4" /><path d="M16 17v4" /><path d="M21 12h-9" /><path d="M21 19h-5" /><path d="M21 5h-7" /><path d="M8 10v4" /><path d="M8 12H3" /></symbol>
+<symbol id="i-timer" viewBox="0 0 24 24"><line x1="10" x2="14" y1="2" y2="2" /><line x1="12" x2="15" y1="14" y2="11" /><circle cx="12" cy="14" r="8" /></symbol>
 <symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol>
 <symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></symbol>
 <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></symbol>
@@ -195,6 +197,12 @@
     <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Website</h1><span class="fl-page-header__state"><span class="fl-badge fl-badge--success fl-badge--dot">Active</span></span></div>
     <ul class="fl-page-header__meta"><li>Delivery</li><li><code dir="ltr">fcms_dk_8Kq2</code></li></ul>
   </div>
+  <div class="fl-page-header__actions"><button class="fl-button" type="button" command="show-modal" commandfor="k-rotate-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate…</button><button class="fl-button fl-button--subtle fl-button--icon" type="button" aria-label="More key actions" popovertarget="k-key-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
+<div class="fl-menu fl-menu--end" id="k-key-menu" popover role="menu" aria-label="More key actions">
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="k-expire-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-timer"/></svg><span class="fl-menu__text">Expire…</span></button>
+  <hr class="fl-menu__separator">
+  <button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="k-revoke-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg><span class="fl-menu__text">Revoke…</span></button>
+</div></div>
 </header>
 <div class="fl-columns">
 <div class="fl-stack fl-columns__main">
@@ -210,59 +218,23 @@
   <div class="fl-description-list__item"><dt>Content types</dt><dd>Article, Author, Page, Event</dd></div>
   <div class="fl-description-list__item"><dt>Expires</dt><dd>Never</dd></div>
   <div class="fl-description-list__item"><dt>Rate limit</dt><dd>600 a minute</dd></div>
-  <div class="fl-description-list__item"><dt>Allowed addresses</dt><dd>Any address</dd></div>
   <div class="fl-description-list__item"><dt>Last used</dt><dd><time>2 Dec 2026, 08:58</time></dd></div>
   <div class="fl-description-list__item"><dt>Created</dt><dd><time>11 Feb 2025, 14:05</time></dd></div>
 </dl>
   </div>
 </section>
+</div>
+<div class="fl-stack fl-columns__side">
 <section class="fl-card" aria-labelledby="k-addresses-title">
   <header class="fl-card__header"><h2 class="fl-card__title" id="k-addresses-title">Allowed addresses</h2></header>
   <div class="fl-card__body">
 <div class="fl-field">
-  <label class="fl-field__label" for="k-addresses">Allowed addresses</label>
-  <textarea class="fl-textarea fl-textarea--mono" id="k-addresses" rows="3" spellcheck="false" dir="ltr" aria-describedby="k-addresses-help"></textarea>
+  <label class="fl-field__label" for="k-addresses">Addresses the key is accepted from</label>
+  <textarea class="fl-textarea fl-textarea--mono" id="k-addresses" rows="4" spellcheck="false" dir="ltr" aria-describedby="k-addresses-help"></textarea>
   <p class="fl-field__help" id="k-addresses-help">One IP address or CIDR range a line, such as 203.0.113.0/24. Leave it empty for any address.</p>
 </div>
   </div>
   <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-popover" commandfor="k-addresses-toast">Save addresses</button></footer>
-</section>
-</div>
-<div class="fl-stack fl-columns__side">
-<section class="fl-card" aria-labelledby="k-rotate">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="k-rotate">Rotate</h2></header>
-  <div class="fl-card__body">
-<div class="fl-stack fl-stack--gap-4">
-<div>A new secret replaces the key's secret. The replaced one is still accepted for the overlap, so that clients can change over.</div>
-<div class="fl-field">
-  <label class="fl-field__label" for="k-overlap">Overlap in hours</label>
-  <span class="fl-input fl-number-input fl-input--short"><input class="fl-input__control fl-number-input__control" type="number" id="k-overlap" value="24" min="0" aria-describedby="k-overlap-help"><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Decrease"><svg class="fl-icon" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Increase"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg></button></span>
-  <p class="fl-field__help" id="k-overlap-help">0 for none. Leave it empty for the longest the server allows.</p>
-</div>
-</div>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-modal" commandfor="k-rotate-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate…</button></footer>
-</section>
-<section class="fl-card" aria-labelledby="k-expire">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="k-expire">Expire</h2></header>
-  <div class="fl-card__body">
-<div class="fl-stack fl-stack--gap-4">
-<div>An expiry is only brought forward. Leave the date empty to expire the key now.</div>
-<div class="fl-field">
-  <label class="fl-field__label" for="k-expiry">Expiry</label>
-  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="datetime-local" id="k-expiry" aria-describedby="k-expiry-help"></span>
-  <p class="fl-field__help" id="k-expiry-help">In the time zone Europe/Berlin.</p>
-</div>
-</div>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-modal" commandfor="k-expire-dialog" aria-haspopup="dialog">Expire…</button></footer>
-</section>
-<section class="fl-card" aria-labelledby="k-revoke">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="k-revoke">Revoke</h2></header>
-  <div class="fl-card__body">
-<div>A revoked key is refused at once and stays in the list.</div>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button fl-button--danger" type="button" command="show-modal" commandfor="k-revoke-dialog" aria-haspopup="dialog">Revoke…</button></footer>
 </section>
 </div>
 </div>
@@ -275,6 +247,12 @@
     <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Website</h1><span class="fl-page-header__state"><span class="fl-badge fl-badge--success fl-badge--dot">Active</span></span></div>
     <ul class="fl-page-header__meta"><li>Delivery</li><li><code dir="ltr">fcms_dk_8Kq2</code></li></ul>
   </div>
+  <div class="fl-page-header__actions"><button class="fl-button" type="button" command="show-modal" commandfor="c-rotate-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate…</button><button class="fl-button fl-button--subtle fl-button--icon" type="button" aria-label="More key actions" popovertarget="c-key-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
+<div class="fl-menu fl-menu--end" id="c-key-menu" popover role="menu" aria-label="More key actions">
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="c-expire-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-timer"/></svg><span class="fl-menu__text">Expire…</span></button>
+  <hr class="fl-menu__separator">
+  <button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="c-revoke-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg><span class="fl-menu__text">Revoke…</span></button>
+</div></div>
 </header>
 <section class="fl-card" aria-labelledby="c-secret-title">
   <header class="fl-card__header"><h2 class="fl-card__title" id="c-secret-title">Copy the new key</h2></header>
@@ -304,59 +282,23 @@
   <div class="fl-description-list__item"><dt>Content types</dt><dd>Article, Author, Page, Event</dd></div>
   <div class="fl-description-list__item"><dt>Expires</dt><dd>Never</dd></div>
   <div class="fl-description-list__item"><dt>Rate limit</dt><dd>600 a minute</dd></div>
-  <div class="fl-description-list__item"><dt>Allowed addresses</dt><dd>Any address</dd></div>
   <div class="fl-description-list__item"><dt>Last used</dt><dd>Never</dd></div>
   <div class="fl-description-list__item"><dt>Created</dt><dd><time>2 Dec 2026, 09:04</time></dd></div>
 </dl>
   </div>
 </section>
+</div>
+<div class="fl-stack fl-columns__side">
 <section class="fl-card" aria-labelledby="c-addresses-title">
   <header class="fl-card__header"><h2 class="fl-card__title" id="c-addresses-title">Allowed addresses</h2></header>
   <div class="fl-card__body">
 <div class="fl-field">
-  <label class="fl-field__label" for="c-addresses">Allowed addresses</label>
-  <textarea class="fl-textarea fl-textarea--mono" id="c-addresses" rows="3" spellcheck="false" dir="ltr" aria-describedby="c-addresses-help"></textarea>
+  <label class="fl-field__label" for="c-addresses">Addresses the key is accepted from</label>
+  <textarea class="fl-textarea fl-textarea--mono" id="c-addresses" rows="4" spellcheck="false" dir="ltr" aria-describedby="c-addresses-help"></textarea>
   <p class="fl-field__help" id="c-addresses-help">One IP address or CIDR range a line, such as 203.0.113.0/24. Leave it empty for any address.</p>
 </div>
   </div>
   <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-popover" commandfor="c-addresses-toast">Save addresses</button></footer>
-</section>
-</div>
-<div class="fl-stack fl-columns__side">
-<section class="fl-card" aria-labelledby="c-rotate">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="c-rotate">Rotate</h2></header>
-  <div class="fl-card__body">
-<div class="fl-stack fl-stack--gap-4">
-<div>A new secret replaces the key's secret. The replaced one is still accepted for the overlap, so that clients can change over.</div>
-<div class="fl-field">
-  <label class="fl-field__label" for="c-overlap">Overlap in hours</label>
-  <span class="fl-input fl-number-input fl-input--short"><input class="fl-input__control fl-number-input__control" type="number" id="c-overlap" value="24" min="0" aria-describedby="c-overlap-help"><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Decrease"><svg class="fl-icon" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Increase"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg></button></span>
-  <p class="fl-field__help" id="c-overlap-help">0 for none. Leave it empty for the longest the server allows.</p>
-</div>
-</div>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-modal" commandfor="c-rotate-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate…</button></footer>
-</section>
-<section class="fl-card" aria-labelledby="c-expire">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="c-expire">Expire</h2></header>
-  <div class="fl-card__body">
-<div class="fl-stack fl-stack--gap-4">
-<div>An expiry is only brought forward. Leave the date empty to expire the key now.</div>
-<div class="fl-field">
-  <label class="fl-field__label" for="c-expiry">Expiry</label>
-  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="datetime-local" id="c-expiry" aria-describedby="c-expiry-help"></span>
-  <p class="fl-field__help" id="c-expiry-help">In the time zone Europe/Berlin.</p>
-</div>
-</div>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-modal" commandfor="c-expire-dialog" aria-haspopup="dialog">Expire…</button></footer>
-</section>
-<section class="fl-card" aria-labelledby="c-revoke">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="c-revoke">Revoke</h2></header>
-  <div class="fl-card__body">
-<div>A revoked key is refused at once and stays in the list.</div>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button fl-button--danger" type="button" command="show-modal" commandfor="c-revoke-dialog" aria-haspopup="dialog">Revoke…</button></footer>
 </section>
 </div>
 </div>
@@ -369,6 +311,12 @@
     <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Website</h1><span class="fl-page-header__state"><span class="fl-badge fl-badge--pending fl-badge--dot">Secret replaced</span></span></div>
     <ul class="fl-page-header__meta"><li>Delivery</li><li><code dir="ltr">fcms_dk_8Kq2</code></li></ul>
   </div>
+  <div class="fl-page-header__actions"><button class="fl-button" type="button" command="show-modal" commandfor="o-rotate-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate…</button><button class="fl-button fl-button--subtle fl-button--icon" type="button" aria-label="More key actions" popovertarget="o-key-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
+<div class="fl-menu fl-menu--end" id="o-key-menu" popover role="menu" aria-label="More key actions">
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="o-expire-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-timer"/></svg><span class="fl-menu__text">Expire…</span></button>
+  <hr class="fl-menu__separator">
+  <button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="o-revoke-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg><span class="fl-menu__text">Revoke…</span></button>
+</div></div>
 </header>
 <section class="fl-card" aria-labelledby="o-secret-title">
   <header class="fl-card__header"><h2 class="fl-card__title" id="o-secret-title">Copy the new secret</h2></header>
@@ -398,71 +346,41 @@
   <div class="fl-description-list__item"><dt>Content types</dt><dd>Article, Author, Page, Event</dd></div>
   <div class="fl-description-list__item"><dt>Expires</dt><dd>Never</dd></div>
   <div class="fl-description-list__item"><dt>Rate limit</dt><dd>600 a minute</dd></div>
-  <div class="fl-description-list__item"><dt>Allowed addresses</dt><dd>Any address</dd></div>
   <div class="fl-description-list__item"><dt>Last used</dt><dd><time>2 Dec 2026, 08:58</time></dd></div>
   <div class="fl-description-list__item"><dt>Created</dt><dd><time>11 Feb 2025, 14:05</time></dd></div>
 </dl>
   </div>
 </section>
+</div>
+<div class="fl-stack fl-columns__side">
 <section class="fl-card" aria-labelledby="o-addresses-title">
   <header class="fl-card__header"><h2 class="fl-card__title" id="o-addresses-title">Allowed addresses</h2></header>
   <div class="fl-card__body">
 <div class="fl-field">
-  <label class="fl-field__label" for="o-addresses">Allowed addresses</label>
-  <textarea class="fl-textarea fl-textarea--mono" id="o-addresses" rows="3" spellcheck="false" dir="ltr" aria-describedby="o-addresses-help"></textarea>
+  <label class="fl-field__label" for="o-addresses">Addresses the key is accepted from</label>
+  <textarea class="fl-textarea fl-textarea--mono" id="o-addresses" rows="4" spellcheck="false" dir="ltr" aria-describedby="o-addresses-help"></textarea>
   <p class="fl-field__help" id="o-addresses-help">One IP address or CIDR range a line, such as 203.0.113.0/24. Leave it empty for any address.</p>
 </div>
   </div>
   <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-popover" commandfor="o-addresses-toast">Save addresses</button></footer>
 </section>
 </div>
-<div class="fl-stack fl-columns__side">
-<section class="fl-card" aria-labelledby="o-rotate">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="o-rotate">Rotate</h2></header>
-  <div class="fl-card__body">
-<div class="fl-stack fl-stack--gap-4">
-<div>A new secret replaces the key's secret. The replaced one is still accepted for the overlap, so that clients can change over.</div>
-<div class="fl-field">
-  <label class="fl-field__label" for="o-overlap">Overlap in hours</label>
-  <span class="fl-input fl-number-input fl-input--short"><input class="fl-input__control fl-number-input__control" type="number" id="o-overlap" value="24" min="0" aria-describedby="o-overlap-help"><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Decrease"><svg class="fl-icon" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Increase"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg></button></span>
-  <p class="fl-field__help" id="o-overlap-help">0 for none. Leave it empty for the longest the server allows.</p>
-</div>
-</div>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-modal" commandfor="o-rotate-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate…</button></footer>
-</section>
-<section class="fl-card" aria-labelledby="o-expire">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="o-expire">Expire</h2></header>
-  <div class="fl-card__body">
-<div class="fl-stack fl-stack--gap-4">
-<div>An expiry is only brought forward. Leave the date empty to expire the key now.</div>
-<div class="fl-field">
-  <label class="fl-field__label" for="o-expiry">Expiry</label>
-  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="datetime-local" id="o-expiry" aria-describedby="o-expiry-help"></span>
-  <p class="fl-field__help" id="o-expiry-help">In the time zone Europe/Berlin.</p>
-</div>
-</div>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-modal" commandfor="o-expire-dialog" aria-haspopup="dialog">Expire…</button></footer>
-</section>
-<section class="fl-card" aria-labelledby="o-revoke">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="o-revoke">Revoke</h2></header>
-  <div class="fl-card__body">
-<div>A revoked key is refused at once and stays in the list.</div>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button fl-button--danger" type="button" command="show-modal" commandfor="o-revoke-dialog" aria-haspopup="dialog">Revoke…</button></footer>
-</section>
-</div>
 </div>
 </div>
 
-<div class="fl-stack fl-app-shell__page mock-state" id="invalid" data-mock-label="Invalid">
+<div class="fl-stack fl-app-shell__page mock-state" id="addresses-invalid" data-mock-label="Addresses invalid">
 <header class="fl-page-header">
   <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="records-api-keys.html" aria-label="Back to the API keys"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
   <div class="fl-page-header__main">
-    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Website</h1><span class="fl-page-header__state"><span class="fl-badge fl-badge--warning fl-badge--dot">Expires 31 Dec 2026</span></span></div>
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Website</h1><span class="fl-page-header__state"><span class="fl-badge fl-badge--success fl-badge--dot">Active</span></span></div>
     <ul class="fl-page-header__meta"><li>Delivery</li><li><code dir="ltr">fcms_dk_8Kq2</code></li></ul>
   </div>
+  <div class="fl-page-header__actions"><button class="fl-button" type="button" command="show-modal" commandfor="i-rotate-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate…</button><button class="fl-button fl-button--subtle fl-button--icon" type="button" aria-label="More key actions" popovertarget="i-key-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
+<div class="fl-menu fl-menu--end" id="i-key-menu" popover role="menu" aria-label="More key actions">
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="i-expire-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-timer"/></svg><span class="fl-menu__text">Expire…</span></button>
+  <hr class="fl-menu__separator">
+  <button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="i-revoke-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg><span class="fl-menu__text">Revoke…</span></button>
+</div></div>
 </header>
 <div class="fl-columns">
 <div class="fl-stack fl-columns__main">
@@ -470,71 +388,33 @@
   <header class="fl-card__header"><h2 class="fl-card__title" id="i-key">Key</h2></header>
   <div class="fl-card__body">
 <dl class="fl-description-list fl-description-list--columns">
-  <div class="fl-description-list__item"><dt>Status</dt><dd><span class="fl-badge fl-badge--warning fl-badge--dot">Expires 31 Dec 2026</span></dd></div>
+  <div class="fl-description-list__item"><dt>Status</dt><dd><span class="fl-badge fl-badge--success fl-badge--dot">Active</span></dd></div>
   <div class="fl-description-list__item"><dt>Class</dt><dd>Delivery</dd></div>
   <div class="fl-description-list__item"><dt>Prefix</dt><dd><code dir="ltr">fcms_dk_8Kq2</code></dd></div>
   <div class="fl-description-list__item"><dt>Role</dt><dd>Public reader (Northwind Journal)</dd></div>
   <div class="fl-description-list__item"><dt>Sites</dt><dd>Northwind Journal</dd></div>
   <div class="fl-description-list__item"><dt>Content types</dt><dd>Article, Author, Page, Event</dd></div>
-  <div class="fl-description-list__item"><dt>Expires</dt><dd><time>31 Dec 2026, 23:59</time></dd></div>
+  <div class="fl-description-list__item"><dt>Expires</dt><dd>Never</dd></div>
   <div class="fl-description-list__item"><dt>Rate limit</dt><dd>600 a minute</dd></div>
-  <div class="fl-description-list__item"><dt>Allowed addresses</dt><dd>Any address</dd></div>
   <div class="fl-description-list__item"><dt>Last used</dt><dd><time>2 Dec 2026, 08:58</time></dd></div>
   <div class="fl-description-list__item"><dt>Created</dt><dd><time>11 Feb 2025, 14:05</time></dd></div>
 </dl>
   </div>
 </section>
+</div>
+<div class="fl-stack fl-columns__side">
 <section class="fl-card" aria-labelledby="i-addresses-title">
   <header class="fl-card__header"><h2 class="fl-card__title" id="i-addresses-title">Allowed addresses</h2></header>
   <div class="fl-card__body">
 <div class="fl-field">
-  <label class="fl-field__label" for="i-addresses">Allowed addresses</label>
-  <textarea class="fl-textarea fl-textarea--mono" id="i-addresses" rows="3" spellcheck="false" dir="ltr" aria-describedby="i-addresses-error i-addresses-help" aria-invalid="true">203.0.113.0/24
+  <label class="fl-field__label" for="i-addresses">Addresses the key is accepted from</label>
+  <textarea class="fl-textarea fl-textarea--mono" id="i-addresses" rows="4" spellcheck="false" dir="ltr" aria-describedby="i-addresses-error i-addresses-help" aria-invalid="true">203.0.113.0/24
 office</textarea>
   <p class="fl-field__error" id="i-addresses-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>Each line is an IP address or a CIDR range, such as 203.0.113.0/24.</p>
   <p class="fl-field__help" id="i-addresses-help">One IP address or CIDR range a line, such as 203.0.113.0/24. Leave it empty for any address.</p>
 </div>
   </div>
   <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-popover" commandfor="i-addresses-toast">Save addresses</button></footer>
-</section>
-</div>
-<div class="fl-stack fl-columns__side">
-<section class="fl-card" aria-labelledby="i-rotate">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="i-rotate">Rotate</h2></header>
-  <div class="fl-card__body">
-<div class="fl-stack fl-stack--gap-4">
-<div>A new secret replaces the key's secret. The replaced one is still accepted for the overlap, so that clients can change over.</div>
-<div class="fl-field">
-  <label class="fl-field__label" for="i-overlap">Overlap in hours</label>
-  <span class="fl-input fl-number-input fl-input--short"><input class="fl-input__control fl-number-input__control" type="number" id="i-overlap" value="2000" min="0" aria-describedby="i-overlap-error i-overlap-help" aria-invalid="true"><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Decrease"><svg class="fl-icon" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Increase"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg></button></span>
-  <p class="fl-field__error" id="i-overlap-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>The overlap is longer than the server allows, or below 0.</p>
-  <p class="fl-field__help" id="i-overlap-help">0 for none. Leave it empty for the longest the server allows.</p>
-</div>
-</div>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-modal" commandfor="i-rotate-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate…</button></footer>
-</section>
-<section class="fl-card" aria-labelledby="i-expire">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="i-expire">Expire</h2></header>
-  <div class="fl-card__body">
-<div class="fl-stack fl-stack--gap-4">
-<div>An expiry is only brought forward. Leave the date empty to expire the key now.</div>
-<div class="fl-field">
-  <label class="fl-field__label" for="i-expiry">Expiry</label>
-  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="datetime-local" id="i-expiry" value="2027-03-01T00:00" aria-describedby="i-expiry-error i-expiry-help" aria-invalid="true"></span>
-  <p class="fl-field__error" id="i-expiry-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>An expiry is only brought forward, to before the one the key has.</p>
-  <p class="fl-field__help" id="i-expiry-help">In the time zone Europe/Berlin.</p>
-</div>
-</div>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-modal" commandfor="i-expire-dialog" aria-haspopup="dialog">Expire…</button></footer>
-</section>
-<section class="fl-card" aria-labelledby="i-revoke">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="i-revoke">Revoke</h2></header>
-  <div class="fl-card__body">
-<div>A revoked key is refused at once and stays in the list.</div>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button fl-button--danger" type="button" command="show-modal" commandfor="i-revoke-dialog" aria-haspopup="dialog">Revoke…</button></footer>
 </section>
 </div>
 </div>
@@ -547,6 +427,12 @@ office</textarea>
     <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Import script</h1><span class="fl-page-header__state"><span class="fl-badge fl-badge--success fl-badge--dot">Active</span></span></div>
     <ul class="fl-page-header__meta"><li>Management</li><li><code dir="ltr">fcms_mk_x8Lr</code></li></ul>
   </div>
+  <div class="fl-page-header__actions"><button class="fl-button" type="button" command="show-modal" commandfor="r-rotate-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate…</button><button class="fl-button fl-button--subtle fl-button--icon" type="button" aria-label="More key actions" popovertarget="r-key-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
+<div class="fl-menu fl-menu--end" id="r-key-menu" popover role="menu" aria-label="More key actions">
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="r-expire-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-timer"/></svg><span class="fl-menu__text">Expire…</span></button>
+  <hr class="fl-menu__separator">
+  <button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="r-revoke-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg><span class="fl-menu__text">Revoke…</span></button>
+</div></div>
 </header>
 <div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">Your roles do not hold every grant of this key's role as the key is bound, so you may not rotate, expire or revoke it or change its addresses.</p></div></div>
 <div class="fl-columns">
@@ -563,59 +449,23 @@ office</textarea>
   <div class="fl-description-list__item"><dt>Content types</dt><dd>Every type</dd></div>
   <div class="fl-description-list__item"><dt>Expires</dt><dd>Never</dd></div>
   <div class="fl-description-list__item"><dt>Rate limit</dt><dd>600 a minute</dd></div>
-  <div class="fl-description-list__item"><dt>Allowed addresses</dt><dd>Any address</dd></div>
   <div class="fl-description-list__item"><dt>Last used</dt><dd><time>2 Dec 2026, 08:58</time></dd></div>
   <div class="fl-description-list__item"><dt>Created</dt><dd><time>11 Feb 2025, 14:05</time></dd></div>
 </dl>
   </div>
 </section>
+</div>
+<div class="fl-stack fl-columns__side">
 <section class="fl-card" aria-labelledby="r-addresses-title">
   <header class="fl-card__header"><h2 class="fl-card__title" id="r-addresses-title">Allowed addresses</h2></header>
   <div class="fl-card__body">
 <div class="fl-field">
-  <label class="fl-field__label" for="r-addresses">Allowed addresses</label>
-  <textarea class="fl-textarea fl-textarea--mono" id="r-addresses" rows="3" spellcheck="false" dir="ltr" aria-describedby="r-addresses-help"></textarea>
+  <label class="fl-field__label" for="r-addresses">Addresses the key is accepted from</label>
+  <textarea class="fl-textarea fl-textarea--mono" id="r-addresses" rows="4" spellcheck="false" dir="ltr" aria-describedby="r-addresses-help"></textarea>
   <p class="fl-field__help" id="r-addresses-help">One IP address or CIDR range a line, such as 203.0.113.0/24. Leave it empty for any address.</p>
 </div>
   </div>
   <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-popover" commandfor="r-addresses-toast">Save addresses</button></footer>
-</section>
-</div>
-<div class="fl-stack fl-columns__side">
-<section class="fl-card" aria-labelledby="r-rotate">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="r-rotate">Rotate</h2></header>
-  <div class="fl-card__body">
-<div class="fl-stack fl-stack--gap-4">
-<div>A new secret replaces the key's secret. The replaced one is still accepted for the overlap, so that clients can change over.</div>
-<div class="fl-field">
-  <label class="fl-field__label" for="r-overlap">Overlap in hours</label>
-  <span class="fl-input fl-number-input fl-input--short"><input class="fl-input__control fl-number-input__control" type="number" id="r-overlap" value="24" min="0" aria-describedby="r-overlap-help"><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Decrease"><svg class="fl-icon" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Increase"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg></button></span>
-  <p class="fl-field__help" id="r-overlap-help">0 for none. Leave it empty for the longest the server allows.</p>
-</div>
-</div>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-modal" commandfor="r-rotate-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate…</button></footer>
-</section>
-<section class="fl-card" aria-labelledby="r-expire">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="r-expire">Expire</h2></header>
-  <div class="fl-card__body">
-<div class="fl-stack fl-stack--gap-4">
-<div>An expiry is only brought forward. Leave the date empty to expire the key now.</div>
-<div class="fl-field">
-  <label class="fl-field__label" for="r-expiry">Expiry</label>
-  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="datetime-local" id="r-expiry" aria-describedby="r-expiry-help"></span>
-  <p class="fl-field__help" id="r-expiry-help">In the time zone Europe/Berlin.</p>
-</div>
-</div>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-modal" commandfor="r-expire-dialog" aria-haspopup="dialog">Expire…</button></footer>
-</section>
-<section class="fl-card" aria-labelledby="r-revoke">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="r-revoke">Revoke</h2></header>
-  <div class="fl-card__body">
-<div>A revoked key is refused at once and stays in the list.</div>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button fl-button--danger" type="button" command="show-modal" commandfor="r-revoke-dialog" aria-haspopup="dialog">Revoke…</button></footer>
 </section>
 </div>
 </div>
@@ -628,6 +478,7 @@ office</textarea>
     <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Website</h1><span class="fl-page-header__state"><span class="fl-badge fl-badge--danger fl-badge--dot">Expired 2 Dec 2026</span></span></div>
     <ul class="fl-page-header__meta"><li>Delivery</li><li><code dir="ltr">fcms_dk_8Kq2</code></li></ul>
   </div>
+  <div class="fl-page-header__actions"><button class="fl-button fl-button--danger" type="button" command="show-modal" commandfor="m-revoke-dialog" aria-haspopup="dialog">Revoke…</button></div>
 </header>
 <div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The key is revoked or expired, or it was changed at the same time. It has been read again.</p></div></div>
 <div class="fl-columns">
@@ -644,31 +495,74 @@ office</textarea>
   <div class="fl-description-list__item"><dt>Content types</dt><dd>Article, Author, Page, Event</dd></div>
   <div class="fl-description-list__item"><dt>Expires</dt><dd><time>2 Dec 2026, 09:00</time></dd></div>
   <div class="fl-description-list__item"><dt>Rate limit</dt><dd>600 a minute</dd></div>
-  <div class="fl-description-list__item"><dt>Allowed addresses</dt><dd>Any address</dd></div>
   <div class="fl-description-list__item"><dt>Last used</dt><dd><time>2 Dec 2026, 08:58</time></dd></div>
   <div class="fl-description-list__item"><dt>Created</dt><dd><time>11 Feb 2025, 14:05</time></dd></div>
 </dl>
   </div>
 </section>
+</div>
+<div class="fl-stack fl-columns__side">
 <section class="fl-card" aria-labelledby="m-addresses-title">
   <header class="fl-card__header"><h2 class="fl-card__title" id="m-addresses-title">Allowed addresses</h2></header>
   <div class="fl-card__body">
 <div class="fl-field">
-  <label class="fl-field__label" for="m-addresses">Allowed addresses</label>
-  <textarea class="fl-textarea fl-textarea--mono" id="m-addresses" rows="3" spellcheck="false" dir="ltr" aria-describedby="m-addresses-help"></textarea>
+  <label class="fl-field__label" for="m-addresses">Addresses the key is accepted from</label>
+  <textarea class="fl-textarea fl-textarea--mono" id="m-addresses" rows="4" spellcheck="false" dir="ltr" aria-describedby="m-addresses-help"></textarea>
   <p class="fl-field__help" id="m-addresses-help">One IP address or CIDR range a line, such as 203.0.113.0/24. Leave it empty for any address.</p>
 </div>
   </div>
   <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-popover" commandfor="m-addresses-toast">Save addresses</button></footer>
 </section>
 </div>
-<div class="fl-stack fl-columns__side">
-<section class="fl-card" aria-labelledby="m-revoke">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="m-revoke">Revoke</h2></header>
-  <div class="fl-card__body">
-<div>A revoked key is refused at once and stays in the list.</div>
+</div>
+</div>
+
+<div class="fl-stack fl-app-shell__page mock-state" id="not-answered" data-mock-label="Not answered">
+<header class="fl-page-header">
+  <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="records-api-keys.html" aria-label="Back to the API keys"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
+  <div class="fl-page-header__main">
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Website</h1><span class="fl-page-header__state"><span class="fl-badge fl-badge--success fl-badge--dot">Active</span></span></div>
+    <ul class="fl-page-header__meta"><li>Delivery</li><li><code dir="ltr">fcms_dk_8Kq2</code></li></ul>
   </div>
-  <footer class="fl-card__footer"><button class="fl-button fl-button--danger" type="button" command="show-modal" commandfor="m-revoke-dialog" aria-haspopup="dialog">Revoke…</button></footer>
+  <div class="fl-page-header__actions"><button class="fl-button" type="button" command="show-modal" commandfor="a-rotate-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate…</button><button class="fl-button fl-button--subtle fl-button--icon" type="button" aria-label="More key actions" popovertarget="a-key-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
+<div class="fl-menu fl-menu--end" id="a-key-menu" popover role="menu" aria-label="More key actions">
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="a-expire-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-timer"/></svg><span class="fl-menu__text">Expire…</span></button>
+  <hr class="fl-menu__separator">
+  <button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="a-revoke-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg><span class="fl-menu__text">Revoke…</span></button>
+</div></div>
+</header>
+<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The change could not be made. Try again.</p></div></div>
+<div class="fl-columns">
+<div class="fl-stack fl-columns__main">
+<section class="fl-card" aria-labelledby="a-key">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="a-key">Key</h2></header>
+  <div class="fl-card__body">
+<dl class="fl-description-list fl-description-list--columns">
+  <div class="fl-description-list__item"><dt>Status</dt><dd><span class="fl-badge fl-badge--success fl-badge--dot">Active</span></dd></div>
+  <div class="fl-description-list__item"><dt>Class</dt><dd>Delivery</dd></div>
+  <div class="fl-description-list__item"><dt>Prefix</dt><dd><code dir="ltr">fcms_dk_8Kq2</code></dd></div>
+  <div class="fl-description-list__item"><dt>Role</dt><dd>Public reader (Northwind Journal)</dd></div>
+  <div class="fl-description-list__item"><dt>Sites</dt><dd>Northwind Journal</dd></div>
+  <div class="fl-description-list__item"><dt>Content types</dt><dd>Article, Author, Page, Event</dd></div>
+  <div class="fl-description-list__item"><dt>Expires</dt><dd>Never</dd></div>
+  <div class="fl-description-list__item"><dt>Rate limit</dt><dd>600 a minute</dd></div>
+  <div class="fl-description-list__item"><dt>Last used</dt><dd><time>2 Dec 2026, 08:58</time></dd></div>
+  <div class="fl-description-list__item"><dt>Created</dt><dd><time>11 Feb 2025, 14:05</time></dd></div>
+</dl>
+  </div>
+</section>
+</div>
+<div class="fl-stack fl-columns__side">
+<section class="fl-card" aria-labelledby="a-addresses-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="a-addresses-title">Allowed addresses</h2></header>
+  <div class="fl-card__body">
+<div class="fl-field">
+  <label class="fl-field__label" for="a-addresses">Addresses the key is accepted from</label>
+  <textarea class="fl-textarea fl-textarea--mono" id="a-addresses" rows="4" spellcheck="false" dir="ltr" aria-describedby="a-addresses-help"></textarea>
+  <p class="fl-field__help" id="a-addresses-help">One IP address or CIDR range a line, such as 203.0.113.0/24. Leave it empty for any address.</p>
+</div>
+  </div>
+  <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-popover" commandfor="a-addresses-toast">Save addresses</button></footer>
 </section>
 </div>
 </div>
@@ -681,6 +575,7 @@ office</textarea>
     <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Careers widget</h1><span class="fl-page-header__state"><span class="fl-badge fl-badge--danger fl-badge--dot">Expired 1 Nov 2026</span></span></div>
     <ul class="fl-page-header__meta"><li>Delivery</li><li><code dir="ltr">fcms_dk_7Qm2</code></li></ul>
   </div>
+  <div class="fl-page-header__actions"><button class="fl-button fl-button--danger" type="button" command="show-modal" commandfor="e-revoke-dialog" aria-haspopup="dialog">Revoke…</button></div>
 </header>
 <div class="fl-columns">
 <div class="fl-stack fl-columns__main">
@@ -696,31 +591,23 @@ office</textarea>
   <div class="fl-description-list__item"><dt>Content types</dt><dd>Every type</dd></div>
   <div class="fl-description-list__item"><dt>Expires</dt><dd><time>1 Nov 2026, 00:00</time></dd></div>
   <div class="fl-description-list__item"><dt>Rate limit</dt><dd>600 a minute</dd></div>
-  <div class="fl-description-list__item"><dt>Allowed addresses</dt><dd>Any address</dd></div>
   <div class="fl-description-list__item"><dt>Last used</dt><dd><time>30 Oct 2026, 17:12</time></dd></div>
   <div class="fl-description-list__item"><dt>Created</dt><dd><time>11 Feb 2025, 14:05</time></dd></div>
 </dl>
   </div>
 </section>
+</div>
+<div class="fl-stack fl-columns__side">
 <section class="fl-card" aria-labelledby="e-addresses-title">
   <header class="fl-card__header"><h2 class="fl-card__title" id="e-addresses-title">Allowed addresses</h2></header>
   <div class="fl-card__body">
 <div class="fl-field">
-  <label class="fl-field__label" for="e-addresses">Allowed addresses</label>
-  <textarea class="fl-textarea fl-textarea--mono" id="e-addresses" rows="3" spellcheck="false" dir="ltr" aria-describedby="e-addresses-help"></textarea>
+  <label class="fl-field__label" for="e-addresses">Addresses the key is accepted from</label>
+  <textarea class="fl-textarea fl-textarea--mono" id="e-addresses" rows="4" spellcheck="false" dir="ltr" aria-describedby="e-addresses-help"></textarea>
   <p class="fl-field__help" id="e-addresses-help">One IP address or CIDR range a line, such as 203.0.113.0/24. Leave it empty for any address.</p>
 </div>
   </div>
   <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-popover" commandfor="e-addresses-toast">Save addresses</button></footer>
-</section>
-</div>
-<div class="fl-stack fl-columns__side">
-<section class="fl-card" aria-labelledby="e-revoke">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="e-revoke">Revoke</h2></header>
-  <div class="fl-card__body">
-<div>A revoked key is refused at once and stays in the list.</div>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button fl-button--danger" type="button" command="show-modal" commandfor="e-revoke-dialog" aria-haspopup="dialog">Revoke…</button></footer>
 </section>
 </div>
 </div>
@@ -735,6 +622,8 @@ office</textarea>
   </div>
 </header>
 <div class="fl-alert fl-alert--info" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-info"/></svg><div class="fl-alert__content"><p class="fl-alert__text">This key is revoked and cannot be changed.</p></div></div>
+<div class="fl-columns">
+<div class="fl-stack fl-columns__main">
 <section class="fl-card" aria-labelledby="v-key">
   <header class="fl-card__header"><h2 class="fl-card__title" id="v-key">Key</h2></header>
   <div class="fl-card__body">
@@ -747,12 +636,21 @@ office</textarea>
   <div class="fl-description-list__item"><dt>Content types</dt><dd>Article, Author, Page, Event</dd></div>
   <div class="fl-description-list__item"><dt>Expires</dt><dd>Never</dd></div>
   <div class="fl-description-list__item"><dt>Rate limit</dt><dd>600 a minute</dd></div>
-  <div class="fl-description-list__item"><dt>Allowed addresses</dt><dd>Any address</dd></div>
   <div class="fl-description-list__item"><dt>Last used</dt><dd><time>14 Oct 2026, 08:30</time></dd></div>
   <div class="fl-description-list__item"><dt>Created</dt><dd><time>11 Feb 2025, 14:05</time></dd></div>
 </dl>
   </div>
 </section>
+</div>
+<div class="fl-stack fl-columns__side">
+<section class="fl-card" aria-labelledby="v-addresses-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="v-addresses-title">Allowed addresses</h2></header>
+  <div class="fl-card__body">
+<div><span dir="ltr">203.0.113.0/24</span></div>
+  </div>
+</section>
+</div>
+</div>
 </div>
 
 <div class="fl-stack fl-app-shell__page mock-state" id="unknown" data-mock-label="Role and site not readable">
@@ -762,6 +660,12 @@ office</textarea>
     <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Partner feed</h1><span class="fl-page-header__state"><span class="fl-badge fl-badge--success fl-badge--dot">Active</span></span></div>
     <ul class="fl-page-header__meta"><li>Delivery</li><li><code dir="ltr">fcms_dk_Lm90</code></li></ul>
   </div>
+  <div class="fl-page-header__actions"><button class="fl-button" type="button" command="show-modal" commandfor="u-rotate-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate…</button><button class="fl-button fl-button--subtle fl-button--icon" type="button" aria-label="More key actions" popovertarget="u-key-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
+<div class="fl-menu fl-menu--end" id="u-key-menu" popover role="menu" aria-label="More key actions">
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="u-expire-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-timer"/></svg><span class="fl-menu__text">Expire…</span></button>
+  <hr class="fl-menu__separator">
+  <button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="u-revoke-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg><span class="fl-menu__text">Revoke…</span></button>
+</div></div>
 </header>
 <div class="fl-columns">
 <div class="fl-stack fl-columns__main">
@@ -777,18 +681,19 @@ office</textarea>
   <div class="fl-description-list__item"><dt>Content types</dt><dd>Every type</dd></div>
   <div class="fl-description-list__item"><dt>Expires</dt><dd>Never</dd></div>
   <div class="fl-description-list__item"><dt>Rate limit</dt><dd>The server's limit</dd></div>
-  <div class="fl-description-list__item"><dt>Allowed addresses</dt><dd><span dir="ltr">203.0.113.0/24, 198.51.100.17</span></dd></div>
   <div class="fl-description-list__item"><dt>Last used</dt><dd>Never</dd></div>
   <div class="fl-description-list__item"><dt>Created</dt><dd><time>11 Feb 2025, 14:05</time></dd></div>
 </dl>
   </div>
 </section>
+</div>
+<div class="fl-stack fl-columns__side">
 <section class="fl-card" aria-labelledby="u-addresses-title">
   <header class="fl-card__header"><h2 class="fl-card__title" id="u-addresses-title">Allowed addresses</h2></header>
   <div class="fl-card__body">
 <div class="fl-field">
-  <label class="fl-field__label" for="u-addresses">Allowed addresses</label>
-  <textarea class="fl-textarea fl-textarea--mono" id="u-addresses" rows="3" spellcheck="false" dir="ltr" aria-describedby="u-addresses-help">203.0.113.0/24
+  <label class="fl-field__label" for="u-addresses">Addresses the key is accepted from</label>
+  <textarea class="fl-textarea fl-textarea--mono" id="u-addresses" rows="4" spellcheck="false" dir="ltr" aria-describedby="u-addresses-help">203.0.113.0/24
 198.51.100.17</textarea>
   <p class="fl-field__help" id="u-addresses-help">One IP address or CIDR range a line, such as 203.0.113.0/24. Leave it empty for any address.</p>
 </div>
@@ -796,72 +701,9 @@ office</textarea>
   <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-popover" commandfor="u-addresses-toast">Save addresses</button></footer>
 </section>
 </div>
-<div class="fl-stack fl-columns__side">
-<section class="fl-card" aria-labelledby="u-rotate">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="u-rotate">Rotate</h2></header>
-  <div class="fl-card__body">
-<div class="fl-stack fl-stack--gap-4">
-<div>A new secret replaces the key's secret. The replaced one is still accepted for the overlap, so that clients can change over.</div>
-<div class="fl-field">
-  <label class="fl-field__label" for="u-overlap">Overlap in hours</label>
-  <span class="fl-input fl-number-input fl-input--short"><input class="fl-input__control fl-number-input__control" type="number" id="u-overlap" value="24" min="0" aria-describedby="u-overlap-help"><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Decrease"><svg class="fl-icon" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Increase"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg></button></span>
-  <p class="fl-field__help" id="u-overlap-help">0 for none. Leave it empty for the longest the server allows.</p>
-</div>
-</div>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-modal" commandfor="u-rotate-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate…</button></footer>
-</section>
-<section class="fl-card" aria-labelledby="u-expire">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="u-expire">Expire</h2></header>
-  <div class="fl-card__body">
-<div class="fl-stack fl-stack--gap-4">
-<div>An expiry is only brought forward. Leave the date empty to expire the key now.</div>
-<div class="fl-field">
-  <label class="fl-field__label" for="u-expiry">Expiry</label>
-  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="datetime-local" id="u-expiry" aria-describedby="u-expiry-help"></span>
-  <p class="fl-field__help" id="u-expiry-help">In the time zone Europe/Berlin.</p>
-</div>
-</div>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-modal" commandfor="u-expire-dialog" aria-haspopup="dialog">Expire…</button></footer>
-</section>
-<section class="fl-card" aria-labelledby="u-revoke">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="u-revoke">Revoke</h2></header>
-  <div class="fl-card__body">
-<div>A revoked key is refused at once and stays in the list.</div>
-  </div>
-  <footer class="fl-card__footer"><button class="fl-button fl-button--danger" type="button" command="show-modal" commandfor="u-revoke-dialog" aria-haspopup="dialog">Revoke…</button></footer>
-</section>
-</div>
 </div>
 </div>
 
-<dialog class="fl-dialog fl-dialog--s" id="k-rotate-dialog" role="alertdialog" aria-labelledby="k-rotate-dialog-title" aria-describedby="k-rotate-dialog-text">
-  <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="k-rotate-dialog-title">Rotate Website?</h2>
-    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="k-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
-  </header>
-  <div class="fl-dialog__body">
-    <p id="k-rotate-dialog-text">Clients must change to the new secret. The replaced one is accepted for 24 hours.</p>
-  </div>
-  <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="k-rotate-dialog" autofocus>Cancel</button>
-    <button class="fl-button fl-button--primary" type="button" command="close" commandfor="k-rotate-dialog">Rotate</button>
-  </footer>
-</dialog>
-<dialog class="fl-dialog fl-dialog--s" id="k-expire-dialog" role="alertdialog" aria-labelledby="k-expire-dialog-title" aria-describedby="k-expire-dialog-text">
-  <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="k-expire-dialog-title">Expire Website?</h2>
-    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="k-expire-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
-  </header>
-  <div class="fl-dialog__body">
-    <p id="k-expire-dialog-text">Clients are refused from now on. An expiry is only brought forward, so this cannot be undone.</p>
-  </div>
-  <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="k-expire-dialog" autofocus>Cancel</button>
-    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="k-expire-dialog">Expire</button>
-  </footer>
-</dialog>
 <dialog class="fl-dialog fl-dialog--s" id="k-revoke-dialog" role="alertdialog" aria-labelledby="k-revoke-dialog-title" aria-describedby="k-revoke-dialog-text">
   <header class="fl-dialog__header">
     <h2 class="fl-dialog__title" id="k-revoke-dialog-title">Revoke Website?</h2>
@@ -878,30 +720,42 @@ office</textarea>
 <div class="fl-toast-region" id="k-addresses-toast" role="region" aria-label="Notifications" popover="manual">
   <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The allowed addresses were saved.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="k-addresses-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 </div>
-<dialog class="fl-dialog fl-dialog--s" id="c-rotate-dialog" role="alertdialog" aria-labelledby="c-rotate-dialog-title" aria-describedby="c-rotate-dialog-text">
+<dialog class="fl-dialog fl-dialog--s" id="k-rotate-dialog" aria-labelledby="k-rotate-dialog-title">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="c-rotate-dialog-title">Rotate Website?</h2>
-    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="c-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <h2 class="fl-dialog__title" id="k-rotate-dialog-title">Rotate Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="k-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
-    <p id="c-rotate-dialog-text">Clients must change to the new secret. The replaced one is accepted for 24 hours.</p>
+    <div class="fl-stack fl-stack--gap-4">
+<div>A new secret replaces the key's secret, and clients must change to it. The replaced one is still accepted for the overlap, so that clients can change over.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="k-rotate-dialog-overlap">Overlap in hours</label>
+  <span class="fl-input fl-number-input fl-input--short"><input class="fl-input__control fl-number-input__control" type="number" id="k-rotate-dialog-overlap" value="24" min="0" aria-describedby="k-rotate-dialog-overlap-help"><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Decrease"><svg class="fl-icon" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Increase"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+  <p class="fl-field__help" id="k-rotate-dialog-overlap-help">0 for none. Leave it empty for the longest the server allows.</p>
+</div>
+    </div>
   </div>
   <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="c-rotate-dialog" autofocus>Cancel</button>
-    <button class="fl-button fl-button--primary" type="button" command="close" commandfor="c-rotate-dialog">Rotate</button>
+    <button class="fl-button" type="button" command="close" commandfor="k-rotate-dialog">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="k-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate</button>
   </footer>
 </dialog>
-<dialog class="fl-dialog fl-dialog--s" id="c-expire-dialog" role="alertdialog" aria-labelledby="c-expire-dialog-title" aria-describedby="c-expire-dialog-text">
+<dialog class="fl-dialog fl-dialog--s" id="k-expire-dialog" aria-labelledby="k-expire-dialog-title">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="c-expire-dialog-title">Expire Website?</h2>
-    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="c-expire-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <h2 class="fl-dialog__title" id="k-expire-dialog-title">Expire Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="k-expire-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
-    <p id="c-expire-dialog-text">Clients are refused from now on. An expiry is only brought forward, so this cannot be undone.</p>
+    <div class="fl-stack fl-stack--gap-4">
+<div>Clients are refused from the time you set. An expiry is only brought forward, so this cannot be undone.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="k-expire-dialog-at">Expiry</label>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="datetime-local" id="k-expire-dialog-at" aria-describedby="k-expire-dialog-at-help"></span>
+  <p class="fl-field__help" id="k-expire-dialog-at-help">Leave the date empty to expire the key now. In the time zone Europe/Berlin.</p>
+</div>
+    </div>
   </div>
   <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="c-expire-dialog" autofocus>Cancel</button>
-    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="c-expire-dialog">Expire</button>
+    <button class="fl-button" type="button" command="close" commandfor="k-expire-dialog">Cancel</button><button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="k-expire-dialog">Expire</button>
   </footer>
 </dialog>
 <dialog class="fl-dialog fl-dialog--s" id="c-revoke-dialog" role="alertdialog" aria-labelledby="c-revoke-dialog-title" aria-describedby="c-revoke-dialog-text">
@@ -920,30 +774,42 @@ office</textarea>
 <div class="fl-toast-region" id="c-addresses-toast" role="region" aria-label="Notifications" popover="manual">
   <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The allowed addresses were saved.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="c-addresses-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 </div>
-<dialog class="fl-dialog fl-dialog--s" id="o-rotate-dialog" role="alertdialog" aria-labelledby="o-rotate-dialog-title" aria-describedby="o-rotate-dialog-text">
+<dialog class="fl-dialog fl-dialog--s" id="c-rotate-dialog" aria-labelledby="c-rotate-dialog-title">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="o-rotate-dialog-title">Rotate Website?</h2>
-    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="o-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <h2 class="fl-dialog__title" id="c-rotate-dialog-title">Rotate Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="c-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
-    <p id="o-rotate-dialog-text">Clients must change to the new secret. The replaced one is accepted for 24 hours.</p>
+    <div class="fl-stack fl-stack--gap-4">
+<div>A new secret replaces the key's secret, and clients must change to it. The replaced one is still accepted for the overlap, so that clients can change over.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="c-rotate-dialog-overlap">Overlap in hours</label>
+  <span class="fl-input fl-number-input fl-input--short"><input class="fl-input__control fl-number-input__control" type="number" id="c-rotate-dialog-overlap" value="24" min="0" aria-describedby="c-rotate-dialog-overlap-help"><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Decrease"><svg class="fl-icon" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Increase"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+  <p class="fl-field__help" id="c-rotate-dialog-overlap-help">0 for none. Leave it empty for the longest the server allows.</p>
+</div>
+    </div>
   </div>
   <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="o-rotate-dialog" autofocus>Cancel</button>
-    <button class="fl-button fl-button--primary" type="button" command="close" commandfor="o-rotate-dialog">Rotate</button>
+    <button class="fl-button" type="button" command="close" commandfor="c-rotate-dialog">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="c-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate</button>
   </footer>
 </dialog>
-<dialog class="fl-dialog fl-dialog--s" id="o-expire-dialog" role="alertdialog" aria-labelledby="o-expire-dialog-title" aria-describedby="o-expire-dialog-text">
+<dialog class="fl-dialog fl-dialog--s" id="c-expire-dialog" aria-labelledby="c-expire-dialog-title">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="o-expire-dialog-title">Expire Website?</h2>
-    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="o-expire-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <h2 class="fl-dialog__title" id="c-expire-dialog-title">Expire Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="c-expire-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
-    <p id="o-expire-dialog-text">Clients are refused from now on. An expiry is only brought forward, so this cannot be undone.</p>
+    <div class="fl-stack fl-stack--gap-4">
+<div>Clients are refused from the time you set. An expiry is only brought forward, so this cannot be undone.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="c-expire-dialog-at">Expiry</label>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="datetime-local" id="c-expire-dialog-at" aria-describedby="c-expire-dialog-at-help"></span>
+  <p class="fl-field__help" id="c-expire-dialog-at-help">Leave the date empty to expire the key now. In the time zone Europe/Berlin.</p>
+</div>
+    </div>
   </div>
   <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="o-expire-dialog" autofocus>Cancel</button>
-    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="o-expire-dialog">Expire</button>
+    <button class="fl-button" type="button" command="close" commandfor="c-expire-dialog">Cancel</button><button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="c-expire-dialog">Expire</button>
   </footer>
 </dialog>
 <dialog class="fl-dialog fl-dialog--s" id="o-revoke-dialog" role="alertdialog" aria-labelledby="o-revoke-dialog-title" aria-describedby="o-revoke-dialog-text">
@@ -962,30 +828,42 @@ office</textarea>
 <div class="fl-toast-region" id="o-addresses-toast" role="region" aria-label="Notifications" popover="manual">
   <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The allowed addresses were saved.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="o-addresses-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 </div>
-<dialog class="fl-dialog fl-dialog--s" id="i-rotate-dialog" role="alertdialog" aria-labelledby="i-rotate-dialog-title" aria-describedby="i-rotate-dialog-text">
+<dialog class="fl-dialog fl-dialog--s" id="o-rotate-dialog" aria-labelledby="o-rotate-dialog-title">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="i-rotate-dialog-title">Rotate Website?</h2>
-    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="i-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <h2 class="fl-dialog__title" id="o-rotate-dialog-title">Rotate Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="o-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
-    <p id="i-rotate-dialog-text">Clients must change to the new secret. The replaced one is accepted for 24 hours.</p>
+    <div class="fl-stack fl-stack--gap-4">
+<div>A new secret replaces the key's secret, and clients must change to it. The replaced one is still accepted for the overlap, so that clients can change over.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="o-rotate-dialog-overlap">Overlap in hours</label>
+  <span class="fl-input fl-number-input fl-input--short"><input class="fl-input__control fl-number-input__control" type="number" id="o-rotate-dialog-overlap" value="24" min="0" aria-describedby="o-rotate-dialog-overlap-help"><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Decrease"><svg class="fl-icon" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Increase"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+  <p class="fl-field__help" id="o-rotate-dialog-overlap-help">0 for none. Leave it empty for the longest the server allows.</p>
+</div>
+    </div>
   </div>
   <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="i-rotate-dialog" autofocus>Cancel</button>
-    <button class="fl-button fl-button--primary" type="button" command="close" commandfor="i-rotate-dialog">Rotate</button>
+    <button class="fl-button" type="button" command="close" commandfor="o-rotate-dialog">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="o-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate</button>
   </footer>
 </dialog>
-<dialog class="fl-dialog fl-dialog--s" id="i-expire-dialog" role="alertdialog" aria-labelledby="i-expire-dialog-title" aria-describedby="i-expire-dialog-text">
+<dialog class="fl-dialog fl-dialog--s" id="o-expire-dialog" aria-labelledby="o-expire-dialog-title">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="i-expire-dialog-title">Expire Website?</h2>
-    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="i-expire-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <h2 class="fl-dialog__title" id="o-expire-dialog-title">Expire Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="o-expire-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
-    <p id="i-expire-dialog-text">Clients are refused from now on. An expiry is only brought forward, so this cannot be undone.</p>
+    <div class="fl-stack fl-stack--gap-4">
+<div>Clients are refused from the time you set. An expiry is only brought forward, so this cannot be undone.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="o-expire-dialog-at">Expiry</label>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="datetime-local" id="o-expire-dialog-at" aria-describedby="o-expire-dialog-at-help"></span>
+  <p class="fl-field__help" id="o-expire-dialog-at-help">Leave the date empty to expire the key now. In the time zone Europe/Berlin.</p>
+</div>
+    </div>
   </div>
   <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="i-expire-dialog" autofocus>Cancel</button>
-    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="i-expire-dialog">Expire</button>
+    <button class="fl-button" type="button" command="close" commandfor="o-expire-dialog">Cancel</button><button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="o-expire-dialog">Expire</button>
   </footer>
 </dialog>
 <dialog class="fl-dialog fl-dialog--s" id="i-revoke-dialog" role="alertdialog" aria-labelledby="i-revoke-dialog-title" aria-describedby="i-revoke-dialog-text">
@@ -1004,30 +882,42 @@ office</textarea>
 <div class="fl-toast-region" id="i-addresses-toast" role="region" aria-label="Notifications" popover="manual">
   <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The allowed addresses were saved.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="i-addresses-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 </div>
-<dialog class="fl-dialog fl-dialog--s" id="r-rotate-dialog" role="alertdialog" aria-labelledby="r-rotate-dialog-title" aria-describedby="r-rotate-dialog-text">
+<dialog class="fl-dialog fl-dialog--s" id="i-rotate-dialog" aria-labelledby="i-rotate-dialog-title">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="r-rotate-dialog-title">Rotate Import script?</h2>
-    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="r-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <h2 class="fl-dialog__title" id="i-rotate-dialog-title">Rotate Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="i-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
-    <p id="r-rotate-dialog-text">Clients must change to the new secret. The replaced one is accepted for 24 hours.</p>
+    <div class="fl-stack fl-stack--gap-4">
+<div>A new secret replaces the key's secret, and clients must change to it. The replaced one is still accepted for the overlap, so that clients can change over.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="i-rotate-dialog-overlap">Overlap in hours</label>
+  <span class="fl-input fl-number-input fl-input--short"><input class="fl-input__control fl-number-input__control" type="number" id="i-rotate-dialog-overlap" value="24" min="0" aria-describedby="i-rotate-dialog-overlap-help"><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Decrease"><svg class="fl-icon" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Increase"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+  <p class="fl-field__help" id="i-rotate-dialog-overlap-help">0 for none. Leave it empty for the longest the server allows.</p>
+</div>
+    </div>
   </div>
   <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="r-rotate-dialog" autofocus>Cancel</button>
-    <button class="fl-button fl-button--primary" type="button" command="close" commandfor="r-rotate-dialog">Rotate</button>
+    <button class="fl-button" type="button" command="close" commandfor="i-rotate-dialog">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="i-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate</button>
   </footer>
 </dialog>
-<dialog class="fl-dialog fl-dialog--s" id="r-expire-dialog" role="alertdialog" aria-labelledby="r-expire-dialog-title" aria-describedby="r-expire-dialog-text">
+<dialog class="fl-dialog fl-dialog--s" id="i-expire-dialog" aria-labelledby="i-expire-dialog-title">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="r-expire-dialog-title">Expire Import script?</h2>
-    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="r-expire-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <h2 class="fl-dialog__title" id="i-expire-dialog-title">Expire Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="i-expire-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
-    <p id="r-expire-dialog-text">Clients are refused from now on. An expiry is only brought forward, so this cannot be undone.</p>
+    <div class="fl-stack fl-stack--gap-4">
+<div>Clients are refused from the time you set. An expiry is only brought forward, so this cannot be undone.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="i-expire-dialog-at">Expiry</label>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="datetime-local" id="i-expire-dialog-at" aria-describedby="i-expire-dialog-at-help"></span>
+  <p class="fl-field__help" id="i-expire-dialog-at-help">Leave the date empty to expire the key now. In the time zone Europe/Berlin.</p>
+</div>
+    </div>
   </div>
   <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="r-expire-dialog" autofocus>Cancel</button>
-    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="r-expire-dialog">Expire</button>
+    <button class="fl-button" type="button" command="close" commandfor="i-expire-dialog">Cancel</button><button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="i-expire-dialog">Expire</button>
   </footer>
 </dialog>
 <dialog class="fl-dialog fl-dialog--s" id="r-revoke-dialog" role="alertdialog" aria-labelledby="r-revoke-dialog-title" aria-describedby="r-revoke-dialog-text">
@@ -1046,30 +936,42 @@ office</textarea>
 <div class="fl-toast-region" id="r-addresses-toast" role="region" aria-label="Notifications" popover="manual">
   <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The allowed addresses were saved.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="r-addresses-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 </div>
-<dialog class="fl-dialog fl-dialog--s" id="m-rotate-dialog" role="alertdialog" aria-labelledby="m-rotate-dialog-title" aria-describedby="m-rotate-dialog-text">
+<dialog class="fl-dialog fl-dialog--s" id="r-rotate-dialog" aria-labelledby="r-rotate-dialog-title">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="m-rotate-dialog-title">Rotate Website?</h2>
-    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="m-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <h2 class="fl-dialog__title" id="r-rotate-dialog-title">Rotate Import script?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="r-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
-    <p id="m-rotate-dialog-text">Clients must change to the new secret. The replaced one is accepted for 24 hours.</p>
+    <div class="fl-stack fl-stack--gap-4">
+<div>A new secret replaces the key's secret, and clients must change to it. The replaced one is still accepted for the overlap, so that clients can change over.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="r-rotate-dialog-overlap">Overlap in hours</label>
+  <span class="fl-input fl-number-input fl-input--short"><input class="fl-input__control fl-number-input__control" type="number" id="r-rotate-dialog-overlap" value="24" min="0" aria-describedby="r-rotate-dialog-overlap-help"><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Decrease"><svg class="fl-icon" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Increase"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+  <p class="fl-field__help" id="r-rotate-dialog-overlap-help">0 for none. Leave it empty for the longest the server allows.</p>
+</div>
+    </div>
   </div>
   <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="m-rotate-dialog" autofocus>Cancel</button>
-    <button class="fl-button fl-button--primary" type="button" command="close" commandfor="m-rotate-dialog">Rotate</button>
+    <button class="fl-button" type="button" command="close" commandfor="r-rotate-dialog">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="r-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate</button>
   </footer>
 </dialog>
-<dialog class="fl-dialog fl-dialog--s" id="m-expire-dialog" role="alertdialog" aria-labelledby="m-expire-dialog-title" aria-describedby="m-expire-dialog-text">
+<dialog class="fl-dialog fl-dialog--s" id="r-expire-dialog" aria-labelledby="r-expire-dialog-title">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="m-expire-dialog-title">Expire Website?</h2>
-    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="m-expire-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <h2 class="fl-dialog__title" id="r-expire-dialog-title">Expire Import script?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="r-expire-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
-    <p id="m-expire-dialog-text">Clients are refused from now on. An expiry is only brought forward, so this cannot be undone.</p>
+    <div class="fl-stack fl-stack--gap-4">
+<div>Clients are refused from the time you set. An expiry is only brought forward, so this cannot be undone.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="r-expire-dialog-at">Expiry</label>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="datetime-local" id="r-expire-dialog-at" aria-describedby="r-expire-dialog-at-help"></span>
+  <p class="fl-field__help" id="r-expire-dialog-at-help">Leave the date empty to expire the key now. In the time zone Europe/Berlin.</p>
+</div>
+    </div>
   </div>
   <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="m-expire-dialog" autofocus>Cancel</button>
-    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="m-expire-dialog">Expire</button>
+    <button class="fl-button" type="button" command="close" commandfor="r-expire-dialog">Cancel</button><button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="r-expire-dialog">Expire</button>
   </footer>
 </dialog>
 <dialog class="fl-dialog fl-dialog--s" id="m-revoke-dialog" role="alertdialog" aria-labelledby="m-revoke-dialog-title" aria-describedby="m-revoke-dialog-text">
@@ -1088,30 +990,58 @@ office</textarea>
 <div class="fl-toast-region" id="m-addresses-toast" role="region" aria-label="Notifications" popover="manual">
   <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The allowed addresses were saved.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="m-addresses-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 </div>
-<dialog class="fl-dialog fl-dialog--s" id="e-rotate-dialog" role="alertdialog" aria-labelledby="e-rotate-dialog-title" aria-describedby="e-rotate-dialog-text">
+<dialog class="fl-dialog fl-dialog--s" id="a-revoke-dialog" role="alertdialog" aria-labelledby="a-revoke-dialog-title" aria-describedby="a-revoke-dialog-text">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="e-rotate-dialog-title">Rotate Careers widget?</h2>
-    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="e-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <h2 class="fl-dialog__title" id="a-revoke-dialog-title">Revoke Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="a-revoke-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
-    <p id="e-rotate-dialog-text">Clients must change to the new secret. The replaced one is accepted for 24 hours.</p>
+    <p id="a-revoke-dialog-text">Clients are refused at once, and the key cannot be used again.</p>
   </div>
   <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="e-rotate-dialog" autofocus>Cancel</button>
-    <button class="fl-button fl-button--primary" type="button" command="close" commandfor="e-rotate-dialog">Rotate</button>
+    <button class="fl-button" type="button" command="close" commandfor="a-revoke-dialog" autofocus>Cancel</button>
+    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="a-revoke-dialog">Revoke</button>
   </footer>
 </dialog>
-<dialog class="fl-dialog fl-dialog--s" id="e-expire-dialog" role="alertdialog" aria-labelledby="e-expire-dialog-title" aria-describedby="e-expire-dialog-text">
+<div class="fl-toast-region" id="a-addresses-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The allowed addresses were saved.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="a-addresses-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+<dialog class="fl-dialog fl-dialog--s" id="a-rotate-dialog" aria-labelledby="a-rotate-dialog-title">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="e-expire-dialog-title">Expire Careers widget?</h2>
-    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="e-expire-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <h2 class="fl-dialog__title" id="a-rotate-dialog-title">Rotate Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="a-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
-    <p id="e-expire-dialog-text">Clients are refused from now on. An expiry is only brought forward, so this cannot be undone.</p>
+    <div class="fl-stack fl-stack--gap-4">
+<div>A new secret replaces the key's secret, and clients must change to it. The replaced one is still accepted for the overlap, so that clients can change over.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="a-rotate-dialog-overlap">Overlap in hours</label>
+  <span class="fl-input fl-number-input fl-input--short"><input class="fl-input__control fl-number-input__control" type="number" id="a-rotate-dialog-overlap" value="24" min="0" aria-describedby="a-rotate-dialog-overlap-help"><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Decrease"><svg class="fl-icon" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Increase"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+  <p class="fl-field__help" id="a-rotate-dialog-overlap-help">0 for none. Leave it empty for the longest the server allows.</p>
+</div>
+    </div>
   </div>
   <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="e-expire-dialog" autofocus>Cancel</button>
-    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="e-expire-dialog">Expire</button>
+    <button class="fl-button" type="button" command="close" commandfor="a-rotate-dialog">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="a-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="a-expire-dialog" aria-labelledby="a-expire-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="a-expire-dialog-title">Expire Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="a-expire-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div>Clients are refused from the time you set. An expiry is only brought forward, so this cannot be undone.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="a-expire-dialog-at">Expiry</label>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="datetime-local" id="a-expire-dialog-at" aria-describedby="a-expire-dialog-at-help"></span>
+  <p class="fl-field__help" id="a-expire-dialog-at-help">Leave the date empty to expire the key now. In the time zone Europe/Berlin.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="a-expire-dialog">Cancel</button><button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="a-expire-dialog">Expire</button>
   </footer>
 </dialog>
 <dialog class="fl-dialog fl-dialog--s" id="e-revoke-dialog" role="alertdialog" aria-labelledby="e-revoke-dialog-title" aria-describedby="e-revoke-dialog-text">
@@ -1130,74 +1060,6 @@ office</textarea>
 <div class="fl-toast-region" id="e-addresses-toast" role="region" aria-label="Notifications" popover="manual">
   <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The allowed addresses were saved.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="e-addresses-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 </div>
-<dialog class="fl-dialog fl-dialog--s" id="v-rotate-dialog" role="alertdialog" aria-labelledby="v-rotate-dialog-title" aria-describedby="v-rotate-dialog-text">
-  <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="v-rotate-dialog-title">Rotate Legacy CMS sync?</h2>
-    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="v-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
-  </header>
-  <div class="fl-dialog__body">
-    <p id="v-rotate-dialog-text">Clients must change to the new secret. The replaced one is accepted for 24 hours.</p>
-  </div>
-  <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="v-rotate-dialog" autofocus>Cancel</button>
-    <button class="fl-button fl-button--primary" type="button" command="close" commandfor="v-rotate-dialog">Rotate</button>
-  </footer>
-</dialog>
-<dialog class="fl-dialog fl-dialog--s" id="v-expire-dialog" role="alertdialog" aria-labelledby="v-expire-dialog-title" aria-describedby="v-expire-dialog-text">
-  <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="v-expire-dialog-title">Expire Legacy CMS sync?</h2>
-    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="v-expire-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
-  </header>
-  <div class="fl-dialog__body">
-    <p id="v-expire-dialog-text">Clients are refused from now on. An expiry is only brought forward, so this cannot be undone.</p>
-  </div>
-  <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="v-expire-dialog" autofocus>Cancel</button>
-    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="v-expire-dialog">Expire</button>
-  </footer>
-</dialog>
-<dialog class="fl-dialog fl-dialog--s" id="v-revoke-dialog" role="alertdialog" aria-labelledby="v-revoke-dialog-title" aria-describedby="v-revoke-dialog-text">
-  <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="v-revoke-dialog-title">Revoke Legacy CMS sync?</h2>
-    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="v-revoke-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
-  </header>
-  <div class="fl-dialog__body">
-    <p id="v-revoke-dialog-text">Clients are refused at once, and the key cannot be used again.</p>
-  </div>
-  <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="v-revoke-dialog" autofocus>Cancel</button>
-    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="v-revoke-dialog">Revoke</button>
-  </footer>
-</dialog>
-<div class="fl-toast-region" id="v-addresses-toast" role="region" aria-label="Notifications" popover="manual">
-  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The allowed addresses were saved.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="v-addresses-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-</div>
-<dialog class="fl-dialog fl-dialog--s" id="u-rotate-dialog" role="alertdialog" aria-labelledby="u-rotate-dialog-title" aria-describedby="u-rotate-dialog-text">
-  <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="u-rotate-dialog-title">Rotate Partner feed?</h2>
-    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="u-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
-  </header>
-  <div class="fl-dialog__body">
-    <p id="u-rotate-dialog-text">Clients must change to the new secret. The replaced one is accepted for 24 hours.</p>
-  </div>
-  <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="u-rotate-dialog" autofocus>Cancel</button>
-    <button class="fl-button fl-button--primary" type="button" command="close" commandfor="u-rotate-dialog">Rotate</button>
-  </footer>
-</dialog>
-<dialog class="fl-dialog fl-dialog--s" id="u-expire-dialog" role="alertdialog" aria-labelledby="u-expire-dialog-title" aria-describedby="u-expire-dialog-text">
-  <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="u-expire-dialog-title">Expire Partner feed?</h2>
-    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="u-expire-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
-  </header>
-  <div class="fl-dialog__body">
-    <p id="u-expire-dialog-text">Clients are refused from now on. An expiry is only brought forward, so this cannot be undone.</p>
-  </div>
-  <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="u-expire-dialog" autofocus>Cancel</button>
-    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="u-expire-dialog">Expire</button>
-  </footer>
-</dialog>
 <dialog class="fl-dialog fl-dialog--s" id="u-revoke-dialog" role="alertdialog" aria-labelledby="u-revoke-dialog-title" aria-describedby="u-revoke-dialog-text">
   <header class="fl-dialog__header">
     <h2 class="fl-dialog__title" id="u-revoke-dialog-title">Revoke Partner feed?</h2>
@@ -1214,6 +1076,84 @@ office</textarea>
 <div class="fl-toast-region" id="u-addresses-toast" role="region" aria-label="Notifications" popover="manual">
   <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The allowed addresses were saved.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="u-addresses-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 </div>
+<dialog class="fl-dialog fl-dialog--s" id="u-rotate-dialog" aria-labelledby="u-rotate-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="u-rotate-dialog-title">Rotate Partner feed?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="u-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div>A new secret replaces the key's secret, and clients must change to it. The replaced one is still accepted for the overlap, so that clients can change over.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="u-rotate-dialog-overlap">Overlap in hours</label>
+  <span class="fl-input fl-number-input fl-input--short"><input class="fl-input__control fl-number-input__control" type="number" id="u-rotate-dialog-overlap" value="24" min="0" aria-describedby="u-rotate-dialog-overlap-help"><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Decrease"><svg class="fl-icon" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Increase"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+  <p class="fl-field__help" id="u-rotate-dialog-overlap-help">0 for none. Leave it empty for the longest the server allows.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="u-rotate-dialog">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="u-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="u-expire-dialog" aria-labelledby="u-expire-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="u-expire-dialog-title">Expire Partner feed?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="u-expire-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div>Clients are refused from the time you set. An expiry is only brought forward, so this cannot be undone.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="u-expire-dialog-at">Expiry</label>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="datetime-local" id="u-expire-dialog-at" aria-describedby="u-expire-dialog-at-help"></span>
+  <p class="fl-field__help" id="u-expire-dialog-at-help">Leave the date empty to expire the key now. In the time zone Europe/Berlin.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="u-expire-dialog">Cancel</button><button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="u-expire-dialog">Expire</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="rotate-invalid" aria-labelledby="rotate-invalid-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="rotate-invalid-title">Rotate Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="rotate-invalid"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div>A new secret replaces the key's secret, and clients must change to it. The replaced one is still accepted for the overlap, so that clients can change over.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="rotate-invalid-overlap">Overlap in hours</label>
+  <span class="fl-input fl-number-input fl-input--short"><input class="fl-input__control fl-number-input__control" type="number" id="rotate-invalid-overlap" value="2000" min="0" aria-describedby="rotate-invalid-overlap-error rotate-invalid-overlap-help" aria-invalid="true"><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Decrease"><svg class="fl-icon" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Increase"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+  <p class="fl-field__error" id="rotate-invalid-overlap-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>The overlap is longer than the server allows, or below 0.</p>
+  <p class="fl-field__help" id="rotate-invalid-overlap-help">0 for none. Leave it empty for the longest the server allows.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="rotate-invalid">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="rotate-invalid"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="expire-invalid" aria-labelledby="expire-invalid-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="expire-invalid-title">Expire Docs site build?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="expire-invalid"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div>Clients are refused from the time you set. An expiry is only brought forward, so this cannot be undone.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="expire-invalid-at">Expiry</label>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="datetime-local" id="expire-invalid-at" value="2027-03-01T00:00" aria-describedby="expire-invalid-at-error expire-invalid-at-help" aria-invalid="true"></span>
+  <p class="fl-field__error" id="expire-invalid-at-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>An expiry is only brought forward, to before the one the key has.</p>
+  <p class="fl-field__help" id="expire-invalid-at-help">Leave the date empty to expire the key now. In the time zone Europe/Berlin.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="expire-invalid">Cancel</button><button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="expire-invalid">Expire</button>
+  </footer>
+</dialog>
 <dialog class="fl-dialog fl-dialog--s" id="leave-secret-dialog" role="alertdialog" aria-labelledby="leave-secret-dialog-title" aria-describedby="leave-secret-dialog-text">
   <header class="fl-dialog__header">
     <h2 class="fl-dialog__title" id="leave-secret-dialog-title">Leave without the secret?</h2>

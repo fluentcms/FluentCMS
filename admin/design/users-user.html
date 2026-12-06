@@ -199,23 +199,25 @@
   <div class="fl-description-list__item"><dt>Email address</dt><dd><span dir="ltr">marco@northwind.example</span></dd></div>
   <div class="fl-description-list__item"><dt>Created</dt><dd><time>14 Mar 2025, 10:22</time></dd></div>
   <div class="fl-description-list__item"><dt>State</dt><dd><span class="fl-cluster fl-cluster--between fl-cluster--gap-2"><span>Active</span><button class="fl-button fl-button--s" type="button" command="show-popover" commandfor="deactivated-toast">Deactivate</button></span></dd></div>
-  <div class="fl-description-list__item"><dt>Two-factor sign-in</dt><dd><span class="fl-cluster fl-cluster--between fl-cluster--gap-2"><span>On</span><button class="fl-button fl-button--s" type="button" command="show-modal" commandfor="reset-dialog" aria-haspopup="dialog">Reset two-factor sign-in…</button></span></dd></div>
+  <div class="fl-description-list__item"><dt>Two-factor sign-in</dt><dd><span class="fl-cluster fl-cluster--between fl-cluster--gap-2"><span>On</span><button class="fl-button fl-button--s" type="button" command="show-modal" commandfor="reset-dialog" aria-haspopup="dialog">Reset…<span class="fl-visually-hidden"> two-factor sign-in</span></button></span></dd></div>
   <div class="fl-description-list__item"><dt>Password</dt><dd><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="must-change" aria-describedby="must-change-d"><label class="fl-switch__label" for="must-change">Require a password change</label><p class="fl-switch__description" id="must-change-d">The user is asked for a new password at its next sign-in. This needs a password: a user who signs in through a provider only has none and is refused.</p></div></dd></div>
 </dl>
   </div>
 </section>
 <section class="fl-card" aria-labelledby="roles">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="roles">Roles</h2></header>
+  <header class="fl-card__header"><h2 class="fl-card__title" id="roles">Roles</h2><div class="fl-card__actions"><button class="fl-button fl-button--s" type="button" popovertarget="add-role-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add a role</button>
+<div class="fl-menu fl-menu--end" id="add-role-menu" popover role="menu" aria-label="Role to add">
+  <button class="fl-menu__item" type="button" role="menuitem"><span class="fl-menu__text">Administrator<span class="fl-menu__description">Every site</span></span></button>
+  <button class="fl-menu__item" type="button" role="menuitem"><span class="fl-menu__text">Press<span class="fl-menu__description">Northwind Journal</span></span></button>
+  <button class="fl-menu__item" type="button" role="menuitem"><span class="fl-menu__text">Reviewer<span class="fl-menu__description">Every site</span></span></button>
+  <button class="fl-menu__item" type="button" role="menuitem"><span class="fl-menu__text">Translator<span class="fl-menu__description">Northwind Journal</span></span></button>
+</div></div></header>
   <div class="fl-card__body">
 <div class="fl-stack fl-stack--gap-4">
 <ul class="fl-sortable-list" aria-label="Roles">
   <li class="fl-sortable-list__item"><div class="fl-sortable-list__content">Editor</div><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Remove the role Editor" command="show-popover" commandfor="role-removed-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></li>
   <li class="fl-sortable-list__item"><div class="fl-sortable-list__content">Developer</div><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Remove the role Developer" command="show-popover" commandfor="role-removed-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></li>
 </ul>
-<div class="fl-field">
-  <label class="fl-field__label" for="add-role">Role to add</label>
-  <div class="fl-cluster fl-cluster--gap-2"><span class="fl-select"><select class="fl-select__control" id="add-role"><option value="" selected>Choose a role</option><option>Administrator</option><option>Press (Northwind Journal)</option><option>Reviewer</option><option>Translator (Northwind Journal)</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span><button class="fl-button" type="button" disabled><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add the role</button></div>
-</div>
 </div>
   </div>
 </section>
