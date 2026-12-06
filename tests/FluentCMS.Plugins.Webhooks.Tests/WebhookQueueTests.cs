@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text.Json.Nodes;
 using FluentCMS.Core.Authorization;
+using FluentCMS.Core.Content;
 using FluentCMS.Core.Jobs;
 using FluentCMS.Core.Storage;
 using FluentCMS.Core.Storage.Entities;
@@ -108,7 +109,7 @@ public sealed class WebhookQueueTests(WebhookFixture hosts) : IClassFixture<Webh
         await articles.ScheduleAsync(scheduled.Id, ScheduleRequest.At(ScheduleAction.Publish, host.Time.GetUtcNow().AddSeconds(30)), cancellationToken: Token);
         host.Time.Advance(TimeSpan.FromSeconds(30));
 
-        await published.Of(scheduled.Id).WaitAsync(Patience, Token);
+        await PublishedAsync(host, published.Of(scheduled.Id));
         receiver.Requests.Count.ShouldBe(2, "the receiver holds both workers of the webhooks queue, and the third delivery waits for one");
         receiver.Release();
     }
@@ -232,6 +233,41 @@ public sealed class WebhookQueueTests(WebhookFixture hosts) : IClassFixture<Webh
         slow.Release();
         await Task.WhenAll(first, second).WaitAsync(Patience, Token);
         (slow.Requests.Count, fast.Requests.Count).ShouldBe((1, 1));
+    }
+
+    // The clock goes on while the test waits, so that a failed attempt of the publish, or a job put back for a poll, comes due
+    // again rather than past the test. Two minutes take the first two retries and stay far inside the lease and the timeout of
+    // the held deliveries. The errors of earlier attempts are written out, and a publish that never runs reports its job.
+    private static async Task PublishedAsync(FluentCmsTestHost host, Task published)
+    {
+        var moved = TimeSpan.Zero;
+        using var patience = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        patience.CancelAfter(Patience);
+        while (!published.IsCompleted && !patience.IsCancellationRequested)
+        {
+            if (moved < TimeSpan.FromMinutes(2))
+            {
+                host.Time.Advance(TimeSpan.FromSeconds(1));
+                moved += TimeSpan.FromSeconds(1);
+            }
+
+            await Task.WhenAny(published, Task.Delay(TimeSpan.FromMilliseconds(100), patience.Token));
+        }
+
+        Token.ThrowIfCancellationRequested();
+        await using var scope = host.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<SystemDbContext>();
+        var job = await context.Set<Job>().AsNoTracking().SingleAsync(row => row.Type == ScheduledPublishJob.Type, Token);
+        var errors = await context.Set<JobAttempt>().AsNoTracking().Where(row => row.JobId == job.Id && row.Error != null).Select(row => row.Error).ToListAsync(Token);
+        if (!published.IsCompleted)
+        {
+            throw new TimeoutException($"The scheduled publish did not run: its job is {job.Status} after {job.Attempts} attempts, due at {job.RunAt:O} on a clock at {host.Time.GetUtcNow():O}; errors: {string.Join(" | ", errors)}");
+        }
+
+        if (job.Attempts > 1)
+        {
+            TestContext.Current.TestOutputHelper?.WriteLine($"The scheduled publish ran on attempt {job.Attempts}; earlier errors: {string.Join(" | ", errors)}");
+        }
     }
 
     // The delivery jobs ever put on the default queue. Whether that queue has a job due would also count a recurring job that
