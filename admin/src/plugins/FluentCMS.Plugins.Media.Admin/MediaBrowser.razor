@@ -167,6 +167,10 @@
     [Parameter]
     public RenderFragment? SelectionBar { get; set; }
 
+    // At the end of the toolbar, after Grid and List, such as the picker's "Upload files".
+    [Parameter]
+    public RenderFragment? ToolbarActions { get; set; }
+
     [CascadingParameter]
     private MediaDropZone? Zone { get; set; }
 
@@ -175,11 +179,26 @@
 
     public bool UploadBusy => upload?.Busy ?? false;
 
-    public MediaOpenFolder OpenFolder => State.Folder is not { } folder
-        ? new(null, L["Media.Folders.Root"], L["Media.Folders.Root"], true)
-        : Folders.FirstOrDefault(item => item.Id == folder) is { } found
-            ? new(folder, found.Name, MediaFolders.Path(Folders, folder), problem is null)
-            : new(folder, "", foldersRead ? L["Media.Browser.FolderNotFound"] : L["Media.Folders.Root"], false);
+    // A folder missing from folders that could not be read may still exist, so it is not called "not found".
+    public MediaOpenFolder OpenFolder
+    {
+        get
+        {
+            var refused = problem is { Status: 403 } or { Code: "FCMS1586" };
+            if (State.Folder is not { } folder)
+            {
+                return new(null, L["Media.Folders.Root"], L["Media.Folders.Root"], true, refused);
+            }
+
+            if (Folders.FirstOrDefault(item => item.Id == folder) is { } found)
+            {
+                return new(folder, found.Name, MediaFolders.Path(Folders, folder), problem is null, refused);
+            }
+
+            var gone = refused || (foldersRead && !foldersFailed);
+            return new(folder, "", gone ? L["Media.Browser.FolderNotFound"] : L["Media.Folders.Unknown"], false, gone);
+        }
+    }
 
     // The name of a folder as "Articles / 2026", or "All media" for the root.
     public string FolderPath(Guid? folder) => folder is { } id && Folders.Any(item => item.Id == id) ? MediaFolders.Path(Folders, id) : L["Media.Folders.Root"];
@@ -535,6 +554,7 @@
             </div>
             <div class="fl-toolbar__end">
                 <FlSegmented Value="@ViewValue" ValueChanged="ChangeViewAsync" ValueExpression="() => ViewValue" Options="@ViewOptions" aria-label="@L["Media.View.Label"]" />
+                @ToolbarActions
             </div>
         </div>
     };

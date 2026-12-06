@@ -33,6 +33,21 @@ internal static class MediaFormat
         return subtype.ToUpperInvariant();
     }
 
+    public static bool IsImage(string? mimeType) => mimeType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) == true;
+
+    // The culture name the client makes from a locale code, as "English (EN)"; the site holds no names.
+    public static string LocaleName(string code)
+    {
+        try
+        {
+            return $"{CultureInfo.GetCultureInfo(code).DisplayName} ({code.ToUpperInvariant()})";
+        }
+        catch (CultureNotFoundException)
+        {
+            return code;
+        }
+    }
+
     public static string? Dimensions(MediaAssetInfo asset) =>
         asset is { Width: { } width, Height: { } height } ? $"{Number(width)} × {Number(height)}" : null;
 

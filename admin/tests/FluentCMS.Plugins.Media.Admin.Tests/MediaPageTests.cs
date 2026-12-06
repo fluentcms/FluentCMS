@@ -95,6 +95,67 @@ public sealed class MediaPageTests : MediaTestContext
         page.WaitForAssertion(() => page.Find(".fl-toolbar__count").TextContent.ShouldBe("1 selected."));
     }
 
+    [Fact]
+    public async Task AnotherPageDropsTheSelection()
+    {
+        Admin.Grant(MediaPermissions.Update);
+        for (var index = 0; index < MediaBrowseState.PageSize + 1; index++)
+        {
+            Library.AddAsset($"file-{index}.png");
+        }
+
+        var page = Render<MediaPage>();
+        page.WaitForAssertion(() => page.FindAll(".fl-tile-grid__check input").Count.ShouldBe(MediaBrowseState.PageSize));
+        page.WaitForAssertion(() => page.Find(".fl-pagination").ShouldNotBeNull());
+        await page.InvokeAsync(() => page.FindAll(".fl-tile-grid__check input")[0].Change(true));
+        page.WaitForAssertion(() => page.Find(".fl-toolbar__count").TextContent.ShouldBe("1 selected."));
+
+        await page.InvokeAsync(() => Services.GetRequiredService<NavigationManager>().NavigateTo("media?page=2"));
+
+        page.WaitForAssertion(() => page.FindAll(".fl-tile-grid__check input").Count.ShouldBe(1));
+        page.FindAll(".fl-toolbar--selection").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void AFolderThatIsGoneOffersNoNewFolderAndIsCalledNotFound()
+    {
+        Admin.Grant(MediaPermissions.ManageFolders);
+        Library.AddFolder("Archive");
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"media?folder={Guid.NewGuid():D}");
+        var page = Render<MediaPage>();
+
+        page.WaitForAssertion(() => page.Find(".fl-card__title").TextContent.ShouldBe("The folder no longer exists."));
+        Texts(page, "button").ShouldNotContain("New folder");
+    }
+
+    [Fact]
+    public void AFolderTheUserMayNotSeeOffersNoNewFolder()
+    {
+        Admin.Grant(MediaPermissions.ManageFolders);
+        Library.ListProblem = new FluentCMS.Admin.Api.ApiProblem { Status = 403 };
+        var page = Render<MediaPage>();
+
+        page.WaitForAssertion(() => page.Markup.ShouldContain("You may not see the files of this folder."));
+        Texts(page, "button").ShouldNotContain("New folder");
+    }
+
+    // A folder missing from folders that could not be read may exist: it is not called "not found", and a folder can still be made.
+    [Fact]
+    public void WhenTheFoldersCannotBeReadTheFolderIsNotCalledNotFound()
+    {
+        Admin.Grant(MediaPermissions.ManageFolders);
+        var folder = Library.AddFolder("Archive");
+        Library.AddAsset("hero.png", folder);
+        Library.BeforeAnswer = request => request.Path == "media/folders" ? throw new HttpRequestException("offline") : Task.CompletedTask;
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"media?folder={folder:D}");
+        var page = Render<MediaPage>();
+
+        page.WaitForAssertion(() => page.FindAll(".fl-tile-grid__action").Count.ShouldBe(1));
+        page.Markup.ShouldContain("The folders could not be read.");
+        page.Find(".fl-card__title").TextContent.ShouldBe("Folder");
+        Texts(page, "button").ShouldContain("New folder");
+    }
+
     private static IReadOnlyList<string> Texts(IRenderedComponent<MediaPage> page, string selector) =>
         [.. page.FindAll(selector).Select(element => element.TextContent.Trim())];
 }

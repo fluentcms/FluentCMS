@@ -1,0 +1,250 @@
+@* The media picker's dialog (spec 5.2; admin/design/media-picker.html): MediaBrowser held to the types the request takes,
+   with the upload into the open folder in place for a caller who may upload. One file is chosen by a radio button, several
+   by check boxes, and "Choose" answers; opening a file by its name chooses it too, and closes nothing. A picker of several
+   keeps the files in the order they were chosen, across folders. A file chosen before that cannot be read, as one outside
+   the caller's folders, stays chosen with its id only, so a pick never drops it. *@
+@using FluentCMS.Admin.Pickers
+@inject IManagementApi Api
+@inject IAdminContext Context
+@inject IStringLocalizer<MediaResources> L
+
+<FlDialog id="@id" Title="@Title" Open="@open" OpenChanged="OpenChanged" OnClose="@(() => OnClosed?.Invoke())" class="admin-media-picker" aria-describedby="@acceptsId">
+    <ChildContent>
+        <div class="fl-stack fl-stack--gap-3">
+            <p class="admin-media__quiet" id="@acceptsId">@AcceptsText</p>
+            @if (failed)
+            {
+                <FlAlert Tone="FlBadgeTone.Danger" Assertive Title="@L["Media.Picker.Failed"]" />
+            }
+            <MediaDropZone Enabled="@MayUpload">
+                <MediaBrowser @ref="browser"
+                              State="@state"
+                              StateChanged="@(next => state = next)"
+                              SelectionMode="@(Request.Multiple ? MediaSelection.Many : MediaSelection.One)"
+                              Selected="@Shown"
+                              SelectedChanged="Select"
+                              Accept="@Accept"
+                              OnOpen="OpenFile"
+                              MayUpload="@MayUpload"
+                              UploadBusyChanged="@(value => uploadBusy = value)"
+                              ToolbarActions="@(MayUpload ? UploadButton : null)" />
+            </MediaDropZone>
+        </div>
+    </ChildContent>
+    <Footer>
+        <span class="admin-media-picker__chosen" role="status">@ChosenText</span>
+        <FlButton OnClick="@(() => Answer(null))">@L["Media.Dialog.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Busy="@busy" Disabled="@(order.Count == 0)" OnClick="ChooseAsync">
+            @(Request.Multiple && order.Count > 0 ? L["Media.Picker.ChooseCount", MediaFormat.Number(order.Count)] : L["Media.Picker.Choose"])
+        </FlButton>
+    </Footer>
+</FlDialog>
+
+@code {
+    private readonly string id = "media-picker-" + Guid.NewGuid().ToString("N");
+    private readonly string acceptsId = "media-picker-accepts-" + Guid.NewGuid().ToString("N");
+    private MediaBrowseState state = MediaBrowseState.Default;
+    private MediaBrowser? browser;
+    // The chosen ids in the order of choice, and the files read of them; an id without a file could not be read.
+    private List<Guid> order = [];
+    private readonly Dictionary<Guid, MediaAssetInfo> read = [];
+    private bool open = true;
+    private bool busy;
+    private bool failed;
+    private bool answered;
+    private bool uploadBusy;
+
+    [Parameter, EditorRequired]
+    public MediaPickerRequest Request { get; set; } = null!;
+
+    // Raised once, with the chosen files or null for none.
+    [Parameter, EditorRequired]
+    public Action<IReadOnlyList<MediaPickerItem>?> OnDone { get; set; } = null!;
+
+    // Raised once the browser has closed the dialog.
+    [Parameter]
+    public Action? OnClosed { get; set; }
+
+    private IReadOnlyList<string>? Accept => Request.Accept is { Count: > 0 } accept ? accept : null;
+
+    private bool MayUpload => Context.Access.AllowsForSomeResources(MediaPermissions.Upload);
+
+    private bool ImagesOnly => Accept is { } accept && accept.All(MediaFormat.IsImage);
+
+    // The content locale of the request, when it is not the view's; the files' texts are read in it.
+    private string? Locale => Request.Locale is { } locale && locale != Context.ContentLocale ? locale : null;
+
+    private IReadOnlyList<MediaAssetInfo> Shown => [.. order.Where(read.ContainsKey).Select(id => read[id])];
+
+    private string Title => L[(Request.Multiple, ImagesOnly) switch
+    {
+        (false, true) => "Media.Picker.TitleImage",
+        (true, true) => "Media.Picker.TitleImages",
+        (false, false) => "Media.Picker.TitleOne",
+        _ => "Media.Picker.TitleMany",
+    }];
+
+    private string AcceptsText
+    {
+        get
+        {
+            if (Accept is not { } accept)
+            {
+                return L[Request.Multiple ? "Media.Picker.AcceptsAnyMany" : "Media.Picker.AcceptsAnyOne"];
+            }
+
+            if (!Request.Multiple && accept is ["image/*"])
+            {
+                return L["Media.Picker.AcceptsOneImage"];
+            }
+
+            var kinds = accept.Select(Kind).Distinct().ToList();
+            var list = kinds.Count == 1 ? kinds[0] : L["Media.Picker.List", string.Join(L["Media.Picker.ListSeparator"], kinds.Take(kinds.Count - 1)), kinds[^1]];
+            return L[Request.Multiple ? "Media.Picker.AcceptsMany" : "Media.Picker.AcceptsOne", list];
+        }
+    }
+
+    private string Kind(string type) => type.ToLowerInvariant() switch
+    {
+        "image/*" => L["Media.Picker.Kind.Images"],
+        "video/*" => L["Media.Picker.Kind.Videos"],
+        "audio/*" => L["Media.Picker.Kind.Audio"],
+        "application/pdf" => L["Media.Picker.Kind.Pdf"],
+        _ => L["Media.Picker.Kind.Other", MediaFormat.Type(type)],
+    };
+
+    private string ChosenText
+    {
+        get
+        {
+            if (order.Count == 0)
+            {
+                return L["Media.Picker.ChosenNone"];
+            }
+
+            if (!Request.Multiple)
+            {
+                return L["Media.Picker.Chosen", read.GetValueOrDefault(order[0])?.FileName ?? MediaFormat.Number(1)];
+            }
+
+            var elsewhere = Shown.Count(asset => asset.FolderId != state.Folder);
+            return elsewhere == 0
+                ? L["Media.Picker.Chosen", MediaFormat.Number(order.Count)]
+                : L["Media.Picker.ChosenElsewhere", MediaFormat.Number(order.Count), MediaFormat.Number(elsewhere)];
+        }
+    }
+
+    // The files chosen before, in their order; a choice made while they are read is kept.
+    protected override async Task OnInitializedAsync()
+    {
+        order = [.. Request.Selected.Distinct()];
+        foreach (var asset in await ReadAsync(order, Request.Locale))
+        {
+            read.TryAdd(asset.Id, asset);
+        }
+    }
+
+    private async Task<IReadOnlyList<MediaAssetInfo>> ReadAsync(IReadOnlyList<Guid> ids, string? locale)
+    {
+        List<MediaAssetInfo> assets = [];
+        foreach (var asset in ids)
+        {
+            try
+            {
+                assets.Add(await new MediaApi(Api).GetAsync(asset, locale, CancellationToken.None));
+            }
+            catch (Exception failure) when (failure is ApiProblemException or HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+            {
+            }
+        }
+
+        return assets;
+    }
+
+    // The browser's selection in the order chosen: those kept stay where they were, new ones follow, and an id that could
+    // not be read stays, since the browser cannot show it. A picker of one takes the browser's choice alone.
+    internal void Select(IReadOnlyList<MediaAssetInfo> selected)
+    {
+        foreach (var asset in selected)
+        {
+            read[asset.Id] = asset;
+        }
+
+        order = Request.Multiple
+            ? [.. order.Where(id => !read.ContainsKey(id) || selected.Any(asset => asset.Id == id)), .. selected.Select(asset => asset.Id).Where(id => !order.Contains(id))]
+            : [.. selected.Select(asset => asset.Id)];
+    }
+
+    private void OpenFile(MediaAssetInfo asset)
+    {
+        if (!Request.Multiple)
+        {
+            Select([asset]);
+            return;
+        }
+
+        Select(Shown.Any(item => item.Id == asset.Id) ? [.. Shown.Where(item => item.Id != asset.Id)] : [.. Shown, asset]);
+    }
+
+    // In another locale than the view's the chosen files are read again in it; a read that fails keeps the dialog open.
+    private async Task ChooseAsync()
+    {
+        if (busy || order.Count == 0)
+        {
+            return;
+        }
+
+        (busy, failed) = (true, false);
+        var shown = Shown;
+        var assets = Locale is { } locale ? await ReadAsync([.. shown.Select(asset => asset.Id)], locale) : shown;
+        busy = false;
+        if (assets.Count != shown.Count)
+        {
+            failed = true;
+            return;
+        }
+
+        Answer([.. order.Select(id => assets.FirstOrDefault(asset => asset.Id == id) is { } asset ? Item(asset) : Unread(id))]);
+    }
+
+    // Escape, the close button and the backdrop close it without a choice.
+    private void OpenChanged(bool value)
+    {
+        if (!value)
+        {
+            Answer(null);
+        }
+    }
+
+    private void Answer(IReadOnlyList<MediaPickerItem>? items)
+    {
+        open = false;
+        if (!answered)
+        {
+            answered = true;
+            OnDone(items);
+        }
+    }
+
+    private Task BrowseAsync() => browser?.BrowseAsync() ?? Task.CompletedTask;
+
+    private RenderFragment UploadButton => __builder =>
+    {
+        <FlButton Icon="FlIcons.Upload" Disabled="@uploadBusy" OnClick="BrowseAsync">@L["Media.Upload.Label"]</FlButton>
+    };
+
+    private static MediaPickerItem Item(MediaAssetInfo asset) => new()
+    {
+        Id = asset.Id,
+        FileName = asset.FileName,
+        MimeType = asset.MimeType,
+        Url = asset.Urls.Original,
+        ThumbnailUrl = asset.Urls.Thumbnail,
+        Alt = asset.Alt,
+        Width = asset.Width,
+        Height = asset.Height,
+    };
+
+    // A file chosen before that the picker could not read, answered with its id only, as IRelationPicker answers one.
+    private static MediaPickerItem Unread(Guid id) => new() { Id = id, FileName = "", MimeType = "" };
+}

@@ -15,7 +15,7 @@ using Xunit;
 namespace FluentCMS.Plugins.Media.Admin.Tests;
 
 // The media field in a form: each asset read in the content locale, the picker, removing and ordering, read-only, the focus of
-// the field and the form's parts. The details of an asset (alternative text, focal point) come back with the media half (#3743).
+// the field, the form's parts and the details of an image (alternative text, focal point).
 public sealed class MediaFieldEditorTests : MediaTestContext
 {
     private readonly List<JsonNode?> changes = [];
@@ -198,10 +198,46 @@ public sealed class MediaFieldEditorTests : MediaTestContext
         var cut = Edit(Field(multiple: true), Ids(gone, hero));
         cut.WaitForAssertion(() => Names(cut).ShouldBe([gone.ToString("D"), hero.ToString("D")]));
         cut.FindAll("img").ShouldBeEmpty();
+        cut.WaitForAssertion(() => cut.FindAll(".fl-avatar__text small").Select(line => line.TextContent).ShouldBe(["This file could not be read."]));
 
         cut.Render(parameters => parameters.Add(editor => editor.Value, Ids(gone, hero)));
 
         cut.WaitForAssertion(() => Names(cut).ShouldBe([gone.ToString("D"), "Hero"]));
+    }
+
+    // The details are on images only, and their alt text is saved on the file in the locale the entry is edited in.
+    [Fact]
+    public void TheDetailsOfAnImageSaveItsAltTextOnTheFileInTheEntrysLocale()
+    {
+        Admin.Grant(MediaPermissions.Update);
+        var hero = Library.AddAsset("hero.png");
+        var guide = Library.AddAsset("guide.pdf", mimeType: "application/pdf");
+        var cut = Edit(Field(multiple: true), Ids(hero, guide), locale: "fr");
+        cut.WaitForAssertion(() => Names(cut).ShouldBe(["hero.png", "guide.pdf"]));
+
+        cut.FindAll("button[aria-expanded]").ShouldHaveSingleItem().Click();
+
+        cut.Find(".admin-media-details").TextContent.ShouldContain("(FR)");
+        var alt = cut.Find(".admin-media-details input[type=text]");
+        alt.HasAttribute("readonly").ShouldBeFalse();
+        alt.Change("Des collines");
+        alt.Closest(".fl-stack")!.TriggerEvent("onfocusout", new FocusEventArgs());
+        cut.WaitForAssertion(() => Library.Text(hero, "fr", "alt").ShouldBe("Des collines"));
+        Library.Requests.Single(request => request.Method == HttpMethod.Patch).Locale.ShouldBe("fr");
+        changes.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void WithoutMediaUpdateTheDetailsAreReadOnlyAndSaySo()
+    {
+        var hero = Library.AddAsset("hero.png");
+        var cut = Edit(Field(), JsonValue.Create(hero.ToString("D")));
+        cut.WaitForAssertion(() => Names(cut).ShouldBe(["hero.png"]));
+
+        cut.Find("button[aria-expanded]").Click();
+
+        cut.Find(".admin-media-details").TextContent.ShouldContain("You may read the details of this file, and not change them.");
+        cut.Find(".admin-media-details input[type=text]").HasAttribute("readonly").ShouldBeTrue();
     }
 
     // Focus that moves between the field's buttons, or into its picker, is no blur; leaving the field is one.

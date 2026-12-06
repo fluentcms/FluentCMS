@@ -384,6 +384,33 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
   inset-block-start: 0;
 }
 
+/* The line of the picker's footer that counts what is chosen. */
+.admin-media-picker__chosen {
+  margin-inline-end: auto;
+  color: var(--fl-color-text-muted);
+}
+
+/* The details of a chosen image under its row in a media field
+   (media-field.html): the row wraps, so they take its whole width. */
+.admin-media-details {
+  container-type: inline-size;
+  display: grid;
+  flex: 0 0 100%;
+  gap: var(--fl-gap-m);
+  padding: var(--fl-space-2) var(--fl-space-1-5) var(--fl-space-3);
+}
+
+.admin-media-row--open {
+  flex-wrap: wrap;
+}
+
+/* The width and the height of a preset side by side (media-presets.html). */
+.admin-preset__size {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--fl-gap-m);
+}
+
 /* The panel of a file covers the page where the window is narrow. */
 @media (max-width: 40rem) {
   .admin-media-panel {
