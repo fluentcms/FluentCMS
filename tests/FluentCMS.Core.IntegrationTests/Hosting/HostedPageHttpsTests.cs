@@ -21,7 +21,7 @@ public sealed class HostedPageHttpsTests(CmsWebHosts hosts) : IClassFixture<CmsW
     private const string TestAddress = "X-Test-Ip";
     private const string Section = "FluentCms:ReverseProxy:ForwardedHeaders:";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly CmsWebHost _host = new();
 

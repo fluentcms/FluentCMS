@@ -124,6 +124,16 @@ public sealed class SqlServerDataProvider(string connectionString) : IDataProvid
         return rows.Count > 0;
     }
 
+    // The statement runs in sp_executesql, since it has a parameter, so the LOCK_TIMEOUT it sets ends with it.
+    public async Task<bool> HoldSiteAsync(DbContext context, Guid site, TimeSpan lockTimeout, CancellationToken cancellationToken)
+    {
+        var milliseconds = (int)Math.Min(int.MaxValue, Math.Max(1, Math.Ceiling(lockTimeout.TotalMilliseconds)));
+        var rows = await context.Database
+            .SqlQueryRaw<int>(string.Create(CultureInfo.InvariantCulture, $"SET LOCK_TIMEOUT {milliseconds}; SELECT 1 AS [Value] FROM cms_site WITH (REPEATABLEREAD, ROWLOCK) WHERE id = {{0}}"), site)
+            .ToListAsync(cancellationToken);
+        return rows.Count > 0;
+    }
+
     // SNAPSHOT isolation, where the database allows it. The migrations turn on READ_COMMITTED_SNAPSHOT, whose reads are each
     // a snapshot of their own statement; a whole transaction needs ALLOW_SNAPSHOT_ISOLATION, which an administrator turns on.
     public async Task<IDbContextTransaction?> BeginSnapshotAsync(DbContext context, CancellationToken cancellationToken)

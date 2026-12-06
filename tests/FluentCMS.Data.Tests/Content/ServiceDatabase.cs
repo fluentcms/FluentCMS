@@ -125,8 +125,10 @@ internal sealed class ServiceDatabase : IDisposable
     public Task<ContentDocument> CreateAsync(Principal principal, ContentDocument entry, string type = "article", string locale = "en", SiteId? site = null) =>
         AsAsync(principal, services => services.GetRequiredService<IContentService>().CreateAsync(type, entry, Token), locale, site);
 
-    public Task<ContentDocument> UpdateAsync(Principal principal, Guid id, ContentDocument entry, int version, string type = "article", string locale = "en", SiteId? site = null) =>
-        AsAsync(principal, services => services.GetRequiredService<IContentService>().UpdateAsync(type, id, entry, version, Token), locale, site);
+    public Task<ContentDocument> UpdateAsync(Principal principal, Guid id, ContentDocument entry, int version, string type = "article", string locale = "en", SiteId? site = null, UpdateOptions? options = null) =>
+        AsAsync(principal, services => options is null
+            ? services.GetRequiredService<IContentService>().UpdateAsync(type, id, entry, version, Token)
+            : services.GetRequiredService<IContentService>().UpdateAsync(type, id, entry, version, options, Token), locale, site);
 
     public Task<ContentDocument> PatchAsync(Principal principal, Guid id, ContentDocument patch, int version, string type = "article", string locale = "en") =>
         AsAsync(principal, services => services.GetRequiredService<IContentService>().PatchAsync(type, id, patch, version, Token), locale);

@@ -42,6 +42,10 @@ public sealed record WebhookInfo(
     // While the secret that the last rotation replaced still signs deliveries.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DateTimeOffset? PreviousSecretExpiresAt { get; init; }
+
+    // While the key ring cannot read the stored headers, which headers then leaves out and a PUT without headers keeps.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool HeadersUnreadable { get; init; }
 }
 
 public sealed record DeliveryInfo(
@@ -129,15 +133,22 @@ internal sealed partial class WebhookService(
 
     // The whole webhook; a request without a secret keeps the one that is stored. A new secret keeps the one it replaces
     // signing beside it for SecretOverlap, and every write drops a replaced secret whose overlap has ended. Writing
-    // protects headers that a row from before their protection holds in plain JSON.
+    // protects headers that a row from before their protection holds in plain JSON. Headers the key ring cannot read are kept
+    // by a request that sends none, since a client that read the webhook was given none to send back.
     public async Task<WebhookInfo> UpdateAsync(Guid id, WebhookRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
 
         var site = await RequireAsync(cancellationToken);
         var webhook = await FindAsync(site, id, tracked: true, cancellationToken);
-        var valid = await ValidateAsync(request, signing.TryUnprotectHeaders(webhook.Headers) ?? new Dictionary<string, string>(), cancellationToken, webhook.Url);
+        var stored = signing.TryUnprotectHeaders(webhook.Headers);
+        var valid = await ValidateAsync(request, stored ?? new Dictionary<string, string>(), cancellationToken, webhook.Url, unreadable: stored is null);
+        var keptHeaders = webhook.Headers;
         valid.ApplyTo(webhook, signing);
+        if (stored is null && valid.Headers.Count == 0)
+        {
+            webhook.Headers = keptHeaders;
+        }
 
         // Written even when unchanged: the headers were checked against this URL, so a PUT that changed the URL since the
         // read must not keep its URL beside these headers.
@@ -312,7 +323,9 @@ internal sealed partial class WebhookService(
 
     // Stored holds the headers of the webhook being replaced, whose values a redacted value keeps while the URL keeps the
     // scheme, host and port of storedUrl, so that a caller cannot send them to a host of their own without knowing them.
-    private async Task<ValidRequest> ValidateAsync(WebhookRequest request, IReadOnlyDictionary<string, string> stored, CancellationToken cancellationToken, string? storedUrl = null)
+    // Unreadable stored headers are kept by a request without headers on the same terms, so such a request that moves the
+    // webhook to another origin is refused.
+    private async Task<ValidRequest> ValidateAsync(WebhookRequest request, IReadOnlyDictionary<string, string> stored, CancellationToken cancellationToken, string? storedUrl = null, bool unreadable = false)
     {
         List<ValidationError> errors = [];
         var name = request.Name?.Trim();
@@ -366,6 +379,11 @@ internal sealed partial class WebhookService(
 
         var named = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var sameOrigin = storedUrl is not null && url is not null && SameOrigin(storedUrl, url);
+        if (unreadable && headers.Count == 0 && url is not null && !sameOrigin)
+        {
+            errors.Add(new("headers", WebhookErrorCodes.InvalidField, "The stored headers could not be read and are kept only while the URL keeps its scheme, host and port, so send the headers again."));
+        }
+
         foreach (var (header, given) in headers)
         {
             var storedValue = stored.FirstOrDefault(pair => string.Equals(pair.Key, header, StringComparison.OrdinalIgnoreCase)).Value;
@@ -408,23 +426,28 @@ internal sealed partial class WebhookService(
     private static ValidationException Invalid(string path, string message) => new([new ValidationError(path, WebhookErrorCodes.InvalidField, message)]);
 
     // The names of the headers, each with the redacted value; none when the key ring cannot read them, as a delivery then
-    // reports.
-    private WebhookInfo Info(Webhook webhook) => new(
-        webhook.Id,
-        webhook.SiteId,
-        webhook.Name,
-        webhook.Url,
-        WebhookJson.List(webhook.Events),
-        WebhookJson.List(webhook.Types),
-        (signing.TryUnprotectHeaders(webhook.Headers) ?? new Dictionary<string, string>()).ToDictionary(header => header.Key, _ => RedactedValue),
-        webhook.Enabled,
-        webhook.CreatedAt,
-        webhook.CreatedBy,
-        webhook.UpdatedAt,
-        webhook.UpdatedBy)
+    // reports, and the answer says so.
+    private WebhookInfo Info(Webhook webhook)
     {
-        PreviousSecretExpiresAt = webhook.PreviousSecretExpiresAt > time.GetUtcNow() ? webhook.PreviousSecretExpiresAt : null,
-    };
+        var headers = signing.TryUnprotectHeaders(webhook.Headers);
+        return new(
+            webhook.Id,
+            webhook.SiteId,
+            webhook.Name,
+            webhook.Url,
+            WebhookJson.List(webhook.Events),
+            WebhookJson.List(webhook.Types),
+            (headers ?? new Dictionary<string, string>()).ToDictionary(header => header.Key, _ => RedactedValue),
+            webhook.Enabled,
+            webhook.CreatedAt,
+            webhook.CreatedBy,
+            webhook.UpdatedAt,
+            webhook.UpdatedBy)
+        {
+            PreviousSecretExpiresAt = webhook.PreviousSecretExpiresAt > time.GetUtcNow() ? webhook.PreviousSecretExpiresAt : null,
+            HeadersUnreadable = headers is null,
+        };
+    }
 
     private static DeliveryInfo Info(WebhookDelivery delivery) => new(
         delivery.Id,

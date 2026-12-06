@@ -30,7 +30,7 @@ public sealed class HttpProtectionTests(CmsWebHosts hosts) : IClassFixture<CmsWe
     private const string ConnectPath = "/connect/probe";
     private const string AccountPath = "/account/probe";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly CmsWebHost _host = new();
 

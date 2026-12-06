@@ -27,7 +27,7 @@ public sealed partial class MemberProviderTests(MemberProviderFixture fixture) :
     private const string Refused = "did not sign you in";
     private const string CheckYourMail = "an email is on its way";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
     public async Task ANewVisitorSignsInWithGoogleBecomesAVerifiedMemberAndGetsTokensThroughTheCodeFlow()

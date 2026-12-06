@@ -102,6 +102,16 @@ public sealed class PostgreSqlDataProvider(string connectionString) : IDataProvi
         return rows.Count > 0;
     }
 
+    // A lock that times out ends the transaction, so the bound it had is set back only after a lock that was taken.
+    public async Task<bool> HoldSiteAsync(DbContext context, Guid site, TimeSpan lockTimeout, CancellationToken cancellationToken)
+    {
+        var bound = await context.Database.SqlQueryRaw<string>("""SELECT current_setting('lock_timeout') AS "Value" """).SingleAsync(cancellationToken);
+        await context.Database.ExecuteSqlRawAsync(string.Create(CultureInfo.InvariantCulture, $"SET LOCAL lock_timeout = {Milliseconds(lockTimeout)}"), cancellationToken);
+        var held = await LockSiteAsync(context, site, exclusive: false, cancellationToken);
+        await context.Database.SqlQuery<string>($"""SELECT set_config('lock_timeout', {bound}, true) AS "Value" """).SingleAsync(cancellationToken);
+        return held;
+    }
+
     // A locking read, where an update that sets nothing new writes a new row version all the same (#3575). FOR NO KEY UPDATE
     // is the lock that update takes, so the same statements wait for it and a wait past lock_timeout or in a deadlock fails
     // as the update's did; a read that waited for an update or a deletion reads the row as it then is.

@@ -21,6 +21,9 @@ public sealed class FluentCmsClient(HttpClient http)
     {
         AllowOutOfOrderMetadataProperties = true,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+
+        // The server stores a value up to 128 levels deep and answers with the levels of an entry and a list around it.
+        MaxDepth = 256,
     };
 
     private readonly HttpClient _http = http ?? throw new ArgumentNullException(nameof(http));

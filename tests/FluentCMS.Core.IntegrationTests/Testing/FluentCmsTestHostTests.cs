@@ -18,7 +18,7 @@ namespace FluentCMS.Core.IntegrationTests.Testing;
 // host; a test about the life of a host, or that moves its clock, builds one of its own.
 public sealed class FluentCmsTestHostTests(NoteHostFixture fixture) : IClassFixture<NoteHostFixture>
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly FluentCmsTestHost _host = fixture.Host;
 
@@ -347,7 +347,7 @@ public sealed class FluentCmsTestHostTests(NoteHostFixture fixture) : IClassFixt
 
 public sealed class FluentCmsTestHostBootTests
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     // A boot is timed by the run as a whole, which a bound on a shared runner would only make flaky.
     [Fact]

@@ -26,7 +26,7 @@ namespace FluentCMS.Core.IntegrationTests.Blog;
 // What the host does around a seeder: it runs once per version, it is claimed, and a run that stopped halfway is finished by the next.
 public sealed class BlogSeedingTests
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private static readonly SiteId Site = new(DefaultSite.Id);
 

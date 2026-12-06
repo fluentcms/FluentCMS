@@ -20,7 +20,7 @@ namespace FluentCMS.Core.IntegrationTests.Delivery;
 // FluentCms:Delivery:Cache:CacheTagHeader: the tags of a Delivery read, sent for a CDN to purge by the CacheInvalidatedEvent.
 public sealed class CacheTagHeaderTests : IAsyncDisposable
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
     private static readonly string Site = $"site:{DefaultSite.Id:D}";
     private static readonly string NoteType = $"type:{DefaultSite.Id:D}:note";
     private static readonly string TopicType = $"type:{DefaultSite.Id:D}:topic";

@@ -13,7 +13,7 @@ namespace FluentCMS.Plugins.Tests;
 // with the scope of the resource, the challenge of a refusal, and the metadata documents core serves under /.well-known.
 public sealed class PluginProtectedResourceTests
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
     public async Task TheGroupTakesAKeyOrATokenWithItsScopeAndNoEndpointIsAnonymous()

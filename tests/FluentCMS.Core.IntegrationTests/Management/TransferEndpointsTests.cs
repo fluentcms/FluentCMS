@@ -29,7 +29,7 @@ public sealed class TransferEndpointsTests : IAsyncLifetime
     private const string Export = "/api/management/v1/transfer/export";
     private const string Import = "/api/management/v1/transfer/import";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly FluentCmsTestHost _source = BlogFixture.NewHost();
     private readonly FluentCmsTestHost _target = EmptyHost();

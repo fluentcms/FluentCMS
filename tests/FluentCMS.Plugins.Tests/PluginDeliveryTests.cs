@@ -25,7 +25,7 @@ public sealed class PluginDeliveryTests(PluginDeliveryFixture fixture) : IClassF
     private const string AllowedOrigin = "https://site.example.com";
     private const string Greeting = "/api/delivery/v1/sample/greeting";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
     public async Task TheGroupIsServedUnderTheDeliveryApiAndThePathBaseToAnAnonymousCaller()

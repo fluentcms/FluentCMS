@@ -83,6 +83,11 @@ internal sealed class ContentPaths(SchemaModel schema, ContentSchemas schemas)
             }
         }
 
+        if (described.Query == ContentParameters.ReadFallback)
+        {
+            parameters.Add(SharedComponents.ParameterRef("read-fallback"));
+        }
+
         if (list || described.Query == ContentParameters.Filter)
         {
             parameters.Add(SharedComponents.ParameterRef($"filter-{type.Name}"));

@@ -31,6 +31,8 @@ A delivery whose sixth attempt fails is dead, and its activity row is `webhook.d
 
 The secret is the caller's, or generated and returned by that create call only. The values of a webhook's headers are secrets too, since a receiver's credentials, such as `Authorization`, are what they are for. Both are stored protected with Data Protection. No answer holds a header's value, the one to a create included: each header is listed by name with the value `***`. Sending `***` back in a `PUT` keeps the value stored under that name, so a webhook read and sent back keeps its headers, as long as the URL keeps its scheme, host and port; a `PUT` that moves the webhook to another host has to send the values again. Only the origin is checked, so on a host that routes its tenants by path a new path keeps the values. Deliveries send the real values.
 
+When the key ring can no longer read a webhook's headers, an answer lists none and carries `headersUnreadable: true`, and each attempt fails until they are set again. A `PUT` without headers keeps them, so a webhook read and sent back, or turned off, does not lose them; such a `PUT` that moves the webhook to another scheme, host or port is refused, and a `PUT` with headers replaces them.
+
 Webhooks saved before the headers were protected hold them in plain JSON. They are still delivered, and the plugin protects them once the host has started, or when the webhook is next saved.
 
 `PUT` with a new `secret` rotates it. For `SecretOverlap`, 24 hours by default, the secret it replaces still signs every delivery beside the new one, and the answers carry `previousSecretExpiresAt`. Then only the new secret signs. Change the receiver over to the new secret within that time.

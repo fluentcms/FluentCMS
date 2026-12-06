@@ -12,7 +12,7 @@ namespace FluentCMS.Admin.Tests.Api;
 // the server wrote them, and a refusal before the first event, which is not sent again, a 429 included.
 public sealed class ManagementEventsTests
 {
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private static ApiRequest Action => new(HttpMethod.Post, "ai/actions/rewrite") { Body = new JsonObject { ["text"] = "Ships." } };
 

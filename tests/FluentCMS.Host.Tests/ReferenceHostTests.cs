@@ -28,7 +28,7 @@ public sealed class ReferenceHostTests : IAsyncDisposable
 {
     private const string RingSecret = "ring-payload-6203-value";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly HostUnderTest _host = new();
 

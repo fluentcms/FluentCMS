@@ -26,7 +26,7 @@ public sealed class TransferCommandTests : IAsyncLifetime
 {
     private const string Instance = "http://localhost";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private readonly FluentCmsTestHost _source = BlogFixture.NewHost();
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("fluentcms-transfer-commands-");

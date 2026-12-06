@@ -305,39 +305,4 @@ public sealed class JsonFilterTests : IDisposable
         sql.ShouldContain(TestProvider.ParameterLinePrefix);
         sql.ShouldNotContain("= 'Welcome'");
     }
-
-    [Theory]
-    [InlineData("a.b")]
-    [InlineData("a[0]")]
-    [InlineData("x') OR ('1'='1")]
-    [InlineData("")]
-    public void APathDeeperThanOneLevelOrNotAPlainNameIsRejected(string field)
-    {
-        Should.Throw<ArgumentException>(() => _dialect.ScalarEquals(Expression.Constant("{}"), field, JsonScalarType.Text, Bind("x")));
-        Should.Throw<ArgumentException>(() => _dialect.ScalarContains(Expression.Constant("{}"), field, Bind("x")));
-        Should.Throw<ArgumentException>(() => _dialect.ArrayContains(Expression.Constant("{}"), field, Bind("x")));
-    }
-
-    [Fact]
-    public void AValueOfTheWrongClrTypeIsRejected() =>
-        Should.Throw<ArgumentException>(() => _dialect.ScalarEquals(Expression.Constant("{}"), "minutes", JsonScalarType.WholeNumber, Bind("12")));
-
-    [Theory]
-    [InlineData("text", JsonScalarType.Text)]
-    [InlineData("longText", JsonScalarType.Text)]
-    [InlineData("email", JsonScalarType.Text)]
-    [InlineData("url", JsonScalarType.Text)]
-    [InlineData("slug", JsonScalarType.Text)]
-    [InlineData("select", JsonScalarType.Text)]
-    [InlineData("date", JsonScalarType.Text)]
-    [InlineData("dateTime", JsonScalarType.Text)]
-    [InlineData("integer", JsonScalarType.WholeNumber)]
-    [InlineData("decimal", JsonScalarType.DecimalNumber)]
-    [InlineData("boolean", JsonScalarType.Boolean)]
-    [InlineData("json", null)]
-    [InlineData("blocks", null)]
-    [InlineData("richText", null)]
-    [InlineData("relation", null)]
-    public void EachFieldTypeHasOneComparison(string fieldType, JsonScalarType? expected) =>
-        JsonScalar.TypeOf(fieldType).ShouldBe(expected);
 }

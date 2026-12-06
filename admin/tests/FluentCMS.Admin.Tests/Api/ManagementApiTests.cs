@@ -13,7 +13,7 @@ public sealed class ManagementApiTests
     private const string Entry = """{"id":"01a1e1fa-4db2-7614-9c93-b8a7f6254fa5","status":"draft","locale":"fr","version":3,"title":"Bonjour"}""";
     private const string NotFound = """{"status":404,"code":"FCMS3104","title":"Not found"}""";
 
-    private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
     public async Task EveryCallCarriesTheTokenTheSiteAndTheLocaleUnderTheManagementPath()
@@ -239,7 +239,7 @@ public sealed class ManagementApiTests
     }
 
     [Fact]
-    public async Task AReadKeepsTheEntityTagByItsValueWithoutFallbacksAndASaveSendsItAsIfMatch()
+    public async Task AReadKeepsTheEntityTagByItsValueWithoutFallbacksAndASaveSendsItAsIfMatchWithFallbackNone()
     {
         using var harness = new ApiHarness();
         harness.Server.Answer(HttpStatusCode.OK, Entry, configure: response => response.Headers.TryAddWithoutValidation("ETag", "W/\"3\""));
@@ -255,6 +255,7 @@ public sealed class ManagementApiTests
         harness.Server.Requests[0].Uri.Query.ShouldBe("?fallback=none");
         var save = harness.Server.Requests[1];
         save.Method.ShouldBe(HttpMethod.Put);
+        save.Uri.Query.ShouldBe("?fallback=none");
         save.Header("If-Match").ShouldBe("\"3\"");
         save.Body.ShouldBe("""{"title":"Bonjour"}""");
     }
