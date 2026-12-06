@@ -21,6 +21,7 @@ public class AdminRulesTests
     private const string AdminAbstractions = "FluentCMS.Admin.Abstractions";
     private const string AdminRichText = "FluentCMS.Admin.RichText";
     private const string AdminApp = "FluentCMS.Admin.App";
+    private const string MediaHalfAssembly = "FluentCMS.Plugins.Media.Admin";
 
     // Core's administration pages, which the app loads lazily: a part of the shell, and no half.
     private const string AdminAdministration = "FluentCMS.Admin.Administration";
@@ -62,7 +63,7 @@ public class AdminRulesTests
 
     // Spec 3.1: the types that may use JavaScript interop, the document module, the tab's sessionStorage of the sign-in,
     // localStorage for the theme's one key, the copy of the interface culture (A-41) and the column names of the lists, and
-    // the messages of the preview frame (A-29). The component library's script is the library's own, and no type of the admin
+    // the messages of the preview frame (A-29), and the drop and paste of the media library. The component library's script is the library's own, and no type of the admin
     // calls it. Each type with the one assembly it is in, so that a type moved to another assembly fails the rule below.
     private static readonly (string Type, string Assembly)[] InteropTypesByAssembly =
     [
@@ -74,6 +75,7 @@ public class AdminRulesTests
         ("FluentCMS.Admin.Interop.TabChannelInterop", Admin),
         ("FluentCMS.Admin.Interop.ThemeStorageInterop", Admin),
         ("FluentCMS.Admin.RichText.RichTextFieldEditor", AdminRichText),
+        ("FluentCMS.Plugins.Media.Admin.MediaDropZone", MediaHalfAssembly),
     ];
 
     private static readonly string[] InteropTypes = [.. InteropTypesByAssembly.Select(listed => listed.Type)];
@@ -389,8 +391,8 @@ public class AdminRulesTests
             type.Assembly.Name.Split(',')[0].ShouldBe(assembly, $"{name} is listed in {assembly}.");
         }
 
-        // The shell and the rich text editor, until the media library is rebuilt (#3743).
-        InteropTypesByAssembly.Select(listed => listed.Assembly).Distinct().ShouldBe([Admin, AdminRichText], ignoreOrder: true);
+        // The shell, the rich text editor and the drop zone of the media library.
+        InteropTypesByAssembly.Select(listed => listed.Assembly).Distinct().ShouldBe([Admin, MediaHalfAssembly, AdminRichText], ignoreOrder: true);
     }
 
     // Spec 2.6: the administration pages are a part of the shell that loads lazily, so the shell does not reference their

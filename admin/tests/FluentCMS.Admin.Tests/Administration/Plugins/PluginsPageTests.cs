@@ -60,7 +60,7 @@ public sealed class PluginsPageTests : PluginsTestContext
 
         Switch(app, "reviews", "Enabled in Shop").Change(false);
 
-        app.WaitForAssertion(() => Card(app, "reviews").QuerySelector(".fl-alert")?.TextContent.Trim().ShouldBe(text));
+        app.WaitForAssertion(() => Card(app, "reviews").QuerySelector(".fl-alert").ShouldNotBeNull().TextContent.Trim().ShouldBe(text));
         Card(app, "reviews").QuerySelector(".fl-alert")!.GetAttribute("role").ShouldBe("alert");
         Switch(app, "reviews", "Enabled in Shop").HasAttribute("checked").ShouldBeTrue();
         Switch(app, "reviews", "Enabled in Shop").HasAttribute("disabled").ShouldBeFalse();
