@@ -17,7 +17,7 @@
     <div class="fl-page-header__main">
         <div class="fl-page-header__heading">
             <h1 class="fl-page-header__title" tabindex="-1" @ref="heading">@Label</h1>
-            @if (!loading && problem is null)
+            @if (!loading && problem is null && Tabs is null)
             {
                 <span class="fl-page-header__count">@Number(total)@CountHidden</span>
             }
@@ -32,6 +32,7 @@
         <div class="fl-page-header__actions">@Actions</div>
     }
 </header>
+@Tabs
 
 @* The pager stays while the page it asked for is read, so that the link that had focus keeps it and its range, a live text,
    says the new rows. *@
@@ -123,6 +124,15 @@
     // The controls of the page's filters, after the search in the toolbar of the card.
     [Parameter]
     public RenderFragment? FilterContent { get; set; }
+
+    // The tabs of a page with more than one list (decided in slice S4, A1), between the header and the card. The tab of the
+    // list carries its count, so the header then has none.
+    [Parameter]
+    public RenderFragment? Tabs { get; set; }
+
+    // Told the number of records each read finds, with the query it read.
+    [Parameter]
+    public EventCallback<RecordCount> OnCounted { get; set; }
 
     // The sentence under the heading.
     [Parameter]
@@ -331,6 +341,7 @@
             }
 
             (items, total) = (answer.Items, answer.Total);
+            await OnCounted.InvokeAsync(new RecordCount(asked, total));
             if (searched)
             {
                 Announce(asked);

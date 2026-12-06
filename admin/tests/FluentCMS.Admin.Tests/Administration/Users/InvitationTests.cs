@@ -1,0 +1,142 @@
+using System.Net;
+using System.Text.Json.Nodes;
+using Bunit;
+using FluentCMS.Admin.Administration.Common;
+using Shouldly;
+using Xunit;
+using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
+
+namespace FluentCMS.Admin.Tests.Administration.Users;
+
+// The invitation of the users page (decided in slice S4, A3, A9): what it sends, and each refusal, which keeps the dialog
+// open and says why where it belongs.
+public sealed class InvitationTests : UsersTestContext
+{
+    [Fact]
+    public void AnInvitationSendsTheTrimmedAddressAndTheRolesChosenAndClosesWithAToast()
+    {
+        var app = Open();
+
+        Type(app, "  new@example.com ");
+        Choose(app, Editor, Author);
+        Send(app);
+
+        app.WaitForAssertion(() => Dialog(app, "invite-dialog").Instance.Open.ShouldBeFalse());
+        var sent = JsonNode.Parse(Bodies(HttpMethod.Post, "invitations").ShouldHaveSingleItem()!)!;
+        sent["email"]!.GetValue<string>().ShouldBe("new@example.com");
+        sent["roleIds"]!.AsArray().Select(role => role!.GetValue<Guid>()).ShouldBe([Editor, Author]);
+        Toasts(app).ShouldContain("An invitation was sent to new@example.com.");
+        app.WaitForAssertion(() => app.Find("nav .fl-tabs__tab[href='users?tab=invitations'] .fl-tabs__count").TextContent.ShouldBe("1"));
+    }
+
+    [Fact]
+    public void AnInvitationWithoutARoleSendsNone()
+    {
+        var app = Open();
+
+        Type(app, "new@example.com");
+        Send(app);
+
+        app.WaitForAssertion(() => Bodies(HttpMethod.Post, "invitations").ShouldHaveSingleItem());
+        JsonNode.Parse(Bodies(HttpMethod.Post, "invitations")[0]!)!["roleIds"]!.AsArray().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void AnInvitationWithoutAnAddressIsNotSent()
+    {
+        var app = Open();
+
+        Type(app, "   ");
+        Send(app);
+
+        app.WaitForAssertion(() => FieldError(app).ShouldBe("Enter the email address to send the invitation to."));
+        Bodies(HttpMethod.Post, "invitations").ShouldBeEmpty();
+        Dialog(app, "invite-dialog").Instance.Open.ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData("FCMS3002", "email", "This is not a valid email address.")]
+    [InlineData("FCMS3003", null, "A user has this email address already.")]
+    public void AnAddressTheServerRefusesIsSaidUnderTheField(string code, string? path, string text)
+    {
+        Management.Answer = (method, route) => method == HttpMethod.Post && route == "invitations" ? Problem(HttpStatusCode.BadRequest, code, path) : null;
+        var app = Open();
+
+        Type(app, "jonas@example.com");
+        Send(app);
+
+        app.WaitForAssertion(() => FieldError(app).ShouldBe(text));
+        Dialog(app, "invite-dialog").Instance.Open.ShouldBeTrue();
+        Alert(Dialog(app, "invite-dialog").Find("dialog")).ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Forbidden, "FCMS3103", "Not sent: a role of the invitation, or of a pending invitation to this address, gives a permission you do not hold. Sending an invitation needs every grant of its roles.")]
+    [InlineData(HttpStatusCode.InternalServerError, "FCMS0001", "The invitation could not be sent. Try again.")]
+    public void ARefusalOfTheInvitationIsTheAlertOfTheDialogAndKeepsWhatWasTyped(HttpStatusCode status, string code, string text)
+    {
+        Management.Answer = (method, route) => method == HttpMethod.Post && route == "invitations" ? Problem(status, code) : null;
+        var app = Open();
+
+        Type(app, "new@example.com");
+        Choose(app, Editor);
+        Send(app);
+
+        app.WaitForAssertion(() => Alert(Dialog(app, "invite-dialog").Find("dialog")).ShouldBe(text));
+        Dialog(app, "invite-dialog").Instance.Open.ShouldBeTrue();
+        app.Find("#invite-email").GetAttribute("value").ShouldBe("new@example.com");
+        app.FindComponent<RoleCombobox>().Instance.Value.ShouldBe([Editor]);
+    }
+
+    [Fact]
+    public void ARoleThatNoLongerExistsClearsTheRolesAndReadsThemAgain()
+    {
+        Management.Answer = (method, route) => method == HttpMethod.Post && route == "invitations" ? Problem(HttpStatusCode.BadRequest, "FCMS3004", "roleIds") : null;
+        var app = Open();
+        var reads = Management.Count("roles");
+
+        Type(app, "new@example.com");
+        Choose(app, Editor);
+        Send(app);
+
+        app.WaitForAssertion(() => Alert(Dialog(app, "invite-dialog").Find("dialog")).ShouldBe("Not sent: one of the roles no longer exists. Choose the roles again."));
+        app.WaitForAssertion(() => app.FindComponent<RoleCombobox>().Instance.Value.ShouldBeEmpty());
+        Management.Count("roles").ShouldBe(reads + 1);
+    }
+
+    [Fact]
+    public void CancelDropsWhatWasTypedWithoutAQuestion()
+    {
+        var app = Open();
+        Type(app, "new@example.com");
+
+        Button(Dialog(app, "invite-dialog").Find("dialog"), "Cancel").Click();
+
+        app.WaitForAssertion(() => Dialog(app, "invite-dialog").Instance.Open.ShouldBeFalse());
+        Button(app.Find(".fl-page-header__actions"), "Invite a user").Click();
+        app.WaitForAssertion(() => app.Find("#invite-email").GetAttribute("value").ShouldBeNullOrEmpty());
+    }
+
+    private Bunit.IRenderedComponent<AdminApp> Open()
+    {
+        var app = Load("users");
+        app.WaitForAssertion(() => app.FindAll("tbody th").Count.ShouldBe(2));
+        Button(app.Find(".fl-page-header__actions"), "Invite a user").Click();
+        app.WaitForAssertion(() => app.FindComponent<RoleCombobox>());
+        return app;
+    }
+
+    private static void Type(Bunit.IRenderedComponent<AdminApp> app, string text) => app.Find("#invite-email").Change(text);
+
+    // The combobox's own list is driven by the library's script, so the roles are chosen as it hands them to its host.
+    private static void Choose(Bunit.IRenderedComponent<AdminApp> app, params Guid[] roles)
+    {
+        var box = app.FindComponent<RoleCombobox>();
+        box.InvokeAsync(() => box.Instance.ValueChanged.InvokeAsync(roles));
+    }
+
+    private static void Send(Bunit.IRenderedComponent<AdminApp> app) => app.Find("#invite-form").Submit();
+
+    private static string? FieldError(Bunit.IRenderedComponent<AdminApp> app) =>
+        app.Find("#invite-email").Closest(".fl-field")!.QuerySelector(".fl-field__error")?.TextContent.Trim();
+}

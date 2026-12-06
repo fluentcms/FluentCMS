@@ -1,0 +1,24 @@
+@* The tabs of a page with two or three lists (decided in slice S4, A1, A2): each tab is a link to a query on the page's
+   route, ?tab=, or to a route of its own, with its count once it is read. *@
+
+<FlTabs Label="@Label" Value="@Current">
+    @foreach (var tab in Tabs)
+    {
+        <FlTab @key="tab.Value" Value="@tab.Value" Text="@tab.Text" Href="@tab.Href" Count="@CountOf(tab)" />
+    }
+</FlTabs>
+
+@code {
+    // The name of the row of tabs, such as "Users and invitations".
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<LinkTab> Tabs { get; set; } = [];
+
+    // The value of the tab of the page shown.
+    [Parameter, EditorRequired]
+    public string Current { get; set; } = string.Empty;
+
+    private static int? CountOf(LinkTab tab) => tab.Count is { } count ? (int)Math.Min(count, int.MaxValue) : null;
+}

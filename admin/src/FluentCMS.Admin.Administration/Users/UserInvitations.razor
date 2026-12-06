@@ -1,0 +1,171 @@
+@* The tab "Invitations" (admin/design/users-invitations.html#invitations): each pending invitation with its roles, when it
+   was sent and until when it is open, marked "Tomorrow" when it ends then (decided in slice S4, A10), and Revoke after the
+   question. Revoking one needs every grant of its roles (FCMS3103); the refusal stays in the card's alert. The list leaves
+   out an invitation whose sender no longer stands, which accept would refuse (#3391). *@
+@using System.Globalization
+@implements IDisposable
+@inject IManagementApi Api
+@inject AdminContext Context
+@inject FormatService Formats
+@inject TimeProvider Time
+@inject IFlToastService Toasts
+@inject IStringLocalizer<UsersResources> L
+@inject IStringLocalizer<CommonResources> Common
+@inject IStringLocalizer<AdminResources> Admin
+
+<FlCard aria-label="@L["Users.Invitations.Heading"]" aria-busy="@(loading ? "true" : null)" Flush>
+    @if (problem is not null)
+    {
+        <div class="fl-card__body"><FlAlert Tone="FlBadgeTone.Danger" Assertive>@problem</FlAlert></div>
+    }
+    <FlTable TRow="InvitationRecord" Label="@L["Users.Invitations.Heading"]" Rows="@invitations" RowId="@(row => row.Id.ToString("D"))"
+             Columns="@columns" Loading="@loading" Flush EmptyContent="@Nothing" />
+</FlCard>
+
+<ConfirmDialog Id="revoke-dialog" Open="@(asking is not null)" Title="@L["Users.Invitations.RevokeTitle"]"
+               Text="@(asking is { } invitation ? L["Users.Invitations.RevokeText", invitation.Email] : " ")" Confirm="@L["Users.Invitations.Revoke"]"
+               Busy="@busy" OnCancel="@(() => asking = null)" OnConfirm="RevokeAsync" />
+
+@code {
+    private IReadOnlyList<FlColumn<InvitationRecord>> columns = [];
+    private IReadOnlyList<InvitationRecord> invitations = [];
+    private bool loading = true;
+    private bool failed;
+    private InvitationRecord? asking;
+    private string? problem;
+    private bool busy;
+    private readonly CancellationTokenSource closing = new();
+
+    // The roles the caller may read, which name those of each invitation; null while they are read.
+    [Parameter]
+    public IReadOnlyList<RoleSummary>? Roles { get; set; }
+
+    // Told the number of pending invitations after each read.
+    [Parameter]
+    public EventCallback<int> OnCounted { get; set; }
+
+    // What a list without an invitation offers: "Invite a user".
+    [Parameter]
+    public RenderFragment? Empty { get; set; }
+
+    private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
+
+    protected override void OnInitialized() => columns =
+    [
+        new("email", L["Users.Invitations.Email"], row => @<span class="fl-table__title"><span dir="ltr">@row.Email</span></span>) { RowHeader = true },
+        new("roles", L["Users.Invitations.RolesColumn"], row => @<text>@RolesOf(row)</text>),
+        new("sent", L["Users.Invitations.SentColumn"], row => Moment(row.CreatedAt)),
+        new("expires", L["Users.Invitations.OpenUntil"], OpenUntil),
+        new("actions", L["Users.Invitations.Actions"], row =>
+            @<FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" aria-haspopup="dialog" Disabled="@busy" OnClick="@(() => Ask(row))">
+                @L["Users.Invitations.Revoke"]<span class="fl-visually-hidden">@L["Users.Invitations.RevokeWhich", row.Email]</span>
+            </FlButton>) { Actions = true },
+    ];
+
+    protected override Task OnInitializedAsync() => ReloadAsync();
+
+    public async Task ReloadAsync()
+    {
+        (loading, failed) = (true, false);
+        StateHasChanged();
+        try
+        {
+            invitations = await Api.GetInvitationsAsync(Closing);
+            await OnCounted.InvokeAsync(invitations.Count);
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception failure) when (UserProblems.IsFailure(failure))
+        {
+            (invitations, failed) = ([], true);
+        }
+
+        loading = false;
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        closing.Cancel();
+        closing.Dispose();
+    }
+
+    private RenderFragment Nothing => __builder =>
+    {
+        if (failed)
+        {
+            <div role="alert">
+                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@L["Users.Invitations.Failed"]">
+                    <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="ReloadAsync">@L["Users.Invitations.TryAgain"]</FlButton></Actions>
+                </FlEmptyState>
+            </div>
+        }
+        else
+        {
+            <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Mail" Title="@L["Users.Invitations.None"]" Actions="@Empty" />
+        }
+    };
+
+    private RenderFragment Moment(DateTimeOffset at) =>
+        @<time datetime="@at.ToString("O", CultureInfo.InvariantCulture)">@FluentCMS.Admin.Dashboard.DashboardTime.FullDayAndTime(Formats, Admin, at)</time>;
+
+    private RenderFragment OpenUntil(InvitationRecord row) => EndsTomorrow(row.ExpiresAt)
+        ? @<span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2">@Moment(row.ExpiresAt)<FlBadge Tone="FlBadgeTone.Warning">@L["Users.Invitations.Tomorrow"]</FlBadge></span>
+        : Moment(row.ExpiresAt);
+
+    // The day after today in the user's time zone.
+    private bool EndsTomorrow(DateTimeOffset end) =>
+        DateOnly.FromDateTime(Formats.Local(end)) == DateOnly.FromDateTime(Formats.Local(Time.GetUtcNow())).AddDays(1);
+
+    private string RolesOf(InvitationRecord invitation) => invitation.RoleIds.Count == 0
+        ? L["Users.Invitations.NoRole"]
+        : string.Join(", ", invitation.RoleIds.Select(Name));
+
+    // A role the caller may not read is named as such.
+    private string Name(Guid id) => Roles?.FirstOrDefault(role => role.Id == id) is { } role ? RoleNames.Of(role, Common, Context) : L["Users.Invitations.UnreadRole"];
+
+    private void Ask(InvitationRecord invitation) => (asking, problem) = (invitation, null);
+
+    private async Task RevokeAsync()
+    {
+        if (busy || asking is not { } invitation)
+        {
+            return;
+        }
+
+        busy = true;
+        var changed = true;
+        try
+        {
+            await Api.RevokeInvitationAsync(invitation.Id, Closing);
+            Toasts.Show(new FlToastMessage { Title = L["Users.Invitations.Revoked", invitation.Email], Tone = FlBadgeTone.Success });
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception failure) when (UserProblems.Has(failure, UserProblems.InvitationNotFound))
+        {
+            problem = L["Users.Invitations.Gone", invitation.Email];
+        }
+        catch (Exception failure) when (UserProblems.IsAboveReach(failure))
+        {
+            (problem, changed) = (L["Users.Invitations.AboveReach", invitation.Email], false);
+        }
+        catch (Exception failure) when (UserProblems.IsFailure(failure))
+        {
+            (problem, changed) = (L["Users.Invitations.RevokeFailed"], false);
+        }
+        finally
+        {
+            (busy, asking) = (false, null);
+        }
+
+        if (changed)
+        {
+            await ReloadAsync();
+        }
+    }
+}

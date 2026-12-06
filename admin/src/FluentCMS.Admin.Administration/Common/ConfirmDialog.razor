@@ -1,0 +1,48 @@
+@* The question before an action that cannot be undone from the same screen, or that takes access or data away (decided in
+   slice S4, "One rule for confirmations"): an alert dialog that names what is affected, Cancel first with the focus, and the
+   action as the danger button, or as the primary one where a later action brings it back. The page closes it on an answer
+   and shows the result in its card. *@
+@inject IStringLocalizer<CommonResources> L
+
+<FlDialog id="@Id" Alert Size="FlSize.Small" Title="@Title" aria-describedby="@($"{Id}-text")"
+          Open="@Open" OpenChanged="@(open => open ? Task.CompletedTask : OnCancel.InvokeAsync())">
+    <ChildContent>
+        <p id="@($"{Id}-text")">@Text</p>
+    </ChildContent>
+    <Footer>
+        <FlButton autofocus OnClick="OnCancel">@L["Common.Dialog.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Danger="@Danger" Busy="@Busy" OnClick="OnConfirm">@Confirm</FlButton>
+    </Footer>
+</FlDialog>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = string.Empty;
+
+    [Parameter]
+    public bool Open { get; set; }
+
+    // The question, with the verb of the action: "End the session?".
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    // What the action does, and to whom.
+    [Parameter, EditorRequired]
+    public string Text { get; set; } = string.Empty;
+
+    // The words of the action's button.
+    [Parameter, EditorRequired]
+    public string Confirm { get; set; } = string.Empty;
+
+    [Parameter]
+    public bool Danger { get; set; } = true;
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    [Parameter]
+    public EventCallback OnConfirm { get; set; }
+}

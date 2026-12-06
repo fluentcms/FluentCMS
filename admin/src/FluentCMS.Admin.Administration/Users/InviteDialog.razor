@@ -1,0 +1,155 @@
+@* The invitation (admin/design/records-users.html#invite-dialog, users-invitations.html#invite-*): an address and the roles
+   the new user gets, in one combobox (decided in slice S4, A9). A refusal of the server shows in the dialog, which stays
+   open: under the address when it is not one or is taken, in the alert on top otherwise; a role that no longer exists
+   clears the roles. Cancel and Escape drop what was typed without a question (A4). Sending needs every grant of the roles,
+   and of those of a pending invitation to the address, which the new one ends (FCMS3103). *@
+@implements IDisposable
+@inject IManagementApi Api
+@inject FormatService Formats
+@inject IFlToastService Toasts
+@inject IStringLocalizer<UsersResources> L
+@inject IStringLocalizer<CommonResources> Common
+@inject IStringLocalizer<AdminResources> Admin
+
+<FlDialog id="invite-dialog" Size="FlSize.Small" Title="@L["Users.Invite.Heading"]" Open="@Open" OpenChanged="@(open => open ? Task.CompletedTask : CloseAsync())">
+    <ChildContent>
+        @if (problem is not null)
+        {
+            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@problem</FlAlert>
+        }
+        <div>@L["Users.Invite.Intro"]</div>
+        <form id="invite-form" novalidate @onsubmit="SendAsync">
+            <FlField Label="@L["Users.Invite.Email"]" Required Error="@emailError" For="invite-email">
+                <FlTextInput id="invite-email" Type="FlTextInputType.Email" dir="ltr" autocomplete="off" autofocus
+                             Value="@email" ValueChanged="@((string? value) => email = value)" ValueExpression="@(() => email)" />
+            </FlField>
+        </form>
+        @if (RolesFailed)
+        {
+            <FlAlert Tone="FlBadgeTone.Danger" Assertive>
+                <ChildContent>@L["Users.Invite.RolesFailed"]</ChildContent>
+                <Actions><FlButton Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="OnRetryRoles">@L["Users.Invite.RolesTryAgain"]</FlButton></Actions>
+            </FlAlert>
+        }
+        else if (Roles is null)
+        {
+            <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Users.Invite.RolesLoading"]</p>
+        }
+        else
+        {
+            <RoleCombobox Id="invite-roles" Label="@L["Users.Invite.Roles"]" Roles="@Roles" Value="@chosen" ValueChanged="@(value => chosen = value)"
+                          Placeholder="@L["Users.Invite.ChooseRoles"]" EmptyHelp="@L["Users.Invite.NoRole"]" Disabled="@busy" />
+        }
+    </ChildContent>
+    <Footer>
+        <FlButton OnClick="CloseAsync">@Common["Common.Dialog.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="invite-form" Icon="FlIcons.Send" Busy="@busy">@L["Users.Invite.Send"]</FlButton>
+    </Footer>
+</FlDialog>
+
+@code {
+    private string? email;
+    private IReadOnlyList<Guid> chosen = [];
+    private string? emailError;
+    private string? problem;
+    private bool busy;
+    private readonly CancellationTokenSource closing = new();
+
+    [Parameter]
+    public bool Open { get; set; }
+
+    // The roles the caller may hand out; null while they are read.
+    [Parameter]
+    public IReadOnlyList<RoleSummary>? Roles { get; set; }
+
+    [Parameter]
+    public bool RolesFailed { get; set; }
+
+    [Parameter]
+    public EventCallback OnRetryRoles { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    // A send reached the server, whatever it answered, so the page reads what is pending again; true when a role no longer
+    // exists, so that the roles are read again too.
+    [Parameter]
+    public EventCallback<bool> OnChanged { get; set; }
+
+    private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
+
+    public void Dispose()
+    {
+        closing.Cancel();
+        closing.Dispose();
+    }
+
+    private Task CloseAsync()
+    {
+        (email, chosen, emailError, problem) = (null, [], null, null);
+        return OnClose.InvokeAsync();
+    }
+
+    private async Task SendAsync()
+    {
+        if (busy)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            (emailError, problem) = (L["Users.Invite.EmailRequired"], null);
+            return;
+        }
+
+        (busy, emailError, problem) = (true, null, null);
+        var (sent, rolesGone) = (false, false);
+        try
+        {
+            var invitation = await Api.InviteAsync(email.Trim(), chosen, Closing);
+            Toasts.Show(new FlToastMessage
+            {
+                Title = L["Users.Invite.Sent", invitation.Email],
+                Text = L["Users.Invite.SentUntil", FluentCMS.Admin.Dashboard.DashboardTime.FullDayAndTime(Formats, Admin, invitation.ExpiresAt)],
+                Tone = FlBadgeTone.Success,
+            });
+            sent = true;
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception failure) when (UserProblems.Has(failure, UserProblems.InvalidEmail, "email"))
+        {
+            emailError = L["Users.Invite.EmailInvalid"];
+        }
+        catch (Exception failure) when (UserProblems.Has(failure, UserProblems.EmailTaken))
+        {
+            emailError = L["Users.Invite.EmailTaken"];
+        }
+        catch (Exception failure) when (UserProblems.Has(failure, UserProblems.UnknownRole))
+        {
+            (problem, chosen, rolesGone) = (L["Users.Invite.UnknownRole"], [], true);
+        }
+        catch (Exception failure) when (UserProblems.IsAboveReach(failure))
+        {
+            problem = L["Users.Invite.AboveReach"];
+        }
+        catch (Exception failure) when (UserProblems.IsFailure(failure))
+        {
+            problem = L["Users.Invite.Failed"];
+        }
+        finally
+        {
+            busy = false;
+        }
+
+        if (sent)
+        {
+            await CloseAsync();
+        }
+
+        await OnChanged.InvokeAsync(rolesGone);
+    }
+}
