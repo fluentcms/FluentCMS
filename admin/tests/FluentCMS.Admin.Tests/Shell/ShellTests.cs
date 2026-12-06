@@ -574,6 +574,19 @@ public sealed class ShellTests : AdminTestContext
         palette.Items.Single(item => item.Label == "New entry in Article").Href.ShouldBe("content/article/new");
     }
 
+    [Theory]
+    [InlineData(false, "Ctrl K")]
+    [InlineData(true, "⌘ K")]
+    public void TheKeyCapsOfThePalettesButtonFollowThePlatform(bool apple, string caps)
+    {
+        Document.Setup<bool>("isApplePlatform").SetResult(apple);
+
+        var app = Load();
+
+        app.WaitForAssertion(() => string.Join(' ', app.FindAll("#palette-button kbd").Select(key => key.TextContent)).ShouldBe(caps));
+        app.Find("#palette-button").GetAttribute("aria-keyshortcuts").ShouldBe("Control+K Meta+K");
+    }
+
     // The theme is a group of choices in the user menu, checked as the shell's theme is.
     [Fact]
     public void TheThemeIsChosenInTheUserMenu()

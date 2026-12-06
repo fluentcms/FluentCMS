@@ -33,6 +33,10 @@
         else
         {
             <div class="fl-stack">
+                @if (compared is not null)
+                {
+                    <div class="fl-cluster"><FlButton Variant="FlButtonVariant.Subtle" Icon="FlIcons.ArrowLeft" DirectionalIcon OnClick="BackToVersions">@L["Content.Versions.Back"]</FlButton></div>
+                }
                 @if (versions.Count > 1)
                 {
                     <div class="admin-fields">
@@ -43,7 +47,7 @@
                             <FlSelect Options="@Choices" Value="@to" ValueExpression="@(() => to)" ValueChanged="@((string? value) => to = value)" />
                         </FlField>
                     </div>
-                    <div class="fl-cluster"><FlButton Icon="FlIcons.Columns3" OnClick="Compare">@L["Content.Versions.Compare"]</FlButton></div>
+                    <div class="fl-cluster"><FlButton @ref="compareButton" Icon="FlIcons.Columns3" OnClick="Compare">@L["Content.Versions.Compare"]</FlButton></div>
                 }
                 @if (compared is { } pair)
                 {
@@ -99,6 +103,8 @@
     // The two versions compared, the earlier first; each Compare draws a new comparison, which drops the answer of the last.
     private (int From, int To)? compared;
     private int comparisons;
+    private FlButton? compareButton;
+    private bool focusCompare;
 
     // The read of the panel while it is open on one entry and locale, cancelled as it closes or moves on.
     private CancellationTokenSource? session;
@@ -267,6 +273,18 @@
         }
 
         (compared, comparisons) = (left <= right ? (left, right) : (right, left), comparisons + 1);
+    }
+
+    // The pressed button leaves the panel, so focus goes to Compare.
+    private void BackToVersions() => (compared, comparisons, focusCompare) = (null, comparisons + 1, true);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusCompare && compareButton is not null)
+        {
+            focusCompare = false;
+            await compareButton.FocusAsync();
+        }
     }
 
     private Task OnOpenChangedAsync(bool open) => open ? Task.CompletedTask : OnClose.InvokeAsync();

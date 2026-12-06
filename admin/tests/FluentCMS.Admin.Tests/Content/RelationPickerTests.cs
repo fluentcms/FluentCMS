@@ -182,6 +182,54 @@ public sealed class RelationPickerTests : RelationTesting
         App.WaitForAssertion(() => Uri.UnescapeDataString(navigation.Uri).ShouldContain($"filter[author][eq]={ada:D}"));
     }
 
+    // A picker cannot open itself, so a relation filter inside it finds the target's entries by their label in a combobox.
+    [Fact]
+    public void ARelationFilterInsideThePickerChoosesItsEntriesInACombobox()
+    {
+        var ada = Content.Add("author", new JsonObject { ["name"] = "Ada Lovelace" });
+        Content.Add("author", new JsonObject { ["name"] = "Grace Hopper" });
+        var author = Field("author", "relation");
+        author["relation"] = new JsonObject { ["target"] = "author" };
+        Management.SetTypes(MainSite, Type("article", fields: [Field("title"), author]), Type("author", fields: Field("name", required: true)));
+        Content.Add("article", new JsonObject { ["title"] = "Notes", ["author"] = ada.ToString("D") });
+        StartShell();
+        Open(new RelationPickerRequest { Type = "article", Multiple = true });
+        App.WaitForAssertion(() => Rows().Count.ShouldBe(1));
+
+        Button(Picker.QuerySelector(".fl-toolbar")!, Text("Content.Filter.Add")).Click();
+        App.Find("#relation-picker-filter-dialog select").Change("author");
+        App.WaitForAssertion(() => App.Find("#relation-picker-filter-dialog input[role='combobox']").Input("Ada"));
+        var dialog = App.Find("#relation-picker-filter-dialog");
+        dialog.TextContent.ShouldContain(Text("Content.Filter.EntriesHelp", "Author", "25"));
+        dialog.QuerySelectorAll("button").ShouldNotContain(button => button.TextContent.Trim() == Text("Content.Relation.ChooseEntry"));
+        App.WaitForAssertion(() => Content.Reads.Last().ShouldContain("filter[name][contains]=Ada"));
+        App.WaitForAssertion(() => App.Find("#relation-picker-filter-dialog [role='option']").TextContent.ShouldContain("Ada Lovelace"));
+        App.Find("#relation-picker-filter-dialog [role='option']").Click();
+        Button(App.Find("#relation-picker-filter-dialog"), Text("Content.Filter.Apply")).Click();
+
+        App.WaitForAssertion(() => Uri.UnescapeDataString(Content.Reads.Last()).ShouldContain($"filter[author][eq]={ada:D}"));
+        App.WaitForAssertion(() => Picker.QuerySelector(".fl-toolbar")!.TextContent.ShouldContain("Ada Lovelace"));
+    }
+
+    [Fact]
+    public void ARelationFilterInsideThePickerToATypeTheUserMayNotReadTakesIds()
+    {
+        var author = Field("author", "relation");
+        author["relation"] = new JsonObject { ["target"] = "author" };
+        Management.SetTypes(MainSite, Type("article", fields: [Field("title"), author]), Type("author", fields: Field("name", required: true)));
+        Management.Access[MainSite]["types"]!.AsObject().Remove("author");
+        Content.Add("article", new JsonObject { ["title"] = "Notes" });
+        StartShell();
+        Open(new RelationPickerRequest { Type = "article", Multiple = true });
+        App.WaitForAssertion(() => Rows().Count.ShouldBe(1));
+
+        Button(Picker.QuerySelector(".fl-toolbar")!, Text("Content.Filter.Add")).Click();
+        App.Find("#relation-picker-filter-dialog select").Change("author");
+
+        App.WaitForAssertion(() => App.FindAll("#relation-picker-filter-dialog input[role='combobox']").ShouldBeEmpty());
+        App.Find("#relation-picker-filter-dialog").TextContent.ShouldContain(Text("Content.Filter.IdHelp"));
+    }
+
     private Task<IReadOnlyList<ContentEntry>?> Open(RelationPickerRequest request)
     {
         Task<IReadOnlyList<ContentEntry>?> picking = null!;

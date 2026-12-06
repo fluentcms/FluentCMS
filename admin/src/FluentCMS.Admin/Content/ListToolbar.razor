@@ -4,7 +4,7 @@
    them back to it, so that the page reads what the address says; the relation picker passes them as a query instead, and
    takes each change. A filter is set in a dialog: a field the list may filter on, a condition its type takes, and a value
    read as the field's type, the numbers of a list in the user's format and the entries of a relation from the picker when there is one.
-   Inside the picker, which is one dialog, a relation filter takes ids as text. *@
+   Inside the picker, which is one dialog, a relation filter chooses its entries in a combobox. *@
 @using FluentCMS.Admin.Pickers
 @using Microsoft.Extensions.DependencyInjection
 @inject FormatService Format
@@ -84,6 +84,21 @@
                             <div><FlButton Icon="FlIcons.Search" OnClick="PickAsync">@L[ListFilters.TakesList(draftOperator) ? "Content.Relation.ChooseEntries" : "Content.Relation.ChooseEntry"]</FlButton></div>
                             @Error
                         </div>
+                    }
+                    else if (InPlaceTarget(field) is { } inPlace)
+                    {
+                        <FlField Label="@L[ListFilters.TakesList(draftOperator) ? "Content.Filter.Values" : "Content.Filter.Value"]"
+                                 Help="@L["Content.Filter.EntriesHelp", AdminLabels.Type(inPlace, L), RelationReads.PageSize]" Error="@error">
+                            @if (ListFilters.TakesList(draftOperator))
+                            {
+                                <FlCombobox TValue="List<string>" Options="@ChosenOptions" Search="@FindIn(inPlace)" Value="@values"
+                                            ValueChanged="@((List<string> chosen) => (values, error) = ([.. chosen], null))" ValueExpression="@(() => values)" />
+                            }
+                            else
+                            {
+                                <FlCombobox TValue="string" Options="@ChosenOptions" Search="@FindIn(inPlace)" @bind-Value="choice0" />
+                            }
+                        </FlField>
                     }
                     else if (draftOperator == FilterOperator.Between)
                     {
@@ -197,6 +212,10 @@
     [Parameter]
     public string IdPrefix { get; set; } = "";
 
+    // The locale the entries of a relation filter are read in, as the picker reads its own; null is the site's default.
+    [Parameter]
+    public string? Locale { get; set; }
+
     private bool Bound => !QueryChanged.HasDelegate;
 
     private bool HasFilters => filters.Count > 0 || status is not null;
@@ -294,6 +313,38 @@
     private SchemaTypeDescription? TargetOf(FilterField field) =>
         field.Field is { Type: "relation", Relation.Target: var target } ? Context.Schema?.Types.FirstOrDefault(type => type.Name == target) : null;
 
+    // Inside the picker, which cannot open itself, a relation filter chooses its entries in place, by their label (README
+    // point 11); a target that can be searched by neither the index nor its label takes ids as text.
+    private SchemaTypeDescription? InPlaceTarget(FilterField field) =>
+        !Bound && TargetOf(field) is { } target && Context.MayRead(target.Name)
+        && (ByIndex(target) || RelationReads.FiltersLabel(target, FilterTypes))
+            ? target
+            : null;
+
+    private bool ByIndex(SchemaTypeDescription target) => Context.SearchIndex && target.Fields.Any(item => item.Searchable && !item.Hidden);
+
+    private IReadOnlyList<FlComboboxOption> ChosenOptions =>
+        [.. values.Append(choice0).OfType<string>().Where(value => value.Length > 0).Distinct(StringComparer.Ordinal).Select(value => new FlComboboxOption(value, RelatedLabel(value)))];
+
+    // The first page of the target's entries that match the text, by the label as the picker reads it.
+    private Func<string, CancellationToken, ValueTask<IReadOnlyList<FlComboboxOption>>> FindIn(SchemaTypeDescription target) => async (text, cancellationToken) =>
+    {
+        try
+        {
+            var answer = await Client.ListEntriesAsync(target.Name, RelationReads.Page(target, [], text, ByIndex(target), null, Locale), cancellationToken);
+            foreach (var entry in answer.Items)
+            {
+                labels[entry.Id] = AdminLabels.Entry(target, entry);
+            }
+
+            return [.. answer.Items.Select(entry => new FlComboboxOption(entry.Id.ToString("D"), labels[entry.Id]))];
+        }
+        catch (Exception exception) when (exception is ApiProblemException or HttpRequestException or JsonException)
+        {
+            return [];
+        }
+    };
+
     private string RelatedLabel(string value) => Guid.TryParse(value, out var id) && labels.TryGetValue(id, out var label) ? label : value;
 
     private async Task PickAsync()
@@ -344,7 +395,7 @@
 
             try
             {
-                foreach (var (id, entry) in await RelationReads.LabelsAsync(Client, target, missing, null, CancellationToken.None))
+                foreach (var (id, entry) in await RelationReads.LabelsAsync(Client, target, missing, Locale, CancellationToken.None))
                 {
                     labels[id] = AdminLabels.Entry(target, entry);
                 }
@@ -439,6 +490,11 @@
     private List<string> Texts(FilterField field)
     {
         var count = draftOperator == FilterOperator.Between ? 2 : 1;
+        if (InPlaceTarget(field) is not null)
+        {
+            return ListFilters.TakesList(draftOperator) ? values : choice0 is { Length: > 0 } chosen ? [chosen] : [];
+        }
+
         if (ListFilters.TakesList(draftOperator))
         {
             return TargetOf(field) is not null && Picker is not null ? values

@@ -48,6 +48,28 @@ public sealed class EntryDetailsTests : ContentFormTestContext
     }
 
     [Fact]
+    public void ALocaleWithAPublishAndAnUnpublishScheduledShowsBothBadgesOneUnderTheOtherEachNamed()
+    {
+        var id = Content.Add("post", new JsonObject { ["title"] = "Hello" }, status: "published");
+        Content.Add("post", new JsonObject { ["title"] = "Bonjour" }, id: id, locale: "fr");
+        Content.Schedule(id, "publish", new DateTimeOffset(2030, 5, 1, 8, 0, 0, TimeSpan.Zero), locale: "fr");
+        Content.Schedule(id, "unpublish", new DateTimeOffset(2030, 6, 1, 8, 0, 0, TimeSpan.Zero), locale: "fr");
+        Content.Schedule(id, "publish", new DateTimeOffset(2030, 5, 1, 8, 0, 0, TimeSpan.Zero));
+
+        var app = Load($"content/post/{id:D}");
+
+        var rows = app.FindAll("#card-status dd");
+        rows[0].QuerySelector(".admin-facts__lines").ShouldBeNull();
+        rows[0].QuerySelector(".fl-badge--pending .fl-visually-hidden").ShouldNotBeNull();
+        var lines = rows[1].QuerySelector(".admin-facts__lines").ShouldNotBeNull();
+        var badges = lines.QuerySelectorAll(".fl-badge");
+        badges.Length.ShouldBe(3);
+        badges[1].TextContent.ShouldStartWith(Text("Content.Badge.PublishAt") + " ");
+        badges[2].TextContent.ShouldStartWith(Text("Content.Badge.UnpublishAt") + " ");
+        lines.QuerySelectorAll(".fl-visually-hidden").ShouldBeEmpty();
+    }
+
+    [Fact]
     public void ALocaleTheUserMayNotReadHasNoRowAndIsNotOfferedSideBySide()
     {
         var limited = Management.Access[MainSite].DeepClone().AsObject();

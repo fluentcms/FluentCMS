@@ -27,6 +27,11 @@ export function setProperty(name, value) {
     document.documentElement.style.setProperty(name, value);
 }
 
+export function isApplePlatform() {
+    const platform = navigator.userAgentData?.platform || navigator.platform || "";
+    return /mac|iphone|ipad|ipod/i.test(platform);
+}
+
 // Wrapped, since no element may have focus.
 export function rememberFocus() {
     return { element: document.activeElement };

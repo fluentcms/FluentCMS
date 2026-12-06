@@ -81,6 +81,7 @@ FluentCMS.Admin.Content.EntryVersionsPanel.MayRestore.get -> bool
 FluentCMS.Admin.Content.EntryVersionsPanel.MayRestore.set -> void
 FluentCMS.Admin.Content.EntryVersionsPanel.OnClose.get -> Microsoft.AspNetCore.Components.EventCallback
 FluentCMS.Admin.Content.EntryVersionsPanel.OnClose.set -> void
+override FluentCMS.Admin.Content.EntryVersionsPanel.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.Content.EntryVersionsPanel.OnParametersSetAsync() -> System.Threading.Tasks.Task!
 FluentCMS.Admin.Content.EntryVersionsPanel.OnRestore.get -> Microsoft.AspNetCore.Components.EventCallback<int>
 FluentCMS.Admin.Content.EntryVersionsPanel.OnRestore.set -> void
@@ -266,6 +267,8 @@ FluentCMS.Admin.Content.ListToolbar
 FluentCMS.Admin.Content.ListToolbar.End.get -> Microsoft.AspNetCore.Components.RenderFragment?
 FluentCMS.Admin.Content.ListToolbar.End.set -> void
 FluentCMS.Admin.Content.ListToolbar.ListToolbar() -> void
+FluentCMS.Admin.Content.ListToolbar.Locale.get -> string?
+FluentCMS.Admin.Content.ListToolbar.Locale.set -> void
 override FluentCMS.Admin.Content.ListToolbar.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.Content.ListToolbar.OnParametersSetAsync() -> System.Threading.Tasks.Task!
 FluentCMS.Admin.Content.ListToolbar.Searchable.get -> bool
@@ -487,6 +490,7 @@ override FluentCMS.Admin.Pages.NotFoundPage.OnParametersSet() -> void
 override FluentCMS.Admin.Plugins.PluginRouteView.OnInitialized() -> void
 override FluentCMS.Admin.Plugins.PluginWidgetTile.OnInitializedAsync() -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.Shell.AdminCommandPalette.OnInitialized() -> void
+override FluentCMS.Admin.Shell.AdminLayout.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.Shell.AdminLayout.OnInitializedAsync() -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.Shell.AdminNavigation.OnInitializedAsync() -> System.Threading.Tasks.Task!
 override FluentCMS.Admin.Shell.AdminOverlayOutlet.OnInitialized() -> void

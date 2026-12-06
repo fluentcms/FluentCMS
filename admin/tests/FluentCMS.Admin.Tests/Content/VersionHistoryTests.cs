@@ -280,6 +280,30 @@ public sealed class VersionHistoryTests : ContentFormTestContext
         _announcer.Messages.ShouldBe(["Fields changed: 1."]);
     }
 
+    [Fact]
+    public void BackToVersionsLeavesAComparisonForTheList()
+    {
+        var id = TwoVersions();
+        Content.Diffs[("en", 1, 2)] = new JsonArray(Change("title", "changed", "First", "Now"));
+        var app = Load($"content/post/{id:D}");
+        var panel = OpenHistory(app);
+        panel.WaitForAssertion(() => Rows(panel).Count.ShouldBe(2));
+        panel.FindAll("button").ShouldNotContain(button => button.TextContent.Trim() == "Back to versions");
+
+        Button(panel, "Compare").Click();
+        panel.WaitForAssertion(() => DiffRows(panel, "title").ShouldHaveSingleItem());
+        Button(panel, "Back to versions").Click();
+
+        panel.WaitForAssertion(() => Rows(panel).Count.ShouldBe(2));
+        app.FindComponents<VersionComparison>().ShouldBeEmpty();
+        var compare = panel.FindComponents<FlButton>().Single(button => button.Find("button").TextContent.Trim() == "Compare").Instance;
+        var compareElement = compare.GetType().GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+            .Where(field => field.FieldType == typeof(Microsoft.AspNetCore.Components.ElementReference))
+            .Select(field => ((Microsoft.AspNetCore.Components.ElementReference)field.GetValue(compare)!).Id).First();
+        app.WaitForAssertion(() => Focused().ShouldBe(compareElement));
+        panel.FindAll("button").ShouldNotContain(button => button.TextContent.Trim() == "Back to versions");
+    }
+
     // Each Compare draws a new comparison, which drops the answer of the one before it.
     [Fact]
     public async Task ASlowCompareIsOvertakenByTheNextOne()

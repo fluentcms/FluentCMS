@@ -77,6 +77,20 @@ internal sealed class DocumentInterop(IJSRuntime js) : IAsyncDisposable
         return await document.InvokeAsync<bool>("copyText", text);
     }
 
+    // Whether the browser runs on an Apple platform, where the command key is ⌘ rather than Ctrl; false when it cannot be read.
+    public async ValueTask<bool> IsApplePlatformAsync()
+    {
+        try
+        {
+            var document = await Module();
+            return await document.InvokeAsync<bool>("isApplePlatform");
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException)
+        {
+            return false;
+        }
+    }
+
     // While on, closing or reloading the tab asks first (beforeunload); the browser words the question.
     public async ValueTask GuardUnloadAsync(bool on)
     {
