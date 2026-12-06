@@ -81,6 +81,23 @@ public sealed class EntryTrashTests : ContentFormTestContext
         Toasts(app).ShouldContain("Restored from the trash.");
     }
 
+    [Fact]
+    public void WithoutTheRestoreAccessTheEntryInTheTrashShowsItsFactsAlone()
+    {
+        Management.Access[MainSite]["types"]!["article"]!["restore"] = false;
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        Content.MoveToTrash(id, MovedOn);
+
+        var app = Load($"content/article/{id:D}");
+
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("This entry is in the trash"));
+        var text = app.Find("#entry-state").TextContent;
+        text.ShouldContain("Hello");
+        text.ShouldContain("Dec 19, 2026");
+        text.ShouldNotContain(Text("Content.Form.InTrash.Hint"));
+        app.FindAll("#entry-state button").ShouldNotContain(button => button.TextContent.Trim() == "Restore");
+    }
+
     // The lookup is allowed to a user who may only purge, so the server may refuse the restore: Restore is then not offered
     // again. A conflict, such as a slug taken meanwhile, keeps it.
     [Theory]

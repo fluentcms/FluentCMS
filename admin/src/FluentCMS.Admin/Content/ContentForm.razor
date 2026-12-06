@@ -52,7 +52,7 @@
         </div>
         break;
     case FormState.InTrash when trashed is { } inTrash:
-        <EntryInTrash Type="@(type!)" Entry="@inTrash.Entry" Site="@CurrentSite.Site" Locale="@inTrash.Locale" Back="@BackButton(FlButtonVariant.Subtle)" OnRestored="ReloadAsync" />
+        <EntryInTrash Type="@(type!)" Entry="@inTrash.Entry" Site="@CurrentSite.Site" Locale="@inTrash.Locale" MayRestore="@(Access.ForType(type!.Name)?.Restore == true)" Back="@BackButton(FlButtonVariant.Subtle)" OnRestored="ReloadAsync" />
         break;
     default:
         @* Loading and a failed read are drawn here too, so that the preview pane is kept through a read of the same entry. *@
