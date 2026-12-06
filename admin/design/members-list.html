@@ -23,7 +23,6 @@
 <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
 <symbol id="i-chevrons-up-down" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5" /><path d="m7 9 5-5 5 5" /></symbol>
 <symbol id="i-circle-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><line x1="12" x2="12" y1="8" y2="12" /><line x1="12" x2="12.01" y1="16" y2="16" /></symbol>
-<symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m16 9-5.5 5.5L8 12" /></symbol>
 <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /></symbol>
 <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></symbol>
 <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></symbol>
@@ -376,7 +375,7 @@
     </div>
   </div>
   <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="add-dialog">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="add-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add the member</button>
+    <button class="fl-button" type="button" command="close" commandfor="add-dialog">Cancel</button><a class="fl-button fl-button--primary" href="members-states.html#added"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add the member</a>
   </footer>
 </dialog>
 <dialog class="fl-dialog fl-dialog--s" id="add-filled" aria-labelledby="add-filled-title">
@@ -398,7 +397,7 @@
     </div>
   </div>
   <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="add-filled">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="add-filled"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add the member</button>
+    <button class="fl-button" type="button" command="close" commandfor="add-filled">Cancel</button><a class="fl-button fl-button--primary" href="members-states.html#added"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add the member</a>
   </footer>
 </dialog>
 <dialog class="fl-dialog fl-dialog--s" id="add-invalid" aria-labelledby="add-invalid-title">
@@ -421,7 +420,53 @@
     </div>
   </div>
   <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="add-invalid">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="add-invalid"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add the member</button>
+    <button class="fl-button" type="button" command="close" commandfor="add-invalid">Cancel</button><a class="fl-button fl-button--primary" href="members-states.html#added"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add the member</a>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="add-required" aria-labelledby="add-required-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="add-required-title">Add a member</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="add-required"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div>The member is sent a link to choose its password, which also verifies its address.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="add-required-email">Email address <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="email" id="add-required-email" autocomplete="off" aria-describedby="add-required-email-error" aria-invalid="true" required></span>
+  <p class="fl-field__error" id="add-required-email-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>Enter the email address of the member.</p>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="add-required-name">Display name (optional)</label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="add-required-name" value="Kofi Mensah" maxlength="128" autocomplete="off"></span>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="add-required">Cancel</button><a class="fl-button fl-button--primary" href="members-states.html#added"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add the member</a>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="add-failed" aria-labelledby="add-failed-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="add-failed-title">Add a member</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="add-failed"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The member could not be added. Try again.</p></div></div>
+<div>The member is sent a link to choose its password, which also verifies its address.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="add-failed-email">Email address <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="email" id="add-failed-email" value="kofi.mensah@example.org" autocomplete="off" required></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="add-failed-name">Display name (optional)</label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="add-failed-name" value="Kofi Mensah" maxlength="128" autocomplete="off"></span>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="add-failed">Cancel</button><a class="fl-button fl-button--primary" href="members-states.html#added"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add the member</a>
   </footer>
 </dialog>
 <dialog class="fl-dialog fl-dialog--s" id="add-refused" aria-labelledby="add-refused-title">
@@ -444,12 +489,9 @@
     </div>
   </div>
   <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="add-refused">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="add-refused"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add the member</button>
+    <button class="fl-button" type="button" command="close" commandfor="add-refused">Cancel</button><a class="fl-button fl-button--primary" href="members-states.html#added"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add the member</a>
   </footer>
 </dialog>
-<div class="fl-toast-region" id="added-toast" role="region" aria-label="Notifications" popover="manual">
-  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The member kofi.mensah@example.org was added and sent a link to choose its password.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="added-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-</div>
 
 <!-- frame: start -->
   </main>

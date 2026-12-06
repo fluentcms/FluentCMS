@@ -183,7 +183,7 @@
 <div class="fl-stack fl-app-shell__page">
 <header class="fl-page-header">
   <div class="fl-page-header__main">
-    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Roles</h1><span class="fl-page-header__count">14<span class="fl-visually-hidden"> roles</span></span></div>
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Roles</h1><span class="fl-page-header__count">15<span class="fl-visually-hidden"> roles</span></span></div>
     <p class="fl-page-header__subtitle">A role gives its holders the permissions it grants, in its site or in every site. These are the roles you manage.</p>
   </div>
   <div class="fl-page-header__actions"><a class="fl-button fl-button--primary" href="roles-new.html"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>New role</a></div>
@@ -197,13 +197,15 @@
   <table class="fl-table">
     <thead><tr><th scope="col">Name</th><th scope="col">Site</th><th scope="col">Description</th><th scope="col">Second factor</th></tr></thead>
     <tbody>
-<tr><th scope="row"><span class="fl-table__title"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><a class="fl-link fl-link--quiet" href="#">Administrator</a><span class="fl-badge">Built in</span></span></span></th><td>Every site</td><td>Manages the instance, except what only Super Admin may.</td><td>Required</td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><a class="fl-link fl-link--quiet" href="#">Author</a><span class="fl-badge">Built in</span></span></span></th><td>Every site</td><td>Writes entries and publishes its own.</td><td></td></tr>
 <tr><th scope="row"><span class="fl-table__title"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><a class="fl-link fl-link--quiet" href="#">Developer</a></span></span></th><td>Every site</td><td>Changes the schema and manages API keys.</td><td>Required</td></tr>
-<tr><th scope="row"><span class="fl-table__title"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><a class="fl-link fl-link--quiet" href="#">Editor</a><span class="fl-badge">Built in</span></span></span></th><td>Every site</td><td>Writes and publishes entries.</td><td></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><a class="fl-link fl-link--quiet" href="roles-states.html#built-in">Editor</a><span class="fl-badge">Built in</span></span></span></th><td>Every site</td><td>Writes and publishes entries.</td><td></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><a class="fl-link fl-link--quiet" href="#">Manager</a></span></span></th><td>Every site</td><td>Manages users, roles, keys and members, except what only Super Admin may.</td><td>Required</td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><a class="fl-link fl-link--quiet" href="#">Member</a><span class="fl-badge">Built in</span></span></span></th><td>Every site</td><td>What a member who signed in to a site may read.</td><td></td></tr>
 <tr><th scope="row"><span class="fl-table__title"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><a class="fl-link fl-link--quiet" href="#">Importer</a></span></span></th><td>Northwind Journal</td><td>Creates and updates entries from the import script.</td><td></td></tr>
 <tr><th scope="row"><span class="fl-table__title"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><a class="fl-link fl-link--quiet" href="#">Press</a></span></span></th><td>Northwind Journal</td><td>Reads press releases before they are published.</td><td></td></tr>
 <tr><th scope="row"><span class="fl-table__title"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><a class="fl-link fl-link--quiet" href="#">Preview reader</a></span></span></th><td>Northwind Journal</td><td>Reads drafts for the preview of the website.</td><td></td></tr>
-<tr><th scope="row"><span class="fl-table__title"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><a class="fl-link fl-link--quiet" href="#">Public</a><span class="fl-badge fl-badge--info">Public</span></span></span></th><td>Every site</td><td>What anyone reads in a site without a Public role of its own.</td><td></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><a class="fl-link fl-link--quiet" href="#">Public</a><span class="fl-badge fl-badge--info">Public</span><span class="fl-badge">Built in</span></span></span></th><td>Every site</td><td>What anyone reads in a site without a Public role of its own.</td><td></td></tr>
 <tr><th scope="row"><span class="fl-table__title"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><a class="fl-link fl-link--quiet" href="#">Public</a><span class="fl-badge fl-badge--info">Public</span></span></span></th><td>Northwind Careers</td><td>Open positions and the pages of the careers site.</td><td></td></tr>
 <tr><th scope="row"><span class="fl-table__title"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><a class="fl-link fl-link--quiet" href="#">Public reader</a></span></span></th><td>Northwind Docs</td><td>Published entries, for the build of the docs site.</td><td></td></tr>
 <tr><th scope="row"><span class="fl-table__title"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><a class="fl-link fl-link--quiet" href="#">Public reader</a></span></span></th><td>Northwind Journal</td><td>Published entries, for the website and the app.</td><td></td></tr>
@@ -217,7 +219,7 @@
   </div>
   <footer class="fl-card__footer">
 <nav class="fl-pagination" aria-label="Pages of Roles">
-  <p class="fl-pagination__range">1 to 14 of 14</p>
+  <p class="fl-pagination__range">1 to 15 of 15</p>
   <ul class="fl-pagination__pages" role="list"><li><span class="fl-pagination__step" role="link" aria-disabled="true" aria-label="Previous page"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-chevron-left"/></svg></span></li><li><a class="fl-pagination__page" href="#" aria-label="Page 1" aria-current="page">1</a></li><li><span class="fl-pagination__step" role="link" aria-disabled="true" aria-label="Next page"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-chevron-right"/></svg></span></li></ul>
 </nav>
   </footer>

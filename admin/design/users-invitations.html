@@ -28,6 +28,7 @@
 <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></symbol>
 <symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
 <symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></symbol>
+<symbol id="i-loader-circle" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></symbol>
 <symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol>
 <symbol id="i-mail" viewBox="0 0 24 24"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" /><rect x="2" y="4" width="20" height="16" rx="2" /></symbol>
 <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" /></symbol>
@@ -240,6 +241,64 @@
 </section>
 </div>
 
+<div class="fl-stack fl-app-shell__page mock-state" id="gone" data-mock-label="No longer pending">
+<header class="fl-page-header">
+  <div class="fl-page-header__main">
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Users</h1></div>
+    <p class="fl-page-header__subtitle">The people who sign in to this admin.</p>
+  </div>
+  <div class="fl-page-header__actions"><button class="fl-button fl-button--primary" type="button" command="show-modal" commandfor="invite-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-send"/></svg>Invite a user</button></div>
+</header>
+<nav class="fl-tabs" aria-label="Users and invitations"><div class="fl-tabs__list"><a class="fl-tabs__tab" href="records-users.html">Users<span class="fl-tabs__count">12</span></a><a class="fl-tabs__tab" href="users-invitations.html" aria-current="page">Invitations<span class="fl-tabs__count">4</span></a></div></nav>
+<section class="fl-card" aria-label="Invitations">
+  <div class="fl-card__body">
+<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The invitation to kenji.sato@northwind.example is no longer pending: it was accepted, revoked or has expired.</p></div></div>
+  </div>
+  <div class="fl-card__body fl-card__body--flush">
+<div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Invitations" tabindex="0">
+  <table class="fl-table">
+    <thead><tr><th scope="col">Email address</th><th scope="col">Roles</th><th scope="col">Sent</th><th scope="col">Open until</th><th class="fl-table__actions"><span class="fl-visually-hidden">Actions</span></th></tr></thead>
+    <tbody>
+<tr><th scope="row"><span class="fl-table__title"><span dir="ltr">sam.okafor@northwind.example</span></span></th><td>Editor</td><td><time>1 Dec 2026, 16:20</time></td><td><time>8 Dec 2026, 16:20</time></td><td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="revoke-dialog" aria-haspopup="dialog">Revoke<span class="fl-visually-hidden"> the invitation to sam.okafor@northwind.example</span></button></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span dir="ltr">lucia.moreno@northwind.example</span></span></th><td>Translator (Northwind Journal), Reviewer</td><td><time>30 Nov 2026, 10:05</time></td><td><time>7 Dec 2026, 10:05</time></td><td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="revoke-dialog" aria-haspopup="dialog">Revoke<span class="fl-visually-hidden"> the invitation to lucia.moreno@northwind.example</span></button></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span dir="ltr">kenji.sato@northwind.example</span></span></th><td>No role</td><td><time>27 Nov 2026, 14:30</time></td><td><time>4 Dec 2026, 14:30</time></td><td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="revoke-dialog" aria-haspopup="dialog">Revoke<span class="fl-visually-hidden"> the invitation to kenji.sato@northwind.example</span></button></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span dir="ltr">ops@northwind.example</span></span></th><td>Developer, a role you may not read</td><td><time>26 Nov 2026, 09:12</time></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><time>3 Dec 2026, 09:12</time><span class="fl-badge fl-badge--warning">Tomorrow</span></span></td><td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="revoke-dialog" aria-haspopup="dialog">Revoke<span class="fl-visually-hidden"> the invitation to ops@northwind.example</span></button></td></tr>
+</tbody>
+  </table>
+</div>
+  </div>
+</section>
+</div>
+
+<div class="fl-stack fl-app-shell__page mock-state" id="revoke-failed" data-mock-label="Revoke failed">
+<header class="fl-page-header">
+  <div class="fl-page-header__main">
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Users</h1></div>
+    <p class="fl-page-header__subtitle">The people who sign in to this admin.</p>
+  </div>
+  <div class="fl-page-header__actions"><button class="fl-button fl-button--primary" type="button" command="show-modal" commandfor="invite-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-send"/></svg>Invite a user</button></div>
+</header>
+<nav class="fl-tabs" aria-label="Users and invitations"><div class="fl-tabs__list"><a class="fl-tabs__tab" href="records-users.html">Users<span class="fl-tabs__count">12</span></a><a class="fl-tabs__tab" href="users-invitations.html" aria-current="page">Invitations<span class="fl-tabs__count">4</span></a></div></nav>
+<section class="fl-card" aria-label="Invitations">
+  <div class="fl-card__body">
+<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The invitation could not be revoked. Try again.</p></div></div>
+  </div>
+  <div class="fl-card__body fl-card__body--flush">
+<div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Invitations" tabindex="0">
+  <table class="fl-table">
+    <thead><tr><th scope="col">Email address</th><th scope="col">Roles</th><th scope="col">Sent</th><th scope="col">Open until</th><th class="fl-table__actions"><span class="fl-visually-hidden">Actions</span></th></tr></thead>
+    <tbody>
+<tr><th scope="row"><span class="fl-table__title"><span dir="ltr">sam.okafor@northwind.example</span></span></th><td>Editor</td><td><time>1 Dec 2026, 16:20</time></td><td><time>8 Dec 2026, 16:20</time></td><td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="revoke-dialog" aria-haspopup="dialog">Revoke<span class="fl-visually-hidden"> the invitation to sam.okafor@northwind.example</span></button></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span dir="ltr">lucia.moreno@northwind.example</span></span></th><td>Translator (Northwind Journal), Reviewer</td><td><time>30 Nov 2026, 10:05</time></td><td><time>7 Dec 2026, 10:05</time></td><td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="revoke-dialog" aria-haspopup="dialog">Revoke<span class="fl-visually-hidden"> the invitation to lucia.moreno@northwind.example</span></button></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span dir="ltr">kenji.sato@northwind.example</span></span></th><td>No role</td><td><time>27 Nov 2026, 14:30</time></td><td><time>4 Dec 2026, 14:30</time></td><td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="revoke-dialog" aria-haspopup="dialog">Revoke<span class="fl-visually-hidden"> the invitation to kenji.sato@northwind.example</span></button></td></tr>
+<tr><th scope="row"><span class="fl-table__title"><span dir="ltr">ops@northwind.example</span></span></th><td>Developer, a role you may not read</td><td><time>26 Nov 2026, 09:12</time></td><td><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><time>3 Dec 2026, 09:12</time><span class="fl-badge fl-badge--warning">Tomorrow</span></span></td><td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="revoke-dialog" aria-haspopup="dialog">Revoke<span class="fl-visually-hidden"> the invitation to ops@northwind.example</span></button></td></tr>
+</tbody>
+  </table>
+</div>
+  </div>
+</section>
+</div>
+
 <div class="fl-stack fl-app-shell__page mock-state" id="loading" data-mock-label="Loading">
 <header class="fl-page-header">
   <div class="fl-page-header__main">
@@ -343,9 +402,9 @@
   </div>
   <div class="fl-combobox__popover" id="invite-dialog-roles-popover" popover>
     <ul class="fl-combobox__list" role="listbox" id="invite-dialog-roles-list" aria-label="Roles" aria-multiselectable="true">
-      <li class="fl-combobox__option" role="option" id="invite-dialog-roles-o1" aria-selected="false"><span class="fl-combobox__option-label">Administrator</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
-      <li class="fl-combobox__option" role="option" id="invite-dialog-roles-o2" aria-selected="false"><span class="fl-combobox__option-label">Developer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
-      <li class="fl-combobox__option" role="option" id="invite-dialog-roles-o3" aria-selected="false"><span class="fl-combobox__option-label">Editor</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-dialog-roles-o1" aria-selected="false"><span class="fl-combobox__option-label">Developer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-dialog-roles-o2" aria-selected="false"><span class="fl-combobox__option-label">Editor</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-dialog-roles-o3" aria-selected="false"><span class="fl-combobox__option-label">Manager</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
       <li class="fl-combobox__option" role="option" id="invite-dialog-roles-o4" aria-selected="false"><span class="fl-combobox__option-label">Press</span><span class="fl-combobox__option-note">Northwind Journal</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
       <li class="fl-combobox__option" role="option" id="invite-dialog-roles-o5" aria-selected="false"><span class="fl-combobox__option-label">Reviewer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
       <li class="fl-combobox__option" role="option" id="invite-dialog-roles-o6" aria-selected="false"><span class="fl-combobox__option-label">Translator</span><span class="fl-combobox__option-note">Northwind Journal</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
@@ -381,9 +440,9 @@
   </div>
   <div class="fl-combobox__popover" id="invite-filled-roles-popover" popover>
     <ul class="fl-combobox__list" role="listbox" id="invite-filled-roles-list" aria-label="Roles" aria-multiselectable="true">
-      <li class="fl-combobox__option" role="option" id="invite-filled-roles-o1" aria-selected="false"><span class="fl-combobox__option-label">Administrator</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
-      <li class="fl-combobox__option" role="option" id="invite-filled-roles-o2" aria-selected="false"><span class="fl-combobox__option-label">Developer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
-      <li class="fl-combobox__option" role="option" id="invite-filled-roles-o3" aria-selected="true"><span class="fl-combobox__option-label">Editor</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-filled-roles-o1" aria-selected="false"><span class="fl-combobox__option-label">Developer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-filled-roles-o2" aria-selected="true"><span class="fl-combobox__option-label">Editor</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-filled-roles-o3" aria-selected="false"><span class="fl-combobox__option-label">Manager</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
       <li class="fl-combobox__option" role="option" id="invite-filled-roles-o4" aria-selected="false"><span class="fl-combobox__option-label">Press</span><span class="fl-combobox__option-note">Northwind Journal</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
       <li class="fl-combobox__option" role="option" id="invite-filled-roles-o5" aria-selected="true"><span class="fl-combobox__option-label">Reviewer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
       <li class="fl-combobox__option" role="option" id="invite-filled-roles-o6" aria-selected="false"><span class="fl-combobox__option-label">Translator</span><span class="fl-combobox__option-note">Northwind Journal</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
@@ -418,9 +477,9 @@
   </div>
   <div class="fl-combobox__popover" id="invite-open-roles-popover">
     <ul class="fl-combobox__list" role="listbox" id="invite-open-roles-list" aria-label="Roles" aria-multiselectable="true">
-      <li class="fl-combobox__option" role="option" id="invite-open-roles-o1" aria-selected="false"><span class="fl-combobox__option-label">Administrator</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
-      <li class="fl-combobox__option" role="option" id="invite-open-roles-o2" aria-selected="false"><span class="fl-combobox__option-label">Developer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
-      <li class="fl-combobox__option" role="option" id="invite-open-roles-o3" aria-selected="true"><span class="fl-combobox__option-label">Editor</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-open-roles-o1" aria-selected="false"><span class="fl-combobox__option-label">Developer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-open-roles-o2" aria-selected="true"><span class="fl-combobox__option-label">Editor</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-open-roles-o3" aria-selected="false"><span class="fl-combobox__option-label">Manager</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
       <li class="fl-combobox__option" role="option" id="invite-open-roles-o4" aria-selected="false"><span class="fl-combobox__option-label">Press</span><span class="fl-combobox__option-note">Northwind Journal</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
       <li class="fl-combobox__option" role="option" id="invite-open-roles-o5" aria-selected="false"><span class="fl-combobox__option-label">Reviewer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
       <li class="fl-combobox__option" role="option" id="invite-open-roles-o6" aria-selected="false"><span class="fl-combobox__option-label">Translator</span><span class="fl-combobox__option-note">Northwind Journal</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
@@ -456,9 +515,9 @@
   </div>
   <div class="fl-combobox__popover" id="invite-invalid-roles-popover" popover>
     <ul class="fl-combobox__list" role="listbox" id="invite-invalid-roles-list" aria-label="Roles" aria-multiselectable="true">
-      <li class="fl-combobox__option" role="option" id="invite-invalid-roles-o1" aria-selected="false"><span class="fl-combobox__option-label">Administrator</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
-      <li class="fl-combobox__option" role="option" id="invite-invalid-roles-o2" aria-selected="false"><span class="fl-combobox__option-label">Developer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
-      <li class="fl-combobox__option" role="option" id="invite-invalid-roles-o3" aria-selected="true"><span class="fl-combobox__option-label">Editor</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-invalid-roles-o1" aria-selected="false"><span class="fl-combobox__option-label">Developer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-invalid-roles-o2" aria-selected="true"><span class="fl-combobox__option-label">Editor</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-invalid-roles-o3" aria-selected="false"><span class="fl-combobox__option-label">Manager</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
       <li class="fl-combobox__option" role="option" id="invite-invalid-roles-o4" aria-selected="false"><span class="fl-combobox__option-label">Press</span><span class="fl-combobox__option-note">Northwind Journal</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
       <li class="fl-combobox__option" role="option" id="invite-invalid-roles-o5" aria-selected="false"><span class="fl-combobox__option-label">Reviewer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
       <li class="fl-combobox__option" role="option" id="invite-invalid-roles-o6" aria-selected="false"><span class="fl-combobox__option-label">Translator</span><span class="fl-combobox__option-note">Northwind Journal</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
@@ -489,14 +548,14 @@
   <label class="fl-field__label" for="invite-refused-roles">Roles</label>
   <div class="fl-combobox">
   <div class="fl-combobox__box">
-    <div class="fl-combobox__values"><span class="fl-combobox__tag"><span class="fl-combobox__tag-label">Administrator</span><button class="fl-combobox__remove" type="button" aria-label="Remove Administrator"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-x"/></svg></button></span><input class="fl-combobox__input" type="text" role="combobox" id="invite-refused-roles" aria-expanded="false" aria-controls="invite-refused-roles-list" aria-autocomplete="list" autocomplete="off"></div>
+    <div class="fl-combobox__values"><span class="fl-combobox__tag"><span class="fl-combobox__tag-label">Manager</span><button class="fl-combobox__remove" type="button" aria-label="Remove Manager"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-x"/></svg></button></span><input class="fl-combobox__input" type="text" role="combobox" id="invite-refused-roles" aria-expanded="false" aria-controls="invite-refused-roles-list" aria-autocomplete="list" autocomplete="off"></div>
     <button class="fl-combobox__action" type="button" tabindex="-1" aria-label="Show the list" popovertarget="invite-refused-roles-popover"><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
   </div>
   <div class="fl-combobox__popover" id="invite-refused-roles-popover" popover>
     <ul class="fl-combobox__list" role="listbox" id="invite-refused-roles-list" aria-label="Roles" aria-multiselectable="true">
-      <li class="fl-combobox__option" role="option" id="invite-refused-roles-o1" aria-selected="true"><span class="fl-combobox__option-label">Administrator</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
-      <li class="fl-combobox__option" role="option" id="invite-refused-roles-o2" aria-selected="false"><span class="fl-combobox__option-label">Developer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
-      <li class="fl-combobox__option" role="option" id="invite-refused-roles-o3" aria-selected="false"><span class="fl-combobox__option-label">Editor</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-refused-roles-o1" aria-selected="false"><span class="fl-combobox__option-label">Developer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-refused-roles-o2" aria-selected="false"><span class="fl-combobox__option-label">Editor</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-refused-roles-o3" aria-selected="true"><span class="fl-combobox__option-label">Manager</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
       <li class="fl-combobox__option" role="option" id="invite-refused-roles-o4" aria-selected="false"><span class="fl-combobox__option-label">Press</span><span class="fl-combobox__option-note">Northwind Journal</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
       <li class="fl-combobox__option" role="option" id="invite-refused-roles-o5" aria-selected="false"><span class="fl-combobox__option-label">Reviewer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
       <li class="fl-combobox__option" role="option" id="invite-refused-roles-o6" aria-selected="false"><span class="fl-combobox__option-label">Translator</span><span class="fl-combobox__option-note">Northwind Journal</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
@@ -508,6 +567,178 @@
   </div>
   <footer class="fl-dialog__footer">
     <button class="fl-button" type="button" command="close" commandfor="invite-refused">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="invite-refused"><svg class="fl-icon" aria-hidden="true"><use href="#i-send"/></svg>Send the invitation</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="invite-required" aria-labelledby="invite-required-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="invite-required-title">Invite a user</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="invite-required"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div>The address gets a mail with a link to make its account.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="invite-required-email">Email address <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="email" id="invite-required-email" autocomplete="off" aria-describedby="invite-required-email-error" aria-invalid="true" required></span>
+  <p class="fl-field__error" id="invite-required-email-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>Enter the email address to send the invitation to.</p>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="invite-required-roles">Roles</label>
+  <div class="fl-combobox">
+  <div class="fl-combobox__box">
+    <div class="fl-combobox__values"><span class="fl-combobox__tag"><span class="fl-combobox__tag-label">Editor</span><button class="fl-combobox__remove" type="button" aria-label="Remove Editor"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-x"/></svg></button></span><input class="fl-combobox__input" type="text" role="combobox" id="invite-required-roles" aria-expanded="false" aria-controls="invite-required-roles-list" aria-autocomplete="list" autocomplete="off"></div>
+    <button class="fl-combobox__action" type="button" tabindex="-1" aria-label="Show the list" popovertarget="invite-required-roles-popover"><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+  </div>
+  <div class="fl-combobox__popover" id="invite-required-roles-popover" popover>
+    <ul class="fl-combobox__list" role="listbox" id="invite-required-roles-list" aria-label="Roles" aria-multiselectable="true">
+      <li class="fl-combobox__option" role="option" id="invite-required-roles-o1" aria-selected="false"><span class="fl-combobox__option-label">Developer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-required-roles-o2" aria-selected="true"><span class="fl-combobox__option-label">Editor</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-required-roles-o3" aria-selected="false"><span class="fl-combobox__option-label">Manager</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-required-roles-o4" aria-selected="false"><span class="fl-combobox__option-label">Press</span><span class="fl-combobox__option-note">Northwind Journal</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-required-roles-o5" aria-selected="false"><span class="fl-combobox__option-label">Reviewer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-required-roles-o6" aria-selected="false"><span class="fl-combobox__option-label">Translator</span><span class="fl-combobox__option-note">Northwind Journal</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+    </ul>
+  </div>
+</div>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="invite-required">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="invite-required"><svg class="fl-icon" aria-hidden="true"><use href="#i-send"/></svg>Send the invitation</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="invite-not-valid" aria-labelledby="invite-not-valid-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="invite-not-valid-title">Invite a user</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="invite-not-valid"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div>The address gets a mail with a link to make its account.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="invite-not-valid-email">Email address <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="email" id="invite-not-valid-email" value="dana.whitfield@northwind" autocomplete="off" aria-describedby="invite-not-valid-email-error" aria-invalid="true" required></span>
+  <p class="fl-field__error" id="invite-not-valid-email-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>This is not a valid email address.</p>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="invite-not-valid-roles">Roles</label>
+  <div class="fl-combobox">
+  <div class="fl-combobox__box">
+    <div class="fl-combobox__values"><span class="fl-combobox__tag"><span class="fl-combobox__tag-label">Editor</span><button class="fl-combobox__remove" type="button" aria-label="Remove Editor"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-x"/></svg></button></span><input class="fl-combobox__input" type="text" role="combobox" id="invite-not-valid-roles" aria-expanded="false" aria-controls="invite-not-valid-roles-list" aria-autocomplete="list" autocomplete="off"></div>
+    <button class="fl-combobox__action" type="button" tabindex="-1" aria-label="Show the list" popovertarget="invite-not-valid-roles-popover"><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+  </div>
+  <div class="fl-combobox__popover" id="invite-not-valid-roles-popover" popover>
+    <ul class="fl-combobox__list" role="listbox" id="invite-not-valid-roles-list" aria-label="Roles" aria-multiselectable="true">
+      <li class="fl-combobox__option" role="option" id="invite-not-valid-roles-o1" aria-selected="false"><span class="fl-combobox__option-label">Developer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-not-valid-roles-o2" aria-selected="true"><span class="fl-combobox__option-label">Editor</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-not-valid-roles-o3" aria-selected="false"><span class="fl-combobox__option-label">Manager</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-not-valid-roles-o4" aria-selected="false"><span class="fl-combobox__option-label">Press</span><span class="fl-combobox__option-note">Northwind Journal</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-not-valid-roles-o5" aria-selected="false"><span class="fl-combobox__option-label">Reviewer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-not-valid-roles-o6" aria-selected="false"><span class="fl-combobox__option-label">Translator</span><span class="fl-combobox__option-note">Northwind Journal</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+    </ul>
+  </div>
+</div>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="invite-not-valid">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="invite-not-valid"><svg class="fl-icon" aria-hidden="true"><use href="#i-send"/></svg>Send the invitation</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="invite-unknown-role" aria-labelledby="invite-unknown-role-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="invite-unknown-role-title">Invite a user</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="invite-unknown-role"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">Not sent: one of the roles no longer exists. Choose the roles again.</p></div></div>
+<div>The address gets a mail with a link to make its account.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="invite-unknown-role-email">Email address <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="email" id="invite-unknown-role-email" value="dana.whitfield@northwind.example" autocomplete="off" required></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="invite-unknown-role-roles">Roles</label>
+  <div class="fl-combobox">
+  <div class="fl-combobox__box">
+    <div class="fl-combobox__values"><input class="fl-combobox__input" type="text" role="combobox" id="invite-unknown-role-roles" aria-expanded="false" aria-controls="invite-unknown-role-roles-list" aria-autocomplete="list" autocomplete="off" placeholder="Choose roles" aria-describedby="invite-unknown-role-roles-help"></div>
+    <button class="fl-combobox__action" type="button" tabindex="-1" aria-label="Show the list" popovertarget="invite-unknown-role-roles-popover"><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+  </div>
+  <div class="fl-combobox__popover" id="invite-unknown-role-roles-popover" popover>
+    <ul class="fl-combobox__list" role="listbox" id="invite-unknown-role-roles-list" aria-label="Roles" aria-multiselectable="true">
+      <li class="fl-combobox__option" role="option" id="invite-unknown-role-roles-o1" aria-selected="false"><span class="fl-combobox__option-label">Developer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-unknown-role-roles-o2" aria-selected="false"><span class="fl-combobox__option-label">Editor</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-unknown-role-roles-o3" aria-selected="false"><span class="fl-combobox__option-label">Manager</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-unknown-role-roles-o4" aria-selected="false"><span class="fl-combobox__option-label">Press</span><span class="fl-combobox__option-note">Northwind Journal</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-unknown-role-roles-o5" aria-selected="false"><span class="fl-combobox__option-label">Reviewer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-unknown-role-roles-o6" aria-selected="false"><span class="fl-combobox__option-label">Translator</span><span class="fl-combobox__option-note">Northwind Journal</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+    </ul>
+  </div>
+</div>
+  <p class="fl-field__help" id="invite-unknown-role-roles-help">No role chosen: the new user gets no role until one is added.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="invite-unknown-role">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="invite-unknown-role"><svg class="fl-icon" aria-hidden="true"><use href="#i-send"/></svg>Send the invitation</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="invite-failed" aria-labelledby="invite-failed-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="invite-failed-title">Invite a user</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="invite-failed"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The invitation could not be sent. Try again.</p></div></div>
+<div>The address gets a mail with a link to make its account.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="invite-failed-email">Email address <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="email" id="invite-failed-email" value="dana.whitfield@northwind.example" autocomplete="off" required></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="invite-failed-roles">Roles</label>
+  <div class="fl-combobox">
+  <div class="fl-combobox__box">
+    <div class="fl-combobox__values"><span class="fl-combobox__tag"><span class="fl-combobox__tag-label">Editor</span><button class="fl-combobox__remove" type="button" aria-label="Remove Editor"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-x"/></svg></button></span><input class="fl-combobox__input" type="text" role="combobox" id="invite-failed-roles" aria-expanded="false" aria-controls="invite-failed-roles-list" aria-autocomplete="list" autocomplete="off"></div>
+    <button class="fl-combobox__action" type="button" tabindex="-1" aria-label="Show the list" popovertarget="invite-failed-roles-popover"><svg class="fl-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+  </div>
+  <div class="fl-combobox__popover" id="invite-failed-roles-popover" popover>
+    <ul class="fl-combobox__list" role="listbox" id="invite-failed-roles-list" aria-label="Roles" aria-multiselectable="true">
+      <li class="fl-combobox__option" role="option" id="invite-failed-roles-o1" aria-selected="false"><span class="fl-combobox__option-label">Developer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-failed-roles-o2" aria-selected="true"><span class="fl-combobox__option-label">Editor</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-failed-roles-o3" aria-selected="false"><span class="fl-combobox__option-label">Manager</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-failed-roles-o4" aria-selected="false"><span class="fl-combobox__option-label">Press</span><span class="fl-combobox__option-note">Northwind Journal</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-failed-roles-o5" aria-selected="false"><span class="fl-combobox__option-label">Reviewer</span><span class="fl-combobox__option-note">Every site</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+      <li class="fl-combobox__option" role="option" id="invite-failed-roles-o6" aria-selected="false"><span class="fl-combobox__option-label">Translator</span><span class="fl-combobox__option-note">Northwind Journal</span><svg class="fl-icon fl-combobox__check" aria-hidden="true"><use href="#i-check"/></svg></li>
+    </ul>
+  </div>
+</div>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="invite-failed">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="invite-failed"><svg class="fl-icon" aria-hidden="true"><use href="#i-send"/></svg>Send the invitation</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="invite-roles-loading" aria-labelledby="invite-roles-loading-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="invite-roles-loading-title">Invite a user</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="invite-roles-loading"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div>The address gets a mail with a link to make its account.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="invite-roles-loading-email">Email address <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="email" id="invite-roles-loading-email" value="dana.whitfield@northwind.example" autocomplete="off" required></span>
+</div>
+<p class="fl-cluster fl-cluster--gap-2" role="status"><svg class="fl-icon fl-icon--spin" aria-hidden="true"><use href="#i-loader-circle"/></svg>Loading the roles…</p>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="invite-roles-loading">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="invite-roles-loading"><svg class="fl-icon" aria-hidden="true"><use href="#i-send"/></svg>Send the invitation</button>
   </footer>
 </dialog>
 <dialog class="fl-dialog fl-dialog--s" id="invite-roles-failed" aria-labelledby="invite-roles-failed-title">

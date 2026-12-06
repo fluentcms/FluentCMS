@@ -454,11 +454,96 @@
   <label class="fl-field__label" for="group-roles-failed-description">Description (optional)</label>
   <textarea class="fl-textarea" id="group-roles-failed-description" rows="2" maxlength="512"></textarea>
 </div>
-<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The roles could not be loaded.</p><div class="fl-alert__actions"><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Try again</button></div></div></div>
+<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The roles could not be read.</p><div class="fl-alert__actions"><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Try again</button></div></div></div>
     </div>
   </div>
   <footer class="fl-dialog__footer">
     <button class="fl-button" type="button" command="close" commandfor="group-roles-failed">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="group-roles-failed">Create the group</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="group-taken" aria-labelledby="group-taken-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="group-taken-title">New group</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="group-taken"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div class="fl-field">
+  <label class="fl-field__label" for="group-taken-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="group-taken-name" value="press" maxlength="64" autocomplete="off" aria-describedby="group-taken-name-error group-taken-name-help" aria-invalid="true" required></span>
+  <p class="fl-field__error" id="group-taken-name-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>A group has this name already.</p>
+  <p class="fl-field__help" id="group-taken-name-help">Lower-case letters, digits, '-' and '_', starting with a letter or a digit.</p>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="group-taken-description">Description (optional)</label>
+  <textarea class="fl-textarea" id="group-taken-description" rows="2" maxlength="512" aria-describedby="group-taken-description-error" aria-invalid="true">xxxxxxxx</textarea>
+  <p class="fl-field__error" id="group-taken-description-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>A description has at most 512 characters and no control character.</p>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="group-taken-role">Role <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-select"><select class="fl-select__control" id="group-taken-role" aria-describedby="group-taken-role-help" required><option value="">Choose a role</option><option>Press (Northwind Journal)</option><option selected>Reviewer</option><option>Subscriber (Northwind Journal)</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+  <p class="fl-field__help" id="group-taken-role-help">The members of the group hold this role.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="group-taken">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="group-taken">Create the group</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="group-role-gone" aria-labelledby="group-role-gone-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="group-role-gone-title">Change the group staff</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="group-role-gone"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div class="fl-field">
+  <label class="fl-field__label" for="group-role-gone-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="group-role-gone-name" value="staff" maxlength="64" autocomplete="off" aria-describedby="group-role-gone-name-help" required></span>
+  <p class="fl-field__help" id="group-role-gone-name-help">Lower-case letters, digits, '-' and '_', starting with a letter or a digit.</p>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="group-role-gone-description">Description (optional)</label>
+  <textarea class="fl-textarea" id="group-role-gone-description" rows="2" maxlength="512"></textarea>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="group-role-gone-role">Role <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-select"><select class="fl-select__control" id="group-role-gone-role" aria-describedby="group-role-gone-role-error group-role-gone-role-help" aria-invalid="true" required><option value="" selected>Choose a role</option><option>Press (Northwind Journal)</option><option>Reviewer</option><option>Subscriber (Northwind Journal)</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+  <p class="fl-field__error" id="group-role-gone-role-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>That role no longer exists. Choose another.</p>
+  <p class="fl-field__help" id="group-role-gone-role-help">The members of the group hold this role.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="group-role-gone">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="group-role-gone">Save the group</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="group-gone" aria-labelledby="group-gone-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="group-gone-title">Change the group staff</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="group-gone"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The group staff no longer exists.</p></div></div>
+<div class="fl-field">
+  <label class="fl-field__label" for="group-gone-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="group-gone-name" value="staff" maxlength="64" autocomplete="off" aria-describedby="group-gone-name-help" required></span>
+  <p class="fl-field__help" id="group-gone-name-help">Lower-case letters, digits, '-' and '_', starting with a letter or a digit.</p>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="group-gone-description">Description (optional)</label>
+  <textarea class="fl-textarea" id="group-gone-description" rows="2" maxlength="512"></textarea>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="group-gone-role">Role <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-select"><select class="fl-select__control" id="group-gone-role" aria-describedby="group-gone-role-help" required><option value="">Choose a role</option><option>Press (Northwind Journal)</option><option>Reviewer</option><option selected>Subscriber (Northwind Journal)</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+  <p class="fl-field__help" id="group-gone-role-help">The members of the group hold this role.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="group-gone">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="group-gone">Save the group</button>
   </footer>
 </dialog>
 <dialog class="fl-dialog fl-dialog--s" id="delete-group-dialog" role="alertdialog" aria-labelledby="delete-group-dialog-title" aria-describedby="delete-group-dialog-text">

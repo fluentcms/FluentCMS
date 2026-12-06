@@ -26,6 +26,8 @@
 <symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m16 9-5.5 5.5L8 12" /></symbol>
 <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></symbol>
 <symbol id="i-ellipsis-vertical" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" /><circle cx="12" cy="5" r="1" /><circle cx="12" cy="19" r="1" /></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /><circle cx="12" cy="12" r="3" /></symbol>
+<symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" /><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" /><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" /><path d="m2 2 20 20" /></symbol>
 <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /></symbol>
 <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></symbol>
 <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></symbol>
@@ -261,8 +263,8 @@
 <div class="fl-alert fl-alert--warning" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-triangle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">Copy the secret now and keep it safe. It is not shown again.</p></div></div>
 <div class="fl-field">
   <label class="fl-field__label" for="c-secret">Secret</label>
-  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="c-secret" value="fcms_dk_8Kq2_Zr7mT1xQp94LwE2uYc6NbV0sHdAaJ3fG" autocomplete="off" aria-describedby="c-secret-help" readonly><button class="fl-input__action" type="button" aria-label="Copy the secret" command="show-popover" commandfor="copied-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-copy"/></svg></button></span>
-  <p class="fl-field__help" id="c-secret-help">A client sends it with each request in the X-Api-Key header.</p>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="password" id="c-secret" value="fcms_dk_8Kq2_Zr7mT1xQp94LwE2uYc6NbV0sHdAaJ3fG" autocomplete="off" aria-describedby="c-secret-help" readonly><button class="fl-input__action" type="button" aria-label="Show the secret" aria-pressed="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-eye"/></svg></button></span>
+  <p class="fl-field__help" id="c-secret-help">A client sends it with each request in the X-Api-Key header. It is hidden until you show it.</p>
 </div>
 </div>
   </div>
@@ -304,6 +306,70 @@
 </div>
 </div>
 
+<div class="fl-stack fl-app-shell__page mock-state" id="shown" data-mock-label="Created, secret shown">
+<header class="fl-page-header">
+  <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="records-api-keys.html" aria-label="Back to the API keys"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
+  <div class="fl-page-header__main">
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Website</h1><span class="fl-page-header__state"><span class="fl-badge fl-badge--success fl-badge--dot">Active</span></span></div>
+    <ul class="fl-page-header__meta"><li>Delivery</li><li><code dir="ltr">fcms_dk_8Kq2</code></li></ul>
+  </div>
+  <div class="fl-page-header__actions"><button class="fl-button" type="button" command="show-modal" commandfor="s-rotate-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate…</button><button class="fl-button fl-button--subtle fl-button--icon" type="button" aria-label="More key actions" popovertarget="s-key-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
+<div class="fl-menu fl-menu--end" id="s-key-menu" popover role="menu" aria-label="More key actions">
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="s-expire-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-timer"/></svg><span class="fl-menu__text">Expire…</span></button>
+  <hr class="fl-menu__separator">
+  <button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="s-revoke-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg><span class="fl-menu__text">Revoke…</span></button>
+</div></div>
+</header>
+<section class="fl-card" aria-labelledby="s-secret-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="s-secret-title">Copy the new key</h2></header>
+  <div class="fl-card__body">
+<div class="fl-stack fl-stack--gap-4">
+<div class="fl-alert fl-alert--warning" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-triangle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">Copy the secret now and keep it safe. It is not shown again.</p></div></div>
+<div class="fl-field">
+  <label class="fl-field__label" for="s-secret">Secret</label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="s-secret" value="fcms_dk_8Kq2_Zr7mT1xQp94LwE2uYc6NbV0sHdAaJ3fG" autocomplete="off" aria-describedby="s-secret-help" readonly><button class="fl-input__action" type="button" aria-label="Hide the secret" aria-pressed="true"><svg class="fl-icon" aria-hidden="true"><use href="#i-eye-off"/></svg></button></span>
+  <p class="fl-field__help" id="s-secret-help">A client sends it with each request in the X-Api-Key header. It is hidden until you show it.</p>
+</div>
+</div>
+  </div>
+  <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button" command="show-popover" commandfor="copied-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-copy"/></svg>Copy the secret</button><button class="fl-button" type="button">Done</button></footer>
+</section>
+<div class="fl-columns">
+<div class="fl-stack fl-columns__main">
+<section class="fl-card" aria-labelledby="s-key">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="s-key">Key</h2></header>
+  <div class="fl-card__body">
+<dl class="fl-description-list fl-description-list--columns">
+  <div class="fl-description-list__item"><dt>Status</dt><dd><span class="fl-badge fl-badge--success fl-badge--dot">Active</span></dd></div>
+  <div class="fl-description-list__item"><dt>Class</dt><dd>Delivery</dd></div>
+  <div class="fl-description-list__item"><dt>Prefix</dt><dd><code dir="ltr">fcms_dk_8Kq2</code></dd></div>
+  <div class="fl-description-list__item"><dt>Role</dt><dd>Public reader (Northwind Journal)</dd></div>
+  <div class="fl-description-list__item"><dt>Sites</dt><dd>Northwind Journal</dd></div>
+  <div class="fl-description-list__item"><dt>Content types</dt><dd>Article, Author, Page, Event</dd></div>
+  <div class="fl-description-list__item"><dt>Expires</dt><dd>Never</dd></div>
+  <div class="fl-description-list__item"><dt>Rate limit</dt><dd>600 a minute</dd></div>
+  <div class="fl-description-list__item"><dt>Last used</dt><dd>Never</dd></div>
+  <div class="fl-description-list__item"><dt>Created</dt><dd><time>2 Dec 2026, 09:04</time></dd></div>
+</dl>
+  </div>
+</section>
+</div>
+<div class="fl-stack fl-columns__side">
+<section class="fl-card" aria-labelledby="s-addresses-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="s-addresses-title">Allowed addresses</h2></header>
+  <div class="fl-card__body">
+<div class="fl-field">
+  <label class="fl-field__label" for="s-addresses">Addresses the key is accepted from</label>
+  <textarea class="fl-textarea fl-textarea--mono" id="s-addresses" rows="4" spellcheck="false" dir="ltr" aria-describedby="s-addresses-help"></textarea>
+  <p class="fl-field__help" id="s-addresses-help">One IP address or CIDR range a line, such as 203.0.113.0/24. Leave it empty for any address.</p>
+</div>
+  </div>
+  <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-popover" commandfor="s-addresses-toast">Save addresses</button></footer>
+</section>
+</div>
+</div>
+</div>
+
 <div class="fl-stack fl-app-shell__page mock-state" id="rotated" data-mock-label="Rotated">
 <header class="fl-page-header">
   <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="records-api-keys.html" aria-label="Back to the API keys"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
@@ -325,8 +391,8 @@
 <div class="fl-alert fl-alert--warning" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-triangle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">Copy the secret now and keep it safe. It is not shown again.</p></div></div>
 <div class="fl-field">
   <label class="fl-field__label" for="o-secret">Secret</label>
-  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="o-secret" value="fcms_dk_8Kq2_Zr7mT1xQp94LwE2uYc6NbV0sHdAaJ3fG" autocomplete="off" aria-describedby="o-secret-help" readonly><button class="fl-input__action" type="button" aria-label="Copy the secret" command="show-popover" commandfor="copied-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-copy"/></svg></button></span>
-  <p class="fl-field__help" id="o-secret-help">A client sends it with each request in the X-Api-Key header.</p>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="password" id="o-secret" value="fcms_dk_8Kq2_Zr7mT1xQp94LwE2uYc6NbV0sHdAaJ3fG" autocomplete="off" aria-describedby="o-secret-help" readonly><button class="fl-input__action" type="button" aria-label="Show the secret" aria-pressed="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-eye"/></svg></button></span>
+  <p class="fl-field__help" id="o-secret-help">A client sends it with each request in the X-Api-Key header. It is hidden until you show it.</p>
 </div>
 </div>
   </div>
@@ -812,6 +878,60 @@ office</textarea>
     <button class="fl-button" type="button" command="close" commandfor="c-expire-dialog">Cancel</button><button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="c-expire-dialog">Expire</button>
   </footer>
 </dialog>
+<dialog class="fl-dialog fl-dialog--s" id="s-revoke-dialog" role="alertdialog" aria-labelledby="s-revoke-dialog-title" aria-describedby="s-revoke-dialog-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="s-revoke-dialog-title">Revoke Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="s-revoke-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <p id="s-revoke-dialog-text">Clients are refused at once, and the key cannot be used again.</p>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="s-revoke-dialog" autofocus>Cancel</button>
+    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="s-revoke-dialog">Revoke</button>
+  </footer>
+</dialog>
+<div class="fl-toast-region" id="s-addresses-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The allowed addresses were saved.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="s-addresses-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+<dialog class="fl-dialog fl-dialog--s" id="s-rotate-dialog" aria-labelledby="s-rotate-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="s-rotate-dialog-title">Rotate Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="s-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div>A new secret replaces the key's secret, and clients must change to it. The replaced one is still accepted for the overlap, so that clients can change over.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="s-rotate-dialog-overlap">Overlap in hours</label>
+  <span class="fl-input fl-number-input fl-input--short"><input class="fl-input__control fl-number-input__control" type="number" id="s-rotate-dialog-overlap" value="24" min="0" aria-describedby="s-rotate-dialog-overlap-help"><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Decrease"><svg class="fl-icon" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Increase"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+  <p class="fl-field__help" id="s-rotate-dialog-overlap-help">0 for none. Leave it empty for the longest the server allows.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="s-rotate-dialog">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="s-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="s-expire-dialog" aria-labelledby="s-expire-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="s-expire-dialog-title">Expire Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="s-expire-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div>Clients are refused from the time you set. An expiry is only brought forward, so this cannot be undone.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="s-expire-dialog-at">Expiry</label>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="datetime-local" id="s-expire-dialog-at" aria-describedby="s-expire-dialog-at-help"></span>
+  <p class="fl-field__help" id="s-expire-dialog-at-help">Leave the date empty to expire the key now. In the time zone Europe/Berlin.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="s-expire-dialog">Cancel</button><button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="s-expire-dialog">Expire</button>
+  </footer>
+</dialog>
 <dialog class="fl-dialog fl-dialog--s" id="o-revoke-dialog" role="alertdialog" aria-labelledby="o-revoke-dialog-title" aria-describedby="o-revoke-dialog-text">
   <header class="fl-dialog__header">
     <h2 class="fl-dialog__title" id="o-revoke-dialog-title">Revoke Website?</h2>
@@ -1156,11 +1276,11 @@ office</textarea>
 </dialog>
 <dialog class="fl-dialog fl-dialog--s" id="leave-secret-dialog" role="alertdialog" aria-labelledby="leave-secret-dialog-title" aria-describedby="leave-secret-dialog-text">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="leave-secret-dialog-title">Leave without the secret?</h2>
+    <h2 class="fl-dialog__title" id="leave-secret-dialog-title">Leave this page?</h2>
     <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="leave-secret-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
-    <p id="leave-secret-dialog-text">The secret of Website is shown only on this page, only now. If you have not copied it, clients cannot use the key until you rotate it for a new secret.</p>
+    <p id="leave-secret-dialog-text">The secret goes with it and cannot be shown again.</p>
   </div>
   <footer class="fl-dialog__footer">
     <button class="fl-button" type="button" command="close" commandfor="leave-secret-dialog" autofocus>Stay</button>
@@ -1168,7 +1288,10 @@ office</textarea>
   </footer>
 </dialog>
 <div class="fl-toast-region" id="copied-toast" role="region" aria-label="Notifications" popover="manual">
-  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The secret was copied.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="copied-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">Copied to the clipboard.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="copied-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+<div class="fl-toast-region" id="not-copied-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The browser did not let it be copied. Show it, select it and copy it yourself.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="not-copied-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 </div>
 <div class="fl-toast-region" id="created-toast" role="region" aria-label="Notifications" popover="manual">
   <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The key Website was created.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="created-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>

@@ -30,7 +30,6 @@
 <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></symbol>
 <symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
 <symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></symbol>
-<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></symbol>
 <symbol id="i-loader-circle" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></symbol>
 <symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol>
 <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" /></symbol>
@@ -208,7 +207,7 @@
   <div class="fl-description-list__item"><dt>Priority</dt><dd>0</dd></div>
   <div class="fl-description-list__item"><dt>Runs at</dt><dd><time>2 Dec 2026, 08:44</time></dd></div>
   <div class="fl-description-list__item"><dt>Created</dt><dd><time>2 Dec 2026, 08:12</time></dd></div>
-  <div class="fl-description-list__item"><dt>Started from</dt><dd>The event content.published</dd></div>
+  <div class="fl-description-list__item"><dt>Started from</dt><dd><code dir="ltr">job</code></dd></div>
   <div class="fl-description-list__item"><dt>Ended</dt><dd><time>2 Dec 2026, 08:44</time></dd></div>
 </dl>
   </div>
@@ -251,11 +250,10 @@
   <div class="fl-description-list__item"><dt>Priority</dt><dd>0</dd></div>
   <div class="fl-description-list__item"><dt>Runs at</dt><dd><time>7 Dec 2026, 09:00</time></dd></div>
   <div class="fl-description-list__item"><dt>Created</dt><dd><time>2 Dec 2026, 08:41</time></dd></div>
-  <div class="fl-description-list__item"><dt>Started from</dt><dd>elena.marsh</dd></div>
+  <div class="fl-description-list__item"><dt>Started from</dt><dd><code dir="ltr">admin</code></dd></div>
   <div class="fl-description-list__item"><dt>Ended</dt><dd>Not yet</dd></div>
 </dl>
   </div>
-  <footer class="fl-card__footer"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>The status is read again every five seconds while it may change.</span></footer>
 </section>
 <section class="fl-card" aria-labelledby="p-attempts">
   <header class="fl-card__header"><h2 class="fl-card__title" id="p-attempts">Attempts</h2></header>
@@ -282,7 +280,6 @@
     <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">events.outbox.drain</h1><span class="fl-page-header__state"><span class="fl-badge fl-badge--info fl-badge--dot">Running</span></span></div>
   </div>
 </header>
-<div class="fl-alert fl-alert--info" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-info"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The job is now Running.</p></div></div>
 <section class="fl-card" aria-labelledby="r-job">
   <header class="fl-card__header"><h2 class="fl-card__title" id="r-job">Job</h2></header>
   <div class="fl-card__body">
@@ -294,7 +291,7 @@
   <div class="fl-description-list__item"><dt>Priority</dt><dd>0</dd></div>
   <div class="fl-description-list__item"><dt>Runs at</dt><dd><time>2 Dec 2026, 08:59</time></dd></div>
   <div class="fl-description-list__item"><dt>Created</dt><dd><time>2 Dec 2026, 08:59</time></dd></div>
-  <div class="fl-description-list__item"><dt>Started from</dt><dd>The schedule of the host</dd></div>
+  <div class="fl-description-list__item"><dt>Started from</dt><dd><code dir="ltr">job</code></dd></div>
   <div class="fl-description-list__item"><dt>Ended</dt><dd>Not yet</dd></div>
 </dl>
   </div>
@@ -310,6 +307,49 @@
 <tr><th scope="row" class="fl-table__num">1</th><td><time>2 Dec 2026, 08:58:40</time></td><td><time>2 Dec 2026, 08:58:41</time></td><td>Handed back</td><td></td></tr>
 <tr><th scope="row" class="fl-table__num">2</th><td><time>2 Dec 2026, 08:59:01</time></td><td></td><td>Under way</td><td></td></tr>
 </tbody>
+  </table>
+</div>
+  </div>
+</section>
+</div>
+
+<div class="fl-stack fl-app-shell__page mock-state" id="due" data-mock-label="Pending and due">
+<header class="fl-page-header">
+  <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="records-jobs.html" aria-label="Back to the jobs"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
+  <div class="fl-page-header__main">
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">content.schedule.publish</h1><span class="fl-page-header__state"><span class="fl-badge fl-badge--dot">Pending</span></span></div>
+  </div>
+  <div class="fl-page-header__actions"><button class="fl-button" type="button" command="show-modal" commandfor="u-cancel-dialog" aria-haspopup="dialog">Cancel the job…</button></div>
+</header>
+<section class="fl-card" aria-labelledby="u-job">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="u-job">Job</h2></header>
+  <div class="fl-card__body">
+<dl class="fl-description-list fl-description-list--columns">
+  <div class="fl-description-list__item"><dt>Status</dt><dd>Pending</dd></div>
+  <div class="fl-description-list__item"><dt>Queue</dt><dd>default</dd></div>
+  <div class="fl-description-list__item"><dt>Site</dt><dd>Northwind Journal</dd></div>
+  <div class="fl-description-list__item"><dt>Attempts</dt><dd>0 of 5</dd></div>
+  <div class="fl-description-list__item"><dt>Priority</dt><dd>0</dd></div>
+  <div class="fl-description-list__item"><dt>Runs at</dt><dd><time>2 Dec 2026, 08:58</time></dd></div>
+  <div class="fl-description-list__item"><dt>Created</dt><dd><time>2 Dec 2026, 08:41</time></dd></div>
+  <div class="fl-description-list__item"><dt>Started from</dt><dd><code dir="ltr">admin</code></dd></div>
+  <div class="fl-description-list__item"><dt>Ended</dt><dd>Not yet</dd></div>
+</dl>
+  </div>
+  <footer class="fl-card__footer"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>The status is read again every five seconds while it may change.</span></footer>
+</section>
+<section class="fl-card" aria-labelledby="u-attempts">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="u-attempts">Attempts</h2></header>
+  <div class="fl-card__body fl-card__body--flush">
+<div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Attempts" tabindex="0">
+  <table class="fl-table">
+    <thead><tr><th scope="col" class="fl-table__num">Attempt</th><th scope="col">Started</th><th scope="col">Finished</th><th scope="col">Outcome</th><th scope="col">Error</th></tr></thead>
+    <tbody><tr><td class="fl-table__empty" colspan="5">
+<div class="fl-empty-state fl-empty-state--s">
+  <span class="fl-empty-state__icon"><svg class="fl-icon" aria-hidden="true"><use href="#i-clock"/></svg></span>
+  <p class="fl-empty-state__title">No attempt has started yet.</p>
+</div>
+</td></tr></tbody>
   </table>
 </div>
   </div>
@@ -334,7 +374,7 @@
   <div class="fl-description-list__item"><dt>Priority</dt><dd>0</dd></div>
   <div class="fl-description-list__item"><dt>Runs at</dt><dd><time>2 Dec 2026, 08:00</time></dd></div>
   <div class="fl-description-list__item"><dt>Created</dt><dd><time>2 Dec 2026, 08:00</time></dd></div>
-  <div class="fl-description-list__item"><dt>Started from</dt><dd>The schedule of the host</dd></div>
+  <div class="fl-description-list__item"><dt>Started from</dt><dd><code dir="ltr">job</code></dd></div>
   <div class="fl-description-list__item"><dt>Ended</dt><dd><time>2 Dec 2026, 08:00</time></dd></div>
 </dl>
   </div>
@@ -373,7 +413,7 @@
   <div class="fl-description-list__item"><dt>Priority</dt><dd>0</dd></div>
   <div class="fl-description-list__item"><dt>Runs at</dt><dd><time>2 Dec 2026, 08:59</time></dd></div>
   <div class="fl-description-list__item"><dt>Created</dt><dd><time>2 Dec 2026, 08:59</time></dd></div>
-  <div class="fl-description-list__item"><dt>Started from</dt><dd>elena.marsh</dd></div>
+  <div class="fl-description-list__item"><dt>Started from</dt><dd><code dir="ltr">admin</code></dd></div>
   <div class="fl-description-list__item"><dt>Ended</dt><dd>Not yet</dd></div>
 </dl>
   </div>
@@ -415,11 +455,10 @@
   <div class="fl-description-list__item"><dt>Priority</dt><dd>0</dd></div>
   <div class="fl-description-list__item"><dt>Runs at</dt><dd><time>2 Dec 2026, 08:44</time></dd></div>
   <div class="fl-description-list__item"><dt>Created</dt><dd><time>2 Dec 2026, 08:12</time></dd></div>
-  <div class="fl-description-list__item"><dt>Started from</dt><dd>The event content.published</dd></div>
+  <div class="fl-description-list__item"><dt>Started from</dt><dd><code dir="ltr">job</code></dd></div>
   <div class="fl-description-list__item"><dt>Ended</dt><dd>Not yet</dd></div>
 </dl>
   </div>
-  <footer class="fl-card__footer"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>The status is read again every five seconds while it may change.</span></footer>
 </section>
 <section class="fl-card" aria-labelledby="x-attempts">
   <header class="fl-card__header"><h2 class="fl-card__title" id="x-attempts">Attempts</h2></header>
@@ -461,7 +500,7 @@
   <div class="fl-description-list__item"><dt>Priority</dt><dd>0</dd></div>
   <div class="fl-description-list__item"><dt>Runs at</dt><dd><time>2 Dec 2026, 08:44</time></dd></div>
   <div class="fl-description-list__item"><dt>Created</dt><dd><time>2 Dec 2026, 08:12</time></dd></div>
-  <div class="fl-description-list__item"><dt>Started from</dt><dd>The event content.published</dd></div>
+  <div class="fl-description-list__item"><dt>Started from</dt><dd><code dir="ltr">job</code></dd></div>
   <div class="fl-description-list__item"><dt>Ended</dt><dd><time>2 Dec 2026, 08:44</time></dd></div>
 </dl>
   </div>
@@ -552,6 +591,19 @@
     <button class="fl-button fl-button--primary" type="button" command="close" commandfor="p-cancel-dialog">Cancel the job</button>
   </footer>
 </dialog>
+<dialog class="fl-dialog fl-dialog--s" id="u-cancel-dialog" role="alertdialog" aria-labelledby="u-cancel-dialog-title" aria-describedby="u-cancel-dialog-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="u-cancel-dialog-title">Cancel the job?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="u-cancel-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <p id="u-cancel-dialog-text">content.schedule.publish does not run, and goes among the dead letters, where it can be retried. A retry runs it at once, not at the time it was set for.</p>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="u-cancel-dialog" autofocus>Keep it</button>
+    <button class="fl-button fl-button--primary" type="button" command="close" commandfor="u-cancel-dialog">Cancel the job</button>
+  </footer>
+</dialog>
 <dialog class="fl-dialog fl-dialog--s" id="x-cancel-dialog" role="alertdialog" aria-labelledby="x-cancel-dialog-title" aria-describedby="x-cancel-dialog-text">
   <header class="fl-dialog__header">
     <h2 class="fl-dialog__title" id="x-cancel-dialog-title">Cancel the job?</h2>
@@ -567,6 +619,9 @@
 </dialog>
 <div class="fl-toast-region" id="a-retried-toast" role="region" aria-label="Notifications" popover="manual">
   <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">Retried: the job is pending again, with as many attempts again as a new job gets.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="a-retried-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+<div class="fl-toast-region" id="status-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The job is now Running.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="status-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 </div>
 <div class="fl-toast-region" id="cancelled-toast" role="region" aria-label="Notifications" popover="manual">
   <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">Cancelled: the job is among the dead letters, where it can be retried.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="cancelled-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
