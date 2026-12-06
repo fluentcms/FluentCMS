@@ -1,0 +1,1371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Website · FluentCMS</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/fluentcms-components.css">
+<link rel="stylesheet" href="design.css">
+<link rel="stylesheet" href="assets/mockups.css">
+<script src="assets/mockups.js"></script>
+</head>
+<body class="fl-root">
+<!-- The icons of this page, from the icon set of the library (Lucide, ISC license). -->
+<svg class="mock-sprite" width="0" height="0" aria-hidden="true">
+<symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></symbol>
+<symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14" /><path d="m19 12-7 7-7-7" /></symbol>
+<symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></symbol>
+<symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></symbol>
+<symbol id="i-arrow-up-down" viewBox="0 0 24 24"><path d="m21 16-4 4-4-4" /><path d="M17 20V4" /><path d="m3 8 4-4 4 4" /><path d="M7 4v16" /></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+<symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+<symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
+<symbol id="i-chevrons-up-down" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5" /><path d="m7 9 5-5 5 5" /></symbol>
+<symbol id="i-circle-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><line x1="12" x2="12" y1="8" y2="12" /><line x1="12" x2="12.01" y1="16" y2="16" /></symbol>
+<symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m16 9-5.5 5.5L8 12" /></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></symbol>
+<symbol id="i-ellipsis-vertical" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" /><circle cx="12" cy="5" r="1" /><circle cx="12" cy="19" r="1" /></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /><circle cx="12" cy="12" r="3" /></symbol>
+<symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" /><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" /><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" /><path d="m2 2 20 20" /></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /></symbol>
+<symbol id="i-file-text" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></symbol>
+<symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></symbol>
+<symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" /></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol>
+<symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" /></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /></symbol>
+<symbol id="i-sliders-horizontal" viewBox="0 0 24 24"><path d="M10 5H3" /><path d="M12 19H3" /><path d="M14 3v4" /><path d="M16 17v4" /><path d="M21 12h-9" /><path d="M21 19h-5" /><path d="M21 5h-7" /><path d="M8 10v4" /><path d="M8 12H3" /></symbol>
+<symbol id="i-timer" viewBox="0 0 24 24"><line x1="10" x2="14" y1="2" y2="2" /><line x1="12" x2="15" y1="14" y2="11" /><circle cx="12" cy="14" r="8" /></symbol>
+<symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol>
+<symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+</svg>
+<!-- The frame is the same on every screen: the shell, the navigation, the
+     header and the dialogs after the main region. What is between
+     "frame: start" and "frame: end" is copied as it is. What changes with the
+     screen: the link that carries aria-current="page" (in a group, the group
+     is open), the trail of the breadcrumb, and the main region. What changes
+     with the user: the entries the access hides are absent. -->
+
+<!-- frame: start -->
+<div class="fl-app-shell">
+  <a class="fl-app-shell__skip" href="#main">Skip to main content</a>
+
+  <aside class="fl-app-shell__sidebar">
+    <dialog class="fl-drawer fl-drawer--start fl-app-shell__drawer" id="nav-drawer" closedby="any" aria-labelledby="nav-drawer-title">
+    <header class="fl-drawer__header">
+      <h2 class="fl-drawer__title" id="nav-drawer-title">Navigation</h2>
+      <button class="fl-button fl-button--subtle fl-button--icon fl-drawer__close" type="button" aria-label="Close" command="close" commandfor="nav-drawer"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </header>
+    <div class="fl-drawer__body">
+    <nav class="fl-navigation" aria-label="Main">
+      <a class="fl-navigation__brand" href="dashboard.html"><svg class="fl-icon fl-icon--l fl-navigation__logo" viewBox="12 9 59 62" aria-hidden="true"><g fill="currentColor" stroke="none"><path d="M36.171 36.3545L24.5878 43.0105H24.5855L13 49.6689V62.9856L24.5855 69.644H24.5878V56.3273L36.171 49.6689H36.1733L47.7565 43.0105L36.171 36.3545Z"/><path d="M58.4132 36.3545V49.6689V49.6712L46.8277 56.3296L35.2422 62.9856V62.988L46.8277 69.644L58.4132 62.988H58.4155L69.9987 56.3296V43.0129L58.4132 36.3545Z"/><path d="M35.9381 23.1759H35.9404L47.4072 29.7651L58.8785 36.3542V23.1759L47.4072 16.5891V16.5868L35.9404 10H35.9381L24.4714 16.5868V16.5891L13 23.1759V36.3542L24.4714 29.7651L35.9381 23.1759Z"/></g></svg><span class="fl-navigation__name">FluentCMS</span></a>
+      <div class="fl-navigation__switcher">
+        <button class="fl-button fl-button--l fl-button--block" type="button" popovertarget="site-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-avatar fl-avatar--s fl-avatar--category-6" aria-hidden="true">NJ</span><span class="fl-avatar__text" aria-hidden="true"><span>Northwind Journal</span><small>Site · 3 locales</small></span><span class="fl-visually-hidden">Site: Northwind Journal, 3 locales. Switch site</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevrons-up-down"/></svg></button>
+        <div class="fl-menu" id="site-menu" popover role="menu" aria-label="Site">
+          <div class="fl-menu__group" role="group" aria-label="Site">
+            <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Northwind Journal<span class="fl-menu__description">3 locales</span></span></button>
+            <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Northwind Docs<span class="fl-menu__description">2 locales</span></span></button>
+            <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Northwind Careers<span class="fl-menu__description">1 locale</span></span></button>
+          </div>
+          <hr class="fl-menu__separator">
+          <a class="fl-menu__item" role="menuitem" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-menu__text">Sites and locales</span></a>
+        </div>
+      </div>
+      <div class="fl-navigation__body">
+        <ul class="fl-navigation__list">
+          <li><a class="fl-navigation__link" href="dashboard.html"><svg class="fl-icon" aria-hidden="true"><use href="#i-house"/></svg><span class="fl-navigation__label">Home</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-activity"/></svg><span class="fl-navigation__label">Activity log</span></a></li>
+        </ul>
+        <div class="fl-navigation__heading" id="nav-collections">Collections</div>
+        <ul class="fl-navigation__list" aria-labelledby="nav-collections">
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Articles</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Authors</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Pages</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Events</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Tags</span><span class="fl-navigation__badge">Global<span class="fl-visually-hidden">, shared by all sites</span></span></a></li>
+        </ul>
+        <div class="fl-navigation__heading" id="nav-singletons">Singletons</div>
+        <ul class="fl-navigation__list" aria-labelledby="nav-singletons">
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-navigation__label">Homepage</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-navigation__label">Navigation</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-navigation__label">Footer</span></a></li>
+        </ul>
+        <div class="fl-navigation__heading" id="nav-media">Media</div>
+        <ul class="fl-navigation__list" aria-labelledby="nav-media">
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-image"/></svg><span class="fl-navigation__label">Media</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-sliders-horizontal"/></svg><span class="fl-navigation__label">Image presets</span></a></li>
+        </ul>
+        <div class="fl-navigation__heading" id="nav-manage">Manage</div>
+        <ul class="fl-navigation__list" aria-labelledby="nav-manage">
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg><span class="fl-navigation__label">Trash</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up-down"/></svg><span class="fl-navigation__label">Export and import</span></a></li>
+          <li>
+            <details class="fl-navigation__group" open>
+              <summary class="fl-navigation__link"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-navigation__label">Administration</span><svg class="fl-icon fl-icon--s fl-icon--directional fl-navigation__chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg></summary>
+              <ul class="fl-navigation__children">
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Users</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Roles</span></a></li>
+                <li><a class="fl-navigation__link" href="#" aria-current="page"><span class="fl-navigation__label">API keys</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Members</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Plugins</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Jobs</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Diagnostics</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">MCP clients</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">MCP instructions</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">MCP prompts</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">AI usage</span></a></li>
+              </ul>
+            </details>
+          </li>
+          <li>
+            <details class="fl-navigation__group">
+              <summary class="fl-navigation__link"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-navigation__label">Settings</span><svg class="fl-icon fl-icon--s fl-icon--directional fl-navigation__chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg></summary>
+              <ul class="fl-navigation__children">
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Site settings</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Sites and locales</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">All sites</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Webhooks</span></a></li>
+              </ul>
+            </details>
+          </li>
+        </ul>
+      </div>
+    </nav>
+    </div>
+    </dialog>
+  </aside>
+
+  <header class="fl-app-shell__header">
+    <button class="fl-button fl-button--subtle fl-button--icon fl-app-shell__menu" type="button" aria-label="Open the navigation" aria-haspopup="dialog" command="show-modal" commandfor="nav-drawer"><svg class="fl-icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+    <div class="fl-app-shell__start">
+      <nav class="fl-breadcrumb" aria-label="Breadcrumb">
+        <ol class="fl-breadcrumb__list">
+          <li class="fl-breadcrumb__item"><span class="fl-breadcrumb__text">Administration</span></li>
+          <li class="fl-breadcrumb__item"><svg class="fl-icon fl-icon--s fl-icon--directional fl-breadcrumb__separator" aria-hidden="true"><use href="#i-chevron-right"/></svg><a class="fl-breadcrumb__link" href="records-api-keys.html">API keys</a></li>
+          <li class="fl-breadcrumb__item"><svg class="fl-icon fl-icon--s fl-icon--directional fl-breadcrumb__separator" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="fl-breadcrumb__current" aria-current="page">Website</span></li>
+        </ol>
+      </nav>
+    </div>
+    <div class="fl-app-shell__end">
+      <button class="fl-button" type="button" command="show-modal" commandfor="palette" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" aria-label="Go to a page"><svg class="fl-icon" aria-hidden="true"><use href="#i-search"/></svg><span class="fl-app-shell__detail">Go to…</span><kbd class="fl-kbd fl-app-shell__detail">Ctrl</kbd><kbd class="fl-kbd fl-app-shell__detail">K</kbd></button>
+      <button class="fl-button" type="button" popovertarget="locale-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Content locale: EN, English"><svg class="fl-icon" aria-hidden="true"><use href="#i-globe"/></svg><span class="fl-app-shell__detail">EN</span><svg class="fl-icon fl-icon--s fl-app-shell__detail" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+      <div class="fl-menu fl-menu--end" id="locale-menu" popover role="menu" aria-labelledby="locale-menu-label">
+        <div class="fl-menu__group" role="group" aria-labelledby="locale-menu-label">
+          <div class="fl-menu__label" id="locale-menu-label">Content locale</div>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">English</span><span class="fl-badge fl-badge--square fl-menu__badge">EN</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Français</span><span class="fl-badge fl-badge--square fl-menu__badge">FR</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Deutsch</span><span class="fl-badge fl-badge--square fl-menu__badge">DE</span></button>
+        </div>
+      </div>
+      <span class="fl-divider fl-divider--vertical fl-app-shell__detail" role="separator" aria-orientation="vertical"></span>
+      <button class="fl-button fl-button--subtle fl-button--l" type="button" popovertarget="user-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-avatar fl-avatar--category-4" aria-hidden="true">EM</span><span class="fl-avatar__text fl-app-shell__detail" aria-hidden="true"><span>Elena Marsh</span><small>Administrator</small></span><span class="fl-visually-hidden">Elena Marsh, Administrator. Open the user menu</span><svg class="fl-icon fl-icon--s fl-app-shell__detail" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+      <div class="fl-menu fl-menu--end" id="user-menu" popover role="menu" aria-label="Elena Marsh">
+        <a class="fl-menu__item" role="menuitem" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-user"/></svg><span class="fl-menu__text">Account<span class="fl-menu__description">elena@northwind.example</span></span></a>
+        <hr class="fl-menu__separator">
+        <div class="fl-menu__group" role="group" aria-label="Theme">
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true" data-mock-theme="auto"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">System theme</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false" data-mock-theme="light"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Light theme</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false" data-mock-theme="dark"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Dark theme</span></button>
+        </div>
+        <hr class="fl-menu__separator">
+        <div class="fl-menu__group" role="group" aria-labelledby="language-menu-label">
+          <div class="fl-menu__label" id="language-menu-label">Interface language</div>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">English</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Deutsch</span></button>
+        </div>
+        <hr class="fl-menu__separator">
+        <a class="fl-menu__item" role="menuitem" href="sign-in.html"><svg class="fl-icon" aria-hidden="true"><use href="#i-log-out"/></svg><span class="fl-menu__text">Sign out</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main class="fl-app-shell__main" id="main" tabindex="-1">
+<!-- frame: end -->
+
+<div class="fl-stack fl-app-shell__page mock-state" id="key" data-mock-label="Key">
+<header class="fl-page-header">
+  <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="records-api-keys.html" aria-label="Back to the API keys"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
+  <div class="fl-page-header__main">
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Website</h1><span class="fl-page-header__state"><span class="fl-badge fl-badge--success fl-badge--dot">Active</span></span></div>
+    <ul class="fl-page-header__meta"><li>Delivery</li><li><code dir="ltr">fcms_dk_8Kq2</code></li></ul>
+  </div>
+  <div class="fl-page-header__actions"><button class="fl-button" type="button" command="show-modal" commandfor="k-rotate-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate…</button><button class="fl-button fl-button--subtle fl-button--icon" type="button" aria-label="More key actions" popovertarget="k-key-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
+<div class="fl-menu fl-menu--end" id="k-key-menu" popover role="menu" aria-label="More key actions">
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="k-expire-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-timer"/></svg><span class="fl-menu__text">Expire…</span></button>
+  <hr class="fl-menu__separator">
+  <button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="k-revoke-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg><span class="fl-menu__text">Revoke…</span></button>
+</div></div>
+</header>
+<div class="fl-columns">
+<div class="fl-stack fl-columns__main">
+<section class="fl-card" aria-labelledby="k-key">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="k-key">Key</h2></header>
+  <div class="fl-card__body">
+<dl class="fl-description-list fl-description-list--columns">
+  <div class="fl-description-list__item"><dt>Status</dt><dd><span class="fl-badge fl-badge--success fl-badge--dot">Active</span></dd></div>
+  <div class="fl-description-list__item"><dt>Class</dt><dd>Delivery</dd></div>
+  <div class="fl-description-list__item"><dt>Prefix</dt><dd><code dir="ltr">fcms_dk_8Kq2</code></dd></div>
+  <div class="fl-description-list__item"><dt>Role</dt><dd>Public reader (Northwind Journal)</dd></div>
+  <div class="fl-description-list__item"><dt>Sites</dt><dd>Northwind Journal</dd></div>
+  <div class="fl-description-list__item"><dt>Content types</dt><dd>Article, Author, Page, Event</dd></div>
+  <div class="fl-description-list__item"><dt>Expires</dt><dd>Never</dd></div>
+  <div class="fl-description-list__item"><dt>Rate limit</dt><dd>600 a minute</dd></div>
+  <div class="fl-description-list__item"><dt>Last used</dt><dd><time>2 Dec 2026, 08:58</time></dd></div>
+  <div class="fl-description-list__item"><dt>Created</dt><dd><time>11 Feb 2025, 14:05</time></dd></div>
+</dl>
+  </div>
+</section>
+</div>
+<div class="fl-stack fl-columns__side">
+<section class="fl-card" aria-labelledby="k-addresses-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="k-addresses-title">Allowed addresses</h2></header>
+  <div class="fl-card__body">
+<div class="fl-field">
+  <label class="fl-field__label" for="k-addresses">Addresses the key is accepted from</label>
+  <textarea class="fl-textarea fl-textarea--mono" id="k-addresses" rows="4" spellcheck="false" dir="ltr" aria-describedby="k-addresses-help"></textarea>
+  <p class="fl-field__help" id="k-addresses-help">One IP address or CIDR range a line, such as 203.0.113.0/24. Leave it empty for any address.</p>
+</div>
+  </div>
+  <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-popover" commandfor="k-addresses-toast">Save addresses</button></footer>
+</section>
+</div>
+</div>
+</div>
+
+<div class="fl-stack fl-app-shell__page mock-state" id="created" data-mock-label="Created">
+<header class="fl-page-header">
+  <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="records-api-keys.html" aria-label="Back to the API keys"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
+  <div class="fl-page-header__main">
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Website</h1><span class="fl-page-header__state"><span class="fl-badge fl-badge--success fl-badge--dot">Active</span></span></div>
+    <ul class="fl-page-header__meta"><li>Delivery</li><li><code dir="ltr">fcms_dk_8Kq2</code></li></ul>
+  </div>
+  <div class="fl-page-header__actions"><button class="fl-button" type="button" command="show-modal" commandfor="c-rotate-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate…</button><button class="fl-button fl-button--subtle fl-button--icon" type="button" aria-label="More key actions" popovertarget="c-key-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
+<div class="fl-menu fl-menu--end" id="c-key-menu" popover role="menu" aria-label="More key actions">
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="c-expire-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-timer"/></svg><span class="fl-menu__text">Expire…</span></button>
+  <hr class="fl-menu__separator">
+  <button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="c-revoke-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg><span class="fl-menu__text">Revoke…</span></button>
+</div></div>
+</header>
+<section class="fl-card" aria-labelledby="c-secret-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="c-secret-title">Copy the new key</h2></header>
+  <div class="fl-card__body">
+<div class="fl-stack fl-stack--gap-4">
+<div class="fl-alert fl-alert--warning" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-triangle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">Copy the secret now and keep it safe. It is not shown again.</p></div></div>
+<div class="fl-field">
+  <label class="fl-field__label" for="c-secret">Secret</label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="password" id="c-secret" value="fcms_dk_8Kq2_Zr7mT1xQp94LwE2uYc6NbV0sHdAaJ3fG" autocomplete="off" aria-describedby="c-secret-help" readonly><button class="fl-input__action" type="button" aria-label="Show the secret" aria-pressed="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-eye"/></svg></button></span>
+  <p class="fl-field__help" id="c-secret-help">A client sends it with each request in the X-Api-Key header. It is hidden until you show it.</p>
+</div>
+</div>
+  </div>
+  <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button" command="show-popover" commandfor="copied-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-copy"/></svg>Copy the secret</button><button class="fl-button" type="button">Done</button></footer>
+</section>
+<div class="fl-columns">
+<div class="fl-stack fl-columns__main">
+<section class="fl-card" aria-labelledby="c-key">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="c-key">Key</h2></header>
+  <div class="fl-card__body">
+<dl class="fl-description-list fl-description-list--columns">
+  <div class="fl-description-list__item"><dt>Status</dt><dd><span class="fl-badge fl-badge--success fl-badge--dot">Active</span></dd></div>
+  <div class="fl-description-list__item"><dt>Class</dt><dd>Delivery</dd></div>
+  <div class="fl-description-list__item"><dt>Prefix</dt><dd><code dir="ltr">fcms_dk_8Kq2</code></dd></div>
+  <div class="fl-description-list__item"><dt>Role</dt><dd>Public reader (Northwind Journal)</dd></div>
+  <div class="fl-description-list__item"><dt>Sites</dt><dd>Northwind Journal</dd></div>
+  <div class="fl-description-list__item"><dt>Content types</dt><dd>Article, Author, Page, Event</dd></div>
+  <div class="fl-description-list__item"><dt>Expires</dt><dd>Never</dd></div>
+  <div class="fl-description-list__item"><dt>Rate limit</dt><dd>600 a minute</dd></div>
+  <div class="fl-description-list__item"><dt>Last used</dt><dd>Never</dd></div>
+  <div class="fl-description-list__item"><dt>Created</dt><dd><time>2 Dec 2026, 09:04</time></dd></div>
+</dl>
+  </div>
+</section>
+</div>
+<div class="fl-stack fl-columns__side">
+<section class="fl-card" aria-labelledby="c-addresses-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="c-addresses-title">Allowed addresses</h2></header>
+  <div class="fl-card__body">
+<div class="fl-field">
+  <label class="fl-field__label" for="c-addresses">Addresses the key is accepted from</label>
+  <textarea class="fl-textarea fl-textarea--mono" id="c-addresses" rows="4" spellcheck="false" dir="ltr" aria-describedby="c-addresses-help"></textarea>
+  <p class="fl-field__help" id="c-addresses-help">One IP address or CIDR range a line, such as 203.0.113.0/24. Leave it empty for any address.</p>
+</div>
+  </div>
+  <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-popover" commandfor="c-addresses-toast">Save addresses</button></footer>
+</section>
+</div>
+</div>
+</div>
+
+<div class="fl-stack fl-app-shell__page mock-state" id="shown" data-mock-label="Created, secret shown">
+<header class="fl-page-header">
+  <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="records-api-keys.html" aria-label="Back to the API keys"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
+  <div class="fl-page-header__main">
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Website</h1><span class="fl-page-header__state"><span class="fl-badge fl-badge--success fl-badge--dot">Active</span></span></div>
+    <ul class="fl-page-header__meta"><li>Delivery</li><li><code dir="ltr">fcms_dk_8Kq2</code></li></ul>
+  </div>
+  <div class="fl-page-header__actions"><button class="fl-button" type="button" command="show-modal" commandfor="s-rotate-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate…</button><button class="fl-button fl-button--subtle fl-button--icon" type="button" aria-label="More key actions" popovertarget="s-key-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
+<div class="fl-menu fl-menu--end" id="s-key-menu" popover role="menu" aria-label="More key actions">
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="s-expire-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-timer"/></svg><span class="fl-menu__text">Expire…</span></button>
+  <hr class="fl-menu__separator">
+  <button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="s-revoke-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg><span class="fl-menu__text">Revoke…</span></button>
+</div></div>
+</header>
+<section class="fl-card" aria-labelledby="s-secret-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="s-secret-title">Copy the new key</h2></header>
+  <div class="fl-card__body">
+<div class="fl-stack fl-stack--gap-4">
+<div class="fl-alert fl-alert--warning" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-triangle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">Copy the secret now and keep it safe. It is not shown again.</p></div></div>
+<div class="fl-field">
+  <label class="fl-field__label" for="s-secret">Secret</label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="s-secret" value="fcms_dk_8Kq2_Zr7mT1xQp94LwE2uYc6NbV0sHdAaJ3fG" autocomplete="off" aria-describedby="s-secret-help" readonly><button class="fl-input__action" type="button" aria-label="Hide the secret" aria-pressed="true"><svg class="fl-icon" aria-hidden="true"><use href="#i-eye-off"/></svg></button></span>
+  <p class="fl-field__help" id="s-secret-help">A client sends it with each request in the X-Api-Key header. It is hidden until you show it.</p>
+</div>
+</div>
+  </div>
+  <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button" command="show-popover" commandfor="copied-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-copy"/></svg>Copy the secret</button><button class="fl-button" type="button">Done</button></footer>
+</section>
+<div class="fl-columns">
+<div class="fl-stack fl-columns__main">
+<section class="fl-card" aria-labelledby="s-key">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="s-key">Key</h2></header>
+  <div class="fl-card__body">
+<dl class="fl-description-list fl-description-list--columns">
+  <div class="fl-description-list__item"><dt>Status</dt><dd><span class="fl-badge fl-badge--success fl-badge--dot">Active</span></dd></div>
+  <div class="fl-description-list__item"><dt>Class</dt><dd>Delivery</dd></div>
+  <div class="fl-description-list__item"><dt>Prefix</dt><dd><code dir="ltr">fcms_dk_8Kq2</code></dd></div>
+  <div class="fl-description-list__item"><dt>Role</dt><dd>Public reader (Northwind Journal)</dd></div>
+  <div class="fl-description-list__item"><dt>Sites</dt><dd>Northwind Journal</dd></div>
+  <div class="fl-description-list__item"><dt>Content types</dt><dd>Article, Author, Page, Event</dd></div>
+  <div class="fl-description-list__item"><dt>Expires</dt><dd>Never</dd></div>
+  <div class="fl-description-list__item"><dt>Rate limit</dt><dd>600 a minute</dd></div>
+  <div class="fl-description-list__item"><dt>Last used</dt><dd>Never</dd></div>
+  <div class="fl-description-list__item"><dt>Created</dt><dd><time>2 Dec 2026, 09:04</time></dd></div>
+</dl>
+  </div>
+</section>
+</div>
+<div class="fl-stack fl-columns__side">
+<section class="fl-card" aria-labelledby="s-addresses-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="s-addresses-title">Allowed addresses</h2></header>
+  <div class="fl-card__body">
+<div class="fl-field">
+  <label class="fl-field__label" for="s-addresses">Addresses the key is accepted from</label>
+  <textarea class="fl-textarea fl-textarea--mono" id="s-addresses" rows="4" spellcheck="false" dir="ltr" aria-describedby="s-addresses-help"></textarea>
+  <p class="fl-field__help" id="s-addresses-help">One IP address or CIDR range a line, such as 203.0.113.0/24. Leave it empty for any address.</p>
+</div>
+  </div>
+  <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-popover" commandfor="s-addresses-toast">Save addresses</button></footer>
+</section>
+</div>
+</div>
+</div>
+
+<div class="fl-stack fl-app-shell__page mock-state" id="rotated" data-mock-label="Rotated">
+<header class="fl-page-header">
+  <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="records-api-keys.html" aria-label="Back to the API keys"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
+  <div class="fl-page-header__main">
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Website</h1><span class="fl-page-header__state"><span class="fl-badge fl-badge--pending fl-badge--dot">Secret replaced</span></span></div>
+    <ul class="fl-page-header__meta"><li>Delivery</li><li><code dir="ltr">fcms_dk_8Kq2</code></li></ul>
+  </div>
+  <div class="fl-page-header__actions"><button class="fl-button" type="button" command="show-modal" commandfor="o-rotate-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate…</button><button class="fl-button fl-button--subtle fl-button--icon" type="button" aria-label="More key actions" popovertarget="o-key-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
+<div class="fl-menu fl-menu--end" id="o-key-menu" popover role="menu" aria-label="More key actions">
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="o-expire-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-timer"/></svg><span class="fl-menu__text">Expire…</span></button>
+  <hr class="fl-menu__separator">
+  <button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="o-revoke-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg><span class="fl-menu__text">Revoke…</span></button>
+</div></div>
+</header>
+<section class="fl-card" aria-labelledby="o-secret-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="o-secret-title">Copy the new secret</h2></header>
+  <div class="fl-card__body">
+<div class="fl-stack fl-stack--gap-4">
+<div class="fl-alert fl-alert--warning" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-triangle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">Copy the secret now and keep it safe. It is not shown again.</p></div></div>
+<div class="fl-field">
+  <label class="fl-field__label" for="o-secret">Secret</label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="password" id="o-secret" value="fcms_dk_8Kq2_Zr7mT1xQp94LwE2uYc6NbV0sHdAaJ3fG" autocomplete="off" aria-describedby="o-secret-help" readonly><button class="fl-input__action" type="button" aria-label="Show the secret" aria-pressed="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-eye"/></svg></button></span>
+  <p class="fl-field__help" id="o-secret-help">A client sends it with each request in the X-Api-Key header. It is hidden until you show it.</p>
+</div>
+</div>
+  </div>
+  <footer class="fl-card__footer"><button class="fl-button fl-button--primary" type="button" command="show-popover" commandfor="copied-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-copy"/></svg>Copy the secret</button><button class="fl-button" type="button">Done</button></footer>
+</section>
+<div class="fl-columns">
+<div class="fl-stack fl-columns__main">
+<section class="fl-card" aria-labelledby="o-key">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="o-key">Key</h2></header>
+  <div class="fl-card__body">
+<dl class="fl-description-list fl-description-list--columns">
+  <div class="fl-description-list__item"><dt>Status</dt><dd>Replaced secret accepted until 3 Dec 2026, 09:04</dd></div>
+  <div class="fl-description-list__item"><dt>Class</dt><dd>Delivery</dd></div>
+  <div class="fl-description-list__item"><dt>Prefix</dt><dd><code dir="ltr">fcms_dk_8Kq2</code></dd></div>
+  <div class="fl-description-list__item"><dt>Role</dt><dd>Public reader (Northwind Journal)</dd></div>
+  <div class="fl-description-list__item"><dt>Sites</dt><dd>Northwind Journal</dd></div>
+  <div class="fl-description-list__item"><dt>Content types</dt><dd>Article, Author, Page, Event</dd></div>
+  <div class="fl-description-list__item"><dt>Expires</dt><dd>Never</dd></div>
+  <div class="fl-description-list__item"><dt>Rate limit</dt><dd>600 a minute</dd></div>
+  <div class="fl-description-list__item"><dt>Last used</dt><dd><time>2 Dec 2026, 08:58</time></dd></div>
+  <div class="fl-description-list__item"><dt>Created</dt><dd><time>11 Feb 2025, 14:05</time></dd></div>
+</dl>
+  </div>
+</section>
+</div>
+<div class="fl-stack fl-columns__side">
+<section class="fl-card" aria-labelledby="o-addresses-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="o-addresses-title">Allowed addresses</h2></header>
+  <div class="fl-card__body">
+<div class="fl-field">
+  <label class="fl-field__label" for="o-addresses">Addresses the key is accepted from</label>
+  <textarea class="fl-textarea fl-textarea--mono" id="o-addresses" rows="4" spellcheck="false" dir="ltr" aria-describedby="o-addresses-help"></textarea>
+  <p class="fl-field__help" id="o-addresses-help">One IP address or CIDR range a line, such as 203.0.113.0/24. Leave it empty for any address.</p>
+</div>
+  </div>
+  <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-popover" commandfor="o-addresses-toast">Save addresses</button></footer>
+</section>
+</div>
+</div>
+</div>
+
+<div class="fl-stack fl-app-shell__page mock-state" id="addresses-invalid" data-mock-label="Addresses invalid">
+<header class="fl-page-header">
+  <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="records-api-keys.html" aria-label="Back to the API keys"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
+  <div class="fl-page-header__main">
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Website</h1><span class="fl-page-header__state"><span class="fl-badge fl-badge--success fl-badge--dot">Active</span></span></div>
+    <ul class="fl-page-header__meta"><li>Delivery</li><li><code dir="ltr">fcms_dk_8Kq2</code></li></ul>
+  </div>
+  <div class="fl-page-header__actions"><button class="fl-button" type="button" command="show-modal" commandfor="i-rotate-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate…</button><button class="fl-button fl-button--subtle fl-button--icon" type="button" aria-label="More key actions" popovertarget="i-key-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
+<div class="fl-menu fl-menu--end" id="i-key-menu" popover role="menu" aria-label="More key actions">
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="i-expire-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-timer"/></svg><span class="fl-menu__text">Expire…</span></button>
+  <hr class="fl-menu__separator">
+  <button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="i-revoke-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg><span class="fl-menu__text">Revoke…</span></button>
+</div></div>
+</header>
+<div class="fl-columns">
+<div class="fl-stack fl-columns__main">
+<section class="fl-card" aria-labelledby="i-key">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="i-key">Key</h2></header>
+  <div class="fl-card__body">
+<dl class="fl-description-list fl-description-list--columns">
+  <div class="fl-description-list__item"><dt>Status</dt><dd><span class="fl-badge fl-badge--success fl-badge--dot">Active</span></dd></div>
+  <div class="fl-description-list__item"><dt>Class</dt><dd>Delivery</dd></div>
+  <div class="fl-description-list__item"><dt>Prefix</dt><dd><code dir="ltr">fcms_dk_8Kq2</code></dd></div>
+  <div class="fl-description-list__item"><dt>Role</dt><dd>Public reader (Northwind Journal)</dd></div>
+  <div class="fl-description-list__item"><dt>Sites</dt><dd>Northwind Journal</dd></div>
+  <div class="fl-description-list__item"><dt>Content types</dt><dd>Article, Author, Page, Event</dd></div>
+  <div class="fl-description-list__item"><dt>Expires</dt><dd>Never</dd></div>
+  <div class="fl-description-list__item"><dt>Rate limit</dt><dd>600 a minute</dd></div>
+  <div class="fl-description-list__item"><dt>Last used</dt><dd><time>2 Dec 2026, 08:58</time></dd></div>
+  <div class="fl-description-list__item"><dt>Created</dt><dd><time>11 Feb 2025, 14:05</time></dd></div>
+</dl>
+  </div>
+</section>
+</div>
+<div class="fl-stack fl-columns__side">
+<section class="fl-card" aria-labelledby="i-addresses-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="i-addresses-title">Allowed addresses</h2></header>
+  <div class="fl-card__body">
+<div class="fl-field">
+  <label class="fl-field__label" for="i-addresses">Addresses the key is accepted from</label>
+  <textarea class="fl-textarea fl-textarea--mono" id="i-addresses" rows="4" spellcheck="false" dir="ltr" aria-describedby="i-addresses-error i-addresses-help" aria-invalid="true">203.0.113.0/24
+office</textarea>
+  <p class="fl-field__error" id="i-addresses-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>Each line is an IP address or a CIDR range, such as 203.0.113.0/24.</p>
+  <p class="fl-field__help" id="i-addresses-help">One IP address or CIDR range a line, such as 203.0.113.0/24. Leave it empty for any address.</p>
+</div>
+  </div>
+  <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-popover" commandfor="i-addresses-toast">Save addresses</button></footer>
+</section>
+</div>
+</div>
+</div>
+
+<div class="fl-stack fl-app-shell__page mock-state" id="refused" data-mock-label="Refused">
+<header class="fl-page-header">
+  <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="records-api-keys.html" aria-label="Back to the API keys"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
+  <div class="fl-page-header__main">
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Import script</h1><span class="fl-page-header__state"><span class="fl-badge fl-badge--success fl-badge--dot">Active</span></span></div>
+    <ul class="fl-page-header__meta"><li>Management</li><li><code dir="ltr">fcms_mk_x8Lr</code></li></ul>
+  </div>
+  <div class="fl-page-header__actions"><button class="fl-button" type="button" command="show-modal" commandfor="r-rotate-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate…</button><button class="fl-button fl-button--subtle fl-button--icon" type="button" aria-label="More key actions" popovertarget="r-key-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
+<div class="fl-menu fl-menu--end" id="r-key-menu" popover role="menu" aria-label="More key actions">
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="r-expire-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-timer"/></svg><span class="fl-menu__text">Expire…</span></button>
+  <hr class="fl-menu__separator">
+  <button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="r-revoke-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg><span class="fl-menu__text">Revoke…</span></button>
+</div></div>
+</header>
+<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">Your roles do not hold every grant of this key's role as the key is bound, so you may not rotate, expire or revoke it or change its addresses.</p></div></div>
+<div class="fl-columns">
+<div class="fl-stack fl-columns__main">
+<section class="fl-card" aria-labelledby="r-key">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="r-key">Key</h2></header>
+  <div class="fl-card__body">
+<dl class="fl-description-list fl-description-list--columns">
+  <div class="fl-description-list__item"><dt>Status</dt><dd><span class="fl-badge fl-badge--success fl-badge--dot">Active</span></dd></div>
+  <div class="fl-description-list__item"><dt>Class</dt><dd>Management</dd></div>
+  <div class="fl-description-list__item"><dt>Prefix</dt><dd><code dir="ltr">fcms_mk_x8Lr</code></dd></div>
+  <div class="fl-description-list__item"><dt>Role</dt><dd>Importer (Northwind Journal)</dd></div>
+  <div class="fl-description-list__item"><dt>Sites</dt><dd>Every site</dd></div>
+  <div class="fl-description-list__item"><dt>Content types</dt><dd>Every type</dd></div>
+  <div class="fl-description-list__item"><dt>Expires</dt><dd>Never</dd></div>
+  <div class="fl-description-list__item"><dt>Rate limit</dt><dd>600 a minute</dd></div>
+  <div class="fl-description-list__item"><dt>Last used</dt><dd><time>2 Dec 2026, 08:58</time></dd></div>
+  <div class="fl-description-list__item"><dt>Created</dt><dd><time>11 Feb 2025, 14:05</time></dd></div>
+</dl>
+  </div>
+</section>
+</div>
+<div class="fl-stack fl-columns__side">
+<section class="fl-card" aria-labelledby="r-addresses-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="r-addresses-title">Allowed addresses</h2></header>
+  <div class="fl-card__body">
+<div class="fl-field">
+  <label class="fl-field__label" for="r-addresses">Addresses the key is accepted from</label>
+  <textarea class="fl-textarea fl-textarea--mono" id="r-addresses" rows="4" spellcheck="false" dir="ltr" aria-describedby="r-addresses-help"></textarea>
+  <p class="fl-field__help" id="r-addresses-help">One IP address or CIDR range a line, such as 203.0.113.0/24. Leave it empty for any address.</p>
+</div>
+  </div>
+  <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-popover" commandfor="r-addresses-toast">Save addresses</button></footer>
+</section>
+</div>
+</div>
+</div>
+
+<div class="fl-stack fl-app-shell__page mock-state" id="changed" data-mock-label="Changed meanwhile">
+<header class="fl-page-header">
+  <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="records-api-keys.html" aria-label="Back to the API keys"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
+  <div class="fl-page-header__main">
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Website</h1><span class="fl-page-header__state"><span class="fl-badge fl-badge--danger fl-badge--dot">Expired 2 Dec 2026</span></span></div>
+    <ul class="fl-page-header__meta"><li>Delivery</li><li><code dir="ltr">fcms_dk_8Kq2</code></li></ul>
+  </div>
+  <div class="fl-page-header__actions"><button class="fl-button fl-button--danger" type="button" command="show-modal" commandfor="m-revoke-dialog" aria-haspopup="dialog">Revoke…</button></div>
+</header>
+<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The key is revoked or expired, or it was changed at the same time. It has been read again.</p></div></div>
+<div class="fl-columns">
+<div class="fl-stack fl-columns__main">
+<section class="fl-card" aria-labelledby="m-key">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="m-key">Key</h2></header>
+  <div class="fl-card__body">
+<dl class="fl-description-list fl-description-list--columns">
+  <div class="fl-description-list__item"><dt>Status</dt><dd><span class="fl-badge fl-badge--danger fl-badge--dot">Expired 2 Dec 2026</span></dd></div>
+  <div class="fl-description-list__item"><dt>Class</dt><dd>Delivery</dd></div>
+  <div class="fl-description-list__item"><dt>Prefix</dt><dd><code dir="ltr">fcms_dk_8Kq2</code></dd></div>
+  <div class="fl-description-list__item"><dt>Role</dt><dd>Public reader (Northwind Journal)</dd></div>
+  <div class="fl-description-list__item"><dt>Sites</dt><dd>Northwind Journal</dd></div>
+  <div class="fl-description-list__item"><dt>Content types</dt><dd>Article, Author, Page, Event</dd></div>
+  <div class="fl-description-list__item"><dt>Expires</dt><dd><time>2 Dec 2026, 09:00</time></dd></div>
+  <div class="fl-description-list__item"><dt>Rate limit</dt><dd>600 a minute</dd></div>
+  <div class="fl-description-list__item"><dt>Last used</dt><dd><time>2 Dec 2026, 08:58</time></dd></div>
+  <div class="fl-description-list__item"><dt>Created</dt><dd><time>11 Feb 2025, 14:05</time></dd></div>
+</dl>
+  </div>
+</section>
+</div>
+<div class="fl-stack fl-columns__side">
+<section class="fl-card" aria-labelledby="m-addresses-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="m-addresses-title">Allowed addresses</h2></header>
+  <div class="fl-card__body">
+<div class="fl-field">
+  <label class="fl-field__label" for="m-addresses">Addresses the key is accepted from</label>
+  <textarea class="fl-textarea fl-textarea--mono" id="m-addresses" rows="4" spellcheck="false" dir="ltr" aria-describedby="m-addresses-help"></textarea>
+  <p class="fl-field__help" id="m-addresses-help">One IP address or CIDR range a line, such as 203.0.113.0/24. Leave it empty for any address.</p>
+</div>
+  </div>
+  <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-popover" commandfor="m-addresses-toast">Save addresses</button></footer>
+</section>
+</div>
+</div>
+</div>
+
+<div class="fl-stack fl-app-shell__page mock-state" id="not-answered" data-mock-label="Not answered">
+<header class="fl-page-header">
+  <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="records-api-keys.html" aria-label="Back to the API keys"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
+  <div class="fl-page-header__main">
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Website</h1><span class="fl-page-header__state"><span class="fl-badge fl-badge--success fl-badge--dot">Active</span></span></div>
+    <ul class="fl-page-header__meta"><li>Delivery</li><li><code dir="ltr">fcms_dk_8Kq2</code></li></ul>
+  </div>
+  <div class="fl-page-header__actions"><button class="fl-button" type="button" command="show-modal" commandfor="a-rotate-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate…</button><button class="fl-button fl-button--subtle fl-button--icon" type="button" aria-label="More key actions" popovertarget="a-key-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
+<div class="fl-menu fl-menu--end" id="a-key-menu" popover role="menu" aria-label="More key actions">
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="a-expire-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-timer"/></svg><span class="fl-menu__text">Expire…</span></button>
+  <hr class="fl-menu__separator">
+  <button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="a-revoke-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg><span class="fl-menu__text">Revoke…</span></button>
+</div></div>
+</header>
+<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The change could not be made. Try again.</p></div></div>
+<div class="fl-columns">
+<div class="fl-stack fl-columns__main">
+<section class="fl-card" aria-labelledby="a-key">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="a-key">Key</h2></header>
+  <div class="fl-card__body">
+<dl class="fl-description-list fl-description-list--columns">
+  <div class="fl-description-list__item"><dt>Status</dt><dd><span class="fl-badge fl-badge--success fl-badge--dot">Active</span></dd></div>
+  <div class="fl-description-list__item"><dt>Class</dt><dd>Delivery</dd></div>
+  <div class="fl-description-list__item"><dt>Prefix</dt><dd><code dir="ltr">fcms_dk_8Kq2</code></dd></div>
+  <div class="fl-description-list__item"><dt>Role</dt><dd>Public reader (Northwind Journal)</dd></div>
+  <div class="fl-description-list__item"><dt>Sites</dt><dd>Northwind Journal</dd></div>
+  <div class="fl-description-list__item"><dt>Content types</dt><dd>Article, Author, Page, Event</dd></div>
+  <div class="fl-description-list__item"><dt>Expires</dt><dd>Never</dd></div>
+  <div class="fl-description-list__item"><dt>Rate limit</dt><dd>600 a minute</dd></div>
+  <div class="fl-description-list__item"><dt>Last used</dt><dd><time>2 Dec 2026, 08:58</time></dd></div>
+  <div class="fl-description-list__item"><dt>Created</dt><dd><time>11 Feb 2025, 14:05</time></dd></div>
+</dl>
+  </div>
+</section>
+</div>
+<div class="fl-stack fl-columns__side">
+<section class="fl-card" aria-labelledby="a-addresses-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="a-addresses-title">Allowed addresses</h2></header>
+  <div class="fl-card__body">
+<div class="fl-field">
+  <label class="fl-field__label" for="a-addresses">Addresses the key is accepted from</label>
+  <textarea class="fl-textarea fl-textarea--mono" id="a-addresses" rows="4" spellcheck="false" dir="ltr" aria-describedby="a-addresses-help"></textarea>
+  <p class="fl-field__help" id="a-addresses-help">One IP address or CIDR range a line, such as 203.0.113.0/24. Leave it empty for any address.</p>
+</div>
+  </div>
+  <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-popover" commandfor="a-addresses-toast">Save addresses</button></footer>
+</section>
+</div>
+</div>
+</div>
+
+<div class="fl-stack fl-app-shell__page mock-state" id="expired" data-mock-label="Expired">
+<header class="fl-page-header">
+  <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="records-api-keys.html" aria-label="Back to the API keys"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
+  <div class="fl-page-header__main">
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Careers widget</h1><span class="fl-page-header__state"><span class="fl-badge fl-badge--danger fl-badge--dot">Expired 1 Nov 2026</span></span></div>
+    <ul class="fl-page-header__meta"><li>Delivery</li><li><code dir="ltr">fcms_dk_7Qm2</code></li></ul>
+  </div>
+  <div class="fl-page-header__actions"><button class="fl-button fl-button--danger" type="button" command="show-modal" commandfor="e-revoke-dialog" aria-haspopup="dialog">Revoke…</button></div>
+</header>
+<div class="fl-columns">
+<div class="fl-stack fl-columns__main">
+<section class="fl-card" aria-labelledby="e-key">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="e-key">Key</h2></header>
+  <div class="fl-card__body">
+<dl class="fl-description-list fl-description-list--columns">
+  <div class="fl-description-list__item"><dt>Status</dt><dd><span class="fl-badge fl-badge--danger fl-badge--dot">Expired 1 Nov 2026</span></dd></div>
+  <div class="fl-description-list__item"><dt>Class</dt><dd>Delivery</dd></div>
+  <div class="fl-description-list__item"><dt>Prefix</dt><dd><code dir="ltr">fcms_dk_7Qm2</code></dd></div>
+  <div class="fl-description-list__item"><dt>Role</dt><dd>Public reader (Northwind Careers)</dd></div>
+  <div class="fl-description-list__item"><dt>Sites</dt><dd>Northwind Careers</dd></div>
+  <div class="fl-description-list__item"><dt>Content types</dt><dd>Every type</dd></div>
+  <div class="fl-description-list__item"><dt>Expires</dt><dd><time>1 Nov 2026, 00:00</time></dd></div>
+  <div class="fl-description-list__item"><dt>Rate limit</dt><dd>600 a minute</dd></div>
+  <div class="fl-description-list__item"><dt>Last used</dt><dd><time>30 Oct 2026, 17:12</time></dd></div>
+  <div class="fl-description-list__item"><dt>Created</dt><dd><time>11 Feb 2025, 14:05</time></dd></div>
+</dl>
+  </div>
+</section>
+</div>
+<div class="fl-stack fl-columns__side">
+<section class="fl-card" aria-labelledby="e-addresses-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="e-addresses-title">Allowed addresses</h2></header>
+  <div class="fl-card__body">
+<div class="fl-field">
+  <label class="fl-field__label" for="e-addresses">Addresses the key is accepted from</label>
+  <textarea class="fl-textarea fl-textarea--mono" id="e-addresses" rows="4" spellcheck="false" dir="ltr" aria-describedby="e-addresses-help"></textarea>
+  <p class="fl-field__help" id="e-addresses-help">One IP address or CIDR range a line, such as 203.0.113.0/24. Leave it empty for any address.</p>
+</div>
+  </div>
+  <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-popover" commandfor="e-addresses-toast">Save addresses</button></footer>
+</section>
+</div>
+</div>
+</div>
+
+<div class="fl-stack fl-app-shell__page mock-state" id="revoked" data-mock-label="Revoked">
+<header class="fl-page-header">
+  <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="records-api-keys.html" aria-label="Back to the API keys"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
+  <div class="fl-page-header__main">
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Legacy CMS sync</h1><span class="fl-page-header__state"><span class="fl-badge fl-badge--dot">Revoked 14 Oct 2026</span></span></div>
+    <ul class="fl-page-header__meta"><li>Management</li><li><code dir="ltr">fcms_mk_B2vd</code></li></ul>
+  </div>
+</header>
+<div class="fl-alert fl-alert--info" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-info"/></svg><div class="fl-alert__content"><p class="fl-alert__text">This key is revoked and cannot be changed.</p></div></div>
+<div class="fl-columns">
+<div class="fl-stack fl-columns__main">
+<section class="fl-card" aria-labelledby="v-key">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="v-key">Key</h2></header>
+  <div class="fl-card__body">
+<dl class="fl-description-list fl-description-list--columns">
+  <div class="fl-description-list__item"><dt>Status</dt><dd><span class="fl-badge fl-badge--dot">Revoked 14 Oct 2026</span></dd></div>
+  <div class="fl-description-list__item"><dt>Class</dt><dd>Management</dd></div>
+  <div class="fl-description-list__item"><dt>Prefix</dt><dd><code dir="ltr">fcms_mk_B2vd</code></dd></div>
+  <div class="fl-description-list__item"><dt>Role</dt><dd>Importer (Northwind Journal)</dd></div>
+  <div class="fl-description-list__item"><dt>Sites</dt><dd>Northwind Journal</dd></div>
+  <div class="fl-description-list__item"><dt>Content types</dt><dd>Article, Author, Page, Event</dd></div>
+  <div class="fl-description-list__item"><dt>Expires</dt><dd>Never</dd></div>
+  <div class="fl-description-list__item"><dt>Rate limit</dt><dd>600 a minute</dd></div>
+  <div class="fl-description-list__item"><dt>Last used</dt><dd><time>14 Oct 2026, 08:30</time></dd></div>
+  <div class="fl-description-list__item"><dt>Created</dt><dd><time>11 Feb 2025, 14:05</time></dd></div>
+</dl>
+  </div>
+</section>
+</div>
+<div class="fl-stack fl-columns__side">
+<section class="fl-card" aria-labelledby="v-addresses-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="v-addresses-title">Allowed addresses</h2></header>
+  <div class="fl-card__body">
+<div><span dir="ltr">203.0.113.0/24</span></div>
+  </div>
+</section>
+</div>
+</div>
+</div>
+
+<div class="fl-stack fl-app-shell__page mock-state" id="unknown" data-mock-label="Role and site not readable">
+<header class="fl-page-header">
+  <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="records-api-keys.html" aria-label="Back to the API keys"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
+  <div class="fl-page-header__main">
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Partner feed</h1><span class="fl-page-header__state"><span class="fl-badge fl-badge--success fl-badge--dot">Active</span></span></div>
+    <ul class="fl-page-header__meta"><li>Delivery</li><li><code dir="ltr">fcms_dk_Lm90</code></li></ul>
+  </div>
+  <div class="fl-page-header__actions"><button class="fl-button" type="button" command="show-modal" commandfor="u-rotate-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate…</button><button class="fl-button fl-button--subtle fl-button--icon" type="button" aria-label="More key actions" popovertarget="u-key-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
+<div class="fl-menu fl-menu--end" id="u-key-menu" popover role="menu" aria-label="More key actions">
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="u-expire-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-timer"/></svg><span class="fl-menu__text">Expire…</span></button>
+  <hr class="fl-menu__separator">
+  <button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="u-revoke-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg><span class="fl-menu__text">Revoke…</span></button>
+</div></div>
+</header>
+<div class="fl-columns">
+<div class="fl-stack fl-columns__main">
+<section class="fl-card" aria-labelledby="u-key">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="u-key">Key</h2></header>
+  <div class="fl-card__body">
+<dl class="fl-description-list fl-description-list--columns">
+  <div class="fl-description-list__item"><dt>Status</dt><dd><span class="fl-badge fl-badge--success fl-badge--dot">Active</span></dd></div>
+  <div class="fl-description-list__item"><dt>Class</dt><dd>Delivery</dd></div>
+  <div class="fl-description-list__item"><dt>Prefix</dt><dd><code dir="ltr">fcms_dk_Lm90</code></dd></div>
+  <div class="fl-description-list__item"><dt>Role</dt><dd>A role you may not read</dd></div>
+  <div class="fl-description-list__item"><dt>Sites</dt><dd>Northwind Journal, A site you have no role in</dd></div>
+  <div class="fl-description-list__item"><dt>Content types</dt><dd>Every type</dd></div>
+  <div class="fl-description-list__item"><dt>Expires</dt><dd>Never</dd></div>
+  <div class="fl-description-list__item"><dt>Rate limit</dt><dd>The server's limit</dd></div>
+  <div class="fl-description-list__item"><dt>Last used</dt><dd>Never</dd></div>
+  <div class="fl-description-list__item"><dt>Created</dt><dd><time>11 Feb 2025, 14:05</time></dd></div>
+</dl>
+  </div>
+</section>
+</div>
+<div class="fl-stack fl-columns__side">
+<section class="fl-card" aria-labelledby="u-addresses-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="u-addresses-title">Allowed addresses</h2></header>
+  <div class="fl-card__body">
+<div class="fl-field">
+  <label class="fl-field__label" for="u-addresses">Addresses the key is accepted from</label>
+  <textarea class="fl-textarea fl-textarea--mono" id="u-addresses" rows="4" spellcheck="false" dir="ltr" aria-describedby="u-addresses-help">203.0.113.0/24
+198.51.100.17</textarea>
+  <p class="fl-field__help" id="u-addresses-help">One IP address or CIDR range a line, such as 203.0.113.0/24. Leave it empty for any address.</p>
+</div>
+  </div>
+  <footer class="fl-card__footer"><button class="fl-button" type="button" command="show-popover" commandfor="u-addresses-toast">Save addresses</button></footer>
+</section>
+</div>
+</div>
+</div>
+
+<dialog class="fl-dialog fl-dialog--s" id="k-revoke-dialog" role="alertdialog" aria-labelledby="k-revoke-dialog-title" aria-describedby="k-revoke-dialog-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="k-revoke-dialog-title">Revoke Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="k-revoke-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <p id="k-revoke-dialog-text">Clients are refused at once, and the key cannot be used again.</p>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="k-revoke-dialog" autofocus>Cancel</button>
+    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="k-revoke-dialog">Revoke</button>
+  </footer>
+</dialog>
+<div class="fl-toast-region" id="k-addresses-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The allowed addresses were saved.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="k-addresses-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+<dialog class="fl-dialog fl-dialog--s" id="k-rotate-dialog" aria-labelledby="k-rotate-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="k-rotate-dialog-title">Rotate Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="k-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div>A new secret replaces the key's secret, and clients must change to it. The replaced one is still accepted for the overlap, so that clients can change over.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="k-rotate-dialog-overlap">Overlap in hours</label>
+  <span class="fl-input fl-number-input fl-input--short"><input class="fl-input__control fl-number-input__control" type="number" id="k-rotate-dialog-overlap" value="24" min="0" aria-describedby="k-rotate-dialog-overlap-help"><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Decrease"><svg class="fl-icon" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Increase"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+  <p class="fl-field__help" id="k-rotate-dialog-overlap-help">0 for none. Leave it empty for the longest the server allows.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="k-rotate-dialog">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="k-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="k-expire-dialog" aria-labelledby="k-expire-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="k-expire-dialog-title">Expire Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="k-expire-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div>Clients are refused from the time you set. An expiry is only brought forward, so this cannot be undone.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="k-expire-dialog-at">Expiry</label>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="datetime-local" id="k-expire-dialog-at" aria-describedby="k-expire-dialog-at-help"></span>
+  <p class="fl-field__help" id="k-expire-dialog-at-help">Leave the date empty to expire the key now. In the time zone Europe/Berlin.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="k-expire-dialog">Cancel</button><button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="k-expire-dialog">Expire</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="c-revoke-dialog" role="alertdialog" aria-labelledby="c-revoke-dialog-title" aria-describedby="c-revoke-dialog-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="c-revoke-dialog-title">Revoke Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="c-revoke-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <p id="c-revoke-dialog-text">Clients are refused at once, and the key cannot be used again.</p>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="c-revoke-dialog" autofocus>Cancel</button>
+    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="c-revoke-dialog">Revoke</button>
+  </footer>
+</dialog>
+<div class="fl-toast-region" id="c-addresses-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The allowed addresses were saved.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="c-addresses-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+<dialog class="fl-dialog fl-dialog--s" id="c-rotate-dialog" aria-labelledby="c-rotate-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="c-rotate-dialog-title">Rotate Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="c-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div>A new secret replaces the key's secret, and clients must change to it. The replaced one is still accepted for the overlap, so that clients can change over.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="c-rotate-dialog-overlap">Overlap in hours</label>
+  <span class="fl-input fl-number-input fl-input--short"><input class="fl-input__control fl-number-input__control" type="number" id="c-rotate-dialog-overlap" value="24" min="0" aria-describedby="c-rotate-dialog-overlap-help"><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Decrease"><svg class="fl-icon" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Increase"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+  <p class="fl-field__help" id="c-rotate-dialog-overlap-help">0 for none. Leave it empty for the longest the server allows.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="c-rotate-dialog">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="c-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="c-expire-dialog" aria-labelledby="c-expire-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="c-expire-dialog-title">Expire Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="c-expire-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div>Clients are refused from the time you set. An expiry is only brought forward, so this cannot be undone.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="c-expire-dialog-at">Expiry</label>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="datetime-local" id="c-expire-dialog-at" aria-describedby="c-expire-dialog-at-help"></span>
+  <p class="fl-field__help" id="c-expire-dialog-at-help">Leave the date empty to expire the key now. In the time zone Europe/Berlin.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="c-expire-dialog">Cancel</button><button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="c-expire-dialog">Expire</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="s-revoke-dialog" role="alertdialog" aria-labelledby="s-revoke-dialog-title" aria-describedby="s-revoke-dialog-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="s-revoke-dialog-title">Revoke Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="s-revoke-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <p id="s-revoke-dialog-text">Clients are refused at once, and the key cannot be used again.</p>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="s-revoke-dialog" autofocus>Cancel</button>
+    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="s-revoke-dialog">Revoke</button>
+  </footer>
+</dialog>
+<div class="fl-toast-region" id="s-addresses-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The allowed addresses were saved.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="s-addresses-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+<dialog class="fl-dialog fl-dialog--s" id="s-rotate-dialog" aria-labelledby="s-rotate-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="s-rotate-dialog-title">Rotate Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="s-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div>A new secret replaces the key's secret, and clients must change to it. The replaced one is still accepted for the overlap, so that clients can change over.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="s-rotate-dialog-overlap">Overlap in hours</label>
+  <span class="fl-input fl-number-input fl-input--short"><input class="fl-input__control fl-number-input__control" type="number" id="s-rotate-dialog-overlap" value="24" min="0" aria-describedby="s-rotate-dialog-overlap-help"><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Decrease"><svg class="fl-icon" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Increase"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+  <p class="fl-field__help" id="s-rotate-dialog-overlap-help">0 for none. Leave it empty for the longest the server allows.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="s-rotate-dialog">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="s-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="s-expire-dialog" aria-labelledby="s-expire-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="s-expire-dialog-title">Expire Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="s-expire-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div>Clients are refused from the time you set. An expiry is only brought forward, so this cannot be undone.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="s-expire-dialog-at">Expiry</label>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="datetime-local" id="s-expire-dialog-at" aria-describedby="s-expire-dialog-at-help"></span>
+  <p class="fl-field__help" id="s-expire-dialog-at-help">Leave the date empty to expire the key now. In the time zone Europe/Berlin.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="s-expire-dialog">Cancel</button><button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="s-expire-dialog">Expire</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="o-revoke-dialog" role="alertdialog" aria-labelledby="o-revoke-dialog-title" aria-describedby="o-revoke-dialog-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="o-revoke-dialog-title">Revoke Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="o-revoke-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <p id="o-revoke-dialog-text">Clients are refused at once, and the key cannot be used again.</p>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="o-revoke-dialog" autofocus>Cancel</button>
+    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="o-revoke-dialog">Revoke</button>
+  </footer>
+</dialog>
+<div class="fl-toast-region" id="o-addresses-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The allowed addresses were saved.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="o-addresses-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+<dialog class="fl-dialog fl-dialog--s" id="o-rotate-dialog" aria-labelledby="o-rotate-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="o-rotate-dialog-title">Rotate Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="o-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div>A new secret replaces the key's secret, and clients must change to it. The replaced one is still accepted for the overlap, so that clients can change over.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="o-rotate-dialog-overlap">Overlap in hours</label>
+  <span class="fl-input fl-number-input fl-input--short"><input class="fl-input__control fl-number-input__control" type="number" id="o-rotate-dialog-overlap" value="24" min="0" aria-describedby="o-rotate-dialog-overlap-help"><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Decrease"><svg class="fl-icon" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Increase"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+  <p class="fl-field__help" id="o-rotate-dialog-overlap-help">0 for none. Leave it empty for the longest the server allows.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="o-rotate-dialog">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="o-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="o-expire-dialog" aria-labelledby="o-expire-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="o-expire-dialog-title">Expire Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="o-expire-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div>Clients are refused from the time you set. An expiry is only brought forward, so this cannot be undone.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="o-expire-dialog-at">Expiry</label>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="datetime-local" id="o-expire-dialog-at" aria-describedby="o-expire-dialog-at-help"></span>
+  <p class="fl-field__help" id="o-expire-dialog-at-help">Leave the date empty to expire the key now. In the time zone Europe/Berlin.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="o-expire-dialog">Cancel</button><button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="o-expire-dialog">Expire</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="i-revoke-dialog" role="alertdialog" aria-labelledby="i-revoke-dialog-title" aria-describedby="i-revoke-dialog-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="i-revoke-dialog-title">Revoke Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="i-revoke-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <p id="i-revoke-dialog-text">Clients are refused at once, and the key cannot be used again.</p>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="i-revoke-dialog" autofocus>Cancel</button>
+    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="i-revoke-dialog">Revoke</button>
+  </footer>
+</dialog>
+<div class="fl-toast-region" id="i-addresses-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The allowed addresses were saved.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="i-addresses-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+<dialog class="fl-dialog fl-dialog--s" id="i-rotate-dialog" aria-labelledby="i-rotate-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="i-rotate-dialog-title">Rotate Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="i-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div>A new secret replaces the key's secret, and clients must change to it. The replaced one is still accepted for the overlap, so that clients can change over.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="i-rotate-dialog-overlap">Overlap in hours</label>
+  <span class="fl-input fl-number-input fl-input--short"><input class="fl-input__control fl-number-input__control" type="number" id="i-rotate-dialog-overlap" value="24" min="0" aria-describedby="i-rotate-dialog-overlap-help"><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Decrease"><svg class="fl-icon" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Increase"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+  <p class="fl-field__help" id="i-rotate-dialog-overlap-help">0 for none. Leave it empty for the longest the server allows.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="i-rotate-dialog">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="i-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="i-expire-dialog" aria-labelledby="i-expire-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="i-expire-dialog-title">Expire Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="i-expire-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div>Clients are refused from the time you set. An expiry is only brought forward, so this cannot be undone.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="i-expire-dialog-at">Expiry</label>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="datetime-local" id="i-expire-dialog-at" aria-describedby="i-expire-dialog-at-help"></span>
+  <p class="fl-field__help" id="i-expire-dialog-at-help">Leave the date empty to expire the key now. In the time zone Europe/Berlin.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="i-expire-dialog">Cancel</button><button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="i-expire-dialog">Expire</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="r-revoke-dialog" role="alertdialog" aria-labelledby="r-revoke-dialog-title" aria-describedby="r-revoke-dialog-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="r-revoke-dialog-title">Revoke Import script?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="r-revoke-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <p id="r-revoke-dialog-text">Clients are refused at once, and the key cannot be used again.</p>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="r-revoke-dialog" autofocus>Cancel</button>
+    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="r-revoke-dialog">Revoke</button>
+  </footer>
+</dialog>
+<div class="fl-toast-region" id="r-addresses-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The allowed addresses were saved.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="r-addresses-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+<dialog class="fl-dialog fl-dialog--s" id="r-rotate-dialog" aria-labelledby="r-rotate-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="r-rotate-dialog-title">Rotate Import script?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="r-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div>A new secret replaces the key's secret, and clients must change to it. The replaced one is still accepted for the overlap, so that clients can change over.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="r-rotate-dialog-overlap">Overlap in hours</label>
+  <span class="fl-input fl-number-input fl-input--short"><input class="fl-input__control fl-number-input__control" type="number" id="r-rotate-dialog-overlap" value="24" min="0" aria-describedby="r-rotate-dialog-overlap-help"><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Decrease"><svg class="fl-icon" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Increase"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+  <p class="fl-field__help" id="r-rotate-dialog-overlap-help">0 for none. Leave it empty for the longest the server allows.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="r-rotate-dialog">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="r-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="r-expire-dialog" aria-labelledby="r-expire-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="r-expire-dialog-title">Expire Import script?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="r-expire-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div>Clients are refused from the time you set. An expiry is only brought forward, so this cannot be undone.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="r-expire-dialog-at">Expiry</label>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="datetime-local" id="r-expire-dialog-at" aria-describedby="r-expire-dialog-at-help"></span>
+  <p class="fl-field__help" id="r-expire-dialog-at-help">Leave the date empty to expire the key now. In the time zone Europe/Berlin.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="r-expire-dialog">Cancel</button><button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="r-expire-dialog">Expire</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="m-revoke-dialog" role="alertdialog" aria-labelledby="m-revoke-dialog-title" aria-describedby="m-revoke-dialog-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="m-revoke-dialog-title">Revoke Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="m-revoke-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <p id="m-revoke-dialog-text">Clients are refused at once, and the key cannot be used again.</p>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="m-revoke-dialog" autofocus>Cancel</button>
+    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="m-revoke-dialog">Revoke</button>
+  </footer>
+</dialog>
+<div class="fl-toast-region" id="m-addresses-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The allowed addresses were saved.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="m-addresses-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+<dialog class="fl-dialog fl-dialog--s" id="a-revoke-dialog" role="alertdialog" aria-labelledby="a-revoke-dialog-title" aria-describedby="a-revoke-dialog-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="a-revoke-dialog-title">Revoke Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="a-revoke-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <p id="a-revoke-dialog-text">Clients are refused at once, and the key cannot be used again.</p>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="a-revoke-dialog" autofocus>Cancel</button>
+    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="a-revoke-dialog">Revoke</button>
+  </footer>
+</dialog>
+<div class="fl-toast-region" id="a-addresses-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The allowed addresses were saved.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="a-addresses-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+<dialog class="fl-dialog fl-dialog--s" id="a-rotate-dialog" aria-labelledby="a-rotate-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="a-rotate-dialog-title">Rotate Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="a-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div>A new secret replaces the key's secret, and clients must change to it. The replaced one is still accepted for the overlap, so that clients can change over.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="a-rotate-dialog-overlap">Overlap in hours</label>
+  <span class="fl-input fl-number-input fl-input--short"><input class="fl-input__control fl-number-input__control" type="number" id="a-rotate-dialog-overlap" value="24" min="0" aria-describedby="a-rotate-dialog-overlap-help"><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Decrease"><svg class="fl-icon" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Increase"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+  <p class="fl-field__help" id="a-rotate-dialog-overlap-help">0 for none. Leave it empty for the longest the server allows.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="a-rotate-dialog">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="a-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="a-expire-dialog" aria-labelledby="a-expire-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="a-expire-dialog-title">Expire Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="a-expire-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div>Clients are refused from the time you set. An expiry is only brought forward, so this cannot be undone.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="a-expire-dialog-at">Expiry</label>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="datetime-local" id="a-expire-dialog-at" aria-describedby="a-expire-dialog-at-help"></span>
+  <p class="fl-field__help" id="a-expire-dialog-at-help">Leave the date empty to expire the key now. In the time zone Europe/Berlin.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="a-expire-dialog">Cancel</button><button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="a-expire-dialog">Expire</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="e-revoke-dialog" role="alertdialog" aria-labelledby="e-revoke-dialog-title" aria-describedby="e-revoke-dialog-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="e-revoke-dialog-title">Revoke Careers widget?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="e-revoke-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <p id="e-revoke-dialog-text">Clients are refused at once, and the key cannot be used again.</p>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="e-revoke-dialog" autofocus>Cancel</button>
+    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="e-revoke-dialog">Revoke</button>
+  </footer>
+</dialog>
+<div class="fl-toast-region" id="e-addresses-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The allowed addresses were saved.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="e-addresses-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+<dialog class="fl-dialog fl-dialog--s" id="u-revoke-dialog" role="alertdialog" aria-labelledby="u-revoke-dialog-title" aria-describedby="u-revoke-dialog-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="u-revoke-dialog-title">Revoke Partner feed?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="u-revoke-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <p id="u-revoke-dialog-text">Clients are refused at once, and the key cannot be used again.</p>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="u-revoke-dialog" autofocus>Cancel</button>
+    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="u-revoke-dialog">Revoke</button>
+  </footer>
+</dialog>
+<div class="fl-toast-region" id="u-addresses-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The allowed addresses were saved.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="u-addresses-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+<dialog class="fl-dialog fl-dialog--s" id="u-rotate-dialog" aria-labelledby="u-rotate-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="u-rotate-dialog-title">Rotate Partner feed?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="u-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div>A new secret replaces the key's secret, and clients must change to it. The replaced one is still accepted for the overlap, so that clients can change over.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="u-rotate-dialog-overlap">Overlap in hours</label>
+  <span class="fl-input fl-number-input fl-input--short"><input class="fl-input__control fl-number-input__control" type="number" id="u-rotate-dialog-overlap" value="24" min="0" aria-describedby="u-rotate-dialog-overlap-help"><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Decrease"><svg class="fl-icon" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Increase"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+  <p class="fl-field__help" id="u-rotate-dialog-overlap-help">0 for none. Leave it empty for the longest the server allows.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="u-rotate-dialog">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="u-rotate-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="u-expire-dialog" aria-labelledby="u-expire-dialog-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="u-expire-dialog-title">Expire Partner feed?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="u-expire-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div>Clients are refused from the time you set. An expiry is only brought forward, so this cannot be undone.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="u-expire-dialog-at">Expiry</label>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="datetime-local" id="u-expire-dialog-at" aria-describedby="u-expire-dialog-at-help"></span>
+  <p class="fl-field__help" id="u-expire-dialog-at-help">Leave the date empty to expire the key now. In the time zone Europe/Berlin.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="u-expire-dialog">Cancel</button><button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="u-expire-dialog">Expire</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="rotate-invalid" aria-labelledby="rotate-invalid-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="rotate-invalid-title">Rotate Website?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="rotate-invalid"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div>A new secret replaces the key's secret, and clients must change to it. The replaced one is still accepted for the overlap, so that clients can change over.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="rotate-invalid-overlap">Overlap in hours</label>
+  <span class="fl-input fl-number-input fl-input--short"><input class="fl-input__control fl-number-input__control" type="number" id="rotate-invalid-overlap" value="2000" min="0" aria-describedby="rotate-invalid-overlap-error rotate-invalid-overlap-help" aria-invalid="true"><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Decrease"><svg class="fl-icon" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Increase"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg></button></span>
+  <p class="fl-field__error" id="rotate-invalid-overlap-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>The overlap is longer than the server allows, or below 0.</p>
+  <p class="fl-field__help" id="rotate-invalid-overlap-help">0 for none. Leave it empty for the longest the server allows.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="rotate-invalid">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="rotate-invalid"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Rotate</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="expire-invalid" aria-labelledby="expire-invalid-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="expire-invalid-title">Expire Docs site build?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="expire-invalid"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div>Clients are refused from the time you set. An expiry is only brought forward, so this cannot be undone.</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="expire-invalid-at">Expiry</label>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="datetime-local" id="expire-invalid-at" value="2027-03-01T00:00" aria-describedby="expire-invalid-at-error expire-invalid-at-help" aria-invalid="true"></span>
+  <p class="fl-field__error" id="expire-invalid-at-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>An expiry is only brought forward, to before the one the key has.</p>
+  <p class="fl-field__help" id="expire-invalid-at-help">Leave the date empty to expire the key now. In the time zone Europe/Berlin.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="expire-invalid">Cancel</button><button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="expire-invalid">Expire</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="leave-secret-dialog" role="alertdialog" aria-labelledby="leave-secret-dialog-title" aria-describedby="leave-secret-dialog-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="leave-secret-dialog-title">Leave this page?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="leave-secret-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <p id="leave-secret-dialog-text">The secret goes with it and cannot be shown again.</p>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="leave-secret-dialog" autofocus>Stay</button>
+    <button class="fl-button fl-button--primary" type="button" command="close" commandfor="leave-secret-dialog">Leave</button>
+  </footer>
+</dialog>
+<div class="fl-toast-region" id="copied-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">Copied to the clipboard.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="copied-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+<div class="fl-toast-region" id="not-copied-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The browser did not let it be copied. Show it, select it and copy it yourself.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="not-copied-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+<div class="fl-toast-region" id="created-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The key Website was created.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="created-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+<div class="fl-toast-region" id="rotated-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The key was rotated.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="rotated-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+<div class="fl-toast-region" id="expiry-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The key's expiry was brought forward.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="expiry-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+<div class="fl-toast-region" id="revoked-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The key was revoked.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="revoked-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+
+<!-- frame: start -->
+  </main>
+
+  <dialog class="fl-command-palette" id="palette" closedby="any" aria-label="Go to a page">
+    <div class="fl-command-palette__search">
+      <svg class="fl-icon fl-icon--l" aria-hidden="true"><use href="#i-search"/></svg>
+      <input class="fl-command-palette__input" type="text" role="combobox" aria-label="Go to a page" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" aria-activedescendant="palette-o1" placeholder="Go to a page or start an entry" autocomplete="off" spellcheck="false">
+      <kbd class="fl-kbd">Esc</kbd>
+    </div>
+    <div class="fl-command-palette__list" role="listbox" id="palette-list" aria-label="Results">
+      <div class="fl-command-palette__group" role="group" aria-labelledby="palette-g1">
+        <div class="fl-command-palette__label" id="palette-g1">Go to</div>
+        <a class="fl-command-palette__option" role="option" id="palette-o1" aria-selected="true" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-house"/></svg><span class="fl-command-palette__text">Home</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o2" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-activity"/></svg><span class="fl-command-palette__text">Activity log</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o3" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Articles<span class="fl-command-palette__meta">Collection</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o4" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Authors<span class="fl-command-palette__meta">Collection</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o5" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Pages<span class="fl-command-palette__meta">Collection</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o6" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Events<span class="fl-command-palette__meta">Collection</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o7" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Tags<span class="fl-command-palette__meta">Collection · Global</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o8" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-command-palette__text">Homepage<span class="fl-command-palette__meta">Singleton</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o9" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-command-palette__text">Navigation<span class="fl-command-palette__meta">Singleton</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o10" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-command-palette__text">Footer<span class="fl-command-palette__meta">Singleton</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o11" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-image"/></svg><span class="fl-command-palette__text">Media</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o12" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-sliders-horizontal"/></svg><span class="fl-command-palette__text">Image presets<span class="fl-command-palette__meta">Media</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o13" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg><span class="fl-command-palette__text">Trash</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o14" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up-down"/></svg><span class="fl-command-palette__text">Export and import</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o15" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Users<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o16" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Roles<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o17" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">API keys<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o18" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Members<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o19" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Plugins<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o20" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Jobs<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o21" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Diagnostics<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o22" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">MCP clients<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o23" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">MCP instructions<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o24" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">MCP prompts<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o25" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">AI usage<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o26" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-command-palette__text">Site settings<span class="fl-command-palette__meta">Settings</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o27" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-command-palette__text">Sites and locales<span class="fl-command-palette__meta">Settings</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o28" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-command-palette__text">All sites<span class="fl-command-palette__meta">Settings</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o29" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-command-palette__text">Webhooks<span class="fl-command-palette__meta">Settings</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o30" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-user"/></svg><span class="fl-command-palette__text">Account</span></a>
+      </div>
+      <div class="fl-command-palette__group" role="group" aria-labelledby="palette-g2">
+        <div class="fl-command-palette__label" id="palette-g2">New entry</div>
+        <a class="fl-command-palette__option" role="option" id="palette-o31" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Articles</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o32" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Authors</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o33" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Pages</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o34" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Events</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o35" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Tags</span></a>
+      </div>
+    </div>
+    <p class="fl-command-palette__empty" role="status" hidden><svg class="fl-icon fl-icon--l" aria-hidden="true"><use href="#i-search"/></svg><strong>Nothing matches</strong><span>Try the name of a content type or of a page.</span></p>
+    <footer class="fl-command-palette__footer">
+      <span><kbd class="fl-kbd"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-arrow-up"/></svg></kbd><kbd class="fl-kbd"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-arrow-down"/></svg></kbd> to move</span>
+      <span><kbd class="fl-kbd">Enter</kbd> to open</span>
+      <span><kbd class="fl-kbd">Esc</kbd> to close</span>
+    </footer>
+  </dialog>
+</div>
+<!-- frame: end -->
+</body>
+</html>
