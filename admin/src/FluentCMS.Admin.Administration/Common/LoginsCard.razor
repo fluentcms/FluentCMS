@@ -33,6 +33,7 @@
                 }
                 else
                 {
+                    @Intro
                     <RowList TItem="LoginItem" Label="@Text("Heading")" Items="@logins" Key="@(login => login.Provider)">
                         <Content>
                             <span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><FlIcon Icon="FlIcons.KeyRound" />@Name(context)</span>
@@ -94,6 +95,10 @@
 
     [Parameter]
     public EventCallback OnRemoved { get; set; }
+
+    // What the page says above the logins while there are any, as what a removal does.
+    [Parameter]
+    public RenderFragment? Intro { get; set; }
 
     private enum SectionState
     {

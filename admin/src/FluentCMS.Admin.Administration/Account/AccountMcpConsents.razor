@@ -1,0 +1,262 @@
+@* The MCP clients that count toward the user's maxConsentsPerUser, from GET /mcp/consents of the MCP plugin (spec 4.3;
+   admin/design/account-mcp.html), each with "End consent…", which ends the consent after the question. A user at the cap is
+   sent here by the hosted error page. The card, and the page's tab with it, shows only while the shell has the plugin enabled
+   in the site it shows, and hides when the route answers as a plugin that is not installed or is disabled there. The result
+   is a toast; a refusal stays in the card's alert until the next action. *@
+@inherits AccountCard
+@inject IManagementApi Api
+@inject AdminContext Context
+@inject FormatService Formats
+@inject IFlToastService Toasts
+@inject IStringLocalizer<AccountResources> L
+
+@if (state != State.Hidden)
+{
+    <FlCard Title="@L["Account.Consents.Heading"]" Flush="@(state == State.Ready && consents.Count > 0)" aria-busy="@(state == State.Loading ? "true" : null)">
+        @if (state == State.Ready && consents.Count > 0)
+        {
+            <div class="fl-card__body">
+                <div class="fl-stack fl-stack--gap-4">
+                    @Notice
+                    <div>@L["Account.Consents.Explained"]</div>
+                </div>
+            </div>
+            <FlTable TRow="MyMcpConsent" Label="@L["Account.Consents.Heading"]" Rows="@consents" RowId="@(consent => consent.Id.ToString("D"))" Columns="@columns" Flush />
+        }
+        else
+        {
+            <div class="fl-stack fl-stack--gap-4">
+                @Notice
+                <div>@L["Account.Consents.Explained"]</div>
+                @switch (state)
+                {
+                    case State.Loading:
+                        <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Account.Page.Loading"]</p>
+                        <div class="fl-stack fl-stack--gap-4" aria-hidden="true"><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span><span class="fl-skeleton"></span></div>
+                        break;
+                    case State.Failed:
+                        <div role="alert">
+                            <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@L["Account.Page.FailedTitle"]" Text="@L["Account.Page.FailedText"]">
+                                <Actions><FlButton Icon="FlIcons.RefreshCw" Disabled="@Held" OnClick="TryAgainAsync">@L["Account.Page.TryAgain"]</FlButton></Actions>
+                            </FlEmptyState>
+                        </div>
+                        break;
+                    default:
+                        <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Bot" Title="@L["Account.Consents.None"]" />
+                        break;
+                }
+            </div>
+        }
+    </FlCard>
+
+    <ConfirmDialog Id="end-consent-dialog" Open="@(asked is not null)" Title="@(asked is { } named ? L["Account.Consents.ConfirmTitle", named.Name] : L["Account.Consents.Heading"])"
+                   Text="@(asked is { } consent ? L["Account.Consents.ConfirmText", consent.Name] : " ")" Confirm="@L["Account.Consents.Confirm"]"
+                   Busy="@busy" OnCancel="@(() => asked = null)" OnConfirm="EndAsync" />
+}
+
+@code {
+    private enum State
+    {
+        Hidden,
+        Loading,
+        Ready,
+        Failed,
+    }
+
+    private IReadOnlyList<FlColumn<MyMcpConsent>> columns = [];
+    private IReadOnlyList<MyMcpConsent> consents = [];
+    private State state = State.Hidden;
+    private MyMcpConsent? asked;
+    private (string Text, FlBadgeTone Tone)? notice;
+    private bool busy;
+
+    // The site the consents were last read in, null while the card is hidden.
+    private string? read;
+
+    // How many clients count, null until they are read and while the card is hidden.
+    [Parameter]
+    public EventCallback<long?> OnCounted { get; set; }
+
+    // Whether the card shows, which is whether the page has the tab.
+    [Parameter]
+    public EventCallback<bool> OnShown { get; set; }
+
+    // The consents are the instance's, but the route answers only where the plugin is enabled.
+    private string? Site => Context.Status == ShellStatus.Ready && Context.PluginEnabled(AccountConsentsApi.Plugin) ? Context.Site?.Id.ToString("D") : null;
+
+    private RenderFragment? Notice => notice is { } shown
+        ? @<FlAlert Tone="@shown.Tone" Assertive="@(shown.Tone == FlBadgeTone.Danger)">@shown.Text</FlAlert>
+        : null;
+
+    protected override Task OnInitializedAsync()
+    {
+        columns =
+        [
+            new("client", L["Account.Consents.Client"], consent => @<span class="fl-table__title">@consent.Name</span>) { RowHeader = true },
+            new("consent", L["Account.Consents.Consent"], ConsentCell),
+            new("actions", L["Account.Consents.Actions"], consent =>
+                @<FlButton Size="FlSize.Small" aria-haspopup="dialog" Disabled="@(busy || Held)" OnClick="@(() => Ask(consent))">
+                    @L["Account.Consents.End"]<span class="fl-visually-hidden">@Which(consent)</span>
+                </FlButton>) { Actions = true },
+        ];
+        Context.Changed += OnContextChanged;
+        Formats.Changed += OnFormatsChanged;
+        return FollowAsync();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            Context.Changed -= OnContextChanged;
+            Formats.Changed -= OnFormatsChanged;
+        }
+
+        base.Dispose(disposing);
+    }
+
+    private void OnFormatsChanged() => _ = InvokeAsync(StateHasChanged);
+
+    // A site switch, or the shell's plugins read again, may show or hide the card.
+    private void OnContextChanged() => _ = InvokeAsync(async () =>
+    {
+        if (Site != read)
+        {
+            var following = FollowAsync();
+            StateHasChanged();
+            await following;
+            StateHasChanged();
+        }
+    });
+
+    private async Task FollowAsync()
+    {
+        if (Site is null)
+        {
+            (read, state, consents, asked, notice) = (null, State.Hidden, [], null, null);
+            await TellAsync();
+            return;
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var site = read = Site;
+        if (site is null)
+        {
+            return;
+        }
+
+        state = State.Loading;
+        await TellAsync();
+        IReadOnlyList<MyMcpConsent>? found = null;
+        var next = State.Ready;
+        try
+        {
+            found = await Api.GetMyMcpConsentsAsync(site, CancellationToken.None);
+        }
+        catch (Exception exception) when (AccountProblems.IsPluginOff(exception))
+        {
+            next = State.Hidden;
+        }
+        catch (Exception exception) when (AccountProblems.IsFailure(exception))
+        {
+            next = State.Failed;
+        }
+
+        // A read for a site the shell no longer shows is dropped.
+        if (site != read)
+        {
+            return;
+        }
+
+        (consents, state) = (found ?? [], next);
+        await TellAsync();
+    }
+
+    private async Task TellAsync()
+    {
+        await OnShown.InvokeAsync(state != State.Hidden);
+        await OnCounted.InvokeAsync(state == State.Ready ? consents.Count : null);
+    }
+
+    private Task TryAgainAsync() => Held ? Task.CompletedTask : FollowAsync();
+
+    private void Ask(MyMcpConsent consent)
+    {
+        if (!Held)
+        {
+            (asked, notice) = (consent, null);
+        }
+    }
+
+    private async Task EndAsync()
+    {
+        if (asked is not { } consent || busy || Held || read is not { } site)
+        {
+            return;
+        }
+
+        busy = true;
+        var readAgain = false;
+        try
+        {
+            await Api.EndMyMcpConsentAsync(site, consent.Id, CancellationToken.None);
+            Toasts.Show(new FlToastMessage { Title = L["Account.Consents.Ended", consent.Name], Tone = FlBadgeTone.Success });
+            readAgain = true;
+        }
+        catch (Exception exception) when (AccountProblems.Has(exception, AccountProblems.ConsentNotFound))
+        {
+            (notice, readAgain) = ((L["Account.Consents.Gone", consent.Name], FlBadgeTone.Info), true);
+        }
+        catch (Exception exception) when (AccountProblems.Has(exception, AccountProblems.ConsentChangedMeanwhile))
+        {
+            // What was revoked stays revoked, so the list is read again for the state of the consent.
+            (notice, readAgain) = ((L["Account.Consents.Changed", consent.Name], FlBadgeTone.Warning), true);
+        }
+        catch (Exception exception) when (AccountProblems.Has(exception, AccountProblems.ConsentsBusy))
+        {
+            notice = (L["Account.Consents.Busy"], FlBadgeTone.Danger);
+        }
+        catch (Exception exception) when (AccountProblems.IsFailure(exception))
+        {
+            notice = (L["Account.Consents.EndFailed"], FlBadgeTone.Danger);
+        }
+        finally
+        {
+            (asked, busy) = (null, false);
+        }
+
+        if (readAgain)
+        {
+            await LoadAsync();
+        }
+    }
+
+    // "Holds" or "No longer holds", over when it was given.
+    private RenderFragment ConsentCell(MyMcpConsent consent) =>
+        @<text>
+            <FlBadge Tone="@(consent.Active ? FlBadgeTone.Success : FlBadgeTone.Neutral)" Dot>@L[consent.Active ? "Account.Consents.Holds" : "Account.Consents.NoLongerHolds"]</FlBadge>
+            @if (Given(consent) is { } given)
+            {
+                <span class="fl-table__meta">@given</span>
+            }
+        </text>;
+
+    private string? Given(MyMcpConsent consent) => (consent.Active, consent.ConsentedAt) switch
+    {
+        (true, { } at) => L["Account.Consents.Given", Day(at)].Value,
+        (false, { } at) => L["Account.Consents.GivenStillCounts", Day(at)].Value,
+        (false, null) => L["Account.Consents.StillCounts"].Value,
+        _ => null,
+    };
+
+    private string Day(DateTimeOffset at) => Formats.Date(at);
+
+    // Two clients of one name are told apart by the time of the consent.
+    private string Which(MyMcpConsent consent) => consent.ConsentedAt is { } at
+        ? L["Account.Consents.EndWhichGiven", consent.Name, Day(at)]
+        : L["Account.Consents.EndWhich", consent.Name];
+}

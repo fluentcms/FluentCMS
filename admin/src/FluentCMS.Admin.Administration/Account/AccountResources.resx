@@ -46,14 +46,14 @@
     <value>An app</value>
   </data>
   <data name="Account.Sessions.End" xml:space="preserve">
-    <value>End</value>
+    <value>End…</value>
   </data>
   <data name="Account.Sessions.EndWhich" xml:space="preserve">
     <value>, the sign-in of {0}</value>
     <comment>Read after End by assistive technology only; {0} is the app.</comment>
   </data>
   <data name="Account.Sessions.Ended" xml:space="preserve">
-    <value>The sign-in of {0} is ended.</value>
+    <value>The session of {0} is ended.</value>
   </data>
   <data name="Account.Sessions.AlreadyEnded" xml:space="preserve">
     <value>That session had ended already.</value>
@@ -89,7 +89,7 @@
     <value>No consent of yours holds; the client still counts</value>
   </data>
   <data name="Account.Consents.End" xml:space="preserve">
-    <value>End consent</value>
+    <value>End consent…</value>
   </data>
   <data name="Account.Consents.EndWhich" xml:space="preserve">
     <value>, to {0}</value>
@@ -100,7 +100,7 @@
     <comment>Read after End consent by assistive technology only; {0} is the client, {1} the date and time of the consent.</comment>
   </data>
   <data name="Account.Consents.ConfirmTitle" xml:space="preserve">
-    <value>End your consent?</value>
+    <value>End your consent to {0}?</value>
   </data>
   <data name="Account.Consents.ConfirmText" xml:space="preserve">
     <value>{0} loses its access with your account at once: its tokens are refused from their next request. Its place among your clients is free again.</value>
@@ -150,7 +150,7 @@
     <value>Set up two-factor sign-in</value>
   </data>
   <data name="Account.TwoFactor.ScanHeading" xml:space="preserve">
-    <value>Add your account to an authenticator app</value>
+    <value>add your account to an authenticator app</value>
   </data>
   <data name="Account.TwoFactor.ScanText" xml:space="preserve">
     <value>Scan the QR code with the app, then enter the code it shows.</value>
@@ -225,13 +225,13 @@
     <value>New recovery codes</value>
   </data>
   <data name="Account.TwoFactor.NewCodesHeading" xml:space="preserve">
-    <value>Replace your recovery codes</value>
+    <value>Replace your recovery codes?</value>
   </data>
   <data name="Account.TwoFactor.Disable" xml:space="preserve">
     <value>Turn off</value>
   </data>
   <data name="Account.TwoFactor.DisableHeading" xml:space="preserve">
-    <value>Turn off two-factor sign-in</value>
+    <value>Turn off two-factor sign-in?</value>
   </data>
   <data name="Account.TwoFactor.DisableRequired" xml:space="preserve">
     <value>A role of yours requires two-factor sign-in, so the next sign-in asks you to set it up again.</value>
@@ -246,7 +246,7 @@
     <value>No external login is linked to your account.</value>
   </data>
   <data name="Account.Logins.Remove" xml:space="preserve">
-    <value>Remove</value>
+    <value>Remove…</value>
   </data>
   <data name="Account.Logins.RemoveWhich" xml:space="preserve">
     <value>, the login of {0}</value>
@@ -346,5 +346,143 @@
   </data>
   <data name="Account.Preferences.Failed" xml:space="preserve">
     <value>Your preferences could not be read.</value>
+  </data>
+  <data name="Account.Tabs.Label" xml:space="preserve">
+    <value>Your account</value>
+  </data>
+  <data name="Account.Tabs.Preferences" xml:space="preserve">
+    <value>Preferences</value>
+  </data>
+  <data name="Account.Tabs.SignIn" xml:space="preserve">
+    <value>Sign-in</value>
+  </data>
+  <data name="Account.Tabs.Sessions" xml:space="preserve">
+    <value>Sessions</value>
+  </data>
+  <data name="Account.Tabs.Mcp" xml:space="preserve">
+    <value>MCP clients</value>
+  </data>
+  <data name="Account.Tabs.Required" xml:space="preserve">
+    <value>a role of yours requires two-factor sign-in</value>
+  </data>
+  <data name="Account.Page.FailedTitle" xml:space="preserve">
+    <value>This could not be read.</value>
+  </data>
+  <data name="Account.Page.FailedText" xml:space="preserve">
+    <value>The server did not answer, or answered with an error.</value>
+  </data>
+  <data name="Account.Page.NotAUserTitle" xml:space="preserve">
+    <value>Only a user has this.</value>
+  </data>
+  <data name="Account.Page.NotAUserText" xml:space="preserve">
+    <value>The account you signed in with is a key or a service account.</value>
+  </data>
+  <data name="Account.Appearance.Heading" xml:space="preserve">
+    <value>Appearance</value>
+  </data>
+  <data name="Account.Appearance.Help" xml:space="preserve">
+    <value>Changes at once, and is kept in this browser.</value>
+  </data>
+  <data name="Account.Appearance.System" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="Account.Appearance.Light" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="Account.Appearance.Dark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="Account.Formats.Heading" xml:space="preserve">
+    <value>Language and formats</value>
+  </data>
+  <data name="Account.Formats.Explained" xml:space="preserve">
+    <value>Saved with your account, so they follow you to every browser.</value>
+  </data>
+  <data name="Account.Sessions.Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="Account.Sessions.Failed" xml:space="preserve">
+    <value>The sessions could not be read.</value>
+  </data>
+  <data name="Account.Sessions.TryAgain" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Account.Logins.Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="Account.Logins.Failed" xml:space="preserve">
+    <value>The external logins could not be read.</value>
+  </data>
+  <data name="Account.Logins.TryAgain" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Account.Logins.RemoveText" xml:space="preserve">
+    <value>You can no longer sign in with {1}. Removing it ends your sessions, so you sign in again at once.</value>
+  </data>
+  <data name="Account.Consents.Client" xml:space="preserve">
+    <value>Client</value>
+  </data>
+  <data name="Account.Consents.Consent" xml:space="preserve">
+    <value>Consent</value>
+  </data>
+  <data name="Account.Consents.Actions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="Account.Consents.Holds" xml:space="preserve">
+    <value>Holds</value>
+  </data>
+  <data name="Account.Consents.NoLongerHolds" xml:space="preserve">
+    <value>No longer holds</value>
+  </data>
+  <data name="Account.Consents.Given" xml:space="preserve">
+    <value>Given {0}</value>
+  </data>
+  <data name="Account.Consents.GivenStillCounts" xml:space="preserve">
+    <value>Given {0}; the client still counts</value>
+  </data>
+  <data name="Account.Consents.StillCounts" xml:space="preserve">
+    <value>The client still counts</value>
+  </data>
+  <data name="Account.TwoFactor.OnBadge" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="Account.TwoFactor.OffBadge" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Account.TwoFactor.IsOn" xml:space="preserve">
+    <value>Two-factor sign-in is on</value>
+  </data>
+  <data name="Account.TwoFactor.IsOnText" xml:space="preserve">
+    <value>Signing in also asks for a code from an authenticator app.</value>
+  </data>
+  <data name="Account.TwoFactor.CodesLeft" xml:space="preserve">
+    <value>{0} left</value>
+  </data>
+  <data name="Account.TwoFactor.Step" xml:space="preserve">
+    <value>Step {0} of 2: {1}</value>
+  </data>
+  <data name="Account.TwoFactor.CodesStep" xml:space="preserve">
+    <value>save your recovery codes</value>
+  </data>
+  <data name="Account.TwoFactor.NewCodesAsk" xml:space="preserve">
+    <value>New recovery codes…</value>
+  </data>
+  <data name="Account.TwoFactor.NewCodesText" xml:space="preserve">
+    <value>The {0} codes you have left stop working. The new codes are shown once, right after this.</value>
+  </data>
+  <data name="Account.TwoFactor.DisableAsk" xml:space="preserve">
+    <value>Turn off…</value>
+  </data>
+  <data name="Account.TwoFactor.DisableText" xml:space="preserve">
+    <value>Signing in no longer asks for a code, and your recovery codes stop working.</value>
+  </data>
+  <data name="Account.TwoFactor.Copy" xml:space="preserve">
+    <value>Copy the codes</value>
+  </data>
+  <data name="Account.TwoFactor.Copied" xml:space="preserve">
+    <value>The recovery codes are copied.</value>
+  </data>
+  <data name="Account.TwoFactor.NotCopied" xml:space="preserve">
+    <value>The browser did not copy the codes. Select them and copy them by hand.</value>
   </data>
 </root>

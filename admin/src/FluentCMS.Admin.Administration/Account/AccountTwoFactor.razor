@@ -1,0 +1,552 @@
+@* Two-factor sign-in by choice (spec 4.3; admin/design/account-two-factor.html): its status, with each action beside the fact
+   it changes, and each step a dialog (decided in slice S4, points 4, 5, 23): the setup, step 1 of 2, with the authenticator
+   URI as a QR code and the key beside it; the recovery codes, step 2 of 2, shown once in a dialog that only "I have saved
+   them" closes, with "Copy the codes"; new recovery codes and turning it off, which say what is lost and take a code. A
+   cancelled step says nothing (point 12); a wrong code or a failure stays in its dialog (point 13); the other results are
+   toasts and the refusals an alert in the card.
+   The key, the code and the recovery codes live in this component while their dialog is open and nowhere else: never
+   logged, never in the URL, never in the browser's storage, and dropped when the dialog closes.
+   Turning it on or off gives the user a new security stamp, which revokes this tab's access and refresh tokens with the
+   user's other sessions, so the tab signs in again at once, through the session, rather than at its next refresh: after the
+   recovery codes are saved, and after turning it off. While the codes are shown and until the tab has left, the page holds
+   the rest of itself inert. *@
+@inherits AccountCard
+@inject ManagementClient Client
+@inject IAdminSession Session
+@inject NavigationManager Navigation
+@inject DocumentInterop Document
+@inject IFlToastService Toasts
+@inject IStringLocalizer<AccountResources> L
+@inject IStringLocalizer<CommonResources> Common
+
+<FlCard Title="@L["Account.TwoFactor.Heading"]" Actions="@Badge" aria-busy="@(state == AccountSectionState.Loading ? "true" : null)">
+    @switch (state)
+    {
+        case AccountSectionState.Loading:
+            <div class="fl-stack fl-stack--gap-4">
+                <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Account.Page.Loading"]</p>
+                <div class="fl-stack fl-stack--gap-4" aria-hidden="true"><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span><span class="fl-skeleton"></span></div>
+            </div>
+            break;
+        case AccountSectionState.Refused:
+            <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Lock" Title="@L["Account.Page.NotAUserTitle"]" Text="@L["Account.Page.NotAUserText"]" />
+            break;
+        case AccountSectionState.Failed:
+            <div role="alert">
+                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@L["Account.Page.FailedTitle"]" Text="@L["Account.Page.FailedText"]">
+                    <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="LoadAsync">@L["Account.Page.TryAgain"]</FlButton></Actions>
+                </FlEmptyState>
+            </div>
+            break;
+        default:
+            <div class="fl-stack fl-stack--gap-4">
+                @if (notice is { } shown)
+                {
+                    <FlAlert Tone="@shown.Tone" Assertive="@(shown.Tone == FlBadgeTone.Danger)">
+                        <ChildContent>@shown.Text</ChildContent>
+                        <Actions>
+                            @if (offerSignIn)
+                            {
+                                <FlButton Size="FlSize.Small" Icon="FlIcons.LogOut" Busy="@busy" OnClick="SignInRecentlyAsync">@L["Account.TwoFactor.SignInAgain"]</FlButton>
+                            }
+                        </Actions>
+                    </FlAlert>
+                }
+                @if (status.Enabled)
+                {
+                    <RowList TItem="Fact" Label="@L["Account.TwoFactor.Heading"]" Items="@Facts" Key="@(fact => fact.Key)">
+                        <Content>
+                            <span class="fl-avatar__text"><span>@context.Title</span><small>@context.Note</small></span>
+                        </Content>
+                        <Action>@context.Action</Action>
+                    </RowList>
+                }
+                else
+                {
+                    @if (status.Required)
+                    {
+                        <FlAlert Tone="FlBadgeTone.Warning">@L["Account.TwoFactor.Required"]</FlAlert>
+                    }
+                    @if (status.Pending)
+                    {
+                        <FlAlert Tone="FlBadgeTone.Info">@L["Account.TwoFactor.Pending"]</FlAlert>
+                    }
+                    <div>@L["Account.TwoFactor.Off"]</div>
+                    <div>
+                        <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Shield" aria-haspopup="dialog" Busy="@(busy && step == Step.None)" Disabled="@Held" OnClick="EnrolAsync">
+                            @L["Account.TwoFactor.Enrol"]
+                        </FlButton>
+                    </div>
+                }
+            </div>
+            break;
+    }
+</FlCard>
+
+<FlDialog id="set-up-dialog" Title="@L["Account.TwoFactor.Step", 1, L["Account.TwoFactor.ScanHeading"]]" Open="@(step == Step.Enrol && setup is not null)"
+          OpenChanged="@(open => open ? Task.CompletedTask : CancelAsync())">
+    <ChildContent>
+        @if (setup is not null)
+        {
+            @if (stepProblem is not null)
+            {
+                <FlAlert Tone="FlBadgeTone.Danger" Assertive>@stepProblem</FlAlert>
+            }
+            @if (QrCode.Fits(setup.AuthenticatorUri))
+            {
+                <div>@L["Account.TwoFactor.ScanText"]</div>
+                <div class="fl-cluster fl-cluster--gap-4">
+                    <QrCodeImage Text="@setup.AuthenticatorUri" Label="@L["Account.TwoFactor.QrLabel"]" />
+                    <div>@L["Account.TwoFactor.KeyText"]<br /><code dir="ltr">@GroupedKey(setup.SharedKey)</code></div>
+                </div>
+            }
+            else
+            {
+                @* A URI longer than the largest code, as a long brand name in a non-Latin script gives, is entered by hand. *@
+                <div>@L["Account.TwoFactor.KeyOnlyText"]</div>
+                <div><code dir="ltr">@GroupedKey(setup.SharedKey)</code></div>
+            }
+            @CodeForm("set-up", L["Account.TwoFactor.Code"], numeric: true, VerifyAsync)
+            <FlAlert Tone="FlBadgeTone.Info">@L["Account.TwoFactor.EnrolSignInAgain"]</FlAlert>
+        }
+    </ChildContent>
+    <Footer>
+        <FlButton OnClick="CancelAsync">@Common["Common.Dialog.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="set-up-form" Busy="@busy">@L["Account.TwoFactor.Verify"]</FlButton>
+    </Footer>
+</FlDialog>
+
+<FlDialog id="new-codes-dialog" Alert Size="FlSize.Small" Title="@L["Account.TwoFactor.NewCodesHeading"]" aria-describedby="new-codes-dialog-text"
+          Open="@(step == Step.NewCodes)" OpenChanged="@(open => open ? Task.CompletedTask : CancelAsync())">
+    <ChildContent>
+        @if (stepProblem is not null)
+        {
+            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@stepProblem</FlAlert>
+        }
+        <div id="new-codes-dialog-text">@L["Account.TwoFactor.NewCodesText", status.RecoveryCodesLeft]</div>
+        @if (step == Step.NewCodes)
+        {
+            @CodeForm("new-codes", L["Account.TwoFactor.Code"], numeric: true, NewCodesAsync)
+        }
+    </ChildContent>
+    <Footer>
+        <FlButton OnClick="CancelAsync">@Common["Common.Dialog.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Danger Type="FlButtonType.Submit" form="new-codes-form" Busy="@busy">@L["Account.TwoFactor.NewCodes"]</FlButton>
+    </Footer>
+</FlDialog>
+
+<FlDialog id="turn-off-dialog" Alert Size="FlSize.Small" Title="@L["Account.TwoFactor.DisableHeading"]" aria-describedby="turn-off-dialog-text"
+          Open="@(step == Step.Disable)" OpenChanged="@(open => open ? Task.CompletedTask : CancelAsync())">
+    <ChildContent>
+        @if (stepProblem is not null)
+        {
+            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@stepProblem</FlAlert>
+        }
+        <div id="turn-off-dialog-text" class="fl-stack fl-stack--gap-3">
+            <div>@L["Account.TwoFactor.DisableText"] @L["Account.TwoFactor.DisableSignInAgain"]</div>
+            @if (status.Required)
+            {
+                <div>@L["Account.TwoFactor.DisableRequired"]</div>
+            }
+        </div>
+        @if (step == Step.Disable)
+        {
+            @CodeForm("turn-off", L["Account.TwoFactor.CodeOrRecovery"], numeric: false, DisableAsync)
+        }
+    </ChildContent>
+    <Footer>
+        <FlButton OnClick="CancelAsync">@Common["Common.Dialog.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Danger Type="FlButtonType.Submit" form="turn-off-form" Busy="@busy">@L["Account.TwoFactor.Disable"]</FlButton>
+    </Footer>
+</FlDialog>
+
+@* Only "I have saved them" closes it: Escape and the backdrop do nothing, and nothing behind it takes input. *@
+<FlDialog id="codes-dialog" RequireAction Title="@CodesTitle" aria-describedby="codes-dialog-text" Open="@(step == Step.Codes && recoveryCodes is not null)">
+    <ChildContent>
+        @if (recoveryCodes is not null)
+        {
+            @if (stepProblem is not null)
+            {
+                <FlAlert Tone="FlBadgeTone.Danger" Assertive>@stepProblem</FlAlert>
+            }
+            <div id="codes-dialog-text">@L["Account.TwoFactor.CodesText"]</div>
+            <FlField Label="@L["Account.TwoFactor.CodesLabel"]" For="codes-dialog-codes">
+                <FlTextArea id="codes-dialog-codes" Mono ReadOnly Rows="@((recoveryCodes.Count + 1) / 2)" spellcheck="false" dir="ltr"
+                            Value="@CodesText" ValueExpression="@(() => CodesText)" />
+            </FlField>
+            <div><FlButton Icon="FlIcons.Copy" Busy="@copying" OnClick="CopyCodesAsync">@L["Account.TwoFactor.Copy"]</FlButton></div>
+            @if (signInAfterCodes)
+            {
+                <FlAlert Tone="FlBadgeTone.Info">@L["Account.TwoFactor.CodesSignInAgain"]</FlAlert>
+            }
+        }
+    </ChildContent>
+    <Footer>
+        <FlButton Variant="FlButtonVariant.Primary" autofocus Busy="@busy" OnClick="CodesSavedAsync">@L["Account.TwoFactor.CodesSaved"]</FlButton>
+    </Footer>
+</FlDialog>
+
+@code {
+    private enum Step
+    {
+        None,
+        Enrol,
+        Codes,
+        Disable,
+        NewCodes,
+    }
+
+    private sealed record Fact(string Key, string Title, string Note, RenderFragment Action);
+
+    // The query of the return from SignInRecentlyAsync. It holds no key and no code, and a link with it does what the button
+    // to set up does.
+    private const string ReturnQuery = "two-factor";
+    private const string ReturnToEnrol = "enrol";
+
+    private MyTwoFactor status = new();
+    private AccountSectionState state = AccountSectionState.Loading;
+    private Step step;
+    private AuthenticatorSetup? setup;
+    private IReadOnlyList<string>? recoveryCodes;
+    private bool signInAfterCodes;
+    private string? code;
+    private string? codeError;
+    private string? stepProblem;
+    private (string Text, FlBadgeTone Tone)? notice;
+    private bool offerSignIn;
+    private bool busy;
+    private bool copying;
+
+    [SupplyParameterFromQuery(Name = ReturnQuery)]
+    public string? ReturnedTo { get; set; }
+
+    // Whether a role requires two-factor sign-in while it is off, which the page marks on its tab.
+    [Parameter]
+    public EventCallback<bool> OnStatus { get; set; }
+
+    private string SignInRoute => LinkTab.Of(AccountPage.Route, AccountPage.SignInTab);
+
+    private string CodesTitle => signInAfterCodes
+        ? L["Account.TwoFactor.Step", 2, L["Account.TwoFactor.CodesStep"]]
+        : L["Account.TwoFactor.CodesHeading"];
+
+    // Two codes on a line, so they are selected as one text and the dialog fits a narrow screen.
+    private string CodesText => recoveryCodes is null ? string.Empty
+        : string.Join('\n', recoveryCodes.Chunk(2).Select(pair => string.Join("  ", pair)));
+
+    private RenderFragment? Badge => state != AccountSectionState.Ready ? null
+        : status.Enabled
+            ? @<FlBadge Tone="FlBadgeTone.Success" Dot>@L["Account.TwoFactor.OnBadge"]</FlBadge>
+            : @<FlBadge Dot>@L["Account.TwoFactor.OffBadge"]</FlBadge>;
+
+    private IReadOnlyList<Fact> Facts =>
+    [
+        new("on", L["Account.TwoFactor.IsOn"], L["Account.TwoFactor.IsOnText"],
+            @<FlButton Size="FlSize.Small" Danger aria-haspopup="dialog" Disabled="@(busy || Held)" OnClick="@(() => OpenStep(Step.Disable))">@L["Account.TwoFactor.DisableAsk"]</FlButton>),
+        new("codes", L["Account.TwoFactor.CodesLabel"], L["Account.TwoFactor.CodesLeft", status.RecoveryCodesLeft],
+            @<FlButton Size="FlSize.Small" Icon="FlIcons.RefreshCw" aria-haspopup="dialog" Disabled="@(busy || Held)" OnClick="@(() => OpenStep(Step.NewCodes))">@L["Account.TwoFactor.NewCodesAsk"]</FlButton>),
+    ];
+
+    // Back from the sign-in, the address forgets the step, so that a reload does not set up again, and the setup starts over
+    // with a new key under the new token. The enrolment itself still needs a sign-in of the last minutes.
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+        if (ReturnedTo == ReturnToEnrol)
+        {
+            Navigation.NavigateTo(SignInRoute, replace: true);
+            if (state == AccountSectionState.Ready && !status.Enabled)
+            {
+                await EnrolAsync();
+            }
+        }
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            Forget();
+            Hold?.Set(false);
+        }
+
+        base.Dispose(disposing);
+    }
+
+    // A form per step, so that Enter sends the code.
+    private RenderFragment CodeForm(string stem, string label, bool numeric, Func<Task> send) =>
+        @<form id="@($"{stem}-form")" novalidate @onsubmit="send">
+            <FlField Label="@label" Required Error="@codeError" For="@($"{stem}-code")">
+                <FlTextInput id="@($"{stem}-code")" Mono dir="ltr" autofocus autocomplete="@(numeric ? "one-time-code" : "off")" inputmode="@(numeric ? "numeric" : null)"
+                             Value="@(code)" ValueChanged="@((string? value) => code = value)" ValueExpression="@(() => code)" />
+            </FlField>
+        </form>;
+
+    private async Task LoadAsync()
+    {
+        state = AccountSectionState.Loading;
+        try
+        {
+            status = await Client.GetTwoFactorAsync(CancellationToken.None);
+            state = AccountSectionState.Ready;
+        }
+        catch (Exception exception) when (AccountProblems.IsRefused(exception))
+        {
+            state = AccountSectionState.Refused;
+        }
+        catch (Exception exception) when (AccountProblems.IsFailure(exception))
+        {
+            state = AccountSectionState.Failed;
+        }
+
+        await TellAsync();
+    }
+
+    private Task TellAsync() => OnStatus.InvokeAsync(state == AccountSectionState.Ready && status.Required && !status.Enabled);
+
+    private async Task EnrolAsync()
+    {
+        if (busy || Held)
+        {
+            return;
+        }
+
+        busy = true;
+        (notice, offerSignIn) = (null, false);
+        try
+        {
+            setup = await Client.EnrolAuthenticatorAsync(CancellationToken.None);
+            status = status with { Pending = true };
+            OpenStep(Step.Enrol);
+        }
+        catch (Exception exception) when (AccountProblems.Has(exception, AccountProblems.TwoFactorEnabled))
+        {
+            await ShowAsync(L["Account.TwoFactor.AlreadyOn"], FlBadgeTone.Info);
+        }
+        catch (Exception exception) when (AccountProblems.Has(exception, AccountProblems.RecentSignInRequired))
+        {
+            notice = (L["Account.TwoFactor.SignInAgainFirst"], FlBadgeTone.Warning);
+            offerSignIn = true;
+        }
+        catch (Exception exception) when (AccountProblems.IsFailure(exception))
+        {
+            await ShowAsync(L["Account.TwoFactor.ActionFailed"], FlBadgeTone.Danger);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task VerifyAsync()
+    {
+        if (await RunWithCodeAsync(Client.VerifyAuthenticatorAsync) is { } codes)
+        {
+            status = status with { Enabled = true, Pending = false, RecoveryCodesLeft = codes.Count };
+            ShowCodes(codes, signInAgain: true);
+            Toasts.Show(new FlToastMessage { Title = L["Account.TwoFactor.TurnedOn"], Tone = FlBadgeTone.Success });
+            await TellAsync();
+        }
+    }
+
+    private async Task NewCodesAsync()
+    {
+        if (await RunWithCodeAsync(Client.NewRecoveryCodesAsync) is { } codes)
+        {
+            status = status with { RecoveryCodesLeft = codes.Count };
+            ShowCodes(codes, signInAgain: false);
+        }
+    }
+
+    private async Task DisableAsync()
+    {
+        if (await RunWithCodeAsync(async (value, token) =>
+        {
+            await Client.DisableTwoFactorAsync(value, token);
+            return (IReadOnlyList<string>)[];
+        }) is not null)
+        {
+            status = status with { Enabled = false, Pending = false, RecoveryCodesLeft = 0 };
+            CloseStep();
+            Toasts.Show(new FlToastMessage { Title = L["Account.TwoFactor.TurnedOff"], Tone = FlBadgeTone.Success });
+            await TellAsync();
+            if (!await AccountSignIn.AgainAsync(Session))
+            {
+                notice = (L["Account.Page.SignInFailed"], FlBadgeTone.Danger);
+            }
+        }
+    }
+
+    // After turning it on, the page stays held until it has left for the sign-in; if it cannot leave, the page is let go and
+    // says so, since the next call of the tab will send it to sign in anyway.
+    private async Task CodesSavedAsync()
+    {
+        var signInAgain = signInAfterCodes;
+        CloseStep();
+        Toasts.Show(new FlToastMessage { Title = L["Account.TwoFactor.CodesClosed"] });
+        if (!signInAgain)
+        {
+            Hold?.Set(false);
+        }
+        else if (!await AccountSignIn.AgainAsync(Session))
+        {
+            Hold?.Set(false);
+            notice = (L["Account.Page.SignInFailed"], FlBadgeTone.Danger);
+        }
+    }
+
+    // The browser may refuse the clipboard, as outside a secure context; then the codes are selected by hand.
+    private async Task CopyCodesAsync()
+    {
+        if (copying || recoveryCodes is null)
+        {
+            return;
+        }
+
+        copying = true;
+        bool copied;
+        try
+        {
+            copied = await Document.CopyTextAsync(CodesText);
+        }
+        catch (Microsoft.JSInterop.JSException)
+        {
+            copied = false;
+        }
+        finally
+        {
+            copying = false;
+        }
+
+        stepProblem = copied ? null : L["Account.TwoFactor.NotCopied"].Value;
+        if (copied)
+        {
+            Toasts.Show(new FlToastMessage { Title = L["Account.TwoFactor.Copied"], Tone = FlBadgeTone.Success });
+        }
+    }
+
+    // Shows the login page whatever the server's own session, and comes back to this tab to set up again. Nothing of a setup
+    // already open goes with it: the key and the code were dropped with the step.
+    private async Task SignInRecentlyAsync()
+    {
+        busy = true;
+        if (!await AccountSignIn.RecentlyAsync(Session, Navigation, $"{SignInRoute}&{ReturnQuery}={ReturnToEnrol}"))
+        {
+            busy = false;
+            notice = (L["Account.TwoFactor.SignInAgainFailed"], FlBadgeTone.Danger);
+        }
+    }
+
+    // The answer, or null with the reason shown: a missing or wrong code and a failure stay in the dialog, a sign-in too old
+    // closes it with the card's alert, any other refusal closes it and reads the status again.
+    private async Task<IReadOnlyList<string>?> RunWithCodeAsync(Func<string, CancellationToken, Task<IReadOnlyList<string>>> call)
+    {
+        if (busy)
+        {
+            return null;
+        }
+
+        (codeError, stepProblem) = (null, null);
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            codeError = L["Account.TwoFactor.CodeRequired"];
+            return null;
+        }
+
+        busy = true;
+        try
+        {
+            return await call(code, CancellationToken.None);
+        }
+        catch (Exception exception) when (AccountProblems.Has(exception, AccountProblems.InvalidTwoFactorCode))
+        {
+            codeError = L["Account.TwoFactor.WrongCode"];
+            return null;
+        }
+        catch (Exception exception) when (AccountProblems.Has(exception, AccountProblems.RecentSignInRequired))
+        {
+            CloseStep();
+            (notice, offerSignIn) = ((L["Account.TwoFactor.SignInAgainFirst"], FlBadgeTone.Warning), true);
+            return null;
+        }
+        catch (Exception exception) when (AccountProblems.Has(exception, AccountProblems.NoAuthenticator)
+            || AccountProblems.Has(exception, AccountProblems.TwoFactorEnabled)
+            || AccountProblems.Has(exception, AccountProblems.TwoFactorNotEnabled))
+        {
+            CloseStep();
+            await ShowAsync(L["Account.TwoFactor.Changed"], FlBadgeTone.Warning);
+            return null;
+        }
+        catch (Exception exception) when (AccountProblems.IsFailure(exception))
+        {
+            stepProblem = L["Account.TwoFactor.ActionFailed"];
+            return null;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task<MyTwoFactor?> ReadStatusAsync()
+    {
+        try
+        {
+            return await Client.GetTwoFactorAsync(CancellationToken.None);
+        }
+        catch (Exception exception) when (AccountProblems.IsFailure(exception))
+        {
+            return null;
+        }
+    }
+
+    private void ShowCodes(IReadOnlyList<string> codes, bool signInAgain)
+    {
+        Forget();
+        recoveryCodes = codes;
+        signInAfterCodes = signInAgain;
+        Hold?.Set(true);
+        step = Step.Codes;
+    }
+
+    private void OpenStep(Step next)
+    {
+        if (Held)
+        {
+            return;
+        }
+
+        step = next;
+        (code, codeError, stepProblem, notice, offerSignIn) = (null, null, null, null, false);
+    }
+
+    // A dialog cancelled says nothing. The codes cannot be cancelled: only "I have saved them" closes them.
+    private Task CancelAsync()
+    {
+        if (step != Step.Codes && !busy)
+        {
+            CloseStep();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    // Leaving a step drops what it showed.
+    private void CloseStep()
+    {
+        Forget();
+        step = Step.None;
+    }
+
+    private void Forget() => (setup, recoveryCodes, signInAfterCodes, code, codeError, stepProblem) = (null, null, false, null, null, null);
+
+    private async Task ShowAsync(string text, FlBadgeTone tone)
+    {
+        notice = (text, tone);
+        status = await ReadStatusAsync() ?? status;
+        await TellAsync();
+    }
+
+    // In groups of four, as the hosted enrolment page shows it, so that it can be typed into an app.
+    private static string GroupedKey(string key) => string.Join(' ', key.ToLowerInvariant().Chunk(4).Select(group => new string(group)));
+}

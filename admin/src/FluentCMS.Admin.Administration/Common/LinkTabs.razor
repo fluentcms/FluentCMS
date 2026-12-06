@@ -4,7 +4,7 @@
 <FlTabs Label="@Label" Value="@Current">
     @foreach (var tab in Tabs)
     {
-        <FlTab @key="tab.Value" Value="@tab.Value" Text="@tab.Text" Href="@tab.Href" Count="@CountOf(tab)" />
+        <FlTab @key="tab.Value" Value="@tab.Value" Text="@tab.Text" Href="@tab.Href" Count="@CountOf(tab)" Status="@tab.Status" StatusText="@tab.StatusText" />
     }
 </FlTabs>
 
