@@ -1,13 +1,50 @@
+using System.Net;
+using System.Reflection;
 using System.Text.Json.Nodes;
+using AngleSharp.Dom;
+using Bunit;
+using FluentCMS.Admin.Administration.Common;
+using FluentCMS.Admin.Plugins;
+using FluentCMS.Admin.Shell;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
+using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
 
 namespace FluentCMS.Admin.Tests.Administration.Settings;
 
-// The fields a generated settings page makes from the schema of its area (spec 4.16, A-34). The pages themselves are checked
-// again once they are rebuilt (#3743).
-public sealed class SettingsPageTests
+// The settings areas and the generated settings pages (spec 4.16, A-34; admin/design/settings*.html): the areas the caller
+// may manage, the area and the scope of the route, what a save and a reset send in each scope and how their refusals show,
+// Save off until a change, secrets that are sent only when typed, and an area the caller may not manage.
+public sealed class SettingsPageTests : AdminTestContext
 {
+    private const string Typed = "typed-secret-0c1d";
+
+    private readonly FakeSettings settings = new();
+
+    public SettingsPageTests()
+    {
+        UseNeutralResources();
+        Management.Respond = settings.Respond;
+    }
+
+    private NavigationManager Navigation => Services.GetRequiredService<NavigationManager>();
+
+    internal static JsonObject BlogSchema() => new()
+    {
+        ["type"] = "object",
+        ["properties"] = new JsonObject
+        {
+            ["siteName"] = new JsonObject { ["type"] = "string", ["minLength"] = 1, ["maxLength"] = 100 },
+            ["articlesPerPage"] = new JsonObject { ["type"] = "integer", ["minimum"] = 1, ["maximum"] = 100 },
+            ["apiKey"] = new JsonObject { ["type"] = new JsonArray("string", "null"), ["maxLength"] = 512, ["writeOnly"] = true },
+        },
+        ["required"] = new JsonArray("siteName"),
+    };
+
+    internal static JsonObject BlogValue(string name = "My blog", int perPage = 10) => new() { ["siteName"] = name, ["articlesPerPage"] = perPage };
+
     [Fact]
     public void EachKindOfSchemaPropertyIsReadIntoTheFieldOfItsEditor()
     {
@@ -49,5 +86,285 @@ public sealed class SettingsPageTests
         (fields[1].Field.Validation.Minimum, fields[1].Field.Validation.Maximum, fields[1].Field.Validation.Required).ShouldBe((1m, 9223372036854775807m, false));
         fields[5].Field.Settings["options"]!.AsArray().Select(option => option!.GetValue<string>()).ShouldBe(["none", "openAi"]);
         fields[6].Field.Settings["options"]!.AsArray().Select(option => option!.GetValue<string>()).ShouldBe(["a", "b"]);
+    }
+
+    // mcp is read from the defaults, which this caller may not manage, so it has no tile.
+    [Fact]
+    public void TheAreasAreTilesUnderCoreAndPluginsEachLinkedToTheScopeTheCallerManages()
+    {
+        settings.Areas.Add(FakeSettings.Area("blog", site: true, defaults: false));
+        settings.Areas.Add(FakeSettings.Area("branding", site: true, defaults: true));
+        settings.Areas.Add(FakeSettings.Area("media", "media", site: false, defaults: true));
+        settings.Areas.Add(FakeSettings.Area("ai", "ai", site: true, defaults: true));
+        settings.Areas.Add(FakeSettings.Area("mcp", "mcp", site: true, defaults: false));
+
+        var app = Open("settings");
+
+        app.WaitForAssertion(() => app.FindAll("main .fl-card__title").Select(heading => heading.TextContent).ShouldBe(["Core", "Plugins"]));
+        app.FindAll("main .fl-tile-grid__action").Select(link => (link.TextContent, link.GetAttribute("href")))
+            .ShouldBe([("Blog", "settings/blog"), ("Branding", "settings/branding/defaults"), ("AI assist", "settings/ai"), ("Media", "settings/media/defaults")]);
+        app.FindAll("main .fl-tile-grid__tile").Select(tile => string.Join("|", tile.QuerySelectorAll(".fl-tile-grid__meta").Select(meta => meta.TextContent))).ShouldBe(
+        [
+            "This site", "The defaults of the instance, which every site reads", "This site and the defaults of the instance|Plugin ai", "The defaults of the instance|Plugin media",
+        ]);
+    }
+
+    [Fact]
+    public void ASaveOfTheSiteSendsTheDocumentOverItsVersionAndTheResetAsksFirstAndSendsTheNewVersion()
+    {
+        settings.Areas.Add(FakeSettings.Area("blog", site: true, defaults: false));
+        settings.Add("blog", BlogSchema(), BlogValue(), source: "default").ResetTo = BlogValue();
+
+        var app = Open("settings/blog");
+        app.WaitForAssertion(() => Source(app).ShouldBe("default"));
+        Badge(app).ShouldBe("Follows the defaults");
+        SaveButtons(app).ShouldAllBe(button => button.HasAttribute("disabled"));
+        app.FindAll("main [aria-label='More actions']").ShouldBeEmpty();
+
+        Input(app, "Site name").Input("Shop news");
+        SaveButtons(app).ShouldAllBe(button => !button.HasAttribute("disabled"));
+        app.Find("main .fl-page-header__meta").TextContent.ShouldContain("Unsaved changes");
+        SaveButtons(app)[0].Click();
+
+        app.WaitForAssertion(() => Source(app).ShouldBe("site"));
+        Badge(app).ShouldBe("Own values");
+        Toasts(app).ShouldContain("The settings are saved.");
+        SaveButtons(app).ShouldAllBe(button => button.HasAttribute("disabled"));
+        var (method, path, ifMatch, body) = settings.Writes.ShouldHaveSingleItem();
+        (method, path, ifMatch).ShouldBe((HttpMethod.Put, "settings/blog", "\"0\""));
+        JsonNode.DeepEquals(body, BlogValue("Shop news")).ShouldBeTrue(body!.ToJsonString());
+
+        Item(app, "Reset to the defaults…").Click();
+        var dialog = app.Find("dialog#settings-reset-dialog");
+        dialog.QuerySelector(".fl-dialog__title")!.TextContent.ShouldBe("Reset the settings of Blog in this site?");
+        dialog.TextContent.ShouldContain("follows the defaults of the instance again");
+        Button(app, "Reset").Click();
+
+        app.WaitForAssertion(() => Source(app).ShouldBe("default"));
+        settings.Writes[^1].ShouldBe((HttpMethod.Delete, "settings/blog", "\"1\"", null));
+        Input(app, "Site name").GetAttribute("value").ShouldBe("My blog");
+        Toasts(app).ShouldContain("The settings are reset.");
+    }
+
+    [Fact]
+    public void TheDefaultsAreSavedAndResetAtTheirRouteAndTheScopesAreTabsForACallerWhoManagesBoth()
+    {
+        settings.Areas.Add(FakeSettings.Area("blog", site: true, defaults: true));
+        settings.Add("blog", BlogSchema(), BlogValue(), source: "code");
+        settings.Add("blog/defaults", BlogSchema(), BlogValue(), source: "code").ResetTo = BlogValue();
+
+        var app = Open("settings/blog");
+        app.WaitForAssertion(() => Source(app).ShouldBe("code"));
+        ScopeTabs(app).ShouldBe([("This site", "settings/blog", "page"), ("Instance defaults", "settings/blog/defaults", null)]);
+
+        Navigation.NavigateTo("settings/blog/defaults");
+        app.WaitForAssertion(() => ScopeTabs(app).Single(tab => tab.Current == "page").Text.ShouldBe("Instance defaults"));
+        app.WaitForAssertion(() => app.Find("main [data-source]").TextContent.ShouldBe("The instance follows the code's defaults. Saving makes them the instance's own."));
+        Badge(app).ShouldBe("The code's defaults");
+        Input(app, "Site name").Input("Everywhere");
+        SaveButtons(app)[0].Click();
+
+        app.WaitForAssertion(() => Source(app).ShouldBe("default"));
+        Badge(app).ShouldBe("Set for the instance");
+        settings.Writes.ShouldHaveSingleItem().Path.ShouldBe("settings/blog/defaults");
+
+        Item(app, "Reset to the code's defaults…").Click();
+        app.Find("dialog#settings-reset-dialog .fl-dialog__title").TextContent.ShouldBe("Reset the defaults of the instance of Blog?");
+        Button(app, "Reset").Click();
+
+        app.WaitForAssertion(() => Source(app).ShouldBe("code"));
+        settings.Writes[^1].ShouldBe((HttpMethod.Delete, "settings/blog/defaults", "\"1\"", null));
+    }
+
+    // A read never holds a secret; one that held it anyway would not show it nor send it back.
+    [Fact]
+    public void ASecretIsSentOnlyWhenTypedAndForgottenOnceSaved()
+    {
+        settings.Areas.Add(FakeSettings.Area("blog", site: true, defaults: false));
+        var value = BlogValue();
+        value["apiKey"] = "stored-value";
+        settings.Add("blog", BlogSchema(), value, source: "site", version: 4).SecretsSet = ["apiKey"];
+
+        var app = Open("settings/blog");
+        app.WaitForAssertion(() => Source(app).ShouldBe("site"));
+        (Input(app, "Api key").GetAttribute("value") ?? "").ShouldBeEmpty();
+        Help(app, "Api key").ShouldBe("Set. A value typed here replaces it.");
+
+        Input(app, "Site name").Input("Shop news");
+        SaveButtons(app)[0].Click();
+        app.WaitForAssertion(() => settings.Writes.Count.ShouldBe(1));
+        settings.Writes[0].Body!.Select(property => property.Key).ShouldBe(["siteName", "articlesPerPage"]);
+
+        Input(app, "Api key").Input(Typed);
+        SaveButtons(app)[0].HasAttribute("disabled").ShouldBeFalse();
+        SaveButtons(app)[0].Click();
+        app.WaitForAssertion(() => settings.Writes.Count.ShouldBe(2));
+        settings.Writes[1].Body!["apiKey"]!.GetValue<string>().ShouldBe(Typed);
+        app.WaitForAssertion(() => SaveButtons(app)[0].HasAttribute("disabled").ShouldBeTrue());
+        (Input(app, "Api key").GetAttribute("value") ?? "").ShouldBeEmpty();
+        app.Markup.ShouldNotContain(Typed);
+        app.Markup.ShouldNotContain("stored-value");
+    }
+
+    // A refusal and a failure are alerts in the card until the next action; a refused field is a link to it.
+    [Fact]
+    public void ARefusedSaveNamesEachFieldWithALinkAndAFailedSaveOrAResetOverANewerVersionIsAnAlert()
+    {
+        settings.Areas.Add(FakeSettings.Area("blog", site: true, defaults: false));
+        var blog = settings.Add("blog", BlogSchema(), BlogValue(), source: "site", version: 2);
+
+        var app = Open("settings/blog");
+        app.WaitForAssertion(() => Source(app).ShouldBe("site"));
+
+        settings.NextWrite = Problem(HttpStatusCode.UnprocessableEntity, "FCMS2805", "siteName");
+        Input(app, "Site name").Input("Shop news");
+        SaveButtons(app)[0].Click();
+
+        app.WaitForAssertion(() => Alert(app).ShouldStartWith("The settings are not saved: some values are not valid."));
+        var link = app.Find("main [role=alert] a");
+        (link.TextContent, link.GetAttribute("href")).ShouldBe(("Site name", "http://localhost/settings/blog#settings-field-siteName"));
+        Input(app, "Site name").Id.ShouldBe("settings-field-siteName");
+        Input(app, "Site name").GetAttribute("aria-invalid").ShouldBe("true");
+
+        settings.NextWrite = new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+        SaveButtons(app)[0].Click();
+        app.WaitForAssertion(() => Alert(app).ShouldBe("The settings could not be saved."));
+
+        settings.BeforeWrite = () => (blog.Value, blog.Version) = (BlogValue("Theirs"), 3);
+        Item(app, "Reset to the defaults…").Click();
+        Button(app, "Reset").Click();
+
+        app.WaitForAssertion(() => app.Find("main .fl-alert").TextContent.Trim().ShouldBe("The settings changed since you opened them, so nothing was reset. They are shown as they are now."));
+        Input(app, "Site name").GetAttribute("value").ShouldBe("Theirs");
+        blog.Source.ShouldBe("site");
+        settings.Writes.Select(write => write.Method).ShouldBe([HttpMethod.Put, HttpMethod.Put, HttpMethod.Delete]);
+    }
+
+    [Fact]
+    public void ASaveOverAChangeMadeElsewhereShowsBothValuesAndKeepMineSavesOverTheNewerVersion()
+    {
+        settings.Areas.Add(FakeSettings.Area("blog", site: true, defaults: false));
+        var blog = settings.Add("blog", BlogSchema(), BlogValue(), source: "site", version: 3);
+        var app = Open("settings/blog");
+        app.WaitForAssertion(() => Source(app).ShouldBe("site"));
+
+        settings.BeforeWrite = () => (blog.Value, blog.Version) = (BlogValue("Their name", 30), 4);
+        Input(app, "Site name").Input("My name");
+        Input(app, "Api key").Input(Typed);
+        SaveButtons(app)[0].Click();
+
+        app.WaitForAssertion(() => app.Find("dialog#settings-conflict-dialog [data-conflict='siteName']").QuerySelectorAll("dt, dd").Select(cell => cell.TextContent).ShouldBe(["Yours", "My name", "Theirs", "Their name"]));
+        app.FindAll("dialog#settings-conflict-dialog [data-conflict]").Count.ShouldBe(1);
+        app.Find("dialog#settings-conflict-dialog").TextContent.ShouldNotContain(Typed);
+
+        Button(app, "Keep mine").Click();
+
+        app.WaitForAssertion(() => settings.Writes.Count.ShouldBe(2));
+        var (_, _, ifMatch, body) = settings.Writes[1];
+        ifMatch.ShouldBe("\"4\"");
+        JsonNode.DeepEquals(body, new JsonObject { ["siteName"] = "My name", ["articlesPerPage"] = 30, ["apiKey"] = Typed }).ShouldBeTrue(body!.ToJsonString());
+        app.WaitForAssertion(() => Toasts(app).ShouldContain("The settings are saved."));
+    }
+
+    // The tabs are the areas the caller manages, each to its scope; the route chooses the area, and an area read from the
+    // defaults only opens them without a read of the site's values.
+    [Fact]
+    public void TheAreaAndTheScopeAreTheRoutesAndAnAreaReadFromTheDefaultsOnlyOpensThem()
+    {
+        settings.Areas.Add(FakeSettings.Area("blog", site: true, defaults: false));
+        settings.Areas.Add(FakeSettings.Area("mcp", "mcp", site: true, defaults: true));
+        settings.Add("blog", BlogSchema(), BlogValue());
+        settings.Add("mcp/defaults", new JsonObject { ["type"] = "object", ["properties"] = new JsonObject { ["maxClients"] = new JsonObject { ["type"] = "integer" } } }, new JsonObject { ["maxClients"] = 1000 }, source: "code");
+
+        var app = Open("settings/blog");
+        app.WaitForAssertion(() => Source(app).ShouldBe("default"));
+        Heading(app).ShouldBe("Blog");
+        app.Find("main .fl-page-header__meta").TextContent.ShouldBe("Core");
+        AreaTabs(app).ShouldBe([("Blog", "settings/blog", "page"), ("MCP", "settings/mcp/defaults", null)]);
+        app.FindAll("main nav[aria-label='Whose settings']").ShouldBeEmpty();
+
+        Navigation.NavigateTo("settings/mcp");
+
+        app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("settings/mcp/defaults"));
+        app.WaitForAssertion(() => Source(app).ShouldBe("code"));
+        Heading(app).ShouldBe("MCP");
+        app.Find("main .fl-page-header__meta").TextContent.ShouldBe("Plugin mcp");
+        AreaTabs(app).ShouldBe([("Blog", "settings/blog", null), ("MCP", "settings/mcp/defaults", "page")]);
+        app.Find("main [data-source]").TextContent.ShouldStartWith("These are the defaults of the instance.");
+        Management.Count("settings/mcp").ShouldBe(0);
+    }
+
+    [Fact]
+    public void AScopeOrAnAreaTheCallerMayNotManageIsNotAvailableAndIsNotRead()
+    {
+        settings.Areas.Add(FakeSettings.Area("blog", site: true, defaults: false));
+        settings.Add("blog", BlogSchema(), BlogValue());
+        settings.Add("blog/defaults", BlogSchema(), BlogValue());
+
+        var app = Open("settings/blog/defaults");
+
+        app.WaitForAssertion(() => Heading(app).ShouldBe("Settings area not available"));
+        app.Find("main").TextContent.ShouldContain("There is no such settings area, or your roles do not let you manage it here.");
+        app.Find("main a.fl-button").GetAttribute("href").ShouldBe("settings");
+        Management.Count("settings/blog/defaults").ShouldBe(0);
+
+        Navigation.NavigateTo("settings/unknown");
+        app.WaitForAssertion(() => Management.Count("settings").ShouldBe(2));
+        app.WaitForAssertion(() => Heading(app).ShouldBe("Settings area not available"));
+        Management.Count("settings/unknown").ShouldBe(0);
+    }
+
+    // The caller manages the settings of every area in the main site.
+    private IRenderedComponent<AdminApp> Open(string route)
+    {
+        Management.Grant(MainSite, ["schema.read", "settings.blog.manage"]);
+        Services.AddScoped<IAdminAssemblyLoader>(_ => new Loader());
+        Start();
+        Navigation.NavigateTo(route);
+        var app = Render<AdminApp>();
+        app.WaitForAssertion(() => Services.GetRequiredService<AdminContext>().Status.ShouldBe(ShellStatus.Ready));
+        return app;
+    }
+
+    private static string? Source(IRenderedComponent<AdminApp> app) => app.FindAll("main [data-source]").SingleOrDefault()?.GetAttribute("data-source");
+
+    private static string Heading(IRenderedComponent<AdminApp> app) => app.Find("main h1").TextContent.Trim();
+
+    private static string Badge(IRenderedComponent<AdminApp> app) => app.Find("main .fl-page-header__heading .fl-badge").TextContent.Trim();
+
+    private static string Alert(IRenderedComponent<AdminApp> app) => app.Find("main .fl-card [role=alert]").TextContent.Trim();
+
+    // Save in the page header and in the bar at the foot.
+    private static IReadOnlyList<IElement> SaveButtons(IRenderedComponent<AdminApp> app) =>
+        [.. app.FindAll("main button, .fl-app-shell__bar button").Where(button => button.TextContent.Trim() == "Save")];
+
+    private static IElement Button(IRenderedComponent<AdminApp> app, string text) =>
+        app.FindAll("button").Single(button => button.TextContent.Trim() == text);
+
+    private static IElement Item(IRenderedComponent<AdminApp> app, string text) =>
+        app.FindAll("main .fl-menu button").Single(item => item.TextContent.Trim() == text);
+
+    private static IElement Input(IRenderedComponent<AdminApp> app, string label)
+    {
+        var found = app.FindAll("main label").Single(element => element.TextContent.Replace("*", "", StringComparison.Ordinal).Trim() == label);
+        return app.Find($"#{found.GetAttribute("for")}");
+    }
+
+    private static string Help(IRenderedComponent<AdminApp> app, string label) =>
+        app.Find($"#{Input(app, label).GetAttribute("aria-describedby")!.Split(' ')[0]}").TextContent.Trim();
+
+    private static (string Text, string? Href, string? Current)[] AreaTabs(IRenderedComponent<AdminApp> app) => TabsOf(app, "Settings areas");
+
+    private static (string Text, string? Href, string? Current)[] ScopeTabs(IRenderedComponent<AdminApp> app) => TabsOf(app, "Whose settings");
+
+    private static (string Text, string? Href, string? Current)[] TabsOf(IRenderedComponent<AdminApp> app, string label) =>
+        [.. app.Find($"main [aria-label='{label}']").QuerySelectorAll("a.fl-tabs__tab").Select(tab => (tab.TextContent.Trim(), tab.GetAttribute("href"), tab.GetAttribute("aria-current")))];
+
+    private static string[] Toasts(IRenderedComponent<AdminApp> app) => [.. app.FindAll(".fl-toast__title").Select(toast => toast.TextContent.Trim())];
+
+    // The administration assembly is in the test's process already.
+    private sealed class Loader : IAdminAssemblyLoader
+    {
+        public Task<Assembly> LoadAsync(string assemblyName, CancellationToken cancellationToken) => Task.FromResult(typeof(CommonResources).Assembly);
     }
 }

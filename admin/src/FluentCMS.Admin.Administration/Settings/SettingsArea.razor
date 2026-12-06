@@ -1,0 +1,158 @@
+@* The page of one settings area, for the site or for the instance defaults (spec 4.16; admin/design/settings-area.html,
+   settings-defaults.html, settings-area-states.html). GET /settings says what the caller may manage of the area, so the page
+   of a scope the caller may not manage says so, and the scopes show as tabs only to a caller who may manage both; the same
+   read gives the other areas, which are tabs under the title (decided in slice S4, point 15). An area read from the
+   defaults only offers them alone. A page that the half of the area's plugin declares replaces the generated one while the
+   half shows in the site. Every read is made again in the site the user switches to. *@
+@implements IDisposable
+@inject IManagementApi Api
+@inject AdminPlugins Plugins
+@inject AdminContext Context
+@inject NavigationManager Navigation
+@inject IStringLocalizer<SettingsResources> L
+
+<PageCrumb Text="@(Defaults ? L["Settings.Area.DefaultsCrumb", Label].Value : Label)" />
+
+@if (info is null && failure is null && !missing || info is { Defaults: true } && !Defaults && SettingsCalls.IsDefaultsOnly(Area))
+{
+    <SettingsHeader Heading="@Label" />
+    <div class="fl-stack fl-app-shell__page fl-app-shell__page--form">
+        <SettingsLoading Label="@L["Settings.Area.Label", Label]" />
+    </div>
+}
+else if (failure is not null)
+{
+    <SettingsHeader Heading="@Label" />
+    <div class="fl-stack fl-app-shell__page fl-app-shell__page--form">
+        <FlCard aria-label="@L["Settings.Area.Label", Label]" role="alert">
+            <FlEmptyState Icon="FlIcons.TriangleAlert" Title="@(failure is { Code.Length: > 0, Title: { Length: > 0 } title } ? title : L["Settings.Area.ReadFailed"])">
+                <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="ReadAsync">@L["Settings.Area.TryAgain"]</FlButton></Actions>
+            </FlEmptyState>
+        </FlCard>
+    </div>
+}
+else if (info is null || !Allowed(info))
+{
+    <StateCard Icon="FlIcons.Search" Heading="@L["Settings.Area.MissingTitle"]" Text="@L["Settings.Area.Missing"]">
+        <Actions><FlButton Icon="FlIcons.ArrowLeft" DirectionalIcon Href="settings">@L["Settings.Area.Back"]</FlButton></Actions>
+    </StateCard>
+}
+else if (HalfPage(info) is { } half)
+{
+    <SettingsHeader Heading="@Label" Meta="@([Registrar(info)])" />
+    <div class="fl-stack fl-app-shell__page fl-app-shell__page--form">
+        @AreaTabs
+        <SettingsHalfPage @key="half" Half="half.Half" Page="half.Page" />
+    </div>
+}
+else
+{
+    <SettingsForm @key="@($"{read}/{Area}/{Defaults}")" Area="@Area" Defaults="@Defaults" Heading="@Label" Registrar="@Registrar(info)"
+                  Scopes="@(info.Site && info.Defaults && !SettingsCalls.IsDefaultsOnly(Area))" AreaTabs="@AreaTabs" />
+}
+
+@code {
+    private readonly CancellationTokenSource cancellation = new();
+
+    private SettingsAreaInfo? info;
+    private IReadOnlyList<LinkedArea> areas = [];
+    private ApiProblem? failure;
+    private bool missing;
+
+    // What the area was last read for: the site, the area and the scope.
+    private string? read;
+
+    [Parameter, EditorRequired]
+    public string Area { get; set; } = string.Empty;
+
+    [Parameter]
+    public bool Defaults { get; set; }
+
+    private string Label => SettingsLabels.Area(Area, L);
+
+    private sealed record DeclaredPage(AdminPluginManifest Half, AdminManifestSettingsPage Page);
+
+    // The areas the caller manages, each a link to its page; an area read from the defaults links to them.
+    private RenderFragment AreaTabs => @<LinkTabs Label="@L["Settings.Menu.Areas"]" Current="@Area"
+                                                  Tabs="@([.. areas.Select(item => new LinkTab(item.Area.Area, item.Label, item.Address))])" />;
+
+    protected override void OnInitialized() => Context.Changed += OnContextChanged;
+
+    protected override Task OnParametersSetAsync() => ReadAsync();
+
+    public void Dispose()
+    {
+        Context.Changed -= OnContextChanged;
+        cancellation.Cancel();
+        cancellation.Dispose();
+    }
+
+    private string Key => $"{Context.Site?.Id}/{Area}/{Defaults}";
+
+    private void OnContextChanged() => _ = InvokeAsync(async () =>
+    {
+        if (Context.Status == ShellStatus.Ready && read is not null && read != Key)
+        {
+            await ReadAsync();
+            StateHasChanged();
+        }
+    });
+
+    private async Task ReadAsync()
+    {
+        if (read == Key && failure is null)
+        {
+            return;
+        }
+
+        var key = read = Key;
+        var area = Area;
+        (info, failure, missing) = (null, null, false);
+        IReadOnlyList<SettingsAreaInfo>? found = null;
+        ApiProblem? problem = null;
+        try
+        {
+            found = await Api.GetSettingsAreasAsync(cancellation.Token);
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (ApiProblemException exception)
+        {
+            problem = exception.Problem;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            problem = new ApiProblem();
+        }
+
+        // A read that a later one replaced, as after a site switch or another area, is dropped.
+        if (key != read)
+        {
+            return;
+        }
+
+        var shown = found?.FirstOrDefault(item => string.Equals(item.Area, area, StringComparison.Ordinal));
+        (info, failure, missing, areas) = (shown, problem, problem is null && shown is null, found is null ? [] : SettingsMenu.Linked(found, L));
+
+        // The site's values of an area read from the defaults only would change nothing, so its address shows the defaults.
+        if (info is { Defaults: true } && !Defaults && SettingsCalls.IsDefaultsOnly(Area))
+        {
+            Navigation.NavigateTo(Address(defaults: true), replace: true);
+        }
+    }
+
+    private bool Allowed(SettingsAreaInfo area) => Defaults ? area.Defaults : area.Site && !SettingsCalls.IsDefaultsOnly(Area);
+
+    private string Registrar(SettingsAreaInfo area) => area.Plugin is { } plugin ? L["Settings.Menu.Plugin", plugin] : L["Settings.Menu.Core"];
+
+    // The page of the area's plugin's own half, while the half shows in the site to a caller who holds the area's permission.
+    private DeclaredPage? HalfPage(SettingsAreaInfo area) =>
+        area.Plugin is not { } plugin ? null
+            : Plugins.Catalog.Halves.Where(half => string.Equals(half.Name, plugin, StringComparison.Ordinal) && Plugins.Shows(half, $"settings.{Area}.manage"))
+                .SelectMany(half => half.SettingsPages.Where(page => string.Equals(page.Area, Area, StringComparison.Ordinal)).Select(page => new DeclaredPage(half, page)))
+                .FirstOrDefault();
+
+    private string Address(bool defaults) => $"settings/{Uri.EscapeDataString(Area)}" + (defaults ? "/defaults" : "");
+}
