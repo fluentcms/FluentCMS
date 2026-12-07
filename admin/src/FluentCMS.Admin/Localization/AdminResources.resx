@@ -234,6 +234,10 @@
     <value>Global</value>
     <comment>Marks a content type shared by every site.</comment>
   </data>
+  <data name="Shell.Sidebar.GlobalHidden" xml:space="preserve">
+    <value>shared by all sites</value>
+    <comment>Read after Global and not shown, joined to it with a space: "Global shared by all sites".</comment>
+  </data>
   <data name="Shell.Breadcrumbs.Label" xml:space="preserve">
     <value>Breadcrumb</value>
   </data>
