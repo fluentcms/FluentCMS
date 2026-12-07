@@ -157,8 +157,6 @@
                 Tone = FlTone.Success,
                 ActionLabel = followed ? L["Search.Rebuild.FollowJob"].Value : null,
                 OnAction = followed ? EventCallback.Factory.Create(this, () => Navigation.NavigateTo($"jobs/{job:D}")) : default,
-                // The link to the job is in the toast alone, so it stays until it is closed.
-                Duration = followed ? Timeout.InfiniteTimeSpan : null,
             });
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)

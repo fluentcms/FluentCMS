@@ -100,7 +100,14 @@
 
     private IReadOnlyList<FlRadioOption> ActionOptions => [.. Actions.Select(name => new FlRadioOption(name, L[$"Content.Schedule.Action.{name}"]))];
 
-    private string Earliest => Formats.Local(Time.GetUtcNow()).ToString("yyyy-MM-dd'T'HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+    private DateTime Earliest
+    {
+        get
+        {
+            var now = Formats.Local(Time.GetUtcNow());
+            return new DateTime(now.Ticks - now.Ticks % TimeSpan.TicksPerMinute, now.Kind);
+        }
+    }
 
     private string? Note
     {
