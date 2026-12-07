@@ -547,6 +547,15 @@
   <data name="Media.Browser.EmptyUpload" xml:space="preserve">
     <value>Drop files here, paste them, or choose them.</value>
   </data>
+  <data name="Media.Browser.EmptyImage" xml:space="preserve">
+    <value>This folder has no image.</value>
+  </data>
+  <data name="Media.Browser.EmptyPickUpload" xml:space="preserve">
+    <value>Upload one here, or open another folder.</value>
+  </data>
+  <data name="Media.Browser.NoImageMatch" xml:space="preserve">
+    <value>No image of this folder matches.</value>
+  </data>
   <data name="Media.Browser.FailedText" xml:space="preserve">
     <value>The server did not answer in time.</value>
   </data>

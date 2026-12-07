@@ -1884,7 +1884,7 @@ Decided in the build (#3880): a plugin names an icon by a member of `FlIcons`, i
 
 - **One "MCP" entry in the sidebar** in place of three, now that the pages are tabs (B2).
 - **The upload time of an asset.** The media read has `UpdatedAt` and no creation time, so the widget shows none and its order is the server's. A creation time in the read would let it say "25 min ago" as S1 drew.
-- **The dialog title "{action}: {field}"** is new; whether the field is named by the form's label or the schema name is left to the build.
+- **The dialog title "{action}: {field}"** is new; whether the field is named by the form's label or the schema name is left to the build. Decided on 7 December 2026: the form's label of the field the action runs on, as built; the SEO example of `ai-suggestion.html` names the field (Title), not the type.
 - **The starter's failed settings read** says "The settings could not be saved." today, since the page uses one text for both; a text of its own for the read would be a change of the template.
 - The frame of the new pages is `records-users.html` as it stood on 6 December 2026; the Content section with "Reviews" or "Notes" exists only in the plugin pages.
 - `ai-suggestion.html` is a cut of `entry.html`; the build changes the menus of `entry.html` as B26 says.

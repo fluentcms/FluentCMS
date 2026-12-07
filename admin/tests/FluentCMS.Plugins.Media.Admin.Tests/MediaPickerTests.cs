@@ -103,6 +103,27 @@ public sealed class MediaPickerTests : MediaTestContext
         host.WaitForAssertion(() => Overlays.Shown.ShouldBeEmpty());
     }
 
+    // A name chooses its file and opens no panel.
+    [Fact]
+    public void ANameOpensNoDialog()
+    {
+        Library.AddAsset("logo.png");
+        var (_, host) = Open(new MediaPickerRequest());
+
+        host.WaitForAssertion(() => host.FindAll(".fl-tile-grid__action").Count.ShouldBe(1));
+        host.Find(".fl-tile-grid__action").HasAttribute("aria-haspopup").ShouldBeFalse();
+    }
+
+    [Fact]
+    public void AnEmptyFolderOfAPickerOfImagesSaysItHasNoImage()
+    {
+        Admin.Grant(MediaPermissions.Upload);
+        var (_, host) = Open(new MediaPickerRequest { Accept = ["image/*"] });
+
+        host.WaitForAssertion(() => host.Find(".fl-empty-state__title").TextContent.ShouldBe("This folder has no image."));
+        host.Find(".fl-empty-state__text").TextContent.ShouldBe("Upload one here, or open another folder.");
+    }
+
     [Fact]
     public void TheUploadShowsOnlyForACallerWhoMayUpload()
     {

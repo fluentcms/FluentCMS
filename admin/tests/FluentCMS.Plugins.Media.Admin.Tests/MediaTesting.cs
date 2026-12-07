@@ -63,6 +63,8 @@ internal sealed class FakeBulkProgress : IBulkProgressService
 
     internal sealed class Run(string title, int total) : IBulkProgress
     {
+        private readonly CancellationTokenSource stop = new();
+
         public string Title => title;
 
         public int Total => total;
@@ -71,7 +73,10 @@ internal sealed class FakeBulkProgress : IBulkProgressService
 
         public bool Disposed { get; private set; }
 
-        public CancellationToken Cancelled => CancellationToken.None;
+        public CancellationToken Cancelled => stop.Token;
+
+        // As the user's Stop in the progress the shell shows.
+        public void Stop() => stop.Cancel();
 
         public void Report(BulkItemResult result) => Results.Add(result);
 
@@ -173,6 +178,12 @@ internal sealed class FakeMediaLibrary : IManagementApi
 
     // Answers the next GET /media with this problem instead.
     public ApiProblem? ListProblem { get; set; }
+
+    // Answers each GET /media/{id}/usage with this problem instead.
+    public ApiProblem? UsageProblem { get; set; }
+
+    // Answers each DELETE /media/{id} with this problem instead.
+    public ApiProblem? DeleteProblem { get; set; }
 
     public Guid AddFolder(string name, Guid? parent = null)
     {
@@ -314,8 +325,9 @@ internal sealed class FakeMediaLibrary : IManagementApi
             ("DELETE", ["media", "presets", var name]) => DeletePreset(Uri.UnescapeDataString(name)),
             ("GET", ["media", var id]) => View(Guid.Parse(id), request.Locale),
             ("PATCH", ["media", var id]) => Patch(Guid.Parse(id), request),
-            ("DELETE", ["media", var id]) => DeleteAsset(Guid.Parse(id)),
-            ("GET", ["media", var id, "usage"]) => new JsonObject { ["items"] = new JsonArray([.. Usage.GetValueOrDefault(Guid.Parse(id), []).Select(item => item.DeepClone())]) },
+            ("DELETE", ["media", var id]) => DeleteProblem is { } refused ? throw new ApiProblemException(refused) : DeleteAsset(Guid.Parse(id)),
+            ("GET", ["media", var id, "usage"]) => UsageProblem is { } failed ? throw new ApiProblemException(failed)
+                : new JsonObject { ["items"] = new JsonArray([.. Usage.GetValueOrDefault(Guid.Parse(id), []).Select(item => item.DeepClone())]) },
             ("POST", ["media", var id, "download-url"]) => new JsonObject { ["url"] = $"/media/{id}/original/file?exp=1&sig=abc", ["expiresAt"] = clock.AddMinutes(5) },
             ("POST", ["media", var id, "replace"]) => Replace(Guid.Parse(id), request.Content!),
             ("GET", ["schema"]) => new JsonObject { ["types"] = new JsonArray([.. Types.Select(type => type.DeepClone())]) },
