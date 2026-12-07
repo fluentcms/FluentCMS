@@ -47,7 +47,7 @@ public sealed class MediaPageTests : MediaTestContext
         Texts(page, "button").ShouldNotContain("Upload files");
         Texts(page, "button").ShouldNotContain("New folder");
         page.FindAll(".fl-tile-grid__check").ShouldBeEmpty();
-        page.FindAll("[data-media-upload]").ShouldBeEmpty();
+        page.FindAll(".fl-file-drop-zone__input, [data-fl-file-drop], [data-fl-file-paste]").ShouldBeEmpty();
     }
 
     [Fact]
@@ -60,7 +60,11 @@ public sealed class MediaPageTests : MediaTestContext
         page.WaitForAssertion(() => page.FindAll(".fl-tile-grid__check input").Count.ShouldBe(1));
         Texts(page, "button").ShouldContain("Upload files");
         Texts(page, "button").ShouldContain("New folder");
-        page.Find("[data-media-upload] input[type=file]").ShouldNotBeNull();
+
+        // Drops and pastes on the page go to the zone of "Upload files" in the header.
+        var zone = page.Find(".fl-page-header__actions .fl-file-drop-zone__trigger input[type=file]");
+        var surface = page.Find(".fl-app-shell__page");
+        (surface.GetAttribute("data-fl-file-drop"), surface.GetAttribute("data-fl-file-paste")).ShouldBe((zone.Id, zone.Id));
     }
 
     // A refusal stops no other file; the files not moved stay selected, to try again.

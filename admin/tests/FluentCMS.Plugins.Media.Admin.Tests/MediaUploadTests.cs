@@ -1,4 +1,6 @@
 using Bunit;
+using FluentCMS.Components;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Shouldly;
 using Xunit;
@@ -14,10 +16,11 @@ public sealed class MediaUploadTests : MediaTestContext
         var queue = new MediaUploadQueue(new Api.MediaApi(Library));
         var file = new FakeFile("huge.mov", MediaUploadQueue.MaxFileBytes + 1);
 
-        (await queue.AddAsync([file], null, null, () => Task.CompletedTask, Token)).ShouldBeTrue();
+        (await queue.AddAsync([Of(file)], null, null, () => Task.CompletedTask, Token)).ShouldBe((0, 1));
 
         queue.Items.Single().State.ShouldBe(MediaUploadState.Refused);
         queue.Items.Single().Code.ShouldBe("FCMS1582");
+        queue.Items.Single().File.Status.ShouldBe(FlFileStatus.Rejected);
         file.Opened.ShouldBeFalse();
         Library.Requests.ShouldBeEmpty();
     }
@@ -39,7 +42,7 @@ public sealed class MediaUploadTests : MediaTestContext
         };
         var queue = new MediaUploadQueue(new Api.MediaApi(Library));
 
-        await queue.AddAsync(files, null, null, () => Task.CompletedTask, Token);
+        await queue.AddAsync([.. files.Select(Of)], null, null, () => Task.CompletedTask, Token);
 
         // Each file is opened right before its upload, after the one before has been sent.
         openedAtEachUpload.ShouldBe([1, 2, 3, 4, 5]);
@@ -55,17 +58,16 @@ public sealed class MediaUploadTests : MediaTestContext
         Library.BeforeAnswer = request => request.Path == "media" ? release.Task : Task.CompletedTask;
         var queue = new MediaUploadQueue(new Api.MediaApi(Library));
 
-        var first = queue.AddAsync([new FakeFile("a.png", 10), new FakeFile("b.png", 10)], null, null, () => Task.CompletedTask, Token);
+        var first = queue.AddAsync([Of(new FakeFile("a.png", 10)), Of(new FakeFile("b.png", 10))], null, null, () => Task.CompletedTask, Token);
         await WaitUntilAsync(() => queue.Items.Any(item => item.State == MediaUploadState.Uploading));
-        queue.HasUnread.ShouldBeTrue();
-        var second = await queue.AddAsync([new FakeFile("c.png", 10)], null, null, () => Task.CompletedTask, Token);
+        queue.Items[0].File.Status.ShouldBe(FlFileStatus.Sending);
+        var second = await queue.AddAsync([Of(new FakeFile("c.png", 10))], null, null, () => Task.CompletedTask, Token);
         release.SetResult();
 
-        second.ShouldBeFalse();
-        (await first).ShouldBeTrue();
+        second.ShouldBeNull();
+        (await first).ShouldBe((3, 0));
         Library.Uploads.Select(upload => upload.FileName).ShouldBe(["a.png", "b.png", "c.png"]);
-        queue.Items.ShouldAllBe(item => item.State == MediaUploadState.Done);
-        queue.HasUnread.ShouldBeFalse();
+        queue.Items.ShouldAllBe(item => item.State == MediaUploadState.Done && item.File.Status == FlFileStatus.Done);
     }
 
     // Each refusal keeps its code, so that the card says why; one refused file stops no other.
@@ -77,19 +79,22 @@ public sealed class MediaUploadTests : MediaTestContext
     {
         var queue = new MediaUploadQueue(new Api.MediaApi(Library));
 
-        await queue.AddAsync([new FakeFile(name, 10), new FakeFile("photo.png", 10)], null, null, () => Task.CompletedTask, Token);
+        await queue.AddAsync([Of(new FakeFile(name, 10)), Of(new FakeFile("photo.png", 10))], null, null, () => Task.CompletedTask, Token);
 
         queue.Items.Select(item => (item.State, item.Code)).ShouldBe([(MediaUploadState.Refused, code), (MediaUploadState.Done, null)]);
     }
 
+    // The drop zone refuses a file of a type the picker does not take; the queue refuses it too, without sending it.
     [Fact]
     public async Task AFileOfATypeThePickerDoesNotTakeIsRefusedUnsent()
     {
         var queue = new MediaUploadQueue(new Api.MediaApi(Library));
+        var refusedByTheZone = Of(new FakeFile("guide.pdf", 10));
+        refusedByTheZone.Status = FlFileStatus.Rejected;
 
-        await queue.AddAsync([new FakeFile("report.pdf", 10)], null, ["image/*"], () => Task.CompletedTask, Token);
+        await queue.AddAsync([Of(new FakeFile("report.pdf", 10)), refusedByTheZone], null, ["image/*"], () => Task.CompletedTask, Token);
 
-        (queue.Items.Single().State, queue.Items.Single().Code).ShouldBe((MediaUploadState.Refused, MediaUploadQueue.NotAccepted));
+        queue.Items.ShouldAllBe(item => item.State == MediaUploadState.Refused && item.Code == MediaUploadQueue.NotAccepted);
         Library.Requests.ShouldBeEmpty();
     }
 
@@ -104,11 +109,46 @@ public sealed class MediaUploadTests : MediaTestContext
                 : Task.CompletedTask;
         var queue = new MediaUploadQueue(new Api.MediaApi(Library));
 
-        await queue.AddAsync([new FakeFile("gone.png", 10) { Fails = true }, new FakeFile("five.png", 10), new FakeFile("lost.png", 10)], null, null, () => Task.CompletedTask, Token);
+        await queue.AddAsync([Of(new FakeFile("gone.png", 10) { Fails = true }), Of(new FakeFile("five.png", 10)), Of(new FakeFile("lost.png", 10))], null, null, () => Task.CompletedTask, Token);
 
-        queue.Items.ShouldAllBe(item => item.State == MediaUploadState.Failed);
+        queue.Items.ShouldAllBe(item => item.State == MediaUploadState.Failed && item.File.Status == FlFileStatus.Failed);
         queue.Clear();
         queue.Items.ShouldBeEmpty();
+    }
+
+    // "Try again" sends a failed file once more, and the run reports it.
+    [Fact]
+    public async Task AFailedFileIsSentAgain()
+    {
+        var failures = 1;
+        Library.BeforeAnswer = request => request.Path == "media" && failures-- > 0 ? throw new HttpRequestException("The network is down.") : Task.CompletedTask;
+        var queue = new MediaUploadQueue(new Api.MediaApi(Library));
+        var file = Of(new FakeFile("photo.png", 10));
+        (await queue.AddAsync([file], null, null, () => Task.CompletedTask, Token)).ShouldBe((0, 1));
+
+        (await queue.RetryAsync(file, () => Task.CompletedTask, Token)).ShouldBe((1, 0));
+
+        queue.Items.Single().State.ShouldBe(MediaUploadState.Done);
+        Library.Uploads.Select(upload => upload.FileName).ShouldBe(["photo.png"]);
+    }
+
+    // A file taken out of the list while it waits is not sent; one taken out while it is sent stops.
+    [Fact]
+    public async Task AFileTakenOutOfTheListIsNotSentOrStops()
+    {
+        var release = new TaskCompletionSource();
+        Library.BeforeAnswer = request => request.Path == "media" ? release.Task : Task.CompletedTask;
+        var queue = new MediaUploadQueue(new Api.MediaApi(Library));
+        FlFile[] files = [Of(new FakeFile("a.png", 10)), Of(new FakeFile("b.png", 10)), Of(new FakeFile("c.png", 10))];
+
+        var run = queue.AddAsync(files, null, null, () => Task.CompletedTask, Token);
+        await WaitUntilAsync(() => queue.Items.Any(item => item.State == MediaUploadState.Uploading));
+        queue.Keep([files[2]]);
+        release.SetResult();
+
+        (await run).ShouldBe((1, 0));
+        queue.Items.ShouldHaveSingleItem().FileName.ShouldBe("c.png");
+        Library.Uploads.Select(upload => upload.FileName).ShouldNotContain("b.png");
     }
 
     // The card lists each file with its state, and the reason of one that was refused or failed.
@@ -116,16 +156,27 @@ public sealed class MediaUploadTests : MediaTestContext
     public async Task TheCardSaysWhyAFileWasRefusedOrFailed()
     {
         UseComponents();
-        var cut = Render<MediaUpload>();
+        var cut = Render<MediaUpload>(parameters => parameters
+            .Add(upload => upload.Enabled, true)
+            .Add(upload => upload.ChildContent, (RenderFragment)(builder =>
+            {
+                builder.OpenComponent<MediaUploadList>(0);
+                builder.CloseComponent();
+            })));
 
-        await cut.InvokeAsync(() => cut.Instance.AddAsync([new FakeFile("photo.png", 10), new FakeFile("logo.svg", 10), new FakeFile("gone.png", 10) { Fails = true }]));
+        await cut.InvokeAsync(() => cut.Instance.AddAsync([Of(new FakeFile("photo.png", 10)), Of(new FakeFile("logo.svg", 10)), Of(new FakeFile("gone.png", 10) { Fails = true })]));
 
         cut.FindAll(".fl-file-drop-zone__file--done .fl-file-drop-zone__name").Select(name => name.TextContent).ShouldBe(["photo.png"]);
         cut.FindAll(".fl-file-drop-zone__error").Select(error => error.TextContent).ShouldBe(
             ["Refused: It is an SVG, which this site refuses.", "Failed: The file could not be read or uploaded. Try again."]);
+        cut.FindAll(".fl-file-drop-zone__file--failed button").Select(button => button.GetAttribute("aria-label")).ShouldContain(label => label!.Contains("gone.png", StringComparison.Ordinal));
     }
 
     private static CancellationToken Token => Xunit.TestContext.Current.CancellationToken;
+
+    // The library's file for a file of the browser, as the drop zone makes it.
+    private static FlFile Of(IBrowserFile file) =>
+        new(Guid.NewGuid().ToString("N"), file.Name, file.Size) { BrowserFile = file, ContentType = file.ContentType };
 
     private static async Task WaitUntilAsync(Func<bool> condition)
     {

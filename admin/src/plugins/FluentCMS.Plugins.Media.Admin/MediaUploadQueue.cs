@@ -1,6 +1,6 @@
 using FluentCMS.Admin.Api;
+using FluentCMS.Components;
 using FluentCMS.Plugins.Media.Admin.Api;
-using Microsoft.AspNetCore.Components.Forms;
 
 namespace FluentCMS.Plugins.Media.Admin;
 
@@ -15,30 +15,47 @@ internal enum MediaUploadState
     Failed,
 }
 
-// One file of an upload, with its state and, once refused or failed, the code and text of why.
-internal sealed class MediaUploadItem(IBrowserFile file, Guid? folder)
+// One file of an upload, the library's file that its list shows, with its state and, once refused or failed, the code and
+// text of why.
+internal sealed class MediaUploadItem(FlFile file, Guid? folder)
 {
-    public string FileName { get; } = file.Name;
+    private MediaUploadState state;
 
-    public long Size { get; } = file.Size;
+    public FlFile File { get; } = file;
+
+    public string FileName => File.Name;
+
+    public long Size => File.Size;
 
     // The folder that was open when the file was added.
     public Guid? Folder { get; } = folder;
 
-    public MediaUploadState State { get; set; }
+    public MediaUploadState State
+    {
+        get => state;
+        set
+        {
+            state = value;
+            (File.Status, File.Progress) = (value switch
+            {
+                MediaUploadState.Uploading => FlFileStatus.Sending,
+                MediaUploadState.Done => FlFileStatus.Done,
+                MediaUploadState.Refused => FlFileStatus.Rejected,
+                MediaUploadState.Failed => FlFileStatus.Failed,
+                _ => FlFileStatus.Added,
+            }, null);
+        }
+    }
 
     public string? Code { get; set; }
 
     public string? Detail { get; set; }
-
-    // The browser's file until it is read, so that its bytes are held only while it is sent.
-    public IBrowserFile? File { get; set; } = file;
 }
 
 // Uploads files one request each, one after another, so that each has a state of its own and a refused file stops no
 // other (spec 4.14). The state is per file and not per byte: the browser's fetch reports no progress of an upload. A file
-// is read right before it is sent, so that only that one is held in memory; the file input forgets the files of a choice
-// once the next one is made, so the caller takes no other choice while HasUnread is true.
+// is read right before it is sent, so that only that one is held in memory. The library's drop zone keeps the input of
+// each choice, so a file of an earlier choice can still be read, also to send it again.
 internal sealed class MediaUploadQueue(MediaApi api)
 {
     // The default limit of a request of the host (FluentCms:Media:MaxRequestBodySize); a larger file is refused unread.
@@ -53,41 +70,80 @@ internal sealed class MediaUploadQueue(MediaApi api)
 
     private bool _running;
 
+    // The file being sent, and what stops it when the user takes it out of the list.
+    private (MediaUploadItem Item, CancellationTokenSource Stop)? _sending;
+
+    // What the files of the current run came to, which the run that reports for them hands over.
+    private int _done;
+    private int _notUploaded;
+
     public IReadOnlyList<MediaUploadItem> Items => _items;
+
+    public IReadOnlyList<FlFile> Files => [.. _items.Select(item => item.File)];
 
     public bool Running => _running;
 
-    // Files of a choice wait to be read, which a new choice would make the browser forget.
-    public bool HasUnread => _items.Any(item => item.File is not null);
-
     public void Clear() => _items.RemoveAll(item => item.State is MediaUploadState.Done or MediaUploadState.Refused or MediaUploadState.Failed);
 
-    // Adds the files and uploads every waiting one, each into the folder it was added to; changed runs after each state.
-    // False when the uploads that were already running take the files.
-    // The browser's type of a file comes from its name; the server still finds the type from the bytes.
-    public async Task<bool> AddAsync(IReadOnlyList<IBrowserFile> files, Guid? folder, IReadOnlyList<string>? accept, Func<Task> changed, CancellationToken cancellationToken)
+    // Keeps the files the list still holds: one taken out waits no more, and one being sent stops.
+    public void Keep(IReadOnlyList<FlFile> files)
     {
         ArgumentNullException.ThrowIfNull(files);
-        ArgumentNullException.ThrowIfNull(changed);
+        _items.RemoveAll(item => !files.Contains(item.File));
+        if (_sending is { } sending && !_items.Contains(sending.Item))
+        {
+            sending.Stop.Cancel();
+        }
+    }
+
+    // Adds the files and uploads every waiting one, each into the folder it was added to; changed runs after each state.
+    // The counts of the run, or null when the uploads that were already running take the files and report for them.
+    // A file the drop zone refused for its type is refused here too; the server still finds the type from the bytes.
+    public async Task<(int Done, int NotUploaded)?> AddAsync(IReadOnlyList<FlFile> files, Guid? folder, IReadOnlyList<string>? accept, Func<Task> changed, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(files);
         foreach (var file in files)
         {
             var item = new MediaUploadItem(file, folder);
-            if (!MediaTypes.Accepts(accept, file.ContentType))
+            if (file.Status == FlFileStatus.Rejected || !MediaTypes.Accepts(accept, file.ContentType ?? file.BrowserFile?.ContentType))
             {
-                (item.State, item.Code, item.File) = (MediaUploadState.Refused, NotAccepted, null);
+                (item.State, item.Code) = (MediaUploadState.Refused, NotAccepted);
             }
             else if (file.Size > MaxFileBytes)
             {
-                (item.State, item.Code, item.File) = (MediaUploadState.Refused, TooLarge, null);
+                (item.State, item.Code) = (MediaUploadState.Refused, TooLarge);
+            }
+            else
+            {
+                item.State = MediaUploadState.Waiting;
             }
 
+            _notUploaded += item.State == MediaUploadState.Refused ? 1 : 0;
             _items.Add(item);
         }
 
+        return await RunAsync(changed, cancellationToken);
+    }
+
+    // Sends a failed file again, as the list's "Try again" asks.
+    public Task<(int Done, int NotUploaded)?> RetryAsync(FlFile file, Func<Task> changed, CancellationToken cancellationToken)
+    {
+        if (_items.FirstOrDefault(item => item.File == file) is not { State: MediaUploadState.Failed } item)
+        {
+            return Task.FromResult<(int, int)?>(null);
+        }
+
+        (item.State, item.Code, item.Detail) = (MediaUploadState.Waiting, null, null);
+        return RunAsync(changed, cancellationToken);
+    }
+
+    private async Task<(int Done, int NotUploaded)?> RunAsync(Func<Task> changed, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(changed);
         await changed();
         if (_running)
         {
-            return false;
+            return null;
         }
 
         _running = true;
@@ -97,25 +153,43 @@ internal sealed class MediaUploadQueue(MediaApi api)
             {
                 next.State = MediaUploadState.Uploading;
                 await changed();
-                await SendAsync(next, cancellationToken);
+                using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                _sending = (next, stop);
+                try
+                {
+                    await SendAsync(next, stop.Token);
+                }
+                catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+                {
+                }
+                finally
+                {
+                    _sending = null;
+                }
+
+                if (_items.Contains(next))
+                {
+                    _done += next.State == MediaUploadState.Done ? 1 : 0;
+                    _notUploaded += next.State == MediaUploadState.Done ? 0 : 1;
+                }
+
                 await changed();
             }
+
+            return (_done, _notUploaded);
         }
         finally
         {
-            _running = false;
+            (_running, _done, _notUploaded) = (false, 0, 0);
         }
-
-        return true;
     }
 
     private async Task SendAsync(MediaUploadItem item, CancellationToken cancellationToken)
     {
-        var file = item.File!;
-        item.File = null;
         MediaUploadBody body;
         try
         {
+            var file = item.File.BrowserFile ?? throw new InvalidOperationException("The file is not in the browser.");
             body = MediaUploadBody.Create(item.Folder, item.FileName, file.Size);
             await using var stream = file.OpenReadStream(MaxFileBytes, cancellationToken);
             await stream.ReadExactlyAsync(body.File, cancellationToken);
