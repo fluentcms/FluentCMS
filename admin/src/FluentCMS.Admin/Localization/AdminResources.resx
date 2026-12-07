@@ -809,6 +809,9 @@
   <data name="Content.Details.NotSavedYet" xml:space="preserve">
     <value>Not saved yet. The entry can be scheduled and translated once it is saved.</value>
   </data>
+  <data name="Content.Details.NotSavedYetOneLocale" xml:space="preserve">
+    <value>Not saved yet. The entry can be scheduled once it is saved.</value>
+  </data>
   <data name="Content.Info.Title" xml:space="preserve">
     <value>Info</value>
   </data>
