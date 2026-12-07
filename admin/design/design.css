@@ -587,3 +587,24 @@
 .admin-media-details[hidden] {
   display: none;
 }
+
+/* ---- Slice S5: MCP, AI assist and the plugin template ---- */
+
+/* AI suggestion (ai-suggestion.html): the text of a field now, and the text
+   the provider suggests, one over the other in the dialog of an action. A
+   read-only text control would scroll a long suggestion inside itself and
+   reads as a field to type in; the library has no block of quoted text. The
+   text now is quieter, so the eye goes to the suggestion. */
+.admin-suggestion {
+  padding: var(--fl-inset-m);
+  border: var(--fl-border-width) solid var(--fl-color-border);
+  border-radius: var(--fl-radius-m);
+  background-color: var(--fl-color-surface-subtle);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+
+  &.admin-suggestion--now {
+    background-color: transparent;
+    color: var(--fl-color-text-subtle);
+  }
+}
