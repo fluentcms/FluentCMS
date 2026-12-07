@@ -6,7 +6,8 @@ using FluentCMS.Admin.Api;
 namespace FluentCMS.Plugins.Webhooks.Admin.Api;
 
 // A webhook as the routes answer it, public since WebhookForm takes one. Every header's value is RedactedValue; Secret is only in the answer of a create that let
-// the server make it, and PreviousSecretExpiresAt only while the secret a rotation replaced still signs.
+// the server make it, and PreviousSecretExpiresAt only while the secret a rotation replaced still signs. HeadersUnreadable is
+// true while the key ring cannot read the stored headers: Headers is then empty, and a PUT without headers keeps them.
 public sealed record WebhookRecord
 {
     public required Guid Id { get; init; }
@@ -36,6 +37,8 @@ public sealed record WebhookRecord
     public string? Secret { get; init; }
 
     public DateTimeOffset? PreviousSecretExpiresAt { get; init; }
+
+    public bool HeadersUnreadable { get; init; }
 }
 
 // One attempt of a delivery; the attempts of a delivery share its DeliveryId. Request is the body sent, and Response the

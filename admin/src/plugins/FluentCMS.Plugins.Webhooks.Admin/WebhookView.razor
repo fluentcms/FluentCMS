@@ -4,7 +4,7 @@
    (P4), "Rotate the secret…" (P3) and "Delete…" (P5). An attempt opens in a drawer from its time (P9) and is sent again as a
    new delivery; a ping or a redelivery is queued, so the page reads the log again until the new delivery has its result,
    for a while: the queue is a toast, the wait a line in the card, a success a toast, anything else an alert in the card
-   (P11). *@
+   (P11). Headers the server cannot read are a warning in the facts until a save sends them again. *@
 @implements IDisposable
 @inject IManagementApi Api
 @inject IAdminFormats Formats
@@ -141,6 +141,10 @@
                                     }
                                 </FlAlert>
                             }
+                            @if (shown.HeadersUnreadable)
+                            {
+                                <FlAlert Tone="FlBadgeTone.Warning" Announce="false">@L["Webhooks.Webhook.HeadersUnreadable"]</FlAlert>
+                            }
                             <dl class="fl-description-list">
                                 <div class="fl-description-list__item"><dt>@L["Webhooks.List.Url"]</dt><dd><code class="admin-wrap" dir="ltr">@shown.Url</code></dd></div>
                                 <div class="fl-description-list__item">
@@ -158,7 +162,11 @@
                                 <div class="fl-description-list__item">
                                     <dt>@L["Webhooks.Webhook.Headers"]</dt>
                                     <dd>
-                                        @if (shown.Headers.Count == 0)
+                                        @if (shown.HeadersUnreadable)
+                                        {
+                                            @L["Webhooks.Webhook.HeadersNotRead"]
+                                        }
+                                        else if (shown.Headers.Count == 0)
                                         {
                                             @L["Webhooks.Webhook.NoHeaders"]
                                         }

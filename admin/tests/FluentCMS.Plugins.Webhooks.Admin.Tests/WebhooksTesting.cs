@@ -127,6 +127,10 @@ internal sealed class FakeWebhooks : IManagementApi
 
     public Dictionary<Guid, List<JsonObject>> Deliveries { get; } = [];
 
+    // The webhooks whose stored headers the key ring cannot read: an answer lists none and says headersUnreadable, a PUT
+    // without headers keeps them unless the URL moves, which is refused with FCMS1560 on headers, and one with headers replaces them.
+    public HashSet<Guid> Unreadable { get; } = [];
+
     public List<ApiRequest> Requests { get; } = [];
 
     public Func<ApiRequest, ApiProblemException?>? Refuse { get; set; }
@@ -225,6 +229,11 @@ internal sealed class FakeWebhooks : IManagementApi
         }
 
         copy["headers"] = headers;
+        if (Unreadable.Contains((Guid)webhook["id"]!))
+        {
+            copy["headersUnreadable"] = true;
+        }
+
         return copy;
     }
 
@@ -274,6 +283,12 @@ internal sealed class FakeWebhooks : IManagementApi
             }
         }
 
+        var keep = Unreadable.Contains(id) && body["headers"]!.AsObject().Count == 0;
+        if (keep && !sameOrigin)
+        {
+            errors.Add(new ApiProblemError { Path = "headers", Code = "FCMS1560", Message = "Send the headers again." });
+        }
+
         if (errors.Count > 0)
         {
             throw new ApiProblemException(new ApiProblem { Status = 422, Code = "FCMS0001", Errors = errors });
@@ -284,7 +299,12 @@ internal sealed class FakeWebhooks : IManagementApi
             webhook[member] = body[member]!.DeepClone();
         }
 
-        Headers[id] = headers;
+        if (!keep)
+        {
+            Unreadable.Remove(id);
+            Headers[id] = headers;
+        }
+
         if (body["secret"] is not null)
         {
             webhook["previousSecretExpiresAt"] = "2999-01-01T00:00:00+00:00";

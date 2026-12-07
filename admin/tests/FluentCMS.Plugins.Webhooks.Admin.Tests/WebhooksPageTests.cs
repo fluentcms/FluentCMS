@@ -271,4 +271,39 @@ public sealed class WebhooksPageTests : WebhooksTestContext
         cut.Render(parameters => parameters.Add(page => page.Id, Guid.NewGuid()));
         cut.WaitForAssertion(() => cut.Find("#webhook-state").TextContent.ShouldContain("You may not manage the webhooks of this site."));
     }
+
+    [Fact]
+    public void HeadersTheServerCannotReadAreAWarningUntilASaveSendsThemAgain()
+    {
+        const string Warning = "The stored headers could not be read, so each delivery fails. Enter them again with “Change…”.";
+        var readable = Server.Add("Website rebuild", "https://deploy.example.com/hooks", ["content.published"]);
+        var cut = Render<WebhooksPage>(parameters => parameters.Add(page => page.Id, readable));
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Nothing was delivered yet."));
+        cut.Markup.ShouldNotContain(Warning);
+        cut.FindAll(".fl-alert--warning").ShouldBeEmpty();
+
+        var id = Server.Add("Search sync", "https://search.example.com/in", ["content.published"]);
+        Server.Unreadable.Add(id);
+        cut.Render(parameters => parameters.Add(page => page.Id, id));
+        cut.WaitForAssertion(() => cut.Find(".fl-alert--warning").TextContent.ShouldContain(Warning));
+        cut.Markup.ShouldContain("Could not be read");
+
+        // The switch sends no headers, which keeps the stored ones, so the warning stays.
+        cut.Find("#webhook-enabled").Change(false);
+        cut.WaitForAssertion(() => Toasts.Titles.ShouldContain("The webhook Search sync is disabled."));
+        cut.WaitForAssertion(() => cut.Find("#webhook-enabled").HasAttribute("disabled").ShouldBeFalse());
+        Server.Requests.Last(request => request.Method == HttpMethod.Put).Body!["headers"]!.AsObject().ShouldBeEmpty();
+        cut.Markup.ShouldContain(Warning);
+
+        Button(cut, "Change…").Click();
+        Button(cut, "Add a header").Click();
+        Input(cut, "webhook-form-header-1-name").Input("Authorization");
+        Input(cut, "webhook-form-header-1-value").Input("Bearer two");
+        cut.Find("#webhook-form").Submit();
+
+        cut.WaitForAssertion(() => Toasts.Titles.ShouldContain("The webhook Search sync was saved."));
+        Server.Headers[id]["Authorization"].ShouldBe("Bearer two");
+        cut.Markup.ShouldNotContain(Warning);
+        cut.Markup.ShouldNotContain("Could not be read");
+    }
 }
