@@ -213,7 +213,11 @@
             imageChoice = images[0].Id.ToString("D");
         }
 
-        await StartAsync();
+        // A cancel while the images were read has answered already.
+        if (!answered)
+        {
+            await StartAsync();
+        }
     }
 
     // A close made by .NET raises no OnClose from the library, so the dialog reports it once it has rendered closed.

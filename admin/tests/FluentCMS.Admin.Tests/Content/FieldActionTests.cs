@@ -129,6 +129,19 @@ public sealed class FieldActionFormTests : ContentFormTestContext
         Form(app).HasUnsavedChanges.ShouldBeTrue();
     }
 
+    // The "…" of a label says the item asks first; the texts about what the action did name it without.
+    [Fact]
+    public void TheToastNamesAnActionThatAsksWithoutItsEllipsis()
+    {
+        var app = LoadReview(Reviews with { FieldActions = [Declared("AskingFieldAction", "asking")] });
+        Open(app, "title");
+        app.WaitForAssertion(() => Items(app, "title").ShouldBe(["Rewrite…"]));
+
+        Run(app, "title", "Rewrite…");
+
+        app.WaitForAssertion(() => Toasts(app).ShouldContain(Text("Content.FieldActions.Changed", "Rewrite", "Title")));
+    }
+
     [Theory]
     [InlineData("ThrowingFieldAction", "throw", "Throw", "Content.FieldActions.Failed")]
     [InlineData("ObjectFieldAction", "object", "Object", "Content.FieldActions.WrongValue")]
