@@ -10,8 +10,7 @@
 <FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@Error" Help="@Help" Note="@Zone">
     @if (ReadOnly && local is null)
     {
-        <FlTextInput id="@id" ReadOnly="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => empty)"
-                     aria-describedby="@FieldFrame.DescribedBy(id, Error, Help, Zone, null)" />
+        <FlTextInput id="@id" ReadOnly="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => empty)" />
     }
     else
     {
@@ -24,9 +23,6 @@
                      ValueChanged="@ChangeMomentAsync"
                      ValueExpression="@(() => local)"
                      step="@(local is { Second: not 0 } ? "1" : null)"
-                     required="@Required"
-                     aria-invalid="@(Error is null ? null : "true")"
-                     aria-describedby="@FieldFrame.DescribedBy(id, Error, Help, Zone, null)"
                      @onblur="OnBlur" />
     }
 </FieldFrame>

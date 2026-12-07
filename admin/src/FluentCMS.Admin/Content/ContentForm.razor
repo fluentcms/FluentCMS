@@ -136,7 +136,7 @@
         <div class="fl-stack fl-app-shell__page">
             @if (state == FormState.Loading)
             {
-                <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Content.Form.Loading"]</p>
+                <FlEmptyState Busy Announce Size="@(InPanel ? FlSize.Small : FlSize.Medium)" Title="@L["Content.Form.Loading"]" />
             }
             else if (state == FormState.Ready)
             {

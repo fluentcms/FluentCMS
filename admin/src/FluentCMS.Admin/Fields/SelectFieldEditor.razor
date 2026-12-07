@@ -13,8 +13,7 @@
             <FlTextInput id="@id"
                          ReadOnly="true"
                          Value="@(Single is { } value ? OptionLabel(value) : L["Content.Form.NoValue"])"
-                         ValueExpression="@(() => empty)"
-                         aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, Help, null, null)" />
+                         ValueExpression="@(() => empty)" />
         }
         else
         {
@@ -25,9 +24,6 @@
                       Value="@Single"
                       ValueChanged="@ChangeSingleAsync"
                       ValueExpression="@(() => empty)"
-                      required="@Required"
-                      aria-invalid="@(ErrorText is null ? null : "true")"
-                      aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, Help, null, null)"
                       @onblur="OnBlur" />
         }
     </FieldFrame>

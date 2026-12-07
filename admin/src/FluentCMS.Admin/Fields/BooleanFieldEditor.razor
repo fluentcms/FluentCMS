@@ -1,7 +1,7 @@
 @* The editor of a boolean field: a switch that carries the label, with the help as its description (admin/design/entry-fields.html).
    No value is shown as off, and is sent as false once the switch is used. A switch has no read-only state, so a read-only one
-   is disabled. The switch is written by hand on the classes of the library's switch, since FlSwitch takes its label as text,
-   which leaves no place for the required mark and the form's mark (fluentcms/FluentCMS.Components#256). *@
+   is disabled. The switch is written by hand on the classes of the library's switch, since FlSwitch has no FocusAsync, which
+   the form, a block's form and a nested item use to move focus to the field. *@
 @inherits FieldEditorBase
 
 <FieldFrame @ref="frame" Id="@id" Error="@ErrorText" Focusable="@(ReadOnly && ErrorText is not null)">

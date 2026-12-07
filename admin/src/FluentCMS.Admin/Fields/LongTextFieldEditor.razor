@@ -4,22 +4,20 @@
 @inherits FieldEditorBase
 @inject IStringLocalizer<AdminResources> L
 
-<FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@ErrorText" Help="@Help" Meta="@Count" MetaOver="@(text?.Length > Field.Validation.MaxLength)">
+<FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@ErrorText" Help="@Help">
     <FlTextArea @ref="input"
                 id="@id"
                 Rows="2"
                 AutoGrow="true"
                 ReadOnly="@ReadOnly"
                 UpdateOnInput="true"
+                AdvisoryMaxLength="@FieldValues.Counted(Field, text, ReadOnly)"
                 Value="@Shown"
                 ValueChanged="@ChangeTextAsync"
                 ValueExpression="@(() => text)"
                 placeholder="@Placeholder"
                 lang="@ContentLocale"
                 dir="@TextDirection"
-                required="@Required"
-                aria-invalid="@(ErrorText is null ? null : "true")"
-                aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, Help, null, Count)"
                 @onblur="OnBlur" />
 </FieldFrame>
 
@@ -30,8 +28,6 @@
     private string? text;
 
     private string? Shown => ReadOnly && string.IsNullOrEmpty(text) ? L["Content.Form.NoValue"] : text;
-
-    private string? Count => FieldValues.Counted(Field, text, ReadOnly);
 
     protected override void OnParametersSet() => text = FieldValues.Text(Value) ?? Value?.ToJsonString();
 

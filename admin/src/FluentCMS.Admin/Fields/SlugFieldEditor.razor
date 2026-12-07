@@ -9,11 +9,10 @@
 @inject SiteMetadata Metadata
 @inject IStringLocalizer<AdminResources> L
 
-<FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@ErrorText" Help="@Help" Note="@Note" Meta="@Count" MetaOver="@(Text?.Length > Field.Validation.MaxLength)">
+<FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@ErrorText" Help="@Help" Note="@Note">
     @if (ReadOnly && string.IsNullOrEmpty(Text))
     {
-        <FlTextInput id="@id" ReadOnly="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => shownEmpty)"
-                     aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, Help, null, null)" />
+        <FlTextInput id="@id" ReadOnly="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => shownEmpty)" />
     }
     else
     {
@@ -22,6 +21,7 @@
                      Mono="true"
                      ReadOnly="@(ReadOnly || locked)"
                      UpdateOnInput="true"
+                     AdvisoryMaxLength="@FieldValues.Counted(Field, Text, ReadOnly)"
                      Value="@Text"
                      ValueChanged="@TypeAsync"
                      ValueExpression="@(() => shownEmpty)"
@@ -29,9 +29,6 @@
                      autocomplete="off"
                      lang="@ContentLocale"
                      dir="@TextDirection"
-                     required="@Required"
-                     aria-invalid="@(ErrorText is null ? null : "true")"
-                     aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, Help, Note, Count)"
                      @onblur="OnBlur">
             <Actions>
                 @if (Lockable)
@@ -66,8 +63,6 @@
     private string? followed;
 
     private string? Text => FieldValues.Text(Value);
-
-    private string? Count => FieldValues.Counted(Field, Text, ReadOnly);
 
     private string? Source => FieldValues.Text(Field.Settings["source"]);
 

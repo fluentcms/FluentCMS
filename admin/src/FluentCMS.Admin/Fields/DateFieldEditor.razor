@@ -6,8 +6,7 @@
 <FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@ErrorText" Help="@Help">
     @if (ReadOnly && date is null)
     {
-        <FlTextInput id="@id" ReadOnly="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => empty)"
-                     aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, Help, null, null)" />
+        <FlTextInput id="@id" ReadOnly="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => empty)" />
     }
     else
     {
@@ -18,9 +17,6 @@
                      Value="@date"
                      ValueChanged="@ChangeDateAsync"
                      ValueExpression="@(() => date)"
-                     required="@Required"
-                     aria-invalid="@(ErrorText is null ? null : "true")"
-                     aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, Help, null, null)"
                      @onblur="OnBlur" />
     }
 </FieldFrame>
