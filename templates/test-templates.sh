@@ -183,8 +183,9 @@ step "The FluentCMS packages and the tool of every project are version $version"
 if grep -rl "{{version:" "$work"/Host* "$work"/Api* "$work/$admin" "$work/$plugin" "$work/$server" --include=*.csproj --include=*.json; then
   fail "a version token was left in a created project"
 fi
+# FluentCMS.Components is a library of its own, at its own version.
 versions=$( (grep -rhoE 'Include="FluentCMS\.[A-Za-z.]+" Version="[^"]+"' "$work"/Host* "$work"/Api* "$work/$admin" "$work/$plugin" "$work/$server" --include=*.csproj || true) \
-  | sed -E 's/.*Version="([^"]+)"/\1/' | sort -u)
+  | sed -E '/^Include="FluentCMS\.Components" /d; s/.*Version="([^"]+)"/\1/' | sort -u)
 [ "$versions" = "$version" ] || fail "the FluentCMS packages of the created projects are '$versions', not $version"
 for host in "${hosts[@]}" "${apis[@]}"; do
   grep -q "\"version\": \"$version\"" "$work/$host/.config/dotnet-tools.json" || fail "$host does not pin fluentcms $version"
