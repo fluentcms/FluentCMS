@@ -1,0 +1,88 @@
+@* The question before the page is left while a secret shows that is not shown again (admin/design/webhooks-webhook.html
+   #leave-secret-dialog), or while a rotation runs whose answer holds one. Registered from the first moment it asks, not as
+   the page starts: while a handler is registered, Blazor takes each Back back, asks and goes again. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+@inject IStringLocalizer<WebhooksResources> L
+
+<FlDialog id="webhook-leave-dialog" Alert Size="FlSize.Small" Title="@L["Webhooks.Leave.Title"]" Description="@L["Webhooks.Leave.Text"]"
+          Open="@(answer is not null)" OpenChanged="@(open => { if (!open) Answer(false); })">
+    <Footer>
+        <FlButton autofocus OnClick="@(() => Answer(false))">@L["Webhooks.Leave.Stay"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Danger OnClick="@(() => Answer(true))">@L["Webhooks.Leave.Leave"]</FlButton>
+    </Footer>
+</FlDialog>
+
+@code {
+    private IDisposable? handler;
+    private TaskCompletionSource<bool>? answer;
+
+    // Read when a navigation starts, so that a change the page makes just before it navigates counts.
+    [Parameter, EditorRequired]
+    public Func<bool> Asks { get; set; } = () => false;
+
+    // After Leave, before the route changes.
+    [Parameter]
+    public EventCallback OnLeave { get; set; }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (Asks())
+        {
+            handler ??= Navigation.RegisterLocationChangingHandler(OnLocationChanging);
+        }
+        else if (answer is null)
+        {
+            handler?.Dispose();
+            handler = null;
+        }
+    }
+
+    public void Dispose()
+    {
+        answer?.TrySetResult(false);
+        handler?.Dispose();
+    }
+
+    private async ValueTask OnLocationChanging(LocationChangingContext context)
+    {
+        if (!Asks() || SamePage(context.TargetLocation))
+        {
+            return;
+        }
+
+        answer?.TrySetResult(false);
+        var asked = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        answer = asked;
+        await InvokeAsync(StateHasChanged);
+        bool leave;
+        using (context.CancellationToken.Register(() => asked.TrySetResult(false)))
+        {
+            leave = await asked.Task;
+        }
+
+        if (answer == asked)
+        {
+            answer = null;
+            await InvokeAsync(StateHasChanged);
+        }
+
+        if (context.CancellationToken.IsCancellationRequested)
+        {
+            return;
+        }
+
+        if (!leave)
+        {
+            context.PreventNavigation();
+            return;
+        }
+
+        await InvokeAsync(() => OnLeave.InvokeAsync());
+    }
+
+    private void Answer(bool leave) => answer?.TrySetResult(leave);
+
+    private bool SamePage(string target) =>
+        string.Equals(Navigation.ToAbsoluteUri(target).GetLeftPart(UriPartial.Path), new Uri(Navigation.Uri).GetLeftPart(UriPartial.Path), StringComparison.Ordinal);
+}

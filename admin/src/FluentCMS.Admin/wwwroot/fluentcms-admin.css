@@ -611,6 +611,23 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
   }
 }
 
+/* Multi-site: the host names of a site (multisite-hosts.html), stand-ins of
+   admin/design/README.md, "Stand-ins of S5". A host name wraps anywhere
+   instead of making the page wider than 320 pixels, and the actions of an
+   item move under its text when both do not fit; proposed for the library's
+   sortable list. */
+.admin-break {
+  overflow-wrap: anywhere;
+}
+
+.admin-wrap-list > .fl-sortable-list__item {
+  flex-wrap: wrap;
+
+  & > .fl-sortable-list__content {
+    flex: 1 1 12rem;
+  }
+}
+
 /* AI assist (ai-suggestion.html): the field's text now and the suggested text
    as quoted blocks in the dialog of an AI action. The library has no block of
    quoted text, and a read-only text area scrolls and reads as a field
@@ -629,19 +646,40 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
   }
 }
 
-/* Multi-site: the host names of a site (multisite-hosts.html), stand-ins of
-   admin/design/README.md, "Stand-ins of S5". A host name wraps anywhere
-   instead of making the page wider than 320 pixels, and the actions of an
-   item move under its text when both do not fit; proposed for the library's
-   sortable list. */
-.admin-break {
-  overflow-wrap: anywhere;
+/* Webhooks (webhooks-form.html, webhooks-webhook-states.html; stand-ins of
+   slice S5 in admin/design/README.md). The events and the content types of a
+   webhook: many checkboxes, each with its code under it, in as many columns as
+   fit; the library lays checkboxes in a cluster, which makes a ragged block of
+   sixteen. A header of a webhook: its number and Remove over its name and its
+   value, side by side where they fit; the library has no repeated group of
+   fields. An alert or a status line above the flush table of the deliveries
+   gets the inset of the card around it. */
+.admin-checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  gap: var(--fl-space-2) var(--fl-gap-m);
 }
 
-.admin-wrap-list > .fl-sortable-list__item {
-  flex-wrap: wrap;
+.admin-header {
+  display: grid;
+  gap: var(--fl-space-2);
+  padding: var(--fl-inset-s);
+  border: var(--fl-border-width) solid var(--fl-color-border);
+  border-radius: var(--fl-radius-m);
 
-  & > .fl-sortable-list__content {
-    flex: 1 1 12rem;
+  & > .admin-header__fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    gap: var(--fl-gap-m);
+
+    & > * {
+      flex: 1 1 12rem;
+      min-inline-size: 0;
+    }
   }
+}
+
+.admin-card-lead {
+  padding: var(--fl-inset-m) var(--fl-inset-m) 0;
 }
