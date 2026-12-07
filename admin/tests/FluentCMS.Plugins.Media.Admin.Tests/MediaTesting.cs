@@ -367,7 +367,7 @@ internal sealed class FakeMediaLibrary : IManagementApi
         }
 
         var all = found.ToList();
-        var page = int.Parse(query["page"], CultureInfo.InvariantCulture);
+        var page = query.TryGetValue("page", out var number) ? int.Parse(number, CultureInfo.InvariantCulture) : 1;
         var size = int.Parse(query["pageSize"], CultureInfo.InvariantCulture);
         return new JsonObject
         {
