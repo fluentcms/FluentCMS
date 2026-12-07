@@ -135,6 +135,27 @@ public sealed class McpPromptsPageTests : McpTestContext
         cut.WaitForAssertion(() => cut.Find(".fl-app-shell__page .fl-alert").TextContent.ShouldBe("The prompt translate no longer exists. The list is read again."));
     }
 
+    [Fact]
+    public void APromptDeletedWhileItIsChangedKeepsTheValuesAsANewPrompt()
+    {
+        var id = Server.AddPrompt("summarize", "Summarize.");
+        var cut = Shown();
+
+        MenuItem(cut, $"mcp-prompt-menu-{id:N}", "Change…").Click();
+        Field(Dialog(cut, "mcp-prompt-drawer"), "Template").Input("Summarize briefly.");
+        Server.Prompts.Clear();
+        cut.Find("#mcp-prompt-form").Submit();
+
+        cut.WaitForAssertion(() => Dialog(cut, "mcp-prompt-drawer").QuerySelector(".fl-alert")!.TextContent.ShouldContain("The prompt summarize no longer exists."));
+        var drawer = Dialog(cut, "mcp-prompt-drawer");
+        Field(drawer, "Template").GetAttribute("value").ShouldBe("Summarize briefly.");
+        Button(drawer, "Create the prompt").HasAttribute("disabled").ShouldBeFalse();
+        cut.Find("#mcp-prompt-form").Submit();
+
+        cut.WaitForAssertion(() => Toasts.Titles.ShouldBe(["The prompt summarize is created."]));
+        Server.Writes.ShouldBe([$"PUT mcp/prompts/{id:D}", "POST mcp/prompts"]);
+    }
+
     private IRenderedComponent<McpPromptsPage> Shown()
     {
         var cut = Render<McpPromptsPage>();

@@ -42,11 +42,11 @@
                 }
                 else if (types is null)
                 {
-                    <p class="admin-text fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Mcp.Instructions.TypesLoading"]</p>
+                    <div class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Mcp.Instructions.TypesLoading"]</div>
                 }
                 else if (Unwritten.Count == 0)
                 {
-                    <p class="admin-text">@L["Mcp.Instructions.Add.EveryType"]</p>
+                    <p class="fl-dialog__description">@L["Mcp.Instructions.Add.EveryType"]</p>
                 }
                 else
                 {
@@ -140,7 +140,7 @@
         </text>) { RowHeader = true },
         new("text", L["Mcp.Instructions.TextColumn"], row => row.Saved is { } saved
             ? @<text>
-                <span class="admin-clip" title="@saved.Text">@saved.Text</span>
+                <span class="fl-table__truncate" title="@saved.Text">@saved.Text</span>
                 @if (saved.Orphaned)
                 {
                     <span class="fl-table__meta">@L["Mcp.Instructions.Orphaned"]</span>
@@ -228,7 +228,7 @@
         try
         {
             var schema = await Schema.GetSchemaAsync(Closing);
-            types = schema.Types.ToDictionary(type => type.Name, type => type.DisplayName ?? type.Name, StringComparer.Ordinal);
+            types = schema.Types.ToDictionary(type => type.Name, Named, StringComparer.Ordinal);
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {
@@ -240,6 +240,16 @@
     }
 
     private string TypeName(string type) => types?.GetValueOrDefault(type) ?? type;
+
+    // A content type as the sidebar names it: "site-settings" with no display name is "Site settings".
+    private static string Named(SchemaTypeDescription type) =>
+        string.IsNullOrWhiteSpace(type.DisplayName) ? Readable(type.Name) : type.DisplayName;
+
+    private static string Readable(string name)
+    {
+        var words = name.Replace('-', ' ').Trim();
+        return words.Length == 0 ? name : char.ToUpperInvariant(words[0]) + words[1..];
+    }
 
     private string Label(string? type) => type is null ? L["Mcp.Instructions.Guidelines.Heading"] : TypeName(type);
 

@@ -54,7 +54,7 @@
 
     // "Page {0} of {1}" stands beside the pager in place of its range (B21), which counts rows.
     private RenderFragment Pager => @<div class="fl-cluster fl-cluster--gap-4">
-        <p class="admin-text" role="status">@L["Mcp.Activity.Page", Number(result!.Page), Number(Pages)]</p>
+        <span role="status">@L["Mcp.Activity.Page", Number(result!.Page), Number(Pages)]</span>
         <FlPagination Label="@L["Mcp.Activity.Pages"]" Page="@result.Page" PageSize="@result.PageSize" TotalItems="@result.Total" ShowRange="false"
                       PageChanged="@((long asked) => ReadAsync((int)asked))" />
     </div>;
@@ -74,9 +74,13 @@
                 result = answer;
             }
         }
-        catch (Exception exception) when (read == reads && McpProblems.IsFailure(exception))
+        catch (Exception exception) when (McpProblems.IsFailure(exception))
         {
-            (result, failed, failedTrace) = (null, true, McpProblems.TraceId(exception));
+            // The failure of a read that a later one overtook is dropped with it.
+            if (read == reads)
+            {
+                (result, failed, failedTrace) = (null, true, McpProblems.TraceId(exception));
+            }
         }
         finally
         {

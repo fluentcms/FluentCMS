@@ -160,6 +160,24 @@ public sealed class MultiSiteSitesPageTests : MultiSiteTestContext
         cut.Markup.ShouldNotContain("The site Shop no longer exists.");
     }
 
+    [Fact]
+    public void ACreateRefusedForTheSiteTheShellShowsKeepsTheValues()
+    {
+        Server.Refuse = request => request.Method == HttpMethod.Post ? Problem(422, "FCMS2301", "X-Cms-Site") : null;
+        var cut = Rendered();
+
+        Button(cut, "Create a site").Click();
+        cut.Find("#multisite-create-name").Input("Blog");
+        cut.Find("#multisite-create-slug").Input("blog");
+        cut.Find("#multisite-create-locale").Input("fr");
+        cut.Find("#multisite-create-form").Submit();
+
+        cut.WaitForAssertion(() => Toasts.Titles.ShouldBe(["The site the admin shows no longer exists, so nothing was changed."]));
+        cut.FindComponent<FlDialog>().Instance.Open.ShouldBeTrue();
+        cut.Find("#multisite-create-name").GetAttribute("value").ShouldBe("Blog");
+        cut.Find("#multisite-create-slug").GetAttribute("value").ShouldBe("blog");
+    }
+
     // The question says that the shell moves, and the shell reads its sites before the list is read again.
     [Fact]
     public void DeletingTheSiteTheShellShowsWarnsFirstAndTheShellMovesToTheDefaultSite()

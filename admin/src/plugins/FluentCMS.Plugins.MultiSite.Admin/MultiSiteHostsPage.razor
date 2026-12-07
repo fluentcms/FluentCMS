@@ -113,7 +113,7 @@
                             </FlField>
                             @if (hosts.Count == 0)
                             {
-                                <p class="admin-text">@L["MultiSite.Hosts.FirstIsPrimary"]</p>
+                                <p class="fl-dialog__description">@L["MultiSite.Hosts.FirstIsPrimary"]</p>
                             }
                             else
                             {
@@ -135,7 +135,7 @@
                     <FlDialog id="multisite-remove-dialog" Alert Size="FlSize.Small" Title="@L["MultiSite.Hosts.RemoveTitle", doomed.Hostname]" aria-describedby="multisite-remove-dialog-text"
                               Open="true" OpenChanged="@(open => { if (!open) { CancelRemove(); } })">
                         <ChildContent>
-                            <p class="admin-text" id="multisite-remove-dialog-text">@L["MultiSite.Hosts.RemoveText", shown.Name, doomed.Hostname]</p>
+                            <p id="multisite-remove-dialog-text">@L["MultiSite.Hosts.RemoveText", shown.Name, doomed.Hostname]</p>
                         </ChildContent>
                         <Footer>
                             <FlButton autofocus OnClick="CancelRemove">@L["MultiSite.Dialog.Cancel"]</FlButton>
@@ -184,7 +184,7 @@
 
     private RenderFragment CountBadge => @<FlBadge>@hosts.Count</FlBadge>;
 
-    private RenderFragment HostsHelp => @<p class="admin-text">@L["MultiSite.Hosts.Help"]</p>;
+    private RenderFragment HostsHelp => @<span>@L["MultiSite.Hosts.Help"]</span>;
 
     // The page is one instance for every id, so another id reads its site afresh.
     protected override async Task OnParametersSetAsync()
@@ -201,6 +201,7 @@
     {
         reading?.Cancel();
         reading?.Dispose();
+        reading = null;
         closing.Cancel();
         closing.Dispose();
     }
@@ -236,11 +237,20 @@
         }
     }
 
+    // On the token of the site's read, so that a read of a site the route has left meanwhile is dropped.
     private async Task ReadHostsAsync()
     {
+        var token = reading?.Token ?? Closing;
         try
         {
-            hosts = await Api.GetHostsAsync(Id, Closing);
+            var read = await Api.GetHostsAsync(Id, token);
+            if (!token.IsCancellationRequested)
+            {
+                hosts = read;
+            }
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
         }
         catch (Exception exception) when (MultiSiteProblems.IsFailure(exception))
         {

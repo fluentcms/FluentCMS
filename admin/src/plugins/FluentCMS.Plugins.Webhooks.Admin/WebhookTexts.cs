@@ -39,7 +39,17 @@ internal static class WebhookTexts
 
     // The content types by the names the schema gives them, or their own names while it is not read (P8).
     public static string? Types(IReadOnlyList<string> types, IReadOnlyList<SchemaTypeDescription> schema) =>
-        types.Count == 0 ? null : string.Join(", ", types.Select(name => schema.FirstOrDefault(type => type.Name == name) is { } known ? known.DisplayName ?? known.Name : name));
+        types.Count == 0 ? null : string.Join(", ", types.Select(name => schema.FirstOrDefault(type => type.Name == name) is { } known ? TypeName(known) : name));
+
+    // A content type as the sidebar names it: "site-settings" with no display name is "Site settings".
+    public static string TypeName(SchemaTypeDescription type) =>
+        string.IsNullOrWhiteSpace(type.DisplayName) ? Readable(type.Name) : type.DisplayName;
+
+    private static string Readable(string name)
+    {
+        var words = name.Replace('-', ' ').Trim();
+        return words.Length == 0 ? name : char.ToUpperInvariant(words[0]) + words[1..];
+    }
 
     public static bool IsDone(string state) => state is "succeeded" or "failed" or "dead";
 

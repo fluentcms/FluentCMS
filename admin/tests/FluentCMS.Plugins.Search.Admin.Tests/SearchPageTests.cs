@@ -17,7 +17,7 @@ public sealed class SearchPageTests : SearchTestContext
     {
         var cut = Render<SearchPage>();
 
-        cut.WaitForAssertion(() => Rows(cut).ShouldBe([("article", "Title, Body text"), ("Product page", "Product name")]));
+        cut.WaitForAssertion(() => Rows(cut).ShouldBe([("Article", "Title, Body text"), ("Product page", "Product name")]));
         cut.Find("h1").TextContent.ShouldBe("Search index");
         cut.Find(".fl-card__header .fl-badge").TextContent.ShouldBe("2 of 3 types");
     }
@@ -37,7 +37,7 @@ public sealed class SearchPageTests : SearchTestContext
         sent.Body!.ToJsonString().ShouldBe("""{"type":"product"}""");
         var toast = Toasts.Shown.Single();
         (toast.Title, toast.Text, toast.Tone, toast.ActionLabel, toast.Duration)
-            .ShouldBe(("The rebuild of Product page has started.", null, FlBadgeTone.Success, "Follow the job of the rebuild", Timeout.InfiniteTimeSpan));
+            .ShouldBe(("The rebuild of Product page has started.", null, FlBadgeTone.Success, "Follow the job", Timeout.InfiniteTimeSpan));
 
         await cut.InvokeAsync(() => toast.OnAction.InvokeAsync());
         Services.GetRequiredService<NavigationManager>().Uri.ShouldEndWith($"/jobs/{RebuildJob:D}");
@@ -69,9 +69,9 @@ public sealed class SearchPageTests : SearchTestContext
         var cut = Render<SearchPage>();
         cut.WaitForAssertion(() => Rows(cut).Count.ShouldBe(2));
 
-        RebuildButton(cut, "article").Click();
+        RebuildButton(cut, "Article").Click();
 
-        cut.WaitForAssertion(() => RebuildButton(cut, "article").GetAttribute("aria-busy").ShouldBe("true"));
+        cut.WaitForAssertion(() => RebuildButton(cut, "Article").GetAttribute("aria-busy").ShouldBe("true"));
         RebuildButton(cut, "Product page").HasAttribute("disabled").ShouldBeTrue();
         cut.FindAll("button").Single(button => button.TextContent.Trim() == "Rebuild every type").HasAttribute("disabled").ShouldBeTrue();
         Server.Hold.SetResult();
@@ -80,8 +80,8 @@ public sealed class SearchPageTests : SearchTestContext
 
     [Theory]
     [InlineData(403, "FCMS2001", "Not started: you may not rebuild the index of this site.")]
-    [InlineData(400, "FCMS1700", "Not started: article has no searchable field, so it has nothing to index.")]
-    [InlineData(422, "FCMS1701", "Not started: article is no longer a content type.")]
+    [InlineData(400, "FCMS1700", "Not started: Article has no searchable field, so it has nothing to index.")]
+    [InlineData(422, "FCMS1701", "Not started: Article is no longer a content type.")]
     [InlineData(503, "", "Not started: the server did not answer. Try again.")]
     public void ARefusedRebuildSaysWhyInAnAlert(int status, string code, string message)
     {
@@ -90,7 +90,7 @@ public sealed class SearchPageTests : SearchTestContext
         var cut = Render<SearchPage>();
         cut.WaitForAssertion(() => Rows(cut).Count.ShouldBe(2));
 
-        RebuildButton(cut, "article").Click();
+        RebuildButton(cut, "Article").Click();
 
         cut.WaitForAssertion(() => cut.Find(".fl-alert[role=alert]").TextContent.Trim().ShouldBe(message));
         Toasts.Shown.ShouldBeEmpty();

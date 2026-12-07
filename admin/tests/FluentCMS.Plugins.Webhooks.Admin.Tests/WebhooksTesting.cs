@@ -105,7 +105,7 @@ internal sealed class FakeSchema(Func<string, string>? label = null) : IAdminSch
 
     public Task<SchemaDescription> GetSchemaAsync(CancellationToken cancellationToken = default) => Task.FromResult(new SchemaDescription
     {
-        Types = [Type("article", "Article"), Type("page", null)],
+        Types = [Type("article", "Article"), Type("site-settings", null)],
         Components = [],
         Blocks = [],
     });

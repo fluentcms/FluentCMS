@@ -1,12 +1,9 @@
 /* The admin's own rules: what FluentCMS.Components leaves to its host. */
 
-/* Content list (list-fields.html): the cell of a long text, of a JSON value
-   and of a URL shows one line of at most 40 characters and cuts the rest; the
-   whole value is in its title. A cell of the library's table neither wraps
-   nor cuts, so one long value would set the width of its column. Unnecessary
-   with a truncating cell in the table, which the library declined until a
-   second screen needs it (its plan, section 5); this list is that screen,
-   fluentcms/FluentCMS.Components#223. */
+/* The name of a file in the latest uploads widget (media-widget-cell.html):
+   one line of at most 40 characters, the rest cut and the whole name in its
+   title. The library cuts a value only in a table (fl-table__truncate,
+   fluentcms/FluentCMS.Components#223), and the widget is a list. */
 .admin-clip {
   display: block;
   max-inline-size: 40ch;
@@ -554,18 +551,6 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
   container-type: inline-size;
 }
 
-/* A paragraph of plain text in a card (sites.html, the foot of its cards): the
-   library resets the margins of a paragraph in a dialog, an alert and a
-   popover, and not in a card. It goes once the card does the same (proposed in
-   admin/design/README.md, "Stand-ins of S4"). */
-.admin-text {
-  margin: 0;
-
-  & + .admin-text {
-    margin-block-start: var(--fl-space-3);
-  }
-}
-
 /* Multi-site: the host names of a site (multisite-hosts.html), stand-ins of
    admin/design/README.md, "Stand-ins of S5". A host name wraps anywhere
    instead of making the page wider than 320 pixels, and the actions of an
@@ -607,8 +592,7 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
    fit; the library lays checkboxes in a cluster, which makes a ragged block of
    sixteen. A header of a webhook: its number and Remove over its name and its
    value, side by side where they fit; the library has no repeated group of
-   fields. An alert or a status line above the flush table of the deliveries
-   gets the inset of the card around it. */
+   fields. */
 .admin-checks {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
@@ -633,8 +617,4 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
       min-inline-size: 0;
     }
   }
-}
-
-.admin-card-lead {
-  padding: var(--fl-inset-m) var(--fl-inset-m) 0;
 }

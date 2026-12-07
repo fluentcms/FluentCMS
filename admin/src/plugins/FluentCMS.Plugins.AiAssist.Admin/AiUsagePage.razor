@@ -163,7 +163,7 @@
     private RenderFragment FiltersFooter => __builder =>
     {
         <div class="fl-cluster fl-cluster--gap-2">
-            <p class="admin-text fl-field__help" id="@daysId">@L["Ai.Usage.DaysInUtc"]</p>
+            <span class="fl-field__help" id="@daysId">@L["Ai.Usage.DaysInUtc"]</span>
             @if (Filtered)
             {
                 <FlButton Variant="FlButtonVariant.Subtle" Icon="FlIcons.X" OnClick="ClearAsync">@L["Ai.Usage.ClearFilters"]</FlButton>

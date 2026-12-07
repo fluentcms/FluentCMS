@@ -61,35 +61,38 @@
                 </FlField>
             </div>
             <FlCard Title="@L["Mcp.Prompt.Arguments"]" HeadingLevel="3" Footer="@AddArgument">
-                <div class="fl-stack">
-                    @if (draft.Arguments.Count == 0)
-                    {
-                        <p class="admin-text">@L["Mcp.Prompt.NoArgument"]</p>
-                    }
-                    @for (var index = 0; index < draft.Arguments.Count; index++)
-                    {
-                        var position = index;
-                        var argument = draft.Arguments[position];
-                        if (position > 0)
+                @if (draft.Arguments.Count == 0)
+                {
+                    <p>@L["Mcp.Prompt.NoArgument"]</p>
+                }
+                else
+                {
+                    <div class="fl-stack">
+                        @for (var index = 0; index < draft.Arguments.Count; index++)
                         {
-                            <hr class="fl-divider" />
+                            var position = index;
+                            var argument = draft.Arguments[position];
+                            if (position > 0)
+                            {
+                                <hr class="fl-divider" />
+                            }
+                            <div @key="argument" class="fl-stack fl-stack--gap-2" role="group" aria-label="@L["Mcp.Prompt.Argument", position + 1]">
+                                <div class="admin-fields">
+                                    <FlField class="admin-span-5" Label="@L["Mcp.Prompt.ArgumentName", position + 1]" Help="@L["Mcp.Prompt.ArgumentNameHelp"]" Required Error="@Error($"arguments[{position}].name")">
+                                        <FlTextInput id="@FieldId($"arguments[{position}].name")" @bind-Value="argument.Name" UpdateOnInput Mono MaxLength="64" autocomplete="off" dir="ltr" spellcheck="false" />
+                                    </FlField>
+                                    <FlField class="admin-span-7" Label="@L["Mcp.Prompt.ArgumentDescription", position + 1]" Error="@Error($"arguments[{position}].description")">
+                                        <FlTextInput id="@FieldId($"arguments[{position}].description")" @bind-Value="argument.Description" UpdateOnInput MaxLength="500" autocomplete="off" />
+                                    </FlField>
+                                </div>
+                                <div class="fl-cluster fl-cluster--gap-4">
+                                    <FlCheckbox Label="@L["Mcp.Prompt.ArgumentRequired", position + 1]" @bind-Value="argument.Required" />
+                                    <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.Trash2" OnClick="@(() => draft.Arguments.Remove(argument))">@L["Mcp.Prompt.RemoveArgument", position + 1]</FlButton>
+                                </div>
+                            </div>
                         }
-                        <div @key="argument" class="fl-stack fl-stack--gap-2" role="group" aria-label="@L["Mcp.Prompt.Argument", position + 1]">
-                            <div class="admin-fields">
-                                <FlField class="admin-span-5" Label="@L["Mcp.Prompt.ArgumentName", position + 1]" Help="@L["Mcp.Prompt.ArgumentNameHelp"]" Required Error="@Error($"arguments[{position}].name")">
-                                    <FlTextInput id="@FieldId($"arguments[{position}].name")" @bind-Value="argument.Name" UpdateOnInput Mono MaxLength="64" autocomplete="off" dir="ltr" spellcheck="false" />
-                                </FlField>
-                                <FlField class="admin-span-7" Label="@L["Mcp.Prompt.ArgumentDescription", position + 1]" Error="@Error($"arguments[{position}].description")">
-                                    <FlTextInput id="@FieldId($"arguments[{position}].description")" @bind-Value="argument.Description" UpdateOnInput MaxLength="500" autocomplete="off" />
-                                </FlField>
-                            </div>
-                            <div class="fl-cluster fl-cluster--gap-4">
-                                <FlCheckbox Label="@L["Mcp.Prompt.ArgumentRequired", position + 1]" @bind-Value="argument.Required" />
-                                <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.Trash2" OnClick="@(() => draft.Arguments.Remove(argument))">@L["Mcp.Prompt.RemoveArgument", position + 1]</FlButton>
-                            </div>
-                        </div>
-                    }
-                </div>
+                    </div>
+                }
             </FlCard>
             <FlField Label="@L["Mcp.Prompt.Template"]" Help="@L["Mcp.Prompt.TemplateHelp"]" Required Error="@Error("template")">
                 <FlTextArea id="@FieldId("template")" @bind-Value="draft.Template" UpdateOnInput Mono Rows="8" MaxLength="16000" dir="ltr" spellcheck="false" />
@@ -335,7 +338,9 @@
         }
         else if (gone)
         {
+            // The values stay as a new prompt, which Create saves; the drawer no longer edits the deleted one.
             formAlert = new(FlBadgeTone.Warning, null, L["Mcp.Prompts.Gone", editing!.Name]);
+            (editing, original) = (null, Snapshot(new McpPromptDraft()));
             await ReadAsync();
         }
     }

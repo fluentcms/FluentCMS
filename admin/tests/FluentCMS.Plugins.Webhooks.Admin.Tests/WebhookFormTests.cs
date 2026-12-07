@@ -16,10 +16,12 @@ public sealed class WebhookFormTests : WebhooksTestContext
         WebhookSaved? saved = null;
         var cut = Render<WebhookForm>(parameters => parameters.Add(form => form.Open, true).Add(form => form.OnSaved, (WebhookSaved answer) => saved = answer));
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("Article"));
+        // A type with no display name is named as the sidebar names it.
+        cut.Markup.ShouldContain("Site settings");
 
         cut.Find("#webhook-form").Submit();
 
-        var summary = cut.Find(".fl-alert").TextContent;
+        var summary = cut.Find(".fl-problem-summary").TextContent;
         summary.ShouldContain("The webhook was not saved. The fields say why.");
         summary.ShouldContain("Name: Enter a name.");
         summary.ShouldContain("Address: Enter the address.");
@@ -116,6 +118,25 @@ public sealed class WebhookFormTests : WebhooksTestContext
         cut.Find("#webhook-form").Submit();
         cut.WaitForAssertion(() => cut.Find(".fl-alert").TextContent.ShouldContain("The webhook was deleted meanwhile."));
         gone.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void ARefusalOfNoFieldTheFormShowsIsStillInTheSummary()
+    {
+        var id = Server.Add("Search sync", "https://search.example.com/in", ["content.published"]);
+        var cut = Render<WebhookForm>(parameters => parameters.Add(form => form.Open, true).Add(form => form.Webhook, Read(id)));
+        Input(cut, "webhook-form-name").Input("Search sync (new)");
+
+        Server.Refuse = _ => new FluentCMS.Admin.Api.ApiProblemException(new FluentCMS.Admin.Api.ApiProblem
+        {
+            Status = 422,
+            Errors = [new FluentCMS.Admin.Api.ApiProblemError { Path = "enabled", Code = "FCMS1100", Message = "Enabled is refused." }],
+        });
+        cut.Find("#webhook-form").Submit();
+
+        cut.WaitForAssertion(() => cut.Find(".fl-problem-summary").TextContent.ShouldContain("Enabled is refused."));
+        cut.Find(".fl-problem-summary").TextContent.ShouldContain("The webhook was not saved. The fields say why.");
+        cut.Find(".fl-problem-summary").QuerySelectorAll("a").ShouldBeEmpty();
     }
 
     private static AngleSharp.Dom.IElement SaveButton(IRenderedComponent<WebhookForm> cut) => Button(cut, "Save");

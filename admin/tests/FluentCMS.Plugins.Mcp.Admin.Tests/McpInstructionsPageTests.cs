@@ -36,7 +36,7 @@ public sealed class McpInstructionsPageTests : McpTestContext
         Field(Dialog(cut, "mcp-instruction-dialog"), "Instructions").Input("Give the price.");
         cut.Find("#mcp-instruction-form").Submit();
 
-        cut.WaitForAssertion(() => Toasts.Titles.ShouldBe(["The instructions of product are saved."]));
+        cut.WaitForAssertion(() => Toasts.Titles.ShouldBe(["The instructions of Product are saved."]));
         Server.Writes.ShouldBe(["PUT mcp/instructions/product"]);
     }
 
