@@ -230,14 +230,35 @@ public sealed class SignInTests : IAsyncDisposable
         tab.Session.User.ShouldNotBeNull();
     }
 
+    // Back after the sign-in reloads the hosted form, which answers the callback again with the state already used.
     [Fact]
-    public void ACodeIsRedeemedOnceAndItsCallbackIsNotAcceptedAgain()
+    public void ACodeIsRedeemedOnceAndItsCallbackAgainGoesOnWithTheTabsSession()
     {
         NewTab().StartSignIn(Route);
         var pending = Pending();
         _authority.Nonce = pending.Nonce;
         var first = NewTab();
         first.WaitForSignIn(first.Load(CallbackFor(pending.State)));
+        var again = NewTab();
+
+        var app = again.Load(CallbackFor(pending.State));
+
+        app.WaitForAssertion(() => again.Navigation.Uri.ShouldBe("http://localhost/"));
+        again.Navigation.History.First().Options.ReplaceHistoryEntry.ShouldBeTrue();
+        app.WaitForAssertion(() => again.Session.User.ShouldNotBeNull());
+        app.Markup.ShouldNotContain("The sign-in did not complete");
+        _authority.Requests.Count(request => request.Path == "/connect/token" && request.Form["grant_type"] == "authorization_code").ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task ACallbackAgainInATabWithoutASessionIsNotAccepted()
+    {
+        NewTab().StartSignIn(Route);
+        var pending = Pending();
+        _authority.Nonce = pending.Nonce;
+        var first = NewTab();
+        first.WaitForSignIn(first.Load(CallbackFor(pending.State)));
+        await _storage.RemoveAsync(AdminSession.SessionKey);
         var again = NewTab();
 
         var app = again.Load(CallbackFor(pending.State));
@@ -508,6 +529,26 @@ public sealed class SignInTests : IAsyncDisposable
         redirect.Options.ForceLoad.ShouldBeTrue();
         _storage.Writes.SkipWhile(write => write != $"set {FormDrafts.StorageKey}").ShouldBe(
             [$"set {FormDrafts.StorageKey}", $"remove {AdminSession.SessionKey}", $"set {AdminSession.SignInKey}"]);
+    }
+
+    // An editor that keeps no draft loses what it holds when the session ends (#3511): the card on the way to sign in says so.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ASessionThatEndsWithChangesThatKeepNoDraftSaysTheyAreLost(bool unsaved)
+    {
+        var server = new ScriptedServer().Problem(HttpStatusCode.Unauthorized, Unauthorized);
+        var tab = SignIn(server, Route);
+        var app = tab.App!;
+        using var tracking = unsaved ? tab.Services.GetRequiredService<FormDrafts>().TrackUnsaved() : null;
+        _authority.RefreshError = "invalid_grant";
+        _time.Now += AdminSession.RepeatWindow;
+
+        await Should.ThrowAsync<ApiProblemException>(() => tab.Services.GetRequiredService<ManagementClient>().GetMeAsync(Token));
+
+        app.WaitForAssertion(() => app.Find("main#main .fl-empty-state__title").TextContent.ShouldBe("Signing in…"));
+        app.FindAll("main#main .fl-empty-state__text").Select(text => text.TextContent)
+            .ShouldBe(unsaved ? ["Your session ended. Changes on this page that were not saved are lost."] : []);
     }
 
     [Fact]

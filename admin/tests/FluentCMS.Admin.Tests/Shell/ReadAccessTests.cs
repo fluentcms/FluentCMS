@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Bunit;
 using FluentCMS.Admin.Shell;
 using Microsoft.AspNetCore.Components;
@@ -56,6 +57,54 @@ public sealed class ReadAccessTests : AdminTestContext
         await app.InvokeAsync(() => older);
 
         Context.Allows("users.manage").ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task TheRolesOfTheUserAreReadAgain()
+    {
+        var app = Load();
+        Context.HasRole("Reviewer").ShouldBeFalse();
+        Management.Roles.Add(new JsonObject { ["id"] = Guid.NewGuid(), ["name"] = "Reviewer", ["siteId"] = MainSite });
+
+        await app.InvokeAsync(() => Context.ReadAccessAsync());
+
+        Context.HasRole("Reviewer").ShouldBeTrue();
+    }
+
+    // The reads of a new locale began before the change: they answer the access before it, and end after the read the change
+    // asks for, which they leave.
+    [Fact]
+    public async Task AReadOfANewLocaleUnderWayDoesNotPutTheAccessBeforeTheChangeBack()
+    {
+        Management.AddLocale(MainSite, "fr", 1);
+        var app = Load();
+        Management.Grant(MainSite, ["schema.read"]);
+        var before = Management.Access[MainSite].DeepClone();
+        Management.Grant(MainSite, ["schema.read", "users.manage"]);
+        var held = new TaskCompletionSource();
+        var (reads, answerBefore) = (0, false);
+        Management.HoldPath = path => path.StartsWith("/api/management/v1/me/access", StringComparison.Ordinal) && ++reads == 1
+            ? held.Task.ContinueWith(_ => answerBefore = true, TaskScheduler.Default)
+            : null;
+        Management.Answer = (_, path) =>
+        {
+            if (path != "me/access" || !answerBefore)
+            {
+                return null;
+            }
+
+            answerBefore = false;
+            return Json(before);
+        };
+        Task locale = Task.CompletedTask, access = Task.CompletedTask;
+        await app.InvokeAsync(() => { locale = Context.UseLocaleAsync("fr"); });
+        await app.InvokeAsync(() => { access = Context.ReadAccessAsync(); });
+
+        held.SetResult();
+        await app.InvokeAsync(() => Task.WhenAll(locale, access));
+
+        Context.Allows("users.manage").ShouldBeTrue();
+        Context.ContentLocale.ShouldBe("fr");
     }
 
     [Fact]

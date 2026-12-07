@@ -137,11 +137,10 @@
                                 @foreach (var item in collections)
                                 {
                                     var id = $"type-{item.Type.Name}";
-                                    <div @key="item.Type.Name" class="fl-field">
-                                        <label class="fl-field__label" for="@id">@AdminLabels.Type(item.Type, L)</label>
+                                    <FlField @key="item.Type.Name" Label="@AdminLabels.Type(item.Type, L)" For="@id">
                                         <FlProgress id="@id" Value="item.Count" Max="most" ValueText="@clock.Number(item.Count)" />
                                         <span class="fl-field__meta">@clock.Number(item.Count)</span>
-                                    </div>
+                                    </FlField>
                                 }
                             </div>
                         </DashboardCard>

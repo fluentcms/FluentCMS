@@ -99,7 +99,12 @@ public sealed class AdminAppTests : AdminTestContext
         head.Find("title").TextContent.ShouldBe("Acme");
         head.Find("link[rel='icon']").GetAttribute("href").ShouldBe("favicon.png");
         Document.Invocations["setProperty"].Select(call => call.Arguments.ToArray())
-            .ShouldBe([["--fl-color-accent", "#0f6cbd"], ["--fl-color-on-accent", "#ffffff"]]);
+            .ShouldBe(
+            [
+                ["--fl-color-accent", "#0f6cbd"],
+                ["--fl-color-on-accent", "#ffffff"],
+                ["--fl-color-accent-text", "light-dark(#0e68b5, color-mix(in oklab, var(--fl-color-accent), #FFFFFF 45%))"],
+            ]);
     }
 
     [Fact]

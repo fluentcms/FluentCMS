@@ -1,3 +1,4 @@
+using System.Globalization;
 using FluentCMS.Admin.Configuration;
 using Shouldly;
 using Xunit;
@@ -28,6 +29,34 @@ public sealed class AccentColorsTests
             Contrast(accent, onAccent).ShouldBeGreaterThanOrEqualTo(4.5, accent);
         }
     }
+
+    // The library's accent passes as it is; a light one is darkened.
+    [Theory]
+    [InlineData("#154ef2", "#154ef2")]
+    [InlineData("#00205b", "#00205b")]
+    public void AnAccentThatReachesTheContrastIsItsOwnTextShade(string accent, string shade) =>
+        AccentColors.TextShade(accent).ShouldBe(shade);
+
+    // Every gray, and a light accent of each hue, on the library's muted surface and on the soft accent.
+    [Fact]
+    public void TheTextShadeOfAnyAccentReachesFourAndAHalfToOneOnTheGroundsItIsDrawnOn()
+    {
+        var accents = Enumerable.Range(0, 256).Select(level => $"#{level:x2}{level:x2}{level:x2}")
+            .Concat(["#ffd400", "#00e5ff", "#ff6ad5", "#7cfc00", "#ff0000", "#8a8aff"]);
+        foreach (var accent in accents)
+        {
+            var shade = AccentColors.TextShade(accent);
+
+            Contrast(shade, "#f0f2f5").ShouldBeGreaterThanOrEqualTo(4.5, accent);
+            Contrast(shade, Soft(accent)).ShouldBeGreaterThanOrEqualTo(4.5, accent);
+        }
+
+        AccentColors.AccentText("#ffd400").ShouldBe($"light-dark({AccentColors.TextShade("#ffd400")}, color-mix(in oklab, var(--fl-color-accent), #FFFFFF 45%))");
+    }
+
+    private static string Soft(string accent) =>
+        "#" + string.Concat(Enumerable.Range(0, 3).Select(index => Convert.ToInt32(accent.Substring(1 + (2 * index), 2), 16))
+            .Select(channel => ((int)Math.Round(channel + ((255 - channel) * 0.84))).ToString("x2", CultureInfo.InvariantCulture)));
 
     private static double Contrast(string first, string second)
     {

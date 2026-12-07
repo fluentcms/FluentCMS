@@ -1,9 +1,11 @@
-@* The breadcrumbs of the route (spec 4.1): section, type, entry, view; the start page names itself. A route the user may not
-   open, or one with no page, has none, as its page is the state that says so. *@
+@* The breadcrumbs of the route (spec 4.1): section, type, entry, view; the start page names itself. A page of an admin half
+   that a menu item links to is named by the item under its section. A route the user may not open, or one with no page, has
+   none, as its page is the state that says so. *@
 @implements IDisposable
 @inject AdminContext Context
 @inject AdminPlugins Plugins
 @inject PageCrumbs Crumbs
+@inject AdminMenu Menu
 @inject NavigationManager Navigation
 @inject IStringLocalizer<AdminResources> L
 
@@ -56,8 +58,21 @@
             case ["system", "plugins"] when Opens(path):
                 return [new(L["Shell.Breadcrumbs.System"]), new(L["Shell.Breadcrumbs.PluginProblems"])];
             default:
-                return Opens(path) && AdministrationAreas.OfRoute(path) is { } area ? Items(area, segments) : [];
+                return !Opens(path) ? [] : AdministrationAreas.OfRoute(path) is { } area ? Items(area, segments) : PluginItems(path) ?? [];
         }
+    }
+
+    // A page of a half that is a menu item's own: the item under its section, named once where both have one name. A page
+    // below it has none, as a half cannot name its pages to the shell.
+    private List<FlBreadcrumbItem>? PluginItems(string path)
+    {
+        if (Menu.Entries.FirstOrDefault(entry => entry.Item is not null && string.Equals(entry.Route, path, StringComparison.OrdinalIgnoreCase)) is not { } entry)
+        {
+            return null;
+        }
+
+        var (section, label) = (L[$"Shell.Sidebar.{entry.Section}"].Value, entry.Item!.LabelFor(System.Globalization.CultureInfo.CurrentUICulture));
+        return section == label ? [new(label)] : [new(section), new(label)];
     }
 
     private bool Opens(string path) => Plugins.Gate(path) is not (PluginPageGate.NoAccess or PluginPageGate.NotFound);
