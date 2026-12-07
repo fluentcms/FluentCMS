@@ -52,6 +52,29 @@ public sealed class MediaAssetPanelTests : MediaTestContext
             .ShouldBe("""{"focalPoint":{"x":0.3,"y":0.5}}"""), TimeSpan.FromSeconds(5));
     }
 
+    // The answer of a save that started while the user held still does not take back the point the user moved to after it.
+    [Fact]
+    public async Task AMoveAfterASaveStartedIsKeptAndSavedWhenThatSaveAnswers()
+    {
+        var id = Library.AddAsset("hero.png");
+        var release = new TaskCompletionSource();
+        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Library.BeforeAnswer = request => request.Method == HttpMethod.Patch && held.TrySetResult() ? release.Task : Task.CompletedTask;
+        IRenderedComponent<MediaFocalPoint>? focal = null;
+        focal = Render<MediaFocalPoint>(parameters => parameters
+            .Add(part => part.Asset, Read(id))
+            .Add(part => part.OnChanged, (MediaAssetInfo changed) => focal!.Render(again => again.Add(part => part.Asset, changed))));
+
+        focal.FindAll("input[type=range]")[0].Input("30");
+        await held.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        focal.FindAll("input[type=range]")[0].Input("60");
+        await focal.InvokeAsync(release.SetResult);
+
+        focal.WaitForAssertion(() => Library.Requests.Where(request => request.Method == HttpMethod.Patch).Select(request => request.Body!.ToJsonString())
+            .ShouldBe(["""{"focalPoint":{"x":0.3,"y":0.5}}""", """{"focalPoint":{"x":0.6,"y":0.5}}"""]), TimeSpan.FromSeconds(5));
+        focal.FindAll("input[type=range]")[0].GetAttribute("value").ShouldBe("60");
+    }
+
     [Fact]
     public void AConflictCanTakeTheOtherChange()
     {

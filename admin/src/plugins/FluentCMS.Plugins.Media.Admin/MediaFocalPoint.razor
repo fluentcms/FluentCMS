@@ -47,6 +47,9 @@
     private MediaAssetInfo? shown;
     private CancellationTokenSource? waiting;
 
+    // The user moved the point since the last save started, so an answer that arrives meanwhile does not take it back.
+    private bool unsaved;
+
     private (string Thumbnail, double Width, double Height)? Image =>
         Asset is { Urls.Thumbnail: { Length: > 0 } thumbnail, Width: { } width and > 0, Height: { } height and > 0 }
             ? (MediaFormat.Resolve(Configuration.ApiBaseUrl, thumbnail), Fit(width, width, height), Fit(height, width, height))
@@ -54,7 +57,13 @@
 
     protected override void OnParametersSet()
     {
-        if (TakeReset() || shown is null || shown.FocalPoint != Asset.FocalPoint || shown.Id != Asset.Id)
+        if (TakeReset() || shown is null || shown.Id != Asset.Id)
+        {
+            waiting?.Cancel();
+            unsaved = false;
+            (x, y) = Asset.FocalPoint is { } point ? (point.X, point.Y) : (0.5, 0.5);
+        }
+        else if (!unsaved && shown.FocalPoint != Asset.FocalPoint)
         {
             (x, y) = Asset.FocalPoint is { } point ? (point.X, point.Y) : (0.5, 0.5);
         }
@@ -107,6 +116,7 @@
 
         var value = Math.Clamp(percent, 0, 100) / 100.0;
         (x, y) = horizontal ? (value, y) : (x, value);
+        unsaved = true;
         waiting?.Cancel();
         waiting?.Dispose();
         var run = waiting = new CancellationTokenSource();
@@ -122,10 +132,13 @@
         await SavePointAsync();
     }
 
-    private Task SavePointAsync() =>
-        Asset.FocalPoint is { } point && point.X == x && point.Y == y
+    private Task SavePointAsync()
+    {
+        unsaved = false;
+        return Asset.FocalPoint is { } point && point.X == x && point.Y == y
             ? Task.CompletedTask
             : SaveAsync(new JsonObject { ["focalPoint"] = new JsonObject { ["x"] = x, ["y"] = y } });
+    }
 
     public void Dispose()
     {
