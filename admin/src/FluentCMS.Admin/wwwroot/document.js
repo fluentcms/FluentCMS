@@ -1,5 +1,5 @@
 // The admin's interop with the document: its language and direction, its theme, the branding's accent as a custom
-// property, the return of focus to a dialog's opener, the close of a dialog, focus inside a dialog, focus on the page's heading, the question
+// property, the return of focus to a dialog's opener, the close of a dialog, focus inside a dialog, focus on an element by its id, focus on the page's heading, the question
 // before a tab with unsaved forms closes, the keyboard shortcuts of a form, a text put on the clipboard, and the drag of an
 // item that orders by drag.
 
@@ -51,6 +51,10 @@ export function closeDialog(id) {
     if (dialog instanceof HTMLDialogElement && dialog.open) {
         dialog.close();
     }
+}
+
+export function focusElement(id) {
+    document.getElementById(id)?.focus();
 }
 
 // A delay lets a timer that gives focus back to a dialog's opener run first; timers of the page run in the order they expire.

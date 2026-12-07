@@ -1,37 +1,29 @@
-@* The editor of a boolean field: a switch that carries the label, with the help as its description (admin/design/entry-fields.html).
-   No value is shown as off, and is sent as false once the switch is used. A switch has no read-only state, so a read-only one
-   is disabled. The switch is written by hand on the classes of the library's switch, since FlSwitch has no FocusAsync, which
-   the form, a block's form and a nested item use to move focus to the field. *@
+@* The editor of a boolean field: the library's switch, which carries the label, with the help as its description
+   (admin/design/entry-fields.html). No value is shown as off, and is sent as false once the switch is used. A switch has no
+   read-only state, so a read-only one is disabled. *@
 @inherits FieldEditorBase
+@inject IStringLocalizer<AdminResources> L
 
 <FieldFrame @ref="frame" Id="@id" Error="@ErrorText" Focusable="@Focusable">
-    <div class="fl-switch">
-        <input @ref="input"
-               class="fl-switch__control"
-               type="checkbox"
-               role="switch"
-               id="@SwitchId"
-               checked="@on"
-               disabled="@ReadOnly"
-               aria-required="@(Required ? "true" : null)"
-               aria-invalid="@(ErrorText is null ? null : "true")"
-               aria-describedby="@DescribedBy"
-               @onchange="ChangeOnAsync"
-               @onblur="OnBlur" />
-        <label class="fl-switch__label" for="@SwitchId">@Label@if (Required)
-            {
-                @(" ")<span class="fl-field__required" aria-hidden="true">*</span>
-            }@Parts?.Mark</label>
-        @if (FieldFrame.Shown(Help) is { } help)
-        {
-            <p class="fl-switch__description" id="@DescriptionId">@help</p>
-        }
-    </div>
+    <FlSwitch @ref="input"
+              id="@SwitchId"
+              Label="@Label"
+              Description="@FieldFrame.Shown(Help)"
+              Required="@Required"
+              Mark="@(Parts?.Mark is null ? null : FlIcons.Globe)"
+              MarkText="@(Parts?.Mark is null ? null : L["Content.Field.PerLocale"].Value)"
+              Disabled="@ReadOnly"
+              Value="@on"
+              ValueChanged="ChangeOnAsync"
+              ValueExpression="@(() => on)"
+              aria-invalid="@(ErrorText is null ? null : "true")"
+              aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, null, null, null)"
+              @onblur="OnBlur" />
 </FieldFrame>
 
 @code {
     private readonly string ownId = ElementIds.Next("field");
-    private ElementReference input;
+    private FlSwitch? input;
     private FieldFrame? frame;
     private bool on;
 
@@ -42,21 +34,17 @@
 
     private string SwitchId => Focusable ? id + "-switch" : id;
 
-    private string DescriptionId => id + "__description";
-
-    // As the library's switch orders its description: the field's error, then the switch's own description.
-    private string? DescribedBy =>
-        string.Join(' ', new[] { FieldFrame.DescribedBy(id, ErrorText, null, null, null), FieldFrame.Shown(Help) is null ? null : DescriptionId }.OfType<string>()) is { Length: > 0 } ids ? ids : null;
-
     protected override void OnParametersSet() => on = FieldValues.Boolean(Value) ?? false;
 
     // A read-only switch is disabled and takes no focus, so the field takes it to have its error read.
     public override ValueTask FocusAsync() =>
-        ReadOnly ? frame?.FocusAsync() ?? ValueTask.CompletedTask : input.Context is null ? ValueTask.CompletedTask : input.FocusAsync();
+        ReadOnly ? frame?.FocusAsync() ?? ValueTask.CompletedTask : input is null ? ValueTask.CompletedTask : FocusSwitchAsync(input);
 
-    private Task ChangeOnAsync(ChangeEventArgs args)
+    private static async ValueTask FocusSwitchAsync(FlSwitch control) => await control.FocusAsync();
+
+    private Task ChangeOnAsync(bool value)
     {
-        on = args.Value is true || (args.Value is string text && bool.TryParse(text, out var parsed) && parsed);
+        on = value;
         return ChangeAsync(JsonValue.Create(on));
     }
 }
