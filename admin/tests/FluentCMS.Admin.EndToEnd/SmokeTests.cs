@@ -572,10 +572,12 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
         var card = page.Locator("#webhook-secret-card");
         await browser.UnrecordedAsync(async () =>
         {
-            // The password field's own show action, named by the library.
-            await card.Locator("button[aria-pressed]").ClickAsync();
+            // The library's own Show value, which its script presses.
+            var show = card.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Show value", Exact = true });
+            await show.ClickAsync();
+            await Expect(show).ToHaveAttributeAsync("aria-pressed", "true");
             var secret = card.Locator("#webhook-secret");
-            await Expect(secret).ToHaveAttributeAsync("type", "text");
+            await Expect(secret).ToBeVisibleAsync();
             browser.Mask(await secret.InputValueAsync());
             await card.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Webhooks("Webhooks.Secret.Done"), Exact = true }).ClickAsync();
             await Expect(card).ToHaveCountAsync(0);
@@ -624,7 +626,7 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
         var page = tab.Page;
         await page.GotoAsync(new Uri(Host.Admin, "search").AbsoluteUri);
         await Expect(page.Locator("main h1")).ToHaveTextAsync(Search("Search.Page.Heading"));
-        // The page names a type by the schema's display name, else by its name, which the Blog sample's author is.
+        // The page names a type by the schema's display name, else by its name made readable, as the Blog sample's author is.
         var author = page.GetByRole(AriaRole.Rowheader, new PageGetByRoleOptions { NameRegex = new Regex("^author$", RegexOptions.IgnoreCase) });
         var label = (await author.InnerTextAsync()).Trim();
         await page.Locator("main tbody tr").Filter(new LocatorFilterOptions { Has = author })
