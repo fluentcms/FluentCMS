@@ -187,13 +187,12 @@ public sealed class ContentFormTests : ContentFormTestContext
 
         Save(app);
 
-        app.WaitForAssertion(() => Problems(app).ShouldBe(["Headline: Too short.", "Seo: Too long.", "The entry is not valid."]));
+        app.WaitForAssertion(() => Problems(app).ShouldBe(["The entry is not valid.", "Headline: Too short.", "Seo: Too long."]));
         app.Find(".fl-app-shell__page .fl-alert--danger .fl-alert__title").TextContent.ShouldBe(Text("Content.Form.NotSavedErrors"));
-        app.WaitForAssertion(() => Focused().ShouldBe(Reference(app.FindComponent<ContentForm>().Instance, "problemRegion")));
+        app.WaitForAssertion(() => Focused().ShouldBe(Reference(app.FindComponent<FlProblemSummary>().Instance, "_element")));
 
-        // A link names the control on this page, so a click that opens it elsewhere lands on the field too.
-        Input(app, "title").Id.ShouldBe("field-title");
-        app.FindAll(".fl-alert--danger li a").Single(link => link.TextContent == "Headline").GetAttribute("href").ShouldBe($"http://localhost/content/article/{id:D}#field-title");
+        // A link names a target on this page that hands focus on to the field's editor.
+        app.FindAll(".fl-problem-summary__link").Single(link => link.TextContent == "Headline: Too short.").GetAttribute("href").ShouldBe($"/content/article/{id:D}#problem-title");
         Input(app, "title").GetAttribute("aria-invalid").ShouldBe("true");
         var tabs = app.FindComponents<FlTab>().DistinctBy(tab => tab.Instance.Text).ToDictionary(tab => tab.Instance.Text, tab => tab.Instance);
         (tabs["SEO"].Status, tabs["SEO"].StatusText).ShouldBe((FlTabStatus.Danger, "1 problem"));
@@ -202,10 +201,10 @@ public sealed class ContentFormTests : ContentFormTestContext
 
         // The first problem is above the tabs, so the first tab stays open until the link to the other is followed.
         app.FindComponent<FlTabs>().Instance.Value.ShouldBe("tab-0");
-        app.FindAll(".fl-alert--danger li a").Single(link => link.TextContent == "Seo").Click();
+        Follow(app, "Seo");
 
         app.WaitForAssertion(() => app.FindComponent<FlTabs>().Instance.Value.ShouldBe("tab-1"));
-        app.WaitForAssertion(() => Focused().ShouldNotBe(Reference(app.FindComponent<ContentForm>().Instance, "problemRegion")));
+        app.WaitForAssertion(() => Focused().ShouldNotBe(Reference(app.FindComponent<FlProblemSummary>().Instance, "_element")));
     }
 
     [Fact]
