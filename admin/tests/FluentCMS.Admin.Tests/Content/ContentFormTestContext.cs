@@ -92,8 +92,6 @@ public abstract class ContentFormTestContext : AdminTestContext
     protected static string? Reference(object component, string member) =>
         component.GetType().GetField(member, BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(component) is ElementReference element ? element.Id : null;
 
-    protected int HeadingFocuses() => Document.Invocations.Count(call => call.Identifier == "focusHeading");
-
     private protected async Task Shortcut(FormShortcut shortcut)
     {
         var target = Document.Invocations.Last(call => call.Identifier == "listenForShortcuts").Arguments[0].ShouldBeOfType<DotNetObjectReference<DocumentInterop.ShortcutTarget>>();

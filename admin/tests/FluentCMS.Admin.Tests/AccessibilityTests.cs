@@ -128,10 +128,6 @@ public sealed class AccessibilityTests : AdminTestContext
     private static string[] Messages(IRenderedComponent<AdminApp> app, string politeness) =>
         app.FindAll($"[aria-live={politeness}] > .fl-toast-region__announcement").Select(message => message.TextContent).ToArray();
 
-    // The calls that move focus to the page's heading.
-    private int HeadingFocuses() =>
-        Document.Invocations.Count(call => call.Identifier == "focusHeading");
-
     // A dialog of the admin's own applying the rule: remember the opener when it opens, return focus when it closes.
     private sealed class DialogWithOpener : ComponentBase
     {

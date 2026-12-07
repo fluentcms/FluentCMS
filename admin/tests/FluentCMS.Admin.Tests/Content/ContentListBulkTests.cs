@@ -70,13 +70,13 @@ public sealed class ContentListBulkTests : AdminTestContext
         call.Locale.ShouldBe("de");
 
         var listReads = ListReads();
-        var focused = Focused();
+        var focused = HeadingFocuses();
         Close(app);
 
         app.WaitForAssertion(() => app.FindAll("#bulk-run").ShouldBeEmpty());
         app.WaitForAssertion(() => app.Find(".fl-toolbar__count").TextContent.ShouldBe(Text("Content.List.Selected", "1")));
         Checked(app).ShouldBe(["Entry 3"]);
-        app.WaitForAssertion(() => Focused().ShouldBeGreaterThan(focused));
+        app.WaitForAssertion(() => HeadingFocuses().ShouldBeGreaterThan(focused));
         ListReads().ShouldBe(listReads + 1);
     }
 
@@ -313,11 +313,11 @@ public sealed class ContentListBulkTests : AdminTestContext
         app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 0 succeeded, 1 failed."));
 
         var reads = Management.ContentQueries.Count;
-        var focused = Focused();
+        var focused = HeadingFocuses();
         Close(app);
 
         app.WaitForAssertion(() => app.FindAll("#bulk-run").ShouldBeEmpty());
-        app.WaitForAssertion(() => Focused().ShouldBeGreaterThan(focused));
+        app.WaitForAssertion(() => HeadingFocuses().ShouldBeGreaterThan(focused));
         Management.ContentQueries.Count.ShouldBe(reads);
     }
 
@@ -333,7 +333,7 @@ public sealed class ContentListBulkTests : AdminTestContext
         // Another run goes on, so the service answers null.
         await app.InvokeAsync(() => { service.Start("Elsewhere", 1); });
         var reads = Management.ContentQueries.Count;
-        var focused = Focused();
+        var focused = HeadingFocuses();
         Ask(app, Text("Content.Bulk.Publish"));
         app.FindAll("#confirm-bulk button")[^1].Click();
 
@@ -343,7 +343,7 @@ public sealed class ContentListBulkTests : AdminTestContext
         app.Find(".fl-toolbar__count").TextContent.ShouldBe(Text("Content.List.Selected", "2"));
         Checked(app).ShouldBe(["Entry 1", "Entry 2"]);
         Management.ContentQueries.Count.ShouldBe(reads);
-        Focused().ShouldBe(focused);
+        HeadingFocuses().ShouldBe(focused);
     }
 
     private static AdminPluginManifest Reviews => AdminPluginManifestJson.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, AdminPluginManifest.FileName)));
@@ -372,8 +372,6 @@ public sealed class ContentListBulkTests : AdminTestContext
 
     // The reads of a page of the list, apart from the reads of the other locales' states of its rows.
     private int ListReads() => Management.ContentQueries.Count(query => query.Contains("withTotal=true", StringComparison.Ordinal));
-
-    private int Focused() => Document.Invocations.Count(call => call.Identifier == "focusHeading");
 
     private static void Check(IRenderedComponent<AdminApp> app, int row) => app.FindAll("input[name='selected']")[row].Change(true);
 
