@@ -226,7 +226,7 @@ else
         if (shownId != Id)
         {
             shownId = Id;
-            (member, pageProblem, groupsProblem, changedMeanwhile, naming, deleting) = (null, null, null, false, false, false);
+            (member, pageProblem, groupsProblem, changedMeanwhile, naming, deleting, busy) = (null, null, null, false, false, false, false);
             await Task.WhenAll(ReadAsync(), groups is null ? ReadGroupsAsync() : Task.CompletedTask);
         }
     }
@@ -312,10 +312,17 @@ else
         }
 
         (busy, pageProblem, changedMeanwhile, nameError, nameProblem) = (true, null, false, null, null);
+        var id = Id;
         var (succeeded, readAgain) = (false, false);
         try
         {
-            member = await change(Id, Closing);
+            var changed = await change(id, Closing);
+            if (id != Id)
+            {
+                return;
+            }
+
+            member = changed;
             Toasts.Show(done);
             succeeded = true;
         }
@@ -323,9 +330,18 @@ else
         {
             return;
         }
+        catch (Exception) when (id != Id)
+        {
+            return;
+        }
         catch (Exception failure) when (renames && MemberProblems.Has(failure, MemberProblems.InvalidMember, "displayName"))
         {
             nameError = L["Members.Detail.DisplayNameInvalid"];
+        }
+        catch (Exception failure) when (renames && MemberProblems.Has(failure, MemberProblems.MemberChanged))
+        {
+            // The dialog keeps the typed name over the member read again.
+            (nameProblem, readAgain) = (L["Members.Detail.Changed"], true);
         }
         catch (Exception failure) when (MemberProblems.Has(failure, MemberProblems.MemberChanged))
         {
@@ -348,7 +364,10 @@ else
         }
         finally
         {
-            busy = false;
+            if (id == Id)
+            {
+                busy = false;
+            }
         }
 
         if (succeeded && renames)
@@ -376,15 +395,20 @@ else
         }
 
         (busy, pageProblem, changedMeanwhile) = (true, null, false);
+        var id = Id;
         var readAgain = false;
         try
         {
-            await Api.DeleteMemberAsync(Id, Closing);
+            await Api.DeleteMemberAsync(id, Closing);
             Toasts.Show(new FlToastMessage { Title = L["Members.Detail.Deleted", MemberTexts.Named(deleted, L)], Tone = FlTone.Success });
             Navigation.NavigateTo("members", replace: true);
             return;
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception) when (id != Id)
         {
             return;
         }
@@ -402,7 +426,10 @@ else
         }
         finally
         {
-            (busy, deleting) = (false, false);
+            if (id == Id)
+            {
+                (busy, deleting) = (false, false);
+            }
         }
 
         if (readAgain)
@@ -425,13 +452,24 @@ else
         }
 
         (busy, groupsProblem) = (true, null);
+        var id = Id;
         var (readAgain, groupsAgain) = (false, false);
         try
         {
-            member = await change(Id, Closing);
+            var changed = await change(id, Closing);
+            if (id != Id)
+            {
+                return;
+            }
+
+            member = changed;
             Toasts.Show(new FlToastMessage { Title = done, Tone = FlTone.Success });
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception) when (id != Id)
         {
             return;
         }
@@ -457,7 +495,10 @@ else
         }
         finally
         {
-            busy = false;
+            if (id == Id)
+            {
+                busy = false;
+            }
         }
 
         await Task.WhenAll(readAgain ? ReadAsync(quiet: true) : Task.CompletedTask, groupsAgain ? ReadGroupsAsync() : Task.CompletedTask);

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json.Nodes;
 using Bunit;
 using Shouldly;
 using Xunit;
@@ -91,6 +92,70 @@ public sealed class UserPageTests : UsersTestContext
         app.WaitForAssertion(() => Alert(Card(app, "Roles")).ShouldBe("Not changed: the role gives a permission you do not hold. Giving or taking a role needs every grant of it."));
         app.FindAll(".fl-sortable-list__content").Select(item => item.TextContent).ShouldBe(["Editor"]);
     }
+
+    [Fact]
+    public void TheTwoFactorResetAsksFirstAndReadsTheEndedSessionsAgain()
+    {
+        var app = Show(Grace);
+
+        Button(Card(app, "Account"), "Reset… two-factor sign-in").Click();
+        app.WaitForAssertion(() => Dialog(app, "reset-dialog").Instance.Open.ShouldBeTrue());
+        Bodies(HttpMethod.Post, $"users/{Grace:D}/two-factor/reset").ShouldBeEmpty();
+        Button(Dialog(app, "reset-dialog").Find("dialog"), "Reset two-factor sign-in").Click();
+
+        app.WaitForAssertion(() => Toasts(app).ShouldContain("The two-factor sign-in of the user was reset."));
+        Bodies(HttpMethod.Post, $"users/{Grace:D}/two-factor/reset").ShouldHaveSingleItem();
+        Buttons(Card(app, "Account")).ShouldBe(["Deactivate"]);
+        app.WaitForAssertion(() => Bodies(HttpMethod.Get, $"users/{Grace:D}/sessions").Length.ShouldBe(2));
+    }
+
+    [Fact]
+    public void TheSwitchAsksForAPasswordChangeAtTheNextSignIn()
+    {
+        var app = Show(Grace);
+
+        app.Find("#must-change").Change(true);
+
+        app.WaitForAssertion(() => Toasts(app).ShouldContain("The user must change its password at its next sign-in."));
+        Bodies(HttpMethod.Patch, $"users/{Grace:D}").ShouldBe(["""{"mustChangePassword":true}"""]);
+        UserOf(Grace)["mustChangePassword"]!.GetValue<bool>().ShouldBeTrue();
+        app.Find("#must-change").HasAttribute("checked").ShouldBeTrue();
+    }
+
+    [Fact]
+    public void ASessionIsEndedAfterTheQuestion()
+    {
+        Sessions.Add(new JsonObject { ["id"] = Session, ["clientId"] = "fluentcms-admin", ["clientName"] = "Admin", ["createdAt"] = Created });
+        var app = Show(Grace);
+        app.WaitForAssertion(() => Card(app, "Sessions").QuerySelectorAll(".fl-sortable-list__item").ShouldHaveSingleItem());
+
+        StartingWith(Card(app, "Sessions"), "End the session of Admin").Click();
+        Button(Dialog(app, "sessions-end-session-dialog").Find("dialog"), "End the session").Click();
+
+        app.WaitForAssertion(() => Toasts(app).ShouldContain("The session of Admin was ended."));
+        Bodies(HttpMethod.Delete, $"users/{Grace:D}/sessions/{Session:D}").ShouldHaveSingleItem();
+        app.WaitForAssertion(() => Card(app, "Sessions").TextContent.ShouldContain("The user is signed in nowhere."));
+    }
+
+    [Fact]
+    public void ALoginIsRemovedAfterTheQuestionAndTheSessionsAreReadAgain()
+    {
+        Logins.Add(new JsonObject { ["provider"] = "google", ["displayName"] = "Google" });
+        var app = Show(Grace);
+        app.WaitForAssertion(() => Card(app, "External logins").QuerySelectorAll(".fl-sortable-list__item").ShouldHaveSingleItem());
+
+        Button(Card(app, "External logins"), "Remove the login through Google").Click();
+        Button(Dialog(app, "logins-remove-login-dialog").Find("dialog"), "Remove the login").Click();
+
+        app.WaitForAssertion(() => Toasts(app).ShouldContain("The login through Google was removed."));
+        Bodies(HttpMethod.Delete, $"users/{Grace:D}/logins/google").ShouldHaveSingleItem();
+        app.WaitForAssertion(() => Bodies(HttpMethod.Get, $"users/{Grace:D}/sessions").Length.ShouldBe(2));
+    }
+
+    private static readonly Guid Session = new("0193a1b2-0000-7000-8000-0000000000e1");
+
+    private static AngleSharp.Dom.IElement StartingWith(AngleSharp.Dom.IElement scope, string name) =>
+        scope.QuerySelectorAll("button").Single(button => button.TextContent.Trim().StartsWith(name, StringComparison.Ordinal));
 
     // A role of the add menu, whose item ends with the role's site.
     private static AngleSharp.Dom.IElement Offered(IRenderedComponent<AdminApp> app, string role) =>

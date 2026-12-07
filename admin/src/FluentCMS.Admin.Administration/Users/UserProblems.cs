@@ -3,13 +3,6 @@ using FluentCMS.Admin.Api;
 
 namespace FluentCMS.Admin.Administration.Users;
 
-internal enum UserSectionState
-{
-    Loading,
-    Ready,
-    Failed,
-}
-
 // The answers of /users and /invitations the pages tell apart, by status, code and path only (spec 2.7).
 internal static class UserProblems
 {

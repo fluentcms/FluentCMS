@@ -9,7 +9,7 @@
 @inject IStringLocalizer<MembersResources> L
 @inject IStringLocalizer<CommonResources> Common
 
-<FlDialog id="group-dialog" Size="FlSize.Small" Title="@(GroupId is null ? L["Members.GroupForm.NewHeading"] : L["Members.GroupForm.ChangeHeading", GroupName ?? ""])"
+<FlDialog id="group-dialog" Size="FlSize.Small" Title="@(target is null ? L["Members.GroupForm.NewHeading"] : L["Members.GroupForm.ChangeHeading", GroupName ?? ""])"
           Open="@Open" OpenChanged="@(open => open ? Task.CompletedTask : CloseAsync())">
     <ChildContent>
         @if (problem is not null)
@@ -41,6 +41,7 @@
     private string? name;
     private string? description;
     private Guid? role;
+    private Guid? target;
     private string? nameError;
     private string? descriptionError;
     private string? roleError;
@@ -75,12 +76,13 @@
 
     private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
 
-    // The form takes the group each time the dialog opens.
+    // The form takes the group each time the dialog opens, without a refusal that came after it last closed.
     protected override void OnParametersSet()
     {
         if (Open && !shown)
         {
-            (name, description, role) = (GroupName, GroupDescription, GroupRole);
+            (name, description, role, target) = (GroupName, GroupDescription, GroupRole, GroupId);
+            (nameError, descriptionError, roleError, problem) = (null, null, null, null);
         }
 
         shown = Open;
@@ -124,7 +126,7 @@
 
         busy = true;
         var text = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
-        var (changed, changedName) = (GroupId, GroupName);
+        var (changed, changedName) = (target, GroupName);
         var (saved, gone) = (false, false);
         try
         {
@@ -163,7 +165,12 @@
         }
         catch (Exception failure) when (MemberProblems.Has(failure, MemberProblems.GroupNotFound))
         {
-            (problem, gone) = (L["Members.GroupForm.Gone", changedName ?? ""], true);
+            // The next save makes a new group of what was typed, unless the dialog was opened on another group meanwhile.
+            gone = true;
+            if (target == changed)
+            {
+                (problem, target) = (L["Members.GroupForm.Gone", changedName ?? ""], null);
+            }
         }
         catch (Exception failure) when (MemberProblems.IsFailure(failure))
         {

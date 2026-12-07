@@ -32,8 +32,8 @@ public sealed class GrantDraft
 
     public bool Refused => Refusals.Count > 0;
 
-    // Set when the last save refused a constraint of the grant: the editor of its limits stays open until the next save, as
-    // the user clears the refusals there.
+    // Set when the last save refused a constraint of the grant, until the next save: the page opens the drawer of its limits,
+    // where the user clears the refusals.
     public bool LimitsRefused { get; set; }
 
     public string Identity => IdentityOf(Permission, Constraints);

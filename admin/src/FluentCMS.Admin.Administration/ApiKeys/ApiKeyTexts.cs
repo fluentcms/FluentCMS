@@ -59,8 +59,8 @@ internal static class ApiKeyTexts
         ArgumentNullException.ThrowIfNull(localizer);
         return key switch
         {
-            { RevokedAt: { } revoked } => localizer["ApiKeys.Status.Revoked", formats.DateTime(revoked)],
-            { ExpiresAt: { } expires } when expires <= now => localizer["ApiKeys.Status.Expired", formats.DateTime(expires)],
+            { RevokedAt: { } revoked } => localizer["ApiKeys.Status.Revoked", formats.Date(revoked)],
+            { ExpiresAt: { } expires } when expires <= now => localizer["ApiKeys.Status.Expired", formats.Date(expires)],
             { PreviousKeyExpiresAt: { } overlap } => localizer["ApiKeys.Status.Overlap", formats.DateTime(overlap)],
             { ExpiresAt: { } expires } => localizer["ApiKeys.Status.Expires", formats.DateTime(expires)],
             _ => localizer["ApiKeys.Status.Active"],

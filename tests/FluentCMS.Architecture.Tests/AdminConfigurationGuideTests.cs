@@ -42,6 +42,14 @@ public sealed partial class AdminConfigurationGuideTests
         named.ShouldBe(Keys(typeof(AdminOptions), $"FluentCms:{AdminOptions.Section}"), ignoreOrder: true);
     }
 
+    [Fact]
+    public void TheTableOfFluentCmsAdminHasARowForEachKey()
+    {
+        var rows = KeyRow().Matches(Guide).Select(row => row.Groups["key"].Value);
+
+        rows.ShouldBe(Keys(typeof(AdminOptions), $"FluentCms:{AdminOptions.Section}"), ignoreOrder: true);
+    }
+
     // The members config.json has, as its JSON path and the property's path: a record of the same namespace is an object of
     // members, and a property without a setter is computed, not read from the file.
     private static IEnumerable<(string Member, string Property)> Members(Type type, string member, string property) =>
@@ -62,6 +70,10 @@ public sealed partial class AdminConfigurationGuideTests
     // A row of the table of config.json: the member, then the property of AdminConfiguration.
     [GeneratedRegex(@"^\| `(?<member>[A-Za-z.]+)` \| `(?<property>[A-Za-z.]+)` \|", RegexOptions.Multiline)]
     private static partial Regex MemberRow();
+
+    // A row of the table of FluentCms:Admin: the key, then what it sets and its default.
+    [GeneratedRegex(@"^\| `(?<key>FluentCms:Admin(?::[A-Za-z]+)+)` \| \S", RegexOptions.Multiline)]
+    private static partial Regex KeyRow();
 
     // A key under FluentCms:Admin, without the index of an item of a list, such as the 0 of Cultures:Offered:0.
     [GeneratedRegex(@"FluentCms:Admin(?::[A-Za-z]+)+")]

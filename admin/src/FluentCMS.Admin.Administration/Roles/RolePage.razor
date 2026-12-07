@@ -520,6 +520,12 @@ else
                 tab = refusedTab.ToString();
             }
 
+            // The limits the server refused open in the drawer, where the user clears the refusal.
+            if (drawerGrant is null && sent.FirstOrDefault(grant => grant.LimitsRefused) is { } limitsRefused)
+            {
+                OpenLimits(limitsRefused);
+            }
+
             if (nameError is not null || descriptionError is not null)
             {
                 Say(L["Roles.Editor.NotSaved"]);
