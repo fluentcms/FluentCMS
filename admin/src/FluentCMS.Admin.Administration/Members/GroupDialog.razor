@@ -165,8 +165,12 @@
         }
         catch (Exception failure) when (MemberProblems.Has(failure, MemberProblems.GroupNotFound))
         {
-            // The next save makes a new group of what was typed.
-            (problem, gone, target) = (L["Members.GroupForm.Gone", changedName ?? ""], true, null);
+            // The next save makes a new group of what was typed, unless the dialog was opened on another group meanwhile.
+            gone = true;
+            if (target == changed)
+            {
+                (problem, target) = (L["Members.GroupForm.Gone", changedName ?? ""], null);
+            }
         }
         catch (Exception failure) when (MemberProblems.IsFailure(failure))
         {

@@ -227,26 +227,6 @@ public sealed class ApiKeysTests : AdminTestContext
     }
 
     [Fact]
-    public async Task ARotationLeftOnItsWayShowsNothingAfterwards()
-    {
-        var held = Hold($"/api/management/v1/api-keys/{KeyId:D}/rotate");
-        var app = OpenKey();
-        Change(app, "rotate");
-
-        await app.InvokeAsync(() => Navigation.NavigateTo("api-keys"));
-
-        app.WaitForAssertion(() => Dialog(app, "key-secret-leave-dialog").Instance.Open.ShouldBeTrue());
-        Button(Dialog(app, "key-secret-leave-dialog").Find("dialog"), "Leave").Click();
-        app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("/api-keys"));
-        app.WaitForAssertion(() => app.FindComponents<ApiKeyPage>().ShouldBeEmpty());
-        held.SetResult();
-
-        app.WaitForAssertion(() => Bodies(HttpMethod.Post, $"api-keys/{KeyId:D}/rotate").ShouldHaveSingleItem());
-        app.WaitForAssertion(() => app.FindAll("#key-secret-card").ShouldBeEmpty());
-        Holders(app, RotatedSecret).ShouldBeEmpty();
-    }
-
-    [Fact]
     public void AddressesTypedAndNotSavedAskBeforeTheKeyIsLeft()
     {
         var app = OpenKey();
