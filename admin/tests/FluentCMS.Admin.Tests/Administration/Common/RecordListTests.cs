@@ -281,6 +281,36 @@ public sealed class RecordListTests : AdminTestContext
         Names(list).ShouldBe(["Grace"]);
     }
 
+    // The page's own count read, which OnCounted awaits, holds neither the rows nor the read that overtakes it meanwhile.
+    [Fact]
+    public void TheRowsShowWhileThePageCountsAndAReadThatOvertakesTheCountStaysLoading()
+    {
+        var counting = new TaskCompletionSource();
+        var second = new TaskCompletionSource<RecordPage<Row>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var counted = 0;
+        var list = RenderList(
+            read: (query, _) => query.Search is null ? Task.FromResult(new RecordPage<Row>([new("Ada")], 1)) : second.Task,
+            configure: parameters => parameters.Add(list => list.OnCounted, async (RecordCount _) =>
+            {
+                await counting.Task;
+                counted++;
+            }));
+
+        list.WaitForAssertion(() => Names(list).ShouldBe(["Ada"]));
+        list.Find("table").HasAttribute("aria-busy").ShouldBeFalse();
+
+        Navigation.NavigateTo("users?q=grace");
+        list.WaitForAssertion(() => list.Find("table").GetAttribute("aria-busy").ShouldBe("true"));
+        counting.SetResult();
+        list.WaitForAssertion(() => counted.ShouldBe(1));
+        list.Render();
+        list.Find("table").GetAttribute("aria-busy").ShouldBe("true");
+
+        second.SetResult(new([new("Grace")], 1));
+        list.WaitForAssertion(() => Names(list).ShouldBe(["Grace"]));
+        list.Find("table").HasAttribute("aria-busy").ShouldBeFalse();
+    }
+
     [Fact]
     public void WhileThePagePastTheLastGivesWayToTheLastTheListStaysLoading()
     {

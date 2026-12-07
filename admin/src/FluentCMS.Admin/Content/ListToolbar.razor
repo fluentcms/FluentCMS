@@ -78,12 +78,10 @@
                 {
                     @if (TargetOf(field) is not null && Picker is not null)
                     {
-                        <div class="fl-field" role="group" aria-labelledby="@(IdPrefix + "filter-values-label")">
-                            <div class="fl-field__label" id="@(IdPrefix + "filter-values-label")">@L[ListFilters.TakesList(draftOperator) ? "Content.Filter.Values" : "Content.Filter.Value"]</div>
+                        <FlField Label="@L[ListFilters.TakesList(draftOperator) ? "Content.Filter.Values" : "Content.Filter.Value"]" Group For="@(IdPrefix + "filter-values")" Error="@error">
                             <p>@(values.Count == 0 ? L["Content.Relation.None"] : string.Join(", ", values.Select(RelatedLabel)))</p>
                             <div><FlButton Icon="FlIcons.Search" OnClick="PickAsync">@L[ListFilters.TakesList(draftOperator) ? "Content.Relation.ChooseEntries" : "Content.Relation.ChooseEntry"]</FlButton></div>
-                            @Error
-                        </div>
+                        </FlField>
                     }
                     else if (InPlaceTarget(field) is { } inPlace)
                     {
@@ -107,17 +105,14 @@
                     }
                     else if (ListFilters.TakesList(draftOperator) && field.Filter.Operand == FilterOperand.Option)
                     {
-                        @* A group of checkboxes, which the library has no component for. *@
-                        <div class="fl-field" role="group" aria-labelledby="@(IdPrefix + "filter-values-label")">
-                            <div class="fl-field__label" id="@(IdPrefix + "filter-values-label")">@L["Content.Filter.Values"]</div>
+                        <FlField Label="@L["Content.Filter.Values"]" Group For="@(IdPrefix + "filter-values")" Error="@error">
                             <div class="fl-stack fl-stack--gap-2">
                                 @foreach (var check in checks)
                                 {
                                     <FlCheckbox @key="check.Value" Label="@check.Label" @bind-Value="check.On" />
                                 }
                             </div>
-                            @Error
-                        </div>
+                        </FlField>
                     }
                     else if (ListFilters.TakesList(draftOperator))
                     {
@@ -555,8 +550,6 @@
         focusAdd = true;
         return NavigateAsync(filters.Where((_, position) => position != editing), status, appliedSearch);
     }
-
-    private RenderFragment? Error => error is null ? null : @<p class="fl-field__error"><FlIcon Icon="FlIcons.CircleAlert" Size="FlSize.Small" />@error</p>;
 
     private RenderFragment Input(FilterField field, int slot, string label, string? message) => __builder =>
     {

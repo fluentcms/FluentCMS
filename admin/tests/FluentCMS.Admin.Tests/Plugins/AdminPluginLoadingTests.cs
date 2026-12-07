@@ -54,6 +54,17 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
         loader.Loads.ShouldBe(0);
     }
 
+    // The menu item's page is named by the item under its section; a page below it, which the half cannot name, has none.
+    [Theory]
+    [InlineData("reviews", new[] { "Content", "Reviews" })]
+    [InlineData("reviews/new", new string[0])]
+    public void APageOfAHalfThatAMenuItemLinksToIsNamedByTheItemInTheBreadcrumbs(string route, string[] expected)
+    {
+        var app = Load(enabled: true, route: route, also: ["reviews.notes.create"]);
+
+        app.WaitForAssertion(() => app.FindAll("header .fl-breadcrumb li").Select(item => item.TextContent.Trim()).ShouldBe(expected));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

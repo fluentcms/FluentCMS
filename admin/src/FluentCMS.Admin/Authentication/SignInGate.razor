@@ -4,6 +4,7 @@
 @using FluentCMS.Admin.Authentication
 @using Microsoft.Extensions.Logging
 @inject IAdminSession Session
+@inject FluentCMS.Admin.Forms.FormDrafts Drafts
 @inject NavigationManager Navigation
 @inject IStringLocalizer<AdminResources> L
 @inject ILogger<SignInGate> Logger
@@ -21,12 +22,14 @@ else if (failure is { } reason)
 else
 {
     <StateCard Standalone Announce Spin Icon="FlIcons.LoaderCircle" Label="@L["Authentication.Gate.Label"]"
-               Heading="@L[Session.SigningOut ? "Authentication.Gate.SigningOut" : "Authentication.Gate.SigningIn"]" />
+               Heading="@L[Session.SigningOut ? "Authentication.Gate.SigningOut" : "Authentication.Gate.SigningIn"]"
+               Text="@(unsavedLost ? L["Authentication.Gate.UnsavedLost"].Value : null)" />
 }
 
 @code {
     private GateFailure? failure;
     private bool starting;
+    private bool unsavedLost;
 
     private enum GateFailure
     {
@@ -60,14 +63,14 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        Session.Changed += OnChanged;
+        Session.Changed += OnSessionChanged;
         Navigation.LocationChanged += OnLocationChanged;
         await StartAsync();
     }
 
     public void Dispose()
     {
-        Session.Changed -= OnChanged;
+        Session.Changed -= OnSessionChanged;
         Navigation.LocationChanged -= OnLocationChanged;
     }
 
@@ -144,6 +147,14 @@ else
         await StartAsync();
         StateHasChanged();
     });
+
+    // The session ended with forms that keep no draft, or whose draft could not be written: what they hold is lost (#3511).
+    // Read as the session ends, before the page and its forms go.
+    private void OnSessionChanged()
+    {
+        unsavedLost = Session.User is null && !Session.SigningOut && Drafts.HasTracked;
+        OnChanged();
+    }
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => OnChanged();
 }

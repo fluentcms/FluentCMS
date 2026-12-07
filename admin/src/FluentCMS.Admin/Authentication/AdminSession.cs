@@ -155,6 +155,14 @@ internal sealed class AdminSession(
         {
             // Used once, whatever follows: a second callback with the same state, a replayed code, finds nothing.
             var pending = await ReadAsync(SignInKey, Json.PendingSignIn);
+
+            // Back after a sign-in returns to the hosted form, which may answer again with the state already used: a tab that
+            // holds a session goes on with it, and the code is not redeemed.
+            if (pending is null && await ReadAsync(SessionKey, Json.StoredSession) is { RefreshToken: { Length: > 0 }, User.Subject: { Length: > 0 } })
+            {
+                return SignInCompletion.Succeeded("");
+            }
+
             await storage.RemoveAsync(SignInKey);
             await TakePasswordChangeAsync();
 
