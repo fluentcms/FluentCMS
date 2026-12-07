@@ -515,6 +515,157 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
         await Expect(save).ToBeDisabledAsync();
     }
 
+    // The plugin pages of slice S5 once through, as a Super Admin of the case's own: the dashboard with the file the case
+    // uploaded among the latest uploads; a webhook made, its signing secret shown once in its card and put away, and the list
+    // with it; a site made, and a host name added to it; the rebuild of one type's index started; the guidelines of the site
+    // written under the tabs of MCP, and its clients; and the tiles of the AI usage, which no provider has been called for.
+    [Fact]
+    public async Task AnAdministratorGoesThroughThePluginPages()
+    {
+        var admin = await Host.CreateEditorAsync("Super Admin");
+        var file = $"{Mark}.png";
+        using (var api = await Host.ManagementClientAsync())
+        {
+            using var body = new MultipartFormDataContent();
+            var content = new ByteArrayContent(Png);
+            content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/png");
+            body.Add(content, "files", file);
+            using var uploaded = await api.PostAsync("api/management/v1/media", body, TestContext.Current.CancellationToken);
+            uploaded.EnsureSuccessStatusCode();
+        }
+
+        var browser = await OpenBrowserAsync();
+        var tab = await SignedInTabAsync(browser, "", admin);
+        var widget = tab.Page.Locator("main .fl-card").Filter(new LocatorFilterOptions { Has = tab.Page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = Repository.MediaText("Media.Widget.Title"), Exact = true }) });
+        await Expect(widget.GetByText(file, new LocatorGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+
+        await WebhookAsync(browser, tab);
+        await SiteAndHostAsync(tab);
+        await SearchAsync(tab);
+        await McpAsync(tab);
+        await AiUsageAsync(tab);
+
+        browser.PolicyViolations.ShouldBeEmpty();
+    }
+
+    private static string Webhooks(string key) => Repository.Text("plugins/FluentCMS.Plugins.Webhooks.Admin/WebhooksResources.resx", key);
+
+    private async Task WebhookAsync(AdminBrowser browser, AdminTab tab)
+    {
+        var page = tab.Page;
+        var name = $"Hook {Mark}";
+        await page.GotoAsync(new Uri(Host.Admin, "webhooks").AbsoluteUri);
+        await Expect(page.Locator("main h1")).ToHaveTextAsync(Webhooks("Webhooks.Page.Heading"));
+        await page.Locator(".fl-page-header__actions").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Webhooks("Webhooks.Form.NewHeading"), Exact = true }).ClickAsync();
+        var drawer = page.Locator("#webhook-drawer");
+        await drawer.GetByRole(AriaRole.Textbox, new LocatorGetByRoleOptions { Name = Webhooks("Webhooks.Form.Name"), Exact = true }).FillAsync(name);
+        await drawer.GetByRole(AriaRole.Textbox, new LocatorGetByRoleOptions { Name = Webhooks("Webhooks.Form.Url"), Exact = true }).FillAsync($"https://{Mark}.example.com/hook");
+        await drawer.Locator("#webhook-form-event-content-published").CheckAsync();
+        // Disabled, so that no delivery leaves the run for the address.
+        var enabled = drawer.GetByRole(AriaRole.Switch, new LocatorGetByRoleOptions { Name = Webhooks("Webhooks.Form.Enabled"), Exact = true });
+        await enabled.ClickAsync();
+        await Expect(enabled).Not.ToBeCheckedAsync();
+        await drawer.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Webhooks("Webhooks.Form.Create"), Exact = true }).ClickAsync();
+
+        await Expect(page).ToHaveURLAsync(new Regex("/admin/webhooks/[0-9a-f-]{36}$"));
+        await Expect(page.Locator("main h1")).ToHaveTextAsync(name);
+        var card = page.Locator("#webhook-secret-card");
+        await browser.UnrecordedAsync(async () =>
+        {
+            // The password field's own show action, named by the library.
+            await card.Locator("button[aria-pressed]").ClickAsync();
+            var secret = card.Locator("#webhook-secret");
+            await Expect(secret).ToHaveAttributeAsync("type", "text");
+            browser.Mask(await secret.InputValueAsync());
+            await card.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Webhooks("Webhooks.Secret.Done"), Exact = true }).ClickAsync();
+            await Expect(card).ToHaveCountAsync(0);
+        });
+
+        await page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = Webhooks("Webhooks.Webhook.Back"), Exact = true }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/admin/webhooks$"));
+        await Expect(page.Locator("main tbody").GetByRole(AriaRole.Link, new LocatorGetByRoleOptions { Name = name, Exact = true })).ToBeVisibleAsync();
+    }
+
+    private static string MultiSite(string key) => Repository.Text("plugins/FluentCMS.Plugins.MultiSite.Admin/MultiSiteResources.resx", key);
+
+    private async Task SiteAndHostAsync(AdminTab tab)
+    {
+        var page = tab.Page;
+        var main = page.Locator("main");
+        var name = $"Site {Mark}";
+        await page.GotoAsync(new Uri(Host.Admin, "multi-site/sites").AbsoluteUri);
+        await Expect(page.Locator("main h1")).ToHaveTextAsync(MultiSite("MultiSite.Sites.Page.Heading"));
+        await Expect(main.Locator("tbody tr").First).ToBeVisibleAsync();
+        await page.Locator(".fl-page-header__actions").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = MultiSite("MultiSite.Create.Heading"), Exact = true }).ClickAsync();
+        var create = page.Locator("#multisite-create-dialog");
+        await create.GetByRole(AriaRole.Textbox, new LocatorGetByRoleOptions { Name = MultiSite("MultiSite.Create.Name"), Exact = true }).FillAsync(name);
+        await create.GetByRole(AriaRole.Textbox, new LocatorGetByRoleOptions { Name = MultiSite("MultiSite.Create.Slug"), Exact = true }).FillAsync(Mark);
+        await create.GetByRole(AriaRole.Textbox, new LocatorGetByRoleOptions { Name = MultiSite("MultiSite.Create.DefaultLocale"), Exact = true }).FillAsync("en");
+        await create.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = MultiSite("MultiSite.Create.Create"), Exact = true }).ClickAsync();
+        await Expect(create).ToBeHiddenAsync();
+
+        await main.Locator("tbody").GetByRole(AriaRole.Link, new LocatorGetByRoleOptions { Name = name, Exact = true }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/admin/multi-site/sites/[0-9a-f-]{36}/hosts$"));
+        await Expect(page.Locator("main h1")).ToHaveTextAsync(Ui.Format(MultiSite("MultiSite.Hosts.HeadingOf"), name));
+        await page.Locator(".fl-page-header__actions").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = MultiSite("MultiSite.Hosts.AddHeading"), Exact = true }).ClickAsync();
+        var add = page.Locator("#multisite-add-dialog");
+        var host = $"{Mark}.example.com";
+        await add.GetByRole(AriaRole.Textbox, new LocatorGetByRoleOptions { Name = MultiSite("MultiSite.Hosts.Hostname"), Exact = true }).FillAsync(host);
+        await add.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = MultiSite("MultiSite.Hosts.Add"), Exact = true }).ClickAsync();
+        await Expect(add).ToBeHiddenAsync();
+        var hosts = main.GetByRole(AriaRole.List, new LocatorGetByRoleOptions { Name = MultiSite("MultiSite.Hosts.Heading"), Exact = true });
+        await Expect(hosts.GetByRole(AriaRole.Listitem).Filter(new LocatorFilterOptions { HasText = host })).ToContainTextAsync(MultiSite("MultiSite.Hosts.Primary"));
+    }
+
+    private static string Search(string key) => Repository.Text("plugins/FluentCMS.Plugins.Search.Admin/SearchResources.resx", key);
+
+    private async Task SearchAsync(AdminTab tab)
+    {
+        var page = tab.Page;
+        await page.GotoAsync(new Uri(Host.Admin, "search").AbsoluteUri);
+        await Expect(page.Locator("main h1")).ToHaveTextAsync(Search("Search.Page.Heading"));
+        // The page names a type by the schema's display name, else by its name, which the Blog sample's author is.
+        var author = page.GetByRole(AriaRole.Rowheader, new PageGetByRoleOptions { NameRegex = new Regex("^author$", RegexOptions.IgnoreCase) });
+        var label = (await author.InnerTextAsync()).Trim();
+        await page.Locator("main tbody tr").Filter(new LocatorFilterOptions { Has = author })
+            .GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { NameRegex = new Regex("^" + Regex.Escape(Search("Search.Rebuild.Submit"))) }).ClickAsync();
+        await Expect(page.GetByText(Ui.Format(Search("Search.Rebuild.Started"), label), new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+    }
+
+    private static string Mcp(string key) => Repository.Text("plugins/FluentCMS.Plugins.Mcp.Admin/McpResources.resx", key);
+
+    private async Task McpAsync(AdminTab tab)
+    {
+        var page = tab.Page;
+        await page.GotoAsync(new Uri(Host.Admin, "mcp/clients").AbsoluteUri);
+        await Expect(page.Locator("main h1")).ToHaveTextAsync(Mcp("Mcp.Page.Heading"));
+        var tabs = page.GetByRole(AriaRole.Navigation, new PageGetByRoleOptions { Name = Mcp("Mcp.Tabs.Label"), Exact = true });
+        await Expect(tabs.GetByRole(AriaRole.Link)).ToHaveCountAsync(4);
+        await Expect(tabs.Locator("[aria-current=page]")).ToHaveTextAsync(Mcp("Mcp.Tabs.Clients"));
+        await Expect(page.Locator("main").GetByRole(AriaRole.Table, new LocatorGetByRoleOptions { Name = Mcp("Mcp.Tabs.Clients"), Exact = true })).ToBeVisibleAsync();
+
+        await tabs.GetByRole(AriaRole.Link, new LocatorGetByRoleOptions { Name = Mcp("Mcp.Tabs.Instructions"), Exact = true }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/admin/mcp/instructions$"));
+        var guidelines = Mcp("Mcp.Instructions.Guidelines.Heading");
+        await page.Locator("main tbody").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = $"{Mcp("Mcp.Instructions.WriteRow")} {guidelines}", Exact = true }).ClickAsync();
+        var dialog = page.Locator("#mcp-instruction-dialog");
+        await dialog.GetByRole(AriaRole.Textbox, new LocatorGetByRoleOptions { Name = Mcp("Mcp.Instructions.Guidelines"), Exact = true }).FillAsync($"{Mark} guidelines");
+        await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Mcp("Mcp.Instructions.Save"), Exact = true }).ClickAsync();
+        await Expect(dialog).ToBeHiddenAsync();
+        await Expect(page.Locator("main tbody tr").Filter(new LocatorFilterOptions { HasText = guidelines })).ToContainTextAsync($"{Mark} guidelines");
+    }
+
+    private async Task AiUsageAsync(AdminTab tab)
+    {
+        var page = tab.Page;
+        static string Ai(string key) => Repository.Text("plugins/FluentCMS.Plugins.AiAssist.Admin/AiAssistResources.resx", key);
+        await page.GotoAsync(new Uri(Host.Admin, "ai/usage").AbsoluteUri);
+        await Expect(page.Locator("main h1")).ToHaveTextAsync(Ai("Ai.Usage.Page.Heading"));
+        var tiles = page.GetByRole(AriaRole.Group, new PageGetByRoleOptions { Name = Ai("Ai.Usage.TotalsLabel"), Exact = true });
+        await Expect(tiles).Not.ToHaveAttributeAsync("aria-busy", "true");
+        await Expect(tiles.Locator(".fl-stat-tile__label")).ToHaveTextAsync([Ai("Ai.Usage.Calls"), Ai("Ai.Usage.PromptTokens"), Ai("Ai.Usage.CompletionTokens")]);
+    }
+
     // A PNG of one pixel.
     private static readonly byte[] Png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
 

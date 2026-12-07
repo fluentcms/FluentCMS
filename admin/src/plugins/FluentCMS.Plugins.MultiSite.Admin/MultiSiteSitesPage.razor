@@ -206,9 +206,14 @@
         await ReadAsync();
     }
 
+    // The shell makes and disposes a page of a half once without its services, to check that it can be created.
     public void Dispose()
     {
-        Admin.Changed -= OnContextChanged;
+        if (Admin is not null)
+        {
+            Admin.Changed -= OnContextChanged;
+        }
+
         closing.Cancel();
         closing.Dispose();
     }
