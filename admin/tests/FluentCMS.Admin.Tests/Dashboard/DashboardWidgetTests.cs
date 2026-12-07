@@ -45,7 +45,7 @@ public sealed class DashboardWidgetTests : AdminTestContext
 
         var app = Load([reviews, alpha], enabled: ["reviews", "alpha"]);
 
-        app.WaitForAssertion(() => Headings(app, "main").ShouldBe(["Reviews", "Widget of alpha unavailable", "Review", "Latest reviews"]));
+        app.WaitForAssertion(() => Headings(app, "main").ShouldBe(["Moderation", "Widget of alpha unavailable", "Review", "Latest reviews"]));
         Headings(app, "main .fl-columns__main").ShouldBe(["Widget of alpha unavailable", "Review"]);
         Headings(app, "main .fl-columns__side").ShouldBe(["Latest reviews"]);
         app.FindAll("main .fl-columns ~ .fl-card, main .fl-columns .fl-card").Count.ShouldBe(3);
@@ -80,7 +80,7 @@ public sealed class DashboardWidgetTests : AdminTestContext
     {
         var app = Load([Half("reviews", Widget("ReviewsSettingsPage", WidgetSize.Small, Permission))], enabled: ["reviews"], permitted: false, limited: [Permission]);
 
-        app.WaitForAssertion(() => Headings(app, "main").ShouldBe(["Reviews"]));
+        app.WaitForAssertion(() => Headings(app, "main").ShouldBe(["Moderation"]));
     }
 
     [Fact]
@@ -91,7 +91,7 @@ public sealed class DashboardWidgetTests : AdminTestContext
 
         Navigation.NavigateTo("");
 
-        app.WaitForAssertion(() => Headings(app, "main").ShouldBe(["Reviews"]));
+        app.WaitForAssertion(() => Headings(app, "main").ShouldBe(["Moderation"]));
         loader.Loads.Count.ShouldBe(1);
     }
 
@@ -112,7 +112,7 @@ public sealed class DashboardWidgetTests : AdminTestContext
 
         var unavailable = "Widget of reviews unavailable";
         app.WaitForAssertion(() => Headings(app, "main").ShouldBe(
-            ["Widget of broken unavailable", unavailable, unavailable, unavailable, unavailable, unavailable, "Constructed", "Reviews"]));
+            ["Widget of broken unavailable", unavailable, unavailable, unavailable, unavailable, unavailable, "Constructed", "Moderation"]));
         app.FindAll("main .fl-alert--danger").Select(alert => alert.TextContent.Trim()).ShouldContain("A widget of the plugin broken could not be shown.");
     }
 
@@ -123,7 +123,7 @@ public sealed class DashboardWidgetTests : AdminTestContext
         Management.Grant(Shop, ["schema.read", Permission]);
         Management.Plugins[Shop] = [Plugin("reviews", enabled: false)];
         var app = Load([Half("reviews", Widget("ReviewsSettingsPage", WidgetSize.Small))], enabled: ["reviews"]);
-        app.WaitForAssertion(() => Headings(app, "main").ShouldBe(["Reviews"]));
+        app.WaitForAssertion(() => Headings(app, "main").ShouldBe(["Moderation"]));
 
         await app.InvokeAsync(() => Services.GetRequiredService<AdminContext>().SwitchSiteAsync(Shop));
 

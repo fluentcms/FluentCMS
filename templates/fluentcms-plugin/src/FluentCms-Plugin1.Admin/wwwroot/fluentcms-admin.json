@@ -15,7 +15,7 @@
       "labels": { "en": "Notes" },
       "route": "/starter-plugin",
       "section": "content",
-      "icon": "document",
+      "icon": "file-text",
       "order": 100,
       "permission": "starter-plugin.notes.manage"
     }

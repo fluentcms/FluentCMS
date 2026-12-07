@@ -54,15 +54,26 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
         loader.Loads.ShouldBe(0);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheSamplesNewReviewShowsOnlyWithTheCreatePermission(bool create)
+    {
+        var app = Load(enabled: true, route: "reviews", also: create ? ["reviews.notes.create"] : null);
+
+        app.WaitForAssertion(() => app.Find("main .fl-card dd").TextContent.ShouldBe("0"));
+        app.FindAll("main .fl-page-header__actions a[href='reviews/new']").Count.ShouldBe(create ? 1 : 0);
+    }
+
     [Fact]
     public void TheFirstVisitOfAPageLoadsTheHalfOnceAndRunsConfigureOnceIntoAProviderOfItsOwn()
     {
         var app = Load(enabled: true, route: "reviews");
 
-        app.WaitForAssertion(() => app.Find("main .fl-card p").TextContent.ShouldBe("0"));
+        app.WaitForAssertion(() => app.Find("main .fl-card dd").TextContent.ShouldBe("0"));
         Navigation.NavigateTo("");
         Navigation.NavigateTo("reviews");
-        app.WaitForAssertion(() => app.Find("main .fl-card p").TextContent.ShouldBe("0"));
+        app.WaitForAssertion(() => app.Find("main .fl-card dd").TextContent.ShouldBe("0"));
 
         loader.Loads.ShouldBe(1);
         Plugins.Assemblies.ShouldBe([typeof(ReviewsAdminPlugin).Assembly]);
@@ -125,7 +136,7 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
 
         await app.InvokeAsync(() => Context.SwitchSiteAsync(Shop));
 
-        app.WaitForAssertion(() => app.Find("main .fl-card p").TextContent.ShouldBe("0"));
+        app.WaitForAssertion(() => app.Find("main .fl-card dd").TextContent.ShouldBe("0"));
         loader.Loads.ShouldBe(1);
     }
 
@@ -141,7 +152,7 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
 
         app.FindAll("main button").Single(button => button.TextContent.Trim() == "Try again").Click();
 
-        app.WaitForAssertion(() => app.Find("main .fl-card p").TextContent.ShouldBe("0"), TimeSpan.FromSeconds(10));
+        app.WaitForAssertion(() => app.Find("main .fl-card dd").TextContent.ShouldBe("0"), TimeSpan.FromSeconds(10));
         var history = Services.GetRequiredService<BunitNavigationManager>().History;
         history.Where(entry => entry.Options.ReplaceHistoryEntry).ShouldHaveSingleItem().Uri.ShouldEndWith("reviews");
         Document.Invocations.Count(call => call.Identifier == "focusHeading").ShouldBe(0);
@@ -159,7 +170,7 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
 
         await app.InvokeAsync(() => Context.UseLocaleAsync("fr"));
 
-        app.WaitForAssertion(() => app.Find("main .fl-card p").TextContent.ShouldBe("0"), TimeSpan.FromSeconds(10));
+        app.WaitForAssertion(() => app.Find("main .fl-card dd").TextContent.ShouldBe("0"), TimeSpan.FromSeconds(10));
         Context.Status.ShouldBe(ShellStatus.Ready);
         Document.Invocations.Count(call => call.Identifier == "focusHeading").ShouldBe(0);
         loader.Loads.ShouldBe(1);
@@ -181,7 +192,7 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
 
         held.SetResult();
 
-        app.WaitForAssertion(() => app.Find("main .fl-card p").TextContent.ShouldBe("0"), TimeSpan.FromSeconds(10));
+        app.WaitForAssertion(() => app.Find("main .fl-card dd").TextContent.ShouldBe("0"), TimeSpan.FromSeconds(10));
         switching.IsCompletedSuccessfully.ShouldBeTrue();
         loader.Loads.ShouldBe(1);
     }
@@ -253,7 +264,7 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
 
         app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("This page could not load"));
         app.FindAll("main button").Single(button => button.TextContent.Trim() == "Try again").Click();
-        app.WaitForAssertion(() => app.Find("main .fl-card p").TextContent.ShouldBe("0"));
+        app.WaitForAssertion(() => app.Find("main .fl-card dd").TextContent.ShouldBe("0"));
         loader.Loads.ShouldBe(2);
     }
 
@@ -276,7 +287,7 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
 
         (await picker).ShouldBeOfType<SampleMediaPicker>();
         (await editor).ShouldNotBeNull();
-        app.WaitForAssertion(() => app.Find("main .fl-card p").TextContent.ShouldBe("0"));
+        app.WaitForAssertion(() => app.Find("main .fl-card dd").TextContent.ShouldBe("0"));
         loader.Loads.ShouldBe(1);
         ReviewsAdminPlugin.ConfiguredFor(Services.GetRequiredService<ListFilterRegistry>()).ShouldBe(1);
     }
@@ -362,7 +373,7 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
 
         Navigation.NavigateTo("reviews");
 
-        app.WaitForAssertion(() => app.Find("main .fl-card p").TextContent.ShouldBe("0"));
+        app.WaitForAssertion(() => app.Find("main .fl-card dd").TextContent.ShouldBe("0"));
     }
 
     // A half has the user's formats through the contract (spec 4.17): the moment of the page in the time zone and the culture
@@ -403,7 +414,7 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
         }),
     ];
 
-    private IRenderedComponent<AdminApp> Load(bool enabled, string route = "", bool catalog = true, bool permitted = true, bool ready = true, AdminPluginManifest? manifest = null)
+    private IRenderedComponent<AdminApp> Load(bool enabled, string route = "", bool catalog = true, bool permitted = true, bool ready = true, AdminPluginManifest? manifest = null, string[]? also = null)
     {
         if (catalog)
         {
@@ -412,7 +423,7 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
 
         Services.AddSingleton<ILogger<AdminPlugins>>(log);
         Services.AddScoped<IAdminAssemblyLoader>(_ => loader);
-        Management.Grant(MainSite, permitted ? ["schema.read", Permission] : ["schema.read"]);
+        Management.Grant(MainSite, [.. permitted ? ["schema.read", Permission] : (string[])["schema.read"], .. also ?? []]);
         Management.Plugins[MainSite] = [Plugin("reviews", enabled)];
         Start();
         Navigation.NavigateTo(route);

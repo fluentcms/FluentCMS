@@ -50,7 +50,7 @@ public sealed class AdminPluginManifestTests
             Label = "Reviews.Menu",
             Route = "/reviews",
             Section = AdminSection.Content,
-            Icon = "comment",
+            Icon = "message-square",
             Order = 10,
             Permission = "reviews.notes.manage",
         });
@@ -245,7 +245,7 @@ public sealed class AdminPluginManifestTests
             "name is 'reviews' in the assembly and 'review' in the manifest",
             "adminRange is '[1.0.0,2.0.0)' in the assembly and not set in the manifest",
             $"menu item 'Reviews.Menu' of {Sample}ReviewsPage: section is 'content' in the assembly and 'settings' in the manifest",
-            $"menu item 'Reviews.Menu' of {Sample}ReviewsPage: icon is 'comment' in the assembly and not set in the manifest",
+            $"menu item 'Reviews.Menu' of {Sample}ReviewsPage: icon is 'message-square' in the assembly and not set in the manifest",
             $"menu item 'Reviews.Menu' of {Sample}ReviewsPage: order is '10' in the assembly and '0' in the manifest",
             $"widget 'Reviews.Widget.Title' of {Sample}LatestReviewsWidget: size is 'small' in the assembly and 'wide' in the manifest",
             $"widget 'Reviews.Widget.Title' of {Sample}LatestReviewsWidget: role is 'editor' in the assembly and 'author' in the manifest",

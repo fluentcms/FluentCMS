@@ -392,7 +392,7 @@ public sealed class AdministrationGateTests : AdminTestContext
 
         var app = Load("reviews");
 
-        app.WaitForAssertion(() => app.Find("main .fl-card p").TextContent.ShouldBe("0"));
+        app.WaitForAssertion(() => app.Find("main .fl-card dd").TextContent.ShouldBe("0"));
         Links(app).ShouldBe(["", "reviews"]);
         Loader.Loads.ShouldBe(1);
     }
@@ -408,7 +408,7 @@ public sealed class AdministrationGateTests : AdminTestContext
 
         var app = Load("reviews");
 
-        app.WaitForAssertion(() => app.Find("main .fl-card p").TextContent.ShouldBe("0"));
+        app.WaitForAssertion(() => app.Find("main .fl-card dd").TextContent.ShouldBe("0"));
         Links(app).ShouldBe(["", "reviews"]);
         Loader.Loads.ShouldBe(1);
         Context.Allows("media.read").ShouldBeFalse();

@@ -42,7 +42,7 @@ public sealed class ShoutAction : FieldActionBase
 {
     public override string Label => "Shout";
 
-    public override string? Icon => "edit";
+    public override string? Icon => "pencil";
 
     public override Task<FieldActionResult> RunAsync(FieldActionContext context, CancellationToken cancellationToken) =>
         Task.FromResult(context.Value is JsonValue value && value.TryGetValue<string>(out var text)
