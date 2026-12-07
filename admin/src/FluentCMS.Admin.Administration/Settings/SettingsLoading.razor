@@ -1,10 +1,10 @@
 @* The card of an area while it is read (admin/design/settings-area-states.html#loading): a status over the outline of its
-   fields. "Loading…" with a spinning icon is written on the classes of the library (fluentcms/FluentCMS.Components#230). *@
+   fields. *@
 @inject IStringLocalizer<SettingsResources> L
 
 <FlCard aria-label="@Label" aria-busy="true">
     <div class="fl-stack fl-stack--gap-4">
-        <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Settings.Form.Loading"]</p>
+        <FlEmptyState Size="FlSize.Small" Busy Announce Title="@L["Settings.Form.Loading"]" />
         <div class="fl-stack fl-stack--gap-4" aria-hidden="true">
             <span class="fl-skeleton fl-skeleton--short"></span><span class="fl-skeleton fl-skeleton--l"></span>
             <span class="fl-skeleton fl-skeleton--short"></span><span class="fl-skeleton fl-skeleton--l"></span>
