@@ -23,7 +23,7 @@
         {
             <div class="fl-page-header__actions">
                 <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" popovertarget="new-menu" aria-haspopup="menu">@L["Home.Page.NewEntry"]<FlIcon Icon="FlIcons.ChevronDown" Size="FlSize.Small" /></FlButton>
-                <FlMenu id="new-menu" Label="@L["Home.Page.NewEntryIn"]" Align="FlMenuAlign.End">
+                <FlMenu id="new-menu" Label="@L["Home.Page.NewEntryIn"]" Align="FlAlign.End">
                     <FlMenuGroup Label="@L["Home.Page.NewEntryIn"]">
                         @foreach (var type in parts.Creatable)
                         {
@@ -37,11 +37,11 @@
 
     @if (Context.SchemaRefused)
     {
-        <FlAlert Tone="FlBadgeTone.Info" Announce="false">@L["Shell.Layout.NoSchema"]</FlAlert>
+        <FlAlert Tone="FlTone.Info" Announce="false">@L["Shell.Layout.NoSchema"]</FlAlert>
     }
     @if (Plugins.Catalog.Problems.Count > 0)
     {
-        <FlAlert Tone="FlBadgeTone.Warning" Announce="false">
+        <FlAlert Tone="FlTone.Warning" Announce="false">
             <ChildContent>@L["Home.Page.PluginProblems"]</ChildContent>
             <Actions><FlButton Size="FlSize.Small" Href="system/plugins">@L["Plugins.Problems.Heading"]</FlButton></Actions>
         </FlAlert>
@@ -221,7 +221,7 @@
             new("entry", L["Home.Drafts.Entry"], EntryCell) { RowHeader = true },
             new("status", L["Home.Drafts.Status"], StatusCell),
             new("updated", L["Home.Drafts.Updated"], UpdatedCell),
-            new("open", L["Home.Drafts.Open"], OpenCell) { Actions = true },
+            new("open", L["Home.Drafts.Open"], OpenCell) { ActionsColumn = true },
         ];
         reads.Start();
         Context.Changed += OnChanged;
@@ -270,13 +270,13 @@
             @AdminLabels.Type(row.Type, L)
             @if (row.Entry.ScheduledPublishAt is { } publishes)
             {
-                @(" ")<FlBadge Square Tone="FlBadgeTone.Pending" Icon="FlIcons.Clock">@L["Home.Drafts.Publishes", clock.DayAndTime(publishes)]</FlBadge>
+                @(" ")<FlBadge Square Tone="FlTone.Pending" Icon="FlIcons.Clock">@L["Home.Drafts.Publishes", clock.DayAndTime(publishes)]</FlBadge>
             }
         </span>
     </text>;
 
     private RenderFragment StatusCell(DraftRow row) =>
-        @<FlBadge Dot Tone="@(row.Entry.Status == EntryStatuses.Modified ? FlBadgeTone.Warning : FlBadgeTone.Neutral)">@L[$"Content.Status.{row.Entry.Status}"]</FlBadge>;
+        @<FlBadge Dot Tone="@(row.Entry.Status == EntryStatuses.Modified ? FlTone.Warning : FlTone.Neutral)">@L[$"Content.Status.{row.Entry.Status}"]</FlBadge>;
 
     private RenderFragment UpdatedCell(DraftRow row) => @<text>@(row.Entry.UpdatedAt is { } updated ? clock.Ago(updated) : null)</text>;
 
@@ -286,7 +286,7 @@
     private RenderFragment TotalText(long total) =>
         @<text>@(total == 1 ? L["Home.Types.TotalOne"] : L["Home.Types.Total", clock.Number(total)])</text>;
 
-    private RenderFragment HealthBadge(string status) => @<FlBadge Dot Tone="@(status switch { Healthy => FlBadgeTone.Success, "Degraded" => FlBadgeTone.Warning, _ => FlBadgeTone.Danger })">@L[$"Home.System.{status}"]</FlBadge>;
+    private RenderFragment HealthBadge(string status) => @<FlBadge Dot Tone="@(status switch { Healthy => FlTone.Success, "Degraded" => FlTone.Warning, _ => FlTone.Danger })">@L[$"Home.System.{status}"]</FlBadge>;
 
     private static RenderFragment Fact(string term, string value) =>
         @<div class="fl-description-list__item"><dt>@term</dt><dd>@value</dd></div>;
@@ -298,7 +298,7 @@
         "serviceAccount" => @<FlAvatar Size="FlAvatarSize.Small" Icon="FlIcons.Bot" Category="5" Decorative />,
         "system" => @<FlAvatar Size="FlAvatarSize.Small" Icon="FlIcons.Timer" Category="6" Decorative />,
         _ when string.IsNullOrWhiteSpace(row.ActorName) => @<FlAvatar Size="FlAvatarSize.Small" Icon="FlIcons.User" Decorative />,
-        _ => @<FlAvatar Size="FlAvatarSize.Small" Name="@row.ActorName" Decorative />,
+        _ => @<FlAvatar Size="FlAvatarSize.Small" Person="@row.ActorName" Decorative />,
     };
 
     private string Actor(ActivityRecord row) => row.ActorKind == "system" ? L["Home.Activity.System"] : row.ActorName;
@@ -334,7 +334,7 @@
     private RenderFragment Origin(string origin)
     {
         var name = L[$"Home.Activity.Origin.{origin}"];
-        var tone = origin switch { "api" => FlBadgeTone.Info, "mcp" => FlBadgeTone.Accent, _ => FlBadgeTone.Neutral };
+        var tone = origin switch { "api" => FlTone.Info, "mcp" => FlTone.Accent, _ => FlTone.Neutral };
         return @<FlBadge Square Tone="tone">@(name.ResourceNotFound ? origin : name.Value)</FlBadge>;
     }
 }

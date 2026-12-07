@@ -64,7 +64,7 @@
                 <div class="fl-stack fl-stack--gap-4">
                     @if (refusals.GetValueOrDefault(plugin.Name) is { } refusal)
                     {
-                        <FlAlert Tone="FlBadgeTone.Danger" Assertive>@refusal</FlAlert>
+                        <FlAlert Tone="FlTone.Danger" Assertive>@refusal</FlAlert>
                     }
                     <div class="fl-columns">
                         <div class="fl-columns__main">
@@ -234,12 +234,12 @@
     {
         if (!closing.IsCancellationRequested)
         {
-            Toasts.Show(new FlToastMessage { Title = text, Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = text, Tone = FlTone.Success });
         }
     }
 
     private RenderFragment Badge(PluginInfo plugin) => plugin.Enabled
-        ? @<FlBadge Tone="FlBadgeTone.Success" Dot>@L["Plugins.Entry.EnabledBadge"]</FlBadge>
+        ? @<FlBadge Tone="FlTone.Success" Dot>@L["Plugins.Entry.EnabledBadge"]</FlBadge>
         : @<FlBadge Dot>@L["Plugins.Entry.DisabledBadge"]</FlBadge>;
 
     // The pages of the half, or why there are none to open: a half shows only where its plugin is enabled.

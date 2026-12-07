@@ -37,7 +37,7 @@ else
                         <span class="fl-cluster fl-cluster--gap-1">
                             @if (user.DeactivatedAt is null)
                             {
-                                <FlBadge Tone="FlBadgeTone.Success" Dot>@L["Users.State.Active"]</FlBadge>
+                                <FlBadge Tone="FlTone.Success" Dot>@L["Users.State.Active"]</FlBadge>
                             }
                             else
                             {
@@ -45,7 +45,7 @@ else
                             }
                             @if (LockedOut is not null)
                             {
-                                <FlBadge Tone="FlBadgeTone.Danger" Dot>@L["Users.State.LockedOutShort"]</FlBadge>
+                                <FlBadge Tone="FlTone.Danger" Dot>@L["Users.State.LockedOutShort"]</FlBadge>
                             }
                         </span>
                     </span>
@@ -58,7 +58,7 @@ else
                     <div class="fl-stack fl-stack--gap-4">
                         @if (accountProblem is not null)
                         {
-                            <FlAlert Tone="FlBadgeTone.Danger" Assertive>
+                            <FlAlert Tone="FlTone.Danger" Assertive>
                                 <ChildContent>@accountProblem</ChildContent>
                                 <Actions>
                                     @if (signInWithSecondFactor)
@@ -110,7 +110,7 @@ else
                     <div class="fl-stack fl-stack--gap-4">
                         @if (rolesProblem is not null)
                         {
-                            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@rolesProblem</FlAlert>
+                            <FlAlert Tone="FlTone.Danger" Assertive>@rolesProblem</FlAlert>
                         }
                         @if (user.Roles.Count == 0)
                         {
@@ -254,13 +254,13 @@ else
 
     // Deactivate, reactivate and the two-factor reset give the user a new security stamp, which ends its sessions.
     private Task DeactivateAsync() =>
-        ChangeAsync(Api.DeactivateAsync, new FlToastMessage { Title = L["Users.Detail.Deactivated"], Text = L["Users.Detail.DeactivatedText"], Tone = FlBadgeTone.Success }, endsSessions: true);
+        ChangeAsync(Api.DeactivateAsync, new FlToastMessage { Title = L["Users.Detail.Deactivated"], Text = L["Users.Detail.DeactivatedText"], Tone = FlTone.Success }, endsSessions: true);
 
     private Task ReactivateAsync() =>
-        ChangeAsync(Api.ReactivateAsync, new FlToastMessage { Title = L["Users.Detail.Reactivated"], Tone = FlBadgeTone.Success }, endsSessions: true);
+        ChangeAsync(Api.ReactivateAsync, new FlToastMessage { Title = L["Users.Detail.Reactivated"], Tone = FlTone.Success }, endsSessions: true);
 
     private Task ResetTwoFactorAsync() =>
-        ChangeAsync(Api.ResetTwoFactorAsync, new FlToastMessage { Title = L["Users.Detail.TwoFactorReset"], Tone = FlBadgeTone.Success }, endsSessions: true);
+        ChangeAsync(Api.ResetTwoFactorAsync, new FlToastMessage { Title = L["Users.Detail.TwoFactorReset"], Tone = FlTone.Success }, endsSessions: true);
 
     // A refusal turns the switch back (decided in slice S4, the table of refusals).
     private Task SetMustChangeAsync(bool value)
@@ -268,7 +268,7 @@ else
         mustChange = value;
         return ChangeAsync(
             (id, token) => Api.SetMustChangePasswordAsync(id, value, token),
-            new FlToastMessage { Title = value ? L["Users.Detail.ChangeRequired"] : L["Users.Detail.ChangeWithdrawn"], Tone = FlBadgeTone.Success });
+            new FlToastMessage { Title = value ? L["Users.Detail.ChangeRequired"] : L["Users.Detail.ChangeWithdrawn"], Tone = FlTone.Success });
     }
 
     // A change of the account card, whose answer is the user as it now stands.
@@ -348,7 +348,7 @@ else
         try
         {
             Show(await change(Id, Closing));
-            Toasts.Show(new FlToastMessage { Title = done, Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = done, Tone = FlTone.Success });
             if (Self)
             {
                 // The caller's own roles give what it may do, as users.manage, which this page needs.

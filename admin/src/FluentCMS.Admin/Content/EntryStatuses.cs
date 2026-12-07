@@ -12,11 +12,11 @@ internal static class EntryStatuses
 
     public const string Unpublished = "unpublished";
 
-    public static FlBadgeTone Tone(string status) => status switch
+    public static FlTone Tone(string status) => status switch
     {
-        Published => FlBadgeTone.Success,
-        Modified => FlBadgeTone.Warning,
-        Unpublished => FlBadgeTone.Danger,
-        _ => FlBadgeTone.Neutral,
+        Published => FlTone.Success,
+        Modified => FlTone.Warning,
+        Unpublished => FlTone.Danger,
+        _ => FlTone.Neutral,
     };
 }

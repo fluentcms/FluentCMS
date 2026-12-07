@@ -43,7 +43,7 @@
             }
             @if (RoleScope.IsPublic(role.Id, role.SiteId, role.Name))
             {
-                <FlBadge Tone="FlBadgeTone.Info">@L["Roles.List.PublicBadge"]</FlBadge>
+                <FlBadge Tone="FlTone.Info">@L["Roles.List.PublicBadge"]</FlBadge>
             }
         </span>) { RowHeader = true },
         new("site", L["Roles.List.Site"], role => @<text>@SiteName(role.SiteId)</text>),

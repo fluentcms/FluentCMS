@@ -33,11 +33,11 @@
         @if (alert is not null)
         {
             <div class="fl-card__body" tabindex="-1" @ref="alertElement">
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive>@alert</FlAlert>
+                <FlAlert Tone="FlTone.Danger" Assertive>@alert</FlAlert>
             </div>
         }
         <FlTable TRow="FailedDeliveryRecord" Label="@L["Jobs.Events.Heading"]" Rows="@deliveries" RowId="@(delivery => delivery.Id.ToString("D"))" Columns="@columns"
-                 Loading="@Loading" Flush EmptyContent="@Nothing" />
+                 Busy="@Loading" Flush Empty="@Nothing" />
     </FlCard>
 </div>
 
@@ -56,7 +56,7 @@
     <ChildContent>
         @if (purgeAlert is not null)
         {
-            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@purgeAlert</FlAlert>
+            <FlAlert Tone="FlTone.Danger" Assertive>@purgeAlert</FlAlert>
         }
         <FlField Label="@L["Jobs.Purge.Handler"]" Help="@L["Jobs.Purge.Help"]" Required>
             <FlSelect id="purge-dialog-handler" Options="@HandlerOptions" Placeholder="@L["Jobs.Events.ChooseHandler"]" @bind-Value="handler" />
@@ -108,7 +108,7 @@
         new("actions", L["Jobs.DeadJobs.Actions"], delivery => @<span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1">
             <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="@(() => RetryAsync(delivery))">@L["Jobs.Events.Retry"]<span class="fl-visually-hidden">@Which(delivery)</span></FlButton>
             <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" aria-haspopup="dialog" OnClick="@(() => AskRemove(delivery))">@L["Jobs.Events.RemoveAsk"]<span class="fl-visually-hidden">@Which(delivery)</span></FlButton>
-        </span>) { Actions = true },
+        </span>) { ActionsColumn = true },
     ];
 
     protected override Task OnInitializedAsync() => ReadAsync(1);
@@ -238,7 +238,7 @@
         {
             await change(delivery.Id, Closing);
             Drop(delivery);
-            Toasts.Show(new FlToastMessage { Title = done, Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = done, Tone = FlTone.Success });
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {
@@ -283,7 +283,7 @@
             Toasts.Show(new FlToastMessage
             {
                 Title = purged.Removed == 1 ? L["Jobs.Events.PurgedOne", name] : L["Jobs.Events.Purged", purged.Removed, name],
-                Tone = FlBadgeTone.Success,
+                Tone = FlTone.Success,
             });
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)

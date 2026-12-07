@@ -195,7 +195,7 @@
         @if (folder is { Id: not null, Usable: true })
         {
             <FlButton IconOnly Icon="FlIcons.Ellipsis" Label="@L["Media.Folder.Actions", folder.Path]" popovertarget="media-folder-menu" aria-haspopup="menu" />
-            <FlMenu id="media-folder-menu" Label="@L["Media.Folder.Actions", folder.Path]" Align="FlMenuAlign.End">
+            <FlMenu id="media-folder-menu" Label="@L["Media.Folder.Actions", folder.Path]" Align="FlAlign.End">
                 <FlMenuItem Icon="FlIcons.Pencil" OnClick="StartRename">@L["Media.Folder.Rename"]</FlMenuItem>
                 <FlMenuItem Icon="FlIcons.Folder" OnClick="StartMoveFolder">@L["Media.Folder.Move"]</FlMenuItem>
                 <FlMenuSeparator />
@@ -218,7 +218,7 @@
     };
 
     private RenderFragment? DialogError(string title) => dialogError is { } error
-        ? @<FlAlert Tone="FlBadgeTone.Danger" Assertive Title="@title">@error</FlAlert>
+        ? @<FlAlert Tone="FlTone.Danger" Assertive Title="@title">@error</FlAlert>
         : null;
 
     private void StartCreate() => (naming, renaming, folderName, nameError, dialogError) = (true, false, null, null, null);
@@ -381,7 +381,7 @@
         }
     }
 
-    private void Done(string message) => Toasts.Show(new FlToastMessage { Title = message, Tone = FlBadgeTone.Success });
+    private void Done(string message) => Toasts.Show(new FlToastMessage { Title = message, Tone = FlTone.Success });
 
     // Runs an action of a dialog: a refusal shows in the dialog, and the library is read again after a success.
     private async Task RunAsync(Func<Task> action, bool reload = true)

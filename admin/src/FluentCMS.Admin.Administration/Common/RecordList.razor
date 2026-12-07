@@ -98,8 +98,8 @@ else
             }
             else
             {
-                <FlTable TRow="TItem" Label="@Label" Rows="@items" RowId="@RowId" Columns="@Columns" Loading="@loading" Flush
-                         EmptyContent="@Nothing" />
+                <FlTable TRow="TItem" Label="@Label" Rows="@items" RowId="@RowId" Columns="@Columns" Busy="@loading" Flush
+                         Empty="@Nothing" />
             }
         </FlCard>
     };
@@ -456,7 +456,7 @@ else
     };
 
     private RenderFragment Pager => @<FlPagination Label="@L["Common.List.Pages", Label]" Page="@shown.Page" PageSize="@PageSize"
-                                                   TotalItems="@total" Href="@(number => Address(shown.Search, number))" />;
+                                                   TotalItems="@total" PageHref="@(number => Address(shown.Search, number))" />;
 
     // A refusal answers the same again; anything else, a page past the server's last one too, may not.
     private RenderFragment? Recovery(Failure failure)

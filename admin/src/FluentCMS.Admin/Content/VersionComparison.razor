@@ -12,7 +12,7 @@
 
 @if (failed)
 {
-    <FlAlert Tone="FlBadgeTone.Danger" Assertive>@L["Content.Versions.CompareFailed"]</FlAlert>
+    <FlAlert Tone="FlTone.Danger" Assertive>@L["Content.Versions.CompareFailed"]</FlAlert>
 }
 else if (diff is null)
 {
@@ -200,13 +200,13 @@ else
         _ => L["Content.Versions.ChangedValue"],
     };
 
-    private static FlBadgeTone Tone(DiffRow row) => row switch
+    private static FlTone Tone(DiffRow row) => row switch
     {
-        { Formatting: true } => FlBadgeTone.Neutral,
-        { Kind: DiffKind.Moved } => FlBadgeTone.Info,
-        { Kind: DiffKind.Added } => FlBadgeTone.Success,
-        { Kind: DiffKind.Removed } => FlBadgeTone.Danger,
-        _ => FlBadgeTone.Warning,
+        { Formatting: true } => FlTone.Neutral,
+        { Kind: DiffKind.Moved } => FlTone.Info,
+        { Kind: DiffKind.Added } => FlTone.Success,
+        { Kind: DiffKind.Removed } => FlTone.Danger,
+        _ => FlTone.Warning,
     };
 
     // Changed words are marked by del and ins with their kind named for a screen reader, so that colour is not the only sign.

@@ -76,7 +76,7 @@
                     <div class="fl-page-header__heading">
                         <h1 class="fl-page-header__title" tabindex="-1">@shown.Name</h1>
                         <span class="fl-page-header__state">
-                            <FlBadge Tone="@(shown.Enabled ? FlBadgeTone.Success : FlBadgeTone.Neutral)" Dot>@L[shown.Enabled ? "Webhooks.List.Enabled" : "Webhooks.List.Disabled"]</FlBadge>
+                            <FlBadge Tone="@(shown.Enabled ? FlTone.Success : FlTone.Neutral)" Dot>@L[shown.Enabled ? "Webhooks.List.Enabled" : "Webhooks.List.Disabled"]</FlBadge>
                         </span>
                     </div>
                 </div>
@@ -84,7 +84,7 @@
                     <FlButton Icon="FlIcons.Send" Disabled="@busy" OnClick="PingAsync">@L["Webhooks.Log.Ping"]</FlButton>
                     <FlButton Icon="FlIcons.Pencil" aria-haspopup="dialog" Disabled="@Held" OnClick="@(() => (changing, changedGone) = (true, false))">@L["Webhooks.List.Change"]</FlButton>
                     <FlButton Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.EllipsisVertical" Label="@L["Webhooks.Webhook.More"]" popovertarget="webhook-menu" aria-haspopup="menu" />
-                    <FlMenu id="webhook-menu" Label="@L["Webhooks.Webhook.More"]" Align="FlMenuAlign.End">
+                    <FlMenu id="webhook-menu" Label="@L["Webhooks.Webhook.More"]" Align="FlAlign.End">
                         <FlMenuItem Icon="FlIcons.KeyRound" aria-haspopup="dialog" Disabled="@Held" OnClick="@(() => Ask(Change.Rotate))">@L["Webhooks.Rotate.Action"]</FlMenuItem>
                         <FlMenuSeparator />
                         <FlMenuItem Icon="FlIcons.Trash2" Danger aria-haspopup="dialog" Disabled="@Held" OnClick="@(() => Ask(Change.Delete))">@L["Webhooks.List.Delete"]</FlMenuItem>
@@ -103,7 +103,7 @@
                         }
                         else if (logAlert is { } said)
                         {
-                            <div class="fl-card__intro"><FlAlert Tone="@logAlertTone" Assertive="@(logAlertTone == FlBadgeTone.Danger)">@said</FlAlert></div>
+                            <div class="fl-card__intro"><FlAlert Tone="@logAlertTone" Assertive="@(logAlertTone == FlTone.Danger)">@said</FlAlert></div>
                         }
                         @if (logFailed)
                         {
@@ -120,10 +120,10 @@
                                 <p class="fl-visually-hidden" role="status">@L["Webhooks.Log.Loading"]</p>
                             }
                             <FlTable TRow="WebhookDeliveryRecord" Label="@L["Webhooks.Log.Heading"]" Rows="@(log?.Items ?? [])" RowId="@(attempt => attempt.Id.ToString("D"))"
-                                     Columns="@columns" Flush Loading="@(log is null)">
-                                <EmptyContent>
+                                     Columns="@columns" Flush Busy="@(log is null)">
+                                <Empty>
                                     <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Send" Title="@L["Webhooks.Log.None"]" Text="@L["Webhooks.Log.NoneText"]" />
-                                </EmptyContent>
+                                </Empty>
                             </FlTable>
                         }
                     </FlCard>
@@ -133,7 +133,7 @@
                         <div class="fl-stack fl-stack--gap-4">
                             @if (factsAlert is { } refusal)
                             {
-                                <FlAlert Tone="@(factsGone ? FlBadgeTone.Warning : FlBadgeTone.Danger)" Assertive>
+                                <FlAlert Tone="@(factsGone ? FlTone.Warning : FlTone.Danger)" Assertive>
                                     <span>@refusal</span>
                                     @if (factsGone)
                                     {
@@ -143,7 +143,7 @@
                             }
                             @if (shown.HeadersUnreadable)
                             {
-                                <FlAlert Tone="FlBadgeTone.Warning" Announce="false">@L["Webhooks.Webhook.HeadersUnreadable"]</FlAlert>
+                                <FlAlert Tone="FlTone.Warning" Announce="false">@L["Webhooks.Webhook.HeadersUnreadable"]</FlAlert>
                             }
                             <dl class="fl-description-list">
                                 <div class="fl-description-list__item"><dt>@L["Webhooks.List.Url"]</dt><dd><code class="admin-wrap" dir="ltr">@shown.Url</code></dd></div>
@@ -232,7 +232,7 @@
                 <div class="fl-stack fl-stack--gap-4">
                     @if (dialogError is { } error)
                     {
-                        <FlAlert Tone="@(dialogGone ? FlBadgeTone.Warning : FlBadgeTone.Danger)" Assertive>@error</FlAlert>
+                        <FlAlert Tone="@(dialogGone ? FlTone.Warning : FlTone.Danger)" Assertive>@error</FlAlert>
                     }
                     <p class="fl-dialog__description" id="webhook-rotate-dialog-text">@L["Webhooks.Rotate.Text", shown.Name]</p>
                 </div>
@@ -249,7 +249,7 @@
                 <div class="fl-stack fl-stack--gap-4">
                     @if (dialogError is { } error)
                     {
-                        <FlAlert Tone="FlBadgeTone.Danger" Assertive>@error</FlAlert>
+                        <FlAlert Tone="FlTone.Danger" Assertive>@error</FlAlert>
                     }
                     <p class="fl-dialog__description" id="webhook-delete-dialog-text">@L["Webhooks.Delete.Text", shown.Name]</p>
                 </div>
@@ -292,7 +292,7 @@
     private bool saving;
     private string? following;
     private string? logAlert;
-    private FlBadgeTone logAlertTone = FlBadgeTone.Danger;
+    private FlTone logAlertTone = FlTone.Danger;
     private string? factsAlert;
     private bool factsGone;
     private bool changing;
@@ -367,7 +367,7 @@
             new("event", L["Webhooks.Log.Event"], attempt => @<text><code dir="ltr">@attempt.Event</code><span class="fl-table__meta">@L["Webhooks.Log.AttemptN", WebhookTexts.Number(attempt.Attempt)]</span></text>),
             new("state", L["Webhooks.Log.State"], attempt => @<FlBadge Tone="@WebhookTexts.Tone(attempt.State)" Dot>@WebhookTexts.State(attempt.State, L)</FlBadge>),
             new("answer", L["Webhooks.Log.Answer"], attempt => @<text>@WebhookTexts.Answer(attempt, L)</text>) { Numeric = true },
-            new("actions", L["Webhooks.List.Actions"], ActionsCell) { Actions = true },
+            new("actions", L["Webhooks.List.Actions"], ActionsCell) { ActionsColumn = true },
         ];
         await ReadAsync();
         try
@@ -506,11 +506,11 @@
             }
             catch (Exception exception) when (WebhookProblems.IsFailure(exception))
             {
-                Alert(L[WebhookProblems.IsForbidden(exception) ? "Webhooks.List.Forbidden" : ping ? "Webhooks.Log.PingFailedToQueue" : "Webhooks.Log.RedeliverFailedToQueue"], FlBadgeTone.Danger);
+                Alert(L[WebhookProblems.IsForbidden(exception) ? "Webhooks.List.Forbidden" : ping ? "Webhooks.Log.PingFailedToQueue" : "Webhooks.Log.RedeliverFailedToQueue"], FlTone.Danger);
                 return;
             }
 
-            Toasts.Show(new FlToastMessage { Title = L[ping ? "Webhooks.Log.PingQueuedToast" : "Webhooks.Log.RedeliverQueuedToast"], Text = L["Webhooks.Log.QueuedText"], Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = L[ping ? "Webhooks.Log.PingQueuedToast" : "Webhooks.Log.RedeliverQueuedToast"], Text = L["Webhooks.Log.QueuedText"], Tone = FlTone.Success });
             following = L[ping ? "Webhooks.Log.PingQueued" : "Webhooks.Log.RedeliverQueued"];
             await InvokeAsync(StateHasChanged);
             page = 1;
@@ -532,7 +532,7 @@
             }
 
             following = null;
-            Alert(L["Webhooks.Log.StillQueued"], FlBadgeTone.Info);
+            Alert(L["Webhooks.Log.StillQueued"], FlTone.Info);
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {
@@ -550,17 +550,17 @@
         if (result.State == "succeeded")
         {
             var text = L["Webhooks.Log.ResultSucceeded", what, result.StatusCode is { } code ? WebhookTexts.Number(code) : "", WebhookTexts.Number(result.DurationMs)];
-            Toasts.Show(new FlToastMessage { Title = text, Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = text, Tone = FlTone.Success });
             return;
         }
 
-        Alert(L["Webhooks.Log.ResultFailed", what, result.StatusCode is { } status ? L["Webhooks.Log.ResultStatus", WebhookTexts.Number(status)] : result.Error ?? WebhookTexts.State(result.State, L)], FlBadgeTone.Danger);
+        Alert(L["Webhooks.Log.ResultFailed", what, result.StatusCode is { } status ? L["Webhooks.Log.ResultStatus", WebhookTexts.Number(status)] : result.Error ?? WebhookTexts.State(result.State, L)], FlTone.Danger);
     }
 
-    private void Alert(string text, FlBadgeTone tone)
+    private void Alert(string text, FlTone tone)
     {
         (logAlert, logAlertTone) = (text, tone);
-        Announcer.Announce(text, tone == FlBadgeTone.Danger ? AnnouncementPoliteness.Assertive : AnnouncementPoliteness.Polite);
+        Announcer.Announce(text, tone == FlTone.Danger ? AnnouncementPoliteness.Assertive : AnnouncementPoliteness.Polite);
     }
 
     // The whole webhook is sent again with Enabled changed; its headers keep their values, since the address is the same.
@@ -575,7 +575,7 @@
         try
         {
             webhook = await Api.UpdateWebhookAsync(current.Id, WebhooksApi.Toggled(current, on), Closing);
-            Toasts.Show(new FlToastMessage { Title = L[on ? "Webhooks.List.TurnedOn" : "Webhooks.List.TurnedOff", current.Name], Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = L[on ? "Webhooks.List.TurnedOn" : "Webhooks.List.TurnedOff", current.Name], Tone = FlTone.Success });
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {
@@ -597,7 +597,7 @@
     private void Saved(WebhookSaved saved)
     {
         (webhook, changing) = (saved.Webhook, false);
-        Toasts.Show(new FlToastMessage { Title = L["Webhooks.List.Saved", saved.Webhook.Name], Tone = FlBadgeTone.Success });
+        Toasts.Show(new FlToastMessage { Title = L["Webhooks.List.Saved", saved.Webhook.Name], Tone = FlTone.Success });
     }
 
     // A webhook deleted while its drawer was open is read again once the drawer closes, and shows as not found.
@@ -674,11 +674,11 @@
         try
         {
             await Api.DeleteWebhookAsync(current.Id, CancellationToken.None);
-            Toasts.Show(new FlToastMessage { Title = L["Webhooks.Delete.Deleted", current.Name], Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = L["Webhooks.Delete.Deleted", current.Name], Tone = FlTone.Success });
         }
         catch (Exception exception) when (WebhookProblems.IsGone(exception))
         {
-            Toasts.Show(new FlToastMessage { Title = L["Webhooks.List.Gone", current.Name], Tone = FlBadgeTone.Warning });
+            Toasts.Show(new FlToastMessage { Title = L["Webhooks.List.Gone", current.Name], Tone = FlTone.Warning });
         }
         catch (Exception exception) when (WebhookProblems.IsFailure(exception))
         {

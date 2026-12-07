@@ -339,11 +339,11 @@
         }
     };
 
-    private static FlBadgeTone Tone(string state) => state switch
+    private static FlTone Tone(string state) => state switch
     {
-        "published" => FlBadgeTone.Success,
-        "modified" => FlBadgeTone.Warning,
-        "unpublished" => FlBadgeTone.Danger,
-        _ => FlBadgeTone.Neutral,
+        "published" => FlTone.Success,
+        "modified" => FlTone.Warning,
+        "unpublished" => FlTone.Danger,
+        _ => FlTone.Neutral,
     };
 }

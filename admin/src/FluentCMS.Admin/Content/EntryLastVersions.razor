@@ -37,14 +37,14 @@
                             @Saved(who, version.Number)
                             @if (string.Equals(version.Status, EntryStatuses.Published, StringComparison.OrdinalIgnoreCase))
                             {
-                                <span class="fl-timeline__detail"><FlBadge Tone="FlBadgeTone.Success" Dot>@L[$"Content.Status.{EntryStatuses.Published}"]</FlBadge></span>
+                                <span class="fl-timeline__detail"><FlBadge Tone="FlTone.Success" Dot>@L[$"Content.Status.{EntryStatuses.Published}"]</FlBadge></span>
                             }
                         </p>
                         <span class="fl-timeline__time">
                             <time datetime="@version.CreatedAt.ToString("O", System.Globalization.CultureInfo.InvariantCulture)">@clock!.Ago(version.CreatedAt)</time>
                             @if (EntryVersionsPanel.Named(L, "Content.Versions.Origin", version.Origin) is { Length: > 0 } origin)
                             {
-                                @(" ")<FlBadge Square Tone="@(version.Origin == "mcp" ? FlBadgeTone.Accent : FlBadgeTone.Neutral)">@origin</FlBadge>
+                                @(" ")<FlBadge Square Tone="@(version.Origin == "mcp" ? FlTone.Accent : FlTone.Neutral)">@origin</FlBadge>
                             }
                         </span>
                     </li>
@@ -149,7 +149,7 @@
         "apiKey" or "serviceAccount" => @<FlAvatar Size="FlAvatarSize.Small" Decorative Icon="FlIcons.Bot" Category="5" />,
         "system" => @<FlAvatar Size="FlAvatarSize.Small" Decorative Icon="FlIcons.Timer" Category="6" />,
         "anonymous" => @<FlAvatar Size="FlAvatarSize.Small" Decorative Icon="FlIcons.User" />,
-        _ => @<FlAvatar Size="FlAvatarSize.Small" Decorative Name="@who" />,
+        _ => @<FlAvatar Size="FlAvatarSize.Small" Decorative Person="@who" />,
     };
 
     // "{0} saved version {1}", with who in bold.

@@ -28,7 +28,7 @@
     <FlCard Flush="@(failure is null && notes is { Count: > 0 })" aria-label="@Text["Starter.Notes.Heading"]">
         @if (failure is not null)
         {
-            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@failure</FlAlert>
+            <FlAlert Tone="FlTone.Danger" Assertive>@failure</FlAlert>
         }
         else if (notes is null)
         {
@@ -56,7 +56,7 @@
         <form id="starter-add-form" class="fl-stack fl-stack--gap-4" @onsubmit="AddAsync">
             @if (addFailure is { } refused)
             {
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive Title="@refused.Title">@refused.Text</FlAlert>
+                <FlAlert Tone="FlTone.Danger" Assertive Title="@refused.Title">@refused.Text</FlAlert>
             }
             <FlField Label="@Text["Starter.Notes.Text"]" Help="@Text["Starter.Notes.TextHelp"]" Error="@textError" Required="true">
                 <FlTextArea @bind-Value="draft" Rows="4" MaxLength="500" UpdateOnInput autofocus />
@@ -132,7 +132,7 @@
         {
             await Api.AddNoteAsync(draft, CancellationToken.None);
             adding = false;
-            Toasts.Show(new FlToastMessage { Title = Text["Starter.Notes.Added"], Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = Text["Starter.Notes.Added"], Tone = FlTone.Success });
             await ReadAsync();
         }
         catch (ApiProblemException problem) when (problem.Problem.Status == 400)

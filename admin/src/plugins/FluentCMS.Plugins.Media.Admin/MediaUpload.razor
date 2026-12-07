@@ -114,8 +114,8 @@
         if (done + not > 0)
         {
             Toasts.Show(not == 0
-                ? new FlToastMessage { Title = L["Media.Upload.Finished", MediaFormat.Number(done)], Tone = FlBadgeTone.Success }
-                : new FlToastMessage { Title = L["Media.Upload.FinishedWithRefused", MediaFormat.Number(done), MediaFormat.Number(not)], Text = L["Media.Upload.FinishedWhy"], Tone = FlBadgeTone.Warning });
+                ? new FlToastMessage { Title = L["Media.Upload.Finished", MediaFormat.Number(done)], Tone = FlTone.Success }
+                : new FlToastMessage { Title = L["Media.Upload.FinishedWithRefused", MediaFormat.Number(done), MediaFormat.Number(not)], Text = L["Media.Upload.FinishedWhy"], Tone = FlTone.Warning });
         }
 
         if (done > 0 || stopped)

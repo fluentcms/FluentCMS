@@ -72,7 +72,7 @@ else
         creating = false;
         if (disposed || Id is not null)
         {
-            Toasts.Show(new FlToastMessage { Title = L["Webhooks.List.CreatedSecretLost", saved.Webhook.Name], Tone = FlBadgeTone.Warning });
+            Toasts.Show(new FlToastMessage { Title = L["Webhooks.List.CreatedSecretLost", saved.Webhook.Name], Tone = FlTone.Warning });
             return;
         }
 
@@ -81,7 +81,7 @@ else
             ShowSecret(new WebhookSecret(saved.Webhook.Id, made, false));
         }
 
-        Toasts.Show(new FlToastMessage { Title = L["Webhooks.List.Created", saved.Webhook.Name], Tone = FlBadgeTone.Success });
+        Toasts.Show(new FlToastMessage { Title = L["Webhooks.List.Created", saved.Webhook.Name], Tone = FlTone.Success });
         Navigation.NavigateTo(WebhookRoutes.Webhook(saved.Webhook.Id));
     }
 

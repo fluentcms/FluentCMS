@@ -67,7 +67,7 @@ else
                     {
                         <FlButton Icon="FlIcons.RefreshCw" aria-haspopup="dialog" Disabled="@busy" OnClick="@(() => Ask(Change.Rotate))">@L["ApiKeys.Key.Rotate"]</FlButton>
                         <FlButton Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.EllipsisVertical" Label="@L["ApiKeys.Key.More"]" popovertarget="key-menu" aria-haspopup="menu" />
-                        <FlMenu id="key-menu" Label="@L["ApiKeys.Key.More"]" Align="FlMenuAlign.End">
+                        <FlMenu id="key-menu" Label="@L["ApiKeys.Key.More"]" Align="FlAlign.End">
                             <FlMenuItem Icon="FlIcons.Timer" aria-haspopup="dialog" OnClick="@(() => Ask(Change.Expire))">@L["ApiKeys.Key.Expire"]</FlMenuItem>
                             <FlMenuSeparator />
                             <FlMenuItem Icon="FlIcons.X" Danger aria-haspopup="dialog" OnClick="@(() => Ask(Change.Revoke))">@L["ApiKeys.Key.Revoke"]</FlMenuItem>
@@ -79,11 +79,11 @@ else
 
         @if (actionError is { } refusal)
         {
-            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@refusal</FlAlert>
+            <FlAlert Tone="FlTone.Danger" Assertive>@refusal</FlAlert>
         }
         @if (key.Revoked)
         {
-            <FlAlert Tone="FlBadgeTone.Info" Announce="false">@L["ApiKeys.Key.RevokedNote"]</FlAlert>
+            <FlAlert Tone="FlTone.Info" Announce="false">@L["ApiKeys.Key.RevokedNote"]</FlAlert>
         }
         @SecretCard
 
@@ -271,7 +271,7 @@ else
         }
 
         (secret, secretOf, secretRotated, secretNumber) = (newSecret, id, false, secretNumber + 1);
-        Toasts.Show(new FlToastMessage { Title = L["ApiKeys.New.Created", name], Tone = FlBadgeTone.Success });
+        Toasts.Show(new FlToastMessage { Title = L["ApiKeys.New.Created", name], Tone = FlTone.Success });
         Navigation.NavigateTo(ApiKeyRoutes.Key(id), replace: true);
         return Task.CompletedTask;
     }
@@ -425,7 +425,7 @@ else
     private void Done(string text)
     {
         asked = null;
-        Toasts.Show(new FlToastMessage { Title = text, Tone = FlBadgeTone.Success });
+        Toasts.Show(new FlToastMessage { Title = text, Tone = FlTone.Success });
     }
 
     // A refusal is named by what it means: a role below the key's (403), a key gone from the caller's reach (404), a key

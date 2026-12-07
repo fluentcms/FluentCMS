@@ -15,7 +15,7 @@
             <p class="fl-help" id="@acceptsId">@AcceptsText</p>
             @if (failed)
             {
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive Title="@L["Media.Picker.Failed"]" />
+                <FlAlert Tone="FlTone.Danger" Assertive Title="@L["Media.Picker.Failed"]" />
             }
             <MediaBrowser @ref="browser"
                           State="@state"

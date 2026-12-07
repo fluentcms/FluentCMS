@@ -23,7 +23,7 @@
     @if (Context.Sites.Count > 1)
     {
         <FlButton id="site-menu-button" Size="FlSize.Large" Block IconEnd="FlIcons.ChevronsUpDown" popovertarget="site-menu" aria-haspopup="menu">
-            <FlAvatar Name="@current.Name" Size="FlAvatarSize.Small" Decorative />
+            <FlAvatar Person="@current.Name" Size="FlAvatarSize.Small" Decorative />
             <span class="fl-avatar__text" aria-hidden="true"><span>@current.Name</span><small>@L["Shell.SiteSwitcher.Subtitle", locales]</small></span>
             <span class="fl-visually-hidden">@L["Shell.SiteSwitcher.Switch", current.Name, locales]</span>
         </FlButton>
@@ -51,7 +51,7 @@
     else
     {
         <div class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2">
-            <FlAvatar Name="@current.Name" Size="FlAvatarSize.Small" Decorative />
+            <FlAvatar Person="@current.Name" Size="FlAvatarSize.Small" Decorative />
             <span class="fl-avatar__text" aria-hidden="true"><span>@current.Name</span><small>@L["Shell.SiteSwitcher.Subtitle", locales]</small></span>
             <span class="fl-visually-hidden">@L["Shell.SiteSwitcher.Named", current.Name, locales]</span>
         </div>

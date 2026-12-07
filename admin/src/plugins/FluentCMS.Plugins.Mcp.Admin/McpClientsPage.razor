@@ -30,14 +30,14 @@
     <FlCard aria-label="@L["Mcp.Tabs.Clients"]" aria-busy="@(clients is null && !failed ? "true" : null)" Flush Footer="@(clients is null ? null : ServiceAccounts)">
         @if (notice is { } warning)
         {
-            <div class="fl-card__body"><FlAlert Tone="FlBadgeTone.Warning" Assertive>@warning</FlAlert></div>
+            <div class="fl-card__body"><FlAlert Tone="FlTone.Warning" Assertive>@warning</FlAlert></div>
         }
         else if (Waiting > 0)
         {
-            <div class="fl-card__body"><FlAlert Tone="FlBadgeTone.Info">@(Waiting == 1 ? L["Mcp.Clients.WaitingOne"] : L["Mcp.Clients.Waiting", Waiting])</FlAlert></div>
+            <div class="fl-card__body"><FlAlert Tone="FlTone.Info">@(Waiting == 1 ? L["Mcp.Clients.WaitingOne"] : L["Mcp.Clients.Waiting", Waiting])</FlAlert></div>
         }
         <FlTable TRow="McpClient" Label="@L["Mcp.Tabs.Clients"]" Rows="@(clients ?? [])" RowId="@(client => client.Id.ToString("D"))" Columns="@Columns"
-                 Loading="@(clients is null && !failed)" Flush EmptyContent="@Nothing" class="mcp-clients" />
+                 Busy="@(clients is null && !failed)" Flush Empty="@Nothing" class="mcp-clients" />
     </FlCard>
 </div>
 
@@ -46,7 +46,7 @@
         <form id="mcp-register-form" class="fl-stack fl-stack--gap-4" @onsubmit="RegisterAsync">
             @if (registerAlert is { } refused)
             {
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive Title="@refused.Title">@refused.Text</FlAlert>
+                <FlAlert Tone="FlTone.Danger" Assertive Title="@refused.Title">@refused.Text</FlAlert>
             }
             <p class="fl-dialog__description">@L["Mcp.Register.Intro"]</p>
             <FlField Label="@L["Mcp.Register.Name"]" Help="@L["Mcp.Register.NameHelp"]">
@@ -84,7 +84,7 @@
     <ChildContent>
         @if (dialogError is { } error)
         {
-            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@error</FlAlert>
+            <FlAlert Tone="FlTone.Danger" Assertive>@error</FlAlert>
         }
         @if (roleFor is not null)
         {
@@ -105,7 +105,7 @@
     <ChildContent>
         @if (dialogError is { } error)
         {
-            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@error</FlAlert>
+            <FlAlert Tone="FlTone.Danger" Assertive>@error</FlAlert>
         }
     </ChildContent>
     <Footer>
@@ -169,7 +169,7 @@
         new("activity", L["Mcp.Clients.LastActivity"], client => client.LastActivityAt is { } last
             ? @<text>@Formats.FormatDateTime(last)</text>
             : @<span class="fl-table__meta">@L["Mcp.Clients.Never"]</span>),
-        new("actions", L["Mcp.Clients.Actions"], ActionsCell) { Actions = true },
+        new("actions", L["Mcp.Clients.Actions"], ActionsCell) { ActionsColumn = true },
     ];
 
     private RenderFragment ServiceAccounts => @<span>@L["Mcp.Clients.ServiceAccounts"] <a class="fl-link" href="api-keys">@L["Mcp.Clients.ManagementKeys"]</a></span>;
@@ -192,15 +192,15 @@
 
     private RenderFragment StatusCell(McpClient client) => client.Status switch
     {
-        Pending => @<FlBadge Tone="FlBadgeTone.Warning" Dot>@StatusText(client.Status)</FlBadge>,
-        Approved => @<FlBadge Tone="FlBadgeTone.Success" Dot>@StatusText(client.Status)</FlBadge>,
+        Pending => @<FlBadge Tone="FlTone.Warning" Dot>@StatusText(client.Status)</FlBadge>,
+        Approved => @<FlBadge Tone="FlTone.Success" Dot>@StatusText(client.Status)</FlBadge>,
         _ => @<FlBadge Dot>@StatusText(client.Status)</FlBadge>,
     };
 
     private RenderFragment RoleCell(McpClient client) =>
         client.RoleName is { } role ? @<text>@role</text>
         : client.RoleId is null ? @<span class="fl-table__meta">@L["Mcp.Clients.NoRole"]</span>
-        : @<text><FlBadge Tone="FlBadgeTone.Danger" Dot>@L["Mcp.Clients.RoleDeleted"]</FlBadge><span class="fl-table__meta">@L["Mcp.Clients.RoleGone"]</span></text>;
+        : @<text><FlBadge Tone="FlTone.Danger" Dot>@L["Mcp.Clients.RoleDeleted"]</FlBadge><span class="fl-table__meta">@L["Mcp.Clients.RoleGone"]</span></text>;
 
     // Approve stays a button of a waiting row; the other actions are in its menu (B7).
     private RenderFragment ActionsCell(McpClient client)
@@ -215,7 +215,7 @@
                 </FlButton>
             }
             <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.Ellipsis" Label="@label" popovertarget="@menu" aria-haspopup="menu" Disabled="@busy" />
-            <FlMenu id="@menu" Label="@label" Align="FlMenuAlign.End">
+            <FlMenu id="@menu" Label="@label" Align="FlAlign.End">
                 @switch (client.Status)
                 {
                     case Pending:
@@ -238,7 +238,7 @@
     {
         if (roles is null && rolesFailed)
         {
-            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@L["Mcp.Roles.Failed"]</FlAlert>
+            <FlAlert Tone="FlTone.Danger" Assertive>@L["Mcp.Roles.Failed"]</FlAlert>
             <div><FlButton Icon="FlIcons.RefreshCw" OnClick="ReadRolesAsync">@L["Mcp.TryAgain"]</FlButton></div>
         }
         else if (roles is null)
@@ -410,7 +410,7 @@
         (roleFor, confirmFor, notice) = (null, null, warning);
         if (done is not null)
         {
-            Toasts.Show(new FlToastMessage { Title = done, Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = done, Tone = FlTone.Success });
         }
 
         await ReadAsync();
@@ -481,7 +481,7 @@
         }
 
         (registering, registeredId) = (false, client.ClientId);
-        Toasts.Show(new FlToastMessage { Title = L["Mcp.Register.Registered", client.Name], Tone = FlBadgeTone.Success });
+        Toasts.Show(new FlToastMessage { Title = L["Mcp.Register.Registered", client.Name], Tone = FlTone.Success });
         await ReadAsync();
     }
 }

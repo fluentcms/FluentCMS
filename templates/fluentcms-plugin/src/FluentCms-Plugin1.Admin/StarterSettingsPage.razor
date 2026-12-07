@@ -8,7 +8,7 @@
 <FlCard Title="@Text["Starter.Settings.Heading"]" Footer="@(read ? SaveButton : null)">
     @if (readFailure is not null)
     {
-        <FlAlert Tone="FlBadgeTone.Danger" Assertive>@readFailure</FlAlert>
+        <FlAlert Tone="FlTone.Danger" Assertive>@readFailure</FlAlert>
     }
     else if (!read)
     {
@@ -19,7 +19,7 @@
         <form id="starter-settings-form" class="fl-stack fl-stack--gap-4" @onsubmit="SaveAsync">
             @if (saveFailure is not null)
             {
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive>@saveFailure</FlAlert>
+                <FlAlert Tone="FlTone.Danger" Assertive>@saveFailure</FlAlert>
             }
             <FlField Label="@Text["Starter.Settings.MaxNotes"]" Error="@error" Required="true">
                 <FlNumberInput @bind-Value="maxNotes" Min="1" Step="1" class="fl-input--short" />
@@ -77,7 +77,7 @@
         {
             var saved = await Api.SaveSettingsAsync(new StarterSettingsValue((int)maxNotes!.Value), version, CancellationToken.None);
             (maxNotes, savedMaxNotes, version) = (saved.Value.MaxNotes, saved.Value.MaxNotes, saved.Version);
-            Toasts.Show(new FlToastMessage { Title = Text["Starter.Settings.Saved"], Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = Text["Starter.Settings.Saved"], Tone = FlTone.Success });
         }
         catch (ApiProblemException problem)
         {

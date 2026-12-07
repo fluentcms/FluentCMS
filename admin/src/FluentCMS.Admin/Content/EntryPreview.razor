@@ -29,7 +29,7 @@
             </div>
             @if (failed)
             {
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive>
+                <FlAlert Tone="FlTone.Danger" Assertive>
                     <ChildContent>@L["Content.Preview.Failed"]</ChildContent>
                     <Actions><FlButton Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="ReloadAsync">@L["Content.Preview.Reload"]</FlButton></Actions>
                 </FlAlert>
@@ -46,11 +46,11 @@
             {
                 @if (refreshFailed)
                 {
-                    <FlAlert Tone="FlBadgeTone.Warning" Assertive>@L["Content.Preview.NotRefreshed"]</FlAlert>
+                    <FlAlert Tone="FlTone.Warning" Assertive>@L["Content.Preview.NotRefreshed"]</FlAlert>
                 }
                 @if (silent)
                 {
-                    <FlAlert Tone="FlBadgeTone.Info">@L["Content.Preview.Silent"]</FlAlert>
+                    <FlAlert Tone="FlTone.Info">@L["Content.Preview.Silent"]</FlAlert>
                 }
                 <p role="status">@L["Content.Preview.Showing", navigated ?? Shown(new Uri(frameUrl!))]</p>
                 <div class="admin-preview__scroll">

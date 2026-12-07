@@ -151,8 +151,8 @@ public sealed class AdminAppTests : AdminTestContext
 
         var texts = Services.GetRequiredService<IFlTextProvider>();
 
-        texts.GetText(FlText.SkipToContent).ShouldBe("Skip to main content");
-        texts.GetText(FlText.OpenNavigation).ShouldBe("Open the navigation");
+        texts.GetText(FlText.AppShellSkipToContent).ShouldBe("Skip to main content");
+        texts.GetText(FlText.AppShellOpenNavigation).ShouldBe("Open the navigation");
         texts.GetText(FlText.Close).ShouldBe("Close");
         texts.GetText(FlText.CommandPaletteRun).ShouldBe("to open");
         texts.GetText(FlText.CommandPaletteEmpty).ShouldBe("Nothing matches “{0}”");

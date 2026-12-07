@@ -16,7 +16,7 @@
         <div class="fl-stack fl-stack--gap-4">
             @if (problem is not null)
             {
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive>@problem</FlAlert>
+                <FlAlert Tone="FlTone.Danger" Assertive>@problem</FlAlert>
             }
             <div>@L["Users.Invite.Intro"]</div>
             <form id="invite-form" novalidate @onsubmit="SendAsync">
@@ -27,7 +27,7 @@
             </form>
             @if (RolesFailed)
             {
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive>
+                <FlAlert Tone="FlTone.Danger" Assertive>
                     <ChildContent>@L["Users.Invite.RolesFailed"]</ChildContent>
                     <Actions><FlButton Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="OnRetryRoles">@L["Users.Invite.RolesTryAgain"]</FlButton></Actions>
                 </FlAlert>
@@ -114,7 +114,7 @@
             {
                 Title = L["Users.Invite.Sent", invitation.Email],
                 Text = L["Users.Invite.SentUntil", FluentCMS.Admin.Dashboard.DashboardTime.FullDayAndTime(Formats, Admin, invitation.ExpiresAt)],
-                Tone = FlBadgeTone.Success,
+                Tone = FlTone.Success,
             });
             sent = true;
         }

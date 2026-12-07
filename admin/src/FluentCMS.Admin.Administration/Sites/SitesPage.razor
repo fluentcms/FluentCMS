@@ -338,7 +338,7 @@
             {
                 Title = L["Sites.Site.Saved"],
                 Text = defaultLocale is null ? null : L["Sites.Site.DefaultSaved", Named(changed.DefaultLocale)].Value,
-                Tone = FlBadgeTone.Success,
+                Tone = FlTone.Success,
             });
             if (renames)
             {
@@ -504,7 +504,7 @@
                 return;
             }
 
-            Toasts.Show(new FlToastMessage { Title = done, Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = done, Tone = FlTone.Success });
             changed = true;
             if (fallbacks)
             {
@@ -599,7 +599,7 @@
                 return;
             }
 
-            Toasts.Show(new FlToastMessage { Title = L["Sites.Add.Added", locale.Code], Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = L["Sites.Add.Added", locale.Code], Tone = FlTone.Success });
             added = true;
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -684,7 +684,7 @@
             <span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2">
                 @if (isDefault)
                 {
-                    <FlBadge Tone="FlBadgeTone.Accent">@L["Sites.Locales.Default"]</FlBadge>
+                    <FlBadge Tone="FlTone.Accent">@L["Sites.Locales.Default"]</FlBadge>
                 }
                 else
                 {
@@ -693,7 +693,7 @@
                 }
                 <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.Ellipsis" Label="@L["Sites.Locales.Actions", Named(locale)]"
                           popovertarget="@menu" aria-haspopup="menu" Disabled="@(busy || gone)" />
-                <FlMenu id="@menu" Label="@L["Sites.Locales.Actions", Named(locale)]" Align="FlMenuAlign.End">
+                <FlMenu id="@menu" Label="@L["Sites.Locales.Actions", Named(locale)]" Align="FlAlign.End">
                     <FlMenuItem Icon="FlIcons.ArrowUp" Disabled="@(index <= 0)" OnClick="@(() => MoveAsync(index, -1))">@L["Sites.Locales.MoveUp"]</FlMenuItem>
                     <FlMenuItem Icon="FlIcons.ArrowDown" Disabled="@(index >= locales.Count - 1)" OnClick="@(() => MoveAsync(index, 1))">@L["Sites.Locales.MoveDown"]</FlMenuItem>
                     <FlMenuSeparator />
@@ -716,6 +716,6 @@
     {
         null => _ => { },
         { Info: true } => @<FlAlert>@problem.Text</FlAlert>,
-        _ => @<FlAlert Tone="FlBadgeTone.Danger" Assertive Title="@problem.Title">@problem.Text</FlAlert>,
+        _ => @<FlAlert Tone="FlTone.Danger" Assertive Title="@problem.Title">@problem.Text</FlAlert>,
     };
 }

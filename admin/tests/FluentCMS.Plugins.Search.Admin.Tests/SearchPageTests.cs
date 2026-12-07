@@ -37,7 +37,7 @@ public sealed class SearchPageTests : SearchTestContext
         sent.Body!.ToJsonString().ShouldBe("""{"type":"product"}""");
         var toast = Toasts.Shown.Single();
         (toast.Title, toast.Text, toast.Tone, toast.ActionLabel, toast.Duration)
-            .ShouldBe(("The rebuild of Product page has started.", null, FlBadgeTone.Success, "Follow the job", Timeout.InfiniteTimeSpan));
+            .ShouldBe(("The rebuild of Product page has started.", null, FlTone.Success, "Follow the job", null));
 
         await cut.InvokeAsync(() => toast.OnAction.InvokeAsync());
         Services.GetRequiredService<NavigationManager>().Uri.ShouldEndWith($"/jobs/{RebuildJob:D}");

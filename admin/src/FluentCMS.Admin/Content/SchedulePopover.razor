@@ -36,7 +36,7 @@
             }
             @if (problem is not null)
             {
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive>@problem</FlAlert>
+                <FlAlert Tone="FlTone.Danger" Assertive>@problem</FlAlert>
             }
         </div>
     </ChildContent>
@@ -100,7 +100,14 @@
 
     private IReadOnlyList<FlRadioOption> ActionOptions => [.. Actions.Select(name => new FlRadioOption(name, L[$"Content.Schedule.Action.{name}"]))];
 
-    private string Earliest => Formats.Local(Time.GetUtcNow()).ToString("yyyy-MM-dd'T'HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+    private DateTime Earliest
+    {
+        get
+        {
+            var now = Formats.Local(Time.GetUtcNow());
+            return new DateTime(now.Ticks - now.Ticks % TimeSpan.TicksPerMinute, now.Kind);
+        }
+    }
 
     private string? Note
     {
@@ -181,7 +188,7 @@
             Toasts.Show(new FlToastMessage
             {
                 Title = L[$"Content.Schedule.Done.{action}", DashboardTime.FullDayAndTime(Formats, L, answer.RunAt), Formats.ZoneId],
-                Tone = FlBadgeTone.Success,
+                Tone = FlTone.Success,
             });
             await OnScheduled.InvokeAsync(entry);
         }

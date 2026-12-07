@@ -228,7 +228,7 @@
     {
         if (entry is null)
         {
-            <FlBadge Tone="FlBadgeTone.Info" Dot>@L["Content.Badge.Missing"]</FlBadge>
+            <FlBadge Tone="FlTone.Info" Dot>@L["Content.Badge.Missing"]</FlBadge>
             return;
         }
 
@@ -263,7 +263,7 @@
             return;
         }
 
-        <text>@Space<FlBadge Tone="@(publish ? FlBadgeTone.Pending : FlBadgeTone.Danger)" Icon="FlIcons.Clock"><span class="@(named ? null : "fl-visually-hidden")">@($"{L[publish ? "Content.Badge.PublishAt" : "Content.Badge.UnpublishAt"]} ")</span><time datetime="@moment.ToString("O", System.Globalization.CultureInfo.InvariantCulture)">@Clock.Moment(moment)</time></FlBadge></text>
+        <text>@Space<FlBadge Tone="@(publish ? FlTone.Pending : FlTone.Danger)" Icon="FlIcons.Clock"><span class="@(named ? null : "fl-visually-hidden")">@($"{L[publish ? "Content.Badge.PublishAt" : "Content.Badge.UnpublishAt"]} ")</span><time datetime="@moment.ToString("O", System.Globalization.CultureInfo.InvariantCulture)">@Clock.Moment(moment)</time></FlBadge></text>
     };
 
     private RenderFragment Foot => __builder =>

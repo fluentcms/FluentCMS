@@ -20,7 +20,7 @@
 @inject IStringLocalizer<AdminResources> L
 
 <FlButton id="user-menu-button" Variant="FlButtonVariant.Subtle" Size="FlSize.Large" popovertarget="user-menu" aria-haspopup="menu">
-    <FlAvatar Name="@Name" Decorative />
+    <FlAvatar Person="@Name" Decorative />
     <span class="fl-avatar__text fl-app-shell__detail" aria-hidden="true">
         <span>@Name</span>
         @if (Role is { } role)
@@ -31,7 +31,7 @@
     <span class="fl-visually-hidden">@(Role is { } named ? L["Shell.UserMenu.OpenWithRole", Name, named] : L["Shell.UserMenu.Open", Name])</span>
     <FlIcon Icon="FlIcons.ChevronDown" Size="FlSize.Small" class="fl-app-shell__detail" />
 </FlButton>
-<FlMenu id="user-menu" Label="@L["Shell.UserMenu.Label", Name]" Align="FlMenuAlign.End">
+<FlMenu id="user-menu" Label="@L["Shell.UserMenu.Label", Name]" Align="FlAlign.End">
     <FlMenuItem Icon="FlIcons.User" Href="@AdministrationAreas.AccountRoute" Description="@Email">@L["Shell.UserMenu.Account"]</FlMenuItem>
     <FlMenuSeparator />
     <FlMenuGroup aria-label="@L["Shell.UserMenu.Theme"]" Value="@ThemeChoice" ValueChanged="ChooseThemeAsync">
@@ -143,7 +143,7 @@
         catch (Exception exception) when (exception is ApiProblemException or HttpRequestException or System.Text.Json.JsonException or TaskCanceledException)
         {
             ShellLog.LanguageNotSaved(Logger, exception);
-            Toasts.Show(new FlToastMessage { Title = L["Shell.UserMenu.LanguageNotSaved"], Tone = FlBadgeTone.Danger });
+            Toasts.Show(new FlToastMessage { Title = L["Shell.UserMenu.LanguageNotSaved"], Tone = FlTone.Danger });
         }
     }
 

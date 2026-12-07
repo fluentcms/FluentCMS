@@ -28,13 +28,13 @@
     @if (alert is not null)
     {
         <div tabindex="-1" @ref="alertElement">
-            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@alert</FlAlert>
+            <FlAlert Tone="FlTone.Danger" Assertive>@alert</FlAlert>
         </div>
     }
 
     <FlCard Title="@L["Search.Types.Heading"]" Flush Actions="@Count" Footer="@Footer">
         <FlTable TRow="SearchableType" Label="@L["Search.Types.Heading"]" Rows="@(types ?? [])" RowId="@(type => type.Name)" Columns="@columns" Flush
-                 EmptyContent="@Nothing" />
+                 Empty="@Nothing" />
     </FlCard>
 </div>
 
@@ -61,7 +61,7 @@
     [
         new("type", L["Search.Types.Type"], type => @<span class="fl-table__title">@type.Label</span>) { RowHeader = true },
         new("fields", L["Search.Types.Fields"], type => @<text>@type.Fields</text>),
-        new("actions", L["Search.Types.Actions"], RebuildCell) { Actions = true },
+        new("actions", L["Search.Types.Actions"], RebuildCell) { ActionsColumn = true },
     ];
 
     protected override async Task OnInitializedAsync()
@@ -154,11 +154,9 @@
             {
                 Title = named is null ? L["Search.Rebuild.StartedEvery"] : L["Search.Rebuild.Started", named],
                 Text = followed ? null : L["Search.Rebuild.NoJobs"].Value,
-                Tone = FlBadgeTone.Success,
+                Tone = FlTone.Success,
                 ActionLabel = followed ? L["Search.Rebuild.FollowJob"].Value : null,
                 OnAction = followed ? EventCallback.Factory.Create(this, () => Navigation.NavigateTo($"jobs/{job:D}")) : default,
-                // The link to the job is in the toast alone, so it stays until it is closed.
-                Duration = followed ? Timeout.InfiniteTimeSpan : null,
             });
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)

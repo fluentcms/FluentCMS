@@ -19,7 +19,7 @@
     </header>
     @if (Catalog.Problems.Count > 0)
     {
-        <FlAlert Tone="FlBadgeTone.Warning" Announce="false">
+        <FlAlert Tone="FlTone.Warning" Announce="false">
             @foreach (var problem in Catalog.Problems)
             {
                 <p>@Describe(problem)</p>

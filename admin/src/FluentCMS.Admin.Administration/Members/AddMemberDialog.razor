@@ -14,7 +14,7 @@
         <div class="fl-stack fl-stack--gap-4">
             @if (problem is not null)
             {
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive>@problem</FlAlert>
+                <FlAlert Tone="FlTone.Danger" Assertive>@problem</FlAlert>
             }
             <div>@L["Members.Add.Note"]</div>
             <form id="add-member-form" class="fl-stack fl-stack--gap-4" novalidate @onsubmit="AddAsync">
@@ -82,7 +82,7 @@
         try
         {
             added = await Api.CreateMemberAsync(email.Trim(), string.IsNullOrWhiteSpace(displayName) ? null : displayName.Trim(), Closing);
-            Toasts.Show(new FlToastMessage { Title = L["Members.Add.Added", added.Email], Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = L["Members.Add.Added", added.Email], Tone = FlTone.Success });
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {

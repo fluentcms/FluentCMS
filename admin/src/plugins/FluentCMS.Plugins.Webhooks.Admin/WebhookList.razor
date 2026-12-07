@@ -60,12 +60,12 @@
             else
             {
                 <FlTable TRow="WebhookRecord" Label="@L["Webhooks.Page.Heading"]" Rows="@(webhooks ?? [])" RowId="@(webhook => webhook.Id.ToString("D"))" Columns="@columns"
-                         Flush Loading="@(webhooks is null)">
-                    <EmptyContent>
+                         Flush Busy="@(webhooks is null)">
+                    <Empty>
                         <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Send" Title="@L["Webhooks.List.None"]" Text="@L["Webhooks.List.NoneText"]">
                             <Actions><FlButton Icon="FlIcons.Plus" aria-haspopup="dialog" OnClick="StartNew">@L["Webhooks.Form.NewHeading"]</FlButton></Actions>
                         </FlEmptyState>
-                    </EmptyContent>
+                    </Empty>
                 </FlTable>
             }
         </div>
@@ -80,7 +80,7 @@
         <div class="fl-stack fl-stack--gap-4">
             @if (deleteError is { } error)
             {
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive>@error</FlAlert>
+                <FlAlert Tone="FlTone.Danger" Assertive>@error</FlAlert>
             }
             <p class="fl-dialog__description" id="webhook-delete-dialog-text">@L["Webhooks.Delete.Text", deleting?.Name ?? ""]</p>
         </div>
@@ -97,7 +97,7 @@
     private string? failed;
     private bool forbidden;
     private string? alert;
-    private FlBadgeTone alertTone = FlBadgeTone.Danger;
+    private FlTone alertTone = FlTone.Danger;
     private bool busy;
     private bool saving;
     private bool editing;
@@ -127,7 +127,7 @@
             new("webhook", L["Webhooks.Webhook.Heading"], NameCell) { RowHeader = true },
             new("events", L["Webhooks.List.Events"], EventsCell),
             new("enabled", L["Webhooks.List.Enabled"], EnabledCell),
-            new("actions", L["Webhooks.List.Actions"], ActionsCell) { Actions = true },
+            new("actions", L["Webhooks.List.Actions"], ActionsCell) { ActionsColumn = true },
         ];
         await ReadAsync();
         try
@@ -178,7 +178,7 @@
         var menu = $"webhook-menu-{webhook.Id:N}";
         <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.EllipsisVertical" Label="@L["Webhooks.List.ActionsFor", webhook.Name]"
                   popovertarget="@menu" aria-haspopup="menu" Disabled="@Held" />
-        <FlMenu id="@menu" Label="@L["Webhooks.List.ActionsFor", webhook.Name]" Align="FlMenuAlign.End">
+        <FlMenu id="@menu" Label="@L["Webhooks.List.ActionsFor", webhook.Name]" Align="FlAlign.End">
             <FlMenuItem Icon="FlIcons.Pencil" aria-haspopup="dialog" OnClick="@(() => StartChange(webhook))">@L["Webhooks.List.Change"]</FlMenuItem>
             <FlMenuSeparator />
             <FlMenuItem Icon="FlIcons.Trash2" Danger aria-haspopup="dialog" OnClick="@(() => (deleting, deleteError) = (webhook, null))">@L["Webhooks.List.Delete"]</FlMenuItem>
@@ -248,11 +248,11 @@
         }
         catch (Exception exception) when (WebhookProblems.IsGone(exception))
         {
-            Warn(L["Webhooks.List.Gone", webhook.Name], FlBadgeTone.Warning);
+            Warn(L["Webhooks.List.Gone", webhook.Name], FlTone.Warning);
         }
         catch (Exception exception) when (WebhookProblems.IsFailure(exception))
         {
-            Warn(L[WebhookProblems.IsForbidden(exception) ? "Webhooks.List.Forbidden" : "Webhooks.List.ToggleFailed", webhook.Name], FlBadgeTone.Danger);
+            Warn(L[WebhookProblems.IsForbidden(exception) ? "Webhooks.List.Forbidden" : "Webhooks.List.ToggleFailed", webhook.Name], FlTone.Danger);
         }
         finally
         {
@@ -292,7 +292,7 @@
         catch (Exception exception) when (WebhookProblems.IsGone(exception))
         {
             deleting = null;
-            Warn(L["Webhooks.List.Gone", webhook.Name], FlBadgeTone.Warning);
+            Warn(L["Webhooks.List.Gone", webhook.Name], FlTone.Warning);
         }
         catch (Exception exception) when (WebhookProblems.IsFailure(exception))
         {
@@ -308,7 +308,7 @@
         await ReadAsync();
     }
 
-    private void Say(string text) => Toasts.Show(new FlToastMessage { Title = text, Tone = FlBadgeTone.Success });
+    private void Say(string text) => Toasts.Show(new FlToastMessage { Title = text, Tone = FlTone.Success });
 
-    private void Warn(string text, FlBadgeTone tone) => (alert, alertTone) = (text, tone);
+    private void Warn(string text, FlTone tone) => (alert, alertTone) = (text, tone);
 }

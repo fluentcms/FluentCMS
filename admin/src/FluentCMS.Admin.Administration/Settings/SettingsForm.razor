@@ -45,7 +45,7 @@ else
             @if (read.Version > 0)
             {
                 <FlButton IconOnly Icon="FlIcons.EllipsisVertical" Label="@L["Settings.Form.More"]" popovertarget="settings-more-menu" aria-haspopup="menu" />
-                <FlMenu id="settings-more-menu" Label="@L["Settings.Form.More"]" Align="FlMenuAlign.End">
+                <FlMenu id="settings-more-menu" Label="@L["Settings.Form.More"]" Align="FlAlign.End">
                     <FlMenuItem Icon="FlIcons.Undo2" Danger aria-haspopup="dialog" Disabled="@busy" OnClick="@(() => resetting = true)">@(Scope.Defaults ? L["Settings.Reset.Defaults"] : L["Settings.Reset.Site"])</FlMenuItem>
                 </FlMenu>
             }
@@ -371,7 +371,7 @@ else
         {
             Show(open.Theirs);
             conflict = null;
-            Toasts.Show(new FlToastMessage { Title = L["Settings.Conflict.TookTheirs"], Tone = FlBadgeTone.Info });
+            Toasts.Show(new FlToastMessage { Title = L["Settings.Conflict.TookTheirs"], Tone = FlTone.Info });
         }
     }
 
@@ -442,18 +442,18 @@ else
         focusProblem = true;
     }
 
-    private void Tell(string text) => Toasts.Show(new FlToastMessage { Title = text, Tone = FlBadgeTone.Success });
+    private void Tell(string text) => Toasts.Show(new FlToastMessage { Title = text, Tone = FlTone.Success });
 
     // A save that failed, or a reset over a newer version; a refused save is the summary of its problems.
     private static RenderFragment Problem((ProblemKind Kind, string Text) shown) => __builder =>
     {
         if (shown.Kind == ProblemKind.Changed)
         {
-            <FlAlert Tone="FlBadgeTone.Warning">@shown.Text</FlAlert>
+            <FlAlert Tone="FlTone.Warning">@shown.Text</FlAlert>
         }
         else
         {
-            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@shown.Text</FlAlert>
+            <FlAlert Tone="FlTone.Danger" Assertive>@shown.Text</FlAlert>
         }
     };
 
@@ -480,7 +480,7 @@ else
             (true, true) => L["Settings.Badge.Instance"],
             (true, false) => L["Settings.Badge.Code"],
         };
-        <FlBadge Tone="@(own ? FlBadgeTone.Accent : FlBadgeTone.Neutral)">@text</FlBadge>
+        <FlBadge Tone="@(own ? FlTone.Accent : FlTone.Neutral)">@text</FlBadge>
     };
 
     // The source of the area as a whole, as the read gives it; the defaults of an area offered alone say so first.

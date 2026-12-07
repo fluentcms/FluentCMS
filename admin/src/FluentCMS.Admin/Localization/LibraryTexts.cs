@@ -12,11 +12,11 @@ internal sealed class LibraryTexts(IStringLocalizer<AdminResources> texts) : IFl
 
     internal static string? ResourceName(FlText text) => text switch
     {
-        FlText.SkipToContent => "Shell.Layout.SkipToContent",
-        FlText.OpenNavigation => "Shell.Layout.OpenNavigation",
-        FlText.Navigation => "Shell.Layout.Navigation",
-        FlText.CloseNavigation => "Shell.Layout.CloseNavigation",
-        FlText.Notifications => "Shell.Layout.Notifications",
+        FlText.AppShellSkipToContent => "Shell.Layout.SkipToContent",
+        FlText.AppShellOpenNavigation => "Shell.Layout.OpenNavigation",
+        FlText.AppShellNavigation => "Shell.Layout.Navigation",
+        FlText.AppShellCloseNavigation => "Shell.Layout.CloseNavigation",
+        FlText.ToastRegionNotifications => "Shell.Layout.Notifications",
         FlText.Loading => "Shell.Layout.Busy",
         FlText.Close => "Shell.Layout.Close",
         FlText.CommandPaletteResults => "Shell.Palette.Results",

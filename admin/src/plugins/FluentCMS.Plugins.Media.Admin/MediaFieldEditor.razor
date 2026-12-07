@@ -374,7 +374,7 @@
         <div class="admin-media-details" role="group" aria-label="@L["Media.Field.DetailsLabel", NameOf(id)]">
             @if (!MayUpdate)
             {
-                <FlAlert Tone="FlBadgeTone.Info" Announce="false" Title="@L["Media.Field.DetailsReadOnly"]" />
+                <FlAlert Tone="FlTone.Info" Announce="false" Title="@L["Media.Field.DetailsReadOnly"]" />
             }
             <p class="fl-help">@L["Media.Field.DetailsHelp", MediaFormat.LocaleName(asset.Locale ?? ContentLocale ?? "")]</p>
             <CascadingValue Value="@GateOf(id)" IsFixed="true">
@@ -384,7 +384,7 @@
         </div>
     };
 
-    private void Saved(string message) => Toasts.Show(new FlToastMessage { Title = message, Tone = FlBadgeTone.Success });
+    private void Saved(string message) => Toasts.Show(new FlToastMessage { Title = message, Tone = FlTone.Success });
 
     private RenderFragment<ChosenAsset> RemoveButton => item => __builder =>
     {

@@ -14,7 +14,7 @@
     <ChildContent>
         @if (problem is not null)
         {
-            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@problem</FlAlert>
+            <FlAlert Tone="FlTone.Danger" Assertive>@problem</FlAlert>
         }
         <form id="group-form" class="fl-stack fl-stack--gap-4" novalidate @onsubmit="SaveAsync">
             <FlField Label="@L["Members.GroupForm.Name"]" Required Help="@L["Members.GroupForm.NameHelp"]" Error="@nameError" For="group-dialog-name">
@@ -134,7 +134,7 @@
             Toasts.Show(new FlToastMessage
             {
                 Title = changed is null ? L["Members.GroupForm.Created", answer.Name] : L["Members.GroupForm.Saved", answer.Name],
-                Tone = FlBadgeTone.Success,
+                Tone = FlTone.Success,
             });
             saved = true;
         }

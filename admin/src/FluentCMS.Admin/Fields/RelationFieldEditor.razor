@@ -365,6 +365,6 @@
         }
 
         await WriteAsync(Field.Multiple ? [.. Ids, entry.Id] : [entry.Id]);
-        Toasts.Show(new FlToastMessage { Title = L["Content.Relation.Created", labels[entry.Id]], Tone = FlBadgeTone.Success });
+        Toasts.Show(new FlToastMessage { Title = L["Content.Relation.Created", labels[entry.Id]], Tone = FlTone.Success });
     }
 }

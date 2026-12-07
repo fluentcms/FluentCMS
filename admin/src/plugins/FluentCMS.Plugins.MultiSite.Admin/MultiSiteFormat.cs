@@ -26,6 +26,6 @@ internal static class MultiSiteFormat
     {
         Title = localizer["MultiSite.ShellSiteGone"],
         Text = localizer["MultiSite.ShellSiteGone.Text"],
-        Tone = FlBadgeTone.Warning,
+        Tone = FlTone.Warning,
     };
 }

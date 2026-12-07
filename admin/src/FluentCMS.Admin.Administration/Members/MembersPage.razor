@@ -173,7 +173,7 @@
         @<span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1">
             @if (member.DeactivatedAt is null)
             {
-                <FlBadge Tone="FlBadgeTone.Success" Dot>@L["Members.State.Active"]</FlBadge>
+                <FlBadge Tone="FlTone.Success" Dot>@L["Members.State.Active"]</FlBadge>
             }
             else
             {
@@ -181,11 +181,11 @@
             }
             @if (!member.EmailVerified)
             {
-                <FlBadge Tone="FlBadgeTone.Warning">@L["Members.Detail.NotVerified"]</FlBadge>
+                <FlBadge Tone="FlTone.Warning">@L["Members.Detail.NotVerified"]</FlBadge>
             }
             @if (MemberTexts.LockedOut(member, Time.GetUtcNow()) is not null)
             {
-                <FlBadge Tone="FlBadgeTone.Danger" Dot>@L["Members.State.LockedOutShort"]</FlBadge>
+                <FlBadge Tone="FlTone.Danger" Dot>@L["Members.State.LockedOutShort"]</FlBadge>
             }
         </span>;
 

@@ -34,12 +34,12 @@ internal static class JobTexts
     public static string Status(string status, IStringLocalizer<JobsResources> texts) =>
         JobsApi.Statuses.Contains(status, StringComparer.Ordinal) ? texts[$"Jobs.Status.{status}"] : status;
 
-    public static FlBadgeTone Tone(string status) => status switch
+    public static FlTone Tone(string status) => status switch
     {
-        "running" => FlBadgeTone.Info,
-        "succeeded" => FlBadgeTone.Success,
-        "dead_lettered" => FlBadgeTone.Danger,
-        _ => FlBadgeTone.Neutral,
+        "running" => FlTone.Info,
+        "succeeded" => FlTone.Success,
+        "dead_lettered" => FlTone.Danger,
+        _ => FlTone.Neutral,
     };
 
     public static string Outcome(string? outcome, IStringLocalizer<JobsResources> texts) =>

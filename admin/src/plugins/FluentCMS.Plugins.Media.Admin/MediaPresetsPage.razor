@@ -35,12 +35,12 @@
             }
             else
             {
-                <FlTable TRow="MediaPresetInfo" Label="@L["Media.Presets.Heading"]" Rows="@(presets ?? [])" RowId="@(preset => preset.Name)" Columns="@Columns" Flush Loading="@(presets is null)">
-                    <EmptyContent>
+                <FlTable TRow="MediaPresetInfo" Label="@L["Media.Presets.Heading"]" Rows="@(presets ?? [])" RowId="@(preset => preset.Name)" Columns="@Columns" Flush Busy="@(presets is null)">
+                    <Empty>
                         <FlEmptyState Size="FlSize.Small" Icon="FlIcons.SlidersHorizontal" Title="@L["Media.Presets.None"]" Text="@L["Media.Presets.NoneText"]">
                             <Actions><FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" OnClick="StartAdd" aria-haspopup="dialog">@L["Media.Presets.New"]</FlButton></Actions>
                         </FlEmptyState>
-                    </EmptyContent>
+                    </Empty>
                 </FlTable>
             }
         </div>
@@ -52,7 +52,7 @@
         <form id="media-preset-form" class="fl-stack fl-stack--gap-4" @onsubmit="SaveAsync">
             @if (formError is { } error)
             {
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive Title="@L["Media.Presets.SaveFailed"]">@error</FlAlert>
+                <FlAlert Tone="FlTone.Danger" Assertive Title="@L["Media.Presets.SaveFailed"]">@error</FlAlert>
             }
             <FlField Label="@L["Media.Presets.Name"]" Required="@(changing is null)" Error="@ErrorOf("name")" Help="@L[changing is null ? "Media.Presets.NameHelp" : "Media.Presets.NameFixed"]">
                 <FlTextInput @bind-Value="draft.Name" UpdateOnInput ReadOnly="@(changing is not null)" MaxLength="64" autocomplete="off" spellcheck="false" autofocus="@(changing is null)" />
@@ -90,7 +90,7 @@
     <ChildContent>
         @if (deleteError is { } error)
         {
-            <FlAlert Tone="FlBadgeTone.Danger" Assertive Title="@L["Media.Presets.DeleteFailed"]">@error</FlAlert>
+            <FlAlert Tone="FlTone.Danger" Assertive Title="@L["Media.Presets.DeleteFailed"]">@error</FlAlert>
         }
     </ChildContent>
     <Footer>
@@ -152,7 +152,7 @@
         new("fit", L["Media.Presets.Fit"], preset => @<text>@Choice("Fit", preset.Options.Fit)</text>),
         new("quality", L["Media.Presets.Quality"], preset => @<text>@(preset.Options.Quality is { } quality ? MediaFormat.Number(quality) : L["Media.Presets.Default"].Value)</text>) { Numeric = true },
         new("format", L["Media.Presets.Format"], preset => @<text>@Choice("Format", preset.Options.Format)</text>),
-        new("actions", L["Media.Presets.Actions"], ActionsCell) { Actions = true },
+        new("actions", L["Media.Presets.Actions"], ActionsCell) { ActionsColumn = true },
     ];
 
     private RenderFragment NameCell(MediaPresetInfo preset) => __builder =>
@@ -231,7 +231,7 @@
         try
         {
             await Media.SetPresetAsync(name, draft.Options, CancellationToken.None);
-            Toasts.Show(new FlToastMessage { Title = L[changing is null ? "Media.Presets.Added" : "Media.Presets.Changed", name], Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = L[changing is null ? "Media.Presets.Added" : "Media.Presets.Changed", name], Tone = FlTone.Success });
             editing = false;
             await ReadAsync();
         }
@@ -265,7 +265,7 @@
         {
             await Media.DeletePresetAsync(preset, CancellationToken.None);
             deleting = null;
-            Toasts.Show(new FlToastMessage { Title = L["Media.Presets.Deleted", preset], Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = L["Media.Presets.Deleted", preset], Tone = FlTone.Success });
             await ReadAsync();
         }
         catch (ApiProblemException failure)

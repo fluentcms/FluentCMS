@@ -9,7 +9,7 @@
 <FlField Label="@Label" Required="@Required" Help="@Help" Error="@Error" For="@Id">
     @if (failed)
     {
-        <FlAlert Tone="FlBadgeTone.Danger" Assertive>
+        <FlAlert Tone="FlTone.Danger" Assertive>
             <ChildContent>@L["Common.Roles.Failed"]</ChildContent>
             <Actions><FlButton Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="ReadAsync">@L["Common.Roles.TryAgain"]</FlButton></Actions>
         </FlAlert>

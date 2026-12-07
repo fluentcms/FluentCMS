@@ -12,7 +12,7 @@ else
 {
     <FlButton Size="FlSize.Small" Icon="FlIcons.Plus" popovertarget="@Id" aria-haspopup="menu" Busy="@(Items is null)"
               Disabled="@(Disabled || Items is { Count: 0 })">@Text</FlButton>
-    <FlMenu id="@Id" Label="@MenuLabel" Align="FlMenuAlign.End">
+    <FlMenu id="@Id" Label="@MenuLabel" Align="FlAlign.End">
         @foreach (var item in Items ?? [])
         {
             <FlMenuItem Description="@ItemNote(item)" OnClick="@(() => OnPick.InvokeAsync(item))">@ItemText(item)</FlMenuItem>
