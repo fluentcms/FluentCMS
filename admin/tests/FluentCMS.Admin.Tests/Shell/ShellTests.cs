@@ -165,7 +165,7 @@ public sealed class ShellTests : AdminTestContext
         Sections(app).ShouldBe(["Collections", "Singletons"]);
         Links(app).ShouldBe(["", "content/article", "content/tag", "content/author", "content/site-settings"]);
         Labels(app).ShouldBe(["Home", "Article", "Tag", "Writers", "Site settings"]);
-        app.FindAll("#admin-nav .fl-navigation__badge").Select(badge => badge.TextContent).ShouldBe(["Global"]);
+        app.FindAll("#admin-nav .fl-navigation__badge").Select(badge => badge.TextContent).ShouldBe(["Global shared by all sites"]);
     }
 
     // AddFluentCmsAdmin<TResources> gives the app's resources, which name a type before the admin's resources and the schema.

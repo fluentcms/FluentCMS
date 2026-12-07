@@ -107,10 +107,8 @@ else if (view is { } shownView)
     <FlDialog id="columns-dialog" Size="FlSize.Small" Title="@L["Content.List.ColumnsOrderTitle"]" aria-describedby="columns-dialog-text"
               Open="@ordering" OpenChanged="@(open => ordering = open)">
         <ChildContent>
-            @* The text is the first element of the content, not the dialog's description: the library puts a description
-               and content in a stack that keeps a paragraph's margins (fluentcms/FluentCMS.Components#225). *@
             <div class="fl-stack fl-stack--gap-4">
-                <div id="columns-dialog-text">@L["Content.List.ColumnsOrderText", Title(shownView.Label)]</div>
+                <div class="fl-dialog__description" id="columns-dialog-text">@L["Content.List.ColumnsOrderText", Title(shownView.Label)]</div>
                 @if (ordering)
                 {
                     <FlSortableList TItem="ListColumn" id="columns-order" Label="@L["Content.List.ColumnsOrderLabel"]" Items="@shown" ItemId="@(column => column.Name)"

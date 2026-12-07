@@ -71,7 +71,7 @@ public sealed class SignInTests : IAsyncDisposable
         new[] { pending.State, pending.Nonce, pending.Verifier }.ShouldAllBe(secret => secret.Length == 43);
         new[] { pending.State, pending.Nonce, pending.Verifier }.Distinct().Count().ShouldBe(3);
         pending.ReturnRoute.ShouldBe(Route);
-        app.Find(".fl-empty-state [role=status]").TextContent.ShouldBe("Signing in…");
+        app.Find(".fl-empty-state[role=status] .fl-empty-state__title").TextContent.ShouldBe("Signing in…");
 
         // As sign-in.html names it: a status names no region.
         var card = app.Find("main#main > .fl-card");
@@ -612,7 +612,7 @@ public sealed class SignInTests : IAsyncDisposable
         var signingOut = tab.Session.SignOutAsync(Token);
 
         var app = tab.App!;
-        app.WaitForAssertion(() => app.Find(".fl-empty-state [role=status]").TextContent.ShouldBe("Signing out…"));
+        app.WaitForAssertion(() => app.Find(".fl-empty-state[role=status] .fl-empty-state__title").TextContent.ShouldBe("Signing out…"));
         app.FindAll("[role=status]").Where(status => status.TextContent.Contains("Signing", StringComparison.Ordinal)).ShouldHaveSingleItem();
         tab.Navigation.History.ShouldNotContain(entry => entry.Uri.Contains("/connect/authorize", StringComparison.Ordinal));
         _authority.HoldRevoke.SetResult();
