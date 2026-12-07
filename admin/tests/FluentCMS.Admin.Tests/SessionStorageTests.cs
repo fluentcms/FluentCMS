@@ -6,7 +6,7 @@ using Xunit;
 
 namespace FluentCMS.Admin.Tests;
 
-// The tab's sessionStorage tells a storage the browser refuses from one that has no room left for a write (#3674).
+// The tab's sessionStorage names a storage that has no room left for a write apart from one the browser refuses (#3674).
 public sealed class SessionStorageTests : BunitContext
 {
     [Fact]
@@ -18,7 +18,8 @@ public sealed class SessionStorageTests : BunitContext
             .SetException(new JSException("The operation is insecure."));
         var storage = new SessionStorageInterop(JSInterop.JSRuntime);
 
-        await Should.ThrowAsync<TabStorageFullException>(storage.SetAsync("full", "x").AsTask());
+        // A handler of a refusal takes a full storage too.
+        (await Should.ThrowAsync<TabStorageFullException>(storage.SetAsync("full", "x").AsTask())).ShouldBeAssignableTo<TabStorageRefusedException>();
         await Should.ThrowAsync<TabStorageRefusedException>(storage.SetAsync("refused", "x").AsTask());
     }
 }

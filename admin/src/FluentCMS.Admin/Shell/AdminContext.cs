@@ -256,15 +256,12 @@ internal sealed class AdminContext(
         var (generation, read, locale) = (_generation, ++_accessReads, site.ContentLocale);
         _localeAccess = null;
         metadata.ForgetSchema();
-        MeResponse user;
+        var me = ReadMeAsync();
         MyAccessInfo access;
         (SchemaDescription? Schema, bool Refused) schema;
         try
         {
-            var me = client.GetMeAsync(CancellationToken.None);
-            var mine = client.GetMyAccessAsync(site.Site, locale, CancellationToken.None);
-            await Task.WhenAll(me, mine);
-            (user, access) = (await me, await mine);
+            access = await client.GetMyAccessAsync(site.Site, locale, CancellationToken.None);
             schema = await ReadSchemaAsync(access, CancellationToken.None);
         }
         catch (Exception exception) when (exception is ApiProblemException or HttpRequestException or JsonException or TaskCanceledException)
@@ -273,11 +270,26 @@ internal sealed class AdminContext(
             return;
         }
 
+        var user = await me;
         if (generation == _generation && read == _accessReads)
         {
-            (User, AccessInfo, _accessLocale, Schema, SchemaRefused) = (user, access, locale, schema.Schema, schema.Refused);
+            (User, AccessInfo, _accessLocale, Schema, SchemaRefused) = (user ?? User, access, locale, schema.Schema, schema.Refused);
             ++_accessApplied;
             Changed?.Invoke();
+        }
+    }
+
+    // The user's roles, which a failed read leaves as they were: the access applies without them.
+    private async Task<MeResponse?> ReadMeAsync()
+    {
+        try
+        {
+            return await client.GetMeAsync(CancellationToken.None);
+        }
+        catch (Exception exception) when (exception is ApiProblemException or HttpRequestException or JsonException or TaskCanceledException)
+        {
+            ShellLog.AccessNotRead(logger, exception);
+            return null;
         }
     }
 

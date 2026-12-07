@@ -71,6 +71,21 @@ public sealed class ReadAccessTests : AdminTestContext
         Context.HasRole("Reviewer").ShouldBeTrue();
     }
 
+    // The roles are read beside the access: when they alone fail, the access read applies and the roles stay as they were.
+    [Fact]
+    public async Task AFailedReadOfTheRolesLeavesThemAndTheAccessApplies()
+    {
+        var app = Load();
+        Management.Grant(MainSite, ["schema.read"]);
+        Management.Answer = (_, path) => path == "me" ? new HttpResponseMessage(System.Net.HttpStatusCode.InternalServerError) : null;
+
+        await app.InvokeAsync(() => Context.ReadAccessAsync());
+
+        Context.Allows("users.manage").ShouldBeFalse();
+        Context.Allows("schema.read").ShouldBeTrue();
+        Context.User.ShouldNotBeNull();
+    }
+
     // The reads of a new locale began before the change: they answer the access before it, and end after the read the change
     // asks for, which they leave.
     [Fact]

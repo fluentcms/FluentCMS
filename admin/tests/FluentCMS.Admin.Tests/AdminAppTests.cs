@@ -103,7 +103,7 @@ public sealed class AdminAppTests : AdminTestContext
             [
                 ["--fl-color-accent", "#0f6cbd"],
                 ["--fl-color-on-accent", "#ffffff"],
-                ["--fl-color-accent-text", "light-dark(#0e68b5, color-mix(in oklab, var(--fl-color-accent), #FFFFFF 45%))"],
+                ["--fl-color-accent-text", AccentColors.AccentText("#0f6cbd")],
             ]);
     }
 

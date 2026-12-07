@@ -12,10 +12,10 @@ internal interface ISessionStorage
 }
 
 // The browser refused the tab's sessionStorage, as some privacy settings do: the admin cannot sign in without it (spec 2.4).
-internal sealed class TabStorageRefusedException(Exception innerException)
-    : Exception("The browser refused the tab's sessionStorage.", innerException);
+internal class TabStorageRefusedException(Exception innerException, string message = "The browser refused the tab's sessionStorage.")
+    : Exception(message, innerException);
 
 // The tab's sessionStorage has no room left for a write, as for a large draft: the storage works, and what was written before
-// stays.
+// stays. The write is refused all the same, so every handler of a refusal takes it, and the log names it apart.
 internal sealed class TabStorageFullException(Exception innerException)
-    : Exception("The tab's sessionStorage is full.", innerException);
+    : TabStorageRefusedException(innerException, "The tab's sessionStorage is full.");
