@@ -353,6 +353,8 @@ FluentCMS.Admin.Fields.FieldFrame.Group.get -> bool
 FluentCMS.Admin.Fields.FieldFrame.Group.set -> void
 FluentCMS.Admin.Fields.FieldFrame.Help.get -> string?
 FluentCMS.Admin.Fields.FieldFrame.Help.set -> void
+FluentCMS.Admin.Fields.FieldFrame.HoldsEditors.get -> bool
+FluentCMS.Admin.Fields.FieldFrame.HoldsEditors.set -> void
 FluentCMS.Admin.Fields.FieldFrame.Id.get -> string!
 FluentCMS.Admin.Fields.FieldFrame.Id.set -> void
 FluentCMS.Admin.Fields.FieldFrame.Label.get -> string?

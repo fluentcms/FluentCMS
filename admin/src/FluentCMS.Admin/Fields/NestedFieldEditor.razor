@@ -49,7 +49,7 @@
     </FlDisclosure>
     return;
 }
-<FieldFrame @ref="frame" Id="@id" Label="@Label" Group="true" Required="@Required" Error="@OwnErrors" Help="@Help" Focusable="@(ReadOnly || Addable.Count == 0)">
+<FieldFrame @ref="frame" Id="@id" Label="@Label" Group="true" HoldsEditors="true" Required="@Required" Error="@OwnErrors" Help="@Help" Focusable="@(ReadOnly || Addable.Count == 0)">
     @if (Items.Count == 0)
     {
         <p class="fl-field__help">@L["Content.Nested.None"]</p>
