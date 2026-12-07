@@ -54,6 +54,17 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
         loader.Loads.ShouldBe(0);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheSamplesNewReviewShowsOnlyWithTheCreatePermission(bool create)
+    {
+        var app = Load(enabled: true, route: "reviews", also: create ? ["reviews.notes.create"] : null);
+
+        app.WaitForAssertion(() => app.Find("main .fl-card dd").TextContent.ShouldBe("0"));
+        app.FindAll("main .fl-page-header__actions a[href='reviews/new']").Count.ShouldBe(create ? 1 : 0);
+    }
+
     [Fact]
     public void TheFirstVisitOfAPageLoadsTheHalfOnceAndRunsConfigureOnceIntoAProviderOfItsOwn()
     {
@@ -403,7 +414,7 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
         }),
     ];
 
-    private IRenderedComponent<AdminApp> Load(bool enabled, string route = "", bool catalog = true, bool permitted = true, bool ready = true, AdminPluginManifest? manifest = null)
+    private IRenderedComponent<AdminApp> Load(bool enabled, string route = "", bool catalog = true, bool permitted = true, bool ready = true, AdminPluginManifest? manifest = null, string[]? also = null)
     {
         if (catalog)
         {
@@ -412,7 +423,7 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
 
         Services.AddSingleton<ILogger<AdminPlugins>>(log);
         Services.AddScoped<IAdminAssemblyLoader>(_ => loader);
-        Management.Grant(MainSite, permitted ? ["schema.read", Permission] : ["schema.read"]);
+        Management.Grant(MainSite, [.. permitted ? ["schema.read", Permission] : new[] { "schema.read" }, .. also ?? []]);
         Management.Plugins[MainSite] = [Plugin("reviews", enabled)];
         Start();
         Navigation.NavigateTo(route);

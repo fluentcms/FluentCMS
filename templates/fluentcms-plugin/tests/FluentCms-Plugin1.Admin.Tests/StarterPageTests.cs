@@ -111,7 +111,23 @@ public sealed class StarterPageTests : BunitContext
     }
 
     [Fact]
-    public void ATextTheServerRefusesIsShownAtTheField()
+    public void AFailedCallIsShownInTheDialog()
+    {
+        var page = Render<StarterPage>();
+        page.WaitForAssertion(() => page.Find(".fl-empty-state__title"));
+
+        Add(page, "Hello");
+        _api.PostFailure = new HttpRequestException("No connection.");
+        page.Find("#starter-add-form").Submit();
+
+        page.WaitForAssertion(() => Assert.Equal("The note could not be added.", page.Find("#starter-add-form [role=alert]").TextContent.Trim()));
+        Assert.Empty(_toasts.Shown);
+    }
+
+    // The template's server writes its validation problem as ASP.NET Core does, errors by field, which the admin's client
+    // does not read: the page shows its own text of the server's one rule.
+    [Fact]
+    public void ATextTheServerRefusesShowsTheTemplatesOwnTextAtTheField()
     {
         var page = Render<StarterPage>();
         page.WaitForAssertion(() => page.Find(".fl-empty-state__title"));
@@ -164,6 +180,8 @@ public sealed class StarterPageTests : BunitContext
 
         public ApiProblem? PostRefusal { get; set; }
 
+        public HttpRequestException? PostFailure { get; set; }
+
         public JsonNode? Posted { get; private set; }
 
         public List<string> Calls { get; } = [];
@@ -174,6 +192,11 @@ public sealed class StarterPageTests : BunitContext
             if (request.Method == HttpMethod.Post)
             {
                 Posted = request.Body;
+                if (PostFailure is not null)
+                {
+                    throw PostFailure;
+                }
+
                 if (PostRefusal is not null)
                 {
                     throw new ApiProblemException(PostRefusal);

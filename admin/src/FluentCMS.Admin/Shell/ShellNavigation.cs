@@ -142,11 +142,23 @@ internal static class ShellNavigation
     public static FlIconDefinition? Named(string? name) =>
         !string.IsNullOrWhiteSpace(name) && Icons.TryGetValue(name.Replace("-", "", StringComparison.Ordinal).Trim(), out var icon) ? icon : null;
 
-    // Read once by reflection, with constant binding flags on a known type, so that the trimmer keeps every member.
-    private static readonly FrozenDictionary<string, FlIconDefinition> Icons = typeof(FlIcons)
-        .GetProperties(BindingFlags.Public | BindingFlags.Static)
-        .Where(property => property.PropertyType == typeof(FlIconDefinition))
-        .ToFrozenDictionary(property => property.Name, property => (FlIconDefinition)property.GetValue(null)!, StringComparer.OrdinalIgnoreCase);
+    private static readonly FrozenDictionary<string, FlIconDefinition> Icons = ReadIcons();
+
+    // Read once by reflection, with constant binding flags on a known type, so that the trimmer keeps every member. Two
+    // members that differ only by case keep the first, so that a static initializer of the sidebar cannot throw.
+    private static FrozenDictionary<string, FlIconDefinition> ReadIcons()
+    {
+        var icons = new Dictionary<string, FlIconDefinition>(StringComparer.OrdinalIgnoreCase);
+        foreach (var property in typeof(FlIcons).GetProperties(BindingFlags.Public | BindingFlags.Static))
+        {
+            if (property.PropertyType == typeof(FlIconDefinition))
+            {
+                icons.TryAdd(property.Name, (FlIconDefinition)property.GetValue(null)!);
+            }
+        }
+
+        return icons.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
+    }
 
     private static ShellLink Link(SchemaTypeDescription type) => new(ContentRoute(type.Name), type);
 }

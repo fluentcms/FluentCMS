@@ -49,8 +49,9 @@
     </FlCard>
 </div>
 
-@* A short form is a dialog. A refusal of the server shows in the dialog, a text it does not take at the field. *@
-<FlDialog id="starter-add-dialog" Size="FlSize.Small" Title="@Text["Starter.Notes.Add"]" Open="@adding" OnClose="@(() => adding = false)">
+@* A short form is a dialog. A refusal of the server shows in the dialog, a text it does not take at the field. While the
+   note is being added the dialog cannot be closed, so that the answer does not land in a closed dialog. *@
+<FlDialog id="starter-add-dialog" Size="FlSize.Small" Title="@Text["Starter.Notes.Add"]" Open="@adding" RequireAction="@busy" OnClose="Close">
     <ChildContent>
         <form id="starter-add-form" class="fl-stack fl-stack--gap-4" @onsubmit="AddAsync">
             @if (addFailure is { } refused)
@@ -63,7 +64,7 @@
         </form>
     </ChildContent>
     <Footer>
-        <FlButton OnClick="@(() => adding = false)">@Text["Starter.Notes.Cancel"]</FlButton>
+        <FlButton Disabled="@busy" OnClick="Close">@Text["Starter.Notes.Cancel"]</FlButton>
         <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="starter-add-form" Busy="@busy" Disabled="@(busy || string.IsNullOrEmpty(draft))">
             @Text["Starter.Notes.AddConfirm"]
         </FlButton>
@@ -106,6 +107,9 @@
         }
     }
 
+    // Kept open while the note is being added.
+    private void Close() => adding = busy;
+
     private void StartAdd() => (adding, draft, textError, addFailure) = (true, null, null, null);
 
     private async Task AddAsync()
@@ -133,13 +137,18 @@
         }
         catch (ApiProblemException problem) when (problem.Problem.Status == 400)
         {
-            textError = problem.Problem.Errors.FirstOrDefault(error => string.Equals(error.Path, "text", StringComparison.OrdinalIgnoreCase))?.Message
-                ?? Text["Starter.Notes.TextRange"];
+            // The server's validation problem has one rule, the length of the text.
+            textError = Text["Starter.Notes.TextRange"];
         }
         catch (ApiProblemException problem)
         {
             // 409 "Too many notes" when the site holds its most, 503 "Notes busy" while other notes are being added.
             addFailure = (problem.Problem.Title, problem.Problem.Detail ?? Text["Starter.Notes.AddFailed"]);
+        }
+        catch (HttpRequestException)
+        {
+            // The server could not be reached.
+            addFailure = (null, Text["Starter.Notes.AddFailed"]);
         }
         finally
         {
