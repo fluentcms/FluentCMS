@@ -30,7 +30,7 @@ public sealed class ListTests
         var second = await client.Client.ListEntriesAsync("article", query with { Page = 2 }, Token);
 
         shown.Select(column => column.Name).ShouldBe(Shown);
-        query.Fields.ShouldBe(["title", "status", "updatedAt", "updatedBy", "category", "author.name", "tags.name", "scheduledPublishAt", "scheduledUnpublishAt"]);
+        query.Fields.ShouldBe(["title", "status", "updatedAt", "updatedBy", "category", "author.name", "tags.name", "slug", "scheduledPublishAt", "scheduledUnpublishAt"]);
         query.Populate.ShouldBe(["author", "tags"]);
         first.Total.ShouldBe(4);
         first.Page.ShouldBe(1);
@@ -39,7 +39,7 @@ public sealed class ListTests
 
         var entries = first.Items.Concat(second.Items).ToList();
         entries.ShouldAllBe(entry => entry.Status != null && entry.UpdatedAt != null && entry.UpdatedBy != null);
-        entries.ShouldAllBe(entry => entry.Fields.All(member => member.Key == "title" || member.Key == "category" || member.Key == "author" || member.Key == "tags"));
+        entries.ShouldAllBe(entry => entry.Fields.All(member => member.Key == "title" || member.Key == "slug" || member.Key == "category" || member.Key == "author" || member.Key == "tags"));
         entries.Select(entry => entry.Fields["title"]!.GetValue<string>()).Distinct().Count().ShouldBe(4);
 
         var keys = entries.Select(entry => (Category: entry.Fields["category"]!.GetValue<string>(), Title: entry.Fields["title"]!.GetValue<string>())).ToList();
