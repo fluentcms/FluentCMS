@@ -204,15 +204,15 @@
 </div>
 <div class="fl-field admin-span-3">
   <label class="fl-field__label" for="l-from">From</label>
-  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="date" id="l-from" value="2026-11-26" aria-describedby="usage-days"></span>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="date" id="l-from" value="2026-11-26" aria-describedby="usage-days-loading"></span>
 </div>
 <div class="fl-field admin-span-3">
   <label class="fl-field__label" for="l-to">To</label>
-  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="date" id="l-to" value="2026-12-02" aria-describedby="usage-days"></span>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="date" id="l-to" value="2026-12-02" aria-describedby="usage-days-loading"></span>
 </div>
 </div>
     </div>
-    <footer class="fl-card__footer"><div class="fl-cluster fl-cluster--gap-2"><p class="admin-text fl-field__help" id="usage-days">From and To are days in UTC, as the daily budget counts them.</p></div></footer>
+    <footer class="fl-card__footer"><div class="fl-cluster fl-cluster--gap-2"><p class="admin-text fl-field__help" id="usage-days-loading">From and To are days in UTC, as the daily budget counts them.</p></div></footer>
   </section>
 <div role="status" aria-busy="true" class="fl-stack">  <div class="fl-stat-tile-group" role="group" aria-label="Totals">
 <div class="fl-stat-tile">
@@ -234,8 +234,8 @@
   <p class="fl-stat-tile__note">Reading the usage…</p>
 </div>
   </div>
-  <section class="fl-card" aria-labelledby="by-title">
-    <header class="fl-card__header"><h2 class="fl-card__title" id="by-title">By principal and action</h2></header>
+  <section class="fl-card" aria-labelledby="by-title-loading">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="by-title-loading">By principal and action</h2></header>
     <div class="fl-card__body fl-card__body--flush">
       <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="By principal and action" tabindex="0">
         <table class="fl-table">
@@ -249,8 +249,8 @@
       </div>
     </div>
   </section>
-  <section class="fl-card" aria-labelledby="calls-title">
-    <header class="fl-card__header"><h2 class="fl-card__title" id="calls-title">Calls</h2></header>
+  <section class="fl-card" aria-labelledby="calls-title-loading">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="calls-title-loading">Calls</h2></header>
     <div class="fl-card__body fl-card__body--flush">
       <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Calls" tabindex="0">
         <table class="fl-table">
@@ -286,15 +286,15 @@
 </div>
 <div class="fl-field admin-span-3">
   <label class="fl-field__label" for="n-from">From</label>
-  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="date" id="n-from" value="2026-11-26" aria-describedby="usage-days"></span>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="date" id="n-from" value="2026-11-26" aria-describedby="usage-days-none"></span>
 </div>
 <div class="fl-field admin-span-3">
   <label class="fl-field__label" for="n-to">To</label>
-  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="date" id="n-to" value="2026-12-02" aria-describedby="usage-days"></span>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="date" id="n-to" value="2026-12-02" aria-describedby="usage-days-none"></span>
 </div>
 </div>
     </div>
-    <footer class="fl-card__footer"><div class="fl-cluster fl-cluster--gap-2"><p class="admin-text fl-field__help" id="usage-days">From and To are days in UTC, as the daily budget counts them.</p><button class="fl-button fl-button--subtle" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg>Clear filters</button></div></footer>
+    <footer class="fl-card__footer"><div class="fl-cluster fl-cluster--gap-2"><p class="admin-text fl-field__help" id="usage-days-none">From and To are days in UTC, as the daily budget counts them.</p><button class="fl-button fl-button--subtle" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg>Clear filters</button></div></footer>
   </section>
   <div class="fl-stat-tile-group" role="group" aria-label="Totals">
 <div class="fl-stat-tile">
@@ -343,19 +343,56 @@
 </div>
 <div class="fl-field admin-span-3">
   <label class="fl-field__label" for="x-from">From</label>
-  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="date" id="x-from" value="2026-11-26" aria-describedby="usage-days"></span>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="date" id="x-from" value="2026-11-26" aria-describedby="usage-days-failed"></span>
 </div>
 <div class="fl-field admin-span-3">
   <label class="fl-field__label" for="x-to">To</label>
-  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="date" id="x-to" value="2026-12-02" aria-describedby="usage-days"></span>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="date" id="x-to" value="2026-12-02" aria-describedby="usage-days-failed"></span>
 </div>
 </div>
     </div>
-    <footer class="fl-card__footer"><div class="fl-cluster fl-cluster--gap-2"><p class="admin-text fl-field__help" id="usage-days">From and To are days in UTC, as the daily budget counts them.</p></div></footer>
+    <footer class="fl-card__footer"><div class="fl-cluster fl-cluster--gap-2"><p class="admin-text fl-field__help" id="usage-days-failed">From and To are days in UTC, as the daily budget counts them.</p></div></footer>
   </section>
   <section class="fl-card" aria-label="Usage"><div class="fl-card__body"><div role="alert"><div class="fl-empty-state fl-empty-state--s">
   <span class="fl-empty-state__icon"><svg class="fl-icon" aria-hidden="true"><use href="#i-triangle-alert"/></svg></span>
   <p class="fl-empty-state__title">The usage could not be read.</p>
+  <p class="fl-empty-state__text">Trace id: 4bf92f3577b34da6a3ce929d0e0e4736</p>
+  <div class="fl-empty-state__actions"><button class="fl-button" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Try again</button></div>
+</div></div></div></section>
+</div>
+<div class="fl-stack fl-app-shell__page mock-state" id="refused" data-mock-label="Failed with a problem">
+  <header class="fl-page-header">
+    <div class="fl-page-header__main">
+      <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">AI usage</h1></div>
+      <p class="fl-page-header__subtitle">The calls to the AI provider in this site, and the tokens they used.</p>
+    </div>
+  </header>
+  <section class="fl-card" aria-label="Filters">
+    <div class="fl-card__body">
+<div class="admin-fields">
+<div class="fl-field admin-span-3">
+  <label class="fl-field__label" for="y-principal">Principal</label>
+  <span class="fl-select"><select class="fl-select__control" id="y-principal"><option selected>Every principal</option><option>Jonas Weber (User)</option><option>Claire Dubois (User)</option><option>Marco Rossi (User)</option><option>Newsletter job (Service account)</option><option>Build server (API key)</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+</div>
+<div class="fl-field admin-span-3">
+  <label class="fl-field__label" for="y-action">Action</label>
+  <span class="fl-select"><select class="fl-select__control" id="y-action"><option selected>Every action</option><option>Rewrite</option><option>Shorten</option><option>Expand</option><option>Fix grammar</option><option>Suggest a title</option><option>Summarize</option><option>Suggest SEO texts</option><option>Translate</option><option>Suggest alt text of an image</option><option>Suggest the image’s alt text</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+</div>
+<div class="fl-field admin-span-3">
+  <label class="fl-field__label" for="y-from">From</label>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="date" id="y-from" value="2026-11-26" aria-describedby="usage-days-refused"></span>
+</div>
+<div class="fl-field admin-span-3">
+  <label class="fl-field__label" for="y-to">To</label>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="date" id="y-to" value="2026-12-02" aria-describedby="usage-days-refused"></span>
+</div>
+</div>
+    </div>
+    <footer class="fl-card__footer"><div class="fl-cluster fl-cluster--gap-2"><p class="admin-text fl-field__help" id="usage-days-refused">From and To are days in UTC, as the daily budget counts them.</p></div></footer>
+  </section>
+  <section class="fl-card" aria-label="Usage"><div class="fl-card__body"><div role="alert"><div class="fl-empty-state fl-empty-state--s">
+  <span class="fl-empty-state__icon"><svg class="fl-icon" aria-hidden="true"><use href="#i-triangle-alert"/></svg></span>
+  <p class="fl-empty-state__title">Forbidden</p>
   <p class="fl-empty-state__text">Trace id: 4bf92f3577b34da6a3ce929d0e0e4736</p>
   <div class="fl-empty-state__actions"><button class="fl-button" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Try again</button></div>
 </div></div></div></section>
@@ -380,15 +417,15 @@
 </div>
 <div class="fl-field admin-span-3">
   <label class="fl-field__label" for="t-from">From</label>
-  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="date" id="t-from" value="2026-09-01" aria-describedby="usage-days"></span>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="date" id="t-from" value="2026-09-01" aria-describedby="usage-days-truncated"></span>
 </div>
 <div class="fl-field admin-span-3">
   <label class="fl-field__label" for="t-to">To</label>
-  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="date" id="t-to" value="2026-12-02" aria-describedby="usage-days"></span>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="date" id="t-to" value="2026-12-02" aria-describedby="usage-days-truncated"></span>
 </div>
 </div>
     </div>
-    <footer class="fl-card__footer"><div class="fl-cluster fl-cluster--gap-2"><p class="admin-text fl-field__help" id="usage-days">From and To are days in UTC, as the daily budget counts them.</p></div></footer>
+    <footer class="fl-card__footer"><div class="fl-cluster fl-cluster--gap-2"><p class="admin-text fl-field__help" id="usage-days-truncated">From and To are days in UTC, as the daily budget counts them.</p></div></footer>
   </section>
   <div class="fl-stat-tile-group" role="group" aria-label="Totals">
 <div class="fl-stat-tile">
@@ -410,9 +447,9 @@
   <p class="fl-stat-tile__note">1 Sep to 2 Dec 2026</p>
 </div>
   </div>
-  <section class="fl-card" aria-labelledby="by-title">
-    <header class="fl-card__header"><h2 class="fl-card__title" id="by-title">By principal and action</h2></header>
-    <div class="fl-card__body"><div class="fl-alert fl-alert--info" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-info"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The table shows the 200 principals and actions that used the most tokens, and the filter matches more. Narrow it to see the rest.</p></div></div></div>
+  <section class="fl-card" aria-labelledby="by-title-truncated">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="by-title-truncated">By principal and action</h2></header>
+    <div class="fl-card__body"><div class="fl-alert fl-alert--info" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-info"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The table shows the 100 principals and actions that used the most tokens, and the filter matches more. Narrow it to see the rest.</p></div></div></div>
     <div class="fl-card__body fl-card__body--flush">
       <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="By principal and action" tabindex="0">
         <table class="fl-table">
@@ -430,8 +467,8 @@
       </div>
     </div>
   </section>
-  <section class="fl-card" aria-labelledby="calls-title">
-    <header class="fl-card__header"><h2 class="fl-card__title" id="calls-title">Calls</h2></header>
+  <section class="fl-card" aria-labelledby="calls-title-truncated">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="calls-title-truncated">Calls</h2></header>
     <div class="fl-card__body fl-card__body--flush">
       <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Calls" tabindex="0">
         <table class="fl-table">
@@ -475,15 +512,15 @@
 </div>
 <div class="fl-field admin-span-3">
   <label class="fl-field__label" for="p-from">From</label>
-  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="date" id="p-from" value="2026-11-26" aria-describedby="usage-days"></span>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="date" id="p-from" value="2026-11-26" aria-describedby="usage-days-filtered"></span>
 </div>
 <div class="fl-field admin-span-3">
   <label class="fl-field__label" for="p-to">To</label>
-  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="date" id="p-to" value="2026-12-02" aria-describedby="usage-days"></span>
+  <span class="fl-input fl-date-input"><input class="fl-input__control fl-date-input__control" type="date" id="p-to" value="2026-12-02" aria-describedby="usage-days-filtered"></span>
 </div>
 </div>
     </div>
-    <footer class="fl-card__footer"><div class="fl-cluster fl-cluster--gap-2"><p class="admin-text fl-field__help" id="usage-days">From and To are days in UTC, as the daily budget counts them.</p><button class="fl-button fl-button--subtle" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg>Clear filters</button></div></footer>
+    <footer class="fl-card__footer"><div class="fl-cluster fl-cluster--gap-2"><p class="admin-text fl-field__help" id="usage-days-filtered">From and To are days in UTC, as the daily budget counts them.</p><button class="fl-button fl-button--subtle" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg>Clear filters</button></div></footer>
   </section>
   <div class="fl-stat-tile-group" role="group" aria-label="Totals">
 <div class="fl-stat-tile">
@@ -505,8 +542,8 @@
   <p class="fl-stat-tile__note">26 Nov to 2 Dec 2026</p>
 </div>
   </div>
-  <section class="fl-card" aria-labelledby="by-title">
-    <header class="fl-card__header"><h2 class="fl-card__title" id="by-title">By principal and action</h2></header>
+  <section class="fl-card" aria-labelledby="by-title-filtered">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="by-title-filtered">By principal and action</h2></header>
     <div class="fl-card__body fl-card__body--flush">
       <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="By principal and action" tabindex="0">
         <table class="fl-table">
@@ -520,8 +557,8 @@
       </div>
     </div>
   </section>
-  <section class="fl-card" aria-labelledby="calls-title">
-    <header class="fl-card__header"><h2 class="fl-card__title" id="calls-title">Calls</h2></header>
+  <section class="fl-card" aria-labelledby="calls-title-filtered">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="calls-title-filtered">Calls</h2></header>
     <div class="fl-card__body fl-card__body--flush">
       <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Calls" tabindex="0">
         <table class="fl-table">

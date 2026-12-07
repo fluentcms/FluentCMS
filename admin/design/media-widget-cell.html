@@ -38,7 +38,6 @@
 <symbol id="i-sliders-horizontal" viewBox="0 0 24 24"><path d="M10 5H3" /><path d="M12 19H3" /><path d="M14 3v4" /><path d="M16 17v4" /><path d="M21 12h-9" /><path d="M21 19h-5" /><path d="M21 5h-7" /><path d="M8 10v4" /><path d="M8 12H3" /></symbol>
 <symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol>
 <symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></symbol>
-<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 3v12" /><path d="m17 8-5-5-5 5" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /></symbol>
 <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
 </svg>
@@ -193,8 +192,8 @@
 <div class="fl-columns">
   <div class="fl-stack fl-columns__main"><p class="mock-note">The other cards of the dashboard, as <a class="fl-link" href="dashboard.html">dashboard.html</a> draws them.</p></div>
   <div class="fl-stack fl-columns__side">
-<section class="fl-card" aria-labelledby="widget-uploads">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="widget-uploads">Latest uploads</h2></header>
+<section class="fl-card" aria-labelledby="widget-uploads-widget">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="widget-uploads-widget">Latest uploads</h2></header>
   <div class="fl-card__body">
 <ul class="fl-stack fl-stack--gap-3" role="list">
 <li class="fl-cluster fl-cluster--nowrap fl-cluster--gap-3"><img class="admin-thumb admin-thumb--s" src="assets/sample-spring.svg" alt=""><span class="fl-stack fl-stack--gap-1"><a class="fl-link fl-link--quiet" href="media-asset.html">spring-release-hero.jpg</a><span class="fl-table__meta">JPEG · 412 KB</span></span></li>
@@ -219,8 +218,8 @@
 <div class="fl-columns">
   <div class="fl-stack fl-columns__main"><p class="mock-note">The other cards of the dashboard, as <a class="fl-link" href="dashboard.html">dashboard.html</a> draws them.</p></div>
   <div class="fl-stack fl-columns__side">
-<section class="fl-card" aria-labelledby="widget-uploads">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="widget-uploads">Latest uploads</h2></header>
+<section class="fl-card" aria-labelledby="widget-uploads-loading">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="widget-uploads-loading">Latest uploads</h2></header>
   <div class="fl-card__body">
 <p class="admin-text fl-cluster fl-cluster--gap-2" role="status"><svg class="fl-icon fl-icon--spin" aria-hidden="true"><use href="#i-loader-circle"/></svg>Loading the latest uploads…</p>
   </div>
@@ -238,13 +237,12 @@
 <div class="fl-columns">
   <div class="fl-stack fl-columns__main"><p class="mock-note">The other cards of the dashboard, as <a class="fl-link" href="dashboard.html">dashboard.html</a> draws them.</p></div>
   <div class="fl-stack fl-columns__side">
-<section class="fl-card" aria-labelledby="widget-uploads">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="widget-uploads">Latest uploads</h2></header>
+<section class="fl-card" aria-labelledby="widget-uploads-empty">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="widget-uploads-empty">Latest uploads</h2></header>
   <div class="fl-card__body">
 <div class="fl-empty-state fl-empty-state--s">
   <span class="fl-empty-state__icon"><svg class="fl-icon" aria-hidden="true"><use href="#i-image"/></svg></span>
   <p class="fl-empty-state__title">Nothing has been uploaded yet.</p>
-  <div class="fl-empty-state__actions"><a class="fl-button" href="media.html"><svg class="fl-icon" aria-hidden="true"><use href="#i-upload"/></svg>Upload files</a></div>
 </div>
   </div>
   <footer class="fl-card__footer"><a class="fl-link fl-link--standalone" href="media.html">Open the media library</a></footer>
@@ -262,8 +260,8 @@
 <div class="fl-columns">
   <div class="fl-stack fl-columns__main"><p class="mock-note">The other cards of the dashboard, as <a class="fl-link" href="dashboard.html">dashboard.html</a> draws them.</p></div>
   <div class="fl-stack fl-columns__side">
-<section class="fl-card" aria-labelledby="widget-uploads">
-  <header class="fl-card__header"><h2 class="fl-card__title" id="widget-uploads">Latest uploads</h2></header>
+<section class="fl-card" aria-labelledby="widget-uploads-failed">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="widget-uploads-failed">Latest uploads</h2></header>
   <div class="fl-card__body">
 <div role="alert"><div class="fl-empty-state fl-empty-state--s">
   <span class="fl-empty-state__icon"><svg class="fl-icon" aria-hidden="true"><use href="#i-triangle-alert"/></svg></span>
