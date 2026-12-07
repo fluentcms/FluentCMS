@@ -1,4 +1,6 @@
+using System.Collections.Frozen;
 using System.Globalization;
+using System.Reflection;
 using FluentCMS.Admin.Api;
 using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
@@ -119,41 +121,44 @@ internal static class ShellNavigation
     }
 
     // The schema gives a type no icon, so every collection has one and every singleton another. A half's item may name an
-    // icon of the library's set, in its own spelling or in kebab case; one the admin does not know takes its section's.
+    // icon of the library's set; one it does not name, or the set does not have, takes its section's.
     public static FlIconDefinition IconOf(ShellSectionKind kind, ShellLink link)
     {
         ArgumentNullException.ThrowIfNull(link);
-        return kind switch
-        {
-            ShellSectionKind.Collections => FlIcons.FileText,
-            ShellSectionKind.Singletons => FlIcons.File,
-            ShellSectionKind.Administration => FlIcons.Shield,
-            ShellSectionKind.Settings => FlIcons.Settings,
-            _ => Named(link.Entry?.Item?.Icon) ?? (kind == ShellSectionKind.Media ? FlIcons.Image : FlIcons.FileText),
-        };
+        return Named(link.Entry?.Item?.Icon) ?? SectionIcon(kind);
     }
 
+    public static FlIconDefinition SectionIcon(ShellSectionKind kind) => kind switch
+    {
+        ShellSectionKind.Singletons => FlIcons.File,
+        ShellSectionKind.Media => FlIcons.Image,
+        ShellSectionKind.Administration => FlIcons.Shield,
+        ShellSectionKind.Settings => FlIcons.Settings,
+        _ => FlIcons.FileText,
+    };
+
+    // A member of FlIcons by its name, in PascalCase (MessageSquare) or kebab case (message-square), as a half names the icon
+    // of a menu item or an action; null for a name the set does not have.
     public static FlIconDefinition? Named(string? name) =>
-        name?.Replace("-", "", StringComparison.Ordinal).ToUpperInvariant() switch
+        !string.IsNullOrWhiteSpace(name) && Icons.TryGetValue(name.Replace("-", "", StringComparison.Ordinal).Trim(), out var icon) ? icon : null;
+
+    private static readonly FrozenDictionary<string, FlIconDefinition> Icons = ReadIcons();
+
+    // Read once by reflection, with constant binding flags on a known type, so that the trimmer keeps every member. Two
+    // members that differ only by case keep the first, so that a static initializer of the sidebar cannot throw.
+    private static FrozenDictionary<string, FlIconDefinition> ReadIcons()
+    {
+        var icons = new Dictionary<string, FlIconDefinition>(StringComparer.OrdinalIgnoreCase);
+        foreach (var property in typeof(FlIcons).GetProperties(BindingFlags.Public | BindingFlags.Static))
         {
-            "IMAGE" => FlIcons.Image,
-            "IMAGES" => FlIcons.Images,
-            "SLIDERSHORIZONTAL" => FlIcons.SlidersHorizontal,
-            "FILE" => FlIcons.File,
-            "FILETEXT" => FlIcons.FileText,
-            "FOLDER" => FlIcons.Folder,
-            "TAG" => FlIcons.Tag,
-            "SEARCH" => FlIcons.Search,
-            "SPARKLES" => FlIcons.Sparkles,
-            "BOT" => FlIcons.Bot,
-            "PLUG" => FlIcons.Plug,
-            "GLOBE" => FlIcons.Globe,
-            "LAYERS" => FlIcons.Layers,
-            "USERS" => FlIcons.Users,
-            "KEYROUND" => FlIcons.KeyRound,
-            "SEND" => FlIcons.Send,
-            _ => null,
-        };
+            if (property.PropertyType == typeof(FlIconDefinition))
+            {
+                icons.TryAdd(property.Name, (FlIconDefinition)property.GetValue(null)!);
+            }
+        }
+
+        return icons.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
+    }
 
     private static ShellLink Link(SchemaTypeDescription type) => new(ContentRoute(type.Name), type);
 }

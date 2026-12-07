@@ -21,7 +21,11 @@ public abstract class AdminActionBase
     /// <summary>Gets the text of the action's button or menu item, from the half's resources.</summary>
     public abstract string Label { get; }
 
-    /// <summary>Gets the name of the action's icon, one of the names of the wrapped component set, or <see langword="null"/> for none.</summary>
+    /// <summary>
+    /// Gets the name of the action's icon, a member of the component library's <c>FlIcons</c> in PascalCase or in kebab case,
+    /// such as <c>MessageSquare</c> or <c>message-square</c>, or <see langword="null"/> for none. A name the library does not
+    /// have shows the admin's own icon of the place, or none.
+    /// </summary>
     public virtual string? Icon => null;
 }
 

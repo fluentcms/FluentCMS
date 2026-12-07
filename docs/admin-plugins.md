@@ -86,7 +86,7 @@ public sealed class StarterAdminPlugin : IAdminPlugin
       "labels": { "en": "Notes" },
       "route": "/starter-plugin",
       "section": "content",
-      "icon": "document",
+      "icon": "file-text",
       "order": 100,
       "permission": "starter-plugin.notes.manage"
     }
@@ -136,14 +136,14 @@ The template has a page, a menu item, a settings page and a widget; the other ki
 ```razor
 @page "/starter-plugin"
 @attribute [AdminPage("/starter-plugin", Permission = StarterAdminPlugin.NotesManage)]
-@attribute [AdminMenuItem("Starter.Menu", Section = AdminSection.Content, Icon = "document", Order = 100)]
+@attribute [AdminMenuItem("Starter.Menu", Section = AdminSection.Content, Icon = "file-text", Order = 100)]
 @inject IAdminPluginServices Plugins
 @inject IStringLocalizer<StarterAdminResources> Text
 ```
 
 - A page carries its route twice: `@page` for the router and `[AdminPage]` for the manifest. The route is `/{plugin}` or below it, and its last segment has no dot, since a host takes a last segment with a dot for a file. A page may have several routes, each with its permission, as `ReviewPage.razor` of the sample has `/reviews/{Id:guid}` and `/reviews/new`.
 - The admin loads the half when the first segment of an address is the plugin's name, the plugin is enabled in the site, and the user holds the permission of the page whose route matches. Otherwise the address answers the not-found page, or a no-access state for a missing permission, and nothing is fetched.
-- A menu item is declared on its page, links to it and takes its permission. `Section` is `Content`, `Media`, `Administration` or `Settings`, and `Order` its place among the section's items, then its label. `Icon` names an icon of the wrapped set in camel case, such as `document` or `comment`, which the manifest keeps; the sidebar draws no icon at present, as for the admin's own links.
+- A menu item is declared on its page, links to it and takes its permission. `Section` is `Content`, `Media`, `Administration` or `Settings`, and `Order` its place among the section's items, then its label. `Icon` names a member of the component library's `FlIcons`, in PascalCase or in kebab case, such as `FileText` or `file-text`, which the manifest keeps; the sidebar and the command palette draw it, and a name the library does not have, or none, shows the icon of the section. An action's `Icon` is named the same way.
 - The label is a key of the half's resources, but the sidebar shows the item before the half is loaded, so the manifest carries its texts by culture name in `labels`: the sidebar shows the interface culture's, else its parent's, else `en`'s, which every item has.
 
 ### Settings pages
