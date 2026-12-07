@@ -23,6 +23,15 @@ public sealed class MultiSiteSitesPageTests : MultiSiteTestContext
         declared.InstanceOnly.ShouldBeTrue();
     }
 
+    // As the shell's check of a half's page does, before the page is drawn.
+    [Theory]
+    [InlineData(typeof(MultiSiteSitesPage))]
+    [InlineData(typeof(MultiSiteHostsPage))]
+    public void EveryPageIsDisposedWithoutItsServices(Type page)
+    {
+        Should.NotThrow(() => ((IDisposable)Activator.CreateInstance(page)!).Dispose());
+    }
+
     [Fact]
     public void TheSitesAreListedWithTheirMarksAndTheDefaultSiteHasNoDelete()
     {
