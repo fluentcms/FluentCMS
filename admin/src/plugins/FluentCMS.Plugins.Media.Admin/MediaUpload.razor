@@ -1,58 +1,37 @@
-@* The upload of the library (spec 4.14; admin/design/media-upload.html): a hidden file input that "Upload files" opens and
-   that MediaDropZone hands dropped and pasted files to, and the card "Uploads" with each file of this visit and its state,
-   waiting, uploading, done, refused or failed, with the reason of a refused or failed one. The card is drawn on the classes
-   of the library's drop zone, whose list has no state for a file that waits or is sent with no known percentage
-   (fluentcms/FluentCMS.Components, proposed in #3743). While files of a choice wait to be read it takes no other: the
-   browser would forget them. *@
+@* The upload of the library and of a picker (spec 4.14; admin/design/media-upload.html), around the part it uploads into.
+   While Enabled, files dropped on its content or pasted while focus is in it go to the library's drop zone of its
+   MediaUploadButton, which also shows its area over the page while files are held over it, and a drop elsewhere in the
+   window never opens the file in the tab; MediaUploadList shows each file
+   of this visit and its state, with the reason of a refused or failed one. Both find it as a cascading value, which
+   renders them again as the files change. *@
 @implements IDisposable
 @inject IManagementApi Api
 @inject IFlToastService Toasts
 @inject IStringLocalizer<MediaResources> L
 
-<div class="fl-visually-hidden" data-media-upload aria-hidden="true">
-    <InputFile OnChange="ChosenAsync" multiple accept="@(Accept is { Count: > 0 } types ? string.Join(',', types) : null)" disabled="@queue.HasUnread" tabindex="-1" />
+@* A click on the content focuses it, so that a paste after it is the upload's. A drop on the content goes to the zone, or
+   does nothing where the user may not upload: the library keeps a file dropped on a marked element from opening in the
+   tab. While files are held over the page the guard covers the whole window, its edges included, inside the mark. *@
+<div class="@Class" tabindex="@(Enabled ? "-1" : null)" data-fl-file-drop="@(Enabled ? ZoneId : "")" data-fl-file-paste="@(Enabled ? ZoneId : null)">
+    <span class="admin-media-drop-guard" aria-hidden="true"></span>
+    <CascadingValue Value="this">@ChildContent</CascadingValue>
 </div>
 
-@if (queue.Items.Count > 0)
-{
-    <section class="fl-card" aria-labelledby="@headingId">
-        <header class="fl-card__header">
-            <h2 class="fl-card__title" id="@headingId">@L["Media.Upload.Heading"]</h2>
-            @if (!queue.Running && queue.Items.Any(item => item.State is not (MediaUploadState.Waiting or MediaUploadState.Uploading)))
-            {
-                <div class="fl-card__actions"><FlButton Variant="FlButtonVariant.Subtle" OnClick="Clear">@L["Media.Upload.Clear"]</FlButton></div>
-            }
-        </header>
-        <div class="fl-card__body">
-            <div class="fl-file-drop-zone">
-                @if (queue.Running && Sending is { } sending)
-                {
-                    <div role="status">@L["Media.Upload.Progress", MediaFormat.Number(sending.Index), MediaFormat.Number(queue.Items.Count), FolderText(sending.Item.Folder)]</div>
-                }
-                <ul class="fl-file-drop-zone__list" aria-label="@L["Media.Upload.Heading"]">
-                    @foreach (var item in queue.Items)
-                    {
-                        @Row(item)
-                    }
-                </ul>
-            </div>
-        </div>
-    </section>
-}
-
 @code {
-    private const int MaxFiles = 1000;
-
     private readonly CancellationTokenSource stopping = new();
-    private readonly string headingId = "media-uploads-" + Guid.NewGuid().ToString("N");
     private MediaUploadQueue queue = null!;
-    private bool busy;
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    [Parameter]
+    public bool Enabled { get; set; }
 
     // The folder the files go into; the root when null.
     [Parameter]
     public Guid? Folder { get; set; }
 
-    // The name of a folder, as "Articles / 2026", for the line that says where the files go.
+    // The name of a folder, as "Articles / 2026", for the lines that say where the files go.
     [Parameter]
     public Func<Guid?, string>? FolderName { get; set; }
 
@@ -60,113 +39,100 @@
     [Parameter]
     public IReadOnlyList<string>? Accept { get; set; }
 
-    // Raised once the files of a choice, a drop or a paste have each been uploaded or not, with the number uploaded.
+    // Raised once the files of a choice, a drop or a paste have each been uploaded or not, when the library may hold new
+    // files: one was uploaded, or one was stopped while it was sent, which the server may have stored.
     [Parameter]
-    public EventCallback<int> OnUploaded { get; set; }
+    public EventCallback OnUploaded { get; set; }
 
-    // Raised when files start or stop waiting to be read, while which no other choice is taken.
     [Parameter]
-    public EventCallback<bool> BusyChanged { get; set; }
+    public RenderFragment? ChildContent { get; set; }
 
-    public bool Busy => queue.HasUnread;
+    // The id of the input of the drop zone that drops and pastes on the content go to.
+    internal string ZoneId { get; } = "media-upload-" + Guid.NewGuid().ToString("N");
+
+    internal IReadOnlyList<MediaUploadItem> Items => queue.Items;
+
+    internal IReadOnlyList<FlFile> Files => queue.Files;
+
+    internal bool Running => queue.Running;
+
+    internal string? AcceptList => Accept is { Count: > 0 } types ? string.Join(',', types) : null;
+
+    internal string FolderText(Guid? folder) => FolderName?.Invoke(folder) ?? L["Media.Folders.Root"];
 
     protected override void OnInitialized() => queue = new MediaUploadQueue(new MediaApi(Api));
 
-    private Task ChosenAsync(InputFileChangeEventArgs args) => AddAsync(args.GetMultipleFiles(MaxFiles));
+    // The value of a drop zone after a choice, a drop or a paste: the files it added, the ones it refused among them.
+    internal Task ChosenAsync(IReadOnlyList<FlFile> value) =>
+        AddAsync([.. value.Where(file => !queue.Items.Any(item => item.File == file))]);
 
     // Files arriving while others upload join them; the one that started the uploads reports for all.
-    public async Task AddAsync(IReadOnlyList<IBrowserFile> files)
+    internal async Task AddAsync(IReadOnlyList<FlFile> files)
     {
-        if (files.Count == 0)
+        if (files.Count > 0)
         {
-            return;
+            await ReportAsync(() => queue.AddAsync(files, Folder, Accept, ChangedAsync, stopping.Token));
         }
+    }
 
-        var doneBefore = Count(MediaUploadState.Done);
-        var notBefore = NotUploaded();
-        bool ran;
+    internal Task RetryAsync(FlFile file) => ReportAsync(() => queue.RetryAsync(file, ChangedAsync, stopping.Token));
+
+    // The list took a file out: it waits no more, or its upload stops.
+    internal void Keep(IReadOnlyList<FlFile> files)
+    {
+        queue.Keep(files);
+        StateHasChanged();
+    }
+
+    internal void Clear()
+    {
+        queue.Clear();
+        StateHasChanged();
+    }
+
+    // The token stays usable for the uploads that see it cancelled, so the source is cancelled and not disposed here.
+    public void Dispose() => stopping.Cancel();
+
+    private async Task ReportAsync(Func<Task<MediaUploadRun?>> run)
+    {
+        MediaUploadRun? result;
         try
         {
-            ran = await queue.AddAsync(files, Folder, Accept, ChangedAsync, stopping.Token);
+            result = await run();
         }
         catch (OperationCanceledException) when (stopping.IsCancellationRequested)
         {
             return;
         }
 
-        if (!ran || stopping.IsCancellationRequested)
+        if (result is not var (done, not, stopped) || stopping.IsCancellationRequested)
         {
             return;
         }
 
         await ChangedAsync();
-        var done = Count(MediaUploadState.Done) - doneBefore;
-        var not = NotUploaded() - notBefore;
-        Toasts.Show(not == 0
-            ? new FlToastMessage { Title = L["Media.Upload.Finished", MediaFormat.Number(done)], Tone = FlBadgeTone.Success }
-            : new FlToastMessage { Title = L["Media.Upload.FinishedWithRefused", MediaFormat.Number(done), MediaFormat.Number(not)], Text = L["Media.Upload.FinishedWhy"], Tone = FlBadgeTone.Warning });
-        await OnUploaded.InvokeAsync(done);
-    }
-
-    // The token stays usable for the uploads that see it cancelled, so the source is cancelled and not disposed here.
-    public void Dispose() => stopping.Cancel();
-
-    private int Count(MediaUploadState state) => queue.Items.Count(item => item.State == state);
-
-    private int NotUploaded() => Count(MediaUploadState.Refused) + Count(MediaUploadState.Failed);
-
-    private async Task ChangedAsync()
-    {
-        await InvokeAsync(StateHasChanged);
-        if (busy != queue.HasUnread)
+        if (done + not > 0)
         {
-            busy = queue.HasUnread;
-            await BusyChanged.InvokeAsync(busy);
+            Toasts.Show(not == 0
+                ? new FlToastMessage { Title = L["Media.Upload.Finished", MediaFormat.Number(done)], Tone = FlBadgeTone.Success }
+                : new FlToastMessage { Title = L["Media.Upload.FinishedWithRefused", MediaFormat.Number(done), MediaFormat.Number(not)], Text = L["Media.Upload.FinishedWhy"], Tone = FlBadgeTone.Warning });
+        }
+
+        if (done > 0 || stopped)
+        {
+            await OnUploaded.InvokeAsync();
         }
     }
 
-    private void Clear() => queue.Clear();
-
-    private (MediaUploadItem Item, int Index)? Sending =>
-        queue.Items.Select((item, index) => (item, index + 1)).FirstOrDefault(pair => pair.item.State == MediaUploadState.Uploading) is ({ } found, var at) ? (found, at) : null;
-
-    private string FolderText(Guid? folder) => FolderName?.Invoke(folder) ?? L["Media.Folders.Root"];
-
-    private RenderFragment Row(MediaUploadItem item) => __builder =>
+    private Task ChangedAsync()
     {
-        var size = MediaFormat.Size(item.Size, L);
-        switch (item.State)
+        foreach (var item in queue.Items)
         {
-            case MediaUploadState.Done:
-                <li class="fl-file-drop-zone__file fl-file-drop-zone__file--done">
-                    <span class="fl-file-drop-zone__status"><FlIcon Icon="FlIcons.CircleCheck" /></span>
-                    <span class="fl-file-drop-zone__name">@item.FileName</span>
-                    <p class="fl-file-drop-zone__meta"><span>@L["Media.Upload.State.Done"]</span> · <span>@size</span></p>
-                </li>
-                break;
-            case MediaUploadState.Uploading:
-                <li class="fl-file-drop-zone__file" aria-busy="true">
-                    <span class="fl-file-drop-zone__status"><FlIcon Icon="FlIcons.LoaderCircle" Spin /></span>
-                    <span class="fl-file-drop-zone__name">@item.FileName</span>
-                    <p class="fl-file-drop-zone__meta"><progress class="fl-file-drop-zone__progress" aria-label="@L["Media.Upload.Sending", item.FileName]"></progress><span>@L["Media.Upload.State.Uploading"]</span> · <span>@size</span></p>
-                </li>
-                break;
-            case MediaUploadState.Waiting:
-                <li class="fl-file-drop-zone__file">
-                    <span class="fl-file-drop-zone__status"><FlIcon Icon="FlIcons.Clock" /></span>
-                    <span class="fl-file-drop-zone__name">@item.FileName</span>
-                    <p class="fl-file-drop-zone__meta"><span>@L["Media.Upload.State.Waiting"]</span> · <span>@size</span></p>
-                </li>
-                break;
-            default:
-                <li class="fl-file-drop-zone__file fl-file-drop-zone__file--failed">
-                    <span class="fl-file-drop-zone__status"><FlIcon Icon="FlIcons.CircleX" /></span>
-                    <span class="fl-file-drop-zone__name">@item.FileName</span>
-                    <p class="fl-file-drop-zone__error">@Reason(item)</p>
-                </li>
-                break;
+            item.File.Error = item.State is MediaUploadState.Refused or MediaUploadState.Failed ? Reason(item) : null;
         }
-    };
+
+        return InvokeAsync(StateHasChanged);
+    }
 
     // A refused file is not worth sending again, a failed one is: each says so in its own words.
     internal string Reason(MediaUploadItem item) => item.State == MediaUploadState.Failed

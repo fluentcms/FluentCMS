@@ -39,6 +39,8 @@ public sealed class MediaFieldEditorTests : MediaTestContext
         field.QuerySelector(":scope > .fl-cluster > button + .actions").ShouldNotBeNull();
         field.QuerySelectorAll(".actions").Length.ShouldBe(1);
         field.QuerySelectorAll(".fl-cluster .fl-cluster").ShouldBeEmpty();
+        // The form's summary of problems links to the field's id.
+        field.QuerySelector("#field-hero")!.TextContent.Trim().ShouldBe("Choose an asset");
     }
 
     // Without the button, the actions follow the help in a cluster, as in the core editors' frame.
@@ -49,6 +51,7 @@ public sealed class MediaFieldEditorTests : MediaTestContext
 
         field.QuerySelector(":scope > .fl-field__help[id] + .fl-cluster > .actions").ShouldNotBeNull();
         field.QuerySelectorAll(".actions").Length.ShouldBe(1);
+        (field.Id, field.GetAttribute("tabindex")).ShouldBe(("field-hero", "-1"));
     }
 
     [Fact]
@@ -151,7 +154,7 @@ public sealed class MediaFieldEditorTests : MediaTestContext
         var hero = Library.AddAsset("hero.png");
         var cut = Edit(Field(), JsonValue.Create(hero.ToString("D")));
         cut.WaitForAssertion(() => Names(cut).ShouldBe(["hero.png"]));
-        cut.FindAll(".fl-sortable-list__actions").ShouldBeEmpty();
+        cut.FindAll(".fl-sortable-list__actions button").Select(button => button.GetAttribute("aria-label")).ShouldBe(["Remove hero.png"]);
 
         Button(cut, "Remove hero.png").Click();
 
@@ -166,13 +169,14 @@ public sealed class MediaFieldEditorTests : MediaTestContext
         var field = Field() with { Display = new FieldDisplayDescription { Help = "The banner." } };
         var cut = Edit(field, JsonValue.Create(hero.ToString("D")), readOnly: true);
         cut.WaitForAssertion(() => Names(cut).ShouldBe(["hero.png"]));
-        cut.FindAll("button").ShouldHaveSingleItem().GetAttribute("aria-expanded").ShouldBe("false");
+        cut.FindAll("button").ShouldBeEmpty();
         cut.Find(".fl-field__help").TextContent.ShouldBe("The banner.");
 
         // The details of an image are still shown, read-only, even to a user who may change the file.
         Admin.Grant(MediaPermissions.Update);
-        cut.Find("button[aria-expanded]").Click();
+        OpenDetails(cut, "hero.png");
         cut.Find(".admin-media-details input[type=text]").HasAttribute("readonly").ShouldBeTrue();
+        cut.FindAll(".admin-media-details input[type=range]").ShouldAllBe(slider => slider.HasAttribute("disabled"));
 
         cut.Render(parameters => parameters.Add(editor => editor.Errors, [new ApiProblemError { Path = "hero", Code = "FCMS1001", Message = "Is required." }]));
 
@@ -220,9 +224,10 @@ public sealed class MediaFieldEditorTests : MediaTestContext
         var cut = Edit(Field(multiple: true), Ids(hero, guide), locale: "fr");
         cut.WaitForAssertion(() => Names(cut).ShouldBe(["hero.png", "guide.pdf"]));
 
-        cut.FindAll("button[aria-expanded]").ShouldHaveSingleItem().Click();
+        cut.FindComponents<FlDisclosure>().ShouldHaveSingleItem();
+        OpenDetails(cut, "hero.png");
 
-        cut.Find(".admin-media-details").TextContent.ShouldContain("(FR)");
+        cut.Find(".fl-sortable-list__content .admin-media-details").TextContent.ShouldContain("(FR)");
         var alt = cut.Find(".admin-media-details input[type=text]");
         alt.HasAttribute("readonly").ShouldBeFalse();
         alt.Change("Des collines");
@@ -239,10 +244,11 @@ public sealed class MediaFieldEditorTests : MediaTestContext
         var cut = Edit(Field(), JsonValue.Create(hero.ToString("D")));
         cut.WaitForAssertion(() => Names(cut).ShouldBe(["hero.png"]));
 
-        cut.Find("button[aria-expanded]").Click();
+        OpenDetails(cut, "hero.png");
 
         cut.Find(".admin-media-details").TextContent.ShouldContain("You may read the details of this file, and not change them.");
         cut.Find(".admin-media-details input[type=text]").HasAttribute("readonly").ShouldBeTrue();
+        cut.FindAll(".admin-media-details input[type=range]").ShouldAllBe(slider => slider.HasAttribute("disabled"));
     }
 
     // Focus that moves between the field's buttons, or into its picker, is no blur; leaving the field is one.
@@ -281,7 +287,7 @@ public sealed class MediaFieldEditorTests : MediaTestContext
         return Render<MediaFieldEditor>(parameters => parameters
             .Add(editor => editor.Field, Field() with { Display = new FieldDisplayDescription { Help = "The image above the story." } })
             .Add(editor => editor.ReadOnly, readOnly)
-            .AddCascadingValue(new FieldParts { Class = "admin-span-6", Mark = mark, Actions = actions }));
+            .AddCascadingValue(new FieldParts { Id = "field-hero", Class = "admin-span-6", Mark = mark, Actions = actions }));
     }
 
     private IRenderedComponent<MediaFieldEditor> Edit(SchemaFieldDescription field, JsonNode? value, string locale = "en", bool readOnly = false) =>
@@ -301,6 +307,13 @@ public sealed class MediaFieldEditorTests : MediaTestContext
 
     private static IReadOnlyList<string> Names(IRenderedComponent<MediaFieldEditor> cut) =>
         [.. cut.FindAll(".fl-avatar__text > span").Select(name => name.TextContent)];
+
+    // The browser opens the disclosure of an image, and the library reports it.
+    private static void OpenDetails(IRenderedComponent<MediaFieldEditor> cut, string name)
+    {
+        var details = cut.FindComponents<FlDisclosure>().Single(found => found.Find(".fl-avatar__text > span").TextContent == name);
+        details.InvokeAsync(() => details.Instance.OpenChanged.InvokeAsync(true));
+    }
 
     private static AngleSharp.Dom.IElement Button(IRenderedComponent<MediaFieldEditor> cut, string text) =>
         cut.FindAll("button").First(button => button.TextContent.Trim() == text || button.GetAttribute("aria-label") == text);

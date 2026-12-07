@@ -24,7 +24,7 @@ public sealed class MediaPickerTests : MediaTestContext
         host.WaitForAssertion(() => host.FindAll(".fl-tile-grid__check input[type=radio]").Count.ShouldBe(2));
 
         await host.InvokeAsync(() => host.FindAll(".fl-tile-grid__check input")[1].Change(true));
-        host.WaitForAssertion(() => host.Find(".admin-media-picker__chosen").TextContent.ShouldBe("beach.jpg chosen"));
+        host.WaitForAssertion(() => host.Find(".fl-dialog__status").TextContent.ShouldBe("beach.jpg chosen"));
         picked.IsCompleted.ShouldBeFalse();
         await host.InvokeAsync(() => Button(host, "Choose").Click());
 
@@ -60,7 +60,7 @@ public sealed class MediaPickerTests : MediaTestContext
         var third = Library.AddAsset("c.png");
         var gone = Guid.NewGuid();
         var (picked, host) = Open(new MediaPickerRequest { Multiple = true, Selected = [gone, second], Locale = "fr" });
-        host.WaitForAssertion(() => host.Find(".admin-media-picker__chosen").TextContent.ShouldBe("2 chosen"));
+        host.WaitForAssertion(() => host.Find(".fl-dialog__status").TextContent.ShouldBe("2 chosen"));
         host.WaitForAssertion(() => host.FindAll(".fl-tile-grid__check input[type=checkbox]").Count.ShouldBe(3));
 
         await host.InvokeAsync(() => host.FindAll(".fl-tile-grid__check input")[2].Change(true));
@@ -84,6 +84,9 @@ public sealed class MediaPickerTests : MediaTestContext
         Library.Requests.Last(request => request.Path.StartsWith("media?", StringComparison.Ordinal)).Path.ShouldContain("type=image%2F%2A");
         host.Find(".fl-dialog__title").TextContent.ShouldBe("Choose an image");
         host.Markup.ShouldContain("This field takes one image.");
+        var zone = host.Find(".fl-toolbar .fl-file-drop-zone__input");
+        zone.GetAttribute("accept").ShouldBe("image/*");
+        host.Find("[data-fl-file-paste]").GetAttribute("data-fl-file-drop").ShouldBe(zone.Id);
 
         host.FindComponent<InputFile>().UploadFiles(
             InputFileContent.CreateFromText("%PDF", "manual.pdf", contentType: "application/pdf"),
@@ -94,6 +97,7 @@ public sealed class MediaPickerTests : MediaTestContext
         Library.Uploads.Select(upload => upload.FileName).ShouldBe(["photo.png"]);
         host.WaitForAssertion(() => host.FindAll(".fl-tile-grid__action").Count.ShouldBe(2));
 
+        // A closed picker leaves the page, so nothing of it takes a drop or a paste any more.
         await host.InvokeAsync(() => Button(host, "Cancel").Click());
         (await picked).ShouldBeNull();
         host.WaitForAssertion(() => Overlays.Shown.ShouldBeEmpty());
@@ -105,7 +109,9 @@ public sealed class MediaPickerTests : MediaTestContext
         Library.AddAsset("logo.png");
         var (_, host) = Open(new MediaPickerRequest());
         host.WaitForAssertion(() => host.FindAll(".fl-tile-grid__action").Count.ShouldBe(1));
-        host.FindComponents<MediaUpload>().ShouldBeEmpty();
+        host.FindComponents<FlFileDropZone>().ShouldBeEmpty();
+        host.FindAll("[data-fl-file-paste]").ShouldBeEmpty();
+        host.Find("[data-fl-file-drop]").GetAttribute("data-fl-file-drop").ShouldBe("");
         host.FindAll("button").ShouldNotContain(button => button.TextContent.Trim() == "Upload files");
     }
 
