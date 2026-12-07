@@ -73,9 +73,10 @@ internal sealed class MediaUploadQueue(MediaApi api)
     // The file being sent, and what stops it when the user takes it out of the list.
     private (MediaUploadItem Item, CancellationTokenSource Stop)? _sending;
 
-    // What the files of the current run came to, which the run that reports for them hands over.
-    private int _done;
-    private int _notUploaded;
+    // The last outcome of each file of the current run, uploaded or not, which the run that reports for them hands over; and
+    // whether a file was stopped while it was sent, which the server may have stored all the same.
+    private readonly Dictionary<MediaUploadItem, bool> _outcomes = [];
+    private bool _stopped;
 
     public IReadOnlyList<MediaUploadItem> Items => _items;
 
@@ -92,14 +93,15 @@ internal sealed class MediaUploadQueue(MediaApi api)
         _items.RemoveAll(item => !files.Contains(item.File));
         if (_sending is { } sending && !_items.Contains(sending.Item))
         {
+            _stopped = true;
             sending.Stop.Cancel();
         }
     }
 
     // Adds the files and uploads every waiting one, each into the folder it was added to; changed runs after each state.
-    // The counts of the run, or null when the uploads that were already running take the files and report for them.
+    // What the run came to, or null when the uploads that were already running take the files and report for them.
     // A file the drop zone refused for its type is refused here too; the server still finds the type from the bytes.
-    public async Task<(int Done, int NotUploaded)?> AddAsync(IReadOnlyList<FlFile> files, Guid? folder, IReadOnlyList<string>? accept, Func<Task> changed, CancellationToken cancellationToken)
+    public async Task<MediaUploadRun?> AddAsync(IReadOnlyList<FlFile> files, Guid? folder, IReadOnlyList<string>? accept, Func<Task> changed, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(files);
         foreach (var file in files)
@@ -118,7 +120,11 @@ internal sealed class MediaUploadQueue(MediaApi api)
                 item.State = MediaUploadState.Waiting;
             }
 
-            _notUploaded += item.State == MediaUploadState.Refused ? 1 : 0;
+            if (item.State == MediaUploadState.Refused)
+            {
+                _outcomes[item] = false;
+            }
+
             _items.Add(item);
         }
 
@@ -126,18 +132,18 @@ internal sealed class MediaUploadQueue(MediaApi api)
     }
 
     // Sends a failed file again, as the list's "Try again" asks.
-    public Task<(int Done, int NotUploaded)?> RetryAsync(FlFile file, Func<Task> changed, CancellationToken cancellationToken)
+    public Task<MediaUploadRun?> RetryAsync(FlFile file, Func<Task> changed, CancellationToken cancellationToken)
     {
         if (_items.FirstOrDefault(item => item.File == file) is not { State: MediaUploadState.Failed } item)
         {
-            return Task.FromResult<(int, int)?>(null);
+            return Task.FromResult<MediaUploadRun?>(null);
         }
 
         (item.State, item.Code, item.Detail) = (MediaUploadState.Waiting, null, null);
         return RunAsync(changed, cancellationToken);
     }
 
-    private async Task<(int Done, int NotUploaded)?> RunAsync(Func<Task> changed, CancellationToken cancellationToken)
+    private async Task<MediaUploadRun?> RunAsync(Func<Task> changed, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(changed);
         await changed();
@@ -169,18 +175,20 @@ internal sealed class MediaUploadQueue(MediaApi api)
 
                 if (_items.Contains(next))
                 {
-                    _done += next.State == MediaUploadState.Done ? 1 : 0;
-                    _notUploaded += next.State == MediaUploadState.Done ? 0 : 1;
+                    _outcomes[next] = next.State == MediaUploadState.Done;
                 }
 
                 await changed();
             }
 
-            return (_done, _notUploaded);
+            // A file taken out of the list counts no more.
+            var kept = _outcomes.Where(outcome => _items.Contains(outcome.Key)).ToList();
+            return new MediaUploadRun(kept.Count(outcome => outcome.Value), kept.Count(outcome => !outcome.Value), _stopped);
         }
         finally
         {
-            (_running, _done, _notUploaded) = (false, 0, 0);
+            (_running, _stopped) = (false, false);
+            _outcomes.Clear();
         }
     }
 
@@ -220,3 +228,7 @@ internal sealed class MediaUploadQueue(MediaApi api)
         }
     }
 }
+
+// What a run of uploads came to: the files uploaded and not, each by its last outcome, and whether a file was stopped while
+// it was sent, which the server may have stored.
+internal sealed record MediaUploadRun(int Done, int NotUploaded, bool Stopped);

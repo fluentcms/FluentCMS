@@ -1,6 +1,7 @@
 @* The upload of the library and of a picker (spec 4.14; admin/design/media-upload.html), around the part it uploads into.
    While Enabled, files dropped on its content or pasted while focus is in it go to the library's drop zone of its
-   MediaUploadButton, which also shows its area over the page while files are held over it; MediaUploadList shows each file
+   MediaUploadButton, which also shows its area over the page while files are held over it, and a drop elsewhere in the
+   window never opens the file in the tab; MediaUploadList shows each file
    of this visit and its state, with the reason of a refused or failed one. Both find it as a cascading value, which
    renders them again as the files change. *@
 @implements IDisposable
@@ -8,8 +9,11 @@
 @inject IFlToastService Toasts
 @inject IStringLocalizer<MediaResources> L
 
-@* A click on the content focuses it, so that a paste after it is the upload's. *@
-<div class="@Class" tabindex="@(Enabled ? "-1" : null)" data-fl-file-drop="@(Enabled ? ZoneId : null)" data-fl-file-paste="@(Enabled ? ZoneId : null)">
+@* A click on the content focuses it, so that a paste after it is the upload's. A drop on the content goes to the zone, or
+   does nothing where the user may not upload: the library keeps a file dropped on a marked element from opening in the
+   tab. While files are held over the page the guard covers the whole window, its edges included, inside the mark. *@
+<div class="@Class" tabindex="@(Enabled ? "-1" : null)" data-fl-file-drop="@(Enabled ? ZoneId : "")" data-fl-file-paste="@(Enabled ? ZoneId : null)">
+    <span class="admin-media-drop-guard" aria-hidden="true"></span>
     <CascadingValue Value="this">@ChildContent</CascadingValue>
 </div>
 
@@ -35,9 +39,10 @@
     [Parameter]
     public IReadOnlyList<string>? Accept { get; set; }
 
-    // Raised once the files of a choice, a drop or a paste have each been uploaded or not, with the number uploaded.
+    // Raised once the files of a choice, a drop or a paste have each been uploaded or not, when the library may hold new
+    // files: one was uploaded, or one was stopped while it was sent, which the server may have stored.
     [Parameter]
-    public EventCallback<int> OnUploaded { get; set; }
+    public EventCallback OnUploaded { get; set; }
 
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
@@ -88,28 +93,35 @@
     // The token stays usable for the uploads that see it cancelled, so the source is cancelled and not disposed here.
     public void Dispose() => stopping.Cancel();
 
-    private async Task ReportAsync(Func<Task<(int Done, int NotUploaded)?>> run)
+    private async Task ReportAsync(Func<Task<MediaUploadRun?>> run)
     {
-        (int Done, int NotUploaded)? counts;
+        MediaUploadRun? result;
         try
         {
-            counts = await run();
+            result = await run();
         }
         catch (OperationCanceledException) when (stopping.IsCancellationRequested)
         {
             return;
         }
 
-        if (counts is not var (done, not) || stopping.IsCancellationRequested)
+        if (result is not var (done, not, stopped) || stopping.IsCancellationRequested)
         {
             return;
         }
 
         await ChangedAsync();
-        Toasts.Show(not == 0
-            ? new FlToastMessage { Title = L["Media.Upload.Finished", MediaFormat.Number(done)], Tone = FlBadgeTone.Success }
-            : new FlToastMessage { Title = L["Media.Upload.FinishedWithRefused", MediaFormat.Number(done), MediaFormat.Number(not)], Text = L["Media.Upload.FinishedWhy"], Tone = FlBadgeTone.Warning });
-        await OnUploaded.InvokeAsync(done);
+        if (done + not > 0)
+        {
+            Toasts.Show(not == 0
+                ? new FlToastMessage { Title = L["Media.Upload.Finished", MediaFormat.Number(done)], Tone = FlBadgeTone.Success }
+                : new FlToastMessage { Title = L["Media.Upload.FinishedWithRefused", MediaFormat.Number(done), MediaFormat.Number(not)], Text = L["Media.Upload.FinishedWhy"], Tone = FlBadgeTone.Warning });
+        }
+
+        if (done > 0 || stopped)
+        {
+            await OnUploaded.InvokeAsync();
+        }
     }
 
     private Task ChangedAsync()

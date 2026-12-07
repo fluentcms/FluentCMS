@@ -246,7 +246,7 @@
 
     private string FolderPath(Guid? folder) => browser?.FolderPath(folder) ?? L["Media.Folders.Root"];
 
-    private Task UploadedAsync(int count) => count > 0 && browser is not null ? browser.ReloadAsync() : Task.CompletedTask;
+    private Task UploadedAsync() => browser?.ReloadAsync() ?? Task.CompletedTask;
 
     private RenderFragment UploadButton => __builder =>
     {

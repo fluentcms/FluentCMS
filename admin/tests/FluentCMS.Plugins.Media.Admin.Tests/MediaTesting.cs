@@ -278,7 +278,8 @@ internal sealed class FakeMediaLibrary : IManagementApi
         await Task.Yield();
         if (BeforeAnswer is { } before)
         {
-            await before(request);
+            // A request the caller stops while the server holds it is not answered, and the server keeps nothing of it.
+            await before(request).WaitAsync(cancellationToken);
         }
 
         var node = Answer(request);
@@ -290,7 +291,8 @@ internal sealed class FakeMediaLibrary : IManagementApi
         await Task.Yield();
         if (BeforeAnswer is { } before)
         {
-            await before(request);
+            // A request the caller stops while the server holds it is not answered, and the server keeps nothing of it.
+            await before(request).WaitAsync(cancellationToken);
         }
 
         Answer(request);

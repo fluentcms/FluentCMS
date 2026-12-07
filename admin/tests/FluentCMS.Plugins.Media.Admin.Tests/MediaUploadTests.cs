@@ -16,7 +16,7 @@ public sealed class MediaUploadTests : MediaTestContext
         var queue = new MediaUploadQueue(new Api.MediaApi(Library));
         var file = new FakeFile("huge.mov", MediaUploadQueue.MaxFileBytes + 1);
 
-        (await queue.AddAsync([Of(file)], null, null, () => Task.CompletedTask, Token)).ShouldBe((0, 1));
+        (await queue.AddAsync([Of(file)], null, null, () => Task.CompletedTask, Token)).ShouldBe(new MediaUploadRun(0, 1, false));
 
         queue.Items.Single().State.ShouldBe(MediaUploadState.Refused);
         queue.Items.Single().Code.ShouldBe("FCMS1582");
@@ -65,7 +65,7 @@ public sealed class MediaUploadTests : MediaTestContext
         release.SetResult();
 
         second.ShouldBeNull();
-        (await first).ShouldBe((3, 0));
+        (await first).ShouldBe(new MediaUploadRun(3, 0, false));
         Library.Uploads.Select(upload => upload.FileName).ShouldBe(["a.png", "b.png", "c.png"]);
         queue.Items.ShouldAllBe(item => item.State == MediaUploadState.Done && item.File.Status == FlFileStatus.Done);
     }
@@ -124,31 +124,74 @@ public sealed class MediaUploadTests : MediaTestContext
         Library.BeforeAnswer = request => request.Path == "media" && failures-- > 0 ? throw new HttpRequestException("The network is down.") : Task.CompletedTask;
         var queue = new MediaUploadQueue(new Api.MediaApi(Library));
         var file = Of(new FakeFile("photo.png", 10));
-        (await queue.AddAsync([file], null, null, () => Task.CompletedTask, Token)).ShouldBe((0, 1));
+        (await queue.AddAsync([file], null, null, () => Task.CompletedTask, Token)).ShouldBe(new MediaUploadRun(0, 1, false));
 
-        (await queue.RetryAsync(file, () => Task.CompletedTask, Token)).ShouldBe((1, 0));
+        (await queue.RetryAsync(file, () => Task.CompletedTask, Token)).ShouldBe(new MediaUploadRun(1, 0, false));
 
         queue.Items.Single().State.ShouldBe(MediaUploadState.Done);
         Library.Uploads.Select(upload => upload.FileName).ShouldBe(["photo.png"]);
     }
 
-    // A file taken out of the list while it waits is not sent; one taken out while it is sent stops.
+    // A failed file sent again while the same run goes on counts by its last outcome, as uploaded.
+    [Fact]
+    public async Task AFileSentAgainInTheSameRunCountsByItsLastOutcome()
+    {
+        var release = new TaskCompletionSource();
+        var failures = 1;
+        Library.BeforeAnswer = request => request.Path != "media" ? Task.CompletedTask
+            : failures-- > 0 ? throw new HttpRequestException("The network is down.")
+            : release.Task;
+        var queue = new MediaUploadQueue(new Api.MediaApi(Library));
+        FlFile[] files = [Of(new FakeFile("a.png", 10)), Of(new FakeFile("b.png", 10))];
+
+        var run = queue.AddAsync(files, null, null, () => Task.CompletedTask, Token);
+        await WaitUntilAsync(() => queue.Items[0].State == MediaUploadState.Failed && queue.Items[1].State == MediaUploadState.Uploading);
+        (await queue.RetryAsync(files[0], () => Task.CompletedTask, Token)).ShouldBeNull();
+        release.SetResult();
+
+        (await run).ShouldBe(new MediaUploadRun(2, 0, false));
+    }
+
+    // A file taken out of the list while it waits is not sent; one taken out while it is sent stops, and the run says so,
+    // since the server may have stored it, so that the library is read again.
     [Fact]
     public async Task AFileTakenOutOfTheListIsNotSentOrStops()
     {
         var release = new TaskCompletionSource();
-        Library.BeforeAnswer = request => request.Path == "media" ? release.Task : Task.CompletedTask;
+        Library.BeforeAnswer = request => request.Path == "media" && request.Content is { } content
+            && System.Text.Encoding.Latin1.GetString(content.Bytes.Span).Contains("a.png", StringComparison.Ordinal) ? release.Task : Task.CompletedTask;
         var queue = new MediaUploadQueue(new Api.MediaApi(Library));
         FlFile[] files = [Of(new FakeFile("a.png", 10)), Of(new FakeFile("b.png", 10)), Of(new FakeFile("c.png", 10))];
 
         var run = queue.AddAsync(files, null, null, () => Task.CompletedTask, Token);
         await WaitUntilAsync(() => queue.Items.Any(item => item.State == MediaUploadState.Uploading));
         queue.Keep([files[2]]);
-        release.SetResult();
 
-        (await run).ShouldBe((1, 0));
+        (await run).ShouldBe(new MediaUploadRun(1, 0, true));
         queue.Items.ShouldHaveSingleItem().FileName.ShouldBe("c.png");
-        Library.Uploads.Select(upload => upload.FileName).ShouldNotContain("b.png");
+        Library.Uploads.Select(upload => upload.FileName).ShouldBe(["c.png"]);
+    }
+
+    // The only file of a run, stopped while it was sent, still has the library read again.
+    [Fact]
+    public async Task AStoppedSendHasTheLibraryReadAgain()
+    {
+        UseComponents();
+        var release = new TaskCompletionSource();
+        Library.BeforeAnswer = request => request.Path == "media" ? release.Task : Task.CompletedTask;
+        var reads = 0;
+        var cut = Render<MediaUpload>(parameters => parameters
+            .Add(upload => upload.Enabled, true)
+            .Add(upload => upload.OnUploaded, () => reads++));
+        var file = Of(new FakeFile("a.png", 10));
+
+        var adding = cut.InvokeAsync(() => cut.Instance.AddAsync([file]));
+        await WaitUntilAsync(() => cut.Instance.Items.Any(item => item.State == MediaUploadState.Uploading));
+        await cut.InvokeAsync(() => cut.Instance.Keep([]));
+        await adding;
+
+        reads.ShouldBe(1);
+        Library.Uploads.ShouldBeEmpty();
     }
 
     // The card lists each file with its state, and the reason of one that was refused or failed.
