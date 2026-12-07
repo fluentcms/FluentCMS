@@ -64,7 +64,7 @@
     <value>It runs in the background, and search answers from the index as it is until it ends.</value>
   </data>
   <data name="Search.Rebuild.FollowJob" xml:space="preserve">
-    <value>Follow the job of the rebuild</value>
+    <value>Follow the job</value>
   </data>
   <data name="Search.Rebuild.Forbidden" xml:space="preserve">
     <value>Not started: you may not rebuild the index of this site.</value>
