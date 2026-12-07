@@ -497,6 +497,20 @@ public sealed class SignInTests : IAsyncDisposable
         Pending().ReturnRoute.ShouldBe("");
     }
 
+    // The tab's earlier session would otherwise stay in the user's list of sessions until its refresh token expired.
+    [Fact]
+    public async Task ANewSignInOfTheTabRevokesTheRefreshTokenItHeldBefore()
+    {
+        var tab = SignIn();
+        await tab.Session.ReauthenticateAsync("account", Token);
+
+        var again = SignInAgain(new FakeManagementServer());
+
+        again.Session.User.ShouldNotBeNull();
+        _authority.Requests.Where(request => request.Path == "/connect/revoke").Select(request => request["token"]).ShouldBe(["refresh-1"]);
+        _storage[AdminSession.SessionKey].ShouldNotBeNull().ShouldNotContain("refresh-1");
+    }
+
     [Fact]
     public async Task ARefusedRefreshKeepsTheUnsavedFormAndGoesToSignInAgain()
     {

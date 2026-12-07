@@ -9,11 +9,20 @@
 @inject IStringLocalizer<AdminResources> Admin
 
 <FlCard Title="@Text("Heading")" aria-busy="@(state == SectionState.Loading ? "true" : null)">
+    @if (problem is not null || ShowsIntro)
+    {
+        <div class="fl-card__intro fl-stack fl-stack--gap-4">
+            @if (problem is not null)
+            {
+                <FlAlert Tone="@problemTone" Assertive="@(problemTone == FlTone.Danger)">@problem</FlAlert>
+            }
+            @if (ShowsIntro)
+            {
+                @Intro
+            }
+        </div>
+    }
     <div class="fl-stack fl-stack--gap-4">
-        @if (problem is not null)
-        {
-            <FlAlert Tone="FlTone.Danger" Assertive>@problem</FlAlert>
-        }
         @switch (state)
         {
             case SectionState.Loading:
@@ -28,7 +37,6 @@
                 </div>
                 break;
             default:
-                @Intro
                 @if (sessions.Count == 0)
                 {
                     <FlEmptyState Size="FlSize.Small" Icon="FlIcons.LogOut" Title="@Text("None")" />
@@ -62,6 +70,7 @@
     private SectionState state = SectionState.Loading;
     private SessionItem? asking;
     private string? problem;
+    private FlTone problemTone = FlTone.Danger;
     private bool busy;
     private CancellationTokenSource? reading;
     private readonly CancellationTokenSource closing = new();
@@ -91,7 +100,7 @@
     [Parameter]
     public Func<Exception, string?> Refusal { get; set; } = _ => null;
 
-    // A refusal after which the sessions are read again, as for a session that had ended already.
+    // A refusal after which the sessions are read again, as for a session that had ended already; its alert is information.
     [Parameter]
     public Func<Exception, bool> ReadsAgain { get; set; } = _ => false;
 
@@ -107,6 +116,8 @@
     }
 
     // A call made once the card is gone, as the read after a change, is cancelled before it starts.
+    private bool ShowsIntro => state == SectionState.Ready && Intro is not null;
+
     private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
 
     private string Question => asking is not { } session ? " "
@@ -173,6 +184,7 @@
         {
             problem = Refusal(failure) ?? Text("EndFailed");
             again = ReadsAgain(failure);
+            problemTone = again ? FlTone.Info : FlTone.Danger;
         }
         finally
         {

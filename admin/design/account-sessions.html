@@ -205,42 +205,15 @@
 <section class="fl-card" aria-labelledby="sessions-title">
   <header class="fl-card__header"><h2 class="fl-card__title" id="sessions-title">Sessions</h2></header>
   <div class="fl-card__body">
-    <div class="fl-stack fl-stack--gap-4">
-      <p class="admin-text">Each row is one sign-in of an app with your account. Ending one stops that app’s sign-in at its next request. It does not sign the browser out of the sign-in server, so an app that browser opens again signs in again; to end that too, sign out from the user menu in that browser. If you end the sign-in of this tab, the admin signs in again on its own.</p>
+    <div class="fl-card__intro fl-stack fl-stack--gap-4">
+      <p>Each row is one sign-in of an app with your account. Ending one stops that app’s sign-in at its next request. It does not sign the browser out of the sign-in server, so an app that browser opens again signs in again; to end that too, sign out from the user menu in that browser. If you end the sign-in of this tab, the admin signs in again on its own.</p>
     </div>
-  </div>
-  <div class="fl-card__body fl-card__body--flush">
-    <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-labelledby="sessions-title" tabindex="0">
-      <table class="fl-table">
-        <thead><tr>
-          <th scope="col">App</th>
-          <th scope="col">Signed in</th>
-          <th class="fl-table__actions"><span class="fl-visually-hidden">Actions</span></th>
-        </tr></thead>
-        <tbody>
-          <tr>
-          <th scope="row"><span class="fl-table__title">FluentCMS admin</span></th>
-          <td><time datetime="2026-12-02T08:41">2 Dec 2026, 08:41</time></td>
-          <td class="fl-table__actions"><button class="fl-button fl-button--s" type="button" command="show-modal" commandfor="end-session-dialog" aria-haspopup="dialog">End…<span class="fl-visually-hidden">, the sign-in of FluentCMS admin at 2 Dec 2026, 08:41</span></button></td>
-          </tr>
-          <tr>
-          <th scope="row"><span class="fl-table__title">FluentCMS admin</span></th>
-          <td><time datetime="2026-11-30T16:20">30 Nov 2026, 16:20</time></td>
-          <td class="fl-table__actions"><button class="fl-button fl-button--s" type="button" command="show-modal" commandfor="end-session-dialog" aria-haspopup="dialog">End…<span class="fl-visually-hidden">, the sign-in of FluentCMS admin at 30 Nov 2026, 16:20</span></button></td>
-          </tr>
-          <tr>
-          <th scope="row"><span class="fl-table__title">Northwind editorial app</span></th>
-          <td><time datetime="2026-11-24T10:03">24 Nov 2026, 10:03</time></td>
-          <td class="fl-table__actions"><button class="fl-button fl-button--s" type="button" command="show-modal" commandfor="end-session-dialog" aria-haspopup="dialog">End…<span class="fl-visually-hidden">, the sign-in of Northwind editorial app at 24 Nov 2026, 10:03</span></button></td>
-          </tr>
-          <tr>
-          <th scope="row"><span class="fl-table__title">An app</span></th>
-          <td><time datetime="2026-11-18T19:47">18 Nov 2026, 19:47</time></td>
-          <td class="fl-table__actions"><button class="fl-button fl-button--s" type="button" command="show-modal" commandfor="end-session-dialog" aria-haspopup="dialog">End…<span class="fl-visually-hidden">, the sign-in of An app at 18 Nov 2026, 19:47</span></button></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <ul class="fl-sortable-list" aria-label="Sessions">
+    <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>FluentCMS admin</span><small>Signed in <time datetime="2026-12-02T08:41">2 Dec 2026, 08:41</time></small></span></div><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="end-session-dialog" aria-haspopup="dialog">End…<span class="fl-visually-hidden"> the session of FluentCMS admin signed in 2 Dec 2026, 08:41</span></button></li>
+    <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>FluentCMS admin</span><small>Signed in <time datetime="2026-11-30T16:20">30 Nov 2026, 16:20</time></small></span></div><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="end-session-dialog" aria-haspopup="dialog">End…<span class="fl-visually-hidden"> the session of FluentCMS admin signed in 30 Nov 2026, 16:20</span></button></li>
+    <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>Northwind editorial app</span><small>Signed in <time datetime="2026-11-24T10:03">24 Nov 2026, 10:03</time></small></span></div><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="end-session-dialog" aria-haspopup="dialog">End…<span class="fl-visually-hidden"> the session of Northwind editorial app signed in 24 Nov 2026, 10:03</span></button></li>
+    <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>An app</span><small>Signed in <time datetime="2026-11-18T19:47">18 Nov 2026, 19:47</time></small></span></div><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="end-session-dialog" aria-haspopup="dialog">End…<span class="fl-visually-hidden"> the session of An app signed in 18 Nov 2026, 19:47</span></button></li>
+    </ul>
   </div>
 </section>
 </div>
@@ -323,8 +296,8 @@
 <section class="fl-card" aria-labelledby="e-sessions-title">
   <header class="fl-card__header"><h2 class="fl-card__title" id="e-sessions-title">Sessions</h2></header>
   <div class="fl-card__body">
-    <div class="fl-stack fl-stack--gap-4">
-      <p class="admin-text">Each row is one sign-in of an app with your account. Ending one stops that app’s sign-in at its next request. It does not sign the browser out of the sign-in server, so an app that browser opens again signs in again; to end that too, sign out from the user menu in that browser. If you end the sign-in of this tab, the admin signs in again on its own.</p>
+    <div class="fl-card__intro fl-stack fl-stack--gap-4">
+      <p>Each row is one sign-in of an app with your account. Ending one stops that app’s sign-in at its next request. It does not sign the browser out of the sign-in server, so an app that browser opens again signs in again; to end that too, sign out from the user menu in that browser. If you end the sign-in of this tab, the admin signs in again on its own.</p>
     </div>
   </div>
   <div class="fl-card__body">
@@ -356,38 +329,15 @@
 <section class="fl-card" aria-labelledby="a-sessions-title">
   <header class="fl-card__header"><h2 class="fl-card__title" id="a-sessions-title">Sessions</h2></header>
   <div class="fl-card__body">
-    <div class="fl-stack fl-stack--gap-4">
+    <div class="fl-card__intro fl-stack fl-stack--gap-4">
       <div class="fl-alert" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-info"/></svg><div class="fl-alert__content"><p class="fl-alert__text">That session had ended already.</p></div></div>
-      <p class="admin-text">Each row is one sign-in of an app with your account. Ending one stops that app’s sign-in at its next request. It does not sign the browser out of the sign-in server, so an app that browser opens again signs in again; to end that too, sign out from the user menu in that browser. If you end the sign-in of this tab, the admin signs in again on its own.</p>
+      <p>Each row is one sign-in of an app with your account. Ending one stops that app’s sign-in at its next request. It does not sign the browser out of the sign-in server, so an app that browser opens again signs in again; to end that too, sign out from the user menu in that browser. If you end the sign-in of this tab, the admin signs in again on its own.</p>
     </div>
-  </div>
-  <div class="fl-card__body fl-card__body--flush">
-    <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-labelledby="a-sessions-title" tabindex="0">
-      <table class="fl-table">
-        <thead><tr>
-          <th scope="col">App</th>
-          <th scope="col">Signed in</th>
-          <th class="fl-table__actions"><span class="fl-visually-hidden">Actions</span></th>
-        </tr></thead>
-        <tbody>
-          <tr>
-          <th scope="row"><span class="fl-table__title">FluentCMS admin</span></th>
-          <td><time datetime="2026-12-02T08:41">2 Dec 2026, 08:41</time></td>
-          <td class="fl-table__actions"><button class="fl-button fl-button--s" type="button" aria-haspopup="dialog">End…<span class="fl-visually-hidden">, the sign-in of FluentCMS admin at 2 Dec 2026, 08:41</span></button></td>
-          </tr>
-          <tr>
-          <th scope="row"><span class="fl-table__title">FluentCMS admin</span></th>
-          <td><time datetime="2026-11-30T16:20">30 Nov 2026, 16:20</time></td>
-          <td class="fl-table__actions"><button class="fl-button fl-button--s" type="button" aria-haspopup="dialog">End…<span class="fl-visually-hidden">, the sign-in of FluentCMS admin at 30 Nov 2026, 16:20</span></button></td>
-          </tr>
-          <tr>
-          <th scope="row"><span class="fl-table__title">Northwind editorial app</span></th>
-          <td><time datetime="2026-11-24T10:03">24 Nov 2026, 10:03</time></td>
-          <td class="fl-table__actions"><button class="fl-button fl-button--s" type="button" aria-haspopup="dialog">End…<span class="fl-visually-hidden">, the sign-in of Northwind editorial app at 24 Nov 2026, 10:03</span></button></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <ul class="fl-sortable-list" aria-label="Sessions">
+    <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>FluentCMS admin</span><small>Signed in <time datetime="2026-12-02T08:41">2 Dec 2026, 08:41</time></small></span></div><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="end-session-dialog" aria-haspopup="dialog">End…<span class="fl-visually-hidden"> the session of FluentCMS admin signed in 2 Dec 2026, 08:41</span></button></li>
+    <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>FluentCMS admin</span><small>Signed in <time datetime="2026-11-30T16:20">30 Nov 2026, 16:20</time></small></span></div><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="end-session-dialog" aria-haspopup="dialog">End…<span class="fl-visually-hidden"> the session of FluentCMS admin signed in 30 Nov 2026, 16:20</span></button></li>
+    <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>Northwind editorial app</span><small>Signed in <time datetime="2026-11-24T10:03">24 Nov 2026, 10:03</time></small></span></div><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="end-session-dialog" aria-haspopup="dialog">End…<span class="fl-visually-hidden"> the session of Northwind editorial app signed in 24 Nov 2026, 10:03</span></button></li>
+    </ul>
   </div>
 </section>
 </div>
@@ -412,43 +362,16 @@
 <section class="fl-card" aria-labelledby="x-sessions-title">
   <header class="fl-card__header"><h2 class="fl-card__title" id="x-sessions-title">Sessions</h2></header>
   <div class="fl-card__body">
-    <div class="fl-stack fl-stack--gap-4">
+    <div class="fl-card__intro fl-stack fl-stack--gap-4">
       <div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The session could not be ended. Try again.</p></div></div>
-      <p class="admin-text">Each row is one sign-in of an app with your account. Ending one stops that app’s sign-in at its next request. It does not sign the browser out of the sign-in server, so an app that browser opens again signs in again; to end that too, sign out from the user menu in that browser. If you end the sign-in of this tab, the admin signs in again on its own.</p>
+      <p>Each row is one sign-in of an app with your account. Ending one stops that app’s sign-in at its next request. It does not sign the browser out of the sign-in server, so an app that browser opens again signs in again; to end that too, sign out from the user menu in that browser. If you end the sign-in of this tab, the admin signs in again on its own.</p>
     </div>
-  </div>
-  <div class="fl-card__body fl-card__body--flush">
-    <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-labelledby="x-sessions-title" tabindex="0">
-      <table class="fl-table">
-        <thead><tr>
-          <th scope="col">App</th>
-          <th scope="col">Signed in</th>
-          <th class="fl-table__actions"><span class="fl-visually-hidden">Actions</span></th>
-        </tr></thead>
-        <tbody>
-          <tr>
-          <th scope="row"><span class="fl-table__title">FluentCMS admin</span></th>
-          <td><time datetime="2026-12-02T08:41">2 Dec 2026, 08:41</time></td>
-          <td class="fl-table__actions"><button class="fl-button fl-button--s" type="button" aria-haspopup="dialog">End…<span class="fl-visually-hidden">, the sign-in of FluentCMS admin at 2 Dec 2026, 08:41</span></button></td>
-          </tr>
-          <tr>
-          <th scope="row"><span class="fl-table__title">FluentCMS admin</span></th>
-          <td><time datetime="2026-11-30T16:20">30 Nov 2026, 16:20</time></td>
-          <td class="fl-table__actions"><button class="fl-button fl-button--s" type="button" aria-haspopup="dialog">End…<span class="fl-visually-hidden">, the sign-in of FluentCMS admin at 30 Nov 2026, 16:20</span></button></td>
-          </tr>
-          <tr>
-          <th scope="row"><span class="fl-table__title">Northwind editorial app</span></th>
-          <td><time datetime="2026-11-24T10:03">24 Nov 2026, 10:03</time></td>
-          <td class="fl-table__actions"><button class="fl-button fl-button--s" type="button" aria-haspopup="dialog">End…<span class="fl-visually-hidden">, the sign-in of Northwind editorial app at 24 Nov 2026, 10:03</span></button></td>
-          </tr>
-          <tr>
-          <th scope="row"><span class="fl-table__title">An app</span></th>
-          <td><time datetime="2026-11-18T19:47">18 Nov 2026, 19:47</time></td>
-          <td class="fl-table__actions"><button class="fl-button fl-button--s" type="button" aria-haspopup="dialog">End…<span class="fl-visually-hidden">, the sign-in of An app at 18 Nov 2026, 19:47</span></button></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <ul class="fl-sortable-list" aria-label="Sessions">
+    <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>FluentCMS admin</span><small>Signed in <time datetime="2026-12-02T08:41">2 Dec 2026, 08:41</time></small></span></div><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="end-session-dialog" aria-haspopup="dialog">End…<span class="fl-visually-hidden"> the session of FluentCMS admin signed in 2 Dec 2026, 08:41</span></button></li>
+    <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>FluentCMS admin</span><small>Signed in <time datetime="2026-11-30T16:20">30 Nov 2026, 16:20</time></small></span></div><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="end-session-dialog" aria-haspopup="dialog">End…<span class="fl-visually-hidden"> the session of FluentCMS admin signed in 30 Nov 2026, 16:20</span></button></li>
+    <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>Northwind editorial app</span><small>Signed in <time datetime="2026-11-24T10:03">24 Nov 2026, 10:03</time></small></span></div><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="end-session-dialog" aria-haspopup="dialog">End…<span class="fl-visually-hidden"> the session of Northwind editorial app signed in 24 Nov 2026, 10:03</span></button></li>
+    <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>An app</span><small>Signed in <time datetime="2026-11-18T19:47">18 Nov 2026, 19:47</time></small></span></div><button class="fl-button fl-button--subtle fl-button--s" type="button" command="show-modal" commandfor="end-session-dialog" aria-haspopup="dialog">End…<span class="fl-visually-hidden"> the session of An app signed in 18 Nov 2026, 19:47</span></button></li>
+    </ul>
   </div>
 </section>
 </div>
@@ -473,8 +396,8 @@
 <section class="fl-card" aria-labelledby="t-sessions-title" aria-busy="true">
   <header class="fl-card__header"><h2 class="fl-card__title" id="t-sessions-title">Sessions</h2></header>
   <div class="fl-card__body">
-    <div class="fl-stack fl-stack--gap-4">
-      <p class="admin-text">Each row is one sign-in of an app with your account. Ending one stops that app’s sign-in at its next request. It does not sign the browser out of the sign-in server, so an app that browser opens again signs in again; to end that too, sign out from the user menu in that browser. If you end the sign-in of this tab, the admin signs in again on its own.</p>
+    <div class="fl-card__intro fl-stack fl-stack--gap-4">
+      <p>Each row is one sign-in of an app with your account. Ending one stops that app’s sign-in at its next request. It does not sign the browser out of the sign-in server, so an app that browser opens again signs in again; to end that too, sign out from the user menu in that browser. If you end the sign-in of this tab, the admin signs in again on its own.</p>
     </div>
   </div>
   <div class="fl-card__body">

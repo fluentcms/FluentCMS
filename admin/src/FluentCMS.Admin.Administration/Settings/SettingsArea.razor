@@ -71,9 +71,10 @@ else
 
     private sealed record DeclaredPage(AdminPluginManifest Half, AdminManifestSettingsPage Page);
 
-    // The areas the caller manages, each a link to its page; an area read from the defaults links to them.
+    // The areas the caller manages, each a link to its page; an area read from the defaults links to them, and so does the
+    // current area's tab while its defaults show.
     private RenderFragment AreaTabs => @<LinkTabs Label="@L["Settings.Menu.Areas"]" Current="@Area"
-                                                  Tabs="@([.. areas.Select(item => new LinkTab(item.Area.Area, item.Label, item.Address))])" />;
+                                                  Tabs="@([.. areas.Select(item => new LinkTab(item.Area.Area, item.Label, Defaults && item.Area.Area == Area ? Address(true) : item.Address))])" />;
 
     protected override void OnInitialized() => Context.Changed += OnContextChanged;
 

@@ -11,8 +11,10 @@
    recovery codes are saved, and after turning it off. While the codes are shown and until the tab has left, the page holds
    the rest of itself inert. *@
 @inherits AccountCard
+@using FluentCMS.Admin.Interop
 @inject ManagementClient Client
 @inject IAdminSession Session
+@inject ISessionStorage Storage
 @inject NavigationManager Navigation
 @inject IFlToastService Toasts
 @inject IStringLocalizer<AccountResources> L
@@ -200,10 +202,11 @@
 
     private sealed record Fact(string Key, string Title, string Note, RenderFragment Action);
 
-    // The query of the return from SignInRecentlyAsync. It holds no key and no code, and a link with it does what the button
-    // to set up does.
+    // The query of the return from SignInRecentlyAsync. It holds no key and no code; the setup starts again only when the tab
+    // holds the mark written before it left, so that a link with the query from elsewhere starts nothing.
     private const string ReturnQuery = "two-factor";
     private const string ReturnToEnrol = "enrol";
+    private const string EnrolMark = "fluentcms-admin/two-factor-enrol";
 
     private MyTwoFactor status = new();
     private AccountSectionState state = AccountSectionState.Loading;
@@ -262,7 +265,7 @@
         if (ReturnedTo == ReturnToEnrol)
         {
             Navigation.NavigateTo(SignInRoute, replace: true);
-            if (state == AccountSectionState.Ready && !status.Enabled)
+            if (await TakeEnrolMarkAsync() && state == AccountSectionState.Ready && !status.Enabled)
             {
                 await EnrolAsync();
             }
@@ -416,10 +419,33 @@
     private async Task SignInRecentlyAsync()
     {
         busy = true;
+        try
+        {
+            await Storage.SetAsync(EnrolMark, "1");
+        }
+        catch (TabStorageRefusedException)
+        {
+            // The sign-in below needs the storage too, and says so when it is refused.
+        }
+
         if (!await AccountSignIn.RecentlyAsync(Session, Navigation, $"{SignInRoute}&{ReturnQuery}={ReturnToEnrol}"))
         {
             busy = false;
             notice = (L["Account.TwoFactor.SignInAgainFailed"], FlTone.Danger);
+        }
+    }
+
+    private async Task<bool> TakeEnrolMarkAsync()
+    {
+        try
+        {
+            var marked = await Storage.GetAsync(EnrolMark) is not null;
+            await Storage.RemoveAsync(EnrolMark);
+            return marked;
+        }
+        catch (TabStorageRefusedException)
+        {
+            return false;
         }
     }
 

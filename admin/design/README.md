@@ -1131,7 +1131,7 @@ These follow from drawing the screens with the parts of the library and decide n
 - **Conflict.** Each setting that differs is a pair of values, "Yours" and "Theirs", as the conflict of S3; today it is a table.
 - **A missing area** is the empty state of S1 with "Back to the settings", titled "Settings area not available".
 - **Forms.** A settings area and the account use the narrow measure of a form; each setting takes a whole row, since the schema of an area gives no width.
-- **Sessions and MCP clients** are tables of the library; a table wider than its card scrolls inside it. **External logins and the facts of two-factor sign-in** are rows of the library's sortable list without handles, as the short lists of the administration screens.
+- **MCP clients** are a table of the library; a table wider than its card scrolls inside it. **Sessions, external logins and the facts of two-factor sign-in** are rows of the library's sortable list without handles, as the short lists of the administration screens; the sessions card is the one of a user and a member. The mockup was corrected to this on 7 December 2026 (issue #3860): it drew the sessions as a table.
 - **The consent of an MCP client** is a badge, "Holds" or "No longer holds", over "Given {0}".
 - **Theme** is a segmented control; time zone and the two formats are comboboxes that filter as one types, with "As the browser" as their placeholder and a button that clears the value. Today all four are selects.
 - **States.** A card that is read shows "Loading…" over skeletons; a failed read is an empty state with "Try again"; "Only a user has this." is an empty state with a lock.

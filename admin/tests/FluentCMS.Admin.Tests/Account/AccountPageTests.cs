@@ -2,6 +2,10 @@ using System.Net;
 using System.Text.Json.Nodes;
 using Bunit;
 using FluentCMS.Admin.Administration.Account;
+using FluentCMS.Admin.Shell;
+using FluentCMS.Components;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
@@ -92,6 +96,20 @@ public sealed class AccountPageTests : AccountTestContext
     }
 
     [Fact]
+    public void TheThemeIsChosenInTheTabAndNotSavedWithThePreferences()
+    {
+        var app = Load();
+        var appearance = Card(app, "Appearance");
+        appearance.QuerySelector(".fl-segmented__item input:checked")!.ParentElement!.TextContent.Trim().ShouldBe("System");
+
+        appearance.QuerySelectorAll(".fl-segmented__item").Single(item => item.TextContent.Trim() == "Dark").QuerySelector("input")!.Change("dark");
+
+        app.WaitForAssertion(() => Services.GetRequiredService<ShellTheme>().Mode.ShouldBe(FlTheme.Dark));
+        Card(app, "Appearance").QuerySelector(".fl-segmented__item input:checked")!.ParentElement!.TextContent.Trim().ShouldBe("Dark");
+        Management.Calls.ShouldNotContain(call => call.Path == "me/preferences" && call.Method != HttpMethod.Get);
+    }
+
+    [Fact]
     public void ThePasswordIsChangedOnTheHostedPageThroughTheSession()
     {
         var app = Load("account?tab=sign-in");
@@ -99,6 +117,17 @@ public sealed class AccountPageTests : AccountTestContext
         Button(Card(app, "Password"), "Change your password").Click();
 
         PasswordChanges.ShouldBe(["https://cms.example.com/account/change-password"]);
+    }
+
+    [Fact]
+    public void AClickWithCtrlOrCmdLeavesThePasswordLinkToTheBrowser()
+    {
+        var app = Load("account?tab=sign-in");
+
+        Button(Card(app, "Password"), "Change your password").Click(new MouseEventArgs { CtrlKey = true });
+        Button(Card(app, "Password"), "Change your password").Click(new MouseEventArgs { MetaKey = true });
+
+        PasswordChanges.ShouldBeEmpty();
     }
 
     [Fact]

@@ -18,6 +18,7 @@ public sealed class AccountTwoFactorTests : AccountTestContext
     private const string AuthenticatorUri = "otpauth://totp/FluentCMS:ada%40example.com?secret=" + SharedKey + "&issuer=FluentCMS&digits=6";
     private const string SignInRoute = "account?tab=sign-in";
     private const string ReturnRoute = "account?tab=sign-in&two-factor=enrol";
+    private const string EnrolMark = "fluentcms-admin/two-factor-enrol";
     private static readonly string[] Codes = ["A1B2C-3D4E5", "F6G7H-8J9K0"];
 
     [Fact]
@@ -167,12 +168,14 @@ public sealed class AccountTwoFactorTests : AccountTestContext
 
         Reauthentications.ShouldBe([ReturnRoute]);
         SignIns.ShouldBeEmpty();
+        Storage[EnrolMark].ShouldNotBeNull();
     }
 
     [Fact]
-    public void TheReturnFromTheSignInSetsUpAgainAndForgetsTheStep()
+    public async Task TheReturnFromTheSignInSetsUpAgainAndForgetsTheStep()
     {
         EnrolAnswers();
+        await Storage.SetAsync(EnrolMark, "1");
 
         var app = Load(ReturnRoute);
 
@@ -180,6 +183,20 @@ public sealed class AccountTwoFactorTests : AccountTestContext
         Management.Count("me/two-factor/enrol").ShouldBe(1);
         Navigation.Uri.ShouldBe("http://localhost/" + SignInRoute);
         ((Bunit.TestDoubles.BunitNavigationManager)Navigation).History.First().Options.ReplaceHistoryEntry.ShouldBeTrue();
+        Storage[EnrolMark].ShouldBeNull();
+    }
+
+    [Fact]
+    public void ALinkWithTheQueryAloneStartsNoSetup()
+    {
+        EnrolAnswers();
+
+        var app = Load(ReturnRoute);
+
+        app.WaitForAssertion(() => Card(app, Heading).TextContent.ShouldContain("Set up two-factor sign-in"));
+        Navigation.Uri.ShouldBe("http://localhost/" + SignInRoute);
+        Management.Count("me/two-factor/enrol").ShouldBe(0);
+        app.FindAll("#set-up-form").ShouldBeEmpty();
     }
 
     [Fact]
