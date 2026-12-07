@@ -562,7 +562,9 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
         await drawer.GetByRole(AriaRole.Textbox, new LocatorGetByRoleOptions { Name = Webhooks("Webhooks.Form.Url"), Exact = true }).FillAsync($"https://{Mark}.example.com/hook");
         await drawer.Locator("#webhook-form-event-content-published").CheckAsync();
         // Disabled, so that no delivery leaves the run for the address.
-        await drawer.GetByRole(AriaRole.Switch, new LocatorGetByRoleOptions { Name = Webhooks("Webhooks.Form.Enabled"), Exact = true }).ClickAsync();
+        var enabled = drawer.GetByRole(AriaRole.Switch, new LocatorGetByRoleOptions { Name = Webhooks("Webhooks.Form.Enabled"), Exact = true });
+        await enabled.ClickAsync();
+        await Expect(enabled).Not.ToBeCheckedAsync();
         await drawer.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Webhooks("Webhooks.Form.Create"), Exact = true }).ClickAsync();
 
         await Expect(page).ToHaveURLAsync(new Regex("/admin/webhooks/[0-9a-f-]{36}$"));
