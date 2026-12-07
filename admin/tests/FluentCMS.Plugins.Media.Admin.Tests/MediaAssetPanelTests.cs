@@ -46,7 +46,7 @@ public sealed class MediaAssetPanelTests : MediaTestContext
         var id = Library.AddAsset("hero.png");
         var focal = Render<MediaFocalPoint>(parameters => parameters.Add(part => part.Asset, Read(id)));
 
-        focal.FindAll("input[type=range]")[0].Change("30");
+        focal.FindAll("input[type=range]")[0].Input("30");
 
         focal.WaitForAssertion(() => Library.Requests.Single(request => request.Method == HttpMethod.Patch).Body!.ToJsonString()
             .ShouldBe("""{"focalPoint":{"x":0.3,"y":0.5}}"""), TimeSpan.FromSeconds(5));

@@ -1,7 +1,7 @@
 @* The focal point of an image, which a crop to a preset with fit=cover keeps in view: set by a click on the image, or with
    the arrow keys on its two sliders, and saved a moment after the last key. Three crops show what the point keeps. The
    point is in the image's own coordinates, from its physical left, so the image and the sliders run left to right in a
-   right-to-left page too. The library has no slider: the sliders are the browser's own (proposed in #3743). *@
+   right-to-left page too. Each slider holds a whole percentage. *@
 @inherits MediaAssetPart
 @implements IDisposable
 @inject AdminConfiguration Configuration
@@ -23,8 +23,8 @@
         </div>
         <fieldset class="admin-focal__sliders" disabled="@ReadOnly">
             <legend class="fl-field__label">@L["Media.Focal.Label"]</legend>
-            @Slider("x", L["Media.Focal.X"], x, horizontal: true)
-            @Slider("y", L["Media.Focal.Y"], y, horizontal: false)
+            @Slider("x", L["Media.Focal.X"], () => Across, horizontal: true)
+            @Slider("y", L["Media.Focal.Y"], () => Down, horizontal: false)
             @if (!ReadOnly)
             {
                 <p class="fl-field__help">@L["Media.Focal.Help"]</p>
@@ -68,15 +68,18 @@
 
     private static int Percent(double fraction) => (int)Math.Round(fraction * 100);
 
-    private RenderFragment Slider(string axis, string label, double value, bool horizontal) => __builder =>
+    private int Across => Percent(x);
+
+    private int Down => Percent(y);
+
+    private RenderFragment Slider(string axis, string label, System.Linq.Expressions.Expression<Func<int>> percent, bool horizontal) => __builder =>
     {
         var input = $"{id}-{axis}";
-        var text = L["Media.Focal.Value", Percent(value)];
+        var value = horizontal ? Across : Down;
         <label class="admin-focal__slider" for="@input">
             <span>@label</span>
-            <input type="range" id="@input" dir="ltr" min="0" max="100" step="1" value="@Percent(value)" aria-valuetext="@text"
-                   @oninput="@(args => MoveAsync(args, horizontal))" @onchange="@(args => MoveAsync(args, horizontal, save: true))" />
-            <output for="@input">@text</output>
+            <FlSlider TValue="int" id="@input" dir="ltr" Value="@value" ValueChanged="@(moved => MoveAsync(moved, horizontal))" ValueExpression="@percent"
+                      ValueText="@L["Media.Focal.Value", value]" ReadOnly="@ReadOnly" />
         </label>
     };
 
@@ -94,21 +97,16 @@
         await SavePointAsync();
     }
 
-    internal async Task MoveAsync(ChangeEventArgs args, bool horizontal, bool save = false)
+    // The slider moves the point as it goes; one save follows a moment after the last move, rather than one a step.
+    internal async Task MoveAsync(int percent, bool horizontal)
     {
-        if (ReadOnly || !int.TryParse(args.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var percent))
+        if (ReadOnly)
         {
             return;
         }
 
         var value = Math.Clamp(percent, 0, 100) / 100.0;
         (x, y) = horizontal ? (value, y) : (x, value);
-        if (!save)
-        {
-            return;
-        }
-
-        // One save for a run of keys rather than one a step.
         waiting?.Cancel();
         waiting?.Dispose();
         var run = waiting = new CancellationTokenSource();
