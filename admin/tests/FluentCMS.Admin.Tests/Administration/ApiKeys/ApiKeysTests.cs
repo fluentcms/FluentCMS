@@ -85,7 +85,7 @@ public sealed class ApiKeysTests : AdminTestContext
         app.WaitForAssertion(() => PageAlert(app).ShouldBe("The key was not created. Check the fields marked."));
         FieldError(app, "#key-name").ShouldBe("Enter a name.");
         FieldError(app, "#key-role").ShouldBe("Choose a role.");
-        app.Find("#key-sites-error").TextContent.Trim().ShouldBe("Choose at least one site.");
+        FieldError(app, $"#key-site-{MainSite:N}").ShouldBe("Choose at least one site.");
         Bodies(HttpMethod.Post, "api-keys").ShouldBeEmpty();
     }
 
@@ -224,6 +224,40 @@ public sealed class ApiKeysTests : AdminTestContext
         held.SetResult();
         app.WaitForAssertion(() => app.Find("#key-secret").GetAttribute("value").ShouldBe(RotatedSecret));
         Navigation.Uri.ShouldEndWith($"/api-keys/{KeyId:D}");
+    }
+
+    [Fact]
+    public async Task ARotationLeftOnItsWayShowsNothingAfterwards()
+    {
+        var held = Hold($"/api/management/v1/api-keys/{KeyId:D}/rotate");
+        var app = OpenKey();
+        Change(app, "rotate");
+
+        await app.InvokeAsync(() => Navigation.NavigateTo("api-keys"));
+
+        app.WaitForAssertion(() => Dialog(app, "key-secret-leave-dialog").Instance.Open.ShouldBeTrue());
+        Button(Dialog(app, "key-secret-leave-dialog").Find("dialog"), "Leave").Click();
+        app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("/api-keys"));
+        app.WaitForAssertion(() => app.FindComponents<ApiKeyPage>().ShouldBeEmpty());
+        held.SetResult();
+
+        app.WaitForAssertion(() => Bodies(HttpMethod.Post, $"api-keys/{KeyId:D}/rotate").ShouldHaveSingleItem());
+        app.WaitForAssertion(() => app.FindAll("#key-secret-card").ShouldBeEmpty());
+        Holders(app, RotatedSecret).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void AddressesTypedAndNotSavedAskBeforeTheKeyIsLeft()
+    {
+        var app = OpenKey();
+        app.Find("#key-addresses").Change("203.0.113.0/24");
+
+        Navigation.NavigateTo("api-keys");
+
+        app.WaitForAssertion(() => Dialog(app, "key-secret-leave-dialog").Instance.Open.ShouldBeTrue());
+        Dialog(app, "key-secret-leave-dialog").Instance.Description.ShouldBe("This page has changes that are not saved. They are lost when you leave.");
+        Button(Dialog(app, "key-secret-leave-dialog").Find("dialog"), "Leave").Click();
+        app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("/api-keys"));
     }
 
     [Fact]

@@ -117,6 +117,19 @@ public sealed class InvitationTests : UsersTestContext
         app.WaitForAssertion(() => app.Find("#invite-email").GetAttribute("value").ShouldBeNullOrEmpty());
     }
 
+    [Fact]
+    public void TheTabUsersReadsTheRolesOnlyWhenTheInvitationOpens()
+    {
+        var app = Load("users");
+        app.WaitForAssertion(() => app.FindAll("tbody th").Count.ShouldBe(2));
+        Management.Count("roles").ShouldBe(0);
+
+        Button(app.Find(".fl-page-header__actions"), "Invite a user").Click();
+
+        app.WaitForAssertion(() => app.FindComponent<RoleCombobox>());
+        Management.Count("roles").ShouldBe(1);
+    }
+
     private Bunit.IRenderedComponent<AdminApp> Open()
     {
         var app = Load("users");

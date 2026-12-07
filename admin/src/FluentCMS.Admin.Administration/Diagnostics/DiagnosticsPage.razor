@@ -19,7 +19,7 @@
         </div>
     </header>
 
-    @if (report is { Failure: null } complete && health is not null)
+    @if (TilesShown && report is { } complete && health is not null)
     {
         @* A stat tile that is a link to its card is written on the library's classes; it has no part of its own. *@
         <div class="fl-stat-tile-group">
@@ -59,6 +59,13 @@
                 {
                     <div class="fl-card__body">
                         <FlAlert Tone="FlTone.Danger" Assertive>@healthMessage</FlAlert>
+                    </div>
+                }
+                @if (health is { } overall && !TilesShown)
+                {
+                    @* The tiles carry the overall status while they show; without them the card does. *@
+                    <div class="fl-card__body">
+                        <p>@L["Diagnostics.Health.Overall", HealthStatus(overall.Status), Milliseconds(overall.TotalDurationMs)]</p>
                     </div>
                 }
                 <FlTable TRow="HealthCheckRecord" Label="@L["Diagnostics.Health.Heading"]" Rows="@(health?.Checks ?? [])" RowId="@(check => check.Name)"
@@ -322,6 +329,8 @@
 
     // The address of a card of this page: a link of the fragment alone would lead to the base of the app.
     private static string Card(string id) => $"system/diagnostics#{id}";
+
+    private bool TilesShown => report is { Failure: null } && health is not null;
 
     private string HealthNote(HealthRecord read)
     {

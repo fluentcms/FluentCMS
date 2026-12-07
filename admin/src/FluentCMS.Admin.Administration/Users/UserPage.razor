@@ -195,7 +195,7 @@ else
         if (shownId != Id)
         {
             shownId = Id;
-            (user, accountProblem, rolesProblem, signInWithSecondFactor, resetting) = (null, null, null, false, false);
+            (user, accountProblem, rolesProblem, signInWithSecondFactor, resetting, busy) = (null, null, null, false, false, false);
             await Task.WhenAll(ReadAsync(), roles is null ? ReadRolesAsync() : Task.CompletedTask);
         }
     }
@@ -213,7 +213,12 @@ else
         reading?.Cancel();
         reading?.Dispose();
         var current = reading = CancellationTokenSource.CreateLinkedTokenSource(Closing);
-        state = RecordState.Loading;
+        // A read again after a change keeps the page as it stands until the answer.
+        if (user is null || state != RecordState.Ready)
+        {
+            state = RecordState.Loading;
+        }
+
         try
         {
             Show(await Api.GetUserAsync(Id, current.Token));
@@ -280,13 +285,24 @@ else
         }
 
         (busy, resetting, accountProblem, signInWithSecondFactor) = (true, false, null, false);
+        var id = Id;
         var readAgain = false;
         try
         {
-            Show(await change(Id, Closing));
+            var changed = await change(id, Closing);
+            if (id != Id)
+            {
+                return;
+            }
+
+            Show(changed);
             Toasts.Show(done);
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception) when (id != Id)
         {
             return;
         }
@@ -316,8 +332,11 @@ else
         }
         finally
         {
-            busy = false;
-            mustChange = user?.MustChangePassword ?? false;
+            if (id == Id)
+            {
+                busy = false;
+                mustChange = user?.MustChangePassword ?? false;
+            }
         }
 
         if (readAgain)
@@ -344,10 +363,17 @@ else
         }
 
         (busy, rolesProblem) = (true, null);
+        var id = Id;
         var readAgain = false;
         try
         {
-            Show(await change(Id, Closing));
+            var changed = await change(id, Closing);
+            if (id != Id)
+            {
+                return;
+            }
+
+            Show(changed);
             Toasts.Show(new FlToastMessage { Title = done, Tone = FlTone.Success });
             if (Self)
             {
@@ -356,6 +382,10 @@ else
             }
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception) when (id != Id)
         {
             return;
         }
@@ -377,7 +407,10 @@ else
         }
         finally
         {
-            busy = false;
+            if (id == Id)
+            {
+                busy = false;
+            }
         }
 
         if (readAgain)

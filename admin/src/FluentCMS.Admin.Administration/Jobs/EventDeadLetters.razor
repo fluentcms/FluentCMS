@@ -106,8 +106,8 @@
         new("occurred", L["Jobs.Events.Occurred"], delivery => @<time>@Formats.DateTime(delivery.OccurredAt)</time>),
         new("error", L["Jobs.DeadJobs.LastError"], delivery => @<span class="fl-table__truncate" dir="auto" title="@delivery.LastError">@delivery.LastError</span>),
         new("actions", L["Jobs.DeadJobs.Actions"], delivery => @<span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1">
-            <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="@(() => RetryAsync(delivery))">@L["Jobs.Events.Retry"]<span class="fl-visually-hidden">@Which(delivery)</span></FlButton>
-            <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" aria-haspopup="dialog" OnClick="@(() => AskRemove(delivery))">@L["Jobs.Events.RemoveAsk"]<span class="fl-visually-hidden">@Which(delivery)</span></FlButton>
+            <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.RefreshCw" Disabled="@busy" OnClick="@(() => RetryAsync(delivery))">@L["Jobs.Events.Retry"]<span class="fl-visually-hidden">@Which(delivery)</span></FlButton>
+            <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" aria-haspopup="dialog" Disabled="@busy" OnClick="@(() => AskRemove(delivery))">@L["Jobs.Events.RemoveAsk"]<span class="fl-visually-hidden">@Which(delivery)</span></FlButton>
         </span>) { ActionsColumn = true },
     ];
 

@@ -26,6 +26,11 @@
         </div>
     </header>
 
+    @if (state != State.Loading)
+    {
+        <div><a class="fl-link" href="system/plugins">@L["Plugins.Page.Problems"]</a></div>
+    }
+
     @if (state == State.Loading)
     {
         <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Plugins.Page.Loading"]</p>
@@ -57,7 +62,6 @@
     }
     else
     {
-        <div><a class="fl-link" href="system/plugins">@L["Plugins.Page.Problems"]</a></div>
         @foreach (var plugin in plugins)
         {
             <FlCard @key="plugin.Name" Title="@plugin.Name" Actions="@Badge(plugin)">
@@ -109,9 +113,7 @@
                             </dl>
                         </div>
                         <div class="fl-columns__side">
-                            @* A group of switches under one label, on the classes of the field: FlField labels one control. *@
-                            <div class="fl-field" role="group" aria-labelledby="@SitesId(plugin)">
-                                <div class="fl-field__label" id="@SitesId(plugin)">@L["Plugins.Sites.Legend"]</div>
+                            <FlField Label="@L["Plugins.Sites.Legend"]" Group>
                                 @if (plugin.Sites.Count == 0)
                                 {
                                     <div>@L["Plugins.Sites.None"]</div>
@@ -131,7 +133,7 @@
                                         }
                                     </div>
                                 }
-                            </div>
+                            </FlField>
                         </div>
                     </div>
                 </div>
@@ -299,9 +301,6 @@
             <code dir="ltr">@items[index]</code>
         }
     };
-
-    // The id of the label of a plugin's switches, from its place in the list, since a name may hold any character.
-    private string SitesId(PluginInfo plugin) => $"plugin-sites-{plugins.ToList().IndexOf(plugin)}";
 
     private string Plain(IReadOnlyList<string> items) => items.Count == 0 ? L["Plugins.Entry.NoneListed"] : string.Join(", ", items);
 }
