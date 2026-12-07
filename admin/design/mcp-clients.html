@@ -193,29 +193,29 @@
   <header class="fl-page-header">
     <div class="fl-page-header__main">
       <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">MCP</h1></div>
-      <p class="fl-page-header__subtitle">The agents that connect to this instance over MCP, and the role each acts with.</p>
+      <p class="fl-page-header__subtitle">The clients that agents connect to the Management API through. A call through a client is allowed what both the user’s roles and the client’s role allow.</p>
     </div>
     <div class="fl-page-header__actions"><a class="fl-button" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg>Registration policy and limits</a><button class="fl-button fl-button--primary" type="button" command="show-modal" commandfor="register-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Register a client</button></div>
   </header>
   <nav class="fl-tabs" aria-label="MCP"><div class="fl-tabs__list"><a class="fl-tabs__tab" href="mcp-clients.html" aria-current="page">Clients</a><a class="fl-tabs__tab" href="mcp-instructions.html">Instructions</a><a class="fl-tabs__tab" href="mcp-prompts.html">Prompts</a><a class="fl-tabs__tab" href="mcp-activity.html">Agent writes</a></div></nav>
   <section class="fl-card" aria-label="Clients">
-      <div class="fl-card__body"><div class="fl-alert fl-alert--info" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-info"/></svg><div class="fl-alert__content"><p class="fl-alert__text">2 clients wait for approval. Until one is approved it can connect to nothing.</p></div></div></div>
+      <div class="fl-card__body"><div class="fl-alert fl-alert--info" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-info"/></svg><div class="fl-alert__content"><p class="fl-alert__text">2 clients wait for approval.</p></div></div></div>
     <div class="fl-card__body fl-card__body--flush">
       <div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Clients" tabindex="0">
         <table class="fl-table">
           <thead><tr><th scope="col">Client</th><th scope="col">Status</th><th scope="col">Role</th><th scope="col">Registered</th><th scope="col">Last activity</th><th class="fl-table__actions"><span class="fl-visually-hidden">Actions</span></th></tr></thead>
           <tbody>
-          <tr><th scope="row"><span class="fl-table__title">Editorial assistant</span><span class="fl-table__meta"><code dir="ltr">mcp_7f3a9c2e41b8</code></span></th><td><span class="fl-badge fl-badge--success fl-badge--dot">Approved</span></td><td>Editor</td><td>12 Nov 2026</td><td>2 Dec 2026, 08:52</td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" popovertarget="editorial-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Actions for Editorial assistant"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg></button><div class="fl-menu fl-menu--end" id="editorial-menu" popover role="menu" aria-label="Actions for Editorial assistant"><button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="role-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-user-round-check"/></svg><span class="fl-menu__text">Change the role…</span></button><button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="revoke-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-ban"/></svg><span class="fl-menu__text">Revoke…</span></button></div></span></td></tr>
-          <tr><th scope="row"><span class="fl-table__title">Northwind docs agent</span><span class="fl-table__meta"><code dir="ltr">mcp_2b81d0f6c9e3</code></span></th><td><span class="fl-badge fl-badge--success fl-badge--dot">Approved</span></td><td>Reviewer</td><td>20 Nov 2026</td><td>1 Dec 2026, 17:05</td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" popovertarget="docs-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Actions for Northwind docs agent"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg></button><div class="fl-menu fl-menu--end" id="docs-menu" popover role="menu" aria-label="Actions for Northwind docs agent"><button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="role-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-user-round-check"/></svg><span class="fl-menu__text">Change the role…</span></button><button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="revoke-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-ban"/></svg><span class="fl-menu__text">Revoke…</span></button></div></span></td></tr>
-          <tr><th scope="row"><span class="fl-table__title">Release notes bot</span><span class="fl-table__meta"><code dir="ltr">mcp_91c4e7a2f05d</code></span></th><td><span class="fl-badge fl-badge--warning fl-badge--dot">Waits for approval</span></td><td><span class="fl-table__meta">No role</span></td><td>2 Dec 2026</td><td><span class="fl-table__meta">Never</span></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--s" type="button" command="show-modal" commandfor="approve-dialog" aria-haspopup="dialog">Approve…<span class="fl-visually-hidden"> Release notes bot</span></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" popovertarget="release-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Actions for Release notes bot"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg></button><div class="fl-menu fl-menu--end" id="release-menu" popover role="menu" aria-label="Actions for Release notes bot"><button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="reject-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-ban"/></svg><span class="fl-menu__text">Reject…</span></button></div></span></td></tr>
-          <tr><th scope="row"><span class="fl-table__title">Translation helper</span><span class="fl-table__meta"><code dir="ltr">mcp_c05e8b3a7d12</code></span></th><td><span class="fl-badge fl-badge--success fl-badge--dot">Approved</span></td><td><span class="fl-cluster fl-cluster--gap-1"><span class="fl-badge fl-badge--danger fl-badge--dot">Role deleted</span></span><span class="fl-visually-hidden">: </span><span class="fl-table__meta">Its role was deleted, so it reaches nothing.</span></td><td>3 Oct 2026</td><td>28 Nov 2026, 11:30</td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" popovertarget="translation-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Actions for Translation helper"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg></button><div class="fl-menu fl-menu--end" id="translation-menu" popover role="menu" aria-label="Actions for Translation helper"><button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="role-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-user-round-check"/></svg><span class="fl-menu__text">Change the role…</span></button><button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="revoke-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-ban"/></svg><span class="fl-menu__text">Revoke…</span></button></div></span></td></tr>
-          <tr><th scope="row"><span class="fl-table__title">MCP client</span><span class="fl-table__meta"><code dir="ltr">mcp_e6d2a1f9b347</code></span></th><td><span class="fl-badge fl-badge--warning fl-badge--dot">Waits for approval</span></td><td><span class="fl-table__meta">No role</span></td><td>1 Dec 2026</td><td><span class="fl-table__meta">Never</span></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--s" type="button" command="show-modal" commandfor="approve-dialog" aria-haspopup="dialog">Approve…<span class="fl-visually-hidden"> MCP client</span></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" popovertarget="unnamed-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Actions for MCP client"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg></button><div class="fl-menu fl-menu--end" id="unnamed-menu" popover role="menu" aria-label="Actions for MCP client"><button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="reject-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-ban"/></svg><span class="fl-menu__text">Reject…</span></button></div></span></td></tr>
-          <tr><th scope="row"><span class="fl-table__title">Spam scraper</span><span class="fl-table__meta"><code dir="ltr">mcp_4a7e0c9d2b16</code></span></th><td><span class="fl-badge fl-badge--dot">Rejected</span></td><td><span class="fl-table__meta">No role</span></td><td>29 Nov 2026</td><td><span class="fl-table__meta">Never</span></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" popovertarget="spam-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Actions for Spam scraper"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg></button><div class="fl-menu fl-menu--end" id="spam-menu" popover role="menu" aria-label="Actions for Spam scraper"><button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="remove-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg><span class="fl-menu__text">Remove…</span></button></div></span></td></tr>
+          <tr><th scope="row"><span class="fl-table__title">Editorial assistant</span><span class="fl-table__meta"><code dir="ltr">mcp_7f3a9c2e41b8</code></span></th><td><span class="fl-badge fl-badge--success fl-badge--dot">Approved</span></td><td>Editor</td><td>12 Nov 2026</td><td>2 Dec 2026, 08:52</td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" popovertarget="editorial-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Actions of the client Editorial assistant"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg></button><div class="fl-menu fl-menu--end" id="editorial-menu" popover role="menu" aria-label="Actions of the client Editorial assistant"><button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="role-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-user-round-check"/></svg><span class="fl-menu__text">Change the role…</span></button><button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="revoke-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-ban"/></svg><span class="fl-menu__text">Revoke…</span></button></div></span></td></tr>
+          <tr><th scope="row"><span class="fl-table__title">Northwind docs agent</span><span class="fl-table__meta"><code dir="ltr">mcp_2b81d0f6c9e3</code></span></th><td><span class="fl-badge fl-badge--success fl-badge--dot">Approved</span></td><td>Reviewer</td><td>20 Nov 2026</td><td>1 Dec 2026, 17:05</td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" popovertarget="docs-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Actions of the client Northwind docs agent"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg></button><div class="fl-menu fl-menu--end" id="docs-menu" popover role="menu" aria-label="Actions of the client Northwind docs agent"><button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="role-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-user-round-check"/></svg><span class="fl-menu__text">Change the role…</span></button><button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="revoke-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-ban"/></svg><span class="fl-menu__text">Revoke…</span></button></div></span></td></tr>
+          <tr><th scope="row"><span class="fl-table__title">Release notes bot</span><span class="fl-table__meta"><code dir="ltr">mcp_91c4e7a2f05d</code></span></th><td><span class="fl-badge fl-badge--warning fl-badge--dot">Waits for approval</span></td><td><span class="fl-table__meta">No role</span></td><td>2 Dec 2026</td><td><span class="fl-table__meta">Never</span></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--s" type="button" command="show-modal" commandfor="approve-dialog" aria-haspopup="dialog">Approve…<span class="fl-visually-hidden"> the client Release notes bot</span></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" popovertarget="release-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Actions of the client Release notes bot"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg></button><div class="fl-menu fl-menu--end" id="release-menu" popover role="menu" aria-label="Actions of the client Release notes bot"><button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="reject-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-ban"/></svg><span class="fl-menu__text">Reject…</span></button></div></span></td></tr>
+          <tr><th scope="row"><span class="fl-table__title">Translation helper</span><span class="fl-table__meta"><code dir="ltr">mcp_c05e8b3a7d12</code></span></th><td><span class="fl-badge fl-badge--success fl-badge--dot">Approved</span></td><td><span class="fl-badge fl-badge--danger fl-badge--dot">Role deleted</span><span class="fl-table__meta">Its role was deleted, so it reaches nothing</span></td><td>3 Oct 2026</td><td>28 Nov 2026, 11:30</td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" popovertarget="translation-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Actions of the client Translation helper"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg></button><div class="fl-menu fl-menu--end" id="translation-menu" popover role="menu" aria-label="Actions of the client Translation helper"><button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="role-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-user-round-check"/></svg><span class="fl-menu__text">Change the role…</span></button><button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="revoke-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-ban"/></svg><span class="fl-menu__text">Revoke…</span></button></div></span></td></tr>
+          <tr><th scope="row"><span class="fl-table__title">MCP client</span><span class="fl-table__meta"><code dir="ltr">mcp_e6d2a1f9b347</code></span></th><td><span class="fl-badge fl-badge--warning fl-badge--dot">Waits for approval</span></td><td><span class="fl-table__meta">No role</span></td><td>1 Dec 2026</td><td><span class="fl-table__meta">Never</span></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--s" type="button" command="show-modal" commandfor="approve-dialog" aria-haspopup="dialog">Approve…<span class="fl-visually-hidden"> the client MCP client</span></button><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" popovertarget="unnamed-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Actions of the client MCP client"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg></button><div class="fl-menu fl-menu--end" id="unnamed-menu" popover role="menu" aria-label="Actions of the client MCP client"><button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="reject-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-ban"/></svg><span class="fl-menu__text">Reject…</span></button></div></span></td></tr>
+          <tr><th scope="row"><span class="fl-table__title">Spam scraper</span><span class="fl-table__meta"><code dir="ltr">mcp_4a7e0c9d2b16</code></span></th><td><span class="fl-badge fl-badge--dot">Rejected</span></td><td><span class="fl-table__meta">No role</span></td><td>29 Nov 2026</td><td><span class="fl-table__meta">Never</span></td><td class="fl-table__actions"><span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" popovertarget="spam-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Actions of the client Spam scraper"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis"/></svg></button><div class="fl-menu fl-menu--end" id="spam-menu" popover role="menu" aria-label="Actions of the client Spam scraper"><button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="remove-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg><span class="fl-menu__text">Remove…</span></button></div></span></td></tr>
           </tbody>
         </table>
       </div>
     </div>
-    <footer class="fl-card__footer"><p class="admin-text">A script or a service that calls the API without a person is a service account: give it an <a class="fl-link" href="records-api-keys.html">API key</a> rather than an MCP client.</p></footer>
+    <footer class="fl-card__footer"><p class="admin-text">Service accounts come from configuration, so they are neither listed nor changed here. An agent can also reach MCP with a management key: <a class="fl-link" href="records-api-keys.html">API keys</a>.</p></footer>
   </section>
 </div>
 <dialog class="fl-dialog" id="register-dialog" aria-labelledby="register-dialog-title">
@@ -225,25 +225,55 @@
   </header>
   <div class="fl-dialog__body">
     <div class="fl-stack fl-stack--gap-4">
-<p class="admin-text">An agent usually registers itself. Register one here when it cannot, and give its client id to the agent.</p>
+<p class="admin-text">For an agent that does not register itself. The client is approved at once with its role, whatever the registration policy says.</p>
 <div class="fl-field">
-  <label class="fl-field__label" for="register-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <span class="fl-input"><input class="fl-input__control" type="text" id="register-name" maxlength="128" autocomplete="off" required></span>
+  <label class="fl-field__label" for="register-name">Name</label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="register-name" maxlength="128" autocomplete="off" aria-describedby="register-name-help"></span>
+  <p class="fl-field__help" id="register-name-help">Shown on the consent page and in the list. Left empty, it is MCP client.</p>
 </div>
 <div class="fl-field">
   <label class="fl-field__label" for="register-uris">Redirect URIs <span class="fl-field__required" aria-hidden="true">*</span></label>
   <textarea class="fl-textarea fl-textarea--mono" id="register-uris" rows="3" dir="ltr" required aria-describedby="register-uris-help"></textarea>
-  <p class="fl-field__help" id="register-uris-help">One a line, up to 10. The agent is sent back to one of them after the user agrees.</p>
+  <p class="fl-field__help" id="register-uris-help">One a line, up to 10: https, or http on localhost, 127.0.0.1 or [::1].</p>
 </div>
 <div class="fl-field">
   <label class="fl-field__label" for="register-role">Role <span class="fl-field__required" aria-hidden="true">*</span></label>
   <span class="fl-select"><select class="fl-select__control" id="register-role" required aria-describedby="register-role-help"><option value="" selected>Choose a role</option><option>Developer</option><option>Editor</option><option>Manager</option><option>Reviewer</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
-  <p class="fl-field__help" id="register-role-help">A client registered here is approved with this role.</p>
+  <p class="fl-field__help" id="register-role-help">A role of every site. It only narrows what the client’s users may do with their own roles.</p>
 </div>
     </div>
   </div>
   <footer class="fl-dialog__footer">
     <button class="fl-button" type="button" command="close" commandfor="register-dialog">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="register-dialog" disabled>Register the client</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog" id="register-empty" aria-labelledby="register-empty-title">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="register-empty-title">Register a client</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="register-empty"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<div class="fl-field">
+  <label class="fl-field__label" for="register1-name">Name</label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="register1-name" value="Release notes bot" maxlength="128" autocomplete="off" aria-describedby="register1-name-help"></span>
+  <p class="fl-field__help" id="register1-name-help">Shown on the consent page and in the list. Left empty, it is MCP client.</p>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="register1-uris">Redirect URIs <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <textarea class="fl-textarea fl-textarea--mono" id="register1-uris" rows="3" dir="ltr" required aria-describedby="register1-uris-help register1-uris-error" aria-invalid="true"></textarea>
+  <p class="fl-field__help" id="register1-uris-help">One a line, up to 10: https, or http on localhost, 127.0.0.1 or [::1].</p>
+  <p class="fl-field__error" id="register1-uris-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>Enter at least one redirect URI.</p>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="register1-role">Role <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-select"><select class="fl-select__control" id="register1-role" required aria-describedby="register1-role-help"><option value="">Choose a role</option><option>Developer</option><option selected>Editor</option><option>Manager</option><option>Reviewer</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+  <p class="fl-field__help" id="register1-role-help">A role of every site. It only narrows what the client’s users may do with their own roles.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="register-empty">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="register-empty">Register the client</button>
   </footer>
 </dialog>
 <dialog class="fl-dialog" id="register-refused" aria-labelledby="register-refused-title">
@@ -253,20 +283,21 @@
   </header>
   <div class="fl-dialog__body">
     <div class="fl-stack fl-stack--gap-4">
-<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__title">The client was not registered. Correct the field and register again.</p><ul class="fl-alert__text"><li><a class="fl-link" href="#register2-uris">Redirect URIs: http://localhost is allowed only over HTTPS or as a loopback address.</a></li></ul></div></div>
+<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__title">The client was not registered.</p><p class="fl-alert__text">The server refused the name or a redirect URI. A redirect URI is https, or http on localhost, 127.0.0.1 or [::1], with no wildcard, fragment or user information.</p></div></div>
 <div class="fl-field">
-  <label class="fl-field__label" for="register2-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <span class="fl-input"><input class="fl-input__control" type="text" id="register2-name" value="Release notes bot" maxlength="128" autocomplete="off" required></span>
+  <label class="fl-field__label" for="register2-name">Name</label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="register2-name" value="Release notes bot" maxlength="128" autocomplete="off" aria-describedby="register2-name-help"></span>
+  <p class="fl-field__help" id="register2-name-help">Shown on the consent page and in the list. Left empty, it is MCP client.</p>
 </div>
 <div class="fl-field">
   <label class="fl-field__label" for="register2-uris">Redirect URIs <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <textarea class="fl-textarea fl-textarea--mono" id="register2-uris" rows="3" dir="ltr" required aria-describedby="register2-uris-help register2-uris-error" aria-invalid="true">http://release-bot.example/callback</textarea>
-  <p class="fl-field__help" id="register2-uris-help">One a line, up to 10. The agent is sent back to one of them after the user agrees.</p>
-  <p class="fl-field__error" id="register2-uris-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>Redirect URIs: http://localhost is allowed only over HTTPS or as a loopback address.</p>
+  <textarea class="fl-textarea fl-textarea--mono" id="register2-uris" rows="3" dir="ltr" required aria-describedby="register2-uris-help">https://*.release-bot.example/callback</textarea>
+  <p class="fl-field__help" id="register2-uris-help">One a line, up to 10: https, or http on localhost, 127.0.0.1 or [::1].</p>
 </div>
 <div class="fl-field">
   <label class="fl-field__label" for="register2-role">Role <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <span class="fl-select"><select class="fl-select__control" id="register2-role" required><option value="">Choose a role</option><option>Developer</option><option selected>Editor</option><option>Manager</option><option>Reviewer</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+  <span class="fl-select"><select class="fl-select__control" id="register2-role" required aria-describedby="register2-role-help"><option value="">Choose a role</option><option>Developer</option><option selected>Editor</option><option>Manager</option><option>Reviewer</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+  <p class="fl-field__help" id="register2-role-help">A role of every site. It only narrows what the client’s users may do with their own roles.</p>
 </div>
     </div>
   </div>
@@ -283,16 +314,19 @@
     <div class="fl-stack fl-stack--gap-4">
 <div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The client was not registered. Try again.</p></div></div>
 <div class="fl-field">
-  <label class="fl-field__label" for="register3-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <span class="fl-input"><input class="fl-input__control" type="text" id="register3-name" value="Release notes bot" maxlength="128" autocomplete="off" required></span>
+  <label class="fl-field__label" for="register3-name">Name</label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="register3-name" value="Release notes bot" maxlength="128" autocomplete="off" aria-describedby="register3-name-help"></span>
+  <p class="fl-field__help" id="register3-name-help">Shown on the consent page and in the list. Left empty, it is MCP client.</p>
 </div>
 <div class="fl-field">
   <label class="fl-field__label" for="register3-uris">Redirect URIs <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <textarea class="fl-textarea fl-textarea--mono" id="register3-uris" rows="3" dir="ltr" required>https://release-bot.example/callback</textarea>
+  <textarea class="fl-textarea fl-textarea--mono" id="register3-uris" rows="3" dir="ltr" required aria-describedby="register3-uris-help">https://release-bot.example/callback</textarea>
+  <p class="fl-field__help" id="register3-uris-help">One a line, up to 10: https, or http on localhost, 127.0.0.1 or [::1].</p>
 </div>
 <div class="fl-field">
   <label class="fl-field__label" for="register3-role">Role <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <span class="fl-select"><select class="fl-select__control" id="register3-role" required><option value="">Choose a role</option><option>Developer</option><option selected>Editor</option><option>Manager</option><option>Reviewer</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+  <span class="fl-select"><select class="fl-select__control" id="register3-role" required aria-describedby="register3-role-help"><option value="">Choose a role</option><option>Developer</option><option selected>Editor</option><option>Manager</option><option>Reviewer</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+  <p class="fl-field__help" id="register3-role-help">A role of every site. It only narrows what the client’s users may do with their own roles.</p>
 </div>
     </div>
   </div>
@@ -306,7 +340,7 @@
   </header>
   <div class="fl-dialog__body">
     <div class="fl-stack fl-stack--gap-4">
-<p class="admin-text">Release notes bot is registered and approved as Editor. Give its client id to the agent; it can be copied again from this list.</p>
+<p class="admin-text">Set the agent up with this client id and one of the redirect URIs. The client is public and has no secret: it signs in with the code flow and PKCE.</p>
 <div class="fl-field">
   <label class="fl-field__label" for="client-id">Client id</label>
   <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="client-id" value="mcp_91c4e7a2f05d" readonly></span>
@@ -319,16 +353,16 @@
 </dialog>
 <dialog class="fl-dialog fl-dialog--s" id="approve-dialog" aria-labelledby="approve-dialog-title">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="approve-dialog-title">Approve Release notes bot</h2>
+    <h2 class="fl-dialog__title" id="approve-dialog-title">Approve the client</h2>
     <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="approve-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
     <div class="fl-stack fl-stack--gap-4">
-<p class="admin-text">It asked to connect on 2 Dec 2026 and sends users back to <code dir="ltr">https://release-bot.example/callback</code>.</p>
+<p class="admin-text">Approve the client Release notes bot with a role. Its users are then asked for their consent when they sign in through it.</p>
 <div class="fl-field">
   <label class="fl-field__label" for="approve-role">Role <span class="fl-field__required" aria-hidden="true">*</span></label>
   <span class="fl-select"><select class="fl-select__control" id="approve-role" required aria-describedby="approve-role-help"><option value="" selected>Choose a role</option><option>Developer</option><option>Editor</option><option>Manager</option><option>Reviewer</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
-  <p class="fl-field__help" id="approve-role-help">The client acts with the access of this role, in every site the role reaches.</p>
+  <p class="fl-field__help" id="approve-role-help">A role of every site. It only narrows what the client’s users may do with their own roles.</p>
 </div>
     </div>
   </div>
@@ -338,12 +372,13 @@
 </dialog>
 <dialog class="fl-dialog fl-dialog--s" id="approve-roles-loading" aria-labelledby="approve-roles-loading-title">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="approve-roles-loading-title">Approve Release notes bot</h2>
+    <h2 class="fl-dialog__title" id="approve-roles-loading-title">Approve the client</h2>
     <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="approve-roles-loading"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
     <div class="fl-stack fl-stack--gap-4">
-<p class="admin-text fl-cluster fl-cluster--gap-2" role="status"><svg class="fl-icon fl-icon--spin" aria-hidden="true"><use href="#i-loader-circle"/></svg>Reading the roles…</p>
+<p class="admin-text">Approve the client Release notes bot with a role. Its users are then asked for their consent when they sign in through it.</p>
+<p class="admin-text fl-cluster fl-cluster--gap-2" role="status"><svg class="fl-icon fl-icon--spin" aria-hidden="true"><use href="#i-loader-circle"/></svg>Loading the roles…</p>
     </div>
   </div>
   <footer class="fl-dialog__footer">
@@ -352,47 +387,53 @@
 </dialog>
 <dialog class="fl-dialog fl-dialog--s" id="approve-roles-failed" aria-labelledby="approve-roles-failed-title">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="approve-roles-failed-title">Approve Release notes bot</h2>
+    <h2 class="fl-dialog__title" id="approve-roles-failed-title">Approve the client</h2>
     <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="approve-roles-failed"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
     <div class="fl-stack fl-stack--gap-4">
+<p class="admin-text">Approve the client Release notes bot with a role. Its users are then asked for their consent when they sign in through it.</p>
 <div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The roles could not be read, so no client can be given a role here.</p></div></div>
+<div><button class="fl-button" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Try again</button></div>
     </div>
   </div>
   <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="approve-roles-failed">Cancel</button><button class="fl-button fl-button--primary" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Try again</button>
+    <button class="fl-button" type="button" command="close" commandfor="approve-roles-failed">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="approve-roles-failed" disabled>Approve</button>
   </footer>
 </dialog>
 <dialog class="fl-dialog fl-dialog--s" id="approve-role-gone" aria-labelledby="approve-role-gone-title">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="approve-role-gone-title">Approve Release notes bot</h2>
+    <h2 class="fl-dialog__title" id="approve-role-gone-title">Approve the client</h2>
     <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="approve-role-gone"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
     <div class="fl-stack fl-stack--gap-4">
+<p class="admin-text">Approve the client Release notes bot with a role. Its users are then asked for their consent when they sign in through it.</p>
 <div class="fl-field">
   <label class="fl-field__label" for="approve2-role">Role <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <span class="fl-select"><select class="fl-select__control" id="approve2-role" required aria-describedby="approve2-role-error" aria-invalid="true"><option value="" selected>Choose a role</option><option>Developer</option><option>Editor</option><option>Reviewer</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+  <span class="fl-select"><select class="fl-select__control" id="approve2-role" required aria-describedby="approve2-role-help approve2-role-error" aria-invalid="true"><option value="">Choose a role</option><option>Developer</option><option>Editor</option><option selected>Manager</option><option>Reviewer</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+  <p class="fl-field__help" id="approve2-role-help">A role of every site. It only narrows what the client’s users may do with their own roles.</p>
   <p class="fl-field__error" id="approve2-role-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>This role no longer exists. Choose another.</p>
 </div>
     </div>
   </div>
   <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="approve-role-gone">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="approve-role-gone" disabled>Approve</button>
+    <button class="fl-button" type="button" command="close" commandfor="approve-role-gone">Cancel</button><button class="fl-button fl-button--primary" type="button" command="close" commandfor="approve-role-gone">Approve</button>
   </footer>
 </dialog>
 <dialog class="fl-dialog fl-dialog--s" id="approve-failed" aria-labelledby="approve-failed-title">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="approve-failed-title">Approve Release notes bot</h2>
+    <h2 class="fl-dialog__title" id="approve-failed-title">Approve the client</h2>
     <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="approve-failed"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
     <div class="fl-stack fl-stack--gap-4">
 <div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The client was not changed. Try again.</p></div></div>
+<p class="admin-text">Approve the client Release notes bot with a role. Its users are then asked for their consent when they sign in through it.</p>
 <div class="fl-field">
   <label class="fl-field__label" for="approve3-role">Role <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <span class="fl-select"><select class="fl-select__control" id="approve3-role" required><option value="">Choose a role</option><option>Developer</option><option selected>Editor</option><option>Manager</option><option>Reviewer</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+  <span class="fl-select"><select class="fl-select__control" id="approve3-role" required aria-describedby="approve3-role-help"><option value="">Choose a role</option><option>Developer</option><option selected>Editor</option><option>Manager</option><option>Reviewer</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+  <p class="fl-field__help" id="approve3-role-help">A role of every site. It only narrows what the client’s users may do with their own roles.</p>
 </div>
     </div>
   </div>
@@ -402,15 +443,16 @@
 </dialog>
 <dialog class="fl-dialog fl-dialog--s" id="role-dialog" role="alertdialog" aria-labelledby="role-dialog-title" aria-describedby="role-dialog-text">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="role-dialog-title">Change the role of Editorial assistant?</h2>
+    <h2 class="fl-dialog__title" id="role-dialog-title">Change the role of the client</h2>
     <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="role-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
     <div class="fl-stack fl-stack--gap-4">
-<div id="role-dialog-text"><p class="admin-text">Its sessions end now, and the 3 users who agreed to it must agree again before it acts for them.</p></div>
+<div id="role-dialog-text"><p class="admin-text">Give the client Editorial assistant another role. This ends every token of the client and every user’s consent to it, so its users sign in through it again.</p></div>
 <div class="fl-field">
   <label class="fl-field__label" for="role-role">Role <span class="fl-field__required" aria-hidden="true">*</span></label>
-  <span class="fl-select"><select class="fl-select__control" id="role-role" required><option>Developer</option><option selected>Editor</option><option>Manager</option><option>Reviewer</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+  <span class="fl-select"><select class="fl-select__control" id="role-role" required aria-describedby="role-role-help"><option>Developer</option><option selected>Editor</option><option>Manager</option><option>Reviewer</option></select><svg class="fl-icon fl-select__chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+  <p class="fl-field__help" id="role-role-help">A role of every site. It only narrows what the client’s users may do with their own roles.</p>
 </div>
     </div>
   </div>
@@ -420,12 +462,12 @@
 </dialog>
 <dialog class="fl-dialog fl-dialog--s" id="reject-dialog" role="alertdialog" aria-labelledby="reject-dialog-title" aria-describedby="reject-dialog-text">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="reject-dialog-title">Reject Release notes bot?</h2>
+    <h2 class="fl-dialog__title" id="reject-dialog-title">Reject the client</h2>
     <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="reject-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
     <div class="fl-stack fl-stack--gap-4">
-      <div id="reject-dialog-text"><p class="admin-text">It cannot connect. It stays in the list as rejected until it is removed.</p></div>
+      <div id="reject-dialog-text"><p class="admin-text">Reject the client Release notes bot? It is refused for good, and the server removes it later.</p></div>
     </div>
   </div>
   <footer class="fl-dialog__footer">
@@ -434,12 +476,12 @@
 </dialog>
 <dialog class="fl-dialog fl-dialog--s" id="revoke-dialog" role="alertdialog" aria-labelledby="revoke-dialog-title" aria-describedby="revoke-dialog-text">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="revoke-dialog-title">Revoke Editorial assistant?</h2>
+    <h2 class="fl-dialog__title" id="revoke-dialog-title">Revoke the client</h2>
     <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="revoke-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
     <div class="fl-stack fl-stack--gap-4">
-      <div id="revoke-dialog-text"><p class="admin-text">Its sessions end now and it can no longer connect. The 3 users who agreed to it lose what they let it do.</p></div>
+      <div id="revoke-dialog-text"><p class="admin-text">Revoke the client Editorial assistant? It is removed with its sessions and tokens, and its access tokens are refused from the next request on.</p></div>
     </div>
   </div>
   <footer class="fl-dialog__footer">
@@ -448,12 +490,12 @@
 </dialog>
 <dialog class="fl-dialog fl-dialog--s" id="remove-dialog" role="alertdialog" aria-labelledby="remove-dialog-title" aria-describedby="remove-dialog-text">
   <header class="fl-dialog__header">
-    <h2 class="fl-dialog__title" id="remove-dialog-title">Remove Spam scraper?</h2>
+    <h2 class="fl-dialog__title" id="remove-dialog-title">Remove the client</h2>
     <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="remove-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </header>
   <div class="fl-dialog__body">
     <div class="fl-stack fl-stack--gap-4">
-      <div id="remove-dialog-text"><p class="admin-text">Its registration is deleted, so it can register again and ask for approval once more.</p></div>
+      <div id="remove-dialog-text"><p class="admin-text">Remove the client Spam scraper?</p></div>
     </div>
   </div>
   <footer class="fl-dialog__footer">
@@ -461,25 +503,25 @@
   </footer>
 </dialog>
 <div class="fl-toast-region" id="approved-toast" role="region" aria-label="Notifications" popover="manual">
-  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">Release notes bot is approved as Editor.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="approved-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The client Release notes bot is approved with the role Editor.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="approved-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 </div>
 <div class="fl-toast-region" id="registered-toast" role="region" aria-label="Notifications" popover="manual">
-  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">Release notes bot is registered.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="registered-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The client Release notes bot is registered and approved.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="registered-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 </div>
 <div class="fl-toast-region" id="role-toast" role="region" aria-label="Notifications" popover="manual">
-  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">Editorial assistant now acts as Manager.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="role-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The client Editorial assistant now has the role Manager. Its users sign in through it again.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="role-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 </div>
 <div class="fl-toast-region" id="rejected-toast" role="region" aria-label="Notifications" popover="manual">
-  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">Release notes bot is rejected.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="rejected-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The client Release notes bot is rejected.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="rejected-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 </div>
 <div class="fl-toast-region" id="revoked-toast" role="region" aria-label="Notifications" popover="manual">
-  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">Editorial assistant is revoked.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="revoked-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The client Editorial assistant is revoked.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="revoked-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 </div>
 <div class="fl-toast-region" id="removed-toast" role="region" aria-label="Notifications" popover="manual">
-  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">Spam scraper is removed.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="removed-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The client Spam scraper is removed.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="removed-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 </div>
 <div class="fl-toast-region" id="copied-toast" role="region" aria-label="Notifications" popover="manual">
-  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The client id is copied.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="copied-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">Copied to the clipboard.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="copied-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 </div>
 
 <!-- frame: start -->
