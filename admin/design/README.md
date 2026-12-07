@@ -1868,7 +1868,7 @@ Decided in the build (#3880): a plugin names an icon by a member of `FlIcons`, i
 
 - MCP: "MCP" as the page title, "Clients", "Instructions", "Prompts" as tab labels, "{0} clients wait for approval.", "Role deleted", "Approve…", "Reject…", "Change the role…", "Revoke…", "Remove…", "Change…", "Write…", "Delete…", "What agents are told", "Instructions for", "Text", "Not written.", "Not in the schema", "Write instructions", "Change the instructions of {0}", "The instructions of {0} are saved.", "No argument.", "Discard the changes?", "The changes to the prompt {0} are not saved, and are lost.".
 - AI: "The calls to the AI provider in this site, and the tokens they used.", "From and To are days in UTC, as the daily budget counts them." (in place of today's help), "Calls", "Prompt tokens", "Completion tokens" as tiles, "Clear filters", "{action}: {field}", "Now", "Suggested", "In {0}", "The field is unchanged.", "See the AI usage", "Accept saves the alt text on the asset, in every entry that uses it.", "Suggest", "Translate".
-- Starter: "Add a note", "Add the note", "Note", "1 to 500 characters.", "Added", "The note is added.", "Loading the settings…".
+- Starter: "Add a note", "Add the note", "Note", "1 to 500 characters.", "Added", "The note is added.", "The note could not be added." (a refusal without a detail), "Cancel", "Loading the settings…".
 - Sample: "Approved", "Id", "Written", "New review", "The sample's settings page has no setting yet.".
 
 ### Left open
