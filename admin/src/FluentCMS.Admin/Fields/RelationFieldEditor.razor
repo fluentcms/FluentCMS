@@ -32,7 +32,7 @@
     @if (!ReadOnly && target is not null)
     {
         <div class="fl-cluster" @onfocusin="@focus.Entered" @onfocusout="LeftAsync">
-            <FlButton @ref="chooseButton" Icon="FlIcons.Search" aria-haspopup="dialog" OnClick="PickAsync">@L[Field.Multiple ? "Content.Relation.ChooseEntries" : "Content.Relation.ChooseEntry"]</FlButton>
+            <FlButton @ref="chooseButton" id="@id" Icon="FlIcons.Search" aria-haspopup="dialog" OnClick="PickAsync">@L[Field.Multiple ? "Content.Relation.ChooseEntries" : "Content.Relation.ChooseEntry"]</FlButton>
             @if (MayCreate)
             {
                 <FlButton Variant="FlButtonVariant.Subtle" Icon="FlIcons.Plus" aria-haspopup="dialog" OnClick="@(() => OpenPanel(null))">@L["Content.Relation.Create", AdminLabels.Type(target, L)]</FlButton>

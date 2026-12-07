@@ -23,7 +23,7 @@
 }
 @if (!IsList)
 {
-    <FlDisclosure Bordered="true" Open="@IsOpen(0)" OpenChanged="@(open => SetOpen("", open))" class="@Parts?.Class">
+    <FlDisclosure id="@id" tabindex="-1" Bordered="true" Open="@IsOpen(0)" OpenChanged="@(open => SetOpen("", open))" class="@Parts?.Class">
         <Summary>@Label@if (Required)
             {
                 @(" ")<span class="fl-field__required" aria-hidden="true">*</span>
@@ -67,7 +67,7 @@
         <div class="fl-cluster" @onfocusin="@focus.Entered" @onfocusout="@(() => focus.LeftAsync(OnBlur))">
             @if (!ReadOnly && IsBlocks && Addable.Count > 1)
             {
-                <FlButton @ref="addButton" Icon="FlIcons.Plus" IconEnd="FlIcons.ChevronDown" popovertarget="@addMenuId" aria-haspopup="menu">@L["Content.Nested.AddBlock"]</FlButton>
+                <FlButton @ref="addButton" id="@id" Icon="FlIcons.Plus" IconEnd="FlIcons.ChevronDown" popovertarget="@addMenuId" aria-haspopup="menu">@L["Content.Nested.AddBlock"]</FlButton>
                 <FlMenu id="@addMenuId" Label="@L["Content.Nested.Type"]">
                     @foreach (var type in Addable)
                     {
@@ -77,7 +77,7 @@
             }
             else if (!ReadOnly && Addable.Count > 0)
             {
-                <FlButton @ref="addButton" Icon="FlIcons.Plus" OnClick="@(() => AddAsync(Addable[0]))">@L["Content.Nested.Add", AdminLabels.Type(Addable[0], L)]</FlButton>
+                <FlButton @ref="addButton" id="@id" Icon="FlIcons.Plus" OnClick="@(() => AddAsync(Addable[0]))">@L["Content.Nested.Add", AdminLabels.Type(Addable[0], L)]</FlButton>
             }
             @if (Items.Count > 1)
             {

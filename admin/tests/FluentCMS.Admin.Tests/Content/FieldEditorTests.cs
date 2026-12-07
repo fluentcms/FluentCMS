@@ -427,6 +427,7 @@ public sealed class FieldEditorTests : AdminTestContext
         var group = editor.Find(".fl-field");
         (group.GetAttribute("role"), group.GetAttribute("aria-labelledby")).ShouldBe(("group", editor.Find("div.fl-field__label").Id));
         editor.FindAll(".fl-checkbox__label").Select(label => label.TextContent).ShouldBe(["a", "b", "c"]);
+        (editor.FindAll("input[type=checkbox]")[0].Id + "__label").ShouldBe(editor.Find("div.fl-field__label").Id);
         editor.FindAll("input[type=checkbox]")[0].Change(true);
 
         value!.ToJsonString().ShouldBe("""["a","c"]""");

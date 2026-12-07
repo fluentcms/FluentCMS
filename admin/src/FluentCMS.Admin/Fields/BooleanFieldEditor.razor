@@ -4,13 +4,13 @@
    the form, a block's form and a nested item use to move focus to the field. *@
 @inherits FieldEditorBase
 
-<FieldFrame @ref="frame" Id="@id" Error="@ErrorText" Focusable="@(ReadOnly && ErrorText is not null)">
+<FieldFrame @ref="frame" Id="@id" Error="@ErrorText" Focusable="@Focusable">
     <div class="fl-switch">
         <input @ref="input"
                class="fl-switch__control"
                type="checkbox"
                role="switch"
-               id="@id"
+               id="@SwitchId"
                checked="@on"
                disabled="@ReadOnly"
                aria-required="@(Required ? "true" : null)"
@@ -18,7 +18,7 @@
                aria-describedby="@DescribedBy"
                @onchange="ChangeOnAsync"
                @onblur="OnBlur" />
-        <label class="fl-switch__label" for="@id">@Label@if (Required)
+        <label class="fl-switch__label" for="@SwitchId">@Label@if (Required)
             {
                 @(" ")<span class="fl-field__required" aria-hidden="true">*</span>
             }@Parts?.Mark</label>
@@ -36,6 +36,11 @@
     private bool on;
 
     private string id => Parts?.Id ?? ownId;
+
+    // A read-only switch is disabled and takes no focus, so the frame, which takes it, has the field's id.
+    private bool Focusable => ReadOnly && ErrorText is not null;
+
+    private string SwitchId => Focusable ? id + "-switch" : id;
 
     private string DescriptionId => id + "__description";
 

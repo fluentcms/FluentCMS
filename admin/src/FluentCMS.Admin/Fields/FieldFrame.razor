@@ -17,7 +17,9 @@
 }
 else
 {
+    @* A frame that takes focus itself carries the field's id, which a summary of problems links to. *@
     <div @ref="element"
+         id="@(Focusable ? Id : null)"
          class="@(Parts?.Class is { Length: > 0 } placed ? "fl-field " + placed : "fl-field")"
          role="@(Group ? "group" : null)"
          aria-labelledby="@(Group ? LabelId(Id) : null)"
