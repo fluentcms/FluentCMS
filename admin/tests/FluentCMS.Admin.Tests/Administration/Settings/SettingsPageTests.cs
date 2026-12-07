@@ -206,7 +206,8 @@ public sealed class SettingsPageTests : AdminTestContext
         app.Markup.ShouldNotContain("stored-value");
     }
 
-    // A refusal and a failure are alerts in the card until the next action; a refused field is a link to it.
+    // A refusal is the summary of its problems and a failure an alert, in the card until the next action; a refused field is
+    // a link to it.
     [Fact]
     public void ARefusedSaveNamesEachFieldWithALinkAndAFailedSaveOrAResetOverANewerVersionIsAnAlert()
     {
@@ -220,9 +221,10 @@ public sealed class SettingsPageTests : AdminTestContext
         Input(app, "Site name").Input("Shop news");
         SaveButtons(app)[0].Click();
 
-        app.WaitForAssertion(() => Alert(app).ShouldStartWith("The settings are not saved: some values are not valid."));
-        var link = app.Find("main [role=alert] a");
-        (link.TextContent, link.GetAttribute("href")).ShouldBe(("Site name", "http://localhost/settings/blog#settings-field-siteName"));
+        app.WaitForAssertion(() => app.Find("main .fl-card .fl-problem-summary").TextContent.Trim().ShouldStartWith("The settings are not saved: some values are not valid."));
+        var link = app.Find("main .fl-problem-summary a");
+        link.TextContent.ShouldStartWith("Site name: ");
+        link.GetAttribute("href").ShouldBe("/settings/blog#settings-field-siteName");
         Input(app, "Site name").Id.ShouldBe("settings-field-siteName");
         Input(app, "Site name").GetAttribute("aria-invalid").ShouldBe("true");
 
@@ -281,6 +283,7 @@ public sealed class SettingsPageTests : AdminTestContext
         Heading(app).ShouldBe("Blog");
         app.Find("main .fl-page-header__meta").TextContent.ShouldBe("Core");
         AreaTabs(app).ShouldBe([("Blog", "settings/blog", "page"), ("MCP", "settings/mcp/defaults", null)]);
+        app.Find("main .fl-app-shell__band--sticky > .fl-page-header + .fl-tabs:last-child [aria-label='Settings areas']").ShouldNotBeNull();
         app.FindAll("main nav[aria-label='Whose settings']").ShouldBeEmpty();
 
         Navigation.NavigateTo("settings/mcp");

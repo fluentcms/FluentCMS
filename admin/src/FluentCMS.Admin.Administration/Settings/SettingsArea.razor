@@ -39,9 +39,8 @@ else if (info is null || !Allowed(info))
 }
 else if (HalfPage(info) is { } half)
 {
-    <SettingsHeader Heading="@Label" Meta="@([Registrar(info)])" />
+    <SettingsHeader Heading="@Label" Meta="@([Registrar(info)])" Tabs="@AreaTabs" />
     <div class="fl-stack fl-app-shell__page fl-app-shell__page--form">
-        @AreaTabs
         <SettingsHalfPage @key="half" Half="half.Half" Page="half.Page" />
     </div>
 }

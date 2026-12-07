@@ -21,9 +21,8 @@
 
 @if (read is null)
 {
-    <SettingsHeader Heading="@Heading" />
+    <SettingsHeader Heading="@Heading" Tabs="@AreaTabs" />
     <div class="fl-stack fl-app-shell__page fl-app-shell__page--form">
-        @AreaTabs
         @if (failure is null)
         {
             <SettingsLoading Label="@L["Settings.Area.Label", Heading]" />
@@ -40,7 +39,7 @@
 }
 else
 {
-    <SettingsHeader Heading="@Heading" Badge="@SourceBadge(read)" Meta="@([Registrar, Changed ? L["Settings.Form.Unsaved"].Value : null])">
+    <SettingsHeader Heading="@Heading" Badge="@SourceBadge(read)" Meta="@([Registrar, Changed ? L["Settings.Form.Unsaved"].Value : null])" Tabs="@AreaTabs">
         <Actions>
             <FlButton class="fl-app-shell__repeated" Variant="FlButtonVariant.Primary" Disabled="@(!Changed)" Busy="@busy" OnClick="SaveAsync">@L["Settings.Form.Save"]</FlButton>
             @if (read.Version > 0)
@@ -54,7 +53,6 @@ else
     </SettingsHeader>
 
     <div class="fl-stack fl-app-shell__page fl-app-shell__page--form">
-        @AreaTabs
         <FlCard aria-label="@(Scope.Defaults ? L["Settings.Form.DefaultsLabel", Heading] : L["Settings.Form.SiteLabel", Heading])">
             <div class="fl-stack fl-stack--gap-4">
                 @if (Scopes)
@@ -64,7 +62,11 @@ else
                         new LinkTab(DefaultsTab, L["Settings.Area.Defaults"], Address(defaults: true)),
                     ])" />
                 }
-                @if (problem is { } shown)
+                @if (problem is { Kind: ProblemKind.Invalid } refused)
+                {
+                    <FlProblemSummary @ref="summary" Title="@refused.Text" Problems="@Problems" />
+                }
+                else if (problem is { } shown)
                 {
                     <div tabindex="-1" @ref="problemElement">@Problem(shown)</div>
                 }
@@ -133,10 +135,6 @@ else
     // The secrets the user typed, by key, until a save sends them or the user takes theirs or resets.
     private readonly Dictionary<string, string> typed = new(StringComparer.Ordinal);
 
-    // The editors and secret inputs by key, which a link of the refusal moves focus to.
-    private readonly Dictionary<string, FieldEditorBase> editors = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, SettingsSecret> secrets = new(StringComparer.Ordinal);
-
     private SettingsRead? read;
     private IReadOnlyList<SettingsProperty> properties = [];
     private JsonObject values = [];
@@ -147,9 +145,9 @@ else
     private bool busy;
     private bool resetting;
     private bool focusProblem;
-    private string? focusField;
     private Conflict? conflict;
     private ElementReference problemElement;
+    private FlProblemSummary? summary;
     private IDisposable? tracking;
     private IDisposable? leaveGuard;
     private TaskCompletionSource<bool>? leaveAnswer;
@@ -190,9 +188,13 @@ else
 
     private bool Changed => typed.Count > 0 || (read is not null && !JsonNode.DeepEquals(values, read.Value));
 
-    // Each field a save refused, with its messages, in the order of the form.
-    private IEnumerable<(SchemaFieldDescription Field, string Message)> FieldProblems =>
-        properties.Where(property => fieldErrors.ContainsKey(property.Field.Name)).Select(property => (property.Field, ErrorText(property.Field.Name) ?? string.Empty));
+    // What a save refused: the problems of no field first, then each field with its messages in the order of the form, a
+    // link to its control.
+    private IReadOnlyList<FlProblem> Problems =>
+    [
+        .. formErrors.Select(error => new FlProblem(string.IsNullOrWhiteSpace(error.Message) ? L["Settings.Form.SaveFailed"] : error.Message)),
+        .. properties.Where(property => fieldErrors.ContainsKey(property.Field.Name)).Select(property => new FlProblem(FieldProblem(property.Field)) { For = FieldId(property.Field.Name) }),
+    ];
 
     protected override Task OnInitializedAsync()
     {
@@ -203,22 +205,20 @@ else
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         Track();
-        if (focusField is { } name)
-        {
-            focusField = null;
-            if (editors.GetValueOrDefault(name) is { } editor)
-            {
-                await editor.FocusAsync();
-            }
-            else if (secrets.GetValueOrDefault(name) is { } secret)
-            {
-                await secret.FocusAsync();
-            }
-        }
-        else if (focusProblem && problem is not null)
+        if (focusProblem && problem is { } shown)
         {
             focusProblem = false;
-            await problemElement.FocusAsync();
+            if (shown.Kind == ProblemKind.Invalid)
+            {
+                if (summary is not null)
+                {
+                    await summary.FocusAsync();
+                }
+            }
+            else
+            {
+                await problemElement.FocusAsync();
+            }
         }
     }
 
@@ -444,39 +444,24 @@ else
 
     private void Tell(string text) => Toasts.Show(new FlToastMessage { Title = text, Tone = FlBadgeTone.Success });
 
-    // A refused save lists every problem, each of a field a link to it; an alert with a list of links stands in for a summary
-    // of the library (fluentcms/FluentCMS.Components#229).
-    private RenderFragment Problem((ProblemKind Kind, string Text) shown) => __builder =>
+    // A save that failed, or a reset over a newer version; a refused save is the summary of its problems.
+    private static RenderFragment Problem((ProblemKind Kind, string Text) shown) => __builder =>
     {
-        switch (shown.Kind)
+        if (shown.Kind == ProblemKind.Changed)
         {
-            case ProblemKind.Invalid:
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive Title="@shown.Text">
-                    <ul>
-                        @foreach (var (field, message) in FieldProblems)
-                        {
-                            <li @key="field.Name"><a class="fl-link" href="@LinkTo(field.Name)" @onclick="@(() => focusField = field.Name)" @onclick:preventDefault>@FieldEditorBase.LabelOf(field)</a>: @message</li>
-                        }
-                        @foreach (var error in formErrors)
-                        {
-                            <li>@(error.Message ?? L["Settings.Form.SaveFailed"])</li>
-                        }
-                    </ul>
-                </FlAlert>
-                break;
-            case ProblemKind.Changed:
-                <FlAlert Tone="FlBadgeTone.Warning">@shown.Text</FlAlert>
-                break;
-            default:
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive>@shown.Text</FlAlert>
-                break;
+            <FlAlert Tone="FlBadgeTone.Warning">@shown.Text</FlAlert>
+        }
+        else
+        {
+            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@shown.Text</FlAlert>
         }
     };
 
-    private string FieldId(string name) => $"settings-field-{name}";
+    // The field's label leads its message, which beside the field leans on the label.
+    private string FieldProblem(SchemaFieldDescription field) =>
+        ErrorText(field.Name) is { Length: > 0 } message ? $"{FieldEditorBase.LabelOf(field)}: {message}" : FieldEditorBase.LabelOf(field);
 
-    // The control on this page: the base address of the admin would make a fragment alone another page.
-    private string LinkTo(string name) => $"{Navigation.Uri.Split('#', 2)[0]}#{FieldId(name)}";
+    private static string FieldId(string name) => $"settings-field-{name}";
 
     private string Address(bool defaults) => $"settings/{Uri.EscapeDataString(Area)}" + (defaults ? "/defaults" : "");
 
@@ -555,7 +540,7 @@ else
             var setting = property.Field;
             if (property.Secret)
             {
-                <SettingsSecret @key="setting.Name" @ref="secrets[setting.Name]" Id="@FieldId(setting.Name)" Label="@FieldEditorBase.LabelOf(setting)" Help="@SecretHelp(setting)"
+                <SettingsSecret @key="setting.Name" Id="@FieldId(setting.Name)" Label="@FieldEditorBase.LabelOf(setting)" Help="@SecretHelp(setting)"
                                 Error="@ErrorText(setting.Name)" ReadOnly="@busy" MaxLength="@setting.Validation.MaxLength"
                                 Value="@typed.GetValueOrDefault(setting.Name)" ValueChanged="@(text => TypeSecret(setting.Name, text))" />
             }
@@ -580,7 +565,6 @@ else
         builder.AddComponentParameter(6, nameof(FieldEditorBase.Required), field.Validation.Required);
         builder.AddComponentParameter(7, nameof(FieldEditorBase.TextDirection), FieldEditorBase.LeftToRight);
         builder.AddComponentParameter(8, nameof(FieldEditorBase.Document), new System.Collections.ObjectModel.ReadOnlyDictionary<string, JsonNode?>(values));
-        builder.AddComponentReferenceCapture(9, instance => editors[field.Name] = (FieldEditorBase)instance);
         builder.CloseComponent();
     };
 
