@@ -528,6 +528,156 @@
     </div>
   </section>
   <!-- /slice S4 -->
+  <!-- slice S5: MCP, AI assist, plugin template -->
+  <section class="fl-card" aria-labelledby="group-s5-ai-0">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s5-ai-0">Slice S5: MCP, AI assist, plugin template · MCP</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="mcp-clients.html">mcp-clients.html</a><span><code>mcp/clients</code></span><span>The clients under the MCP tabs: two wait for approval, one lost its role; Approve… on a waiting row, a menu on each.</span></li>
+        <li><a class="fl-link" href="mcp-clients.html#register-dialog">mcp-clients.html#register-dialog</a><span><code>mcp/clients</code></span><span>Register a client: name, redirect URIs and role.</span></li>
+        <li><a class="fl-link" href="mcp-clients.html#register-refused">mcp-clients.html#register-refused</a><span><code>mcp/clients</code></span><span>A refused registration, with the field to correct.</span></li>
+        <li><a class="fl-link" href="mcp-clients.html#register-failed">mcp-clients.html#register-failed</a><span><code>mcp/clients</code></span><span>A registration that failed.</span></li>
+        <li><a class="fl-link" href="mcp-clients.html#registered-dialog">mcp-clients.html#registered-dialog</a><span><code>mcp/clients</code></span><span>After registering: the client id to copy.</span></li>
+        <li><a class="fl-link" href="mcp-clients.html#approve-dialog">mcp-clients.html#approve-dialog</a><span><code>mcp/clients</code></span><span>Approve: Approve is off until a role is chosen.</span></li>
+        <li><a class="fl-link" href="mcp-clients.html#approve-roles-loading">mcp-clients.html#approve-roles-loading</a><span><code>mcp/clients</code></span><span>Approve while the roles are read.</span></li>
+        <li><a class="fl-link" href="mcp-clients.html#approve-roles-failed">mcp-clients.html#approve-roles-failed</a><span><code>mcp/clients</code></span><span>The roles could not be read.</span></li>
+        <li><a class="fl-link" href="mcp-clients.html#approve-role-gone">mcp-clients.html#approve-role-gone</a><span><code>mcp/clients</code></span><span>The chosen role no longer exists.</span></li>
+        <li><a class="fl-link" href="mcp-clients.html#approve-failed">mcp-clients.html#approve-failed</a><span><code>mcp/clients</code></span><span>Approving failed.</span></li>
+        <li><a class="fl-link" href="mcp-clients.html#role-dialog">mcp-clients.html#role-dialog</a><span><code>mcp/clients</code></span><span>Change the role…: a danger dialog, its sessions and consents end.</span></li>
+        <li><a class="fl-link" href="mcp-clients.html#reject-dialog">mcp-clients.html#reject-dialog</a><span><code>mcp/clients</code></span><span>Reject…</span></li>
+        <li><a class="fl-link" href="mcp-clients.html#revoke-dialog">mcp-clients.html#revoke-dialog</a><span><code>mcp/clients</code></span><span>Revoke…</span></li>
+        <li><a class="fl-link" href="mcp-clients.html#remove-dialog">mcp-clients.html#remove-dialog</a><span><code>mcp/clients</code></span><span>Remove… a rejected client.</span></li>
+        <li><a class="fl-link" href="mcp-clients.html#approved-toast">mcp-clients.html#approved-toast</a><span><code>mcp/clients</code></span><span>The toast of a result.</span></li>
+        <li><a class="fl-link" href="mcp-instructions.html">mcp-instructions.html</a><span><code>mcp/instructions</code></span><span>What agents are told: the guidelines and each type, one of them no longer in the schema.</span></li>
+        <li><a class="fl-link" href="mcp-instructions.html#write-dialog">mcp-instructions.html#write-dialog</a><span><code>mcp/instructions</code></span><span>Write instructions: a type and its text.</span></li>
+        <li><a class="fl-link" href="mcp-instructions.html#edit-dialog">mcp-instructions.html#edit-dialog</a><span><code>mcp/instructions</code></span><span>Change… the instructions of a type; Save is off until the text changes.</span></li>
+        <li><a class="fl-link" href="mcp-instructions.html#edit-changed">mcp-instructions.html#edit-changed</a><span><code>mcp/instructions</code></span><span>Changed: Save is on.</span></li>
+        <li><a class="fl-link" href="mcp-instructions.html#guide-dialog">mcp-instructions.html#guide-dialog</a><span><code>mcp/instructions</code></span><span>The guidelines of the site.</span></li>
+        <li><a class="fl-link" href="mcp-instructions.html#write-types-loading">mcp-instructions.html#write-types-loading</a><span><code>mcp/instructions</code></span><span>The content types being read.</span></li>
+        <li><a class="fl-link" href="mcp-instructions.html#write-types-failed">mcp-instructions.html#write-types-failed</a><span><code>mcp/instructions</code></span><span>The content types could not be read.</span></li>
+        <li><a class="fl-link" href="mcp-instructions.html#write-all-written">mcp-instructions.html#write-all-written</a><span><code>mcp/instructions</code></span><span>Every content type has instructions.</span></li>
+        <li><a class="fl-link" href="mcp-instructions.html#edit-empty">mcp-instructions.html#edit-empty</a><span><code>mcp/instructions</code></span><span>An empty text.</span></li>
+        <li><a class="fl-link" href="mcp-instructions.html#edit-invalid">mcp-instructions.html#edit-invalid</a><span><code>mcp/instructions</code></span><span>A text too long.</span></li>
+        <li><a class="fl-link" href="mcp-instructions.html#edit-type-gone">mcp-instructions.html#edit-type-gone</a><span><code>mcp/instructions</code></span><span>The type left the schema meanwhile.</span></li>
+        <li><a class="fl-link" href="mcp-instructions.html#edit-failed">mcp-instructions.html#edit-failed</a><span><code>mcp/instructions</code></span><span>Saving failed.</span></li>
+        <li><a class="fl-link" href="mcp-instructions.html#remove-dialog">mcp-instructions.html#remove-dialog</a><span><code>mcp/instructions</code></span><span>Remove… the instructions of a type.</span></li>
+        <li><a class="fl-link" href="mcp-instructions.html#remove-guide-dialog">mcp-instructions.html#remove-guide-dialog</a><span><code>mcp/instructions</code></span><span>Remove… the guidelines.</span></li>
+        <li><a class="fl-link" href="mcp-instructions.html#remove-failed">mcp-instructions.html#remove-failed</a><span><code>mcp/instructions</code></span><span>Removing failed.</span></li>
+        <li><a class="fl-link" href="mcp-prompts.html">mcp-prompts.html</a><span><code>mcp/prompts</code></span><span>The prompts of the site.</span></li>
+        <li><a class="fl-link" href="mcp-prompts.html#prompt-new">mcp-prompts.html#prompt-new</a><span><code>mcp/prompts</code></span><span>New prompt, in a drawer.</span></li>
+        <li><a class="fl-link" href="mcp-prompts.html#prompt-edit">mcp-prompts.html#prompt-edit</a><span><code>mcp/prompts</code></span><span>Change… a prompt; Save is off until something changes.</span></li>
+        <li><a class="fl-link" href="mcp-prompts.html#prompt-changed">mcp-prompts.html#prompt-changed</a><span><code>mcp/prompts</code></span><span>Changed: Save is on.</span></li>
+        <li><a class="fl-link" href="mcp-prompts.html#discard-dialog">mcp-prompts.html#discard-dialog</a><span><code>mcp/prompts</code></span><span>Closing with unsaved changes asks.</span></li>
+        <li><a class="fl-link" href="mcp-prompts.html#prompt-refused">mcp-prompts.html#prompt-refused</a><span><code>mcp/prompts</code></span><span>A refused prompt: the summary and each field.</span></li>
+        <li><a class="fl-link" href="mcp-prompts.html#prompt-taken">mcp-prompts.html#prompt-taken</a><span><code>mcp/prompts</code></span><span>A name already taken.</span></li>
+        <li><a class="fl-link" href="mcp-prompts.html#prompt-too-many">mcp-prompts.html#prompt-too-many</a><span><code>mcp/prompts</code></span><span>The site has the most prompts it may have.</span></li>
+        <li><a class="fl-link" href="mcp-prompts.html#prompt-failed">mcp-prompts.html#prompt-failed</a><span><code>mcp/prompts</code></span><span>Saving failed.</span></li>
+        <li><a class="fl-link" href="mcp-prompts.html#prompt-gone">mcp-prompts.html#prompt-gone</a><span><code>mcp/prompts</code></span><span>The prompt was deleted meanwhile.</span></li>
+        <li><a class="fl-link" href="mcp-prompts.html#delete-dialog">mcp-prompts.html#delete-dialog</a><span><code>mcp/prompts</code></span><span>Delete… a prompt.</span></li>
+        <li><a class="fl-link" href="mcp-prompts.html#delete-failed">mcp-prompts.html#delete-failed</a><span><code>mcp/prompts</code></span><span>Deleting failed.</span></li>
+        <li><a class="fl-link" href="mcp-activity.html">mcp-activity.html</a><span><code>mcp/activity</code></span><span>Agent writes, 50 a page.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#clients-loading">mcp-states.html#clients-loading</a><span><code>mcp/clients</code></span><span>Clients loading.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#clients-none">mcp-states.html#clients-none</a><span><code>mcp/clients</code></span><span>No client registered.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#clients-failed">mcp-states.html#clients-failed</a><span><code>mcp/clients</code></span><span>The clients could not be read.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#clients-gone">mcp-states.html#clients-gone</a><span><code>mcp/clients</code></span><span>A client removed meanwhile.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#clients-changed">mcp-states.html#clients-changed</a><span><code>mcp/clients</code></span><span>A client changed meanwhile.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#clients-site">mcp-states.html#clients-site</a><span><code>mcp/clients</code></span><span>Without the registration policy’s access.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#instr-none">mcp-states.html#instr-none</a><span><code>mcp/instructions</code></span><span>Nothing written yet.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#instr-loading">mcp-states.html#instr-loading</a><span><code>mcp/instructions</code></span><span>Instructions loading.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#instr-failed">mcp-states.html#instr-failed</a><span><code>mcp/instructions</code></span><span>The instructions could not be read.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#prompts-none">mcp-states.html#prompts-none</a><span><code>mcp/prompts</code></span><span>No prompt.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#prompts-loading">mcp-states.html#prompts-loading</a><span><code>mcp/prompts</code></span><span>Prompts loading.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#prompts-failed">mcp-states.html#prompts-failed</a><span><code>mcp/prompts</code></span><span>The prompts could not be read.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#writes-loading">mcp-states.html#writes-loading</a><span><code>mcp/activity</code></span><span>Agent writes loading.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#writes-none">mcp-states.html#writes-none</a><span><code>mcp/activity</code></span><span>No agent wrote anything.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#writes-failed">mcp-states.html#writes-failed</a><span><code>mcp/activity</code></span><span>The agent writes could not be read.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#writes-only">mcp-states.html#writes-only</a><span><code>mcp/activity</code></span><span>A user who reaches only the agent writes: no tabs.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#site-manager">mcp-states.html#site-manager</a><span><code>mcp/instructions</code></span><span>mcp.manage in the site only: no Clients tab.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s5-ai-1">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s5-ai-1">AI assist</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="ai-usage.html">ai-usage.html</a><span><code>ai/usage</code></span><span>The usage: filters, totals, by principal and action, and the calls.</span></li>
+        <li><a class="fl-link" href="ai-usage-states.html#loading">ai-usage-states.html#loading</a><span><code>ai/usage</code></span><span>Reading the usage.</span></li>
+        <li><a class="fl-link" href="ai-usage-states.html#none">ai-usage-states.html#none</a><span><code>ai/usage</code></span><span>No AI call matches.</span></li>
+        <li><a class="fl-link" href="ai-usage-states.html#failed">ai-usage-states.html#failed</a><span><code>ai/usage</code></span><span>The usage could not be read.</span></li>
+        <li><a class="fl-link" href="ai-usage-states.html#truncated">ai-usage-states.html#truncated</a><span><code>ai/usage</code></span><span>The table holds the 200 largest rows.</span></li>
+        <li><a class="fl-link" href="ai-usage-states.html#filtered">ai-usage-states.html#filtered</a><span><code>ai/usage</code></span><span>Filtered by a principal.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#summary-actions">ai-suggestion.html#summary-actions</a><span><code>content/{type}/{id}</code></span><span>The AI actions of a field.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#writing">ai-suggestion.html#writing</a><span><code>content/{type}/{id}</code></span><span>Waiting: the suggestion is written, with Stop.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#ready">ai-suggestion.html#ready</a><span><code>content/{type}/{id}</code></span><span>A suggestion to accept or decline, beside the text now.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#seo">ai-suggestion.html#seo</a><span><code>content/{type}/{id}</code></span><span>SEO texts: each one taken on its own.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#translate-choose">ai-suggestion.html#translate-choose</a><span><code>content/{type}/{id}</code></span><span>Translate: the locale to translate into.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#translate-ready">ai-suggestion.html#translate-ready</a><span><code>content/{type}/{id}</code></span><span>Translate: accepting moves the form to that locale.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#alt-choose">ai-suggestion.html#alt-choose</a><span><code>content/{type}/{id}</code></span><span>Alt text of an image: the image to describe.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#alt-reading">ai-suggestion.html#alt-reading</a><span><code>content/{type}/{id}</code></span><span>Reading the images.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#alt-none">ai-suggestion.html#alt-none</a><span><code>content/{type}/{id}</code></span><span>No image can be read.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#refused">ai-suggestion.html#refused</a><span><code>content/{type}/{id}</code></span><span>Refused: too many AI calls.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#budget">ai-suggestion.html#budget</a><span><code>content/{type}/{id}</code></span><span>Over the daily token budget.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#failed">ai-suggestion.html#failed</a><span><code>content/{type}/{id}</code></span><span>The provider failed.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#asset-alt">ai-suggestion.html#asset-alt</a><span><code>content/{type}/{id}</code></span><span>The alt text of an asset, saved on the asset.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#asset-alt-changed">ai-suggestion.html#asset-alt-changed</a><span><code>content/{type}/{id}</code></span><span>The alt text changed since it was read.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#asset-alt-not-saved">ai-suggestion.html#asset-alt-not-saved</a><span><code>content/{type}/{id}</code></span><span>The alt text could not be saved.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#accepted-toast">ai-suggestion.html#accepted-toast</a><span><code>content/{type}/{id}</code></span><span>Accepted: the field changed, not saved yet.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#translated-toast">ai-suggestion.html#translated-toast</a><span><code>content/{type}/{id}</code></span><span>Translated into another locale.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#alt-saved-toast">ai-suggestion.html#alt-saved-toast</a><span><code>content/{type}/{id}</code></span><span>The alt text of an asset saved.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s5-ai-2">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s5-ai-2">Latest uploads and the media cell</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="media-widget-cell.html#widget">media-widget-cell.html#widget</a><span></span><span>The widget of the dashboard: a thumbnail or an icon, the name, the type and the size.</span></li>
+        <li><a class="fl-link" href="media-widget-cell.html#loading">media-widget-cell.html#loading</a><span></span><span>The widget loading.</span></li>
+        <li><a class="fl-link" href="media-widget-cell.html#empty">media-widget-cell.html#empty</a><span></span><span>Nothing uploaded yet.</span></li>
+        <li><a class="fl-link" href="media-widget-cell.html#failed">media-widget-cell.html#failed</a><span></span><span>The latest uploads could not be read.</span></li>
+        <li><a class="fl-link" href="media-widget-cell.html#cell">media-widget-cell.html#cell</a><span><code>content/article</code></span><span>The cell of a media field in a list, with “+2 more”.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s5-ai-3">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s5-ai-3">The plugin template</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="plugin-list.html">plugin-list.html</a><span><code>reviews</code></span><span>The page of a plugin with a list.</span></li>
+        <li><a class="fl-link" href="plugin-record.html#saved">plugin-record.html#saved</a><span><code>reviews/{id}</code></span><span>A record: Save is off until something changes.</span></li>
+        <li><a class="fl-link" href="plugin-record.html#changed">plugin-record.html#changed</a><span><code>reviews/{id}</code></span><span>A changed record.</span></li>
+        <li><a class="fl-link" href="plugin-record.html#new">plugin-record.html#new</a><span><code>reviews/new</code></span><span>A new record.</span></li>
+        <li><a class="fl-link" href="plugin-record.html#refused">plugin-record.html#refused</a><span><code>reviews/{id}</code></span><span>A refused record.</span></li>
+        <li><a class="fl-link" href="plugin-record.html#delete-dialog">plugin-record.html#delete-dialog</a><span><code>reviews/{id}</code></span><span>Delete… a record.</span></li>
+        <li><a class="fl-link" href="plugin-settings.html#saved">plugin-settings.html#saved</a><span><code>settings/reviews</code></span><span>The settings page of a plugin, under the settings areas.</span></li>
+        <li><a class="fl-link" href="plugin-settings.html#changed">plugin-settings.html#changed</a><span><code>settings/reviews</code></span><span>Changed settings.</span></li>
+        <li><a class="fl-link" href="plugin-settings.html#range">plugin-settings.html#range</a><span><code>settings/reviews</code></span><span>A value out of range.</span></li>
+        <li><a class="fl-link" href="plugin-settings.html#failed">plugin-settings.html#failed</a><span><code>settings/reviews</code></span><span>Not saved.</span></li>
+        <li><a class="fl-link" href="plugin-settings.html#conflict">plugin-settings.html#conflict</a><span><code>settings/reviews</code></span><span>Saved meanwhile by someone else.</span></li>
+        <li><a class="fl-link" href="plugin-parts.html#widget">plugin-parts.html#widget</a><span></span><span>A dashboard widget of a plugin.</span></li>
+        <li><a class="fl-link" href="plugin-parts.html#cell">plugin-parts.html#cell</a><span><code>content/article</code></span><span>A list cell of a plugin.</span></li>
+        <li><a class="fl-link" href="plugin-parts.html#editor">plugin-parts.html#editor</a><span><code>content/article/{id}</code></span><span>A field editor of a plugin.</span></li>
+        <li><a class="fl-link" href="plugin-parts.html#widget-failed">plugin-parts.html#widget-failed</a><span></span><span>A widget that could not be shown.</span></li>
+        <li><a class="fl-link" href="plugin-states.html#loading">plugin-states.html#loading</a><span><code>reviews</code></span><span>The list loading.</span></li>
+        <li><a class="fl-link" href="plugin-states.html#empty">plugin-states.html#empty</a><span><code>reviews</code></span><span>No record.</span></li>
+        <li><a class="fl-link" href="plugin-states.html#no-match">plugin-states.html#no-match</a><span><code>reviews</code></span><span>No match.</span></li>
+        <li><a class="fl-link" href="plugin-states.html#failed">plugin-states.html#failed</a><span><code>reviews</code></span><span>The list could not be read.</span></li>
+        <li><a class="fl-link" href="plugin-states.html#record-gone">plugin-states.html#record-gone</a><span><code>reviews/{id}</code></span><span>A record that no longer exists.</span></li>
+        <li><a class="fl-link" href="plugin-states.html#record-failed">plugin-states.html#record-failed</a><span><code>reviews/{id}</code></span><span>A record that could not be read.</span></li>
+        <li><a class="fl-link" href="plugin-states.html#settings-loading">plugin-states.html#settings-loading</a><span><code>settings/reviews</code></span><span>The settings loading.</span></li>
+        <li><a class="fl-link" href="plugin-states.html#settings-failed">plugin-states.html#settings-failed</a><span><code>settings/reviews</code></span><span>The settings could not be read.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s5-ai-4">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s5-ai-4">MCP, AI assist and the plugin template, narrow</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="mcp-ai-plugin-narrow.html">mcp-ai-plugin-narrow.html</a><span></span><span>The screens of slice S5 at 320 and at 768.</span></li>
+      </ul>
+    </div>
+  </section>
+  <!-- /slice S5: MCP, AI assist, plugin template -->
 </main>
 </body>
 </html>
