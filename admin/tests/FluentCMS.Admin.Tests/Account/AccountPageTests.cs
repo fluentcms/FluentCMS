@@ -44,7 +44,8 @@ public sealed class AccountPageTests : AccountTestContext
         var app = Load();
 
         app.WaitForAssertion(() => app.FindAll("main .fl-tabs__tab").Select(link => link.TextContent.Trim())
-            .ShouldBe(["Preferences", "Sign-in a role of yours requires two-factor sign-in", "Sessions 2", "MCP clients 1"]));
+            .ShouldBe(["Preferences", "Sign-in", "Sessions 2", "MCP clients 1"]));
+        app.FindAll("main .fl-tabs__tab")[1].GetAttribute("aria-label").ShouldBe("Sign-in, a role of yours requires two-factor sign-in");
     }
 
     [Fact]
