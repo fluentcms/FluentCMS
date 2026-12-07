@@ -2,8 +2,10 @@
 // the GitHub release and the Pack job of CI makes on every full run. pack writes the wwwroot of a publish of FluentCMS.Admin.App,
 // which holds the sample config.json and the licence and the third-party notices, with a README that points to the hosting
 // guide, and checks the zip; check checks a zip alone. The check names each file the zip misses, each compressed copy of
-// index.html or config.json it holds, which a server that prefers a precompressed copy would serve in place of the edited
-// file, each entry it holds twice and each resource of a pseudo-culture, which no release carries, and exits with 1.
+// index.html or config.json it holds in any folder, which a server that prefers a precompressed copy would serve in place of
+// the edited file, each copy of them in a folder, a <base href> other than the sample's, each entry it holds twice, each
+// whose path leaves the folder it is unzipped in, each name under _framework/ without a fingerprint, which a host that
+// follows the guide keeps for a year, and each resource of a pseudo-culture, which no release carries, and exits with 1.
 //
 //   dotnet run eng/admin-zip.cs -- pack <publish folder of FluentCMS.Admin.App> <version> <output folder>
 //   dotnet run eng/admin-zip.cs -- check <zip>
@@ -65,7 +67,15 @@ internal static partial class StaticBuild
 
     private static readonly string[] Required = ["index.html", "config.json", "_framework/blazor.webassembly.js", "LICENSE", "THIRD-PARTY-NOTICES.md", Readme];
 
-    private static readonly string[] Uncompressed = ["index.html", "config.json"];
+    private static readonly string[] Edited = ["index.html", "config.json"];
+
+    private static readonly string[] Compressions = [".br", ".gz", ".zst"];
+
+    // The href of the sample's <base>, which the operator edits.
+    private const string SampleBase = "/";
+
+    // The two names of _framework/ the guide says carry no fingerprint, since they name the others.
+    private static readonly string[] Unfingerprinted = ["blazor.webassembly.js", "dotnet.js"];
 
     // The pseudo-cultures of admin spec 4.17, as eng/check-admin-size.cs names them.
     private static readonly string[] PseudoCultures = ["en-XA", "ar-XB"];
@@ -96,14 +106,36 @@ internal static partial class StaticBuild
                 problems.Add($"misses {name}");
             }
 
-            foreach (var name in Uncompressed.SelectMany(name => new[] { name + ".br", name + ".gz" }).Where(entries.ContainsKey))
+            foreach (var name in entries.Keys)
             {
-                problems.Add($"holds {name}, a compressed copy that a server could serve in place of the edited file");
+                var stem = Uncompressed(name);
+                var edited = FileName(stem);
+                if (!Edited.Contains(edited, StringComparer.Ordinal))
+                {
+                    continue;
+                }
+
+                if (stem != name)
+                {
+                    problems.Add($"holds {name}, a compressed copy that a server could serve in place of the edited file");
+                }
+                else if (name != edited)
+                {
+                    problems.Add($"holds {name}, a copy of {edited} in a folder, which the operator does not edit and a host may serve");
+                }
             }
 
-            if (entries.TryGetValue("index.html", out var index) && BaseElement().Count(Read(index)) is var bases and not 1)
+            if (entries.TryGetValue("index.html", out var index))
             {
-                problems.Add($"has {bases} <base href> elements in index.html, where the operator edits exactly one");
+                var bases = BaseElement().Matches(Read(index));
+                if (bases.Count != 1)
+                {
+                    problems.Add($"has {bases.Count} <base href> elements in index.html, where the operator edits exactly one");
+                }
+                else if (bases[0].Groups["href"].Value != SampleBase)
+                {
+                    problems.Add($"has <base href=\"{bases[0].Groups["href"].Value}\"> in index.html, where the sample has \"{SampleBase}\" for the operator to edit");
+                }
             }
 
             if (entries.TryGetValue("config.json", out var configuration) && !IsSample(Read(configuration)))
@@ -116,6 +148,16 @@ internal static partial class StaticBuild
                 problems.Add($"holds {name}, which is not a path from the root of the build");
             }
 
+            foreach (var name in entries.Keys.Where(name => name.Split('/').Any(segment => segment is "." or "..")))
+            {
+                problems.Add($"holds {name}, whose path leaves the folder the zip is unzipped in");
+            }
+
+            foreach (var name in entries.Keys.Where(name => name.StartsWith("_framework/", StringComparison.Ordinal) && !Fingerprinted(name)))
+            {
+                problems.Add($"holds {name} without a fingerprint, which a host that follows the guide keeps for a year");
+            }
+
             foreach (var name in Required.Where(name => entries.TryGetValue(name, out var entry) && entry.Length == 0))
             {
                 problems.Add($"has an empty {name}");
@@ -125,7 +167,7 @@ internal static partial class StaticBuild
         var file = Path.GetFileName(zip);
         if (problems.Count == 0)
         {
-            Console.WriteLine($"ok    {file} holds the static build: {string.Join(", ", Required)}, and no compressed copy of {string.Join(" or ", Uncompressed)}.");
+            Console.WriteLine($"ok    {file} holds the static build: {string.Join(", ", Required)}, and no compressed copy of {string.Join(" or ", Edited)}.");
             return 0;
         }
 
@@ -137,6 +179,14 @@ internal static partial class StaticBuild
 
         return 1;
     }
+
+    private static string Uncompressed(string name) =>
+        Compressions.FirstOrDefault(suffix => name.EndsWith(suffix, StringComparison.Ordinal)) is { } suffix ? name[..^suffix.Length] : name;
+
+    private static string FileName(string name) => name[(name.LastIndexOf('/') + 1)..];
+
+    private static bool Fingerprinted(string name) =>
+        FileName(Uncompressed(name)) is var file && (Unfingerprinted.Contains(file, StringComparer.Ordinal) || Fingerprint().IsMatch(file));
 
     private static string Read(ZipArchiveEntry entry)
     {
@@ -158,6 +208,10 @@ internal static partial class StaticBuild
     }
 
     // The rule of the hosting package, which sets the href of the one <base> element.
-    [GeneratedRegex("""<base\s+href\s*=\s*"[^"]*"[^>]*>""", RegexOptions.IgnoreCase)]
+    [GeneratedRegex("""<base\s+href\s*=\s*"(?<href>[^"]*)"[^>]*>""", RegexOptions.IgnoreCase)]
     private static partial Regex BaseElement();
+
+    // The SDK's fingerprint, ten lower-case letters and digits before the extension, as in FluentCMS.Admin.App.5kku02qygn.wasm.
+    [GeneratedRegex(@"\.[0-9a-z]{10}\.[0-9A-Za-z]+$")]
+    private static partial Regex Fingerprint();
 }

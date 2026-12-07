@@ -317,11 +317,12 @@ public sealed class AdminBrowser
         }
     }
 
+    // From a fixed set of characters, since on Linux the invalid ones are only / and NUL, and the upload of a CI job's results
+    // refuses the quotes and colons of a theory case's name.
     private static string TraceName()
     {
         var name = TestContext.Current.Test?.TestDisplayName ?? "test";
-        var invalid = Path.GetInvalidFileNameChars();
-        return new string([.. name.Select(character => invalid.Contains(character) || character == ' ' ? '-' : character)]);
+        return new string([.. name.Select(character => char.IsAsciiLetterOrDigit(character) || character is '.' or '_' or '-' or '(' or ')' ? character : '-')]);
     }
 
     private static IPage? PageOf(IRequest request)
