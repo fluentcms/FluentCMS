@@ -25,7 +25,7 @@
                     <nav aria-label="@L["Media.Folders.Label"]">
                         @if (foldersFailed)
                         {
-                            <FlAlert Tone="FlBadgeTone.Danger" Title="@L["Media.Folders.Failed"]">
+                            <FlAlert Tone="FlTone.Danger" Title="@L["Media.Folders.Failed"]">
                                 <Actions><FlButton Size="FlSize.Small" OnClick="ReloadAsync">@L["Media.Browser.TryAgain"]</FlButton></Actions>
                             </FlAlert>
                         }
@@ -62,9 +62,9 @@
                     else
                     {
                         <FlTable TRow="MediaAssetInfo" Label="@L["Media.Results.Label"]" Rows="@assets" RowId="@(asset => asset.Id.ToString("D"))" Columns="@Columns" Flush
-                                 Loading="@(loading && assets.Count == 0)" SelectionName="@(SelectionMode == MediaSelection.None ? null : "media")" RowLabel="@(asset => asset.FileName)"
+                                 Busy="@(loading && assets.Count == 0)" SelectionName="@(SelectionMode == MediaSelection.None ? null : "media")" RowLabel="@(asset => asset.FileName)"
                                  SelectedIds="@SelectedIds" SelectedIdsChanged="TableSelectedAsync">
-                            <EmptyContent>@Empty</EmptyContent>
+                            <Empty>@Empty</Empty>
                         </FlTable>
                     }
                 </div>

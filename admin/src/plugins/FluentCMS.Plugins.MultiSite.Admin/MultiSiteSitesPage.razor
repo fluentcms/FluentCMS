@@ -41,13 +41,13 @@
     {
         @if (goneAlert is { } gone)
         {
-            <FlAlert Tone="FlBadgeTone.Warning" Assertive>@gone</FlAlert>
+            <FlAlert Tone="FlTone.Warning" Assertive>@gone</FlAlert>
         }
 
         <section class="fl-card" aria-label="@L["MultiSite.Sites.Label"]">
             <div class="fl-card__body fl-card__body--flush">
                 <FlTable TRow="SiteSummary" Label="@L["MultiSite.Sites.Label"]" Rows="@(sites ?? [])" RowId="@(site => site.Id.ToString("D"))" Columns="@Columns" Flush>
-                    <EmptyContent>
+                    <Empty>
                         @if (failed)
                         {
                             <div role="alert">
@@ -56,7 +56,7 @@
                                 </FlEmptyState>
                             </div>
                         }
-                    </EmptyContent>
+                    </Empty>
                 </FlTable>
             </div>
         </section>
@@ -68,7 +68,7 @@
         <form id="multisite-create-form" class="fl-stack fl-stack--gap-4" novalidate @onsubmit="CreateAsync">
             @if (createRefused)
             {
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive Title="@L["MultiSite.Create.Refused"]">
+                <FlAlert Tone="FlTone.Danger" Assertive Title="@L["MultiSite.Create.Refused"]">
                     <ul>
                         @if (nameError is { } name)
                         {
@@ -87,7 +87,7 @@
             }
             else if (createFailed)
             {
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive>@L["MultiSite.Create.Failed"]</FlAlert>
+                <FlAlert Tone="FlTone.Danger" Assertive>@L["MultiSite.Create.Failed"]</FlAlert>
             }
             <FlField Label="@L["MultiSite.Create.Name"]" Required Error="@nameError" For="multisite-create-name">
                 <FlTextInput id="multisite-create-name" MaxLength="128" autocomplete="off" autofocus UpdateOnInput
@@ -116,7 +116,7 @@
         <ChildContent>
             @if (deleteProblem is { } problem)
             {
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive>@problem</FlAlert>
+                <FlAlert Tone="FlTone.Danger" Assertive>@problem</FlAlert>
             }
             <div id="multisite-delete-dialog-text" class="fl-stack fl-stack--gap-3">
                 <p class="fl-dialog__description">@L["MultiSite.Delete.Text", doomed.Name, doomed.Slug]</p>
@@ -124,7 +124,7 @@
             </div>
             @if (doomed.Id == Admin.Site?.Id)
             {
-                <FlAlert Tone="FlBadgeTone.Warning">@L["MultiSite.Delete.Current"]</FlAlert>
+                <FlAlert Tone="FlTone.Warning">@L["MultiSite.Delete.Current"]</FlAlert>
             }
         </ChildContent>
         <Footer>
@@ -164,7 +164,7 @@
         new("site", L["MultiSite.Sites.Site"], NameCell) { RowHeader = true },
         new("slug", L["MultiSite.Sites.Slug"], site => @<code dir="ltr">@site.Slug</code>),
         new("locale", L["MultiSite.Sites.DefaultLocale"], site => @<text>@MultiSiteFormat.LocaleName(site.DefaultLocale, L)</text>),
-        new("actions", L["MultiSite.Sites.Actions"], ActionsCell) { Actions = true },
+        new("actions", L["MultiSite.Sites.Actions"], ActionsCell) { ActionsColumn = true },
     ];
 
     private RenderFragment NameCell(SiteSummary site) => __builder =>
@@ -176,7 +176,7 @@
                 <span class="fl-cluster fl-cluster--gap-1">
                     @if (site.IsDefault)
                     {
-                        <FlBadge Tone="FlBadgeTone.Accent">@L["MultiSite.Sites.Default"]</FlBadge>
+                        <FlBadge Tone="FlTone.Accent">@L["MultiSite.Sites.Default"]</FlBadge>
                     }
                     @if (site.Id == Admin.Site?.Id)
                     {
@@ -325,7 +325,7 @@
             {
                 Title = L["MultiSite.Create.Created", site.Name],
                 Text = L["MultiSite.Create.CreatedText"],
-                Tone = FlBadgeTone.Success,
+                Tone = FlTone.Success,
                 ActionLabel = L["MultiSite.Sites.Hosts"],
                 OnAction = EventCallback.Factory.Create(this, () => Navigation.NavigateTo(HostsRoute(site))),
             });
@@ -420,7 +420,7 @@
             {
                 Title = L["MultiSite.Delete.Deleted", site.Name],
                 Text = current && Admin.Site is { } shown && shown.Id != site.Id ? L["MultiSite.Delete.Moved", shown.Name].Value : null,
-                Tone = FlBadgeTone.Success,
+                Tone = FlTone.Success,
             });
         }
 

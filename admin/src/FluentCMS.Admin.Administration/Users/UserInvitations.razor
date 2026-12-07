@@ -16,10 +16,10 @@
 <FlCard aria-label="@L["Users.Invitations.Heading"]" aria-busy="@(loading ? "true" : null)" Flush>
     @if (problem is not null)
     {
-        <div class="fl-card__body"><FlAlert Tone="FlBadgeTone.Danger" Assertive>@problem</FlAlert></div>
+        <div class="fl-card__body"><FlAlert Tone="FlTone.Danger" Assertive>@problem</FlAlert></div>
     }
     <FlTable TRow="InvitationRecord" Label="@L["Users.Invitations.Heading"]" Rows="@invitations" RowId="@(row => row.Id.ToString("D"))"
-             Columns="@columns" Loading="@loading" Flush EmptyContent="@Nothing" />
+             Columns="@columns" Busy="@loading" Flush Empty="@Nothing" />
 </FlCard>
 
 <ConfirmDialog Id="revoke-dialog" Open="@(asking is not null)" Title="@L["Users.Invitations.RevokeTitle"]"
@@ -59,7 +59,7 @@
         new("actions", L["Users.Invitations.Actions"], row =>
             @<FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" aria-haspopup="dialog" Disabled="@busy" OnClick="@(() => Ask(row))">
                 @L["Users.Invitations.Revoke"]<span class="fl-visually-hidden">@L["Users.Invitations.RevokeWhich", row.Email]</span>
-            </FlButton>) { Actions = true },
+            </FlButton>) { ActionsColumn = true },
     ];
 
     protected override Task OnInitializedAsync() => ReloadAsync();
@@ -112,7 +112,7 @@
         @<time datetime="@at.ToString("O", CultureInfo.InvariantCulture)">@FluentCMS.Admin.Dashboard.DashboardTime.FullDayAndTime(Formats, Admin, at)</time>;
 
     private RenderFragment OpenUntil(InvitationRecord row) => EndsTomorrow(row.ExpiresAt)
-        ? @<span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2">@Moment(row.ExpiresAt)<FlBadge Tone="FlBadgeTone.Warning">@L["Users.Invitations.Tomorrow"]</FlBadge></span>
+        ? @<span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2">@Moment(row.ExpiresAt)<FlBadge Tone="FlTone.Warning">@L["Users.Invitations.Tomorrow"]</FlBadge></span>
         : Moment(row.ExpiresAt);
 
     // The day after today in the user's time zone.
@@ -140,7 +140,7 @@
         try
         {
             await Api.RevokeInvitationAsync(invitation.Id, Closing);
-            Toasts.Show(new FlToastMessage { Title = L["Users.Invitations.Revoked", invitation.Email], Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = L["Users.Invitations.Revoked", invitation.Email], Tone = FlTone.Success });
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {

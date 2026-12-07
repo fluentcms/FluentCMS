@@ -43,7 +43,7 @@ else
     public AdminManifestWidget Widget { get; set; } = null!;
 
     private RenderFragment Failure => @<FlCard Title="@L["Home.Widget.Failed.Heading", Half.Name]">
-        <FlAlert Tone="FlBadgeTone.Danger" Announce="false">@L["Home.Widget.Failed", Half.Name]</FlAlert>
+        <FlAlert Tone="FlTone.Danger" Announce="false">@L["Home.Widget.Failed", Half.Name]</FlAlert>
     </FlCard>;
 
     private RenderFragment Component => Render;

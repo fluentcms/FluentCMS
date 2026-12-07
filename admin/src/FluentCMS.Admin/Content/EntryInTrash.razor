@@ -10,7 +10,7 @@
 <div class="fl-stack fl-app-shell__page">
     @if (failed)
     {
-        <FlAlert Tone="FlBadgeTone.Danger" Assertive Title="@(problem?.Title ?? L["Content.Form.InTrash.NotRestored"])">@(problem is null ? L["Content.Form.Unreachable"] : problem.Detail)</FlAlert>
+        <FlAlert Tone="FlTone.Danger" Assertive Title="@(problem?.Title ?? L["Content.Form.InTrash.NotRestored"])">@(problem is null ? L["Content.Form.Unreachable"] : problem.Detail)</FlAlert>
     }
     <FlCard aria-labelledby="@EntryPanel.IdIn(Panel, "entry-state-title")">
         @* Written on the library's classes: the library's empty state puts its text in one paragraph, and this one has two. *@
@@ -113,7 +113,7 @@
 
         if (!failed)
         {
-            Toasts.Show(new FlToastMessage { Title = L["Content.Form.InTrash.Restored"], Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = L["Content.Form.InTrash.Restored"], Tone = FlTone.Success });
             await OnRestored.InvokeAsync();
         }
     }

@@ -12,7 +12,7 @@
 
     <FlCard aria-label="@L["Mcp.Activity.Page.Heading"]" aria-busy="@(busy ? "true" : null)" Flush Footer="@(result is { Total: > 0 } ? Pager : null)">
         <FlTable TRow="McpActivityRow" Label="@L["Mcp.Activity.Page.Heading"]" Rows="@(result?.Items ?? [])" RowId="@(row => row.Id.ToString("D"))" Columns="@Columns"
-                 Loading="@(result is null && !failed)" Flush EmptyContent="@Nothing" />
+                 Busy="@(result is null && !failed)" Flush Empty="@Nothing" />
     </FlCard>
 </div>
 

@@ -10,7 +10,7 @@
 {
     var may = pending == Publish ? MayPublish : MayUnpublish;
     var popover = EntryPanel.IdIn(Panel, $"move-{pending}-popover");
-    <FlAlert @key="pending" Tone="FlBadgeTone.Pending" Icon="FlIcons.Clock" Title="@($"{L[pending == Publish ? "Content.Badge.PublishAt" : "Content.Badge.UnpublishAt"]} {DashboardTime.FullDayAndTime(Formats, L, moment)}")"
+    <FlAlert @key="pending" Tone="FlTone.Pending" Icon="FlIcons.Clock" Title="@($"{L[pending == Publish ? "Content.Badge.PublishAt" : "Content.Badge.UnpublishAt"]} {DashboardTime.FullDayAndTime(Formats, L, moment)}")"
              Actions="@(may ? MoveAndCancel(pending, popover) : null)">
         @Where
     </FlAlert>
@@ -139,16 +139,16 @@
         {
             await Client.CancelScheduleAsync(Type, Entry.Id, pending, Site, Locale, CancellationToken.None);
             var entry = pending == Publish ? Entry with { ScheduledPublishAt = null } : Entry with { ScheduledUnpublishAt = null };
-            Tell(L[$"Content.Schedule.Cancelled.{pending}"], FlBadgeTone.Success);
+            Tell(L[$"Content.Schedule.Cancelled.{pending}"], FlTone.Success);
             await OnChanged.InvokeAsync(entry);
         }
         catch (ApiProblemException exception)
         {
-            Tell(SchedulePopover.Message(exception.Problem) ?? L["Content.Schedule.NotCancelled"], FlBadgeTone.Danger);
+            Tell(SchedulePopover.Message(exception.Problem) ?? L["Content.Schedule.NotCancelled"], FlTone.Danger);
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
         {
-            Tell(L["Content.Schedule.NotCancelled"], FlBadgeTone.Danger);
+            Tell(L["Content.Schedule.NotCancelled"], FlTone.Danger);
         }
         finally
         {
@@ -162,5 +162,5 @@
         <FlButton Size="FlSize.Small" Variant="FlButtonVariant.Subtle" OnClick="@(() => CancelAsync(pending))">@L[$"Content.Schedule.Cancel.{pending}"]</FlButton>
     };
 
-    private void Tell(string text, FlBadgeTone tone) => Toasts.Show(new FlToastMessage { Title = text, Tone = tone });
+    private void Tell(string text, FlTone tone) => Toasts.Show(new FlToastMessage { Title = text, Tone = tone });
 }

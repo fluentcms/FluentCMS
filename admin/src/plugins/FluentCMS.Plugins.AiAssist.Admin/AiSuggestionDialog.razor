@@ -72,7 +72,7 @@
                     }
                     else if (TargetName is { } locale)
                     {
-                        <FlAlert Tone="FlBadgeTone.Info">@L["Ai.Panel.IntoLocale", locale]</FlAlert>
+                        <FlAlert Tone="FlTone.Info">@L["Ai.Panel.IntoLocale", locale]</FlAlert>
                     }
                     else if (Request.ForAsset)
                     {
@@ -123,7 +123,7 @@
     }
 
     // Said is whether the title is the server's; the panel's own text says already that the field is unchanged.
-    private sealed record Shown(string Title, string? Detail, FlBadgeTone Tone, bool Budget = false, bool Said = false);
+    private sealed record Shown(string Title, string? Detail, FlTone Tone, bool Budget = false, bool Said = false);
 
     private readonly string id = "ai-suggestion-" + Guid.NewGuid().ToString("N");
     private readonly CancellationTokenSource stopping = new();
@@ -340,7 +340,7 @@
         streamed.Clear();
         step = Step.Failed;
         var budget = code == BudgetUsed;
-        problem = new Shown(title ?? L["Ai.Panel.Failed"], detail, budget ? FlBadgeTone.Warning : FlBadgeTone.Danger, budget, title is not null);
+        problem = new Shown(title ?? L["Ai.Panel.Failed"], detail, budget ? FlTone.Warning : FlTone.Danger, budget, title is not null);
         Announcer.Announce(problem.Title);
     }
 
@@ -361,7 +361,7 @@
         try
         {
             await Ai.SetAltAsync(asset, text, token);
-            Toasts.Show(new FlToastMessage { Title = L["Ai.Panel.AltSaved", asset.Name], Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = L["Ai.Panel.AltSaved", asset.Name], Tone = FlTone.Success });
             Close(new AiAccepted(text, null));
         }
         catch (Exception failure) when (Stopped(failure))
@@ -373,11 +373,11 @@
         }
         catch (ApiProblemException refused)
         {
-            problem = new Shown(refused.Problem.Title ?? L["Ai.Panel.NotSaved"], refused.Problem.Detail, FlBadgeTone.Danger);
+            problem = new Shown(refused.Problem.Title ?? L["Ai.Panel.NotSaved"], refused.Problem.Detail, FlTone.Danger);
         }
         catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException)
         {
-            problem = new Shown(L["Ai.Panel.NotSaved"], null, FlBadgeTone.Danger);
+            problem = new Shown(L["Ai.Panel.NotSaved"], null, FlTone.Danger);
         }
         finally
         {
@@ -394,7 +394,7 @@
         {
             var current = await Ai.AssetAsync(stale.Id, Request.Locale, token);
             images = [.. images!.Select(asset => asset.Id == current.Id ? current : asset)];
-            shown = new Shown(L["Ai.Panel.AltChanged", current.Name], string.IsNullOrWhiteSpace(current.Alt) ? null : L["Ai.Panel.AltNow", current.Alt].Value, FlBadgeTone.Warning);
+            shown = new Shown(L["Ai.Panel.AltChanged", current.Name], string.IsNullOrWhiteSpace(current.Alt) ? null : L["Ai.Panel.AltNow", current.Alt].Value, FlTone.Warning);
         }
         catch (Exception failure) when (Stopped(failure))
         {
@@ -402,7 +402,7 @@
         }
         catch (Exception failure) when (failure is ApiProblemException or HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
-            shown = new Shown(L["Ai.Panel.NotSaved"], null, FlBadgeTone.Danger);
+            shown = new Shown(L["Ai.Panel.NotSaved"], null, FlTone.Danger);
         }
 
         problem = shown;

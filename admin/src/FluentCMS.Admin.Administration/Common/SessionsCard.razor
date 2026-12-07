@@ -12,7 +12,7 @@
     <div class="fl-stack fl-stack--gap-4">
         @if (problem is not null)
         {
-            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@problem</FlAlert>
+            <FlAlert Tone="FlTone.Danger" Assertive>@problem</FlAlert>
         }
         @switch (state)
         {
@@ -162,7 +162,7 @@
         try
         {
             await End(session.Id, Closing);
-            Toasts.Show(new FlToastMessage { Title = Text("Ended", Name(session)), Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = Text("Ended", Name(session)), Tone = FlTone.Success });
             again = true;
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)

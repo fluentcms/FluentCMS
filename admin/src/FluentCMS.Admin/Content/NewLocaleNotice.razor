@@ -7,7 +7,7 @@
 @inject IStringLocalizer<AdminResources> L
 @implements IDisposable
 
-<FlAlert Tone="FlBadgeTone.Info" Icon="FlIcons.Languages" Actions="@(MaySave && Sources.Any() ? CopyButtons : null)">
+<FlAlert Tone="FlTone.Info" Icon="FlIcons.Languages" Actions="@(MaySave && Sources.Any() ? CopyButtons : null)">
     @L[MaySave ? "Content.Form.NewLocale" : "Content.Form.NoLocale", ShellNavigation.LocaleName(LocaleCode)]
 </FlAlert>
 <FlDialog id="@EntryPanel.IdIn(Panel, "copy-dialog")" Alert Size="FlSize.Small" Title="@L["Content.Form.Copy.Title"]" aria-describedby="@EntryPanel.IdIn(Panel, "copy-dialog-text")"
@@ -121,18 +121,18 @@
 
             if (entry is null)
             {
-                Tell(L["Content.Form.NotCopied", name], FlBadgeTone.Danger);
+                Tell(L["Content.Form.NotCopied", name], FlTone.Danger);
             }
             else if (take?.Invoke(entry) == true)
             {
-                Tell(L["Content.Form.Copied", name], FlBadgeTone.Success, L["Content.Form.CopiedText"]);
+                Tell(L["Content.Form.Copied", name], FlTone.Success, L["Content.Form.CopiedText"]);
             }
         }
         catch (Exception exception) when (exception is ApiProblemException or HttpRequestException or TaskCanceledException or JsonException)
         {
             if (!gone)
             {
-                Tell(L["Content.Form.NotCopied", name], FlBadgeTone.Danger);
+                Tell(L["Content.Form.NotCopied", name], FlTone.Danger);
             }
         }
         finally
@@ -141,7 +141,7 @@
         }
     }
 
-    private void Tell(string title, FlBadgeTone tone, string? text = null) => Toasts.Show(new FlToastMessage { Title = title, Text = text, Tone = tone });
+    private void Tell(string title, FlTone tone, string? text = null) => Toasts.Show(new FlToastMessage { Title = title, Text = text, Tone = tone });
 
     public void Dispose() => gone = true;
 }

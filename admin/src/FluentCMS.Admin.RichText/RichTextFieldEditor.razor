@@ -16,7 +16,7 @@
 {
     @* The value as it is, read-only, so the form still shows it and keeps it. *@
     <FlField class="@Parts?.Class" Label="@Label" Required="@Required" Error="@ErrorText" Help="@Help">
-        <FlAlert Tone="FlBadgeTone.Warning">@L[unavailable ? "RichText.Editor.Unavailable" : "RichText.Editor.Unsupported"]</FlAlert>
+        <FlAlert Tone="FlTone.Warning">@L[unavailable ? "RichText.Editor.Unavailable" : "RichText.Editor.Unsupported"]</FlAlert>
         <FlTextArea id="@textboxId" Value="@JsonText" ValueExpression="@(() => JsonText)" ReadOnly Mono Rows="9" spellcheck="false" dir="ltr" />
     </FlField>
 }
@@ -725,7 +725,7 @@ else
     private async Task<OpenKept?> KeptAsync() => OpenKept.From(editor is null ? null : await editor.InvokeAsync<KeptNode?>("kept"));
 
     // A short report of what was done or could not be, such as media not being enabled in the site.
-    private void Notify(string text, FlBadgeTone tone = FlBadgeTone.Neutral) =>
+    private void Notify(string text, FlTone tone = FlTone.Neutral) =>
         Services.GetService<IFlToastService>()?.Show(new FlToastMessage { Title = text, Tone = tone });
 
     // The media half's picker, found once: IAdminPluginServices loads the half the first time, and finds none while the
@@ -916,7 +916,7 @@ else
 
         if (await FindMediaPickerAsync() is not { } picker)
         {
-            Notify(L["RichText.Media.Disabled"], FlBadgeTone.Warning);
+            Notify(L["RichText.Media.Disabled"], FlTone.Warning);
             return;
         }
 
@@ -978,7 +978,7 @@ else
         if (await FindMediaPickerAsync() is not { } picker)
         {
             mediaOpen = false;
-            Notify(L["RichText.Media.Disabled"], FlBadgeTone.Warning);
+            Notify(L["RichText.Media.Disabled"], FlTone.Warning);
             return;
         }
 
@@ -1038,7 +1038,7 @@ else
         blockOpen = BlockTypes.Count > 0;
         if (!blockOpen)
         {
-            Notify(L["RichText.Block.NoTypes"], FlBadgeTone.Warning);
+            Notify(L["RichText.Block.NoTypes"], FlTone.Warning);
         }
 
         StateHasChanged();
@@ -1089,7 +1089,7 @@ else
         if (editor is not null && OpenKept.From(await editor.InvokeAsync<KeptNode?>("duplicateKept")) is { } copy)
         {
             blockKept = copy;
-            Notify(L["RichText.Block.Duplicated"], FlBadgeTone.Success);
+            Notify(L["RichText.Block.Duplicated"], FlTone.Success);
         }
     }
 

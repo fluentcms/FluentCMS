@@ -72,16 +72,16 @@
                 @if (page is { Totals.GroupsTruncated: true } cut)
                 {
                     <div class="fl-card__body">
-                        <FlAlert Tone="FlBadgeTone.Info" class="admin-ai-usage__truncated">@L["Ai.Usage.GroupsTruncated", Number(cut.Totals.Groups.Count)]</FlAlert>
+                        <FlAlert Tone="FlTone.Info" class="admin-ai-usage__truncated">@L["Ai.Usage.GroupsTruncated", Number(cut.Totals.Groups.Count)]</FlAlert>
                     </div>
                 }
                 <FlTable TRow="AiUsageGroup" Label="@L["Ai.Usage.ByPrincipal"]" Rows="@(page?.Totals.Groups ?? [])" RowId="@(group => $"{group.PrincipalId:D}/{group.Action}")"
-                         Columns="@GroupColumns" Flush Loading="@(page is null)" />
+                         Columns="@GroupColumns" Flush Busy="@(page is null)" />
             </FlCard>
 
             <FlCard Title="@L["Ai.Usage.Calls"]" Flush Footer="@(page is null ? null : Pager)">
                 <FlTable TRow="AiUsageRow" Label="@L["Ai.Usage.Calls"]" Rows="@(page?.Items ?? [])" RowId="@(row => row.Id.ToString("D"))"
-                         Columns="@CallColumns" Flush Loading="@(page is null)" />
+                         Columns="@CallColumns" Flush Busy="@(page is null)" />
             </FlCard>
         }
     }
@@ -133,7 +133,7 @@
         new("prompt", L["Ai.Usage.PromptTokens"], row => @<text>@Number(row.PromptTokens)</text>) { Numeric = true },
         new("completion", L["Ai.Usage.CompletionTokens"], row => @<text>@Number(row.CompletionTokens)</text>) { Numeric = true },
         new("duration", L["Ai.Usage.Duration"], row => @<text>@L["Ai.Usage.Milliseconds", Number(row.DurationMs)]</text>) { Numeric = true },
-        new("outcome", L["Ai.Usage.Outcome"], row => @<FlBadge Tone="@(row.Succeeded ? FlBadgeTone.Success : FlBadgeTone.Danger)" Dot>@L[row.Succeeded ? "Ai.Usage.Succeeded" : "Ai.Usage.Failed"]</FlBadge>),
+        new("outcome", L["Ai.Usage.Outcome"], row => @<FlBadge Tone="@(row.Succeeded ? FlTone.Success : FlTone.Danger)" Dot>@L[row.Succeeded ? "Ai.Usage.Succeeded" : "Ai.Usage.Failed"]</FlBadge>),
     ];
 
     private RenderFragment GroupPrincipal(AiUsageGroup group) => __builder =>

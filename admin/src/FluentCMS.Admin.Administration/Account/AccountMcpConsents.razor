@@ -67,7 +67,7 @@
     private IReadOnlyList<MyMcpConsent> consents = [];
     private State state = State.Hidden;
     private MyMcpConsent? asked;
-    private (string Text, FlBadgeTone Tone)? notice;
+    private (string Text, FlTone Tone)? notice;
     private bool busy;
 
     // The site the consents were last read in, null while the card is hidden.
@@ -85,7 +85,7 @@
     private string? Site => Context.Status == ShellStatus.Ready && Context.PluginEnabled(AccountConsentsApi.Plugin) ? Context.Site?.Id.ToString("D") : null;
 
     private RenderFragment? Notice => notice is { } shown
-        ? @<FlAlert Tone="@shown.Tone" Assertive="@(shown.Tone == FlBadgeTone.Danger)">@shown.Text</FlAlert>
+        ? @<FlAlert Tone="@shown.Tone" Assertive="@(shown.Tone == FlTone.Danger)">@shown.Text</FlAlert>
         : null;
 
     protected override Task OnInitializedAsync()
@@ -97,7 +97,7 @@
             new("actions", L["Account.Consents.Actions"], consent =>
                 @<FlButton Size="FlSize.Small" aria-haspopup="dialog" Disabled="@(busy || Held)" OnClick="@(() => Ask(consent))">
                     @L["Account.Consents.End"]<span class="fl-visually-hidden">@Which(consent)</span>
-                </FlButton>) { Actions = true },
+                </FlButton>) { ActionsColumn = true },
         ];
         Context.Changed += OnContextChanged;
         Formats.Changed += OnFormatsChanged;
@@ -204,25 +204,25 @@
         try
         {
             await Api.EndMyMcpConsentAsync(site, consent.Id, CancellationToken.None);
-            Toasts.Show(new FlToastMessage { Title = L["Account.Consents.Ended", consent.Name], Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = L["Account.Consents.Ended", consent.Name], Tone = FlTone.Success });
             readAgain = true;
         }
         catch (Exception exception) when (AccountProblems.Has(exception, AccountProblems.ConsentNotFound))
         {
-            (notice, readAgain) = ((L["Account.Consents.Gone", consent.Name], FlBadgeTone.Info), true);
+            (notice, readAgain) = ((L["Account.Consents.Gone", consent.Name], FlTone.Info), true);
         }
         catch (Exception exception) when (AccountProblems.Has(exception, AccountProblems.ConsentChangedMeanwhile))
         {
             // What was revoked stays revoked, so the list is read again for the state of the consent.
-            (notice, readAgain) = ((L["Account.Consents.Changed", consent.Name], FlBadgeTone.Warning), true);
+            (notice, readAgain) = ((L["Account.Consents.Changed", consent.Name], FlTone.Warning), true);
         }
         catch (Exception exception) when (AccountProblems.Has(exception, AccountProblems.ConsentsBusy))
         {
-            notice = (L["Account.Consents.Busy"], FlBadgeTone.Danger);
+            notice = (L["Account.Consents.Busy"], FlTone.Danger);
         }
         catch (Exception exception) when (AccountProblems.IsFailure(exception))
         {
-            notice = (L["Account.Consents.EndFailed"], FlBadgeTone.Danger);
+            notice = (L["Account.Consents.EndFailed"], FlTone.Danger);
         }
         finally
         {
@@ -238,7 +238,7 @@
     // "Holds" or "No longer holds", over when it was given.
     private RenderFragment ConsentCell(MyMcpConsent consent) =>
         @<text>
-            <FlBadge Tone="@(consent.Active ? FlBadgeTone.Success : FlBadgeTone.Neutral)" Dot>@L[consent.Active ? "Account.Consents.Holds" : "Account.Consents.NoLongerHolds"]</FlBadge>
+            <FlBadge Tone="@(consent.Active ? FlTone.Success : FlTone.Neutral)" Dot>@L[consent.Active ? "Account.Consents.Holds" : "Account.Consents.NoLongerHolds"]</FlBadge>
             @if (Given(consent) is { } given)
             {
                 <span class="fl-table__meta">@given</span>

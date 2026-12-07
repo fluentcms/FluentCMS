@@ -65,10 +65,10 @@ else if (view is { } shownView)
                                       OnRan="RanAsync" />
                 }
                 <FlTable TRow="ContentEntry" Label="@label" Rows="@entries" RowId="@(entry => entry.Id.ToString("D"))" Columns="@Columns(type, shownView)" Flush
-                         Loading="@loading" Sort="@TableSort" SortChanged="OnSortChanged" SortHref="SortAddress"
+                         Busy="@loading" Sort="@TableSort" SortChanged="OnSortChanged" SortHref="SortAddress"
                          SelectionName="@(selectable ? "selected" : null)" RowLabel="@(entry => AdminLabels.Entry(type, entry))"
                          SelectedIds="@SelectedIds" SelectedIdsChanged="OnSelected">
-                    <EmptyContent>
+                    <Empty>
                         @if (problem is { } failed)
                         {
                             @* The library's recipe for a failed read: the alert is the content of the table's empty row. *@
@@ -96,7 +96,7 @@ else if (view is { } shownView)
                         {
                             <FlEmptyState Size="FlSize.Small" Icon="FlIcons.FileText" Title="@L["Content.List.Empty"]" Actions="@(MayCreate(type) ? NewEntry : null)" />
                         }
-                    </EmptyContent>
+                    </Empty>
                 </FlTable>
                 @* One tooltip for the panel button of every row, which the library's tooltip, one per control, does not share. *@
                 <div class="fl-tooltip fl-tooltip--start" role="tooltip" id="tip-panel" popover="hint">@L["Content.List.OpenInPanelHint"]</div>
@@ -606,14 +606,14 @@ else if (view is { } shownView)
         if (codes && shown.Any(column => column.Kind == ListColumnKind.Status))
         {
             <div class="fl-cluster fl-cluster--gap-1" aria-hidden="true">
-                <FlBadge Square Tone="FlBadgeTone.Success">@L["Content.Status.published"]</FlBadge>
-                <FlBadge Square Tone="FlBadgeTone.Warning">@L["Content.Status.modified"]</FlBadge>
+                <FlBadge Square Tone="FlTone.Success">@L["Content.Status.published"]</FlBadge>
+                <FlBadge Square Tone="FlTone.Warning">@L["Content.Status.modified"]</FlBadge>
                 <FlBadge Square>@L["Content.Status.draft"]</FlBadge>
-                <FlBadge Square Tone="FlBadgeTone.Danger">@L["Content.Status.unpublished"]</FlBadge>
-                <FlBadge Square Tone="FlBadgeTone.Info">@L["Content.Badge.Missing"]</FlBadge>
+                <FlBadge Square Tone="FlTone.Danger">@L["Content.Status.unpublished"]</FlBadge>
+                <FlBadge Square Tone="FlTone.Info">@L["Content.Badge.Missing"]</FlBadge>
             </div>
         }
-        <FlPagination Label="@L["Content.List.Pages", label]" Page="@(page)" PageSize="@pageSize" TotalItems="@total" Href="PageAddress" ShowRange="@(!loading)"
+        <FlPagination Label="@L["Content.List.Pages", label]" Page="@(page)" PageSize="@pageSize" TotalItems="@total" PageHref="PageAddress" ShowRange="@(!loading)"
                       PageSizes="@ListView.PageSizes" PageSizeChanged="ChangePageSize" />
     };
 
@@ -624,7 +624,7 @@ else if (view is { } shownView)
         <FlTooltip Text="@L["Content.List.Columns"]" RepeatsName Context="tip">
             <FlButton IconOnly Icon="FlIcons.Columns3" Label="@L["Content.List.Columns"]" popovertarget="columns-menu" aria-haspopup="menu" @attributes="tip.Attributes" />
         </FlTooltip>
-        <FlMenu id="columns-menu" Label="@L["Content.List.Columns"]" Align="FlMenuAlign.End">
+        <FlMenu id="columns-menu" Label="@L["Content.List.Columns"]" Align="FlAlign.End">
             <FlMenuItem Checked="true" Disabled>@Title(list.Label)</FlMenuItem>
             @foreach (var column in shown.Concat(list.Available.Where(column => !shown.Contains(column))))
             {
@@ -645,7 +645,7 @@ else if (view is { } shownView)
             Sortable = column.Sortable,
             Numeric = column.Field?.Type is "integer" or "decimal",
         }),
-        new("actions", L["Content.List.Column.Actions"], entry => PanelButton(type, entry)) { Actions = true },
+        new("actions", L["Content.List.Column.Actions"], entry => PanelButton(type, entry)) { ActionsColumn = true },
     ];
 
     private string Title(ListColumn column) => column.Kind switch
@@ -670,7 +670,7 @@ else if (view is { } shownView)
                 @slug
                 @foreach (var (locale, publish, at) in schedules)
                 {
-                    <text>@Space<FlBadge Square Tone="@(publish ? FlBadgeTone.Pending : FlBadgeTone.Danger)" Icon="FlIcons.Clock">@if (locale is not null)
+                    <text>@Space<FlBadge Square Tone="@(publish ? FlTone.Pending : FlTone.Danger)" Icon="FlIcons.Clock">@if (locale is not null)
                         {
                             <span>@DashboardTime.Code(locale)</span>
                         }@($"{L[publish ? "Content.Badge.PublishAt" : "Content.Badge.UnpublishAt"]} {clock!.DayAndTime(at)}")</FlBadge></text>
@@ -748,7 +748,7 @@ else if (view is { } shownView)
                 var localeCode = DashboardTime.Code(locale);
                 if (!locales.TryGetValue(locale, out var row) || row.Status is not { } state)
                 {
-                    <FlBadge @key="locale" Square Tone="FlBadgeTone.Info">@localeCode<span class="fl-visually-hidden">@(" " + L["Content.Badge.Missing"])</span></FlBadge>
+                    <FlBadge @key="locale" Square Tone="FlTone.Info">@localeCode<span class="fl-visually-hidden">@(" " + L["Content.Badge.Missing"])</span></FlBadge>
                 }
                 else if (string.Equals(locale, Context.ContentLocale, StringComparison.OrdinalIgnoreCase))
                 {
@@ -762,12 +762,12 @@ else if (view is { } shownView)
         </span>
     };
 
-    private static FlBadgeTone Tone(string state) => state switch
+    private static FlTone Tone(string state) => state switch
     {
-        "published" => FlBadgeTone.Success,
-        "modified" => FlBadgeTone.Warning,
-        "unpublished" => FlBadgeTone.Danger,
-        _ => FlBadgeTone.Neutral,
+        "published" => FlTone.Success,
+        "modified" => FlTone.Warning,
+        "unpublished" => FlTone.Danger,
+        _ => FlTone.Neutral,
     };
 
     private RenderFragment PanelButton(SchemaTypeDescription type, ContentEntry entry) => __builder =>

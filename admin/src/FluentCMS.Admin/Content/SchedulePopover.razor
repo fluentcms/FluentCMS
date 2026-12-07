@@ -36,7 +36,7 @@
             }
             @if (problem is not null)
             {
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive>@problem</FlAlert>
+                <FlAlert Tone="FlTone.Danger" Assertive>@problem</FlAlert>
             }
         </div>
     </ChildContent>
@@ -181,7 +181,7 @@
             Toasts.Show(new FlToastMessage
             {
                 Title = L[$"Content.Schedule.Done.{action}", DashboardTime.FullDayAndTime(Formats, L, answer.RunAt), Formats.ZoneId],
-                Tone = FlBadgeTone.Success,
+                Tone = FlTone.Success,
             });
             await OnScheduled.InvokeAsync(entry);
         }

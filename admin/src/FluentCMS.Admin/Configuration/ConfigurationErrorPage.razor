@@ -6,7 +6,7 @@
 
 <PageTitle>@L["Configuration.Error.Title"]</PageTitle>
 <StateCard Standalone Icon="FlIcons.TriangleAlert" Heading="@L["Configuration.Error.Title"]" Text="@L["Configuration.Error.Introduction"]">
-    <FlAlert Tone="FlBadgeTone.Danger" Announce="false">
+    <FlAlert Tone="FlTone.Danger" Announce="false">
         @foreach (var problem in Startup.Problems)
         {
             <p data-member="@problem.Member">@ConfigurationTexts.Describe(L, problem)</p>

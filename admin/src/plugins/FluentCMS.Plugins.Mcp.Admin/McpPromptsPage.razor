@@ -23,10 +23,10 @@
     <FlCard aria-label="@L["Mcp.Tabs.Prompts"]" aria-busy="@(prompts is null && !failed ? "true" : null)" Flush>
         @if (notice is { } warning)
         {
-            <div class="fl-card__body"><FlAlert Tone="FlBadgeTone.Warning" Assertive>@warning</FlAlert></div>
+            <div class="fl-card__body"><FlAlert Tone="FlTone.Warning" Assertive>@warning</FlAlert></div>
         }
         <FlTable TRow="McpPrompt" Label="@L["Mcp.Tabs.Prompts"]" Rows="@(prompts ?? [])" RowId="@(prompt => prompt.Id.ToString("D"))" Columns="@Columns"
-                 Loading="@(prompts is null && !failed)" Flush EmptyContent="@Nothing" />
+                 Busy="@(prompts is null && !failed)" Flush Empty="@Nothing" />
     </FlCard>
 </div>
 
@@ -40,7 +40,7 @@
             }
             else if (errors.Count > 0)
             {
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive Title="@L["Mcp.Prompt.Refused"]">
+                <FlAlert Tone="FlTone.Danger" Assertive Title="@L["Mcp.Prompt.Refused"]">
                     <ul>
                         @foreach (var (path, message) in errors)
                         {
@@ -122,7 +122,7 @@
     <ChildContent>
         @if (deleteError is { } error)
         {
-            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@error</FlAlert>
+            <FlAlert Tone="FlTone.Danger" Assertive>@error</FlAlert>
         }
     </ChildContent>
     <Footer>
@@ -132,7 +132,7 @@
 </FlDialog>
 
 @code {
-    private sealed record Notice(FlBadgeTone Tone, string? Title, string Text);
+    private sealed record Notice(FlTone Tone, string? Title, string Text);
 
     private List<McpPrompt>? prompts;
     private bool failed;
@@ -166,7 +166,7 @@
             ? @<span class="fl-table__meta">@L["Mcp.Prompts.NoArguments"]</span>
             : @<text>@string.Join(", ", prompt.Arguments.Select(argument => argument.Name))</text>),
         new("changed", L["Mcp.Prompts.Updated"], prompt => @<text>@Formats.FormatDate(prompt.UpdatedAt)</text>),
-        new("actions", L["Mcp.Prompts.Actions"], ActionsCell) { Actions = true },
+        new("actions", L["Mcp.Prompts.Actions"], ActionsCell) { ActionsColumn = true },
     ];
 
     private RenderFragment Nothing => __builder =>
@@ -191,7 +191,7 @@
         var label = L["Mcp.Prompts.ActionsOf", prompt.Name].Value;
         return @<span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1">
             <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.Ellipsis" Label="@label" popovertarget="@menu" aria-haspopup="menu" Disabled="@busy" />
-            <FlMenu id="@menu" Label="@label" Align="FlMenuAlign.End">
+            <FlMenu id="@menu" Label="@label" Align="FlAlign.End">
                 <FlMenuItem Icon="FlIcons.Pencil" aria-haspopup="dialog" OnClick="@(() => StartChange(prompt))">@L["Mcp.Prompts.Edit"]</FlMenuItem>
                 <FlMenuItem Icon="FlIcons.Trash2" Danger aria-haspopup="dialog" OnClick="@(() => AskDelete(prompt))">@L["Mcp.Prompts.Delete"]</FlMenuItem>
             </FlMenu>
@@ -323,7 +323,7 @@
         }
         catch (Exception exception) when (McpProblems.IsFailure(exception))
         {
-            formAlert = new(FlBadgeTone.Danger, null, L["Mcp.Prompt.Failed"]);
+            formAlert = new(FlTone.Danger, null, L["Mcp.Prompt.Failed"]);
         }
         finally
         {
@@ -333,13 +333,13 @@
         if (saved is not null)
         {
             drawerOpen = false;
-            Toasts.Show(new FlToastMessage { Title = L[id is null ? "Mcp.Prompt.Created" : "Mcp.Prompt.Saved", saved.Name], Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = L[id is null ? "Mcp.Prompt.Created" : "Mcp.Prompt.Saved", saved.Name], Tone = FlTone.Success });
             await ReadAsync();
         }
         else if (gone)
         {
             // The values stay as a new prompt, which Create saves; the drawer no longer edits the deleted one.
-            formAlert = new(FlBadgeTone.Warning, null, L["Mcp.Prompts.Gone", editing!.Name]);
+            formAlert = new(FlTone.Warning, null, L["Mcp.Prompts.Gone", editing!.Name]);
             (editing, original) = (null, Snapshot(new McpPromptDraft()));
             await ReadAsync();
         }
@@ -358,7 +358,7 @@
                 : null;
             if (text is null)
             {
-                formAlert = new(FlBadgeTone.Danger, L["Mcp.Prompt.Refused"], L["Mcp.Prompt.TooMany"]);
+                formAlert = new(FlTone.Danger, L["Mcp.Prompt.Refused"], L["Mcp.Prompt.TooMany"]);
             }
             else
             {
@@ -368,7 +368,7 @@
 
         if (formAlert is null && errors.Count == 0)
         {
-            formAlert = new(FlBadgeTone.Danger, null, L["Mcp.Prompt.Refused"]);
+            formAlert = new(FlTone.Danger, null, L["Mcp.Prompt.Refused"]);
         }
     }
 
@@ -395,7 +395,7 @@
         {
             await Api.DeletePromptAsync(prompt.Id, Closing);
             done = true;
-            Toasts.Show(new FlToastMessage { Title = L["Mcp.Prompts.Deleted", prompt.Name], Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = L["Mcp.Prompts.Deleted", prompt.Name], Tone = FlTone.Success });
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {

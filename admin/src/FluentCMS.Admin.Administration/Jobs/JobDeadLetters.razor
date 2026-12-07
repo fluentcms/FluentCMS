@@ -25,11 +25,11 @@
         @if (alert is not null)
         {
             <div class="fl-card__body" tabindex="-1" @ref="alertElement">
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive>@alert</FlAlert>
+                <FlAlert Tone="FlTone.Danger" Assertive>@alert</FlAlert>
             </div>
         }
         <FlTable TRow="DeadJobRecord" Label="@L["Jobs.DeadJobs.Heading"]" Rows="@jobs" RowId="@(job => job.Id.ToString("D"))" Columns="@columns"
-                 Loading="@Loading" Flush EmptyContent="@Nothing" />
+                 Busy="@Loading" Flush Empty="@Nothing" />
     </FlCard>
 </div>
 
@@ -66,7 +66,7 @@
         new("attempts", L["Jobs.List.Attempts"], job => @<text>@Formats.Number(job.Attempts)</text>) { Numeric = true },
         new("when", L["Jobs.DeadJobs.When"], job => @<text>@if (job.DeadLetteredAt is { } at) { <time>@Formats.DateTime(at)</time> }</text>),
         new("error", L["Jobs.DeadJobs.LastError"], job => @<span class="fl-table__truncate" dir="auto" title="@JobTexts.Error(job.LastError, L)">@JobTexts.Error(job.LastError, L)</span>),
-        new("actions", L["Jobs.DeadJobs.Actions"], job => @<FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="@(() => RetryAsync(job))">@L["Jobs.DeadJobs.Retry"]<span class="fl-visually-hidden">@L["Jobs.DeadJobs.Which", job.Type, When(job)]</span></FlButton>) { Actions = true },
+        new("actions", L["Jobs.DeadJobs.Actions"], job => @<FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="@(() => RetryAsync(job))">@L["Jobs.DeadJobs.Retry"]<span class="fl-visually-hidden">@L["Jobs.DeadJobs.Which", job.Type, When(job)]</span></FlButton>) { ActionsColumn = true },
     ];
 
     protected override Task OnInitializedAsync() => ReadAsync(1);
@@ -163,7 +163,7 @@
         {
             await Api.RetryJobAsync(job.Id, Closing);
             left = true;
-            Toasts.Show(new FlToastMessage { Title = L["Jobs.DeadJobs.Retried", job.Type], Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = L["Jobs.DeadJobs.Retried", job.Type], Tone = FlTone.Success });
             Drop(job);
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)

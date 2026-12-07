@@ -329,7 +329,7 @@
                     var menu = MenuIdOf(item.Key);
                     <FlButton @ref="actionButtons[item.Key]" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.Ellipsis"
                               Label="@L["Content.FieldActions.Label", name]" popovertarget="@menu" aria-haspopup="menu" />
-                    <FlMenu id="@menu" Label="@name" Align="FlMenuAlign.End">
+                    <FlMenu id="@menu" Label="@name" Align="FlAlign.End">
                         @if (IsBlocks && TypeAt(position) is not null)
                         {
                             <FlMenuItem Icon="FlIcons.Copy" OnClick="@(() => DuplicateAsync(item.Key))">@Named("Content.Nested.Duplicate", name)</FlMenuItem>

@@ -20,15 +20,15 @@
         <div class="fl-card__intro fl-stack fl-stack--gap-4">
             @if (Refused)
             {
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive>@L["Roles.Editor.GrantsRefused"]</FlAlert>
+                <FlAlert Tone="FlTone.Danger" Assertive>@L["Roles.Editor.GrantsRefused"]</FlAlert>
             }
             @if (notHeld)
             {
-                <FlAlert Tone="FlBadgeTone.Warning" Icon="FlIcons.Lock">@L["Roles.Grants.NotHeldNote"]</FlAlert>
+                <FlAlert Tone="FlTone.Warning" Icon="FlIcons.Lock">@L["Roles.Grants.NotHeldNote"]</FlAlert>
             }
             @if (wider.Count > 0)
             {
-                <div role="note"><FlAlert Tone="FlBadgeTone.Info" Announce="false">@Named(wider.Count == 1 ? "Roles.Grants.Wider" : "Roles.Grants.WiderMany", wider)</FlAlert></div>
+                <div role="note"><FlAlert Tone="FlTone.Info" Announce="false">@Named(wider.Count == 1 ? "Roles.Grants.Wider" : "Roles.Grants.WiderMany", wider)</FlAlert></div>
             }
         </div>
     }
@@ -367,14 +367,14 @@
 
         Grants.Add(new GrantDraft(name, null));
         adding = null;
-        Toasts.Show(new FlToastMessage { Title = L["Roles.Toast.Added", name], Text = L["Roles.Toast.KeepChange"], Tone = FlBadgeTone.Success });
+        Toasts.Show(new FlToastMessage { Title = L["Roles.Toast.Added", name], Text = L["Roles.Toast.KeepChange"], Tone = FlTone.Success });
         await OnChanged.InvokeAsync();
     }
 
     private async Task RemoveAsync(GrantDraft grant)
     {
         Grants.Remove(grant);
-        Toasts.Show(new FlToastMessage { Title = L["Roles.Toast.Removed", grant.Permission], Text = L["Roles.Toast.KeepChange"], Tone = FlBadgeTone.Success });
+        Toasts.Show(new FlToastMessage { Title = L["Roles.Toast.Removed", grant.Permission], Text = L["Roles.Toast.KeepChange"], Tone = FlTone.Success });
         await OnChanged.InvokeAsync();
     }
 }

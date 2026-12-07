@@ -78,7 +78,7 @@
                                         <span class="fl-sortable-list__actions fl-cluster fl-cluster--nowrap fl-cluster--gap-2">
                                             @if (host.IsPrimary)
                                             {
-                                                <FlBadge Tone="FlBadgeTone.Accent">@L["MultiSite.Hosts.Primary"]</FlBadge>
+                                                <FlBadge Tone="FlTone.Accent">@L["MultiSite.Hosts.Primary"]</FlBadge>
                                             }
                                             else
                                             {
@@ -105,7 +105,7 @@
                         <form id="multisite-add-form" class="fl-stack fl-stack--gap-4" novalidate @onsubmit="AddAsync">
                             @if (addProblem is { } failure)
                             {
-                                <FlAlert Tone="FlBadgeTone.Danger" Assertive>@failure</FlAlert>
+                                <FlAlert Tone="FlTone.Danger" Assertive>@failure</FlAlert>
                             }
                             <FlField Label="@L["MultiSite.Hosts.Hostname"]" Required Help="@L["MultiSite.Hosts.HostnameHelp"]" Error="@hostnameError" For="multisite-add-host">
                                 <FlTextInput id="multisite-add-host" Mono MaxLength="253" dir="ltr" autocomplete="off" spellcheck="false" autofocus UpdateOnInput
@@ -178,7 +178,7 @@
     }
 
     // An alert in the card: a refusal is danger, and a host or a site gone meanwhile, no fault of the user's, a warning.
-    private sealed record Problem(string Text, FlBadgeTone Tone = FlBadgeTone.Danger);
+    private sealed record Problem(string Text, FlTone Tone = FlTone.Danger);
 
     private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
 
@@ -330,7 +330,7 @@
         if (added is { } host)
         {
             adding = false;
-            Toasts.Show(new FlToastMessage { Title = L["MultiSite.Hosts.Added", host.Hostname], Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = L["MultiSite.Hosts.Added", host.Hostname], Tone = FlTone.Success });
             await ReadHostsAsync();
         }
         else if (shellGone)
@@ -390,7 +390,7 @@
         }
         catch (Exception exception) when (MultiSiteProblems.Has(exception, MultiSiteProblems.HostNotFound))
         {
-            (listProblem, readAgain) = (new Problem(L["MultiSite.Hosts.Gone", name], FlBadgeTone.Warning), true);
+            (listProblem, readAgain) = (new Problem(L["MultiSite.Hosts.Gone", name], FlTone.Warning), true);
         }
         catch (Exception exception) when (MultiSiteProblems.Has(exception, MultiSiteProblems.HostNamesBusy))
         {
@@ -415,7 +415,7 @@
 
         if (changed)
         {
-            Toasts.Show(new FlToastMessage { Title = done, Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = done, Tone = FlTone.Success });
         }
 
         if (readAgain)

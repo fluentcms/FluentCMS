@@ -77,16 +77,16 @@ internal static class ApiKeyTexts
             : Status(key, now, formats, localizer);
     }
 
-    public static FlBadgeTone Tone(ApiKeyInfo key, DateTimeOffset now)
+    public static FlTone Tone(ApiKeyInfo key, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(key);
         return key switch
         {
-            { Revoked: true } => FlBadgeTone.Neutral,
-            _ when key.Expired(now) => FlBadgeTone.Danger,
-            { PreviousKeyExpiresAt: not null } => FlBadgeTone.Pending,
-            { ExpiresAt: not null } => FlBadgeTone.Warning,
-            _ => FlBadgeTone.Success,
+            { Revoked: true } => FlTone.Neutral,
+            _ when key.Expired(now) => FlTone.Danger,
+            { PreviousKeyExpiresAt: not null } => FlTone.Pending,
+            { ExpiresAt: not null } => FlTone.Warning,
+            _ => FlTone.Success,
         };
     }
 

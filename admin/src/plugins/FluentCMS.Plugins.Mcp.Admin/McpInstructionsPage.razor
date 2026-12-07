@@ -22,7 +22,7 @@
 
     <FlCard Title="@L["Mcp.Instructions.Table"]" aria-busy="@(instructions is null && !failed ? "true" : null)" Flush>
         <FlTable TRow="Row" Label="@L["Mcp.Instructions.Table"]" Rows="@Rows" RowId="@(row => row.Type is null ? "guidelines" : "type-" + row.Type)" Columns="@Columns"
-                 Loading="@(instructions is null && !failed)" Flush EmptyContent="@Failure" />
+                 Busy="@(instructions is null && !failed)" Flush Empty="@Failure" />
     </FlCard>
 </div>
 
@@ -31,13 +31,13 @@
         <form id="mcp-instruction-form" class="fl-stack fl-stack--gap-4" @onsubmit="SaveAsync">
             @if (saveError is { } failure)
             {
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive>@failure</FlAlert>
+                <FlAlert Tone="FlTone.Danger" Assertive>@failure</FlAlert>
             }
             @if (choosing)
             {
                 @if (types is null && typesFailed)
                 {
-                    <FlAlert Tone="FlBadgeTone.Danger" Assertive>@L["Mcp.Instructions.TypesFailed"]</FlAlert>
+                    <FlAlert Tone="FlTone.Danger" Assertive>@L["Mcp.Instructions.TypesFailed"]</FlAlert>
                     <div><FlButton Icon="FlIcons.RefreshCw" OnClick="ReadTypesAsync">@L["Mcp.TryAgain"]</FlButton></div>
                 }
                 else if (types is null)
@@ -82,7 +82,7 @@
     <ChildContent>
         @if (removeError is { } failure)
         {
-            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@failure</FlAlert>
+            <FlAlert Tone="FlTone.Danger" Assertive>@failure</FlAlert>
         }
     </ChildContent>
     <Footer>
@@ -135,7 +135,7 @@
             <span class="fl-table__title">@Label(row.Type)</span>
             @if (row.Saved is { Orphaned: true })
             {
-                <FlBadge Tone="FlBadgeTone.Warning" Dot>@L["Mcp.Instructions.NotInSchema"]</FlBadge>
+                <FlBadge Tone="FlTone.Warning" Dot>@L["Mcp.Instructions.NotInSchema"]</FlBadge>
             }
         </text>) { RowHeader = true },
         new("text", L["Mcp.Instructions.TextColumn"], row => row.Saved is { } saved
@@ -148,7 +148,7 @@
             </text>
             : @<span class="fl-table__meta">@L["Mcp.Instructions.NotWritten"]</span>),
         new("changed", L["Mcp.Instructions.Changed"], row => @<text>@(row.Saved is { } saved ? Formats.FormatDate(saved.UpdatedAt) : null)</text>),
-        new("actions", L["Mcp.Instructions.Actions"], ActionsCell) { Actions = true },
+        new("actions", L["Mcp.Instructions.Actions"], ActionsCell) { ActionsColumn = true },
     ];
 
     private RenderFragment Failure => __builder =>
@@ -178,7 +178,7 @@
         var actions = L["Mcp.Instructions.ActionsOf", label].Value;
         return @<span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1">
             <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.Ellipsis" Label="@actions" popovertarget="@menu" aria-haspopup="menu" Disabled="@busy" />
-            <FlMenu id="@menu" Label="@actions" Align="FlMenuAlign.End">
+            <FlMenu id="@menu" Label="@actions" Align="FlAlign.End">
                 @if (!row.Saved.Orphaned)
                 {
                     <FlMenuItem Icon="FlIcons.Pencil" aria-haspopup="dialog" OnClick="@(() => StartChange(row))">@L["Mcp.Instructions.Change"]</FlMenuItem>
@@ -313,7 +313,7 @@
             Toasts.Show(new FlToastMessage
             {
                 Title = type is null ? L["Mcp.Instructions.GuidelinesSaved"] : L["Mcp.Instructions.TypeSaved", TypeName(type)],
-                Tone = FlBadgeTone.Success,
+                Tone = FlTone.Success,
             });
             await ReadAsync();
         }
@@ -367,7 +367,7 @@
             Toasts.Show(new FlToastMessage
             {
                 Title = asked.Type is null ? L["Mcp.Instructions.GuidelinesRemoved"] : L["Mcp.Instructions.TypeRemoved", asked.Label],
-                Tone = FlBadgeTone.Success,
+                Tone = FlTone.Success,
             });
             await ReadAsync();
         }

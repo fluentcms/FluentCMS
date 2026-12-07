@@ -71,7 +71,7 @@ else
                         <span class="fl-page-header__state">
                             @if (IsPublic)
                             {
-                                <FlBadge Tone="FlBadgeTone.Info">@L["Roles.List.PublicBadge"]</FlBadge>
+                                <FlBadge Tone="FlTone.Info">@L["Roles.List.PublicBadge"]</FlBadge>
                             }
                             @if (shown.BuiltIn)
                             {
@@ -93,7 +93,7 @@ else
                 @if (read is { BuiltIn: false })
                 {
                     <FlButton Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.EllipsisVertical" Label="@L["Roles.Editor.More"]" popovertarget="role-menu" aria-haspopup="menu" />
-                    <FlMenu id="role-menu" Label="@L["Roles.Editor.More"]" Align="FlMenuAlign.End">
+                    <FlMenu id="role-menu" Label="@L["Roles.Editor.More"]" Align="FlAlign.End">
                         <FlMenuItem Icon="FlIcons.Trash2" Danger aria-haspopup="dialog" OnClick="@(() => deleting = true)">@L["Roles.Editor.DeleteAsk"]</FlMenuItem>
                     </FlMenu>
                 }
@@ -105,7 +105,7 @@ else
         @if (message is not null)
         {
             <div tabindex="-1" @ref="messageElement">
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive>
+                <FlAlert Tone="FlTone.Danger" Assertive>
                     @message
                     @if (detail is { Length: > 0 })
                     {
@@ -116,7 +116,7 @@ else
         }
         @if (IsPublic)
         {
-            <div role="note"><FlAlert Tone="FlBadgeTone.Info" Announce="false">@(read!.SiteId is null ? L["Roles.Editor.PublicEverySite"] : L["Roles.Editor.PublicNotice"])</FlAlert></div>
+            <div role="note"><FlAlert Tone="FlTone.Info" Announce="false">@(read!.SiteId is null ? L["Roles.Editor.PublicEverySite"] : L["Roles.Editor.PublicNotice"])</FlAlert></div>
         }
 
         <FlCard Title="@L["Roles.Editor.Details"]">
@@ -625,7 +625,7 @@ else
         focusMessage = true;
     }
 
-    private void Tell(string text) => Toasts.Show(new FlToastMessage { Title = text, Tone = FlBadgeTone.Success });
+    private void Tell(string text) => Toasts.Show(new FlToastMessage { Title = text, Tone = FlTone.Success });
 
     private void OpenLimits(GrantDraft grant) => (drawerGrant, drawerPermission, drawerProblem) = (grant, null, null);
 
@@ -677,7 +677,7 @@ else
             </ul>
             @if (drawerProblem is { } problem)
             {
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive>@problem</FlAlert>
+                <FlAlert Tone="FlTone.Danger" Assertive>@problem</FlAlert>
             }
             <div><FlButton Icon="FlIcons.Plus" Disabled="@busy" OnClick="@(() => AddGrantOf(permission))">@L["Roles.Grid.AddGrant"]</FlButton></div>
         </div>
@@ -686,7 +686,7 @@ else
     private void RemoveGrant(GrantDraft grant)
     {
         draft!.Grants.Remove(grant);
-        Toasts.Show(new FlToastMessage { Title = L["Roles.Toast.Removed", grant.Permission], Text = L["Roles.Toast.KeepChange"], Tone = FlBadgeTone.Success });
+        Toasts.Show(new FlToastMessage { Title = L["Roles.Toast.Removed", grant.Permission], Text = L["Roles.Toast.KeepChange"], Tone = FlTone.Success });
         if (draft.Grants.All(other => other.Permission != grant.Permission))
         {
             CloseDrawer();

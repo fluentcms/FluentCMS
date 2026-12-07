@@ -68,7 +68,7 @@ else
         @if (refusal is not null)
         {
             <div tabindex="-1" @ref="refusalElement">
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive>@refusal</FlAlert>
+                <FlAlert Tone="FlTone.Danger" Assertive>@refusal</FlAlert>
             </div>
         }
 
@@ -86,7 +86,7 @@ else
         {
             @if (job.LastError is { } error)
             {
-                <FlAlert Tone="FlBadgeTone.Danger" Title="@L["Jobs.DeadJobs.LastError"]" Announce="false">@JobTexts.Error(error, L)</FlAlert>
+                <FlAlert Tone="FlTone.Danger" Title="@L["Jobs.DeadJobs.LastError"]" Announce="false">@JobTexts.Error(error, L)</FlAlert>
             }
 
             <FlCard Title="@L["Jobs.Job.Heading"]" Footer="@FollowingNote">
@@ -109,9 +109,9 @@ else
             <FlCard Title="@L["Jobs.Job.History"]" Flush>
                 <FlTable TRow="JobAttemptRecord" Label="@L["Jobs.Job.History"]" Rows="@job.History" RowId="@(attempt => attempt.Attempt.ToString(System.Globalization.CultureInfo.InvariantCulture))"
                          Columns="@columns" Flush>
-                    <EmptyContent>
+                    <Empty>
                         <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Clock" Title="@L["Jobs.Job.NoAttempts"]" />
-                    </EmptyContent>
+                    </Empty>
                 </FlTable>
             </FlCard>
         }
@@ -248,7 +248,7 @@ else
                 cancellationToken.ThrowIfCancellationRequested();
                 if (found.Status != shown.Status)
                 {
-                    Toasts.Show(new FlToastMessage { Title = L["Jobs.Job.StatusChanged", JobTexts.Status(found.Status, L)], Tone = FlBadgeTone.Info });
+                    Toasts.Show(new FlToastMessage { Title = L["Jobs.Job.StatusChanged", JobTexts.Status(found.Status, L)], Tone = FlTone.Info });
                 }
 
                 job = found;
@@ -300,7 +300,7 @@ else
             var changed = await change(token);
             StopFollowing();
             Show(changed);
-            Toasts.Show(new FlToastMessage { Title = L[done], Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = L[done], Tone = FlTone.Success });
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {

@@ -3,11 +3,11 @@
 
 @if (Error is { } error)
 {
-    <FlAlert Tone="FlBadgeTone.Danger" Assertive>@error</FlAlert>
+    <FlAlert Tone="FlTone.Danger" Assertive>@error</FlAlert>
 }
 else if (Conflicted)
 {
-    <FlAlert Tone="FlBadgeTone.Warning" Assertive>
+    <FlAlert Tone="FlTone.Warning" Assertive>
         <ChildContent>@L["Media.Conflict.Text"]</ChildContent>
         <Actions>
             <FlButton Size="FlSize.Small" OnClick="@OnTakeTheirs">@L["Media.Conflict.Theirs"]</FlButton>

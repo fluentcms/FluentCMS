@@ -24,10 +24,10 @@
     <FlCard aria-label="@L["Members.GroupsPage.Heading"]" aria-busy="@(loading ? "true" : null)" Flush>
         @if (problem is not null)
         {
-            <div class="fl-card__body"><FlAlert Tone="FlBadgeTone.Danger" Assertive>@problem</FlAlert></div>
+            <div class="fl-card__body"><FlAlert Tone="FlTone.Danger" Assertive>@problem</FlAlert></div>
         }
         <FlTable TRow="MemberGroupRecord" Label="@L["Members.GroupsPage.Heading"]" Rows="@groups" RowId="@(row => row.Id.ToString("D"))"
-                 Columns="@columns" Loading="@loading" Flush EmptyContent="@Nothing" />
+                 Columns="@columns" Busy="@loading" Flush Empty="@Nothing" />
     </FlCard>
 </div>
 
@@ -73,7 +73,7 @@
                 <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" aria-haspopup="dialog" Disabled="@busy" OnClick="@(() => (asking, problem) = (row, null))">
                     @L["Members.GroupList.Delete"]<span class="fl-visually-hidden">@L["Members.GroupList.Which", row.Name]</span>
                 </FlButton>
-            </span>) { Actions = true },
+            </span>) { ActionsColumn = true },
     ];
 
     protected override Task OnInitializedAsync() => Task.WhenAll(ReadAsync(), CountMembersAsync());
@@ -188,7 +188,7 @@
         try
         {
             await Api.DeleteMemberGroupAsync(group.Id, Closing);
-            Toasts.Show(new FlToastMessage { Title = L["Members.GroupList.Deleted", group.Name], Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = L["Members.GroupList.Deleted", group.Name], Tone = FlTone.Success });
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {

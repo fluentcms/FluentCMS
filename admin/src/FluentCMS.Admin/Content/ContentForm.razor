@@ -77,7 +77,7 @@
                         }
                         else if (read?.IsNewLocale == true)
                         {
-                            <span class="fl-page-header__state"><FlBadge Tone="FlBadgeTone.Info" Dot>@L["Content.Badge.Missing"]</FlBadge></span>
+                            <span class="fl-page-header__state"><FlBadge Tone="FlTone.Info" Dot>@L["Content.Badge.Missing"]</FlBadge></span>
                         }
                     </div>
                     <ul class="fl-page-header__meta">
@@ -120,7 +120,7 @@
                         <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Send" aria-keyshortcuts="Control+Shift+Enter" OnClick="@(() => PublishAsync(fromButton: true))">@L["Content.Form.Publish"]</FlButton>
                     }
                     <FlButton Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.EllipsisVertical" Label="@L["Content.Form.MoreEntryActions"]" popovertarget="entry-menu" aria-haspopup="menu" />
-                    <FlMenu id="entry-menu" Label="@L["Content.Form.EntryActions"]" Align="FlMenuAlign.End">
+                    <FlMenu id="entry-menu" Label="@L["Content.Form.EntryActions"]" Align="FlAlign.End">
                         @if (MayShowHistory)
                         {
                             <FlMenuItem Icon="FlIcons.History" aria-haspopup="dialog" OnClick="@(() => historyOpen = true)">@L["Content.Versions.Open"]</FlMenuItem>
@@ -147,7 +147,7 @@
                 }
                 @if (restored)
                 {
-                    <FlAlert Tone="FlBadgeTone.Info" Icon="FlIcons.History">@L["Content.Form.Restored"]</FlAlert>
+                    <FlAlert Tone="FlTone.Info" Icon="FlIcons.History">@L["Content.Form.Restored"]</FlAlert>
                 }
                 @if (saveFailure is { Kind: SaveFailureKind.Invalid } refused)
                 {
@@ -159,7 +159,7 @@
                 }
                 @if (warnings.Count > 0)
                 {
-                    <FlAlert Tone="FlBadgeTone.Warning" Title="@L["Content.Form.Warnings"]">
+                    <FlAlert Tone="FlTone.Warning" Title="@L["Content.Form.Warnings"]">
                         <ul>
                             @foreach (var warning in warnings)
                             {
@@ -824,19 +824,19 @@
         pending = null;
         if (waiting.Entry != entryId || !string.Equals(waiting.Locale, ContentCode, StringComparison.OrdinalIgnoreCase))
         {
-            Tell(L["Content.FieldActions.DroppedElsewhere", waiting.Action, waiting.Locale], FlBadgeTone.Warning);
+            Tell(L["Content.FieldActions.DroppedElsewhere", waiting.Action, waiting.Locale], FlTone.Warning);
             return;
         }
 
         var field = type!.Fields.FirstOrDefault(item => item.Name == waiting.Field);
         if (field is null || !Changeable(field))
         {
-            Tell(L["Content.FieldActions.DroppedReadOnly", waiting.Action, waiting.Locale, field is null ? waiting.Field : FieldEditorBase.LabelOf(field)], FlBadgeTone.Warning);
+            Tell(L["Content.FieldActions.DroppedReadOnly", waiting.Action, waiting.Locale, field is null ? waiting.Field : FieldEditorBase.LabelOf(field)], FlTone.Warning);
             return;
         }
 
         Change(field, waiting.Value);
-        Tell(L["Content.FieldActions.ChangedIn", waiting.Action, FieldEditorBase.LabelOf(field), waiting.Locale], FlBadgeTone.Success);
+        Tell(L["Content.FieldActions.ChangedIn", waiting.Action, FieldEditorBase.LabelOf(field), waiting.Locale], FlTone.Success);
     }
 
     // A field the caller may not set at create is left to the server's default, so a create never sends it.
@@ -1084,7 +1084,7 @@
             await Drafts.RemoveAsync(draftKey, CancellationToken.None);
             if (draftKey.Entry is not null || Panel?.TellsCreated != true)
             {
-                Tell(L["Content.Form.Saved"], FlBadgeTone.Success);
+                Tell(L["Content.Form.Saved"], FlTone.Success);
             }
 
             // The user left the form, or it read another entry, while the save ran: the save is done, but the form is no longer
@@ -1320,7 +1320,7 @@
                 EntryAction.Unpublish => L["Content.Form.Unpublished"],
                 EntryAction.Restore => L["Content.Form.RestoredVersion", restoring],
                 _ => L["Content.Form.Discarded"],
-            }, found.Count > 0 ? FlBadgeTone.Warning : FlBadgeTone.Success);
+            }, found.Count > 0 ? FlTone.Warning : FlTone.Success);
             if (focus != FocusAfter.Shortcut)
             {
                 await Document.FocusHeadingAsync(focus == FocusAfter.Dialog);
@@ -1512,14 +1512,14 @@
         if (kept.Count == 0)
         {
             await DropChangesAsync();
-            Tell(open.Publishing ? L["Content.Form.Conflict.NotPublished"] : L["Content.Form.Conflict.NothingToSave"], FlBadgeTone.Info);
+            Tell(open.Publishing ? L["Content.Form.Conflict.NotPublished"] : L["Content.Form.Conflict.NothingToSave"], FlTone.Info);
         }
         else
         {
             await SaveAsync();
             if (open.Publishing && saveFailure is null)
             {
-                Tell(L["Content.Form.Conflict.SavedNotPublished"], FlBadgeTone.Info);
+                Tell(L["Content.Form.Conflict.SavedNotPublished"], FlTone.Info);
             }
         }
 
@@ -1547,12 +1547,12 @@
         var reopened = conflictReopened;
         Rebase(open.Current, open.Current.Entry!.Fields.DeepClone().AsObject());
         await DropChangesAsync();
-        Tell(open.Publishing ? L["Content.Form.Conflict.NotPublished"] : L["Content.Form.Conflict.TookTheirs"], FlBadgeTone.Info);
+        Tell(open.Publishing ? L["Content.Form.Conflict.NotPublished"] : L["Content.Form.Conflict.TookTheirs"], FlTone.Info);
         await FocusAfterConflictAsync(reopened);
     }
 
     // A result is a toast, which the toast region reads out.
-    private void Tell(string text, FlBadgeTone tone) => told.Add(Toasts.Show(new FlToastMessage { Title = text, Tone = tone }));
+    private void Tell(string text, FlTone tone) => told.Add(Toasts.Show(new FlToastMessage { Title = text, Tone = tone }));
 
     // A problem shown since takes the place of the results of a moment ago, which would contradict it.
     private void DismissResults()
@@ -1649,7 +1649,7 @@
             if (pending is { } stayed)
             {
                 pending = null;
-                Tell(L["Content.FieldActions.Stayed", stayed.Action, stayed.Locale], FlBadgeTone.Warning);
+                Tell(L["Content.FieldActions.Stayed", stayed.Action, stayed.Locale], FlTone.Warning);
                 await InvokeAsync(StateHasChanged);
             }
 
@@ -1798,13 +1798,13 @@
         switch (failure.Kind)
         {
             case SaveFailureKind.Unreachable when failure.Action == EntryAction.Save:
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive>@L["Content.Form.NotSavedUnreachable"]</FlAlert>
+                <FlAlert Tone="FlTone.Danger" Assertive>@L["Content.Form.NotSavedUnreachable"]</FlAlert>
                 break;
             case SaveFailureKind.Unreachable:
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive Title="@NotDone(failure.Action)">@L["Content.Form.Unreachable"]</FlAlert>
+                <FlAlert Tone="FlTone.Danger" Assertive Title="@NotDone(failure.Action)">@L["Content.Form.Unreachable"]</FlAlert>
                 break;
             case SaveFailureKind.Conflict:
-                <FlAlert Tone="FlBadgeTone.Warning" Assertive Title="@L["Content.Form.Conflict.Title"]">
+                <FlAlert Tone="FlTone.Warning" Assertive Title="@L["Content.Form.Conflict.Title"]">
                     <ChildContent>@failure.Problem?.Detail</ChildContent>
                     <Actions>
                         @if (conflict is not null)
@@ -1816,7 +1816,7 @@
                 </FlAlert>
                 break;
             default:
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive Title="@(failure.Problem?.Title ?? NotDone(failure.Action))">@failure.Problem?.Detail</FlAlert>
+                <FlAlert Tone="FlTone.Danger" Assertive Title="@(failure.Problem?.Title ?? NotDone(failure.Action))">@failure.Problem?.Detail</FlAlert>
                 break;
         }
     };
@@ -2099,7 +2099,7 @@
             }
 
             await DropChangesAsync();
-            Tell(L["Content.Form.Trashed", name], FlBadgeTone.Success);
+            Tell(L["Content.Form.Trashed", name], FlTone.Success);
             NavigateAway(ListRoute);
         }
         catch (ApiProblemException exception) when (current == generation)

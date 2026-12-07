@@ -11,7 +11,7 @@
     <div class="fl-stack fl-stack--gap-4">
         @if (problem is not null)
         {
-            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@problem</FlAlert>
+            <FlAlert Tone="FlTone.Danger" Assertive>@problem</FlAlert>
         }
         @switch (state)
         {
@@ -161,7 +161,7 @@
         try
         {
             await Remove(login.Provider, Closing);
-            Toasts.Show(new FlToastMessage { Title = Text("Removed", Name(login)), Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = Text("Removed", Name(login)), Tone = FlTone.Success });
             await OnRemoved.InvokeAsync();
             again = ReadsAgainAfterRemove;
         }

@@ -30,7 +30,7 @@
                     ShellSectionKind.Singletons => L["Shell.Palette.Singleton"].Value,
                     _ => heading == label ? null : heading,
                 };
-                items.Add(new($"go-{items.Count}", label) { Group = goTo, Icon = ShellNavigation.IconOf(section.Kind, link), Meta = meta, Href = link.Href });
+                items.Add(new($"go-{items.Count}", label) { Group = goTo, Icon = ShellNavigation.IconOf(section.Kind, link), Note = meta, Href = link.Href });
             }
         }
 

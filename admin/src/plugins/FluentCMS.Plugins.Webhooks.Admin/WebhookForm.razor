@@ -15,7 +15,7 @@
     <form id="webhook-form" class="fl-stack fl-stack--gap-6" novalidate @onsubmit="SaveAsync">
         @if (formError is { } refusal)
         {
-            <FlAlert Tone="@(gone ? FlBadgeTone.Warning : FlBadgeTone.Danger)" Assertive>@refusal</FlAlert>
+            <FlAlert Tone="@(gone ? FlTone.Warning : FlTone.Danger)" Assertive>@refusal</FlAlert>
         }
         else if (attempted)
         {
@@ -79,7 +79,7 @@
             <p class="fl-field__help" id="webhook-form-headers-help">@L["Webhooks.Form.HeadersHelp"]</p>
             @if (Moved)
             {
-                <FlAlert Tone="FlBadgeTone.Info">@L["Webhooks.Form.HeadersMoved"]</FlAlert>
+                <FlAlert Tone="FlTone.Info">@L["Webhooks.Form.HeadersMoved"]</FlAlert>
             }
             @for (var index = 0; index < headers.Count; index++)
             {

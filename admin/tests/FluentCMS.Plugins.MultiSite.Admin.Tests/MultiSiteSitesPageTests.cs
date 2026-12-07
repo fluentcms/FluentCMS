@@ -156,7 +156,7 @@ public sealed class MultiSiteSitesPageTests : MultiSiteTestContext
         cut.WaitForAssertion(() => Admin.Gone.ShouldBe([Main]));
         var toast = Toasts.Shown.ShouldHaveSingleItem();
         toast.Title.ShouldBe("The site the admin shows no longer exists, so nothing was changed.");
-        toast.Tone.ShouldBe(FlBadgeTone.Warning);
+        toast.Tone.ShouldBe(FlTone.Warning);
         cut.Markup.ShouldNotContain("The site Shop no longer exists.");
     }
 

@@ -41,7 +41,7 @@
             <div class="fl-stack fl-stack--gap-4">
                 @if (notice is { } shown)
                 {
-                    <FlAlert Tone="@shown.Tone" Assertive="@(shown.Tone == FlBadgeTone.Danger)">
+                    <FlAlert Tone="@shown.Tone" Assertive="@(shown.Tone == FlTone.Danger)">
                         <ChildContent>@shown.Text</ChildContent>
                         <Actions>
                             @if (offerSignIn)
@@ -64,11 +64,11 @@
                 {
                     @if (status.Required)
                     {
-                        <FlAlert Tone="FlBadgeTone.Warning">@L["Account.TwoFactor.Required"]</FlAlert>
+                        <FlAlert Tone="FlTone.Warning">@L["Account.TwoFactor.Required"]</FlAlert>
                     }
                     @if (status.Pending)
                     {
-                        <FlAlert Tone="FlBadgeTone.Info">@L["Account.TwoFactor.Pending"]</FlAlert>
+                        <FlAlert Tone="FlTone.Info">@L["Account.TwoFactor.Pending"]</FlAlert>
                     }
                     <div>@L["Account.TwoFactor.Off"]</div>
                     <div>
@@ -89,7 +89,7 @@
         {
             @if (stepProblem is not null)
             {
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive>@stepProblem</FlAlert>
+                <FlAlert Tone="FlTone.Danger" Assertive>@stepProblem</FlAlert>
             }
             @if (QrCode.Fits(setup.AuthenticatorUri))
             {
@@ -106,7 +106,7 @@
                 <div><code dir="ltr">@GroupedKey(setup.SharedKey)</code></div>
             }
             @CodeForm("set-up", L["Account.TwoFactor.Code"], numeric: true, VerifyAsync)
-            <FlAlert Tone="FlBadgeTone.Info">@L["Account.TwoFactor.EnrolSignInAgain"]</FlAlert>
+            <FlAlert Tone="FlTone.Info">@L["Account.TwoFactor.EnrolSignInAgain"]</FlAlert>
         }
     </ChildContent>
     <Footer>
@@ -120,7 +120,7 @@
     <ChildContent>
         @if (stepProblem is not null)
         {
-            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@stepProblem</FlAlert>
+            <FlAlert Tone="FlTone.Danger" Assertive>@stepProblem</FlAlert>
         }
         <div id="new-codes-dialog-text">@L["Account.TwoFactor.NewCodesText", status.RecoveryCodesLeft]</div>
         @if (step == Step.NewCodes)
@@ -139,7 +139,7 @@
     <ChildContent>
         @if (stepProblem is not null)
         {
-            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@stepProblem</FlAlert>
+            <FlAlert Tone="FlTone.Danger" Assertive>@stepProblem</FlAlert>
         }
         <div id="turn-off-dialog-text" class="fl-stack fl-stack--gap-3">
             <div>@L["Account.TwoFactor.DisableText"] @L["Account.TwoFactor.DisableSignInAgain"]</div>
@@ -170,7 +170,7 @@
         {
             @if (stepProblem is not null)
             {
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive>@stepProblem</FlAlert>
+                <FlAlert Tone="FlTone.Danger" Assertive>@stepProblem</FlAlert>
             }
             <div id="codes-dialog-text">@L["Account.TwoFactor.CodesText"]</div>
             <FlField Label="@L["Account.TwoFactor.CodesLabel"]" For="codes-dialog-codes">
@@ -179,7 +179,7 @@
             </FlField>
             @if (signInAfterCodes)
             {
-                <FlAlert Tone="FlBadgeTone.Info">@L["Account.TwoFactor.CodesSignInAgain"]</FlAlert>
+                <FlAlert Tone="FlTone.Info">@L["Account.TwoFactor.CodesSignInAgain"]</FlAlert>
             }
         }
     </ChildContent>
@@ -214,7 +214,7 @@
     private string? code;
     private string? codeError;
     private string? stepProblem;
-    private (string Text, FlBadgeTone Tone)? notice;
+    private (string Text, FlTone Tone)? notice;
     private bool offerSignIn;
     private bool busy;
 
@@ -243,7 +243,7 @@
 
     private RenderFragment? Badge => state != AccountSectionState.Ready ? null
         : status.Enabled
-            ? @<FlBadge Tone="FlBadgeTone.Success" Dot>@L["Account.TwoFactor.OnBadge"]</FlBadge>
+            ? @<FlBadge Tone="FlTone.Success" Dot>@L["Account.TwoFactor.OnBadge"]</FlBadge>
             : @<FlBadge Dot>@L["Account.TwoFactor.OffBadge"]</FlBadge>;
 
     private IReadOnlyList<Fact> Facts =>
@@ -337,16 +337,16 @@
         }
         catch (Exception exception) when (AccountProblems.Has(exception, AccountProblems.TwoFactorEnabled))
         {
-            await ShowAsync(L["Account.TwoFactor.AlreadyOn"], FlBadgeTone.Info);
+            await ShowAsync(L["Account.TwoFactor.AlreadyOn"], FlTone.Info);
         }
         catch (Exception exception) when (AccountProblems.Has(exception, AccountProblems.RecentSignInRequired))
         {
-            notice = (L["Account.TwoFactor.SignInAgainFirst"], FlBadgeTone.Warning);
+            notice = (L["Account.TwoFactor.SignInAgainFirst"], FlTone.Warning);
             offerSignIn = true;
         }
         catch (Exception exception) when (AccountProblems.IsFailure(exception))
         {
-            await ShowAsync(L["Account.TwoFactor.ActionFailed"], FlBadgeTone.Danger);
+            await ShowAsync(L["Account.TwoFactor.ActionFailed"], FlTone.Danger);
         }
         finally
         {
@@ -360,7 +360,7 @@
         {
             status = status with { Enabled = true, Pending = false, RecoveryCodesLeft = codes.Count };
             ShowCodes(codes, signInAgain: true);
-            Toasts.Show(new FlToastMessage { Title = L["Account.TwoFactor.TurnedOn"], Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = L["Account.TwoFactor.TurnedOn"], Tone = FlTone.Success });
             await TellAsync();
         }
     }
@@ -384,11 +384,11 @@
         {
             status = status with { Enabled = false, Pending = false, RecoveryCodesLeft = 0 };
             CloseStep();
-            Toasts.Show(new FlToastMessage { Title = L["Account.TwoFactor.TurnedOff"], Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = L["Account.TwoFactor.TurnedOff"], Tone = FlTone.Success });
             await TellAsync();
             if (!await AccountSignIn.AgainAsync(Session, Navigation))
             {
-                notice = (L["Account.Page.SignInFailed"], FlBadgeTone.Danger);
+                notice = (L["Account.Page.SignInFailed"], FlTone.Danger);
             }
         }
     }
@@ -407,7 +407,7 @@
         else if (!await AccountSignIn.AgainAsync(Session, Navigation))
         {
             Hold?.Set(false);
-            notice = (L["Account.Page.SignInFailed"], FlBadgeTone.Danger);
+            notice = (L["Account.Page.SignInFailed"], FlTone.Danger);
         }
     }
 
@@ -419,7 +419,7 @@
         if (!await AccountSignIn.RecentlyAsync(Session, Navigation, $"{SignInRoute}&{ReturnQuery}={ReturnToEnrol}"))
         {
             busy = false;
-            notice = (L["Account.TwoFactor.SignInAgainFailed"], FlBadgeTone.Danger);
+            notice = (L["Account.TwoFactor.SignInAgainFailed"], FlTone.Danger);
         }
     }
 
@@ -452,7 +452,7 @@
         catch (Exception exception) when (AccountProblems.Has(exception, AccountProblems.RecentSignInRequired))
         {
             CloseStep();
-            (notice, offerSignIn) = ((L["Account.TwoFactor.SignInAgainFirst"], FlBadgeTone.Warning), true);
+            (notice, offerSignIn) = ((L["Account.TwoFactor.SignInAgainFirst"], FlTone.Warning), true);
             return null;
         }
         catch (Exception exception) when (AccountProblems.Has(exception, AccountProblems.NoAuthenticator)
@@ -460,7 +460,7 @@
             || AccountProblems.Has(exception, AccountProblems.TwoFactorNotEnabled))
         {
             CloseStep();
-            await ShowAsync(L["Account.TwoFactor.Changed"], FlBadgeTone.Warning);
+            await ShowAsync(L["Account.TwoFactor.Changed"], FlTone.Warning);
             return null;
         }
         catch (Exception exception) when (AccountProblems.IsFailure(exception))
@@ -526,7 +526,7 @@
 
     private void Forget() => (setup, recoveryCodes, signInAfterCodes, code, codeError, stepProblem) = (null, null, false, null, null, null);
 
-    private async Task ShowAsync(string text, FlBadgeTone tone)
+    private async Task ShowAsync(string text, FlTone tone)
     {
         notice = (text, tone);
         status = await ReadStatusAsync() ?? status;

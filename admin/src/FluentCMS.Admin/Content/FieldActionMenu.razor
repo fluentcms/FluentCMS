@@ -209,7 +209,7 @@
             }
 
             await OnResult.InvokeAsync(result.Value);
-            Toasts.Show(new FlToastMessage { Title = L["Content.FieldActions.Changed", Named(item), FieldLabel], Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = L["Content.FieldActions.Changed", Named(item), FieldLabel], Tone = FlTone.Success });
         }
         catch (Exception exception) when (Stopped(exception))
         {
@@ -236,7 +236,7 @@
             : label;
     }
 
-    private void Fail(string text) => Toasts.Show(new FlToastMessage { Title = text, Tone = FlBadgeTone.Danger });
+    private void Fail(string text) => Toasts.Show(new FlToastMessage { Title = text, Tone = FlTone.Danger });
 
     // The menu went, with the form's entry or the form itself.
     private bool Stopped(Exception exception) =>

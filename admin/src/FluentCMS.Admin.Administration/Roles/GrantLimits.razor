@@ -13,7 +13,7 @@
     <div>@L["Roles.Constraints.Help"]</div>
     @if (Grant.LimitsRefused)
     {
-        <FlAlert Tone="FlBadgeTone.Danger" Assertive>@L["Roles.Constraints.Refused"]</FlAlert>
+        <FlAlert Tone="FlTone.Danger" Assertive>@L["Roles.Constraints.Refused"]</FlAlert>
     }
     @if (SiteChoices is { Count: > 0 } siteChoices)
     {

@@ -58,12 +58,12 @@
                 @if (healthMessage is not null)
                 {
                     <div class="fl-card__body">
-                        <FlAlert Tone="FlBadgeTone.Danger" Assertive>@healthMessage</FlAlert>
+                        <FlAlert Tone="FlTone.Danger" Assertive>@healthMessage</FlAlert>
                     </div>
                 }
                 <FlTable TRow="HealthCheckRecord" Label="@L["Diagnostics.Health.Heading"]" Rows="@(health?.Checks ?? [])" RowId="@(check => check.Name)"
-                         Columns="@healthColumns" Loading="@HealthLoading" Flush>
-                    <EmptyContent>
+                         Columns="@healthColumns" Busy="@HealthLoading" Flush>
+                    <Empty>
                         @if (health is null && healthState == Section.Failed)
                         {
                             <div role="alert">
@@ -72,7 +72,7 @@
                                 </FlEmptyState>
                             </div>
                         }
-                    </EmptyContent>
+                    </Empty>
                 </FlTable>
                 @if (HealthLoading)
                 {
@@ -98,7 +98,7 @@
                     <div class="fl-stack fl-stack--gap-4">
                         @if (shown.Schema.Drifted)
                         {
-                            <FlAlert Tone="FlBadgeTone.Warning">@L["Diagnostics.Schema.Drifted"]</FlAlert>
+                            <FlAlert Tone="FlTone.Warning">@L["Diagnostics.Schema.Drifted"]</FlAlert>
                         }
                         else
                         {
@@ -165,7 +165,7 @@
                     <div class="fl-stack fl-stack--gap-4">
                         @if (report.Failure is { } failure)
                         {
-                            <FlAlert Tone="FlBadgeTone.Warning">@L["Diagnostics.Report.Incomplete", failure]</FlAlert>
+                            <FlAlert Tone="FlTone.Warning">@L["Diagnostics.Report.Incomplete", failure]</FlAlert>
                         }
                         <dl class="fl-description-list admin-facts">
                             <div class="fl-description-list__item"><dt>@L["Diagnostics.Report.Version"]</dt><dd><span dir="ltr">@report.Version</span></dd></div>
@@ -307,7 +307,7 @@
             (health, healthState) = (await Api.GetHealthAsync(Closing), Section.Ready);
             if (again)
             {
-                Toasts.Show(new FlToastMessage { Title = L["Diagnostics.Health.Read"], Tone = FlBadgeTone.Success });
+                Toasts.Show(new FlToastMessage { Title = L["Diagnostics.Health.Read"], Tone = FlTone.Success });
             }
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
@@ -340,12 +340,12 @@
             }
         </dl>;
 
-    private static FlBadgeTone Tone(string status) => status switch
+    private static FlTone Tone(string status) => status switch
     {
-        "Healthy" => FlBadgeTone.Success,
-        "Degraded" => FlBadgeTone.Warning,
-        "Unhealthy" => FlBadgeTone.Danger,
-        _ => FlBadgeTone.Neutral,
+        "Healthy" => FlTone.Success,
+        "Degraded" => FlTone.Warning,
+        "Unhealthy" => FlTone.Danger,
+        _ => FlTone.Neutral,
     };
 
     private static string? HealthTone(string status) => status switch

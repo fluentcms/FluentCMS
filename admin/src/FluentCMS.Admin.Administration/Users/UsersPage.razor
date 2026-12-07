@@ -188,11 +188,11 @@ else
             }
             else if (UserTexts.LockedOut(user, Time.GetUtcNow()) is { } end)
             {
-                <FlBadge Tone="FlBadgeTone.Danger" Dot>@L["Users.State.LockedOut", FluentCMS.Admin.Dashboard.DashboardTime.FullDayAndTime(Formats, Admin, end)]</FlBadge>
+                <FlBadge Tone="FlTone.Danger" Dot>@L["Users.State.LockedOut", FluentCMS.Admin.Dashboard.DashboardTime.FullDayAndTime(Formats, Admin, end)]</FlBadge>
             }
             else
             {
-                <FlBadge Tone="FlBadgeTone.Success" Dot>@L["Users.State.Active"]</FlBadge>
+                <FlBadge Tone="FlTone.Success" Dot>@L["Users.State.Active"]</FlBadge>
             }
             @if (user.TwoFactorEnabled)
             {
@@ -200,7 +200,7 @@ else
             }
             @if (user.MustChangePassword)
             {
-                <FlBadge Tone="FlBadgeTone.Warning">@L["Users.State.MustChangePassword"]</FlBadge>
+                <FlBadge Tone="FlTone.Warning">@L["Users.State.MustChangePassword"]</FlBadge>
             }
         </span>;
 }

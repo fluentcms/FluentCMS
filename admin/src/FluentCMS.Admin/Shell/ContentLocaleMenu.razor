@@ -13,7 +13,7 @@
         <span class="fl-app-shell__detail">@current.ToUpperInvariant()</span>
         <FlIcon Icon="FlIcons.ChevronDown" Size="FlSize.Small" class="fl-app-shell__detail" />
     </FlButton>
-    <FlMenu id="locale-menu" Label="@L["Content.Locale.Label"]" Align="FlMenuAlign.End">
+    <FlMenu id="locale-menu" Label="@L["Content.Locale.Label"]" Align="FlAlign.End">
         <FlMenuGroup Label="@L["Content.Locale.Label"]" Value="@current">
             @foreach (var locale in Context.ContentLocales)
             {

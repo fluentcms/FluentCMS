@@ -56,13 +56,13 @@ internal static class WebhookTexts
     public static string State(string state, IStringLocalizer<WebhooksResources> L) =>
         L[$"Webhooks.State.{state}"] is { ResourceNotFound: false } text ? text : state;
 
-    public static FlBadgeTone Tone(string state) => state switch
+    public static FlTone Tone(string state) => state switch
     {
-        "succeeded" => FlBadgeTone.Success,
-        "failed" => FlBadgeTone.Warning,
-        "dead" => FlBadgeTone.Danger,
-        "pending" => FlBadgeTone.Pending,
-        _ => FlBadgeTone.Neutral,
+        "succeeded" => FlTone.Success,
+        "failed" => FlTone.Warning,
+        "dead" => FlTone.Danger,
+        "pending" => FlTone.Pending,
+        _ => FlTone.Neutral,
     };
 
     // "503 in 1,204 ms" (P10); nothing while the attempt has not been sent.

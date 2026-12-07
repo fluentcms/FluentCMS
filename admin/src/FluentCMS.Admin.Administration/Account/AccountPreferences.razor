@@ -49,7 +49,7 @@
                 <div class="fl-stack fl-stack--gap-4">
                     @if (problem is not null)
                     {
-                        <FlAlert Tone="FlBadgeTone.Danger" Assertive>@problem</FlAlert>
+                        <FlAlert Tone="FlTone.Danger" Assertive>@problem</FlAlert>
                     }
                     <div>@L["Account.Formats.Explained"]</div>
                     @if (ChoosesLanguage)
@@ -251,7 +251,7 @@
                 return;
             }
 
-            Toasts.Show(new FlToastMessage { Title = L["Account.Preferences.Saved"], Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = L["Account.Preferences.Saved"], Tone = FlTone.Success });
         }
         catch (Exception exception) when (AccountProblems.IsFailure(exception))
         {

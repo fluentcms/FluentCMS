@@ -37,7 +37,7 @@
                 <div class="fl-stack fl-stack--gap-4">
                     @if (!Access.Edit)
                     {
-                        <FlAlert Tone="FlBadgeTone.Info" Announce="false" Title="@L["Media.Panel.ReadOnly"]" />
+                        <FlAlert Tone="FlTone.Info" Announce="false" Title="@L["Media.Panel.ReadOnly"]" />
                     }
                     <div class="fl-cluster fl-cluster--gap-2" role="group" aria-label="@L["Media.Panel.Actions"]">
                         @if (shown.IsPrivate)
@@ -144,7 +144,7 @@
     <FlDialog id="@($"{id}-replace")" Title="@L["Media.Panel.ReplaceTitle", current.FileName]" Description="@ReplaceText" Open="@(step == Step.Replace)" OnClose="CancelStep">
         <ChildContent>
             @Entries
-            <FlFileDropZone @bind-Value="replacement" MaxSize="@MediaUploadQueue.MaxFileBytes" Title="@L["Media.Panel.ReplaceDrop"]" Hint="@L["Media.Panel.ReplaceHint"]" Disabled="@busy" aria-label="@L["Media.Panel.ReplaceFile"]" />
+            <FlFileDropZone @bind-Value="replacement" MaxSize="@MediaUploadQueue.MaxFileBytes" Title="@L["Media.Panel.ReplaceDrop"]" Help="@L["Media.Panel.ReplaceHint"]" Disabled="@busy" aria-label="@L["Media.Panel.ReplaceFile"]" />
             @ActionError
         </ChildContent>
         <Footer>
@@ -253,7 +253,7 @@
         : rows.Count > 0 ? L["Media.Delete.Used", MediaFormat.Number(rows.Count)] : L["Media.Delete.Unused"];
 
     private RenderFragment? ActionError => actionError is { } error
-        ? @<FlAlert Tone="FlBadgeTone.Danger" Assertive Title="@ActionTitle">@error</FlAlert>
+        ? @<FlAlert Tone="FlTone.Danger" Assertive Title="@ActionTitle">@error</FlAlert>
         : null;
 
     private string ActionTitle => step switch
@@ -284,7 +284,7 @@
     {
         if (usageFailed)
         {
-            <FlAlert Tone="FlBadgeTone.Danger" Title="@L["Media.Usage.Failed"]">
+            <FlAlert Tone="FlTone.Danger" Title="@L["Media.Usage.Failed"]">
                 <Actions><FlButton Size="FlSize.Small" OnClick="RetryUsageAsync">@L["Media.Browser.TryAgain"]</FlButton></Actions>
             </FlAlert>
         }
@@ -430,7 +430,7 @@
 
     private async Task Saved(string message)
     {
-        Toasts.Show(new FlToastMessage { Title = message, Tone = FlBadgeTone.Success });
+        Toasts.Show(new FlToastMessage { Title = message, Tone = FlTone.Success });
         await OnChanged.InvokeAsync();
     }
 
@@ -499,7 +499,7 @@
         downloading = false;
         if (actionError is { } error)
         {
-            Toasts.Show(new FlToastMessage { Title = L["Media.Panel.DownloadFailed"], Text = error, Tone = FlBadgeTone.Danger });
+            Toasts.Show(new FlToastMessage { Title = L["Media.Panel.DownloadFailed"], Text = error, Tone = FlTone.Danger });
             actionError = null;
         }
     }
@@ -533,7 +533,7 @@
                 (asset, step) = (moved, Step.None);
             }
 
-            Toasts.Show(new FlToastMessage { Title = L["Media.Panel.Moved", shown.FileName, FolderPath(destination)], Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = L["Media.Panel.Moved", shown.FileName, FolderPath(destination)], Tone = FlTone.Success });
             await OnChanged.InvokeAsync();
         });
     }
@@ -593,7 +593,7 @@
                 (asset, step, replacement) = (replaced, Step.None, []);
             }
 
-            Toasts.Show(new FlToastMessage { Title = L["Media.Panel.Replaced", replaced.FileName], Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = L["Media.Panel.Replaced", replaced.FileName], Tone = FlTone.Success });
             await OnChanged.InvokeAsync();
         });
     }
@@ -617,7 +617,7 @@
         if (deleted)
         {
             step = Step.None;
-            Toasts.Show(new FlToastMessage { Title = L["Media.Panel.Deleted", shown.FileName], Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = L["Media.Panel.Deleted", shown.FileName], Tone = FlTone.Success });
             await OnChanged.InvokeAsync();
             if (Shows(shown.Id))
             {

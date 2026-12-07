@@ -35,7 +35,7 @@ else
                         <span class="fl-cluster fl-cluster--gap-1">
                             @if (member.DeactivatedAt is null)
                             {
-                                <FlBadge Tone="FlBadgeTone.Success" Dot>@L["Members.State.Active"]</FlBadge>
+                                <FlBadge Tone="FlTone.Success" Dot>@L["Members.State.Active"]</FlBadge>
                             }
                             else
                             {
@@ -43,7 +43,7 @@ else
                             }
                             @if (LockedOut is not null)
                             {
-                                <FlBadge Tone="FlBadgeTone.Danger" Dot>@L["Members.State.LockedOutShort"]</FlBadge>
+                                <FlBadge Tone="FlTone.Danger" Dot>@L["Members.State.LockedOutShort"]</FlBadge>
                             }
                         </span>
                     </span>
@@ -59,11 +59,11 @@ else
         </header>
         @if (pageProblem is not null)
         {
-            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@pageProblem</FlAlert>
+            <FlAlert Tone="FlTone.Danger" Assertive>@pageProblem</FlAlert>
         }
         else if (changedMeanwhile)
         {
-            <FlAlert Tone="FlBadgeTone.Info">@L["Members.Detail.Changed"]</FlAlert>
+            <FlAlert Tone="FlTone.Info">@L["Members.Detail.Changed"]</FlAlert>
         }
         <div class="fl-columns">
             <div class="fl-stack fl-columns__main">
@@ -77,11 +77,11 @@ else
                                 <span><span dir="ltr">@member.Email</span></span>
                                 @if (member.EmailVerified)
                                 {
-                                    <FlBadge Tone="FlBadgeTone.Success">@L["Members.Detail.Verified"]</FlBadge>
+                                    <FlBadge Tone="FlTone.Success">@L["Members.Detail.Verified"]</FlBadge>
                                 }
                                 else
                                 {
-                                    <FlBadge Tone="FlBadgeTone.Warning">@L["Members.Detail.NotVerified"]</FlBadge>
+                                    <FlBadge Tone="FlTone.Warning">@L["Members.Detail.NotVerified"]</FlBadge>
                                 }
                             </span>
                         </FactRow>
@@ -116,7 +116,7 @@ else
                     <div class="fl-stack fl-stack--gap-4">
                         @if (groupsProblem is not null)
                         {
-                            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@groupsProblem</FlAlert>
+                            <FlAlert Tone="FlTone.Danger" Assertive>@groupsProblem</FlAlert>
                         }
                         @if (member.Groups.Count == 0)
                         {
@@ -161,7 +161,7 @@ else
         <ChildContent>
             @if (nameProblem is not null)
             {
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive>@nameProblem</FlAlert>
+                <FlAlert Tone="FlTone.Danger" Assertive>@nameProblem</FlAlert>
             }
             <form id="name-form" novalidate @onsubmit="RenameAsync">
                 <FlField Label="@L["Members.Detail.DisplayName"]" Help="@L["Members.Detail.DisplayNameHelp"]" Error="@nameError" For="name-dialog-name">
@@ -291,16 +291,16 @@ else
     private void AskDelete() => (deleting, pageProblem) = (true, null);
 
     private Task DeactivateAsync() => ChangeAsync(Api.DeactivateMemberAsync,
-        new FlToastMessage { Title = L["Members.Detail.Deactivated"], Text = L["Members.Detail.DeactivatedText"], Tone = FlBadgeTone.Success }, endsSessions: true);
+        new FlToastMessage { Title = L["Members.Detail.Deactivated"], Text = L["Members.Detail.DeactivatedText"], Tone = FlTone.Success }, endsSessions: true);
 
-    private Task ReactivateAsync() => ChangeAsync(Api.ReactivateMemberAsync, new FlToastMessage { Title = L["Members.Detail.Reactivated"], Tone = FlBadgeTone.Success });
+    private Task ReactivateAsync() => ChangeAsync(Api.ReactivateMemberAsync, new FlToastMessage { Title = L["Members.Detail.Reactivated"], Tone = FlTone.Success });
 
     // An empty name clears it. A refusal of the name stays in the dialog.
     private Task RenameAsync()
     {
         var name = displayName?.Trim() ?? "";
         return ChangeAsync((id, token) => Api.RenameMemberAsync(id, name, token),
-            new FlToastMessage { Title = name.Length == 0 ? L["Members.Detail.NameCleared"] : L["Members.Detail.Renamed"], Tone = FlBadgeTone.Success }, renames: true);
+            new FlToastMessage { Title = name.Length == 0 ? L["Members.Detail.NameCleared"] : L["Members.Detail.Renamed"], Tone = FlTone.Success }, renames: true);
     }
 
     // A change of the account, whose answer is the member as it now stands.
@@ -380,7 +380,7 @@ else
         try
         {
             await Api.DeleteMemberAsync(Id, Closing);
-            Toasts.Show(new FlToastMessage { Title = L["Members.Detail.Deleted", MemberTexts.Named(deleted, L)], Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = L["Members.Detail.Deleted", MemberTexts.Named(deleted, L)], Tone = FlTone.Success });
             Navigation.NavigateTo("members", replace: true);
             return;
         }
@@ -429,7 +429,7 @@ else
         try
         {
             member = await change(Id, Closing);
-            Toasts.Show(new FlToastMessage { Title = done, Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = done, Tone = FlTone.Success });
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {

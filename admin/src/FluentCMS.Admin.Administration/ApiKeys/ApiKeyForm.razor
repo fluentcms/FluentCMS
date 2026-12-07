@@ -29,7 +29,7 @@
 <form id="api-key-form" class="fl-stack fl-app-shell__page" novalidate @onsubmit="CreateAsync">
     @if (formError is { } refusal)
     {
-        <FlAlert Tone="FlBadgeTone.Danger" Assertive>@refusal</FlAlert>
+        <FlAlert Tone="FlTone.Danger" Assertive>@refusal</FlAlert>
     }
     <div class="fl-columns">
         <div class="fl-stack fl-columns__main">

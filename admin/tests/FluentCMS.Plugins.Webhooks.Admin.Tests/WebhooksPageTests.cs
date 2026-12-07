@@ -239,7 +239,7 @@ public sealed class WebhooksPageTests : WebhooksTestContext
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("Search sync"));
 
         Button(cut, "Send a ping").Click();
-        cut.WaitForAssertion(() => Toasts.Shown.ShouldContain(toast => toast.Tone == FlBadgeTone.Success && toast.Title.Contains("200")));
+        cut.WaitForAssertion(() => Toasts.Shown.ShouldContain(toast => toast.Tone == FlTone.Success && toast.Title.Contains("200")));
 
         Server.Outcome = ("failed", 500, "Server error");
         Button(cut, "Send a ping").Click();
