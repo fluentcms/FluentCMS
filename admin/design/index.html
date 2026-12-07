@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FluentCMS admin mockups · Slices S1 to S4</title>
+<title>FluentCMS admin mockups · Slices S1 to S5</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="assets/fluentcms-components.css">
 <link rel="stylesheet" href="design.css">
@@ -13,7 +13,7 @@
 <body class="fl-root" data-mock-index>
 <main class="mock-page">
   <header>
-    <h1>FluentCMS admin: mockups of slices S1 to S4</h1>
+    <h1>FluentCMS admin: mockups of slices S1 to S5</h1>
     <p>The shell, the dashboard, the lists, the entry editor, and the settings, the sites, the account, administration and media of the rebuilt admin, drawn on the stylesheet of FluentCMS.Components 0.1.0-preview.3 before any of it is coded. The screens of slice S4 (settings, sites, account, administration, media) await approval; what was decided for them is in the README. The bar at the end of each page sets the theme, the density and the direction, and the state where a page holds several. <a class="fl-link" href="README.md">README.md</a> has the sample data, what feeds each part, and what was decided for S1 and S2.</p>
   </header>
   <section class="fl-card" aria-labelledby="group-0">
@@ -513,14 +513,14 @@
     <header class="fl-card__header"><h2 class="fl-card__title" id="group-s4-4">Changed in the earlier slices</h2></header>
     <div class="fl-card__body fl-card__body--flush">
       <ul class="mock-list">
-        <li><a class="fl-link" href="shell.html#apple">shell.html#apple</a><span><code>users</code></span><span>The key caps of the palette’s button on an Apple platform.</span></li>
+        <li><a class="fl-link" href="shell.html">shell.html</a><span><code>users</code></span><span>The key caps of the palette’s button on an Apple platform: add <code>#apple</code> to the address, which <code>mockups.js</code> reads; no element has that id.</span></li>
         <li><a class="fl-link" href="dashboard.html">dashboard.html</a><span></span><span>“Database” is the provider’s name alone.</span></li>
         <li><a class="fl-link" href="records-jobs.html">records-jobs.html</a><span><code>jobs</code></span><span>“Apply” of the filters stays on the row of Type and Queue.</span></li>
         <li><a class="fl-link" href="entry.html">entry.html</a><span><code>content/article/{id}</code></span><span>“Details” on the chosen image of “Cover”, and “Choose an asset” opens the media picker.</span></li>
         <li><a class="fl-link" href="list-selection.html">list-selection.html</a><span><code>content/article</code></span><span>The checkbox of the header shows the mixed state while some rows are selected.</span></li>
         <li><a class="fl-link" href="entry-inspector.html#compare-panel">entry-inspector.html#compare-panel</a><span><code>content/article/{id}</code></span><span>“Back to versions”, and no values for a change that only moved an item or changed formatting.</span></li>
         <li><a class="fl-link" href="entry-inspector.html#both-scheduled">entry-inspector.html#both-scheduled</a><span><code>content/article/{id}</code></span><span>A locale with a publish and an unpublish scheduled.</span></li>
-        <li><a class="fl-link" href="entry-side-by-side.html#no-translation">entry-side-by-side.html#no-translation</a><span><code>content/article/{id}</code></span><span>“No translation in DE” as the help of “Side by side with”.</span></li>
+        <li><a class="fl-link" href="entry-side-by-side.html">entry-side-by-side.html</a><span><code>content/article/{id}</code></span><span>“No translation in DE” as the help of “Side by side with”: add <code>#no-translation</code> to the address, which <code>mockups.js</code> reads; no element has that id.</span></li>
         <li><a class="fl-link" href="entry-panel.html#entry-panel">entry-panel.html#entry-panel</a><span><code>content/article</code></span><span>The status line of the side panel without “by {name}”.</span></li>
         <li><a class="fl-link" href="entry-relation.html#picker-filter">entry-relation.html#picker-filter</a><span><code>content/article/{id}</code></span><span>A filter on a relation inside the relation picker.</span></li>
         <li><a class="fl-link" href="entry-rich-text.html#body-entry-popover">entry-rich-text.html#body-entry-popover</a><span><code>content/article/{id}</code></span><span>The popover of a link to an entry, with lines for its text.</span></li>
@@ -528,6 +528,50 @@
     </div>
   </section>
   <!-- /slice S4 -->
+  <!-- slice S5: webhooks, multi-site, search -->
+  <h2 id="slice-s5-plugins">Slice S5: webhooks, multi-site, search</h2>
+  <section class="fl-card" aria-labelledby="group-s5p-0">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s5p-0">Webhooks</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="webhooks.html">webhooks.html</a><span><code>webhooks</code></span><span>The webhooks of the site, their switch, the drawers “New webhook” and “Change…”, the delete dialog and the toasts.</span></li>
+        <li><a class="fl-link" href="webhooks-form.html#new-filled">webhooks-form.html</a><span><code>webhooks</code></span><span>The form of a webhook: filled, required, refused, not valid, types not read, headers moved and refused, forbidden, gone, failed.</span></li>
+        <li><a class="fl-link" href="webhooks-states.html#loading">webhooks-states.html</a><span><code>webhooks</code></span><span>Loading, none, failed, no access, the switch refused or failed, a webhook gone, the delete refused or failed.</span></li>
+        <li><a class="fl-link" href="webhooks-webhook.html">webhooks-webhook.html</a><span><code>webhooks/{id}</code></span><span>A webhook: deliveries, facts, ping, send again, rotate the secret, delete, the details of a delivery in a drawer.</span></li>
+        <li><a class="fl-link" href="webhooks-webhook.html#created">webhooks-webhook.html#created</a><span><code>webhooks/{id}</code></span><span>The signing secret, shown once after a create or a rotation.</span></li>
+        <li><a class="fl-link" href="webhooks-webhook-states.html#following">webhooks-webhook-states.html</a><span><code>webhooks/{id}</code></span><span>The result of a ping or a redelivery, the queue refused, the log and the page states, rotate and delete refused or failed.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s5p-1">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s5p-1">Multi-site</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="multisite-sites.html">multisite-sites.html</a><span><code>multi-site/sites</code></span><span>All sites of the instance, the dialogs “Create a site” and delete, the toasts.</span></li>
+        <li><a class="fl-link" href="multisite-sites-states.html#loading">multisite-sites-states.html</a><span><code>multi-site/sites</code></span><span>Loading, failed, a site gone, the create and delete refusals and failures.</span></li>
+        <li><a class="fl-link" href="multisite-hosts.html">multisite-hosts.html</a><span><code>multi-site/sites/{id}/hosts</code></span><span>The host names of a site, make primary, the dialogs “Add a host name” and remove.</span></li>
+        <li><a class="fl-link" href="multisite-hosts-states.html#none">multisite-hosts-states.html</a><span><code>multi-site/sites/{id}/hosts</code></span><span>No host, one host, the add refusals, busy, the site gone and the page states.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s5p-2">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s5p-2">Search</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="search.html">search.html</a><span><code>search</code></span><span>The searchable types, a rebuild per type or of every type, the toasts with the job link.</span></li>
+        <li><a class="fl-link" href="search-states.html#starting">search-states.html</a><span><code>search</code></span><span>Starting, types loading or not read, no searchable type, the refusals and the failure.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s5p-3">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s5p-3">Webhooks, multi-site and search, narrow</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="webhooks-sites-search-narrow.html">webhooks-sites-search-narrow.html</a><span></span><span>The screens above framed at 320 and at 768 CSS pixels.</span></li>
+      </ul>
+    </div>
+  </section>
+  <!-- /slice S5: webhooks, multi-site, search -->
   <!-- slice S5: MCP, AI assist, plugin template -->
   <section class="fl-card" aria-labelledby="group-s5-ai-0">
     <header class="fl-card__header"><h2 class="fl-card__title" id="group-s5-ai-0">Slice S5: MCP, AI assist, plugin template · MCP</h2></header>

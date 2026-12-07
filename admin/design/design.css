@@ -588,6 +588,63 @@
   display: none;
 }
 
+/* ---- Slice S5: webhooks, multi-site and search ----
+   Stand-ins for what the library lacks, listed in the README under "Stand-ins
+   of S5, webhooks, multi-site and search". */
+
+/* The events and the content types of a webhook (webhooks-form.html): many
+   checkboxes, each with its code under it, in as many columns as fit. The
+   library lays checkboxes in a cluster, which makes a ragged block of
+   sixteen. */
+.admin-checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  gap: var(--fl-space-2) var(--fl-gap-m);
+}
+
+/* A header of a webhook: its number and Remove over its name and its value,
+   side by side where they fit. The library has no repeated group of fields. */
+.admin-header {
+  display: grid;
+  gap: var(--fl-space-2);
+  padding: var(--fl-inset-s);
+  border: var(--fl-border-width) solid var(--fl-color-border);
+  border-radius: var(--fl-radius-m);
+
+  & > .admin-header__fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    gap: var(--fl-gap-m);
+
+    & > * {
+      flex: 1 1 12rem;
+      min-inline-size: 0;
+    }
+  }
+}
+
+/* An alert above a flush table in a card (the deliveries of a webhook, the
+   searchable types): the inset of the card around it, as the status line of
+   the media library has. */
+.admin-card-lead {
+  padding: var(--fl-inset-m) var(--fl-inset-m) 0;
+}
+
+/* A long value without spaces, such as an address or an id, wraps anywhere in
+   a description list instead of making the page wider than 320 pixels. */
+.admin-break {
+  overflow-wrap: anywhere;
+}
+
+/* A list item whose actions move under its text when both do not fit, as the
+   host names of a site do at 320 pixels. */
+.admin-wrap-list > .fl-sortable-list__item {
+  flex-wrap: wrap;
+
+  & > .fl-sortable-list__content {
+    flex: 1 1 12rem;
+
 /* ---- Slice S5: MCP, AI assist and the plugin template ---- */
 
 /* AI suggestion (ai-suggestion.html): the text of a field now, and the text
