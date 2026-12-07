@@ -20,10 +20,10 @@
 }
 else
 {
-    <WebhookList OnCreated="Created" />
+    <WebhookList OnCreated="Created" CreatingChanged="@(value => creating = value)" />
 }
 
-<WebhookLeaveGuard Asks="@(() => ShownSecret is not null || rotating)" OnLeave="ForgetSecret" />
+<WebhookLeaveGuard Asks="@(() => ShownSecret is not null || rotating || creating)" OnLeave="Leave" />
 
 @code {
     private Guid? shownId;
@@ -37,6 +37,8 @@ else
     // Counts the secrets shown, so that the card of a new one starts hidden.
     private int secretNumber;
     private bool rotating;
+    private bool creating;
+    private bool disposed;
 
     // Null for the list.
     [Parameter]
@@ -57,13 +59,20 @@ else
         }
     }
 
-    public void Dispose() => ForgetSecret();
+    public void Dispose()
+    {
+        disposed = true;
+        ForgetSecret();
+    }
 
-    // The webhook just made opens with its secret, which the server made (P2).
+    // The webhook just made opens with its secret, which the server made (P2). Once the list was left meanwhile, the secret
+    // cannot be shown any more, and the toast says so.
     private void Created(WebhookSaved saved)
     {
-        if (Id is not null)
+        creating = false;
+        if (disposed || Id is not null)
         {
+            Toasts.Show(new FlToastMessage { Title = L["Webhooks.List.CreatedSecretLost", saved.Webhook.Name], Tone = FlBadgeTone.Warning });
             return;
         }
 
@@ -76,7 +85,20 @@ else
         Navigation.NavigateTo(WebhookRoutes.Webhook(saved.Webhook.Id));
     }
 
-    private void ShowSecret(WebhookSecret made) => (secret, secretOf, secretRotated, secretNumber) = (made.Secret, made.Webhook, made.Rotated, secretNumber + 1);
+    // A secret is held only while the page shows its webhook, so that one answered after the user left never shows later.
+    private void ShowSecret(WebhookSecret made)
+    {
+        if (!disposed && (Id == made.Webhook || Id is null && !made.Rotated))
+        {
+            (secret, secretOf, secretRotated, secretNumber) = (made.Secret, made.Webhook, made.Rotated, secretNumber + 1);
+        }
+    }
+
+    private void Leave()
+    {
+        ForgetSecret();
+        rotating = false;
+    }
 
     private void ForgetSecret() => (secret, secretOf, secretRotated) = (null, null, false);
 }

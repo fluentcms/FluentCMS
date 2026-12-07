@@ -72,7 +72,7 @@
     </section>
 </div>
 
-<WebhookForm Open="@editing" Webhook="@changing" OnSaved="SavedAsync" OnClose="@(() => editing = false)" OnGone="ReadAsync" />
+<WebhookForm Open="@editing" Webhook="@changing" OnSaved="SavedAsync" OnClose="@(() => editing = false)" OnGone="ReadAsync" BusyChanged="SavingAsync" />
 
 <FlDialog id="webhook-delete-dialog" Alert Size="FlSize.Small" Title="@L["Webhooks.Delete.Title", deleting?.Name ?? ""]" aria-describedby="webhook-delete-dialog-text"
           Open="@(deleting is not null)" OpenChanged="@(open => { if (!open) CancelDelete(); })">
@@ -99,6 +99,7 @@
     private string? alert;
     private FlBadgeTone alertTone = FlBadgeTone.Danger;
     private bool busy;
+    private bool saving;
     private bool editing;
     private WebhookRecord? changing;
     private WebhookRecord? deleting;
@@ -109,6 +110,13 @@
     // Raised after a create, with the server's answer and the secret to show once.
     [Parameter]
     public EventCallback<WebhookSaved> OnCreated { get; set; }
+
+    // Raised as a create starts and ends, since its secret would be lost with the page.
+    [Parameter]
+    public EventCallback<bool> CreatingChanged { get; set; }
+
+    // While the form saves, no other change of a webhook is sent.
+    private bool Held => busy || saving;
 
     private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
 
@@ -161,7 +169,7 @@
 
     private RenderFragment EnabledCell(WebhookRecord webhook) => __builder =>
     {
-        <FlSwitch id="@($"webhook-enabled-{webhook.Id:N}")" aria-label="@L["Webhooks.List.EnabledOf", webhook.Name]" Disabled="@busy"
+        <FlSwitch id="@($"webhook-enabled-{webhook.Id:N}")" aria-label="@L["Webhooks.List.EnabledOf", webhook.Name]" Disabled="@Held"
                   Value="@webhook.Enabled" ValueExpression="@(() => webhook.Enabled)" ValueChanged="@((bool on) => ToggleAsync(webhook, on))" />
     };
 
@@ -169,7 +177,7 @@
     {
         var menu = $"webhook-menu-{webhook.Id:N}";
         <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.EllipsisVertical" Label="@L["Webhooks.List.ActionsFor", webhook.Name]"
-                  popovertarget="@menu" aria-haspopup="menu" Disabled="@busy" />
+                  popovertarget="@menu" aria-haspopup="menu" Disabled="@Held" />
         <FlMenu id="@menu" Label="@L["Webhooks.List.ActionsFor", webhook.Name]" Align="FlMenuAlign.End">
             <FlMenuItem Icon="FlIcons.Pencil" aria-haspopup="dialog" OnClick="@(() => StartChange(webhook))">@L["Webhooks.List.Change"]</FlMenuItem>
             <FlMenuSeparator />
@@ -198,6 +206,15 @@
 
     private void StartChange(WebhookRecord webhook) => (editing, changing, alert) = (true, webhook, null);
 
+    private async Task SavingAsync(bool value)
+    {
+        saving = value;
+        if (changing is null)
+        {
+            await CreatingChanged.InvokeAsync(value);
+        }
+    }
+
     private async Task SavedAsync(WebhookSaved saved)
     {
         editing = false;
@@ -214,7 +231,7 @@
     // The whole webhook is sent again with Enabled changed; its headers keep their values, since the address is the same.
     private async Task ToggleAsync(WebhookRecord webhook, bool on)
     {
-        if (busy)
+        if (Held)
         {
             return;
         }
@@ -256,7 +273,7 @@
 
     private async Task DeleteAsync()
     {
-        if (busy || deleting is not { } webhook)
+        if (Held || deleting is not { } webhook)
         {
             return;
         }

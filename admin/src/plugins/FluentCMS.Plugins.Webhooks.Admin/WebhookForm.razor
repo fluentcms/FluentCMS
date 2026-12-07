@@ -12,7 +12,7 @@
 @inject IStringLocalizer<WebhooksResources> L
 
 <FlDrawer id="webhook-drawer" Size="FlSize.Large" Title="@(Webhook is { } stored ? L["Webhooks.Form.EditHeading", stored.Name].Value : L["Webhooks.Form.NewHeading"].Value)"
-          Open="@Open" OpenChanged="@(open => open ? Task.CompletedTask : OnClose.InvokeAsync())" Footer="@Buttons">
+          Open="@Open" RequireAction="@busy" OpenChanged="@(open => open || busy ? Task.CompletedTask : OnClose.InvokeAsync())" Footer="@Buttons">
     <form id="webhook-form" class="fl-stack fl-stack--gap-6" novalidate @onsubmit="SaveAsync">
         @if (formError is { } refusal)
         {
@@ -172,6 +172,10 @@
     [Parameter]
     public EventCallback OnClose { get; set; }
 
+    // Raised when a save starts and ends, so that the page holds the webhook's other changes meanwhile.
+    [Parameter]
+    public EventCallback<bool> BusyChanged { get; set; }
+
     // Raised when the webhook being changed is gone, as one deleted in another tab.
     [Parameter]
     public EventCallback OnGone { get; set; }
@@ -192,7 +196,7 @@
     private string? EventsError => eventsError ?? FieldText("events");
 
     private RenderFragment Buttons => @<text>
-        <FlButton OnClick="OnClose">@L["Webhooks.Form.Cancel"]</FlButton>
+        <FlButton Disabled="@busy" OnClick="OnClose">@L["Webhooks.Form.Cancel"]</FlButton>
         <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="webhook-form" Busy="@busy" Disabled="@(!CanSave)">
             @L[Webhook is null ? "Webhooks.Form.Create" : "Webhooks.Form.Save"]
         </FlButton>
@@ -388,6 +392,7 @@
             enabled);
 
         busy = true;
+        await BusyChanged.InvokeAsync(true);
         WebhookSaved? saved = null;
         try
         {
@@ -424,6 +429,7 @@
             busy = false;
         }
 
+        await BusyChanged.InvokeAsync(false);
         if (gone)
         {
             await OnGone.InvokeAsync();

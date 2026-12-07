@@ -60,6 +60,9 @@
   <data name="Webhooks.List.Created" xml:space="preserve">
     <value>The webhook {0} was created.</value>
   </data>
+  <data name="Webhooks.List.CreatedSecretLost" xml:space="preserve">
+    <value>The webhook {0} was created, but its secret can no longer be shown. Rotate the secret to get a new one.</value>
+  </data>
   <data name="Webhooks.List.Saved" xml:space="preserve">
     <value>The webhook {0} was saved.</value>
   </data>
