@@ -82,8 +82,9 @@ public sealed class AdminMenuItemAttribute : Attribute
     public AdminSection Section { get; set; }
 
     /// <summary>
-    /// Gets or sets the name of the icon, one of the names of the wrapped component set, such as <c>comment</c>. A name
-    /// the set does not know, or none, shows the icon of a plugin.
+    /// Gets or sets the name of the icon, a member of the component library's <c>FlIcons</c> in PascalCase or in kebab case,
+    /// such as <c>MessageSquare</c> or <c>message-square</c>. A name the library does not have, or none, shows the icon of
+    /// the section.
     /// </summary>
     public string? Icon { get; set; }
 

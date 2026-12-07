@@ -144,7 +144,7 @@ public sealed record AdminManifestMenuItem
     /// <summary>The section of the sidebar.</summary>
     public AdminSection Section { get; init; }
 
-    /// <summary>The name of the icon, if the item names one.</summary>
+    /// <summary>The name of the icon, a member of the component library's <c>FlIcons</c>, if the item names one.</summary>
     public string? Icon { get; init; }
 
     /// <summary>The place among the items of the section.</summary>

@@ -60,7 +60,7 @@
                     @* Trash, then Export and import, go here once they are built (#3743). *@
                     @foreach (var group in groups)
                     {
-                        <FlNavigationLink @key="group.Kind" Text="@L[$"Shell.Sidebar.{group.Kind}"]" Icon="@ShellNavigation.IconOf(group.Kind, group.Links[0])">
+                        <FlNavigationLink @key="group.Kind" Text="@L[$"Shell.Sidebar.{group.Kind}"]" Icon="@ShellNavigation.SectionIcon(group.Kind)">
                             @foreach (var link in group.Links)
                             {
                                 <FlNavigationLink @key="link.Href" Text="@ShellNavigation.Label(link, L)" Href="@link.Href" Match="FlNavigationMatch.Prefix" />
