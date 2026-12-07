@@ -1,6 +1,8 @@
 using System.Reflection;
 using System.Text.Json.Nodes;
 using Bunit;
+using Bunit.TestDoubles;
+using FluentCMS.Admin.Content;
 using FluentCMS.Admin.Forms;
 using FluentCMS.Admin.Interop;
 using FluentCMS.Admin.Shell;
@@ -135,10 +137,10 @@ public sealed class ContentFormBehaviourTests : ContentFormTestContext
         app.WaitForAssertion(() => Navigation.Uri.ShouldBe("http://localhost/not-found"));
     }
 
-    // The guard is registered only while something is unsaved: a save, and leaving for another entry the page shows with the
-    // same form, give it up, so a clean form takes no Back (#3395).
+    // The guard is registered only while something is unsaved: a save, and a confirmed leave for another entry, which the page
+    // shows with the same form, give it up, so a clean form takes no Back (#3395).
     [Fact]
-    public void TheLeaveGuardIsRegisteredOnlyWhileSomethingIsUnsaved()
+    public async Task TheLeaveGuardIsRegisteredOnlyWhileSomethingIsUnsaved()
     {
         var first = Content.Add("link", new JsonObject { ["title"] = "Hello" });
         var second = Content.Add("link", new JsonObject { ["title"] = "Other" });
@@ -152,10 +154,18 @@ public sealed class ContentFormBehaviourTests : ContentFormTestContext
         app.WaitForAssertion(() => Guards().ShouldBe(clean));
 
         Input(app, "title").Input("Again");
+        var pages = Services.GetRequiredService<BunitNavigationManager>();
+        var ended = pages.Records().Length;
         Navigation.NavigateTo($"content/link/{second:D}");
         app.WaitForAssertion(() => IsOpen(app, Leave).ShouldBeTrue());
         Answer(app, Leave, "Leave");
+        await pages.EndedAsync(ended, NavigationState.Succeeded);
+        app.WaitForAssertion(() => Guards().ShouldBe(clean));
 
+        // bUnit ends the navigation the question held off the renderer's thread, so the router does not draw it (NavigationEnd);
+        // the same address again, which nothing holds now, draws the next entry in the same form.
+        Navigation.NavigateTo($"content/link/{second:D}");
+        app.WaitForAssertion(() => OnRenderer(this, () => app.FindComponent<ContentForm>().Instance.Id).ShouldBe(second));
         app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("Other"));
         Guards().ShouldBe(clean);
     }
@@ -301,9 +311,14 @@ public sealed class ContentFormBehaviourTests : ContentFormTestContext
     private static IRenderedComponent<FlRadioGroup> TitleChoice(IRenderedComponent<AdminApp> app) =>
         app.FindComponents<FlRadioGroup>().Single(group => group.Instance.Options.Any(option => option.Description == "Theirs"));
 
-    // The location-changing handlers registered with the navigation, which Blazor has no public count of.
-    private int Guards() => OnRenderer(this, () =>
-        ((System.Collections.ICollection)typeof(NavigationManager).GetField("_locationChangingHandlers", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(Navigation)!).Count);
+    // The location-changing handlers registered with the navigation, which Blazor has no public count of: its private list,
+    // whose absence after an update of Blazor fails the test rather than counting nothing.
+    private int Guards()
+    {
+        var handlers = typeof(NavigationManager).GetField("_locationChangingHandlers", BindingFlags.Instance | BindingFlags.NonPublic)
+            .ShouldNotBeNull("NavigationManager no longer has _locationChangingHandlers; count the handlers another way.");
+        return OnRenderer(this, () => handlers.GetValue(Navigation).ShouldBeAssignableTo<System.Collections.ICollection>().ShouldNotBeNull().Count);
+    }
 
     private (string Field, string Mine, string Theirs)[] Rows(IRenderedComponent<AdminApp> app) =>
     [
