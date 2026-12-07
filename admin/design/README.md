@@ -26,7 +26,7 @@ Open `index.html` from the file system. No server, no build, no network: every p
 
 | File | What it is |
 | --- | --- |
-| `assets/fluentcms-components.css` | The stylesheet of FluentCMS.Components 0.1.0-preview.3, the version the admin pins, byte for byte: `staticwebassets/fluentcms-components.css` of the package `fluentcms.components.0.1.0-preview.3.nupkg` from nuget.org (253,861 bytes, SHA-256 `1904ad5022d049aa9a0fffc280396ad751d6345831989fac1cb3b90c078fe81a`). [The stylesheet of the library](#the-stylesheet-of-the-library) says how to replace it. |
+| `assets/fluentcms-components.css` | The stylesheet of FluentCMS.Components 0.1.0-preview.5, the version the admin pins, byte for byte: `staticwebassets/fluentcms-components.css` of the package `fluentcms.components.0.1.0-preview.5.nupkg` from nuget.org (276,927 bytes, SHA-256 `c8f9d9f44dd4356228e8f726ffcf3cf4c90de40df27b4a8100d96672a1510ee4`). [The stylesheet of the library](#the-stylesheet-of-the-library) says how to replace it. |
 | `design.css` | What the screens need and the library lacks. Every rule is listed under [Rules of design.css](#rules-of-designcss) for the lists under [Rules of design.css for the lists](#rules-of-designcss-for-the-lists), for the entry editor under [Rules of design.css for the editor](#rules-of-designcss-for-the-editor), for slice S4 under [Rules of design.css for S4](#rules-of-designcss-for-s4), and for its media screens under [Rules of design.css for the media screens](#rules-of-designcss-for-the-media-screens). The rules that wait for the library are under [The stylesheet of the library](#the-stylesheet-of-the-library). |
 | `assets/mockups.css`, `assets/mockups.js` | The chrome of the mockup pages: the bar, the index, the frames of the narrow pages, the switch between the states of a page, and the dashed note that stands for a part another slice or another file draws. No part of the admin. |
 | `assets/sample-spring.svg`, `assets/sample-lisbon.svg` | Two invented pictures that stand for files of the media half. |
@@ -38,7 +38,7 @@ The icons are the library's own set (Lucide). A page inlines the symbols it uses
 
 ## The stylesheet of the library
 
-The mockups were drawn on 0.1.0-preview.1 and moved to 0.1.0-preview.3 with issue #3809. The copy in `assets/` is never edited.
+The mockups were drawn on 0.1.0-preview.1 and moved to 0.1.0-preview.3 with issue #3809 and to 0.1.0-preview.5 with issue #3884. The copy in `assets/` is never edited.
 
 To replace it at the next preview:
 
@@ -70,6 +70,11 @@ Moved to the library with 0.1.0-preview.3:
 - A shell without navigation (`state-no-site.html`, `state-load-failed.html`) has no sidebar and no menu button; the brand is at the start of its header.
 - A failed read of a table (`list-states.html#failed`, `records-states.html#failed`) is the library's recipe: the table keeps its header, and the alert is the content of its empty row.
 - The dot of a tab that holds a problem stands after the tab's text, as the library's tab draws it (`entry-unsaved.html#refused`).
+
+With 0.1.0-preview.5:
+
+- The library's issues in the table above are closed (223 to 235, and 256 to 284 for the stand-ins of S4 and S5). The mockups keep their stand-ins until each area moves to the library's parts, in issues of their own opened from #3884.
+- The dot of a tab stands before its text, and the tab is named with what the dot means after a comma, as the library's tab now draws it (`entry-unsaved.html#refused`, `account-two-factor.html`).
 
 ## The screens
 
