@@ -45,6 +45,8 @@
                   SelectionBar="@(Access.Select && selected.Count > 0 ? SelectionBar : null)" />
 </MediaUpload>
 
+@* The panel and the dialogs lie over the page: a file dropped on them does nothing, and does not open in the tab. *@
+<div data-fl-file-drop>
 <MediaAssetPanel Asset="@openAsset" Open="@panelOpen" Folders="@Folders" OnClose="@(() => panelOpen = false)" OnChanged="AssetChangedAsync" />
 
 <FlDialog id="media-name-dialog" Title="@L[renaming ? "Media.Folder.RenameTitle" : "Media.Folder.NewTitle"]" Size="FlSize.Small" Open="@naming" OnClose="@(() => naming = false)">
@@ -97,6 +99,7 @@
         <FlButton Variant="FlButtonVariant.Primary" Disabled="@(target is null)" OnClick="MoveAssetsAsync">@L["Media.Move.Save"]</FlButton>
     </Footer>
 </FlDialog>
+</div>
 
 @code {
     // The route of the page, which the check of the address shares.
@@ -177,7 +180,7 @@
 
     private void Select(IReadOnlyList<MediaAssetInfo> files) => selected = files;
 
-    private Task UploadedAsync(int count) => count > 0 && browser is not null ? browser.ReloadAsync() : Task.CompletedTask;
+    private Task UploadedAsync() => browser?.ReloadAsync() ?? Task.CompletedTask;
 
     private void OpenAsset(MediaAssetInfo asset) => (openAsset, panelOpen) = (asset, true);
 

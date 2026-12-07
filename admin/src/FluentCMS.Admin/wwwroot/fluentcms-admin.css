@@ -383,6 +383,21 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
   }
 }
 
+/* While files are held over the page (the library marks the root), a guard
+   inside the media library's or the picker's marked upload covers the whole
+   window, the edges the library's area leaves included, so that a drop there
+   goes to the upload or does nothing and never opens the file in the tab. */
+.admin-media-drop-guard {
+  display: none;
+}
+
+:root[data-fl-file-drag] .admin-media-drop-guard {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: var(--fl-z-sticky);
+}
+
 /* The picker: a dialog as wide as the library's widest size. */
 .admin-media-picker {
   --fl-dialog-width: var(--fl-size-2xl);

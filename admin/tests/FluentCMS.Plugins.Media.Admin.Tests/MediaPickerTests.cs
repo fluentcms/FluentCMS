@@ -110,7 +110,8 @@ public sealed class MediaPickerTests : MediaTestContext
         var (_, host) = Open(new MediaPickerRequest());
         host.WaitForAssertion(() => host.FindAll(".fl-tile-grid__action").Count.ShouldBe(1));
         host.FindComponents<FlFileDropZone>().ShouldBeEmpty();
-        host.FindAll("[data-fl-file-drop], [data-fl-file-paste]").ShouldBeEmpty();
+        host.FindAll("[data-fl-file-paste]").ShouldBeEmpty();
+        host.Find("[data-fl-file-drop]").GetAttribute("data-fl-file-drop").ShouldBe("");
         host.FindAll("button").ShouldNotContain(button => button.TextContent.Trim() == "Upload files");
     }
 
