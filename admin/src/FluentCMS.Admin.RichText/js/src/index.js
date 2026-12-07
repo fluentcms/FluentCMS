@@ -438,8 +438,8 @@ export async function create(element, toolbar, host, json, options) {
         // The href of the link at the selection, or null.
         link: () => (editor.isActive("link") ? editor.getAttributes("link").href ?? null : null),
         // A link the server would refuse is not set; an empty selection outside a link gets the address as its text. Focus
-        // returns once the Enter that confirmed the address has ended: Tiptap focuses at once in Safari, where that Enter would
-        // then reach the text too and replace the selection (#3651).
+        // returns once the Enter that confirmed the address has ended: Tiptap focuses at once in Safari and on iOS, iPadOS and
+        // Android (Chrome on Android too), where that Enter would then reach the text too and replace the selection (#3651).
         setLink: (href) => {
             const value = href?.trim();
             if (!isSafeHref(value)) {

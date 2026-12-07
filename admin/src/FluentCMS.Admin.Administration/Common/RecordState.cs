@@ -7,4 +7,7 @@ public enum RecordState
     Ready,
     NotFound,
     Failed,
+
+    // The caller may not see the record, as a key above its reach.
+    Forbidden,
 }

@@ -151,7 +151,7 @@
     private RenderFragment FilterMenu(string id, string name, string label, string? value, string any, IReadOnlyList<(string Value, string Text)> choices, bool busy = false) =>
         @<text>
             <FlButton IconEnd="FlIcons.ChevronDown" popovertarget="@id" aria-haspopup="menu" Busy="@busy">
-                <span class="fl-toolbar__label">@label</span><span class="fl-toolbar__value">@(choices.Where(choice => choice.Value == value).Select(choice => choice.Text).FirstOrDefault() ?? L["Members.Filters.Any"].Value)</span>
+                <span class="fl-toolbar__label">@label</span><span class="fl-toolbar__value">@(choices.Where(choice => choice.Value == value).Select(choice => choice.Text).FirstOrDefault() ?? any)</span>
             </FlButton>
             <FlMenu id="@id" Label="@label">
                 <FlMenuGroup Value="@(value ?? "")" ValueChanged="@((string chosen) => SetFilter(name, chosen))" aria-label="@label">

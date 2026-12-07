@@ -20,11 +20,16 @@ internal sealed class SessionStorageInterop(IJSRuntime js) : ISessionStorage
         }
     }
 
+    // A write the storage has no room for fails in every browser with a QuotaExceededError, whose message names the quota.
     public async ValueTask SetAsync(string key, string value)
     {
         try
         {
             await js.InvokeVoidAsync("sessionStorage.setItem", key, value);
+        }
+        catch (JSException exception) when (exception.Message.Contains("quota", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new TabStorageFullException(exception);
         }
         catch (JSException exception)
         {

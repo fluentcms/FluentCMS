@@ -499,7 +499,7 @@
     <value>Not saved: the role gives a permission you do not hold. Making or changing a group needs every grant of its role, the one it has and the one it gets.</value>
   </data>
   <data name="Members.GroupForm.Gone" xml:space="preserve">
-    <value>The group {0} no longer exists.</value>
+    <value>The group {0} no longer exists. Save makes a new group of these values.</value>
   </data>
   <data name="Members.GroupForm.Failed" xml:space="preserve">
     <value>The group could not be saved. Try again.</value>
@@ -590,5 +590,11 @@
   </data>
   <data name="Members.GroupList.DeleteText" xml:space="preserve">
     <value>The group {0} is deleted. Its {1} members leave it and lose what its role gives them. This cannot be undone.</value>
+  </data>
+  <data name="Members.GroupList.DeleteTextOne" xml:space="preserve">
+    <value>The group {0} is deleted. Its one member leaves it and loses what its role gives. This cannot be undone.</value>
+  </data>
+  <data name="Members.GroupList.DeleteTextNone" xml:space="preserve">
+    <value>The group {0} is deleted. It has no members. This cannot be undone.</value>
   </data>
 </root>

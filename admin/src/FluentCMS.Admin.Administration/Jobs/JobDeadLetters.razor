@@ -66,7 +66,7 @@
         new("attempts", L["Jobs.List.Attempts"], job => @<text>@Formats.Number(job.Attempts)</text>) { Numeric = true },
         new("when", L["Jobs.DeadJobs.When"], job => @<text>@if (job.DeadLetteredAt is { } at) { <time>@Formats.DateTime(at)</time> }</text>),
         new("error", L["Jobs.DeadJobs.LastError"], job => @<span class="fl-table__truncate" dir="auto" title="@JobTexts.Error(job.LastError, L)">@JobTexts.Error(job.LastError, L)</span>),
-        new("actions", L["Jobs.DeadJobs.Actions"], job => @<FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="@(() => RetryAsync(job))">@L["Jobs.DeadJobs.Retry"]<span class="fl-visually-hidden">@L["Jobs.DeadJobs.Which", job.Type, When(job)]</span></FlButton>) { ActionsColumn = true },
+        new("actions", L["Jobs.DeadJobs.Actions"], job => @<FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.RefreshCw" Disabled="@busy" OnClick="@(() => RetryAsync(job))">@L["Jobs.DeadJobs.Retry"]<span class="fl-visually-hidden">@L["Jobs.DeadJobs.Which", job.Type, When(job)]</span></FlButton>) { ActionsColumn = true },
     ];
 
     protected override Task OnInitializedAsync() => ReadAsync(1);

@@ -51,36 +51,34 @@
                     @{
                         var siteError = sitesError ?? Field("siteIds");
                     }
-                    <div class="fl-field" role="group" aria-labelledby="key-sites-label" aria-describedby="@Described("key-sites", siteError)">
-                        <div class="fl-field__label" id="key-sites-label">@L["ApiKeys.New.Sites"]</div>
+                    <FlField Label="@L["ApiKeys.New.Sites"]" Group Help="@L["ApiKeys.New.SitesHelp"]" Error="@siteError">
                         <div class="fl-cluster fl-cluster--gap-4">
                             @if (MayBindToNoSite)
                             {
                                 <FlCheckbox id="key-every-site" Label="@L["ApiKeys.New.EverySite"]" Disabled="@busy" Value="@everySite" ValueExpression="@(() => everySite)"
-                                            ValueChanged="@(value => (everySite, sitesError) = (value, null))" aria-invalid="@Invalid(siteError)" />
+                                            ValueChanged="@(value => (everySite, sitesError) = (value, null))" />
                             }
                             @foreach (var site in Context.Sites)
                             {
-                                <FlCheckbox @key="site.Id" id="@($"key-site-{site.Id:N}")" Label="@site.Name" Disabled="@(busy || everySite)" Value="@sites.Contains(site.Id)"
-                                            ValueExpression="@(() => shown)" ValueChanged="@(value => Choose(sites, site.Id, value))" aria-invalid="@Invalid(siteError)" />
+                                var on = sites.Contains(site.Id);
+                                <FlCheckbox @key="site.Id" id="@($"key-site-{site.Id:N}")" Label="@site.Name" Disabled="@(busy || everySite)" Value="@on"
+                                            ValueExpression="@(() => on)" ValueChanged="@(value => Choose(sites, site.Id, value))" />
                             }
                         </div>
-                        @Message("key-sites", siteError, L["ApiKeys.New.SitesHelp"])
-                    </div>
+                    </FlField>
                     @if (Context.Schema?.Types is { Count: > 0 } schemaTypes)
                     {
                         var typeError = Field("typeNames");
-                        <div class="fl-field" role="group" aria-labelledby="key-types-label" aria-describedby="@Described("key-types", typeError)">
-                            <div class="fl-field__label" id="key-types-label">@L["ApiKeys.New.Types"]</div>
+                        <FlField Label="@L["ApiKeys.New.Types"]" Group Help="@L["ApiKeys.New.TypesHelp"]" Error="@typeError">
                             <div class="fl-cluster fl-cluster--gap-4">
                                 @foreach (var type in schemaTypes)
                                 {
-                                    <FlCheckbox @key="type.Name" id="@($"key-type-{type.Name}")" Label="@AdminLabels.Type(type, AdminTexts)" Disabled="@busy" Value="@types.Contains(type.Name)"
-                                                ValueExpression="@(() => shown)" ValueChanged="@(value => Choose(types, type.Name, value))" aria-invalid="@Invalid(typeError)" />
+                                    var on = types.Contains(type.Name);
+                                    <FlCheckbox @key="type.Name" id="@($"key-type-{type.Name}")" Label="@AdminLabels.Type(type, AdminTexts)" Disabled="@busy" Value="@on"
+                                                ValueExpression="@(() => on)" ValueChanged="@(value => Choose(types, type.Name, value))" />
                                 }
                             </div>
-                            @Message("key-types", typeError, L["ApiKeys.New.TypesHelp"])
-                        </div>
+                        </FlField>
                     }
                 </div>
             </FlCard>
@@ -137,7 +135,6 @@
     private bool created;
     private bool disposed;
     private Guid? siteRead;
-    private bool shown = false;
 
     // Told the new key's id and secret, which this form does not keep.
     [Parameter, EditorRequired]
@@ -168,18 +165,6 @@
     public void Dispose() => disposed = true;
 
     private string? Field(string path) => ApiKeyProblems.FieldError(problem, path, L);
-
-    private static string? Invalid(string? error) => error is null ? null : "true";
-
-    private static string Described(string id, string? error) => error is null ? $"{id}-help" : $"{id}-error {id}-help";
-
-    private RenderFragment Message(string id, string? error, string help) => @<text>
-        @if (error is not null)
-        {
-            <p class="fl-field__error" id="@($"{id}-error")"><FlIcon Icon="FlIcons.CircleAlert" />@error</p>
-        }
-        <p class="fl-field__help" id="@($"{id}-help")">@help</p>
-    </text>;
 
     private void Choose<T>(HashSet<T> chosen, T value, bool on)
     {

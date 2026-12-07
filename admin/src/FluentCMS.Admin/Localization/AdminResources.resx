@@ -99,6 +99,10 @@
   <data name="Authentication.Gate.SigningIn" xml:space="preserve">
     <value>Signing in…</value>
   </data>
+  <data name="Authentication.Gate.UnsavedLost" xml:space="preserve">
+    <value>Your session ended. Changes on this page that were not saved are lost.</value>
+    <comment>Under "Signing in…" when the session ended while the page held changes that no draft keeps.</comment>
+  </data>
   <data name="Authentication.Gate.SigningOut" xml:space="preserve">
     <value>Signing out…</value>
   </data>
@@ -354,6 +358,18 @@
   <data name="Shell.Palette.Open" xml:space="preserve">
     <value>Go to…</value>
   </data>
+  <data name="Shell.Palette.KeyApple" xml:space="preserve">
+    <value>⌘</value>
+    <comment>The key cap of the Command key on Apple platforms.</comment>
+  </data>
+  <data name="Shell.Palette.KeyControl" xml:space="preserve">
+    <value>Ctrl</value>
+    <comment>The key cap of the Control key.</comment>
+  </data>
+  <data name="Shell.Palette.KeyK" xml:space="preserve">
+    <value>K</value>
+    <comment>The key cap of the K key, which opens the palette with Ctrl or ⌘.</comment>
+  </data>
   <data name="Shell.Palette.Placeholder" xml:space="preserve">
     <value>Go to a page or start an entry</value>
   </data>
@@ -478,9 +494,6 @@
   </data>
   <data name="Content.List.Next" xml:space="preserve">
     <value>Next page</value>
-  </data>
-  <data name="Content.List.PageOf" xml:space="preserve">
-    <value>Page {0} of {1}</value>
   </data>
   <data name="Content.List.ColumnsTitle" xml:space="preserve">
     <value>Choose columns</value>

@@ -181,6 +181,43 @@ public sealed class RolePageTests : RolesTestContext
         LastWrite(HttpMethod.Put)["grants"]![0]!.ToJsonString().ShouldBe("""{"permission":"schema.read","constraints":{"locales":["en"]}}""");
     }
 
+    // Only the member the user changed is written: one the editor does not know, and the resources, go back as read.
+    [Fact]
+    public void AMemberTheEditorDoesNotKnowAndTheResourcesAreKeptThroughAnEditOfAnotherLimit()
+    {
+        RoleOf(Reviewers)["grants"]![0]!["constraints"] = new JsonObject { ["tenants"] = new JsonArray("north"), ["resources"] = new JsonArray(PressKit) };
+        var app = Open($"roles/{Reviewers:D}");
+        app.WaitForAssertion(() => Box(app, "schema.read"));
+
+        app.Find("main [data-limited='schema.read'] button").Click();
+        app.Find("dialog#role-drawer").TextContent.ShouldContain("kept as they are");
+        app.Find("dialog#role-drawer input[type=checkbox]").Change(true);
+        Button(app, "Done").Click();
+        Save(app);
+
+        app.WaitForAssertion(() => Writes.Count.ShouldBe(1));
+        var sent = LastWrite(HttpMethod.Put)["grants"]![0]!["constraints"]!;
+        JsonNode.DeepEquals(sent["tenants"], new JsonArray("north")).ShouldBeTrue(sent.ToJsonString());
+        JsonNode.DeepEquals(sent["resources"], new JsonArray(PressKit)).ShouldBeTrue(sent.ToJsonString());
+        JsonNode.DeepEquals(sent["locales"], new JsonArray("en")).ShouldBeTrue(sent.ToJsonString());
+    }
+
+    [Fact]
+    public void AGrantRefusedOnItsLimitsOpensThemInTheDrawer()
+    {
+        RoleOf(Reviewers)["grants"]![0]!["constraints"] = new JsonObject { ["locales"] = new JsonArray("en") };
+        Refuse = (method, _) => method == HttpMethod.Put ? Problem(HttpStatusCode.BadRequest, "FCMS2311", "grants[0].constraints.locales") : null;
+        var app = Open($"roles/{Reviewers:D}");
+        app.WaitForAssertion(() => Box(app, "schema.read"));
+
+        Save(app);
+
+        app.WaitForAssertion(() => app.Find("dialog#role-drawer").TextContent.ShouldContain("Limits of schema.read"));
+        var drawer = app.Find("dialog#role-drawer");
+        drawer.QuerySelector(".fl-field__error")!.TextContent.Trim().ShouldBe("The server refused this limit.");
+        drawer.QuerySelectorAll("input[type=checkbox]").ShouldAllBe(box => box.GetAttribute("aria-invalid") == "true");
+    }
+
     [Fact]
     public void AGrantTheCallerDoesNotHoldIsMarked()
     {

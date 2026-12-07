@@ -1,7 +1,7 @@
 @* The states of the whole page of one record (admin/design/users-states.html#loading, #not-found, #failed; the same in the
    pages of members, API keys and jobs): while it is read, its header with the way back and the area's heading, a status
-   line and the cards in outline; a record the server does not know, and a read that failed, as a card whose empty state
-   carries the page's heading. *@
+   line and the cards in outline; a record the server does not know, one the caller may not see, and a read that failed,
+   as a card whose empty state carries the page's heading. *@
 
 @switch (State)
 {
@@ -29,6 +29,15 @@
         <div class="fl-stack fl-app-shell__page">
             <FlCard aria-labelledby="record-state-title">
                 <FlEmptyState id="record-state" HeadingLevel="1" Icon="FlIcons.Search" Title="@NotFoundHeading" Text="@NotFoundText">
+                    <Actions><FlButton Icon="FlIcons.ArrowLeft" DirectionalIcon Href="@BackHref">@BackText</FlButton></Actions>
+                </FlEmptyState>
+            </FlCard>
+        </div>
+        break;
+    case RecordState.Forbidden:
+        <div class="fl-stack fl-app-shell__page">
+            <FlCard aria-labelledby="record-state-title">
+                <FlEmptyState id="record-state" HeadingLevel="1" Icon="FlIcons.Lock" Title="@(ForbiddenHeading ?? string.Empty)" Text="@ForbiddenText">
                     <Actions><FlButton Icon="FlIcons.ArrowLeft" DirectionalIcon Href="@BackHref">@BackText</FlButton></Actions>
                 </FlEmptyState>
             </FlCard>
@@ -78,4 +87,10 @@
 
     [Parameter]
     public EventCallback OnRetry { get; set; }
+
+    [Parameter]
+    public string? ForbiddenHeading { get; set; }
+
+    [Parameter]
+    public string? ForbiddenText { get; set; }
 }
