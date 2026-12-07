@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using FluentCMS.Admin;
 using FluentCMS.Admin.Actions;
 using FluentCMS.Admin.Api;
+using FluentCMS.Admin.Fields;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Plugins.AiAssist.Admin.Api;
 using Microsoft.Extensions.Localization;
@@ -40,7 +41,7 @@ internal static class AiActionNames
     public const string Media = "media";
 }
 
-// An action of the half on a field of the form (spec 5.5): it shows the panel of AiSuggestions and puts the suggestion the
+// An action of the half on a field of the form (spec 5.5): it shows AiSuggestionDialog and puts the suggestion the
 // user accepted into the draft, or for translate into the draft of the locale chosen, as an unsaved change; anything else
 // leaves the draft as it was. It saves nothing.
 public abstract class AiFieldAction : FieldActionBase
@@ -54,7 +55,12 @@ public abstract class AiFieldAction : FieldActionBase
         _texts = texts;
     }
 
-    public override string Label => _texts[$"Ai.Action.{LabelKey}"];
+    // The menu's label ends with "…", since the action opens its panel before anything changes (B26).
+    public override string Label => _texts["Ai.Action.Asks", ActionName];
+
+    public override string? Icon => "sparkles";
+
+    private protected string ActionName => _texts[$"Ai.Action.{LabelKey}"];
 
     private protected IStringLocalizer<AiAssistResources> Texts => _texts;
 
@@ -89,7 +95,8 @@ public abstract class AiFieldAction : FieldActionBase
     private protected virtual AiSuggestionRequest Request(FieldActionContext context) => new()
     {
         Action = Name,
-        Label = Label,
+        Label = ActionName,
+        FieldLabel = FieldEditorBase.LabelOf(context.Field),
         Type = context.Type.Name,
         Field = context.Field.Name,
         Locale = context.ContentLocale,
@@ -242,7 +249,7 @@ public sealed class AssetAltTextAction(IAdminOverlays overlays, IStringLocalizer
     private protected override bool Applies(FieldActionContext context) => AiFieldValues.Ids(context.Value).Count > 0;
 
     private protected override AiSuggestionRequest Request(FieldActionContext context) =>
-        base.Request(context) with { Type = null, Field = null, Text = null, Images = AiFieldValues.Ids(context.Value), ForAsset = true };
+        base.Request(context) with { Type = null, Field = null, FieldLabel = null, Text = null, Images = AiFieldValues.Ids(context.Value), ForAsset = true };
 }
 
 // What the half reads of a field's value: a text field's text, and a media field's id or ids, as the form holds them or as
