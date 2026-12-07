@@ -57,33 +57,10 @@
                 }
                 else
                 {
-                    @* Written by hand on the library's classes: a selectable FlTable always adds the checkbox of the page and names
-                       each checkbox "Select {0}", and a checkbox in a templated cell gets neither the narrow column nor the
-                       chosen row's colour. *@
-                    <div class="fl-table-scroll" role="region" aria-label="@TypeLabel" tabindex="0">
-                        <table class="fl-table">
-                            <thead>
-                                <tr>
-                                    <th class="fl-table__select"><span class="fl-visually-hidden">@L["Content.Relation.ChosenColumn"]</span></th>
-                                    <th scope="col">@LabelTitle</th>
-                                    <th scope="col">@L["Content.List.Column.Status"]</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var entry in entries)
-                                {
-                                    var row = entry;
-                                    <tr @key="row.Id">
-                                        <td class="fl-table__select">
-                                            <span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" checked="@chosen.Contains(row.Id)" aria-label="@L["Content.Relation.ChooseRow", AdminLabels.Entry(target, row)]" @onchange="@(args => Toggle(row, args))" /></span>
-                                        </td>
-                                        <th scope="row">@LabelCell(row)</th>
-                                        <td>@StatusCell(row)</td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
+                    <FlTable TRow="ContentEntry" Label="@TypeLabel" Rows="@entries" RowId="@(row => row.Id.ToString("D"))" Columns="@SeveralColumns"
+                             SelectionName="@(DialogId + "-chosen")" SelectionTitle="@L["Content.Relation.ChosenColumn"]"
+                             SelectionLabel="@(row => L["Content.Relation.ChooseRow", AdminLabels.Entry(target, row)])"
+                             SelectedIds="@ChosenIds" SelectedIdsChanged="ChangeChosen" />
                     @if (cursor is not null)
                     {
                         <div class="fl-cluster"><FlButton @ref="moreButton" Icon="FlIcons.ChevronDown" Busy="@loading" OnClick="LoadMoreAsync">@L["Content.Relation.LoadMore"]</FlButton></div>
@@ -123,7 +100,8 @@
     private FlButton? chooseButton;
     private bool focusAfterMore;
     private IReadOnlyList<FlColumn<ContentEntry>> oneColumns = [];
-    private SchemaTypeDescription? oneColumnsOf;
+    private IReadOnlyList<FlColumn<ContentEntry>> severalColumns = [];
+    private SchemaTypeDescription? columnsOf;
 
     private SchemaTypeDescription Target => pick!.Target;
 
@@ -272,13 +250,13 @@
 
     private void ChooseOne(ContentEntry entry) => chosen = [entry.Id];
 
+    private IReadOnlyList<string> ChosenIds => [.. chosen.Select(id => id.ToString("D"))];
+
     // The entries are kept in the order they were chosen in; one the pages do not show keeps its place.
-    private void Toggle(ContentEntry entry, ChangeEventArgs args)
+    private void ChangeChosen(IReadOnlyList<string> ids)
     {
-        var on = args.Value is true || (args.Value is string text && bool.TryParse(text, out var value) && value);
-        chosen = on
-            ? chosen.Contains(entry.Id) ? chosen : [.. chosen, entry.Id]
-            : [.. chosen.Where(id => id != entry.Id)];
+        var now = ids.Select(Guid.Parse).ToHashSet();
+        chosen = [.. chosen.Where(now.Contains), .. now.Where(id => !chosen.Contains(id))];
     }
 
     private void Choose() => Close([.. chosen.Select(id => known.GetValueOrDefault(id) ?? new ContentEntry { Id = id })]);
@@ -310,24 +288,36 @@
         }
     }
 
-    // One entry is chosen by a radio in a templated cell, as the library's table has it; the column of row actions keeps it
-    // narrow and its heading out of sight.
+    // One entry is chosen by a radio in the table's column of a choice, several by the table's own checkboxes.
     private IReadOnlyList<FlColumn<ContentEntry>> OneColumns
     {
         get
         {
-            if (oneColumnsOf != Target)
-            {
-                oneColumns =
-                [
-                    new("choice", L["Content.Relation.ChosenColumn"], ChoiceCell) { Actions = true },
-                    new("label", LabelTitle, LabelCell) { RowHeader = true },
-                    new("status", L["Content.List.Column.Status"], StatusCell),
-                ];
-                oneColumnsOf = Target;
-            }
-
+            Columns();
             return oneColumns;
+        }
+    }
+
+    private IReadOnlyList<FlColumn<ContentEntry>> SeveralColumns
+    {
+        get
+        {
+            Columns();
+            return severalColumns;
+        }
+    }
+
+    private void Columns()
+    {
+        if (columnsOf != Target)
+        {
+            severalColumns =
+            [
+                new("label", LabelTitle, LabelCell) { RowHeader = true },
+                new("status", L["Content.List.Column.Status"], StatusCell),
+            ];
+            oneColumns = [new("choice", L["Content.Relation.ChosenColumn"], ChoiceCell) { Choice = true }, .. severalColumns];
+            columnsOf = Target;
         }
     }
 
