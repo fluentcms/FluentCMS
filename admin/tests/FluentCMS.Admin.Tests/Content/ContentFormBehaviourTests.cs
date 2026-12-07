@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.Json.Nodes;
 using Bunit;
 using FluentCMS.Admin.Forms;
@@ -106,14 +107,14 @@ public sealed class ContentFormBehaviourTests : ContentFormTestContext
         Input(app, "title").Input("Mine");
         Navigation.NavigateTo("not-found");
 
-        app.WaitForAssertion(() => Dialog(app, Leave).Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => IsOpen(app, Leave).ShouldBeTrue());
         Answer(app, Leave, "Keep editing");
-        app.WaitForAssertion(() => Dialog(app, Leave).Instance.Open.ShouldBeFalse());
+        app.WaitForAssertion(() => IsOpen(app, Leave).ShouldBeFalse());
         Navigation.Uri.ShouldBe(entry);
         Input(app, "title").GetAttribute("value").ShouldBe("Mine");
 
         Navigation.NavigateTo("not-found");
-        app.WaitForAssertion(() => Dialog(app, Leave).Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => IsOpen(app, Leave).ShouldBeTrue());
         Answer(app, Leave, "Leave");
 
         app.WaitForAssertion(() => Navigation.Uri.ShouldBe("http://localhost/not-found"));
@@ -134,6 +135,31 @@ public sealed class ContentFormBehaviourTests : ContentFormTestContext
         app.WaitForAssertion(() => Navigation.Uri.ShouldBe("http://localhost/not-found"));
     }
 
+    // The guard is registered only while something is unsaved: a save, and leaving for another entry the page shows with the
+    // same form, give it up, so a clean form takes no Back (#3395).
+    [Fact]
+    public void TheLeaveGuardIsRegisteredOnlyWhileSomethingIsUnsaved()
+    {
+        var first = Content.Add("link", new JsonObject { ["title"] = "Hello" });
+        var second = Content.Add("link", new JsonObject { ["title"] = "Other" });
+        var app = Load($"content/link/{first:D}");
+        var clean = Guards();
+
+        Input(app, "title").Input("Mine");
+        Guards().ShouldBe(clean + 1);
+        Save(app);
+        app.WaitForAssertion(() => Content.Version(first).ShouldBe(2));
+        app.WaitForAssertion(() => Guards().ShouldBe(clean));
+
+        Input(app, "title").Input("Again");
+        Navigation.NavigateTo($"content/link/{second:D}");
+        app.WaitForAssertion(() => IsOpen(app, Leave).ShouldBeTrue());
+        Answer(app, Leave, "Leave");
+
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("Other"));
+        Guards().ShouldBe(clean);
+    }
+
     [Fact]
     public async Task TheDraftOfAnEndedSessionIsRestoredAndGivenUpByLeaving()
     {
@@ -151,7 +177,7 @@ public sealed class ContentFormBehaviourTests : ContentFormTestContext
         Storage[FormDrafts.StorageKey].ShouldNotBeNull();
 
         tab.Pages.NavigateTo("not-found");
-        again.WaitForAssertion(() => Dialog(again, Leave).Instance.Open.ShouldBeTrue());
+        again.WaitForAssertion(() => OnRenderer(tab, () => Dialog(again, Leave).Instance.Open).ShouldBeTrue());
         Answer(again, Leave, "Leave");
 
         again.WaitForAssertion(() => Storage[FormDrafts.StorageKey].ShouldBeNull());
@@ -168,8 +194,8 @@ public sealed class ContentFormBehaviourTests : ContentFormTestContext
         app.WaitForAssertion(() => Content.Writes.ShouldHaveSingleItem().Body["title"]!.GetValue<string>().ShouldBe("Mine"));
 
         await Shortcut(FormShortcut.Help);
-        app.WaitForAssertion(() => Dialog(app, "Keyboard shortcuts").Instance.Open.ShouldBeTrue());
-        Dialog(app, "Keyboard shortcuts").FindAll("dd").Select(item => item.TextContent).ShouldContain(Text("Content.Form.Shortcuts.Publish"));
+        app.WaitForAssertion(() => IsOpen(app, "Keyboard shortcuts").ShouldBeTrue());
+        OnRenderer(this, () => Dialog(app, "Keyboard shortcuts")).FindAll("dd").Select(item => item.TextContent).ShouldContain(Text("Content.Form.Shortcuts.Publish"));
     }
 
     [Fact]
@@ -182,7 +208,7 @@ public sealed class ContentFormBehaviourTests : ContentFormTestContext
 
         Save(app);
 
-        app.WaitForAssertion(() => Dialog(app, Conflict).Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => IsOpen(app, Conflict).ShouldBeTrue());
         Rows(app).ShouldBe([("Title", "Mine", "Hello"), ("Summary", "Before", "Theirs")]);
         app.Find(".fl-app-shell__page .fl-alert--warning .fl-alert__title").TextContent.ShouldBe(Conflict);
 
@@ -204,7 +230,7 @@ public sealed class ContentFormBehaviourTests : ContentFormTestContext
         Content.ChangeElsewhere(id, "title", "Theirs");
         Input(app, "title").Input("Mine");
         Save(app);
-        app.WaitForAssertion(() => Dialog(app, Conflict).Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => IsOpen(app, Conflict).ShouldBeTrue());
 
         Answer(app, Conflict, "Take theirs");
 
@@ -225,13 +251,12 @@ public sealed class ContentFormBehaviourTests : ContentFormTestContext
         Input(app, "title").Input("My title");
         Input(app, "summary").Input("My summary");
         Save(app);
-        app.WaitForAssertion(() => Dialog(app, Conflict).Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => IsOpen(app, Conflict).ShouldBeTrue());
 
         Answer(app, Conflict, "Compare field by field");
 
-        var compare = app.FindComponents<FlDialog>().Single(dialog => dialog.Instance.Title == Conflict && dialog.Instance.Open);
-        var title = app.FindComponents<FlRadioGroup>().Single(group => group.Instance.Options.Any(option => option.Description == "Theirs"));
-        title.Instance.Value.ShouldBe("mine");
+        var (compare, title) = OnRenderer(this, () => (ComparisonOf(app), TitleChoice(app)));
+        OnRenderer(this, () => title.Instance.Value).ShouldBe("mine");
         await app.InvokeAsync(() => title.Instance.ValueChanged.InvokeAsync("theirs"));
         compare.FindAll("button").Single(button => button.TextContent.Trim() == "Save the chosen values").Click();
 
@@ -240,9 +265,49 @@ public sealed class ContentFormBehaviourTests : ContentFormTestContext
         (Content.Writes[1].Body["title"]!.GetValue<string>(), Content.Writes[1].Body["summary"]!.GetValue<string>()).ShouldBe(("Theirs", "My summary"));
     }
 
-    private static (string Field, string Mine, string Theirs)[] Rows(IRenderedComponent<AdminApp> app) =>
+    // A refused publish of a clean form, then the user's value kept field by field and a save of it that fails: the kept value
+    // is unsaved, and leaving asks.
+    [Fact]
+    public async Task AValueKeptFromAConflictStaysUnsavedWhenItsSaveFails()
+    {
+        var id = Content.Add("link", new JsonObject { ["title"] = "Hello" });
+        var app = Load($"content/link/{id:D}");
+        Content.ChangeElsewhere(id, "title", "Theirs");
+        await Shortcut(FormShortcut.Publish);
+        app.WaitForAssertion(() => IsOpen(app, Conflict).ShouldBeTrue());
+        Answer(app, Conflict, "Compare field by field");
+
+        var (compare, title) = OnRenderer(this, () => (ComparisonOf(app), TitleChoice(app)));
+        await app.InvokeAsync(() => title.Instance.ValueChanged.InvokeAsync("mine"));
+        Content.NextWrite = _ => FakeContent.Invalid(("title", "Refused."));
+        compare.FindAll("button").Single(button => button.TextContent.Trim() == "Save the chosen values").Click();
+
+        app.WaitForAssertion(() => Content.Writes.Count.ShouldBe(2));
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("Hello"));
+        Services.GetRequiredService<IFormDraftStore>().HasUnsavedForms.ShouldBeTrue();
+        Navigation.NavigateTo("not-found");
+        app.WaitForAssertion(() => IsOpen(app, Leave).ShouldBeTrue());
+    }
+
+    // A component's state is read on its renderer's thread, which renders while a test runs.
+    private static T OnRenderer<T>(BunitContext context, Func<T> read) => context.Renderer.Dispatcher.InvokeAsync(read).GetAwaiter().GetResult();
+
+    private bool IsOpen(IRenderedComponent<AdminApp> app, string title) => OnRenderer(this, () => Dialog(app, title).Instance.Open);
+
+    private static IRenderedComponent<FlDialog> ComparisonOf(IRenderedComponent<AdminApp> app) =>
+        app.FindComponents<FlDialog>().Single(dialog => dialog.Instance.Title == Conflict && dialog.Instance.Open);
+
+    // The choice of the title in the comparison, whose newer value is "Theirs".
+    private static IRenderedComponent<FlRadioGroup> TitleChoice(IRenderedComponent<AdminApp> app) =>
+        app.FindComponents<FlRadioGroup>().Single(group => group.Instance.Options.Any(option => option.Description == "Theirs"));
+
+    // The location-changing handlers registered with the navigation, which Blazor has no public count of.
+    private int Guards() => OnRenderer(this, () =>
+        ((System.Collections.ICollection)typeof(NavigationManager).GetField("_locationChangingHandlers", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(Navigation)!).Count);
+
+    private (string Field, string Mine, string Theirs)[] Rows(IRenderedComponent<AdminApp> app) =>
     [
-        .. Dialog(app, Conflict).FindAll("dl").Select(list => (
+        .. OnRenderer(this, () => Dialog(app, Conflict)).FindAll("dl").Select(list => (
             list.PreviousElementSibling!.TextContent,
             list.QuerySelectorAll("dd")[0].TextContent,
             list.QuerySelectorAll("dd")[1].TextContent)),

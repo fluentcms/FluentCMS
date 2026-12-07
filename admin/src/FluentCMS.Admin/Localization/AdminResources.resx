@@ -1678,6 +1678,9 @@
   <data name="Content.FieldActions.ChangedIn" xml:space="preserve">
     <value>{0} changed {1} in {2}. The change is not saved yet.</value>
   </data>
+  <data name="Content.FieldActions.ChangedInKept" xml:space="preserve">
+    <value>{0} changed {1} in {2}, replacing the text of it kept from your last session. The change is not saved yet.</value>
+  </data>
   <data name="Content.FieldActions.Stayed" xml:space="preserve">
     <value>The value of {0} for {1} was dropped, since the form stayed in this locale. Nothing is changed.</value>
   </data>
@@ -1686,6 +1689,9 @@
   </data>
   <data name="Content.FieldActions.DroppedReadOnly" xml:space="preserve">
     <value>The value of {0} for {1} was dropped, since you may not change {2} in {1}. Nothing is changed.</value>
+  </data>
+  <data name="Content.FieldActions.DroppedNotLoaded" xml:space="preserve">
+    <value>The value of {0} for {1} was dropped, since the entry could not be loaded in {1}. Nothing is changed.</value>
   </data>
   <data name="Content.FieldActions.Failed" xml:space="preserve">
     <value>The action failed. The browser's console has the cause.</value>
