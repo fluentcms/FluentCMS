@@ -17,7 +17,7 @@
     @* The value as it is, read-only, so the form still shows it and keeps it. *@
     <FlField class="@Parts?.Class" Label="@Label" Required="@Required" Error="@ErrorText" Help="@Help">
         <FlAlert Tone="FlBadgeTone.Warning">@L[unavailable ? "RichText.Editor.Unavailable" : "RichText.Editor.Unsupported"]</FlAlert>
-        <FlTextArea Value="@JsonText" ValueExpression="@(() => JsonText)" ReadOnly Mono Rows="9" spellcheck="false" dir="ltr" />
+        <FlTextArea id="@textboxId" Value="@JsonText" ValueExpression="@(() => JsonText)" ReadOnly Mono Rows="9" spellcheck="false" dir="ltr" />
     </FlField>
 }
 else

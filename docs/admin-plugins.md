@@ -272,6 +272,8 @@ The admin's target is WCAG 2.2 AA, and a field editor of a half sits in the admi
 - **Work by keyboard alone**, with a visible focus and targets of at least 24 by 24 CSS pixels, and give a dragged interaction another way.
 - **Put every text in the resources**, so that it is translated with the half and marked under the pseudo-cultures ([translating the admin](admin-translating.md#the-pseudo-cultures)).
 
+An editor that wraps its input in `FieldFrame` gets the library's field for a labelled frame of one control. There, `Note` is joined to the help, so there is no `{id}__note` part, and `Meta` is drawn as the field's hint. A blank `Label` throws, so pass a label or leave it null. The library's field wires only the library's own controls, so an editor with a native input of its own still sets `aria-describedby` and `aria-invalid` on it itself.
+
 [Accessibility of the admin](admin-accessibility.md) says what CI checks of every page, a half's among them, and holds the script of the screen reader pass, whose steps a half's page can follow.
 
 ## What a half cannot do

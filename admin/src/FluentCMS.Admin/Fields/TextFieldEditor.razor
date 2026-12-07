@@ -5,13 +5,14 @@
 @inherits FieldEditorBase
 @inject IStringLocalizer<AdminResources> L
 
-<FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@Error" Help="@Help" Meta="@Count" MetaOver="@(text?.Length > Field.Validation.MaxLength)">
+<FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@Error" Help="@Help">
     <FlTextInput @ref="input"
                  id="@id"
                  Type="@InputType"
                  Size="@(Parts?.Title == true ? FlSize.Large : FlSize.Medium)"
                  ReadOnly="@ReadOnly"
                  UpdateOnInput="true"
+                 AdvisoryMaxLength="@FieldValues.Counted(Field, text, ReadOnly)"
                  Value="@Shown"
                  ValueChanged="@ChangeTextAsync"
                  ValueExpression="@(() => text)"
@@ -19,9 +20,6 @@
                  autocomplete="@(IsText ? null : "off")"
                  lang="@(IsText ? ContentLocale : null)"
                  dir="@(IsText ? TextDirection : LeftToRight)"
-                 required="@Required"
-                 aria-invalid="@(Error is null ? null : "true")"
-                 aria-describedby="@FieldFrame.DescribedBy(id, Error, Help, null, Count)"
                  @onblur="BlurAsync" />
 </FieldFrame>
 
@@ -45,8 +43,6 @@
 
     // A read-only field without a value says so.
     private string? Shown => ReadOnly && string.IsNullOrEmpty(text) ? L["Content.Form.NoValue"] : text;
-
-    private string? Count => FieldValues.Counted(Field, text, ReadOnly);
 
     protected override void OnParametersSet() => text = FieldValues.Text(Value) ?? Value?.ToJsonString();
 

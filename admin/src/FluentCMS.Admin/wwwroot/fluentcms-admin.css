@@ -156,15 +156,6 @@ td > .admin-wrap {
       max-inline-size: 100%;
       vertical-align: middle;
     }
-
-    /* A link of the text flows with its words: the library's link is a box
-       of the size of a target, which breaks the line before the words that
-       follow a long one. A link in a sentence needs no such size (WCAG
-       2.5.8, inline). Until the library has a link for running text (its
-       issue 261). */
-    & .fl-link {
-      display: inline;
-    }
   }
 }
 

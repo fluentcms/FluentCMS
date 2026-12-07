@@ -78,6 +78,13 @@ public abstract class ContentFormTestContext : AdminTestContext
     protected static string[] Problems(IRenderedComponent<AdminApp> app) =>
         [.. app.FindAll(".fl-app-shell__page .fl-alert--danger li").Select(item => item.TextContent)];
 
+    // A link of the summary followed as the library's script follows it, which focuses the element its fragment names.
+    protected static void Follow(IRenderedComponent<AdminApp> app, string problem)
+    {
+        var link = app.FindAll(".fl-problem-summary__link").Single(found => found.TextContent.StartsWith(problem, StringComparison.Ordinal));
+        app.Find($"[id='{Uri.UnescapeDataString(link.GetAttribute("href")!.Split('#', 2)[1])}']").Focus();
+    }
+
     protected string? Focused() =>
         JSInterop.Invocations.Where(call => call.Identifier == "Blazor._internal.domWrapper.focus").Select(call => call.Arguments[0]).LastOrDefault() is ElementReference element ? element.Id : null;
 

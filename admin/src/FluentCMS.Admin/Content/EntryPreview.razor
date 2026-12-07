@@ -22,24 +22,8 @@
     <ChildContent>
         <div @ref="pane" class="fl-stack fl-stack--gap-3" tabindex="-1">
             <div class="fl-cluster fl-cluster--between">
-                @* The segmented control of the library takes a label as text, with no hidden part for the width in pixels. *@
-                <div class="fl-segmented fl-segmented--s" role="radiogroup" aria-label="@L["Content.Preview.Width"]">
-                    @foreach (var (value, label, pixels) in Widths)
-                    {
-                        <label class="fl-segmented__item" @key="value">
-                            <input class="fl-segmented__control" type="radio" name="@($"{PaneId}-width")" value="@value" checked="@(Width == value)"
-                                   @onchange="@(() => WidthChanged.InvokeAsync(value))" />
-                            @if (pixels is { } wide)
-                            {
-                                <span class="fl-segmented__label">@label<span class="fl-visually-hidden">@($" {L["Content.Preview.Pixels", wide]}")</span></span>
-                            }
-                            else
-                            {
-                                <span class="fl-segmented__label">@label</span>
-                            }
-                        </label>
-                    }
-                </div>
+                <FlSegmented id="@($"{PaneId}-width")" Size="FlSize.Small" Options="@Widths" Value="@Width" ValueExpression="@(() => Width)"
+                             ValueChanged="@(value => WidthChanged.InvokeAsync(value!))" aria-label="@L["Content.Preview.Width"]" />
                 <FlSwitch id="@($"{PaneId}-published")" Label="@L["Content.Preview.Published"]" Value="@showingPublished" ValueExpression="@(() => showingPublished)"
                           ValueChanged="ShowPublishedAsync" Disabled="@(answer?.PublishedUrl is null)" />
             </div>
@@ -75,7 +59,7 @@
             }
             else
             {
-                <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Content.Preview.Loading"]</p>
+                <FlEmptyState Busy Announce Size="FlSize.Small" Title="@L["Content.Preview.Loading"]" />
                 <div class="admin-preview__scroll"><div class="@FrameClass" aria-hidden="true"></div></div>
             }
         </div>
@@ -188,11 +172,11 @@
     [Parameter]
     public EventCallback OnClose { get; set; }
 
-    private IEnumerable<(string Value, string Label, int? Pixels)> Widths =>
+    private IReadOnlyList<FlSegmentedOption> Widths =>
     [
-        (Phone, L["Content.Preview.Phone"], 390),
-        (Tablet, L["Content.Preview.Tablet"], 820),
-        (Full, L["Content.Preview.Full"], null),
+        new(Phone, L["Content.Preview.Phone"]) { HiddenText = L["Content.Preview.Pixels", 390] },
+        new(Tablet, L["Content.Preview.Tablet"]) { HiddenText = L["Content.Preview.Pixels", 820] },
+        new(Full, L["Content.Preview.Full"]),
     ];
 
     private string FrameClass => Width is Phone or Tablet ? $"admin-preview__frame admin-preview__frame--{Width}" : "admin-preview__frame";

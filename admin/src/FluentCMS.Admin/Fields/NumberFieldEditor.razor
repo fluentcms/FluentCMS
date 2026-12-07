@@ -9,8 +9,7 @@
 <FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@Error" Help="@Help">
     @if (ReadOnly && number is null)
     {
-        <FlTextInput id="@id" ReadOnly="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => empty)" class="fl-input--short"
-                     aria-describedby="@FieldFrame.DescribedBy(id, Error, Help, null, null)" />
+        <FlTextInput id="@id" ReadOnly="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => empty)" class="fl-input--short" />
     }
     else
     {
@@ -27,9 +26,6 @@
                        ValueChanged="@ChangeNumberAsync"
                        ValueExpression="@(() => number)"
                        placeholder="@Placeholder"
-                       required="@Required"
-                       aria-invalid="@(Error is null ? null : "true")"
-                       aria-describedby="@FieldFrame.DescribedBy(id, Error, Help, null, null)"
                        @onblur="OnBlur" />
     }
 </FieldFrame>

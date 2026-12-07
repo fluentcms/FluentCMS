@@ -13,8 +13,7 @@
             <FlTextInput id="@id"
                          ReadOnly="true"
                          Value="@(Single is { } value ? OptionLabel(value) : L["Content.Form.NoValue"])"
-                         ValueExpression="@(() => empty)"
-                         aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, Help, null, null)" />
+                         ValueExpression="@(() => empty)" />
         }
         else
         {
@@ -25,9 +24,6 @@
                       Value="@Single"
                       ValueChanged="@ChangeSingleAsync"
                       ValueExpression="@(() => empty)"
-                      required="@Required"
-                      aria-invalid="@(ErrorText is null ? null : "true")"
-                      aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, Help, null, null)"
                       @onblur="OnBlur" />
         }
     </FieldFrame>
@@ -41,7 +37,7 @@ else
                 var box = boxes[index];
                 <FlCheckbox @key="box.Value"
                             @ref="box.Input"
-                            id="@($"{id}-{index + 1}")"
+                            id="@(index == 0 ? id : $"{id}-{index + 1}")"
                             Label="@box.Text"
                             Disabled="@ReadOnly"
                             Value="@box.On"

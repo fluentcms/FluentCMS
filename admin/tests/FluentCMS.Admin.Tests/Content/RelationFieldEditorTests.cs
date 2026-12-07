@@ -162,9 +162,9 @@ public sealed class RelationFieldEditorTests : RelationTesting
         var editor = Editor(Relation("tags", "tag", multiple: true), Ids(a, b));
 
         editor.WaitForAssertion(() => Labels(editor).ShouldBe(["a", "b"]));
-        editor.Find("ul.fl-sortable-list");
-        editor.FindAll(".fl-sortable-list__actions, .fl-sortable-list__handle").ShouldBeEmpty();
-        editor.FindAll("button[aria-label]").Count.ShouldBe(2);
+        editor.Find("ol.fl-sortable-list");
+        editor.FindAll("[data-fl-sortable-move], .fl-sortable-list__handle").ShouldBeEmpty();
+        editor.FindAll(".fl-sortable-list__actions button[aria-label]").Count.ShouldBe(2);
     }
 
     [Fact]

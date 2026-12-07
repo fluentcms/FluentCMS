@@ -44,7 +44,7 @@ public sealed class BlockEditorTests : ContentFormTestContext
 
         Save(app);
         app.WaitForAssertion(() => Problems(app).ShouldBe(["Sections: Out of range."]));
-        app.FindAll(".fl-alert--danger li a").Single(link => link.TextContent == "Sections").Click();
+        Follow(app, "Sections");
         app.FindComponents<RatingStub>().ShouldBeEmpty();
         gate.SetResult(typeof(RatingStub));
 

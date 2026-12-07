@@ -6,8 +6,7 @@
 <FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@Error" Help="@Help" After="@(ReadOnly ? null : FormatButton)">
     @if (ReadOnly && Value is null)
     {
-        <FlTextInput id="@id" ReadOnly="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => empty)"
-                     aria-describedby="@FieldFrame.DescribedBy(id, Error, Help, null, null)" />
+        <FlTextInput id="@id" ReadOnly="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => empty)" />
     }
     else
     {
@@ -23,9 +22,6 @@
                     placeholder="@Placeholder"
                     spellcheck="false"
                     dir="@LeftToRight"
-                    required="@Required"
-                    aria-invalid="@(Error is null ? null : "true")"
-                    aria-describedby="@FieldFrame.DescribedBy(id, Error, Help, null, null)"
                     @onblur="OnBlur" />
     }
 </FieldFrame>
