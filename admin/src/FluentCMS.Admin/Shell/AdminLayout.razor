@@ -86,7 +86,7 @@ else
     private RenderFragment HeaderReady => @<text>
         <FlButton id="palette-button" Icon="FlIcons.Search" command="show-modal" commandfor="palette" aria-haspopup="dialog"
                   aria-keyshortcuts="Control+K Meta+K" aria-label="@L["Shell.Palette.Label"]">
-            <span class="fl-app-shell__detail">@L["Shell.Palette.Open"]</span><kbd class="fl-kbd fl-app-shell__detail">@(apple ? "⌘" : "Ctrl")</kbd><kbd class="fl-kbd fl-app-shell__detail">K</kbd>
+            <span class="fl-app-shell__detail">@L["Shell.Palette.Open"]</span><kbd class="fl-kbd fl-app-shell__detail">@L[apple ? "Shell.Palette.KeyApple" : "Shell.Palette.KeyControl"]</kbd><kbd class="fl-kbd fl-app-shell__detail">@L["Shell.Palette.KeyK"]</kbd>
         </FlButton>
         <ContentLocaleMenu />
         <span class="fl-divider fl-divider--vertical fl-app-shell__detail" role="separator" aria-orientation="vertical"></span>

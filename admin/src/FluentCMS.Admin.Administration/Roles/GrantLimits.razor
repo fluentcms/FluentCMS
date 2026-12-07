@@ -54,9 +54,6 @@
     private readonly string id = ElementIds.Next("role-limits");
     private string? ruleShown = null;
 
-    // The expression the one-way values of the boxes name.
-    private bool shown = false;
-
     [Parameter, EditorRequired]
     public GrantDraft Grant { get; set; } = null!;
 
@@ -114,27 +111,17 @@
         var noneChecked = Strings(Grant.Constraints, member) is not { Count: > 0 };
         var helpText = noneChecked ? help is null ? L["Roles.Constraints.NoneChecked"].Value : L["Roles.Constraints.NoneCheckedWith", help].Value : help;
         var refused = Refused(member);
-        <div class="fl-field" role="group" aria-labelledby="@($"{id}-{member}-label")">
-            <div class="fl-field__label" id="@($"{id}-{member}-label")">@legend</div>
+        <FlField Label="@legend" Group Help="@(refused ? null : helpText)" Error="@(refused ? L["Roles.Constraints.LimitRefused"].Value : null)">
             <div class="fl-cluster fl-cluster--gap-4">
                 @foreach (var choice in choices)
                 {
+                    var on = Chosen(member, choice.Value);
                     <FlCheckbox @key="choice.Value" Label="@choice.Text" Disabled="@Disabled"
-                                Value="@Chosen(member, choice.Value)" ValueExpression="@(() => shown)"
-                                ValueChanged="@(on => ToggleAsync(member, choice.Value, on))"
-                                aria-invalid="@(refused ? "true" : null)"
-                                aria-describedby="@($"{id}-{member}-message")" />
+                                Value="@on" ValueExpression="@(() => on)"
+                                ValueChanged="@(value => ToggleAsync(member, choice.Value, value))" />
                 }
             </div>
-            @if (refused)
-            {
-                <p class="fl-field__error" id="@($"{id}-{member}-message")"><FlIcon Icon="FlIcons.CircleAlert" />@L["Roles.Constraints.LimitRefused"]</p>
-            }
-            else if (helpText is not null)
-            {
-                <p class="fl-field__help" id="@($"{id}-{member}-message")">@helpText</p>
-            }
-        </div>
+        </FlField>
     };
 
     private bool Refused(string member) =>

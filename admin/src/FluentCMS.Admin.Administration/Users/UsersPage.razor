@@ -56,6 +56,7 @@ else
     private long? invitationsCount;
     private IReadOnlyList<RoleSummary>? roles;
     private bool rolesFailed;
+    private Task? rolesReading;
     private long? usersCount;
     private bool inviting;
     private string? shownTab;
@@ -74,7 +75,7 @@ else
     ])" />;
 
     private RenderFragment InviteButton(FlButtonVariant variant) =>
-        @<FlButton Variant="@variant" Icon="FlIcons.Send" aria-haspopup="dialog" OnClick="@(() => inviting = true)">@L["Users.Invite.Heading"]</FlButton>;
+        @<FlButton Variant="@variant" Icon="FlIcons.Send" aria-haspopup="dialog" OnClick="InviteAsync">@L["Users.Invite.Heading"]</FlButton>;
 
     protected override void OnInitialized() => columns =
     [
@@ -85,7 +86,7 @@ else
     ];
 
     // The tab shown reads its own list; the other tab's count is one more small read (A2). Roles name the roles of each
-    // invitation and are offered to a new one.
+    // invitation and are offered to a new one, so they are read on the tab "Invitations" or when the dialog opens.
     protected override async Task OnParametersSetAsync()
     {
         var tab = OnInvitations ? InvitationsTab : UsersTab;
@@ -98,13 +99,22 @@ else
         shownTab = tab;
         if (OnInvitations)
         {
-            await Task.WhenAll(first ? ReadRolesAsync() : Task.CompletedTask, usersCount is null ? CountUsersAsync() : Task.CompletedTask);
+            await Task.WhenAll(RolesAsync(), usersCount is null ? CountUsersAsync() : Task.CompletedTask);
         }
         else if (first)
         {
-            await Task.WhenAll(ReadRolesAsync(), CountInvitationsAsync());
+            await CountInvitationsAsync();
         }
     }
+
+    private Task InviteAsync()
+    {
+        inviting = true;
+        return RolesAsync();
+    }
+
+    // The roles once, unless a read failed or one runs.
+    private Task RolesAsync() => roles is not null || rolesFailed ? Task.CompletedTask : rolesReading ??= ReadRolesAsync();
 
     public void Dispose()
     {
@@ -154,6 +164,10 @@ else
         catch (Exception failure) when (UserProblems.IsFailure(failure))
         {
             rolesFailed = true;
+        }
+        finally
+        {
+            rolesReading = null;
         }
     }
 

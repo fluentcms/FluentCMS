@@ -42,6 +42,7 @@
     private string? displayNameError;
     private string? problem;
     private bool busy;
+    private bool shown;
     private readonly CancellationTokenSource closing = new();
 
     [Parameter]
@@ -51,6 +52,17 @@
     public EventCallback OnClose { get; set; }
 
     private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
+
+    // A refusal that came after the dialog closed does not show at the next open.
+    protected override void OnParametersSet()
+    {
+        if (Open && !shown)
+        {
+            (emailError, displayNameError, problem) = (null, null, null);
+        }
+
+        shown = Open;
+    }
 
     public void Dispose()
     {

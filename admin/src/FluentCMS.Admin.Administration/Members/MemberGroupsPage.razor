@@ -35,7 +35,7 @@
              OnClose="@(() => (editing, changing) = (false, null))" OnChanged="ReadAsync" />
 
 <ConfirmDialog Id="delete-group-dialog" Open="@(asking is not null)" Title="@L["Members.GroupList.DeleteTitle"]"
-               Text="@(asking is { } group ? L["Members.GroupList.DeleteText", group.Name, group.Members] : " ")" Confirm="@L["Members.GroupList.DeleteConfirm"]"
+               Text="@(asking is { } group ? DeleteText(group) : " ")" Confirm="@L["Members.GroupList.DeleteConfirm"]"
                Busy="@busy" OnCancel="@(() => asking = null)" OnConfirm="DeleteAsync" />
 
 @code {
@@ -52,6 +52,13 @@
     private readonly CancellationTokenSource closing = new();
 
     private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
+
+    private string DeleteText(MemberGroupRecord group) => group.Members switch
+    {
+        0 => L["Members.GroupList.DeleteTextNone", group.Name],
+        1 => L["Members.GroupList.DeleteTextOne", group.Name],
+        var count => L["Members.GroupList.DeleteText", group.Name, count],
+    };
 
     private RenderFragment NewButton(FlButtonVariant variant) =>
         @<FlButton Variant="@variant" Icon="FlIcons.Plus" aria-haspopup="dialog" OnClick="@(() => (editing, changing, problem) = (true, null, null))">@L["Members.GroupForm.NewHeading"]</FlButton>;

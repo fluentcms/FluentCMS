@@ -45,6 +45,11 @@ public abstract class UsersTestContext : AdminTestContext
 
     internal JsonArray Invitations { get; } = [];
 
+    // The sessions and the external logins of whichever user is read.
+    internal JsonArray Sessions { get; } = [];
+
+    internal JsonArray Logins { get; } = [];
+
     private protected NavigationManager Navigation => Services.GetRequiredService<NavigationManager>();
 
     internal static JsonObject Role(Guid id, Guid? site, string name) =>
@@ -153,6 +158,12 @@ public abstract class UsersTestContext : AdminTestContext
         {
             case [] when method == HttpMethod.Get:
                 break;
+            case [] when method == HttpMethod.Patch:
+                user["mustChangePassword"] = JsonNode.Parse(body!)!["mustChangePassword"]!.DeepClone();
+                break;
+            case ["two-factor", "reset"]:
+                user["twoFactorEnabled"] = false;
+                break;
             case ["deactivate"]:
                 user["deactivatedAt"] = "2026-11-20T10:00:00+00:00";
                 break;
@@ -162,8 +173,16 @@ public abstract class UsersTestContext : AdminTestContext
             case ["roles", var role] when method == HttpMethod.Delete:
                 user["roles"]!.AsArray().Remove(user["roles"]!.AsArray().Single(held => (Guid)held!["id"]! == Guid.Parse(role)));
                 break;
-            case ["sessions"] or ["logins"]:
-                return Json(new JsonObject { ["items"] = new JsonArray() });
+            case ["sessions"]:
+                return Json(new JsonObject { ["items"] = Sessions.DeepClone() });
+            case ["logins"]:
+                return Json(new JsonObject { ["items"] = Logins.DeepClone() });
+            case ["sessions", var session] when method == HttpMethod.Delete:
+                Sessions.Remove(Sessions.Single(item => item!["id"]!.GetValue<Guid>() == Guid.Parse(session)));
+                return NoContent();
+            case ["logins", var provider] when method == HttpMethod.Delete:
+                Logins.Remove(Logins.Single(item => (string)item!["provider"]! == provider));
+                return NoContent();
             default:
                 return null;
         }

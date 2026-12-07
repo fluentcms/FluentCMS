@@ -331,7 +331,8 @@ else
         }
     }
 
-    // A read that a later one overtook is dropped; the same read twice is made once.
+    // A read that a later one overtook is dropped; the same read twice is made once. The list is shown before OnCounted is
+    // told, so that it waits for no read of the page's own, and a read that overtakes it meanwhile is left its loading state.
     private async Task ReadAddressAsync(bool again = false)
     {
         var query = new Uri(Navigation.Uri).Query;
@@ -354,6 +355,7 @@ else
         reading?.Dispose();
         var current = reading = new CancellationTokenSource();
         (loading, problem) = (true, null);
+        RecordCount? counted = null;
         StateHasChanged();
         try
         {
@@ -372,7 +374,7 @@ else
             }
 
             (items, total) = (answer.Items, answer.Total);
-            await OnCounted.InvokeAsync(new RecordCount(asked, total));
+            counted = new RecordCount(asked, total);
             if (searched)
             {
                 Announce(asked);
@@ -402,6 +404,11 @@ else
         }
 
         (loading, paging) = (false, false);
+        if (counted is not null)
+        {
+            StateHasChanged();
+            await OnCounted.InvokeAsync(counted);
+        }
     }
 
     // A read that a later one replaced, or that ends after the list is gone: neither its rows nor its failure are shown.

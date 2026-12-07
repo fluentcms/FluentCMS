@@ -124,6 +124,21 @@ public sealed class ShellTests : AdminTestContext
         Reloads().ShouldBeEmpty();
     }
 
+    // The reload ran in the language, so a later change of it may reload the tab again.
+    [Fact]
+    public async Task AStartInTheLanguageOfTheReloadTakesTheGuardOfTheReloadOut()
+    {
+        OfferCultures();
+        UseCultureCopy("fr");
+        Management.Preferences["culture"] = "fr";
+        await Storage.SetAsync(TabStorageKeys.CultureReload, "fr");
+
+        Load();
+
+        Context.Status.ShouldBe(ShellStatus.Ready);
+        Storage.Items.ShouldNotContainKey(TabStorageKeys.CultureReload);
+    }
+
     // A key or a service account has no preferences, so nothing is kept in the browser for it.
     [Fact]
     public void WithoutPreferencesTheLanguageIsTheOneTheAppStartedIn()

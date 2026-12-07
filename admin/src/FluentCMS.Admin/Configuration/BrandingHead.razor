@@ -22,6 +22,7 @@
         {
             await Document.SetPropertyAsync(AccentProperty, accent);
             await Document.SetPropertyAsync(AccentColors.OnAccentProperty, AccentColors.OnAccent(accent));
+            await Document.SetPropertyAsync(AccentColors.AccentTextProperty, AccentColors.AccentText(accent));
         }
     }
 }

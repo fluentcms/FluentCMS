@@ -27,6 +27,13 @@
 else if (state == State.Failed || (state == State.Ready && job is null))
 {
     <div class="fl-stack fl-app-shell__page">
+        @* A change refused on the job's state reads it again; when that read fails, the refusal still says why. *@
+        @if (refusal is not null)
+        {
+            <div tabindex="-1" @ref="refusalElement">
+                <FlAlert Tone="FlTone.Danger" Assertive>@refusal</FlAlert>
+            </div>
+        }
         <FlCard aria-labelledby="job-state-title">
             <div role="alert">
                 <FlEmptyState id="job-state" HeadingLevel="1" Icon="FlIcons.TriangleAlert" Title="@L["Jobs.Job.Failed"]">

@@ -9,8 +9,8 @@ namespace FluentCMS.Admin.Localization;
 
 // The interface culture of the saved preference (spec 4.17): the browser's copy follows it, and when the app started in
 // another culture than the preference chooses, the app reloads in it, with the unsaved forms kept as drafts, as at the end of
-// a session. A reload the start asks for is made once per culture in the tab, so that a copy the browser does not give back
-// cannot reload the tab again and again.
+// a session. A reload the start asks for is made once per culture in the tab until a start runs in the culture it chose, so
+// that a copy the browser does not give back cannot reload the tab again and again.
 internal interface IInterfaceLanguage
 {
     // True when the app reloads.
@@ -44,6 +44,12 @@ internal sealed class InterfaceLanguage(
         var chosen = InterfaceCulture.Choose(preferred, culture.Browser, options).Name;
         if (chosen == InterfaceCulture.Choose(culture.Copy, culture.Browser, options).Name)
         {
+            // The app runs in the culture, so a later change of the preference may reload the tab into another again.
+            if (atStart)
+            {
+                await tab.RemoveAsync(TabStorageKeys.CultureReload);
+            }
+
             return false;
         }
 

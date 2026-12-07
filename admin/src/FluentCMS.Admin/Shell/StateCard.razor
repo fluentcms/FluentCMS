@@ -28,7 +28,8 @@ else
     [Parameter]
     public bool Announce { get; set; }
 
-    // The card's own name, for a state whose title is a status: a status names no region.
+    // The card's own name, for a state whose title is a status: a status names no region, so without it the card is named by
+    // the status's text.
     [Parameter]
     public string? Label { get; set; }
 
@@ -43,7 +44,7 @@ else
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
-    private RenderFragment Card => @<FlCard aria-label="@Label" aria-labelledby="@(Label is null ? "state-title" : null)">
+    private RenderFragment Card => @<FlCard aria-label="@(Label ?? (Announce ? Heading : null))" aria-labelledby="@(Label is null && !Announce ? "state-title" : null)">
         <FlEmptyState id="state" HeadingLevel="@(Announce ? null : 1)" Busy="Spin" Announce="Announce" Icon="Icon" Title="@Heading" Text="@Text" Actions="@Actions" />
         @ChildContent
     </FlCard>;

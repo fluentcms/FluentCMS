@@ -15,28 +15,19 @@
 @inject NavigationManager Navigation
 @inject IFlToastService Toasts
 @inject IStringLocalizer<ApiKeysResources> L
+@inject IStringLocalizer<CommonResources> Common
 
 @if (Id is null)
 {
     <ApiKeyForm OnCreated="CreatedAsync" />
-}
-else if (state == State.Forbidden)
-{
-    @SecretAbove
-    <div class="fl-stack fl-app-shell__page">
-        <FlCard aria-labelledby="record-state-title">
-            <FlEmptyState id="record-state" HeadingLevel="1" Icon="FlIcons.Lock" Title="@L["ApiKeys.Key.ForbiddenHeading"]" Text="@L["ApiKeys.Key.Forbidden"]">
-                <Actions><FlButton Icon="FlIcons.ArrowLeft" DirectionalIcon Href="@ApiKeyRoutes.List">@L["ApiKeys.Key.BackToList"]</FlButton></Actions>
-            </FlEmptyState>
-        </FlCard>
-    </div>
 }
 else if (state != State.Ready || key is null)
 {
     @SecretAbove
     <RecordPageState State="@RecordStateOf(state)" Heading="@L["ApiKeys.Key.LoadingHeading"]" LoadingText="@L["ApiKeys.Key.Loading"]" BackHref="@ApiKeyRoutes.List"
                      BackText="@L["ApiKeys.Key.BackToList"]" NotFoundHeading="@L["ApiKeys.Key.NotFoundHeading"]" NotFoundText="@L["ApiKeys.Key.NotFound"]"
-                     FailedHeading="@L["ApiKeys.Key.Failed"]" TryAgainText="@L["ApiKeys.Key.TryAgain"]" OnRetry="ReadAsync" />
+                     FailedHeading="@L["ApiKeys.Key.Failed"]" TryAgainText="@L["ApiKeys.Key.TryAgain"]" OnRetry="ReadAsync"
+                     ForbiddenHeading="@L["ApiKeys.Key.ForbiddenHeading"]" ForbiddenText="@L["ApiKeys.Key.Forbidden"]" />
 }
 else
 {
@@ -163,7 +154,8 @@ else
                    Confirm="@L["ApiKeys.Confirm.Revoke"]" Busy="@busy" OnCancel="Cancel" OnConfirm="ConfirmAsync" />
 }
 
-<ApiKeyLeaveGuard Id="key-secret-leave-dialog" Asks="@(() => ShownSecret is not null || rotating)" Title="@L["ApiKeys.Leave.Title"]" Text="@L["ApiKeys.Leave.Text"]"
+<ApiKeyLeaveGuard Id="key-secret-leave-dialog" Asks="@(() => ShownSecret is not null || rotating || AddressesUnsaved)" Title="@L["ApiKeys.Leave.Title"]"
+                  Text="@(ShownSecret is not null || rotating ? L["ApiKeys.Leave.Text"] : Common["Common.Leave.Text"])"
                   Leave="@L["ApiKeys.Leave.Leave"]" Stay="@L["ApiKeys.Leave.Stay"]" OnLeave="ForgetSecret" />
 
 @code {
@@ -210,6 +202,10 @@ else
     // Null for a new key.
     [Parameter]
     public Guid? Id { get; set; }
+
+    // Addresses typed and not saved, which a page left drops.
+    private bool AddressesUnsaved => key is { Revoked: false } current
+        && ApiKeyAddresses.Format(ApiKeyAddresses.Parse(addresses)) != ApiKeyAddresses.Format(current.AllowedAddresses);
 
     private string? ShownSecret => secret is not null && secretOf is { } owner && owner == Id ? secret : null;
 
@@ -258,6 +254,7 @@ else
     private static RecordState RecordStateOf(State state) => state switch
     {
         State.NotFound => RecordState.NotFound,
+        State.Forbidden => RecordState.Forbidden,
         State.Failed => RecordState.Failed,
         _ => RecordState.Loading,
     };

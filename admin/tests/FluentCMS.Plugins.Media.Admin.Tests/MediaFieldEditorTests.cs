@@ -198,6 +198,44 @@ public sealed class MediaFieldEditorTests : MediaTestContext
     }
 
     [Fact]
+    public void GrantsLimitedToFoldersOfferThePicker()
+    {
+        Admin.GrantInFolders("media.read");
+
+        var cut = Edit(Field(), null);
+
+        cut.FindAll("button").Select(button => button.TextContent.Trim()).ShouldContain("Choose an asset");
+    }
+
+    [Fact]
+    public void APickThatKeepsAnAssetThePickerCouldNotReadKeepsItInTheField()
+    {
+        var gone = Guid.NewGuid();
+        var logo = Library.AddAsset("logo.png");
+        var cut = Edit(Field(multiple: true), Ids(gone));
+        cut.WaitForAssertion(() => Names(cut).ShouldBe([gone.ToString("D")]));
+        picker.Answer = [Item(gone, "gone"), Item(logo, "logo.png")];
+
+        Button(cut, "Choose assets").Click();
+
+        cut.WaitForAssertion(() => Written().ShouldBe([gone, logo]));
+    }
+
+    [Fact]
+    public async Task LeavingTheFormWhileThePickerIsOpenCancelsItWithoutAChange()
+    {
+        picker.Hold = new TaskCompletionSource<IReadOnlyList<MediaPickerItem>?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cut = Edit(Field(), null);
+        Button(cut, "Choose an asset").Click();
+        cut.WaitForAssertion(() => picker.Requests.ShouldHaveSingleItem());
+
+        await DisposeComponentsAsync();
+
+        picker.Canceled.ShouldBeTrue();
+        changes.ShouldBeEmpty();
+    }
+
+    [Fact]
     public void AnAssetThatCannotBeReadShowsItsIdAndOneWhoseReadFailedIsReadAgain()
     {
         var gone = Guid.NewGuid();
@@ -343,9 +381,16 @@ public sealed class MediaFieldEditorTests : MediaTestContext
 
         public TaskCompletionSource<IReadOnlyList<MediaPickerItem>?>? Hold { get; set; }
 
+        public bool Canceled { get; private set; }
+
         public Task<IReadOnlyList<MediaPickerItem>?> PickAsync(MediaPickerRequest request, CancellationToken cancellationToken = default)
         {
             Requests.Add(request);
+            cancellationToken.Register(() =>
+            {
+                Canceled = true;
+                Hold?.TrySetCanceled(cancellationToken);
+            });
             return Fails ? throw new InvalidOperationException("No outlet.") : Hold?.Task ?? Task.FromResult(Answer);
         }
     }

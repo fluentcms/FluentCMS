@@ -7,6 +7,7 @@ using FluentCMS.Admin.Content;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Plugins.Sample;
 using FluentCMS.Admin.Shell;
+using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -198,7 +199,10 @@ public sealed class ContentListBulkTests : AdminTestContext
         SelectAllMatching(app, "120");
 
         app.WaitForAssertion(() => app.FindAll("#bulk-menu button").ShouldNotBeEmpty());
-        app.FindAll("#bulk-menu button").Single(item => item.TextContent.Trim() == "Approve").Click();
+        var approve = app.FindAll("#bulk-menu button").Single(item => item.TextContent.Trim() == "Approve");
+        // The half names its icon in kebab case.
+        approve.QuerySelector("svg")!.InnerHtml.ShouldBe(Render<FlIcon>(icon => icon.Add(p => p.Icon, FlIcons.CircleCheck)).Find("svg").InnerHtml);
+        approve.Click();
         app.WaitForAssertion(() => app.Find("#confirm-bulk-text").TextContent.ShouldBe("Approve 3 reviews?"));
         Confirm(app);
 
