@@ -1,7 +1,6 @@
 @* The facts of a saved entry (admin/design/entry.html#card-info): its id, which a button copies, when it was created, last
    saved and last published in the form's locale, its version there and its type. A locale the entry has no translation in
-   has only the time the entry was created, in the first locale it had, and its type. The input is written by hand because FlTextInput has no place for
-   an action of its host inside its box (fluentcms/FluentCMS.Components#235). *@
+   has only the time the entry was created, in the first locale it had, and its type. *@
 @using System.Globalization
 @inject DocumentInterop Document
 @inject FormatService Format
@@ -10,13 +9,13 @@
 
 <FlCard id="card-info" Title="@L["Content.Info.Title"]">
     <div class="fl-stack fl-stack--gap-3">
-        <div class="fl-field">
-            <label class="fl-field__label" for="entry-id">@L["Content.Info.Id"]</label>
-            <span class="fl-input fl-input--mono" dir="ltr">
-                <input class="fl-input__control" type="text" id="entry-id" value="@Id.ToString()" readonly />
-                <button class="fl-input__action" type="button" aria-label="@L["Content.Info.CopyId"]" @onclick="CopyAsync"><FlIcon Icon="FlIcons.Copy" /></button>
-            </span>
-        </div>
+        <FlField Label="@L["Content.Info.Id"]">
+            <FlTextInput id="entry-id" Mono ReadOnly Value="@Id.ToString()" ValueExpression="@(() => shownId)" dir="ltr">
+                <Actions>
+                    <button class="fl-input__action" type="button" aria-label="@L["Content.Info.CopyId"]" @onclick="CopyAsync"><FlIcon Icon="FlIcons.Copy" /></button>
+                </Actions>
+            </FlTextInput>
+        </FlField>
         <dl class="fl-description-list admin-facts">
             @if (Created is { } created)
             {
@@ -40,6 +39,7 @@
 </FlCard>
 
 @code {
+    private readonly string? shownId = null;
     private bool copying;
 
     [Parameter, EditorRequired]

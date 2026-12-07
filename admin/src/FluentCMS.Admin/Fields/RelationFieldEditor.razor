@@ -1,7 +1,7 @@
 @* The editor of a relation field (spec 4.6, 4.9; admin/design/entry-relation.html): each chosen entry a row with its label
    (spec 4.1) and its remove button; the relation picker to choose them, offered when the caller may read the target. An
-   ordered relation to many is the library's sortable list, dragged or moved with the arrow buttons; any other is a list of
-   rows on the same classes, since the library's list always has the move buttons. The field's actions stand beside the
+   ordered relation to many is the library's sortable list, dragged or moved with the arrow buttons; any other is the same
+   list, read-only. The field's actions stand beside the
    picker's button, as in the media field. A read gives the value as references and a change writes it as ids, an id or a
    list of ids, as the Management API takes them. *@
 @inherits FieldEditorBase
@@ -23,31 +23,10 @@
     else
     {
         <div @onfocusin="@focus.Entered" @onfocusout="LeftAsync">
-            @if (CanOrder)
-            {
-                <FlSortableList TItem="ChosenEntry" id="@listId" Label="@Label" Items="@Chosen" ItemsChanged="ReorderedAsync"
-                                ItemId="@(item => item.Key)" ItemLabel="@(item => LabelOf(item.Id))">
-                    <ItemTemplate>
-                        @* The library's item has no place for an action after its move buttons, so the remove button ends the content. *@
-                        <span class="fl-cluster fl-cluster--nowrap fl-cluster--between">
-                            @EntryLabel(context.Id)
-                            @RemoveButton(context)
-                        </span>
-                    </ItemTemplate>
-                </FlSortableList>
-            }
-            else
-            {
-                <ul class="fl-sortable-list" aria-label="@Label">
-                    @foreach (var item in Chosen)
-                    {
-                        <li @key="item.Key" class="fl-sortable-list__item">
-                            <div class="fl-sortable-list__content">@EntryLabel(item.Id)</div>
-                            @RemoveButton(item)
-                        </li>
-                    }
-                </ul>
-            }
+            <FlSortableList TItem="ChosenEntry" id="@listId" Label="@Label" Items="@Chosen" ItemsChanged="ReorderedAsync" ReadOnly="@(!CanOrder)"
+                            ItemId="@(item => item.Key)" ItemLabel="@(item => LabelOf(item.Id))" ItemActions="@(ReadOnly ? null : (RenderFragment<ChosenEntry>)RemoveButton)">
+                <ItemTemplate>@EntryLabel(context.Id)</ItemTemplate>
+            </FlSortableList>
         </div>
     }
     @if (!ReadOnly && target is not null)
@@ -331,7 +310,7 @@
         Announcer.Announce(L["Content.Relation.Removed", LabelOf(removed)]);
     }
 
-    private RenderFragment? RemoveButton(ChosenEntry item) => ReadOnly ? null : __builder =>
+    private RenderFragment RemoveButton(ChosenEntry item) => __builder =>
     {
         <FlButton @ref="removeButtons[item.Key]" Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.X"
                   Label="@L["Content.Relation.Remove", LabelOf(item.Id)]" OnClick="@(() => RemoveAsync(item.Position))" />

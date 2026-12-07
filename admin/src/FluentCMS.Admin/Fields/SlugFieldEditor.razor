@@ -3,8 +3,7 @@
    from the source again. A new entry and a new locale, where the slug is empty, start locked; an entry that has a slug keeps
    it, unlocked, so that a new title does not move a published URL. The first render raises nothing, so that a source with a
    default value does not make a new form dirty. Its maxLength is counted, not enforced, as in a text field. The texts of the
-   lock name the source by its label, read from the schema, and by its name made readable until then. The input is written
-   by hand because FlTextInput has no place for an action of its host inside its box. *@
+   lock name the source by its label, read from the schema, and by its name made readable until then. *@
 @using System.Globalization
 @inherits FieldEditorBase
 @inject SiteMetadata Metadata
@@ -18,37 +17,38 @@
     }
     else
     {
-        <span class="fl-input fl-input--mono" dir="@LeftToRight">
-            <input @ref="element"
-                   class="fl-input__control"
-                   type="text"
-                   id="@id"
-                   @bind:get="Text"
-                   @bind:set="TypeAsync"
-                   @bind:event="oninput"
-                   readonly="@(ReadOnly || locked)"
-                   placeholder="@Placeholder"
-                   autocomplete="off"
-                   lang="@ContentLocale"
-                   dir="@TextDirection"
-                   required="@Required"
-                   aria-invalid="@(ErrorText is null ? null : "true")"
-                   aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, Help, Note, Count)"
-                   @onblur="OnBlur" />
-            @if (Lockable)
-            {
-                <FlTooltip Text="@L[locked ? "Content.Field.SlugLocked" : "Content.Field.SlugLockTip", SourceName]" RepeatsName="true" Context="tip">
-                    <button class="fl-input__action"
-                            type="button"
-                            aria-pressed="@(locked ? "true" : "false")"
-                            aria-label="@L["Content.Field.SlugLock", SourceName]"
-                            @attributes="tip.Attributes"
-                            @onclick="ToggleAsync">
-                        <FlIcon Icon="@(locked ? FlIcons.Lock : FlIcons.LockOpen)" />
-                    </button>
-                </FlTooltip>
-            }
-        </span>
+        <FlTextInput @ref="input"
+                     id="@id"
+                     Mono="true"
+                     ReadOnly="@(ReadOnly || locked)"
+                     UpdateOnInput="true"
+                     Value="@Text"
+                     ValueChanged="@TypeAsync"
+                     ValueExpression="@(() => shownEmpty)"
+                     placeholder="@Placeholder"
+                     autocomplete="off"
+                     lang="@ContentLocale"
+                     dir="@TextDirection"
+                     required="@Required"
+                     aria-invalid="@(ErrorText is null ? null : "true")"
+                     aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, Help, Note, Count)"
+                     @onblur="OnBlur">
+            <Actions>
+                @if (Lockable)
+                {
+                    <FlTooltip Text="@L[locked ? "Content.Field.SlugLocked" : "Content.Field.SlugLockTip", SourceName]" RepeatsName="true" Context="tip">
+                        <button class="fl-input__action"
+                                type="button"
+                                aria-pressed="@(locked ? "true" : "false")"
+                                aria-label="@L["Content.Field.SlugLock", SourceName]"
+                                @attributes="tip.Attributes"
+                                @onclick="ToggleAsync">
+                            <FlIcon Icon="@(locked ? FlIcons.Lock : FlIcons.LockOpen)" />
+                        </button>
+                    </FlTooltip>
+                }
+            </Actions>
+        </FlTextInput>
     }
 </FieldFrame>
 
@@ -56,7 +56,7 @@
     private readonly string ownId = ElementIds.Next("field");
     private string id => Parts?.Id ?? ownId;
     private readonly string? shownEmpty = null;
-    private ElementReference element;
+    private FlTextInput? input;
     private bool locked;
     private bool started;
     private string? sourceLabel;
@@ -90,7 +90,13 @@
 
     private string FromSource => Slugs.Slugify(SourceText ?? "", Field.Validation.MaxLength);
 
-    public override ValueTask FocusAsync() => element.Context is null ? ValueTask.CompletedTask : element.FocusAsync();
+    public override async ValueTask FocusAsync()
+    {
+        if (input is not null)
+        {
+            await input.FocusAsync();
+        }
+    }
 
     protected override async Task OnParametersSetAsync()
     {
