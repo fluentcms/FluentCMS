@@ -94,6 +94,7 @@ public sealed class McpClientsPageTests : McpTestContext
         cut.WaitForAssertion(() => Toasts.Titles.ShouldBe(["The client Desk agent is registered and approved."]));
         var registered = Server.Clients.Single();
         Dialog(cut, "mcp-registered-dialog").QuerySelector("input")!.GetAttribute("value").ShouldBe((string)registered["clientId"]!);
+        Button(Dialog(cut, "mcp-registered-dialog"), "Copy").HasAttribute("data-fl-copy").ShouldBeTrue();
         Server.Writes.ShouldBe(["POST mcp/clients"]);
     }
 

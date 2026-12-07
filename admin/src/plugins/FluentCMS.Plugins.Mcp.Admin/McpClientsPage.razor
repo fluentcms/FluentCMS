@@ -48,7 +48,7 @@
             {
                 <FlAlert Tone="FlBadgeTone.Danger" Assertive Title="@refused.Title">@refused.Text</FlAlert>
             }
-            <p class="admin-text">@L["Mcp.Register.Intro"]</p>
+            <p class="fl-dialog__description">@L["Mcp.Register.Intro"]</p>
             <FlField Label="@L["Mcp.Register.Name"]" Help="@L["Mcp.Register.NameHelp"]">
                 <FlTextInput @bind-Value="name" UpdateOnInput MaxLength="128" autocomplete="off" />
             </FlField>
@@ -66,10 +66,12 @@
 
 <FlDialog id="mcp-registered-dialog" Title="@L["Mcp.Registered.Title"]" Size="FlSize.Small" RequireAction Open="@(registeredId is not null)">
     <ChildContent>
-        <p class="admin-text">@L["Mcp.Registered.Text"]</p>
-        <FlField Label="@L["Mcp.Registered.Label"]">
-            <FlTextInput Value="@registeredId" ValueExpression="@(() => registeredId)" ReadOnly Mono dir="ltr" />
-        </FlField>
+        <div class="fl-stack fl-stack--gap-4">
+            <p class="fl-dialog__description">@L["Mcp.Registered.Text"]</p>
+            <FlField Label="@L["Mcp.Registered.Label"]">
+                <FlTextInput Value="@registeredId" ValueExpression="@(() => registeredId)" ReadOnly Mono Copyable dir="ltr" />
+            </FlField>
+        </div>
     </ChildContent>
     <Footer>
         <FlButton Variant="FlButtonVariant.Primary" OnClick="@(() => registeredId = null)">@L["Mcp.Registered.Done"]</FlButton>
@@ -170,7 +172,7 @@
         new("actions", L["Mcp.Clients.Actions"], ActionsCell) { Actions = true },
     ];
 
-    private RenderFragment ServiceAccounts => @<p class="admin-text">@L["Mcp.Clients.ServiceAccounts"] <a class="fl-link" href="api-keys">@L["Mcp.Clients.ManagementKeys"]</a></p>;
+    private RenderFragment ServiceAccounts => @<span>@L["Mcp.Clients.ServiceAccounts"] <a class="fl-link" href="api-keys">@L["Mcp.Clients.ManagementKeys"]</a></span>;
 
     private RenderFragment Nothing => __builder =>
     {
@@ -241,7 +243,7 @@
         }
         else if (roles is null)
         {
-            <p class="admin-text fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Mcp.Roles.Loading"]</p>
+            <div class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Mcp.Roles.Loading"]</div>
         }
         else
         {
