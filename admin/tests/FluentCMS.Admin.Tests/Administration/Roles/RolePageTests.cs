@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json.Nodes;
+using AngleSharp.Dom;
 using Bunit;
 using FluentCMS.Components;
 using Shouldly;
@@ -90,6 +91,27 @@ public sealed class RolePageTests : RolesTestContext
         app.WaitForAssertion(() => Writes.Count.ShouldBe(3));
         JsonArray expected = [.. Sent(read).Where(grant => (string)grant!["permission"]! != "users.manage").Select(grant => grant!.DeepClone()), new JsonObject { ["permission"] = "content.tag.read" }];
         JsonNode.DeepEquals(LastWrite(HttpMethod.Put)["grants"], expected).ShouldBeTrue(LastWrite(HttpMethod.Put)["grants"]!.ToJsonString());
+    }
+
+    // The field of "All grants" takes a typed pattern, and refuses an unlimited grant the role has already.
+    [Fact]
+    public void ATypedPatternIsAddedUnderAllGrants()
+    {
+        var app = Open($"roles/{Reviewers:D}");
+        app.WaitForAssertion(() => Box(app, "schema.read"));
+        var field = app.FindComponents<FlCombobox<string>>().Single();
+
+        field.InvokeAsync(() => field.Instance.ValueChanged.InvokeAsync("schema.read"));
+        AddForm(app).Submit();
+        app.WaitForAssertion(() => app.Find("main").TextContent.ShouldContain("The role already grants schema.read."));
+
+        field.InvokeAsync(() => field.Instance.ValueChanged.InvokeAsync("content.*"));
+        AddForm(app).Submit();
+        app.WaitForAssertion(() => GrantsShown(app).ShouldBe(["schema.read", "users.manage", "content.*"]));
+        Save(app);
+
+        app.WaitForAssertion(() => Writes.Count.ShouldBe(1));
+        LastWrite(HttpMethod.Put)["grants"]!.AsArray().Select(grant => (string)grant!["permission"]!).ShouldBe(["schema.read", "users.manage", "content.*"]);
     }
 
     // A tick adds a grant of exactly its name beside the pattern that gives it; clearing a box takes its one grant away and
@@ -337,6 +359,9 @@ public sealed class RolePageTests : RolesTestContext
         LeaveDialog(app).FindAll("button").Single(button => button.TextContent.Trim() == "Leave").Click();
         app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("/roles"));
     }
+
+    private static IElement AddForm(IRenderedComponent<AdminApp> app) =>
+        app.FindAll("main form").Single(form => form.QuerySelector("[role=combobox]") is not null);
 
     private static IRenderedComponent<FlDialog> LeaveDialog(IRenderedComponent<AdminApp> app) =>
         app.FindComponents<FlDialog>().Single(dialog => dialog.Instance.Title == "Leave with unsaved changes?");
