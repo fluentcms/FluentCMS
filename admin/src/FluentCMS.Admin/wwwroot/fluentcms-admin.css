@@ -378,19 +378,9 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
     }
   }
 
-  & :is(.admin-media__status, .admin-media__drop) {
+  & .admin-media__status {
     padding: var(--fl-inset-m) var(--fl-inset-m) 0;
   }
-
-  /* The place files are dropped on shows while files are held over the
-     library (MediaDropZone.ActiveClass). */
-  & .admin-media__drop {
-    display: none;
-  }
-}
-
-.media-drop-active .admin-media .admin-media__drop {
-  display: block;
 }
 
 /* The picker: a dialog as wide as the library's widest size. */
@@ -402,24 +392,14 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
   inset-block-start: 0;
 }
 
-/* The line of the picker's footer that counts what is chosen. */
-.admin-media-picker__chosen {
-  margin-inline-end: auto;
-  color: var(--fl-color-text-muted);
-}
-
-/* The details of a chosen image under its row in a media field
-   (media-field.html): the row wraps, so they take its whole width. */
+/* The details of a chosen image in the disclosure of its row in a media field
+   (media-field.html), a container so the focal point lays itself out by its
+   width. */
 .admin-media-details {
   container-type: inline-size;
   display: grid;
-  flex: 0 0 100%;
   gap: var(--fl-gap-m);
   padding: var(--fl-space-2) var(--fl-space-1-5) var(--fl-space-3);
-}
-
-.admin-media-row--open {
-  flex-wrap: wrap;
 }
 
 /* The width and the height of a preset side by side (media-presets.html). */
@@ -436,17 +416,6 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
   }
 }
 
-/* A mark in the facts of a file: an icon and a word, as "Private". */
-.admin-media__mark {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--fl-space-1);
-  vertical-align: bottom;
-}
-
-.admin-media__quiet {
-  color: var(--fl-color-text-muted);
-}
 
 /* The entries a confirmation names: the entry and where it uses the file. */
 .admin-media__entries {
@@ -552,7 +521,7 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
   }
 }
 
-/* The sliders of the focal point. The library has no slider. */
+/* The two sliders of the focal point, each beside its name. */
 .admin-focal__sliders {
   display: grid;
   gap: var(--fl-space-2);
@@ -569,22 +538,13 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
 
   & > .admin-focal__slider {
     display: grid;
-    grid-template-columns: var(--fl-space-16) minmax(0, 1fr) var(--fl-space-12);
+    grid-template-columns: var(--fl-space-16) minmax(0, 1fr);
     align-items: center;
     gap: var(--fl-space-3);
     font-size: var(--fl-font-size-s);
 
-    & > input {
-      inline-size: 100%;
+    & > .fl-slider {
       min-inline-size: 0;
-      margin: 0;
-      accent-color: var(--fl-color-accent);
-    }
-
-    & > output {
-      color: var(--fl-color-text-muted);
-      font-variant-numeric: tabular-nums;
-      text-align: end;
     }
   }
 

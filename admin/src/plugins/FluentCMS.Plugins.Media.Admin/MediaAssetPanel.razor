@@ -21,7 +21,7 @@
                         @failed.Text
                         @if (failed.Trace is { Length: > 0 } trace)
                         {
-                            <br /><span class="admin-media__quiet">@L["Media.Browser.Trace", trace]</span>
+                            <br /><span class="fl-help">@L["Media.Browser.Trace", trace]</span>
                         }
                     </ChildContent>
                     <Actions>
@@ -92,7 +92,7 @@
                             <div class="fl-description-list__item"><dt>@L["Media.Panel.Folder"]</dt><dd>@FolderPath(shown.FolderId)</dd></div>
                             @if (shown.IsPrivate)
                             {
-                                <div class="fl-description-list__item"><dt>@L["Media.Panel.Access"]</dt><dd><span class="admin-media__mark"><FlIcon Icon="FlIcons.Lock" Size="FlSize.Small" />@L["Media.Form.Private"]</span></dd></div>
+                                <div class="fl-description-list__item"><dt>@L["Media.Panel.Access"]</dt><dd><FlBadge Icon="FlIcons.Lock">@L["Media.Form.Private"]</FlBadge></dd></div>
                             }
                         </dl>
                     </FlCard>
@@ -105,7 +105,7 @@
             else
             {
                 <div class="fl-stack" aria-busy="true">
-                    <p class="fl-cluster fl-cluster--gap-2 admin-media__quiet" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Media.Panel.Loading"]</p>
+                    <p class="fl-cluster fl-cluster--gap-2 fl-help" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Media.Panel.Loading"]</p>
                     <span class="fl-skeleton fl-skeleton--block admin-media__skeleton"></span>
                     <span class="fl-skeleton"></span>
                     <span class="fl-skeleton fl-skeleton--short"></span>
@@ -115,7 +115,7 @@
         <Footer>
             @if (Unsaved)
             {
-                <span class="admin-media__quiet" role="status">@L["Media.Panel.Unsaved"]</span>
+                <span class="fl-help" role="status">@L["Media.Panel.Unsaved"]</span>
             }
             <FlButton OnClick="CloseAsync">@L["Media.Panel.Close"]</FlButton>
             @if (asset is not null && Access.Edit)
@@ -290,11 +290,11 @@
         }
         else if (usage is null)
         {
-            <p class="fl-cluster fl-cluster--gap-2 admin-media__quiet" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Media.Usage.Loading"]</p>
+            <p class="fl-cluster fl-cluster--gap-2 fl-help" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Media.Usage.Loading"]</p>
         }
         else if (rows.Count == 0)
         {
-            <p class="admin-media__quiet">@L["Media.Usage.None"]</p>
+            <p class="fl-help">@L["Media.Usage.None"]</p>
         }
         else
         {
