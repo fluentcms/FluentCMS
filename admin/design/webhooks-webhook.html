@@ -250,6 +250,9 @@
 </div>
 
 <div class="fl-stack fl-app-shell__page mock-state" id="created" data-mock-label="Created">
+<div class="fl-toast-region" id="created-toast" role="region" aria-label="Notifications">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The webhook Website rebuild was created.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="created-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
 <header class="fl-page-header">
   <a class="fl-button fl-button--subtle fl-button--icon fl-page-header__back" href="webhooks.html" aria-label="Back to the webhooks"><svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
   <div class="fl-page-header__main">
@@ -728,7 +731,7 @@
     </div>
   </div>
   <footer class="fl-dialog__footer">
-    <button class="fl-button" type="button" command="close" commandfor="delete-dialog" autofocus>Cancel</button><button class="fl-button fl-button--primary fl-button--danger" type="button" command="show-popover" commandfor="deleted-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg>Delete the webhook</button>
+    <button class="fl-button" type="button" command="close" commandfor="delete-dialog" autofocus>Cancel</button><a class="fl-button fl-button--primary fl-button--danger" href="webhooks.html#deleted-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg>Delete the webhook</a>
   </footer>
 </dialog>
 <dialog class="fl-dialog fl-dialog--s" id="leave-secret-dialog" role="alertdialog" aria-labelledby="leave-secret-dialog-title" aria-describedby="leave-secret-dialog-text">
@@ -768,9 +771,6 @@
 </div>
 <div class="fl-toast-region" id="disabled-toast" role="region" aria-label="Notifications" popover="manual">
   <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The webhook Website rebuild is disabled.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="disabled-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-</div>
-<div class="fl-toast-region" id="deleted-toast" role="region" aria-label="Notifications" popover="manual">
-  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The webhook Website rebuild was deleted.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="deleted-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 </div>
 
 <!-- frame: start -->

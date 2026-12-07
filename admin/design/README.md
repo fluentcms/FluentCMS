@@ -1626,15 +1626,15 @@ Proposed issues for FluentCMS.Components (generic parts only):
 | File | Route | What it shows |
 | --- | --- | --- |
 | `webhooks.html` | `webhooks` | The webhooks of the site: name and address, events, the switch "Enabled", a menu with "Change…" and "Delete…". Overlays: `#new-drawer`, `#change-drawer`, `#change-edited`, `#delete-dialog`. Toasts: `#enabled-toast`, `#disabled-toast`, `#saved-toast`, `#deleted-toast`. |
-| `webhooks-form.html` | `webhooks` | The form in its drawer: `#new-filled`, `#new-required`, `#new-refused` (name taken, a private address), `#new-not-valid` (address, events, types), `#new-no-types` (the schema not read), `#change-moved`, `#change-headers-refused`, `#change-forbidden`, `#change-gone`, `#change-failed`, `#change-secret-refused`. |
+| `webhooks-form.html` | `webhooks` | The form in its drawer: `#new-filled`, `#new-required`, `#new-refused` (name taken, a private address), `#new-not-valid` (address, events, types), `#new-no-types` (the schema not read), `#change-moved`, `#change-headers-refused`, `#change-forbidden`, `#change-gone`, `#change-failed`. |
 | `webhooks-states.html` | `webhooks` | `#loading`, `#none`, `#failed`, `#forbidden`, `#toggle-failed`, `#toggle-forbidden`, `#gone`; `#delete-failed-dialog`, `#delete-forbidden-dialog`. |
-| `webhooks-webhook.html` | `webhooks/{id}` | A webhook: the deliveries with the pager, the facts with the switch, "Send a ping", "Change…" and a menu with "Rotate the secret…" and "Delete…". States: `#webhook`, `#created` and `#shown` (the secret), `#rotated`, `#disabled`. Overlays: `#attempt-drawer`, `#timeout-drawer`, `#rotate-dialog`, `#delete-dialog`, `#leave-secret-dialog`, and the toasts. |
-| `webhooks-webhook-states.html` | `webhooks/{id}` | `#following`, `#result-failed`, `#result-error`, `#still-queued`, `#not-queued`, `#redeliver-not-queued`, `#queue-forbidden`, `#toggle-failed`, `#log-loading`, `#log-failed`, `#log-none`, `#loading`, `#not-found`, `#failed`, `#forbidden`; `#rotate-refused-dialog`, `#rotate-failed-dialog`, `#delete-failed-dialog`. |
+| `webhooks-webhook.html` | `webhooks/{id}` | A webhook: the deliveries with the pager, the facts with the switch, "Send a ping", "Change…" and a menu with "Rotate the secret…" and "Delete…". States: `#webhook`, `#created` (the secret, with the toast "The webhook {0} was created.") and `#shown`, `#rotated`, `#disabled`. Overlays: `#attempt-drawer`, `#timeout-drawer`, `#rotate-dialog`, `#delete-dialog` (which returns to `webhooks.html#deleted-toast`), `#leave-secret-dialog`, and the toasts. |
+| `webhooks-webhook-states.html` | `webhooks/{id}` | `#following`, `#result-failed`, `#result-error`, `#still-queued`, `#not-queued`, `#redeliver-not-queued`, `#queue-forbidden`, `#toggle-failed`, `#toggle-forbidden`, `#toggle-gone`, `#log-loading`, `#log-failed`, `#log-none`, `#loading`, `#not-found`, `#failed`, `#forbidden`; `#rotate-refused-dialog`, `#rotate-failed-dialog`, `#rotate-forbidden-dialog`, `#rotate-gone-dialog`, `#delete-failed-dialog`, `#delete-forbidden-dialog`. |
 | `multisite-sites.html` | `multi-site/sites` | All sites: name with "Default" and "You are here", slug, default locale, "Host names" and "Delete…". Overlays: `#create-dialog`, `#create-filled`, `#delete-dialog`, and the toasts, `#shell-gone-toast` among them. |
 | `multisite-sites-states.html` | `multi-site/sites` | `#loading`, `#failed`, `#gone`; the dialogs `#create-required-dialog`, `#create-not-valid-dialog`, `#create-taken-dialog`, `#create-failed-dialog`, `#delete-current-dialog`, `#delete-content-dialog`, `#delete-default-dialog`, `#delete-failed-dialog`. |
 | `multisite-hosts.html` | `multi-site/sites/{id}/hosts` | The host names of a site, the primary first, "Make primary" and "Remove…". Overlays: `#add-dialog`, `#add-filled`, `#remove-dialog`, and the toasts. |
 | `multisite-hosts-states.html` | `multi-site/sites/{id}/hosts` | `#none`, `#one`, `#primary-last`, `#host-gone`, `#busy`, `#site-gone`, `#change-failed`, `#loading`, `#not-found`, `#failed`; the dialogs `#add-first-dialog`, `#add-required-dialog`, `#add-invalid-dialog`, `#add-wildcard-dialog`, `#add-port-dialog`, `#add-taken-dialog`, `#add-busy-dialog`, `#add-site-gone-dialog`, `#add-failed-dialog`, `#remove-one-dialog`. |
-| `search.html` | `search` | The searchable types with their fields, "Rebuild" on each and "Rebuild every type". Toasts: `#started-toast`, `#started-other-toast`, `#started-every-toast` (with the job link), `#no-jobs-toast`, `#no-jobs-every-toast` (without it). |
+| `search.html` | `search` | The searchable types with their fields, "Rebuild" on each and "Rebuild every type". Toasts: `#started-toast` (Articles), `#started-authors-toast`, `#started-events-toast`, `#started-pages-toast`, `#started-every-toast` (with the job link), `#no-jobs-toast`, `#no-jobs-every-toast` (without it). |
 | `search-states.html` | `search` | `#starting`, `#types-loading`, `#types-failed`, `#no-type`, `#forbidden`, `#not-searchable`, `#not-a-type`, `#failed`. |
 | `webhooks-sites-search-narrow.html` | — | The screens above framed at 320 and at 768 CSS pixels. |
 
@@ -1691,7 +1691,7 @@ expensive to change after the build.
 | P3 | Webhooks | "Rotate the secret…" in the menu of the webhook's page: a confirmation, not a danger one, that sends the webhook as it is with a new secret, then shows it in the same card | A check box "Make a new secret" in the form, saved with the rest | A rotation is its own act with its own result; a check box mixed it into a save | **Costly** |
 | P4 | Webhooks | Enabled is a switch in the row and in the facts, answered by a toast | "Enable" and "Disable" buttons | The switch shows the state and turns back; no confirmation (S4, rule of confirmations) | |
 | P5 | Webhooks | Delete is a danger dialog titled with the name, "Cancel" and "Delete the webhook" | A question with "Delete" as the primary button and "Keep", and the line "The webhook was kept." | One rule for confirmations; a cancelled dialog says nothing (S4, point 12) | |
-| P6 | Webhooks | The webhook's page has "Change…", the switch, "Rotate the secret…" and "Delete…" | Read-only apart from ping, refresh and send again | One page holds what is done to a webhook | |
+| P6 | Webhooks | The webhook's page has "Change…", the switch, "Rotate the secret…" and "Delete…"; after a delete it returns to `webhooks`, where the toast "The webhook {0} was deleted." shows | Read-only apart from ping, refresh and send again | One page holds what is done to a webhook | |
 | P7 | Webhooks | Events are their names, grouped by area; the codes stand under each check box and in the deliveries | Codes joined by commas | Names read; codes stay where they are matched | |
 | P8 | Webhooks | Content types are shown in the list and the facts | Only in the form | They limit what is delivered | |
 | P9 | Webhooks | The details of a delivery open in a drawer from its time; body and answer are read-only monospace fields | A row that expands, several at once | The table stays a table; the drawer has room for the body | |
@@ -1759,7 +1759,10 @@ searchable field.", "A field is made searchable in the schema."
 - The icon names for `FluentCMS.Admin.Abstractions` belong to the second part
   of issue #3872.
 - The dialog that deletes the site one works in is drawn while the frame shows
-  Northwind Journal.
+  Northwind Journal. Likewise `#delete-default-dialog` refuses Northwind Docs
+  while the list marks Northwind Journal as the default: the list offers no
+  "Delete…" on the default site, so the refusal comes only when another user
+  made the site the default meanwhile.
 - The pager of the deliveries says "1 to 20 of 46" over 8 sample rows; the
   body of a delivery is sample JSON.
 - The search page has no entry in the navigation (S1), and `plugins.html` does

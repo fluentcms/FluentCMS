@@ -265,7 +265,6 @@
     <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Webhooks</h1></div>
     <p class="fl-page-header__subtitle">The addresses this site posts to when its content, its media or its cache change.</p>
   </div>
-  <div class="fl-page-header__actions"><button class="fl-button fl-button--primary" type="button" command="show-modal" commandfor="new-drawer" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>New webhook</button></div>
 </header>
 <section class="fl-card" aria-label="Webhooks">
   <div class="fl-card__body fl-card__body--flush">
@@ -307,7 +306,7 @@
 <tr>
 <th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="webhooks-webhook.html">Website rebuild</a></span><span class="fl-table__meta"><span dir="ltr">https://deploy.northwind.example/hooks/fluentcms</span></span></th>
 <td><span class="fl-stack fl-stack--gap-1"><span>Content: Published, Unpublished, Moved to the trash</span></span><span class="fl-table__meta">Articles, Pages only</span></td>
-<td><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="h1-on" checked><label class="fl-switch__label" for="h1-on"><span class="fl-visually-hidden">Website rebuild is enabled</span></label></div></td>
+<td><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="h1-on" checked><label class="fl-switch__label" for="h1-on"><span class="fl-visually-hidden">Enabled: Website rebuild</span></label></div></td>
 <td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for Website rebuild" popovertarget="h1-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
 <div class="fl-menu fl-menu--end" id="h1-menu" popover role="menu" aria-label="Actions for Website rebuild">
   <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="change-drawer" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Change…</span></button>
@@ -318,7 +317,7 @@
 <tr>
 <th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Search sync</a></span><span class="fl-table__meta"><span dir="ltr">https://search.northwind.example/ingest</span></span><span class="fl-table__meta">The previous secret signs too until 3 Dec 2026, 08:40.</span></th>
 <td><span class="fl-stack fl-stack--gap-1"><span>Content: Published, Unpublished, Moved to the trash, Purged</span><span>Media: Uploaded, Deleted</span></span><span class="fl-table__meta">Every type</span></td>
-<td><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="h2-on" checked><label class="fl-switch__label" for="h2-on"><span class="fl-visually-hidden">Search sync is enabled</span></label></div></td>
+<td><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="h2-on" checked><label class="fl-switch__label" for="h2-on"><span class="fl-visually-hidden">Enabled: Search sync</span></label></div></td>
 <td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for Search sync" popovertarget="h2-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
 <div class="fl-menu fl-menu--end" id="h2-menu" popover role="menu" aria-label="Actions for Search sync">
   <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="change-drawer" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Change…</span></button>
@@ -329,7 +328,7 @@
 <tr>
 <th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">CDN purge</a></span><span class="fl-table__meta"><span dir="ltr">https://api.cdn.example/v2/zones/northwind/purge</span></span></th>
 <td><span class="fl-stack fl-stack--gap-1"><span>Media: Replaced, Deleted</span><span>Cache: Cache invalidated</span></span><span class="fl-table__meta">Every type</span></td>
-<td><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="h3-on" checked><label class="fl-switch__label" for="h3-on"><span class="fl-visually-hidden">CDN purge is enabled</span></label></div></td>
+<td><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="h3-on" checked><label class="fl-switch__label" for="h3-on"><span class="fl-visually-hidden">Enabled: CDN purge</span></label></div></td>
 <td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for CDN purge" popovertarget="h3-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
 <div class="fl-menu fl-menu--end" id="h3-menu" popover role="menu" aria-label="Actions for CDN purge">
   <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="change-drawer" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Change…</span></button>
@@ -340,7 +339,7 @@
 <tr>
 <th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Team chat</a></span><span class="fl-table__meta"><span dir="ltr">https://hooks.chat.example/services/T01/B02</span></span></th>
 <td><span class="fl-stack fl-stack--gap-1"><span>Content: Published</span></span><span class="fl-table__meta">Articles only</span></td>
-<td><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="h4-on"><label class="fl-switch__label" for="h4-on"><span class="fl-visually-hidden">Team chat is enabled</span></label></div></td>
+<td><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="h4-on"><label class="fl-switch__label" for="h4-on"><span class="fl-visually-hidden">Enabled: Team chat</span></label></div></td>
 <td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for Team chat" popovertarget="h4-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
 <div class="fl-menu fl-menu--end" id="h4-menu" popover role="menu" aria-label="Actions for Team chat">
   <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="change-drawer" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Change…</span></button>
@@ -373,7 +372,7 @@
 <tr>
 <th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="webhooks-webhook.html">Website rebuild</a></span><span class="fl-table__meta"><span dir="ltr">https://deploy.northwind.example/hooks/fluentcms</span></span></th>
 <td><span class="fl-stack fl-stack--gap-1"><span>Content: Published, Unpublished, Moved to the trash</span></span><span class="fl-table__meta">Articles, Pages only</span></td>
-<td><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="h1-on" checked><label class="fl-switch__label" for="h1-on"><span class="fl-visually-hidden">Website rebuild is enabled</span></label></div></td>
+<td><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="h1-on" checked><label class="fl-switch__label" for="h1-on"><span class="fl-visually-hidden">Enabled: Website rebuild</span></label></div></td>
 <td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for Website rebuild" popovertarget="h1-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
 <div class="fl-menu fl-menu--end" id="h1-menu" popover role="menu" aria-label="Actions for Website rebuild">
   <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="change-drawer" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Change…</span></button>
@@ -384,7 +383,7 @@
 <tr>
 <th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Search sync</a></span><span class="fl-table__meta"><span dir="ltr">https://search.northwind.example/ingest</span></span><span class="fl-table__meta">The previous secret signs too until 3 Dec 2026, 08:40.</span></th>
 <td><span class="fl-stack fl-stack--gap-1"><span>Content: Published, Unpublished, Moved to the trash, Purged</span><span>Media: Uploaded, Deleted</span></span><span class="fl-table__meta">Every type</span></td>
-<td><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="h2-on" checked><label class="fl-switch__label" for="h2-on"><span class="fl-visually-hidden">Search sync is enabled</span></label></div></td>
+<td><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="h2-on" checked><label class="fl-switch__label" for="h2-on"><span class="fl-visually-hidden">Enabled: Search sync</span></label></div></td>
 <td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for Search sync" popovertarget="h2-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
 <div class="fl-menu fl-menu--end" id="h2-menu" popover role="menu" aria-label="Actions for Search sync">
   <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="change-drawer" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Change…</span></button>
@@ -395,7 +394,7 @@
 <tr>
 <th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">CDN purge</a></span><span class="fl-table__meta"><span dir="ltr">https://api.cdn.example/v2/zones/northwind/purge</span></span></th>
 <td><span class="fl-stack fl-stack--gap-1"><span>Media: Replaced, Deleted</span><span>Cache: Cache invalidated</span></span><span class="fl-table__meta">Every type</span></td>
-<td><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="h3-on" checked><label class="fl-switch__label" for="h3-on"><span class="fl-visually-hidden">CDN purge is enabled</span></label></div></td>
+<td><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="h3-on" checked><label class="fl-switch__label" for="h3-on"><span class="fl-visually-hidden">Enabled: CDN purge</span></label></div></td>
 <td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for CDN purge" popovertarget="h3-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
 <div class="fl-menu fl-menu--end" id="h3-menu" popover role="menu" aria-label="Actions for CDN purge">
   <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="change-drawer" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Change…</span></button>
@@ -406,7 +405,7 @@
 <tr>
 <th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Team chat</a></span><span class="fl-table__meta"><span dir="ltr">https://hooks.chat.example/services/T01/B02</span></span></th>
 <td><span class="fl-stack fl-stack--gap-1"><span>Content: Published</span></span><span class="fl-table__meta">Articles only</span></td>
-<td><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="h4-on"><label class="fl-switch__label" for="h4-on"><span class="fl-visually-hidden">Team chat is enabled</span></label></div></td>
+<td><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="h4-on"><label class="fl-switch__label" for="h4-on"><span class="fl-visually-hidden">Enabled: Team chat</span></label></div></td>
 <td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for Team chat" popovertarget="h4-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
 <div class="fl-menu fl-menu--end" id="h4-menu" popover role="menu" aria-label="Actions for Team chat">
   <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="change-drawer" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Change…</span></button>
@@ -439,7 +438,7 @@
 <tr>
 <th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="webhooks-webhook.html">Website rebuild</a></span><span class="fl-table__meta"><span dir="ltr">https://deploy.northwind.example/hooks/fluentcms</span></span></th>
 <td><span class="fl-stack fl-stack--gap-1"><span>Content: Published, Unpublished, Moved to the trash</span></span><span class="fl-table__meta">Articles, Pages only</span></td>
-<td><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="h1-on" checked><label class="fl-switch__label" for="h1-on"><span class="fl-visually-hidden">Website rebuild is enabled</span></label></div></td>
+<td><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="h1-on" checked><label class="fl-switch__label" for="h1-on"><span class="fl-visually-hidden">Enabled: Website rebuild</span></label></div></td>
 <td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for Website rebuild" popovertarget="h1-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
 <div class="fl-menu fl-menu--end" id="h1-menu" popover role="menu" aria-label="Actions for Website rebuild">
   <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="change-drawer" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Change…</span></button>
@@ -450,7 +449,7 @@
 <tr>
 <th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Search sync</a></span><span class="fl-table__meta"><span dir="ltr">https://search.northwind.example/ingest</span></span><span class="fl-table__meta">The previous secret signs too until 3 Dec 2026, 08:40.</span></th>
 <td><span class="fl-stack fl-stack--gap-1"><span>Content: Published, Unpublished, Moved to the trash, Purged</span><span>Media: Uploaded, Deleted</span></span><span class="fl-table__meta">Every type</span></td>
-<td><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="h2-on" checked><label class="fl-switch__label" for="h2-on"><span class="fl-visually-hidden">Search sync is enabled</span></label></div></td>
+<td><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="h2-on" checked><label class="fl-switch__label" for="h2-on"><span class="fl-visually-hidden">Enabled: Search sync</span></label></div></td>
 <td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for Search sync" popovertarget="h2-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
 <div class="fl-menu fl-menu--end" id="h2-menu" popover role="menu" aria-label="Actions for Search sync">
   <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="change-drawer" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Change…</span></button>
@@ -461,7 +460,7 @@
 <tr>
 <th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Team chat</a></span><span class="fl-table__meta"><span dir="ltr">https://hooks.chat.example/services/T01/B02</span></span></th>
 <td><span class="fl-stack fl-stack--gap-1"><span>Content: Published</span></span><span class="fl-table__meta">Articles only</span></td>
-<td><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="h4-on"><label class="fl-switch__label" for="h4-on"><span class="fl-visually-hidden">Team chat is enabled</span></label></div></td>
+<td><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="h4-on"><label class="fl-switch__label" for="h4-on"><span class="fl-visually-hidden">Enabled: Team chat</span></label></div></td>
 <td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for Team chat" popovertarget="h4-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
 <div class="fl-menu fl-menu--end" id="h4-menu" popover role="menu" aria-label="Actions for Team chat">
   <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="change-drawer" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Change…</span></button>
