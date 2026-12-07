@@ -610,3 +610,41 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
     margin-block-start: var(--fl-space-3);
   }
 }
+
+/* Webhooks (webhooks-form.html, webhooks-webhook-states.html; stand-ins of
+   slice S5 in admin/design/README.md). The events and the content types of a
+   webhook: many checkboxes, each with its code under it, in as many columns as
+   fit; the library lays checkboxes in a cluster, which makes a ragged block of
+   sixteen. A header of a webhook: its number and Remove over its name and its
+   value, side by side where they fit; the library has no repeated group of
+   fields. An alert or a status line above the flush table of the deliveries
+   gets the inset of the card around it. */
+.admin-checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  gap: var(--fl-space-2) var(--fl-gap-m);
+}
+
+.admin-header {
+  display: grid;
+  gap: var(--fl-space-2);
+  padding: var(--fl-inset-s);
+  border: var(--fl-border-width) solid var(--fl-color-border);
+  border-radius: var(--fl-radius-m);
+
+  & > .admin-header__fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    gap: var(--fl-gap-m);
+
+    & > * {
+      flex: 1 1 12rem;
+      min-inline-size: 0;
+    }
+  }
+}
+
+.admin-card-lead {
+  padding: var(--fl-inset-m) var(--fl-inset-m) 0;
+}
