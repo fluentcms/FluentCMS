@@ -171,15 +171,22 @@ internal sealed class FakeWebhooks : IManagementApi
     public async Task<ApiResponse<T>> SendAsync<T>(ApiRequest request, JsonTypeInfo<T> answer, CancellationToken cancellationToken)
     {
         await Task.Yield();
+        await Held(request);
         return new ApiResponse<T>(HttpStatusCode.OK, null, Answer(request).Deserialize(answer)!);
     }
 
     public async Task<ApiResponse> SendAsync(ApiRequest request, CancellationToken cancellationToken)
     {
         await Task.Yield();
+        await Held(request);
         Answer(request);
         return new ApiResponse(HttpStatusCode.NoContent, null);
     }
+
+    // While set, a request of this method waits until the test lets it go.
+    public (HttpMethod Method, TaskCompletionSource Release)? Gate { get; set; }
+
+    private Task Held(ApiRequest request) => Gate is { } gate && gate.Method == request.Method ? gate.Release.Task : Task.CompletedTask;
 
     private JsonObject Answer(ApiRequest request)
     {

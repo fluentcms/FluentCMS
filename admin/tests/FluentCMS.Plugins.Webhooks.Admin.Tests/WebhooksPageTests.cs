@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Bunit;
 using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
@@ -81,9 +82,10 @@ public sealed class WebhooksPageTests : WebhooksTestContext
     }
 
     [Fact]
-    public void ARotationSendsANewSecretAndShowsItOnce()
+    public void ARotationSendsANewSecretWithTheWebhookUnchangedAndShowsItOnce()
     {
-        var id = Server.Add("Search sync", "https://search.example.com/in", ["content.published"]);
+        var id = Server.Add("Search sync", "https://search.example.com/in", ["content.published"], new() { ["Authorization"] = "Bearer one" }, enabled: false);
+        Server.Webhooks[id]["types"] = new JsonArray("article");
         var cut = Render<WebhooksPage>(parameters => parameters.Add(page => page.Id, id));
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("Search sync"));
 
@@ -91,10 +93,129 @@ public sealed class WebhooksPageTests : WebhooksTestContext
         Button(cut, "Rotate the secret").Click();
 
         cut.WaitForAssertion(() => cut.FindAll("#webhook-secret").ShouldNotBeEmpty());
-        var sent = Server.Requests.Single(request => request.Method == HttpMethod.Put).Body!["secret"]!.GetValue<string>();
+        var body = Server.Requests.Single(request => request.Method == HttpMethod.Put).Body!;
+        var sent = body["secret"]!.GetValue<string>();
         sent.ShouldStartWith("whsec_");
         Input(cut, "webhook-secret").GetAttribute("value").ShouldBe(sent);
+        body["name"]!.GetValue<string>().ShouldBe("Search sync");
+        body["url"]!.GetValue<string>().ShouldBe("https://search.example.com/in");
+        body["events"]!.AsArray().Select(item => item!.GetValue<string>()).ShouldBe(["content.published"]);
+        body["types"]!.AsArray().Select(item => item!.GetValue<string>()).ShouldBe(["article"]);
+        body["headers"]!.AsObject().Select(pair => (pair.Key, pair.Value!.GetValue<string>())).ShouldBe([("Authorization", "***")]);
+        body["enabled"]!.GetValue<bool>().ShouldBeFalse();
+        Server.Headers[id]["Authorization"].ShouldBe("Bearer one");
     }
+
+    [Fact]
+    public void ARotationAnsweredAfterThePageWasLeftKeepsNoSecret()
+    {
+        var id = Server.Add("Search sync", "https://search.example.com/in", ["content.published"]);
+        var cut = Render<WebhooksPage>(parameters => parameters.Add(page => page.Id, id));
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Nothing was delivered yet."));
+        var release = new TaskCompletionSource();
+        Server.Gate = (HttpMethod.Put, release);
+
+        Button(cut, "Rotate the secret…").Click();
+        Button(cut, "Rotate the secret").Click();
+        cut.Render(parameters => parameters.Add(page => page.Id, null));
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("https://search.example.com/in"));
+        cut.InvokeAsync(release.SetResult);
+        cut.WaitForAssertion(() => Server.Webhooks[id]["previousSecretExpiresAt"].ShouldNotBeNull());
+
+        cut.Render(parameters => parameters.Add(page => page.Id, id));
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Nothing was delivered yet."));
+        cut.FindAll("#webhook-secret").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void WhileTheDrawerSavesItCannotBeClosedAndTheWebhookIsNotChangedOtherwise()
+    {
+        var id = Server.Add("Search sync", "https://search.example.com/in", ["content.published"]);
+        var cut = Render<WebhooksPage>(parameters => parameters.Add(page => page.Id, id));
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Nothing was delivered yet."));
+        Button(cut, "Change…").Click();
+        Input(cut, "webhook-form-name").Input("Search sync (production)");
+        var release = new TaskCompletionSource();
+        Server.Gate = (HttpMethod.Put, release);
+
+        cut.Find("#webhook-form").Submit();
+
+        cut.WaitForAssertion(() => FormCancel(cut).HasAttribute("disabled").ShouldBeTrue());
+        cut.Find("#webhook-enabled").HasAttribute("disabled").ShouldBeTrue();
+        cut.InvokeAsync(release.SetResult);
+        cut.WaitForAssertion(() => Toasts.Titles.ShouldContain("The webhook Search sync (production) was saved."));
+        cut.Find("#webhook-enabled").HasAttribute("disabled").ShouldBeFalse();
+    }
+
+    [Fact]
+    public void ACreateAnsweredAfterTheListWasLeftSaysTheSecretIsLost()
+    {
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        var elsewhere = Server.Add("Search sync", "https://search.example.com/in", ["content.published"]);
+        var cut = Render<WebhooksPage>();
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Search sync"));
+        Button(cut, "New webhook").Click();
+        Input(cut, "webhook-form-name").Input("Website rebuild");
+        Input(cut, "webhook-form-url").Input("https://deploy.example.com/hooks");
+        Box(cut, "Published").Change(true);
+        var release = new TaskCompletionSource();
+        Server.Gate = (HttpMethod.Post, release);
+
+        cut.Find("#webhook-form").Submit();
+        cut.Render(parameters => parameters.Add(page => page.Id, elsewhere));
+        cut.InvokeAsync(release.SetResult);
+
+        cut.WaitForAssertion(() => Toasts.Titles.ShouldContain(
+            "The webhook Website rebuild was created, but its secret can no longer be shown. Rotate the secret to get a new one."));
+        navigation.Uri.ShouldNotContain("/webhooks/");
+        cut.FindAll("#webhook-secret").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void TheSecretStaysWhenTheNewWebhookIsNotFound()
+    {
+        var cut = Render<WebhooksPage>();
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("No webhooks"));
+        Button(cut, "New webhook").Click();
+        Input(cut, "webhook-form-name").Input("Website rebuild");
+        Input(cut, "webhook-form-url").Input("https://deploy.example.com/hooks");
+        Box(cut, "Published").Change(true);
+        cut.Find("#webhook-form").Submit();
+        cut.WaitForAssertion(() => Server.Webhooks.ShouldNotBeEmpty());
+        var id = Server.Webhooks.Keys.Single();
+        Server.Webhooks.Remove(id);
+
+        cut.Render(parameters => parameters.Add(page => page.Id, id));
+
+        cut.WaitForAssertion(() => cut.Find("#webhook-state").TextContent.ShouldContain("The webhook was not found"));
+        Input(cut, "webhook-secret").GetAttribute("value").ShouldBe(Secret);
+    }
+
+    [Fact]
+    public void ThePagesOfTheLogAreOffWhileAPingIsFollowed()
+    {
+        var id = Server.Add("Search sync", "https://search.example.com/in", ["content.published"]);
+        for (var index = 0; index < 25; index++)
+        {
+            Server.AddDelivery(id, "content.published", "succeeded", 200);
+        }
+
+        var cut = Render<WebhooksPage>(parameters => parameters.Add(page => page.Id, id));
+        cut.WaitForAssertion(() => cut.FindAll("[aria-label='Pages of the deliveries']").ShouldNotBeEmpty());
+        var release = new TaskCompletionSource();
+        Server.Gate = (HttpMethod.Get, release);
+
+        Button(cut, "Send a ping").Click();
+
+        cut.WaitForAssertion(() => cut.FindAll(".admin-card-lead [role=status]").ShouldNotBeEmpty());
+        cut.FindAll("[aria-label='Pages of the deliveries']").ShouldBeEmpty();
+        Server.Gate = null;
+        cut.InvokeAsync(release.SetResult);
+        cut.WaitForAssertion(() => cut.FindAll("[aria-label='Pages of the deliveries']").ShouldNotBeEmpty());
+    }
+
+    private static AngleSharp.Dom.IElement FormCancel(IRenderedComponent<WebhooksPage> cut) =>
+        cut.Find("#webhook-drawer").QuerySelectorAll("button").First(button => button.TextContent.Trim() == "Cancel");
 
     [Fact]
     public void APingIsFollowedUntilItIsAnsweredAndAFailureIsShown()
