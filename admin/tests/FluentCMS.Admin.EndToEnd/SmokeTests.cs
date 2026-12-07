@@ -366,9 +366,12 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
         var card = page.Locator("#key-secret-card");
         await browser.UnrecordedAsync(async () =>
         {
-            await card.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Keys("ApiKeys.Secret.Show"), Exact = true }).ClickAsync();
+            // The library's own Show value, which its script presses.
+            var show = card.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Show value", Exact = true });
+            await show.ClickAsync();
+            await Expect(show).ToHaveAttributeAsync("aria-pressed", "true");
             var secret = card.Locator("#key-secret");
-            await Expect(secret).ToHaveAttributeAsync("type", "text");
+            await Expect(secret).ToBeVisibleAsync();
             browser.Mask(await secret.InputValueAsync());
             await card.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Keys("ApiKeys.Secret.Done"), Exact = true }).ClickAsync();
             await Expect(card).ToHaveCountAsync(0);

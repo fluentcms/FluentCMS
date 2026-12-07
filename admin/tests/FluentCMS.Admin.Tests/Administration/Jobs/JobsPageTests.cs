@@ -12,6 +12,31 @@ namespace FluentCMS.Admin.Tests.Administration.Jobs;
 // S4).
 public sealed class JobsPageTests : JobsTestContext
 {
+    [Theory]
+    [InlineData("jobs", "Jobs")]
+    [InlineData("jobs?tab=dead-letters", "Dead-lettered 1")]
+    [InlineData("jobs?tab=deliveries", "Failed deliveries")]
+    public void EachTabHasTheHeaderAndTheTabsInTheStickyBand(string route, string current)
+    {
+        var app = Load(route);
+
+        app.WaitForAssertion(() => app.Find("main .fl-app-shell__band--sticky .fl-tabs__tab[aria-current=page]").TextContent.ShouldBe(current));
+        var band = app.Find("main .fl-app-shell__band--sticky");
+        band.QuerySelector("h1")!.TextContent.ShouldBe("Jobs");
+        band.QuerySelectorAll(".fl-tabs__tab").Select(tab => tab.GetAttribute("href")).ShouldBe(["jobs", "jobs?tab=dead-letters", "jobs?tab=deliveries"]);
+        app.FindAll("main .fl-app-shell__page .fl-tabs").ShouldBeEmpty();
+        app.FindAll("main .fl-app-shell__page .fl-card").ShouldNotBeEmpty();
+    }
+
+    [Fact]
+    public void TheListOfJobsKeepsItsCountInTheHeaderOfTheBand()
+    {
+        var app = Load("jobs");
+
+        app.WaitForAssertion(() => app.Find("main .fl-app-shell__band--sticky .fl-page-header__count").TextContent.ShouldStartWith("4"));
+        app.FindAll("main .fl-toolbar__group > .fl-toolbar__field input").Select(input => input.GetAttribute("aria-label")).ShouldBe(["Type", "Queue"]);
+    }
+
     [Fact]
     public void ARetriedDeadLetterLeavesTheListWithAToastAndTheCountOfTheTabIsReadAgain()
     {

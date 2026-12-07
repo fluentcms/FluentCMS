@@ -21,25 +21,21 @@
         <EventDeadLetters Tabs="@Tabs" />
         break;
     default:
-        @* The record list draws its header and its card together, so the tabs come first and the stylesheet puts them under
-           the header, until the list has a place for them (#3845). *@
-        <div class="fl-stack fl-app-shell__page admin-tabs-first">
-            @Tabs
-            <RecordList @ref="list"
-                        TItem="JobRecord"
-                        Label="@L["Jobs.Page.Heading"]"
-                        Introduction="@L["Jobs.Page.Intro"]"
-                        CountLabel="@L["Jobs.List.CountLabel"]"
-                        CountLabelOne="@L["Jobs.List.CountLabelOne"]"
-                        Read="@ReadAsync"
-                        Searchable="false"
-                        Filters="@Filters"
-                        FilterContent="@FilterContent"
-                        Columns="@columns"
-                        RowId="@(job => job.Id.ToString("D"))"
-                        EmptyText="@L["Jobs.List.Empty"]" />
-            <form id="jobs-names" hidden @onsubmit="ApplyNames"></form>
-        </div>
+        <RecordList @ref="list"
+                    TItem="JobRecord"
+                    Label="@L["Jobs.Page.Heading"]"
+                    Introduction="@L["Jobs.Page.Intro"]"
+                    CountLabel="@L["Jobs.List.CountLabel"]"
+                    CountLabelOne="@L["Jobs.List.CountLabelOne"]"
+                    Read="@ReadAsync"
+                    Searchable="false"
+                    Filters="@Filters"
+                    FilterContent="@FilterContent"
+                    BandTabs="@Tabs"
+                    Columns="@columns"
+                    RowId="@(job => job.Id.ToString("D"))"
+                    EmptyText="@L["Jobs.List.Empty"]" />
+        <form id="jobs-names" hidden @onsubmit="ApplyNames"></form>
         break;
 }
 
@@ -128,13 +124,13 @@
                 </FlMenuGroup>
             </FlMenu>
         </div>
-        <div class="fl-toolbar__search">
-            <FlTextInput form="jobs-names" autocomplete="off" placeholder="@L["Jobs.Filters.Type"]" aria-label="@L["Jobs.Filters.Type"]" @bind-Value="typeText" />
-        </div>
-        <div class="fl-toolbar__search">
-            <FlTextInput form="jobs-names" autocomplete="off" placeholder="@L["Jobs.Filters.Queue"]" aria-label="@L["Jobs.Filters.Queue"]" @bind-Value="queueText" />
-        </div>
         <div class="fl-toolbar__group">
+            <div class="fl-toolbar__field">
+                <FlTextInput form="jobs-names" autocomplete="off" placeholder="@L["Jobs.Filters.Type"]" aria-label="@L["Jobs.Filters.Type"]" @bind-Value="typeText" />
+            </div>
+            <div class="fl-toolbar__field">
+                <FlTextInput form="jobs-names" autocomplete="off" placeholder="@L["Jobs.Filters.Queue"]" aria-label="@L["Jobs.Filters.Queue"]" @bind-Value="queueText" />
+            </div>
             <FlButton Type="FlButtonType.Submit" form="jobs-names">@L["Jobs.Filters.Apply"]</FlButton>
         </div>
     </text>;

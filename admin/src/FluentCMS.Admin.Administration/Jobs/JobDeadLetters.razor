@@ -10,7 +10,7 @@
 @inject IFlToastService Toasts
 @inject IStringLocalizer<JobsResources> L
 
-<div class="fl-stack fl-app-shell__page">
+<div class="fl-app-shell__band fl-app-shell__band--sticky">
     <header class="fl-page-header">
         <div class="fl-page-header__main">
             <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1" @ref="heading">@L["Jobs.Page.Heading"]</h1></div>
@@ -18,6 +18,8 @@
         </div>
     </header>
     @Tabs
+</div>
+<div class="fl-stack fl-app-shell__page">
     <div>@L["Jobs.DeadJobs.Intro"]</div>
     <FlCard aria-label="@L["Jobs.DeadJobs.Heading"]" aria-busy="@(Loading ? "true" : null)" Flush Footer="@Footer">
         @if (alert is not null)
@@ -63,7 +65,7 @@
         new("queue", L["Jobs.List.Queue"], job => @<text>@job.Queue</text>),
         new("attempts", L["Jobs.List.Attempts"], job => @<text>@Formats.Number(job.Attempts)</text>) { Numeric = true },
         new("when", L["Jobs.DeadJobs.When"], job => @<text>@if (job.DeadLetteredAt is { } at) { <time>@Formats.DateTime(at)</time> }</text>),
-        new("error", L["Jobs.DeadJobs.LastError"], job => @<span class="admin-clip" title="@JobTexts.Error(job.LastError, L)">@JobTexts.Error(job.LastError, L)</span>),
+        new("error", L["Jobs.DeadJobs.LastError"], job => @<span class="fl-table__truncate" dir="auto" title="@JobTexts.Error(job.LastError, L)">@JobTexts.Error(job.LastError, L)</span>),
         new("actions", L["Jobs.DeadJobs.Actions"], job => @<FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="@(() => RetryAsync(job))">@L["Jobs.DeadJobs.Retry"]<span class="fl-visually-hidden">@L["Jobs.DeadJobs.Which", job.Type, When(job)]</span></FlButton>) { Actions = true },
     ];
 

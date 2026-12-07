@@ -399,23 +399,8 @@
   <data name="ApiKeys.Secret.Hidden" xml:space="preserve">
     <value>It is hidden until you show it.</value>
   </data>
-  <data name="ApiKeys.Secret.Show" xml:space="preserve">
-    <value>Show the secret</value>
-  </data>
-  <data name="ApiKeys.Secret.Hide" xml:space="preserve">
-    <value>Hide the secret</value>
-  </data>
-  <data name="ApiKeys.Secret.Copy" xml:space="preserve">
-    <value>Copy the secret</value>
-  </data>
   <data name="ApiKeys.Secret.Done" xml:space="preserve">
     <value>Done</value>
-  </data>
-  <data name="ApiKeys.Secret.Copied" xml:space="preserve">
-    <value>Copied to the clipboard.</value>
-  </data>
-  <data name="ApiKeys.Secret.NotCopied" xml:space="preserve">
-    <value>The browser did not let it be copied. Show it, select it and copy it yourself.</value>
   </data>
   <data name="ApiKeys.Leave.Title" xml:space="preserve">
     <value>Leave this page?</value>

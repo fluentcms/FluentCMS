@@ -124,8 +124,9 @@ else
                         }
                         else
                         {
-                            <RowList TItem="MemberGroupRef" Label="@L["Members.Groups.Heading"]" Items="@member.Groups" Key="@(group => group.Id)">
-                                <Content>
+                            <FlSortableList TItem="MemberGroupRef" Label="@L["Members.Groups.Heading"]" ReadOnly Items="@member.Groups"
+                                            ItemId="@(group => group.Id.ToString("D"))" ItemLabel="@(group => ItemLabels.Of(group.Name, group.Id))">
+                                <ItemTemplate>
                                     <span class="fl-avatar__text">
                                         <span>@context.Name</span>
                                         @if (RoleOf(context) is { } role)
@@ -133,12 +134,12 @@ else
                                             <small>@role</small>
                                         }
                                     </span>
-                                </Content>
-                                <Action>
+                                </ItemTemplate>
+                                <ItemActions>
                                     <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.X" Label="@L["Members.Groups.RemoveLabel", context.Name]"
                                               Disabled="@busy" OnClick="@(() => RemoveFromGroupAsync(context))" />
-                                </Action>
-                            </RowList>
+                                </ItemActions>
+                            </FlSortableList>
                         }
                     </div>
                 </FlCard>

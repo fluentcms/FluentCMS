@@ -26,26 +26,26 @@
             <a href="@Card(HealthCard)" class="fl-stat-tile">
                 <p class="fl-stat-tile__label">@L["Diagnostics.Health.Heading"]</p>
                 <FlIcon Icon="FlIcons.Activity" />
-                <p class="fl-stat-tile__value">@HealthStatus(health.Status)</p>
+                <p class="@TileValue(HealthTone(health.Status))">@HealthStatus(health.Status)</p>
                 <p class="fl-stat-tile__note">@HealthNote(health)</p>
             </a>
             <a href="@Card(MigrationsCard)" class="fl-stat-tile">
                 <p class="fl-stat-tile__label">@L["Diagnostics.Migrations.Heading"]</p>
                 <FlIcon Icon="FlIcons.History" />
-                <p class="fl-stat-tile__value">@Formats.Number(complete.PendingMigrations.Count)</p>
+                <p class="@TileValue(complete.PendingMigrations.Count == 0 ? "good" : "warning")">@Formats.Number(complete.PendingMigrations.Count)</p>
                 <p class="fl-stat-tile__note">@(complete.PendingMigrations.Count == 0 ? L["Diagnostics.Migrations.UpToDate"]
                     : L["Diagnostics.Migrations.Streams", Formats.Number(complete.PendingMigrations.Select(migration => migration.Stream).Distinct(StringComparer.Ordinal).Count())])</p>
             </a>
             <a href="@Card(SchemaCard)" class="fl-stat-tile">
                 <p class="fl-stat-tile__label">@L["Diagnostics.Schema.Heading"]</p>
                 <FlIcon Icon="FlIcons.Layers" />
-                <p class="fl-stat-tile__value">@L[complete.Schema.Drifted ? "Diagnostics.Schema.Differs" : "Diagnostics.Schema.InStep"]</p>
+                <p class="@TileValue(complete.Schema.Drifted ? "warning" : "good")">@L[complete.Schema.Drifted ? "Diagnostics.Schema.Differs" : "Diagnostics.Schema.InStep"]</p>
                 <p class="fl-stat-tile__note">@L[complete.Schema.Drifted ? "Diagnostics.Schema.DiffersNote" : "Diagnostics.Schema.InStepNote"]</p>
             </a>
             <a href="@Card(InsecureCard)" class="fl-stat-tile">
                 <p class="fl-stat-tile__label">@L["Diagnostics.Insecure.Heading"]</p>
                 <FlIcon Icon="FlIcons.Shield" />
-                <p class="fl-stat-tile__value">@Formats.Number(complete.InsecureDefaults.Count)</p>
+                <p class="@TileValue(complete.InsecureDefaults.Count == 0 ? "good" : "bad")">@Formats.Number(complete.InsecureDefaults.Count)</p>
                 <p class="fl-stat-tile__note">@L[complete.InsecureDefaults.Count == 0 ? "Diagnostics.Insecure.NoneNote" : "Diagnostics.Insecure.SomeNote"]</p>
             </a>
         </div>
@@ -347,6 +347,17 @@
         "Unhealthy" => FlBadgeTone.Danger,
         _ => FlBadgeTone.Neutral,
     };
+
+    private static string? HealthTone(string status) => status switch
+    {
+        "Healthy" => "good",
+        "Degraded" => "warning",
+        "Unhealthy" => "bad",
+        _ => null,
+    };
+
+    // The tone colours the value only; its text still says the state.
+    private static string TileValue(string? tone) => tone is null ? "fl-stat-tile__value" : $"fl-stat-tile__value fl-stat-tile__value--{tone}";
 
     private string HealthStatus(string status) => status is "Healthy" or "Degraded" or "Unhealthy" ? L[$"Diagnostics.Health.{status}"] : status;
 

@@ -312,15 +312,6 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
   --fl-toast-region-block-end: calc(var(--fl-space-16) + var(--fl-toast-region-margin));
 }
 
-/* Jobs (records-jobs.html): the link tabs stand between the page header and
-   the card of the list. The record list of administration draws its header
-   and its card together, so the page puts the tabs first and this rule moves
-   the header above them. It goes once the record list has a place for tabs
-   (#3845), which the shared tabs of administration bring. */
-.admin-tabs-first > .fl-page-header {
-  order: -1;
-}
-
 /* Media library (media*.html; the rules of design-s4-media.css): the folders
    beside the files where the part is 56rem wide or more, and in a region that
    opens above them where it is narrower, as in a window of 320 CSS pixels and
