@@ -5,8 +5,7 @@ using FluentCMS.Plugins.Media.Admin;
 
 namespace FluentCMS.Plugins.Media.Admin;
 
-// The media library (A-21) and the field editor are here; the presets, the list cell and the picker (A-20) and the widget
-// (A-22) join this half later.
+// The media library (A-21), its presets, field editor, list cell and picker (A-20) and its widget (A-22).
 [FluentCmsAdminPlugin("media", Version = "1.0.0", AdminRange = "[1.0.0,2.0.0)")]
 public sealed class MediaAdminPlugin : IAdminPlugin
 {

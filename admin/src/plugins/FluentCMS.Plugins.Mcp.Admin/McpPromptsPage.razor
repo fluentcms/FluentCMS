@@ -1,0 +1,418 @@
+@* The stored prompts of the site (spec 5.4; admin/design/mcp-prompts.html), for a caller who holds mcp.manage there: listed by
+   name, created and changed whole in a large drawer that keeps the list in view (B18), and deleted after a question. A
+   prompt is a template whose arguments are written {{name}}; the server checks it, and its refusals are put on the member
+   they name, with a summary that links to them (B20). Closing the drawer with changes asks first (B19). A prompt deleted
+   meanwhile says so and the list is read again. *@
+@page "/mcp/prompts"
+@attribute [AdminPage("/mcp/prompts", Permission = "mcp.manage")]
+@attribute [AdminMenuItem("Mcp.Prompts.Menu", Section = AdminSection.Administration, Icon = "message-square", Order = 82)]
+@implements IDisposable
+@inject IManagementApi Api
+@inject IAdminFormats Formats
+@inject IFlToastService Toasts
+@inject NavigationManager Navigation
+@inject IStringLocalizer<McpResources> L
+
+<div class="fl-stack fl-app-shell__page">
+    <McpPageHeader Current="@McpPages.Prompts" Title="@L["Mcp.Prompts.Page.Heading"]" Subtitle="@L["Mcp.Prompts.Intro"]">
+        <Actions>
+            <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" aria-haspopup="dialog" OnClick="StartNew">@L["Mcp.Prompt.NewHeading"]</FlButton>
+        </Actions>
+    </McpPageHeader>
+
+    <FlCard aria-label="@L["Mcp.Tabs.Prompts"]" aria-busy="@(prompts is null && !failed ? "true" : null)" Flush>
+        @if (notice is { } warning)
+        {
+            <div class="fl-card__body"><FlAlert Tone="FlBadgeTone.Warning" Assertive>@warning</FlAlert></div>
+        }
+        <FlTable TRow="McpPrompt" Label="@L["Mcp.Tabs.Prompts"]" Rows="@(prompts ?? [])" RowId="@(prompt => prompt.Id.ToString("D"))" Columns="@Columns"
+                 Loading="@(prompts is null && !failed)" Flush EmptyContent="@Nothing" />
+    </FlCard>
+</div>
+
+<FlDrawer id="mcp-prompt-drawer" Title="@(editing is { } edited ? L["Mcp.Prompt.EditHeading", edited.Name].Value : L["Mcp.Prompt.NewHeading"].Value)" Size="FlSize.Large"
+          Open="@drawerOpen" OpenChanged="@(open => open ? Task.CompletedTask : AskCloseAsync())" RequireAction="@Unsaved">
+    <ChildContent>
+        <form id="mcp-prompt-form" class="fl-stack fl-stack--gap-4" @onsubmit="SaveAsync">
+            @if (formAlert is { } shown)
+            {
+                <FlAlert Tone="@shown.Tone" Assertive Title="@shown.Title">@shown.Text</FlAlert>
+            }
+            else if (errors.Count > 0)
+            {
+                <FlAlert Tone="FlBadgeTone.Danger" Assertive Title="@L["Mcp.Prompt.Refused"]">
+                    <ul>
+                        @foreach (var (path, message) in errors)
+                        {
+                            <li @key="path"><a class="fl-link" href="@Anchor(path)">@message</a></li>
+                        }
+                    </ul>
+                </FlAlert>
+            }
+            <div class="admin-fields">
+                <FlField class="admin-span-6" Label="@L["Mcp.Prompt.Name"]" Help="@L["Mcp.Prompt.NameHelp"]" Required Error="@Error("name")">
+                    <FlTextInput id="@FieldId("name")" @bind-Value="draft.Name" UpdateOnInput Mono MaxLength="64" autocomplete="off" dir="ltr" spellcheck="false" />
+                </FlField>
+                <FlField class="admin-span-6" Label="@L["Mcp.Prompt.Title"]" Error="@Error("title")">
+                    <FlTextInput id="@FieldId("title")" @bind-Value="draft.Title" UpdateOnInput MaxLength="100" autocomplete="off" />
+                </FlField>
+                <FlField Label="@L["Mcp.Prompt.Description"]" Error="@Error("description")">
+                    <FlTextInput id="@FieldId("description")" @bind-Value="draft.Description" UpdateOnInput MaxLength="500" autocomplete="off" />
+                </FlField>
+            </div>
+            <FlCard Title="@L["Mcp.Prompt.Arguments"]" HeadingLevel="3" Footer="@AddArgument">
+                <div class="fl-stack">
+                    @if (draft.Arguments.Count == 0)
+                    {
+                        <p class="admin-text">@L["Mcp.Prompt.NoArgument"]</p>
+                    }
+                    @for (var index = 0; index < draft.Arguments.Count; index++)
+                    {
+                        var position = index;
+                        var argument = draft.Arguments[position];
+                        if (position > 0)
+                        {
+                            <hr class="fl-divider" />
+                        }
+                        <div @key="argument" class="fl-stack fl-stack--gap-2" role="group" aria-label="@L["Mcp.Prompt.Argument", position + 1]">
+                            <div class="admin-fields">
+                                <FlField class="admin-span-5" Label="@L["Mcp.Prompt.ArgumentName", position + 1]" Help="@L["Mcp.Prompt.ArgumentNameHelp"]" Required Error="@Error($"arguments[{position}].name")">
+                                    <FlTextInput id="@FieldId($"arguments[{position}].name")" @bind-Value="argument.Name" UpdateOnInput Mono MaxLength="64" autocomplete="off" dir="ltr" spellcheck="false" />
+                                </FlField>
+                                <FlField class="admin-span-7" Label="@L["Mcp.Prompt.ArgumentDescription", position + 1]" Error="@Error($"arguments[{position}].description")">
+                                    <FlTextInput id="@FieldId($"arguments[{position}].description")" @bind-Value="argument.Description" UpdateOnInput MaxLength="500" autocomplete="off" />
+                                </FlField>
+                            </div>
+                            <div class="fl-cluster fl-cluster--gap-4">
+                                <FlCheckbox Label="@L["Mcp.Prompt.ArgumentRequired", position + 1]" @bind-Value="argument.Required" />
+                                <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.Trash2" OnClick="@(() => draft.Arguments.Remove(argument))">@L["Mcp.Prompt.RemoveArgument", position + 1]</FlButton>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </FlCard>
+            <FlField Label="@L["Mcp.Prompt.Template"]" Help="@L["Mcp.Prompt.TemplateHelp"]" Required Error="@Error("template")">
+                <FlTextArea id="@FieldId("template")" @bind-Value="draft.Template" UpdateOnInput Mono Rows="8" MaxLength="16000" dir="ltr" spellcheck="false" />
+            </FlField>
+        </form>
+    </ChildContent>
+    <Footer>
+        <FlButton Disabled="@busy" OnClick="AskCloseAsync">@L["Mcp.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="mcp-prompt-form" Busy="@busy" Disabled="@(!CanSave)">
+            @L[editing is null ? "Mcp.Prompt.Create" : "Mcp.Prompt.Save"]
+        </FlButton>
+    </Footer>
+</FlDrawer>
+
+<FlDialog id="mcp-prompt-discard-dialog" Title="@L["Mcp.Prompt.DiscardTitle"]" Size="FlSize.Small" Alert
+          Description="@(editing is { } changed ? L["Mcp.Prompt.DiscardText", changed.Name].Value : L["Mcp.Prompt.DiscardNewText"].Value)"
+          Open="@discarding" OpenChanged="@(open => { if (!open) discarding = false; })">
+    <Footer>
+        <FlButton autofocus OnClick="@(() => discarding = false)">@L["Mcp.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Danger Icon="FlIcons.Undo2" OnClick="Discard">@L["Mcp.Prompt.Discard"]</FlButton>
+    </Footer>
+</FlDialog>
+
+<FlDialog id="mcp-prompt-delete-dialog" Title="@L["Mcp.Prompts.DeleteTitle"]" Size="FlSize.Small" Alert
+          Description="@L["Mcp.Prompts.DeleteText", deleteName].Value"
+          Open="@(deleting is not null)" OpenChanged="@(open => { if (!open) CancelDelete(); })">
+    <ChildContent>
+        @if (deleteError is { } error)
+        {
+            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@error</FlAlert>
+        }
+    </ChildContent>
+    <Footer>
+        <FlButton autofocus Disabled="@busy" OnClick="CancelDelete">@L["Mcp.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Danger Icon="FlIcons.Trash2" Busy="@busy" OnClick="DeleteAsync">@L["Mcp.Prompts.DeleteConfirm"]</FlButton>
+    </Footer>
+</FlDialog>
+
+@code {
+    private sealed record Notice(FlBadgeTone Tone, string? Title, string Text);
+
+    private List<McpPrompt>? prompts;
+    private bool failed;
+    private string? failedTrace;
+    private bool busy;
+    private string? notice;
+    private bool drawerOpen;
+    private bool discarding;
+    private McpPrompt? editing;
+    private McpPromptDraft draft = new();
+    private string original = string.Empty;
+    private Dictionary<string, string> errors = new(StringComparer.Ordinal);
+    private Notice? formAlert;
+    private McpPrompt? deleting;
+    private string? deleteError;
+    private string deleteName = string.Empty;
+    private readonly CancellationTokenSource closing = new();
+
+    private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
+
+    private bool Unsaved => drawerOpen && Snapshot(draft) != original;
+
+    // Off until something changes (B19, as Save is everywhere).
+    private bool CanSave => !busy && Unsaved;
+
+    private IReadOnlyList<FlColumn<McpPrompt>> Columns =>
+    [
+        new("name", L["Mcp.Prompts.Name"], prompt => @<span class="fl-table__title"><code dir="ltr">@prompt.Name</code></span>) { RowHeader = true },
+        new("title", L["Mcp.Prompts.Title"], prompt => @<text>@prompt.Title</text>),
+        new("arguments", L["Mcp.Prompts.Arguments"], prompt => prompt.Arguments.Count == 0
+            ? @<span class="fl-table__meta">@L["Mcp.Prompts.NoArguments"]</span>
+            : @<text>@string.Join(", ", prompt.Arguments.Select(argument => argument.Name))</text>),
+        new("changed", L["Mcp.Prompts.Updated"], prompt => @<text>@Formats.FormatDate(prompt.UpdatedAt)</text>),
+        new("actions", L["Mcp.Prompts.Actions"], ActionsCell) { Actions = true },
+    ];
+
+    private RenderFragment Nothing => __builder =>
+    {
+        if (failed)
+        {
+            <div role="alert">
+                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@L["Mcp.Prompts.Failed"]" Text="@(failedTrace is { } trace ? L["Mcp.TraceId", trace].Value : null)">
+                    <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="ReadAsync">@L["Mcp.TryAgain"]</FlButton></Actions>
+                </FlEmptyState>
+            </div>
+        }
+        else
+        {
+            <FlEmptyState Size="FlSize.Small" Icon="FlIcons.MessageSquare" Title="@L["Mcp.Prompts.None"]" />
+        }
+    };
+
+    private RenderFragment ActionsCell(McpPrompt prompt)
+    {
+        var menu = $"mcp-prompt-menu-{prompt.Id:N}";
+        var label = L["Mcp.Prompts.ActionsOf", prompt.Name].Value;
+        return @<span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1">
+            <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.Ellipsis" Label="@label" popovertarget="@menu" aria-haspopup="menu" Disabled="@busy" />
+            <FlMenu id="@menu" Label="@label" Align="FlMenuAlign.End">
+                <FlMenuItem Icon="FlIcons.Pencil" aria-haspopup="dialog" OnClick="@(() => StartChange(prompt))">@L["Mcp.Prompts.Edit"]</FlMenuItem>
+                <FlMenuItem Icon="FlIcons.Trash2" Danger aria-haspopup="dialog" OnClick="@(() => AskDelete(prompt))">@L["Mcp.Prompts.Delete"]</FlMenuItem>
+            </FlMenu>
+        </span>;
+    }
+
+    private RenderFragment AddArgument => @<FlButton Icon="FlIcons.Plus" OnClick="@(() => draft.Arguments.Add(new McpArgumentDraft()))">@L["Mcp.Prompt.AddArgument"]</FlButton>;
+
+    protected override Task OnInitializedAsync() => ReadAsync();
+
+    public void Dispose()
+    {
+        closing.Cancel();
+        closing.Dispose();
+    }
+
+    private async Task ReadAsync()
+    {
+        (failed, failedTrace) = (false, null);
+        try
+        {
+            prompts = [.. await Api.GetPromptsAsync(Closing)];
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (McpProblems.IsFailure(exception))
+        {
+            (prompts, failed, failedTrace) = (null, true, McpProblems.TraceId(exception));
+        }
+    }
+
+    // What the form holds, to tell whether it changed.
+    private static string Snapshot(McpPromptDraft prompt) => string.Join('\u001f',
+        [prompt.Name, prompt.Title, prompt.Description, prompt.Template, .. prompt.Arguments.SelectMany(argument => new[] { argument.Name, argument.Description, argument.Required.ToString() })]);
+
+    // The id of the control of a member the server names, as arguments[1].name.
+    private static string FieldId(string path) => "mcp-prompt-" + path.Replace("].", "-", StringComparison.Ordinal).Replace('[', '-').Replace("]", string.Empty, StringComparison.Ordinal);
+
+    // A link of the summary to the control on this page, which the router takes to the same page.
+    private string Anchor(string path)
+    {
+        var uri = Navigation.Uri;
+        var end = uri.IndexOf('#', StringComparison.Ordinal);
+        return (end < 0 ? uri : uri[..end]) + "#" + FieldId(path);
+    }
+
+    private string? Error(string path) => errors.GetValueOrDefault(path);
+
+    private void StartNew() => Open(null, new McpPromptDraft());
+
+    private void StartChange(McpPrompt prompt) => Open(prompt, McpPromptDraft.From(prompt));
+
+    private void Open(McpPrompt? prompt, McpPromptDraft values)
+    {
+        (editing, draft, errors, formAlert, notice, drawerOpen) = (prompt, values, new(StringComparer.Ordinal), null, null, true);
+        original = Snapshot(values);
+    }
+
+    private Task AskCloseAsync()
+    {
+        if (busy)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (Unsaved)
+        {
+            discarding = true;
+        }
+        else
+        {
+            drawerOpen = false;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private void Discard() => (discarding, drawerOpen) = (false, false);
+
+    private async Task SaveAsync()
+    {
+        if (!CanSave)
+        {
+            return;
+        }
+
+        (errors, formAlert) = (new(StringComparer.Ordinal), null);
+        if (string.IsNullOrWhiteSpace(draft.Name))
+        {
+            errors["name"] = L["Mcp.Prompt.NameRequired"];
+        }
+
+        if (string.IsNullOrWhiteSpace(draft.Template))
+        {
+            errors["template"] = L["Mcp.Prompt.TemplateRequired"];
+        }
+
+        if (errors.Count > 0)
+        {
+            return;
+        }
+
+        var (id, saved, gone) = (editing?.Id, (McpPrompt?)null, false);
+        busy = true;
+        try
+        {
+            saved = await Api.SavePromptAsync(id, draft, Closing);
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception exception) when (McpProblems.Has(exception, McpProblems.PromptNotFound))
+        {
+            gone = true;
+        }
+        catch (Exception exception) when (McpProblems.Has(exception, McpProblems.PromptNameTaken))
+        {
+            errors["name"] = L["Mcp.Prompt.NameTaken"];
+        }
+        catch (Exception exception) when (McpProblems.Has(exception, McpProblems.PromptNameReserved))
+        {
+            errors["name"] = L["Mcp.Prompt.NameReserved"];
+        }
+        catch (Exception exception) when (McpProblems.Has(exception, McpProblems.InvalidPrompt) || McpProblems.Has(exception, McpProblems.UndeclaredPromptArgument))
+        {
+            Refused(exception);
+        }
+        catch (Exception exception) when (McpProblems.IsFailure(exception))
+        {
+            formAlert = new(FlBadgeTone.Danger, null, L["Mcp.Prompt.Failed"]);
+        }
+        finally
+        {
+            busy = false;
+        }
+
+        if (saved is not null)
+        {
+            drawerOpen = false;
+            Toasts.Show(new FlToastMessage { Title = L[id is null ? "Mcp.Prompt.Created" : "Mcp.Prompt.Saved", saved.Name], Tone = FlBadgeTone.Success });
+            await ReadAsync();
+        }
+        else if (gone)
+        {
+            formAlert = new(FlBadgeTone.Warning, null, L["Mcp.Prompts.Gone", editing!.Name]);
+            await ReadAsync();
+        }
+    }
+
+    // Each refusal on the member it names; one of the prompt as a whole, as the most prompts of a site, in the alert.
+    private void Refused(Exception exception)
+    {
+        foreach (var (path, code) in McpProblems.Errors(exception))
+        {
+            var text = code == McpProblems.UndeclaredPromptArgument ? L["Mcp.Prompt.UndeclaredArgument"]
+                : path == "name" ? L["Mcp.Prompt.NameInvalid"]
+                : path is "title" or "description" || path.EndsWith(".description", StringComparison.Ordinal) ? L["Mcp.Prompt.LineInvalid"]
+                : path == "template" ? L["Mcp.Prompt.TemplateInvalid"]
+                : path.EndsWith(".name", StringComparison.Ordinal) ? L["Mcp.Prompt.ArgumentNameInvalid"]
+                : null;
+            if (text is null)
+            {
+                formAlert = new(FlBadgeTone.Danger, L["Mcp.Prompt.Refused"], L["Mcp.Prompt.TooMany"]);
+            }
+            else
+            {
+                errors.TryAdd(code == McpProblems.UndeclaredPromptArgument && path.Length == 0 ? "template" : path, text);
+            }
+        }
+
+        if (formAlert is null && errors.Count == 0)
+        {
+            formAlert = new(FlBadgeTone.Danger, null, L["Mcp.Prompt.Refused"]);
+        }
+    }
+
+    private void AskDelete(McpPrompt prompt) => (deleting, deleteName, deleteError, notice) = (prompt, prompt.Name, null, null);
+
+    private void CancelDelete()
+    {
+        if (!busy)
+        {
+            (deleting, deleteError) = (null, null);
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (busy || deleting is not { } prompt)
+        {
+            return;
+        }
+
+        (busy, deleteError) = (true, null);
+        var done = false;
+        try
+        {
+            await Api.DeletePromptAsync(prompt.Id, Closing);
+            done = true;
+            Toasts.Show(new FlToastMessage { Title = L["Mcp.Prompts.Deleted", prompt.Name], Tone = FlBadgeTone.Success });
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception exception) when (McpProblems.Has(exception, McpProblems.PromptNotFound))
+        {
+            (notice, done) = (L["Mcp.Prompts.Gone", prompt.Name], true);
+        }
+        catch (Exception exception) when (McpProblems.IsFailure(exception))
+        {
+            deleteError = L["Mcp.Prompts.DeleteFailed"];
+        }
+        finally
+        {
+            busy = false;
+        }
+
+        if (done)
+        {
+            deleting = null;
+            await ReadAsync();
+        }
+    }
+}

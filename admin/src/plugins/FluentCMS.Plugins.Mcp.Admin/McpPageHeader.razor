@@ -1,0 +1,43 @@
+@* The header of an MCP page and the link tabs of the pages the caller reaches (decided in slice S5, B1 to B4): the title is
+   "MCP" with the tabs, and the page's own title when it is the only one the caller reaches, since one tab is no choice.
+   The tabs have no counts. *@
+@inject IAdminContext Admin
+@inject IStringLocalizer<McpResources> L
+
+<header class="fl-page-header">
+    <div class="fl-page-header__main">
+        <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">@(Tabs.Count > 1 ? L["Mcp.Page.Heading"].Value : Title)</h1></div>
+        <p class="fl-page-header__subtitle">@Subtitle</p>
+    </div>
+    @if (Actions is not null)
+    {
+        <div class="fl-page-header__actions">@Actions</div>
+    }
+</header>
+@if (Tabs.Count > 1)
+{
+    <FlTabs Label="@L["Mcp.Tabs.Label"]" Value="@Current">
+        @foreach (var (route, text) in Tabs)
+        {
+            <FlTab @key="route" Value="@route" Text="@L[text]" Href="@route" />
+        }
+    </FlTabs>
+}
+
+@code {
+    // The route of the page, one of McpPages.
+    [Parameter, EditorRequired]
+    public string Current { get; set; } = string.Empty;
+
+    // The page's own title, shown when it has no tabs.
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Subtitle { get; set; } = string.Empty;
+
+    [Parameter]
+    public RenderFragment? Actions { get; set; }
+
+    private IReadOnlyList<(string Route, string Text)> Tabs => McpPages.Reachable(Admin.Access);
+}

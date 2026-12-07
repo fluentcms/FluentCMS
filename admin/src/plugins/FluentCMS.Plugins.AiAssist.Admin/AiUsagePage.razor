@@ -1,0 +1,257 @@
+@* The AI usage of the site (spec 5.5; admin/design/ai-usage.html, B22 and B23), for a caller with ai.usage.read: every call
+   sent to a provider, newest first, in pages, filtered by principal, action and days in UTC, as the daily budget counts them,
+   with the totals of all that the filter matches as tiles, and by principal and action. A principal is named as it was at
+   its call; a total by principal names the principal by a name the rows read so far gave it, else by its kind and id. The
+   server answers the 100 totals by principal and action that used the most tokens, and the page notes when the filter
+   matched more. *@
+@attribute [Route(PageRoute)]
+@attribute [AdminPage(PageRoute, Permission = AiActionNames.ReadUsage)]
+@attribute [AdminMenuItem("Ai.Usage.Menu", Section = AdminSection.Administration, Icon = "sparkles", Order = 90)]
+@inject IManagementApi Api
+@inject IStringLocalizer<AiAssistResources> L
+
+<div class="fl-stack fl-app-shell__page">
+    <header class="fl-page-header">
+        <div class="fl-page-header__main">
+            <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">@L["Ai.Usage.Page.Heading"]</h1></div>
+            <p class="fl-page-header__subtitle">@L["Ai.Usage.Intro"]</p>
+        </div>
+    </header>
+
+    <FlCard aria-label="@L["Ai.Usage.Filters"]" Footer="@FiltersFooter">
+        <div class="admin-fields">
+            <FlField class="admin-span-3" Label="@L["Ai.Usage.Principal"]">
+                <FlSelect Options="@Principals" Placeholder="@L["Ai.Usage.Everyone"]" @bind-Value="principal" @bind-Value:after="FilterAsync" />
+            </FlField>
+            <FlField class="admin-span-3" Label="@L["Ai.Usage.Action"]">
+                <FlSelect Options="@ActionOptions" Placeholder="@L["Ai.Usage.EveryAction"]" @bind-Value="action" @bind-Value:after="FilterAsync" />
+            </FlField>
+            <FlField class="admin-span-3" Label="@L["Ai.Usage.From"]">
+                <FlDateInput TValue="DateOnly?" @bind-Value="from" @bind-Value:after="FilterAsync" aria-describedby="@daysId" />
+            </FlField>
+            <FlField class="admin-span-3" Label="@L["Ai.Usage.To"]">
+                <FlDateInput TValue="DateOnly?" @bind-Value="to" @bind-Value:after="FilterAsync" aria-describedby="@daysId" />
+            </FlField>
+        </div>
+    </FlCard>
+
+    @if (problem is { } failed)
+    {
+        <FlCard aria-label="@L["Ai.Usage.Page.Heading"]">
+            <div role="alert">
+                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@failed.Title" Text="@failed.Trace">
+                    <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="ReadAsync">@L["Ai.Usage.TryAgain"]</FlButton></Actions>
+                </FlEmptyState>
+            </div>
+        </FlCard>
+    }
+    else
+    {
+        <div class="fl-stat-tile-group" role="group" aria-label="@L["Ai.Usage.TotalsLabel"]" aria-busy="@(page is null ? "true" : null)">
+            @Tile(L["Ai.Usage.Calls"], FlIcons.Sparkles, page?.Totals.Calls)
+            @Tile(L["Ai.Usage.PromptTokens"], FlIcons.ArrowUpDown, page?.Totals.PromptTokens)
+            @Tile(L["Ai.Usage.CompletionTokens"], FlIcons.FileText, page?.Totals.CompletionTokens)
+        </div>
+
+        @if (page is { Total: 0 })
+        {
+            <FlCard aria-label="@L["Ai.Usage.Page.Heading"]">
+                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Sparkles" Title="@L["Ai.Usage.None"]" Text="@(Filtered ? L["Ai.Usage.NoneText"].Value : null)">
+                    <Actions>
+                        @if (Filtered)
+                        {
+                            <FlButton Icon="FlIcons.X" OnClick="ClearAsync">@L["Ai.Usage.ClearFilters"]</FlButton>
+                        }
+                    </Actions>
+                </FlEmptyState>
+            </FlCard>
+        }
+        else
+        {
+            <FlCard Title="@L["Ai.Usage.ByPrincipal"]" Flush>
+                @if (page is { Totals.GroupsTruncated: true } cut)
+                {
+                    <div class="fl-card__body">
+                        <FlAlert Tone="FlBadgeTone.Info" class="admin-ai-usage__truncated">@L["Ai.Usage.GroupsTruncated", Number(cut.Totals.Groups.Count)]</FlAlert>
+                    </div>
+                }
+                <FlTable TRow="AiUsageGroup" Label="@L["Ai.Usage.ByPrincipal"]" Rows="@(page?.Totals.Groups ?? [])" RowId="@(group => $"{group.PrincipalId:D}/{group.Action}")"
+                         Columns="@GroupColumns" Flush Loading="@(page is null)" />
+            </FlCard>
+
+            <FlCard Title="@L["Ai.Usage.Calls"]" Flush Footer="@(page is null ? null : Pager)">
+                <FlTable TRow="AiUsageRow" Label="@L["Ai.Usage.Calls"]" Rows="@(page?.Items ?? [])" RowId="@(row => row.Id.ToString("D"))"
+                         Columns="@CallColumns" Flush Loading="@(page is null)" />
+            </FlCard>
+        }
+    }
+</div>
+
+@code {
+    public const string PageRoute = "/ai/usage";
+
+    private sealed record Failure(string Title, string? Trace);
+
+    private readonly string daysId = "ai-usage-days-" + Guid.NewGuid().ToString("N");
+    private readonly Dictionary<Guid, string> names = [];
+    private readonly Dictionary<Guid, string> principals = [];
+    private string? principal;
+    private string? action;
+    private DateOnly? from;
+    private DateOnly? to;
+    private AiUsageQuery query = new();
+    private AiUsageAnswer? page;
+    private Failure? problem;
+    private int reads;
+
+    private AiApi Ai => new(Api);
+
+    private bool Filtered => principal is not null || action is not null || from is not null || to is not null;
+
+    private IReadOnlyList<FlSelectOption> ActionOptions => [.. AiActionNames.All.Select(item => new FlSelectOption(item, ActionName(item)))];
+
+    // Every principal the reads so far met, so that a filter on one keeps the others to choose from.
+    private IReadOnlyList<FlSelectOption> Principals =>
+        [.. principals.OrderBy(pair => pair.Value, StringComparer.CurrentCulture).Select(pair => new FlSelectOption(pair.Key.ToString("D"), pair.Value))];
+
+    private IReadOnlyList<FlColumn<AiUsageGroup>> GroupColumns =>
+    [
+        new("principal", L["Ai.Usage.Principal"], GroupPrincipal) { RowHeader = true },
+        new("action", L["Ai.Usage.Action"], group => @<text>@ActionName(group.Action)</text>),
+        new("calls", L["Ai.Usage.Calls"], group => @<text>@Number(group.Calls)</text>) { Numeric = true },
+        new("prompt", L["Ai.Usage.PromptTokens"], group => @<text>@Number(group.PromptTokens)</text>) { Numeric = true },
+        new("completion", L["Ai.Usage.CompletionTokens"], group => @<text>@Number(group.CompletionTokens)</text>) { Numeric = true },
+    ];
+
+    private IReadOnlyList<FlColumn<AiUsageRow>> CallColumns =>
+    [
+        new("time", L["Ai.Usage.Time"], row => @<time datetime="@row.CreatedAt.UtcDateTime.ToString("O", CultureInfo.InvariantCulture)">@L["Ai.Usage.At", row.CreatedAt.UtcDateTime.ToString("g", CultureInfo.CurrentCulture)]</time>) { RowHeader = true },
+        new("principal", L["Ai.Usage.Principal"], row => @<text>@(string.IsNullOrWhiteSpace(row.PrincipalName) ? PrincipalName(row.PrincipalKind, row.PrincipalId) : row.PrincipalName)</text>),
+        new("action", L["Ai.Usage.Action"], row => @<text>@ActionName(row.Action)</text>),
+        new("field", L["Ai.Usage.Field"], FieldCell),
+        new("model", L["Ai.Usage.Model"], row => @<code dir="ltr">@row.Model</code>),
+        new("prompt", L["Ai.Usage.PromptTokens"], row => @<text>@Number(row.PromptTokens)</text>) { Numeric = true },
+        new("completion", L["Ai.Usage.CompletionTokens"], row => @<text>@Number(row.CompletionTokens)</text>) { Numeric = true },
+        new("duration", L["Ai.Usage.Duration"], row => @<text>@L["Ai.Usage.Milliseconds", Number(row.DurationMs)]</text>) { Numeric = true },
+        new("outcome", L["Ai.Usage.Outcome"], row => @<FlBadge Tone="@(row.Succeeded ? FlBadgeTone.Success : FlBadgeTone.Danger)" Dot>@L[row.Succeeded ? "Ai.Usage.Succeeded" : "Ai.Usage.Failed"]</FlBadge>),
+    ];
+
+    private RenderFragment GroupPrincipal(AiUsageGroup group) => __builder =>
+    {
+        if (names.TryGetValue(group.PrincipalId, out var name))
+        {
+            <span class="fl-table__title">@name</span><span class="fl-table__meta">@Kind(group.PrincipalKind)</span>
+        }
+        else
+        {
+            <span class="fl-table__title">@PrincipalName(group.PrincipalKind, group.PrincipalId)</span>
+        }
+    };
+
+    private RenderFragment FieldCell(AiUsageRow row) => __builder =>
+    {
+        if (string.IsNullOrEmpty(row.Type))
+        {
+            @L["Ai.Usage.Asset"]
+        }
+        else
+        {
+            <code dir="ltr">@($"{row.Type}.{row.Field}")</code>
+        }
+    };
+
+    private RenderFragment FiltersFooter => __builder =>
+    {
+        <div class="fl-cluster fl-cluster--gap-2">
+            <p class="admin-text fl-field__help" id="@daysId">@L["Ai.Usage.DaysInUtc"]</p>
+            @if (Filtered)
+            {
+                <FlButton Variant="FlButtonVariant.Subtle" Icon="FlIcons.X" OnClick="ClearAsync">@L["Ai.Usage.ClearFilters"]</FlButton>
+            }
+        </div>
+    };
+
+    private RenderFragment Pager => __builder =>
+    {
+        <FlPagination Label="@L["Ai.Usage.Pages"]" Page="@(page?.Page ?? 1)" PageSize="@AiUsageQuery.PageSize" TotalItems="@(page?.Total ?? 0)" PageChanged="@((long number) => GoToAsync((int)number))" />
+    };
+
+    private RenderFragment Tile(string label, FlIconDefinition icon, long? value) => __builder =>
+    {
+        <div class="fl-stat-tile">
+            <p class="fl-stat-tile__label">@label</p>
+            <FlIcon Icon="icon" />
+            @if (value is { } shown)
+            {
+                <p class="fl-stat-tile__value">@Number(shown)</p>
+            }
+            else
+            {
+                <p class="fl-stat-tile__value"><span class="fl-skeleton fl-skeleton--short" aria-hidden="true"></span></p>
+                <p class="fl-stat-tile__note">@L["Ai.Usage.Loading"]</p>
+            }
+        </div>
+    };
+
+    protected override Task OnInitializedAsync() => ReadAsync();
+
+    private Task FilterAsync() => ReadAsync(new AiUsageQuery
+    {
+        PrincipalId = Guid.TryParse(principal, out var id) ? id : null,
+        Action = action,
+        From = from,
+        To = to,
+    });
+
+    private Task ClearAsync()
+    {
+        (principal, action, from, to) = (null, null, null, null);
+        return FilterAsync();
+    }
+
+    private Task GoToAsync(int number) => ReadAsync(query with { Page = number });
+
+    private Task ReadAsync() => ReadAsync(query);
+
+    // A read that a later one overtakes is dropped, so that the page shows the last filter chosen.
+    private async Task ReadAsync(AiUsageQuery next)
+    {
+        var read = ++reads;
+        (query, problem) = (next, null);
+        try
+        {
+            var answer = await Ai.UsageAsync(next, CancellationToken.None);
+            if (read != reads)
+            {
+                return;
+            }
+
+            page = answer;
+            foreach (var row in answer.Items.Where(row => !string.IsNullOrWhiteSpace(row.PrincipalName)))
+            {
+                names.TryAdd(row.PrincipalId, row.PrincipalName!);
+            }
+
+            foreach (var group in answer.Totals.Groups)
+            {
+                principals[group.PrincipalId] = PrincipalName(group.PrincipalKind, group.PrincipalId);
+            }
+        }
+        catch (ApiProblemException failure) when (read == reads)
+        {
+            (page, problem) = (null, new Failure(failure.Problem.Title ?? L["Ai.Usage.ReadFailed"], failure.Problem.TraceId is { Length: > 0 } trace ? L["Ai.Usage.TraceId", trace].Value : null));
+        }
+        catch (Exception failure) when (read == reads && failure is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        {
+            (page, problem) = (null, new Failure(L["Ai.Usage.ReadFailed"], null));
+        }
+    }
+
+    private string PrincipalName(string kind, Guid id) => names.TryGetValue(id, out var name) ? name : L["Ai.Usage.PrincipalOf", Kind(kind), id.ToString("D")];
+
+    private string Kind(string kind) => L[$"Ai.Usage.Kind.{kind}"] is { ResourceNotFound: false } text ? text : kind;
+
+    private string ActionName(string name) => L[$"Ai.Action.{name}"] is { ResourceNotFound: false } text ? text : name;
+
+    private static string Number(long value) => value.ToString("N0", CultureInfo.CurrentCulture);
+}

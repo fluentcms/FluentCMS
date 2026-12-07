@@ -33,6 +33,15 @@ public sealed class NeverFieldAction : FieldActionBase
         Task.FromResult(FieldActionResult.Unchanged);
 }
 
+// A label that ends with "…", as an action that asks in a panel of its own has.
+public sealed class AskingFieldAction : FieldActionBase
+{
+    public override string Label => "Rewrite…";
+
+    public override Task<FieldActionResult> RunAsync(FieldActionContext context, CancellationToken cancellationToken) =>
+        Task.FromResult(FieldActionResult.Replace(System.Text.Json.Nodes.JsonValue.Create("rewritten")));
+}
+
 // Gives an object, which no text field takes.
 public sealed class ObjectFieldAction : FieldActionBase
 {

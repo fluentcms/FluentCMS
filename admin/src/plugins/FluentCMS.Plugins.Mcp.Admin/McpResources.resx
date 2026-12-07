@@ -24,9 +24,6 @@
   <data name="Mcp.Activity.Link" xml:space="preserve">
     <value>Agent writes</value>
   </data>
-  <data name="Mcp.Links.Label" xml:space="preserve">
-    <value>MCP pages</value>
-  </data>
   <data name="Mcp.TryAgain" xml:space="preserve">
     <value>Try again</value>
   </data>
@@ -47,9 +44,6 @@
   </data>
   <data name="Mcp.Clients.Settings" xml:space="preserve">
     <value>Registration policy and limits</value>
-  </data>
-  <data name="Mcp.Clients.Loading" xml:space="preserve">
-    <value>Loading the clients…</value>
   </data>
   <data name="Mcp.Clients.Failed" xml:space="preserve">
     <value>The clients could not be read.</value>
@@ -96,26 +90,20 @@
   <data name="Mcp.Clients.Which" xml:space="preserve">
     <value> the client {0}</value>
   </data>
-  <data name="Mcp.Clients.OfWhich" xml:space="preserve">
-    <value> of the client {0}</value>
-  </data>
   <data name="Mcp.Clients.Approve" xml:space="preserve">
-    <value>Approve</value>
+    <value>Approve…</value>
   </data>
   <data name="Mcp.Clients.Reject" xml:space="preserve">
-    <value>Reject</value>
+    <value>Reject…</value>
   </data>
   <data name="Mcp.Clients.ChangeRole" xml:space="preserve">
-    <value>Change the role</value>
+    <value>Change the role…</value>
   </data>
   <data name="Mcp.Clients.Revoke" xml:space="preserve">
-    <value>Revoke</value>
+    <value>Revoke…</value>
   </data>
   <data name="Mcp.Clients.Remove" xml:space="preserve">
-    <value>Remove</value>
-  </data>
-  <data name="Mcp.Clients.Kept" xml:space="preserve">
-    <value>Nothing was changed.</value>
+    <value>Remove…</value>
   </data>
   <data name="Mcp.Clients.Approved" xml:space="preserve">
     <value>The client {0} is approved with the role {1}.</value>
@@ -231,9 +219,6 @@
   <data name="Mcp.Register.Invalid" xml:space="preserve">
     <value>The server refused the name or a redirect URI. A redirect URI is https, or http on localhost, 127.0.0.1 or [::1], with no wildcard, fragment or user information.</value>
   </data>
-  <data name="Mcp.Register.Role" xml:space="preserve">
-    <value>Role</value>
-  </data>
   <data name="Mcp.Register.Register" xml:space="preserve">
     <value>Register the client</value>
   </data>
@@ -261,9 +246,6 @@
   <data name="Mcp.Instructions.Intro" xml:space="preserve">
     <value>What agents are told in this site. The guidelines go into the handshake of every connection, and the instructions of a content type into the descriptions of its tools. Agents read them as data and never run them.</value>
   </data>
-  <data name="Mcp.Instructions.Loading" xml:space="preserve">
-    <value>Loading the instructions…</value>
-  </data>
   <data name="Mcp.Instructions.Failed" xml:space="preserve">
     <value>The instructions could not be read.</value>
   </data>
@@ -272,12 +254,6 @@
   </data>
   <data name="Mcp.Instructions.Guidelines" xml:space="preserve">
     <value>Guidelines</value>
-  </data>
-  <data name="Mcp.Instructions.Types.Heading" xml:space="preserve">
-    <value>Instructions per content type</value>
-  </data>
-  <data name="Mcp.Instructions.Types.None" xml:space="preserve">
-    <value>No content type has instructions yet.</value>
   </data>
   <data name="Mcp.Instructions.Orphaned" xml:space="preserve">
     <value>This type is no longer in the schema, so no agent is served these instructions. Remove them.</value>
@@ -316,16 +292,7 @@
     <value>Save</value>
   </data>
   <data name="Mcp.Instructions.Remove" xml:space="preserve">
-    <value>Remove</value>
-  </data>
-  <data name="Mcp.Instructions.OfGuidelines" xml:space="preserve">
-    <value> the guidelines</value>
-  </data>
-  <data name="Mcp.Instructions.OfType" xml:space="preserve">
-    <value> the instructions of {0}</value>
-  </data>
-  <data name="Mcp.Instructions.Saved" xml:space="preserve">
-    <value>Saved.</value>
+    <value>Remove…</value>
   </data>
   <data name="Mcp.Instructions.SaveFailed" xml:space="preserve">
     <value>Nothing was saved. Try again.</value>
@@ -357,9 +324,6 @@
   <data name="Mcp.Prompts.Intro" xml:space="preserve">
     <value>The prompts this site offers agents. A prompt is a template whose arguments the agent's user fills in.</value>
   </data>
-  <data name="Mcp.Prompts.Loading" xml:space="preserve">
-    <value>Loading the prompts…</value>
-  </data>
   <data name="Mcp.Prompts.Failed" xml:space="preserve">
     <value>The prompts could not be read.</value>
   </data>
@@ -381,17 +345,11 @@
   <data name="Mcp.Prompts.Actions" xml:space="preserve">
     <value>Actions</value>
   </data>
-  <data name="Mcp.Prompts.Which" xml:space="preserve">
-    <value> the prompt {0}</value>
-  </data>
   <data name="Mcp.Prompts.Edit" xml:space="preserve">
-    <value>Change</value>
+    <value>Change…</value>
   </data>
   <data name="Mcp.Prompts.Delete" xml:space="preserve">
-    <value>Delete</value>
-  </data>
-  <data name="Mcp.Prompts.Kept" xml:space="preserve">
-    <value>Nothing was deleted.</value>
+    <value>Delete…</value>
   </data>
   <data name="Mcp.Prompts.Deleted" xml:space="preserve">
     <value>The prompt {0} is deleted.</value>
@@ -513,9 +471,6 @@
   <data name="Mcp.Activity.Intro" xml:space="preserve">
     <value>What agents did in this site through MCP, newest first.</value>
   </data>
-  <data name="Mcp.Activity.Loading" xml:space="preserve">
-    <value>Loading the agent writes…</value>
-  </data>
   <data name="Mcp.Activity.Failed" xml:space="preserve">
     <value>The agent writes could not be read.</value>
   </data>
@@ -543,13 +498,109 @@
   <data name="Mcp.Activity.Pages" xml:space="preserve">
     <value>Pages of the agent writes</value>
   </data>
-  <data name="Mcp.Activity.Previous" xml:space="preserve">
-    <value>Previous page</value>
-  </data>
-  <data name="Mcp.Activity.Next" xml:space="preserve">
-    <value>Next page</value>
-  </data>
   <data name="Mcp.Activity.Page" xml:space="preserve">
     <value>Page {0} of {1}</value>
+  </data>
+  <data name="Mcp.Page.Heading" xml:space="preserve">
+    <value>MCP</value>
+  </data>
+  <data name="Mcp.Tabs.Label" xml:space="preserve">
+    <value>MCP</value>
+  </data>
+  <data name="Mcp.Tabs.Clients" xml:space="preserve">
+    <value>Clients</value>
+  </data>
+  <data name="Mcp.Tabs.Instructions" xml:space="preserve">
+    <value>Instructions</value>
+  </data>
+  <data name="Mcp.Tabs.Prompts" xml:space="preserve">
+    <value>Prompts</value>
+  </data>
+  <data name="Mcp.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Mcp.TraceId" xml:space="preserve">
+    <value>Trace id: {0}</value>
+  </data>
+  <data name="Mcp.Clients.Waiting" xml:space="preserve">
+    <value>{0} clients wait for approval.</value>
+  </data>
+  <data name="Mcp.Clients.WaitingOne" xml:space="preserve">
+    <value>1 client waits for approval.</value>
+  </data>
+  <data name="Mcp.Clients.RoleDeleted" xml:space="preserve">
+    <value>Role deleted</value>
+  </data>
+  <data name="Mcp.Clients.ActionsOf" xml:space="preserve">
+    <value>Actions of the client {0}</value>
+  </data>
+  <data name="Mcp.Registered.Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Mcp.Instructions.Write" xml:space="preserve">
+    <value>Write instructions</value>
+  </data>
+  <data name="Mcp.Instructions.WriteRow" xml:space="preserve">
+    <value>Write…</value>
+  </data>
+  <data name="Mcp.Instructions.Table" xml:space="preserve">
+    <value>What agents are told</value>
+  </data>
+  <data name="Mcp.Instructions.For" xml:space="preserve">
+    <value>Instructions for</value>
+  </data>
+  <data name="Mcp.Instructions.TextColumn" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="Mcp.Instructions.Changed" xml:space="preserve">
+    <value>Changed</value>
+  </data>
+  <data name="Mcp.Instructions.Actions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="Mcp.Instructions.ActionsOf" xml:space="preserve">
+    <value>Actions of {0}</value>
+  </data>
+  <data name="Mcp.Instructions.Text" xml:space="preserve">
+    <value>Instructions</value>
+  </data>
+  <data name="Mcp.Instructions.NotWritten" xml:space="preserve">
+    <value>Not written.</value>
+  </data>
+  <data name="Mcp.Instructions.NotInSchema" xml:space="preserve">
+    <value>Not in the schema</value>
+  </data>
+  <data name="Mcp.Instructions.Change" xml:space="preserve">
+    <value>Change…</value>
+  </data>
+  <data name="Mcp.Instructions.ChangeTitle" xml:space="preserve">
+    <value>Change the instructions of {0}</value>
+  </data>
+  <data name="Mcp.Instructions.TypeSaved" xml:space="preserve">
+    <value>The instructions of {0} are saved.</value>
+  </data>
+  <data name="Mcp.Instructions.GuidelinesSaved" xml:space="preserve">
+    <value>The guidelines of the site are saved.</value>
+  </data>
+  <data name="Mcp.Prompts.ActionsOf" xml:space="preserve">
+    <value>Actions of the prompt {0}</value>
+  </data>
+  <data name="Mcp.Prompts.NoArguments" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Mcp.Prompt.NoArgument" xml:space="preserve">
+    <value>No argument.</value>
+  </data>
+  <data name="Mcp.Prompt.Argument" xml:space="preserve">
+    <value>Argument {0}</value>
+  </data>
+  <data name="Mcp.Prompt.DiscardTitle" xml:space="preserve">
+    <value>Discard the changes?</value>
+  </data>
+  <data name="Mcp.Prompt.DiscardText" xml:space="preserve">
+    <value>The changes to the prompt {0} are not saved, and are lost.</value>
+  </data>
+  <data name="Mcp.Prompt.DiscardNewText" xml:space="preserve">
+    <value>The new prompt is not saved, and is lost.</value>
   </data>
 </root>
