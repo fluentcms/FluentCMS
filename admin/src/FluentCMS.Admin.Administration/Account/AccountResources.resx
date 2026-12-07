@@ -476,13 +476,4 @@
   <data name="Account.TwoFactor.DisableText" xml:space="preserve">
     <value>Signing in no longer asks for a code, and your recovery codes stop working.</value>
   </data>
-  <data name="Account.TwoFactor.Copy" xml:space="preserve">
-    <value>Copy the codes</value>
-  </data>
-  <data name="Account.TwoFactor.Copied" xml:space="preserve">
-    <value>The recovery codes are copied.</value>
-  </data>
-  <data name="Account.TwoFactor.NotCopied" xml:space="preserve">
-    <value>The browser did not copy the codes. Select them and copy them by hand.</value>
-  </data>
 </root>

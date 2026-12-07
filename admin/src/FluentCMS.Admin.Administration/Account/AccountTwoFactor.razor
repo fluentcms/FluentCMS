@@ -1,7 +1,7 @@
 @* Two-factor sign-in by choice (spec 4.3; admin/design/account-two-factor.html): its status, with each action beside the fact
    it changes, and each step a dialog (decided in slice S4, points 4, 5, 23): the setup, step 1 of 2, with the authenticator
    URI as a QR code and the key beside it; the recovery codes, step 2 of 2, shown once in a dialog that only "I have saved
-   them" closes, with "Copy the codes"; new recovery codes and turning it off, which say what is lost and take a code. A
+   them" closes, hidden until "Show value" and with Copy in the field; new recovery codes and turning it off, which say what is lost and take a code. A
    cancelled step says nothing (point 12); a wrong code or a failure stays in its dialog (point 13); the other results are
    toasts and the refusals an alert in the card.
    The key, the code and the recovery codes live in this component while their dialog is open and nowhere else: never
@@ -14,12 +14,11 @@
 @inject ManagementClient Client
 @inject IAdminSession Session
 @inject NavigationManager Navigation
-@inject DocumentInterop Document
 @inject IFlToastService Toasts
 @inject IStringLocalizer<AccountResources> L
 @inject IStringLocalizer<CommonResources> Common
 
-<FlCard Title="@L["Account.TwoFactor.Heading"]" Actions="@Badge" aria-busy="@(state == AccountSectionState.Loading ? "true" : null)">
+<FlCard Title="@L["Account.TwoFactor.Heading"]" Status="@Badge" aria-busy="@(state == AccountSectionState.Loading ? "true" : null)">
     @switch (state)
     {
         case AccountSectionState.Loading:
@@ -54,12 +53,12 @@
                 }
                 @if (status.Enabled)
                 {
-                    <RowList TItem="Fact" Label="@L["Account.TwoFactor.Heading"]" Items="@Facts" Key="@(fact => fact.Key)">
-                        <Content>
+                    <FlSortableList TItem="Fact" Label="@L["Account.TwoFactor.Heading"]" ReadOnly Items="@Facts" ItemId="@(fact => fact.Key)" ItemLabel="@(fact => fact.Title)">
+                        <ItemTemplate>
                             <span class="fl-avatar__text"><span>@context.Title</span><small>@context.Note</small></span>
-                        </Content>
-                        <Action>@context.Action</Action>
-                    </RowList>
+                        </ItemTemplate>
+                        <ItemActions>@context.Action</ItemActions>
+                    </FlSortableList>
                 }
                 else
                 {
@@ -175,10 +174,9 @@
             }
             <div id="codes-dialog-text">@L["Account.TwoFactor.CodesText"]</div>
             <FlField Label="@L["Account.TwoFactor.CodesLabel"]" For="codes-dialog-codes">
-                <FlTextArea id="codes-dialog-codes" Mono ReadOnly Rows="@((recoveryCodes.Count + 1) / 2)" spellcheck="false" dir="ltr"
+                <FlTextArea id="codes-dialog-codes" Mono ReadOnly Secret Copyable Rows="@((recoveryCodes.Count + 1) / 2)" spellcheck="false" dir="ltr"
                             Value="@CodesText" ValueExpression="@(() => CodesText)" />
             </FlField>
-            <div><FlButton Icon="FlIcons.Copy" Busy="@copying" OnClick="CopyCodesAsync">@L["Account.TwoFactor.Copy"]</FlButton></div>
             @if (signInAfterCodes)
             {
                 <FlAlert Tone="FlBadgeTone.Info">@L["Account.TwoFactor.CodesSignInAgain"]</FlAlert>
@@ -219,7 +217,6 @@
     private (string Text, FlBadgeTone Tone)? notice;
     private bool offerSignIn;
     private bool busy;
-    private bool copying;
 
     [SupplyParameterFromQuery(Name = ReturnQuery)]
     public string? ReturnedTo { get; set; }
@@ -411,36 +408,6 @@
         {
             Hold?.Set(false);
             notice = (L["Account.Page.SignInFailed"], FlBadgeTone.Danger);
-        }
-    }
-
-    // The browser may refuse the clipboard, as outside a secure context; then the codes are selected by hand.
-    private async Task CopyCodesAsync()
-    {
-        if (copying || recoveryCodes is null)
-        {
-            return;
-        }
-
-        copying = true;
-        bool copied;
-        try
-        {
-            copied = await Document.CopyTextAsync(CodesText);
-        }
-        catch (Microsoft.JSInterop.JSException)
-        {
-            copied = false;
-        }
-        finally
-        {
-            copying = false;
-        }
-
-        stepProblem = copied ? null : L["Account.TwoFactor.NotCopied"].Value;
-        if (copied)
-        {
-            Toasts.Show(new FlToastMessage { Title = L["Account.TwoFactor.Copied"], Tone = FlBadgeTone.Success });
         }
     }
 

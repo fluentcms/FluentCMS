@@ -35,19 +35,19 @@
                 }
                 else
                 {
-                    <RowList TItem="SessionItem" Label="@Text("Heading")" Items="@sessions" Key="@(session => session.Id)">
-                        <Content>
+                    <FlSortableList TItem="SessionItem" Label="@Text("Heading")" ReadOnly Items="@sessions" ItemId="@(session => session.Id.ToString("D"))" ItemLabel="@Name">
+                        <ItemTemplate>
                             <span class="fl-avatar__text">
                                 <span>@Name(context)</span>
                                 <small>@SignedIn(context)</small>
                             </span>
-                        </Content>
-                        <Action>
+                        </ItemTemplate>
+                        <ItemActions>
                             <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" aria-haspopup="dialog" Disabled="@busy" OnClick="@(() => Ask(context))">
                                 @Text("End")<span class="fl-visually-hidden">@Which(context)</span>
                             </FlButton>
-                        </Action>
-                    </RowList>
+                        </ItemActions>
+                    </FlSortableList>
                 }
                 break;
         }
