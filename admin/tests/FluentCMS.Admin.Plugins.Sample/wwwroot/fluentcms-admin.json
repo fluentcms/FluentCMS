@@ -17,7 +17,7 @@
       "labels": { "en": "Reviews", "fr": "Avis" },
       "route": "/reviews",
       "section": "content",
-      "icon": "comment",
+      "icon": "message-square",
       "order": 10,
       "permission": "reviews.notes.manage"
     }
