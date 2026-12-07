@@ -648,3 +648,20 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
 .admin-card-lead {
   padding: var(--fl-inset-m) var(--fl-inset-m) 0;
 }
+
+/* Multi-site: the host names of a site (multisite-hosts.html), stand-ins of
+   admin/design/README.md, "Stand-ins of S5". A host name wraps anywhere
+   instead of making the page wider than 320 pixels, and the actions of an
+   item move under its text when both do not fit; proposed for the library's
+   sortable list. */
+.admin-break {
+  overflow-wrap: anywhere;
+}
+
+.admin-wrap-list > .fl-sortable-list__item {
+  flex-wrap: wrap;
+
+  & > .fl-sortable-list__content {
+    flex: 1 1 12rem;
+  }
+}

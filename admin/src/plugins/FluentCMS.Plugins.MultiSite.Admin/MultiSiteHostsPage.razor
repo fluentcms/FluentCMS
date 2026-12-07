@@ -1,0 +1,427 @@
+@* The host names of a site (spec 5.6; admin/design/multisite-hosts.html, multisite-hosts-states.html), for a caller who
+   holds sites.manage for the instance, the primary host first: a host name is added in a dialog (P23), made primary in place
+   of the one that was, and removed after the danger question (P24). The first host of a site is its primary host, and the
+   primary host is removed last, which the server holds to. Results are toasts; a refusal is an alert in the card or the
+   dialog. *@
+@attribute [Route(PageRoute)]
+@attribute [AdminPage(PageRoute, Permission = "sites.manage", InstanceOnly = true)]
+@implements IDisposable
+@inject IManagementApi Api
+@inject IAdminContext Admin
+@inject IFlToastService Toasts
+@inject IStringLocalizer<MultiSiteResources> L
+
+<div class="fl-stack fl-app-shell__page">
+    @switch (state)
+    {
+        case State.Loading:
+            <header class="fl-page-header">
+                <FlButton Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.ArrowLeft" DirectionalIcon Label="@L["MultiSite.Hosts.BackToSites"]" Href="multi-site/sites" class="fl-page-header__back" />
+                <div class="fl-page-header__main">
+                    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">@L["MultiSite.Hosts.Heading"]</h1></div>
+                </div>
+            </header>
+            <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["MultiSite.Hosts.Loading"]</p>
+            break;
+        case State.NotFound:
+            <FlCard aria-labelledby="multisite-not-found-title">
+                <FlEmptyState id="multisite-not-found" Icon="FlIcons.Search" HeadingLevel="1" Title="@L["MultiSite.Hosts.NotFound"]" Text="@L["MultiSite.Hosts.NotFoundText"]">
+                    <Actions><FlButton Icon="FlIcons.ArrowLeft" DirectionalIcon Href="multi-site/sites">@L["MultiSite.Hosts.AllSites"]</FlButton></Actions>
+                </FlEmptyState>
+            </FlCard>
+            break;
+        case State.Failed:
+            <FlCard aria-labelledby="multisite-failed-title">
+                <div role="alert">
+                    <FlEmptyState id="multisite-failed" Icon="FlIcons.TriangleAlert" HeadingLevel="1" Title="@L["MultiSite.Hosts.Failed"]">
+                        <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="ReadAsync">@L["MultiSite.Hosts.TryAgain"]</FlButton></Actions>
+                    </FlEmptyState>
+                </div>
+            </FlCard>
+            break;
+        default:
+            if (site is { } shown)
+            {
+                <header class="fl-page-header">
+                    <FlButton Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.ArrowLeft" DirectionalIcon Label="@L["MultiSite.Hosts.BackToSites"]" Href="multi-site/sites" class="fl-page-header__back" />
+                    <div class="fl-page-header__main">
+                        <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">@L["MultiSite.Hosts.HeadingOf", shown.Name]</h1></div>
+                        <ul class="fl-page-header__meta">
+                            <li><code dir="ltr">@shown.Slug</code></li>
+                            <li>@L["MultiSite.Hosts.DefaultLocale", MultiSiteFormat.LocaleName(shown.DefaultLocale, L)]</li>
+                        </ul>
+                    </div>
+                    <div class="fl-page-header__actions">
+                        <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" aria-haspopup="dialog" OnClick="AskAdd">@L["MultiSite.Hosts.AddHeading"]</FlButton>
+                    </div>
+                </header>
+
+                <FlCard Title="@L["MultiSite.Hosts.Heading"]" Actions="@CountBadge" Footer="@(hosts.Count == 0 ? null : HostsHelp)">
+                    <div class="fl-stack fl-stack--gap-4">
+                        @if (listProblem is { } problem)
+                        {
+                            <FlAlert Tone="@problem.Tone" Assertive>@problem.Text</FlAlert>
+                        }
+                        @if (hosts.Count == 0)
+                        {
+                            <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Globe" Title="@L["MultiSite.Hosts.None"]">
+                                <Actions><FlButton Icon="FlIcons.Plus" aria-haspopup="dialog" OnClick="AskAdd">@L["MultiSite.Hosts.AddHeading"]</FlButton></Actions>
+                            </FlEmptyState>
+                        }
+                        else
+                        {
+                            <ul class="fl-sortable-list admin-wrap-list" aria-label="@L["MultiSite.Hosts.Heading"]">
+                                @foreach (var host in hosts)
+                                {
+                                    <li @key="host.Hostname" class="fl-sortable-list__item">
+                                        <div class="fl-sortable-list__content"><span class="admin-break" dir="ltr">@host.Hostname</span></div>
+                                        <span class="fl-sortable-list__actions fl-cluster fl-cluster--nowrap fl-cluster--gap-2">
+                                            @if (host.IsPrimary)
+                                            {
+                                                <FlBadge Tone="FlBadgeTone.Accent">@L["MultiSite.Hosts.Primary"]</FlBadge>
+                                            }
+                                            else
+                                            {
+                                                <FlButton Size="FlSize.Small" Disabled="@busy" OnClick="@(() => MakePrimaryAsync(host))">
+                                                    @L["MultiSite.Hosts.MakePrimary"]<span class="fl-visually-hidden">@L["MultiSite.Hosts.Which", host.Hostname]</span>
+                                                </FlButton>
+                                            }
+                                            @if (!host.IsPrimary || hosts.Count == 1)
+                                            {
+                                                <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" aria-haspopup="dialog" Disabled="@busy" OnClick="@(() => AskRemove(host))">
+                                                    @L["MultiSite.Hosts.Remove"]<span class="fl-visually-hidden">@L["MultiSite.Hosts.Which", host.Hostname]</span>
+                                                </FlButton>
+                                            }
+                                        </span>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </div>
+                </FlCard>
+
+                <FlDialog id="multisite-add-dialog" Size="FlSize.Small" Title="@L["MultiSite.Hosts.AddHeading"]" Open="@adding" OpenChanged="@(open => { if (!open) { CloseAdd(); } })">
+                    <ChildContent>
+                        <form id="multisite-add-form" class="fl-stack fl-stack--gap-4" novalidate @onsubmit="AddAsync">
+                            @if (addProblem is { } failure)
+                            {
+                                <FlAlert Tone="FlBadgeTone.Danger" Assertive>@failure</FlAlert>
+                            }
+                            <FlField Label="@L["MultiSite.Hosts.Hostname"]" Required Help="@L["MultiSite.Hosts.HostnameHelp"]" Error="@hostnameError" For="multisite-add-host">
+                                <FlTextInput id="multisite-add-host" Mono MaxLength="253" dir="ltr" autocomplete="off" spellcheck="false" autofocus UpdateOnInput
+                                             Value="@hostname" ValueChanged="@((string? value) => hostname = value)" ValueExpression="@(() => hostname)" />
+                            </FlField>
+                            @if (hosts.Count == 0)
+                            {
+                                <p class="admin-text">@L["MultiSite.Hosts.FirstIsPrimary"]</p>
+                            }
+                            else
+                            {
+                                <div class="fl-field">
+                                    <FlCheckbox id="multisite-add-primary" Label="@L["MultiSite.Hosts.AddPrimary"]"
+                                                Value="@primary" ValueChanged="@((bool value) => primary = value)" ValueExpression="@(() => primary)" />
+                                </div>
+                            }
+                        </form>
+                    </ChildContent>
+                    <Footer>
+                        <FlButton OnClick="CloseAdd">@L["MultiSite.Dialog.Cancel"]</FlButton>
+                        <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="multisite-add-form" Busy="@busy">@L["MultiSite.Hosts.Add"]</FlButton>
+                    </Footer>
+                </FlDialog>
+
+                @if (removing is { } doomed)
+                {
+                    <FlDialog id="multisite-remove-dialog" Alert Size="FlSize.Small" Title="@L["MultiSite.Hosts.RemoveTitle", doomed.Hostname]" aria-describedby="multisite-remove-dialog-text"
+                              Open="true" OpenChanged="@(open => { if (!open) { CancelRemove(); } })">
+                        <ChildContent>
+                            <p class="admin-text" id="multisite-remove-dialog-text">@L["MultiSite.Hosts.RemoveText", shown.Name, doomed.Hostname]</p>
+                        </ChildContent>
+                        <Footer>
+                            <FlButton autofocus OnClick="CancelRemove">@L["MultiSite.Dialog.Cancel"]</FlButton>
+                            <FlButton Variant="FlButtonVariant.Primary" Danger Icon="FlIcons.Trash2" Busy="@busy" OnClick="RemoveAsync">@L["MultiSite.Hosts.RemoveConfirm"]</FlButton>
+                        </Footer>
+                    </FlDialog>
+                }
+            }
+            break;
+    }
+</div>
+
+@code {
+    public const string PageRoute = "/multi-site/sites/{Id:guid}/hosts";
+
+    private SiteSummary? site;
+    private Guid? shownId;
+    private IReadOnlyList<SiteHost> hosts = [];
+    private State state = State.Loading;
+    private bool busy;
+    private Problem? listProblem;
+    private bool adding;
+    private string? hostname;
+    private bool primary;
+    private string? hostnameError;
+    private string? addProblem;
+    private SiteHost? removing;
+    private CancellationTokenSource? reading;
+    private readonly CancellationTokenSource closing = new();
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    private enum State
+    {
+        Loading,
+        Ready,
+        NotFound,
+        Failed,
+    }
+
+    // An alert in the card: a refusal is danger, and a host or a site gone meanwhile, no fault of the user's, a warning.
+    private sealed record Problem(string Text, FlBadgeTone Tone = FlBadgeTone.Danger);
+
+    private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
+
+    private RenderFragment CountBadge => @<FlBadge>@hosts.Count</FlBadge>;
+
+    private RenderFragment HostsHelp => @<p class="admin-text">@L["MultiSite.Hosts.Help"]</p>;
+
+    // The page is one instance for every id, so another id reads its site afresh.
+    protected override async Task OnParametersSetAsync()
+    {
+        if (shownId != Id)
+        {
+            shownId = Id;
+            (site, hosts, listProblem, adding, removing, hostname, hostnameError, addProblem, primary) = (null, [], null, false, null, null, null, null, false);
+            await ReadAsync();
+        }
+    }
+
+    public void Dispose()
+    {
+        reading?.Cancel();
+        reading?.Dispose();
+        closing.Cancel();
+        closing.Dispose();
+    }
+
+    private async Task ReadAsync()
+    {
+        reading?.Cancel();
+        reading?.Dispose();
+        var current = reading = CancellationTokenSource.CreateLinkedTokenSource(Closing);
+        state = State.Loading;
+        try
+        {
+            var read = Api.GetSiteAsync(Id, current.Token);
+            var readHosts = Api.GetHostsAsync(Id, current.Token);
+            await Task.WhenAll(read, readHosts);
+            (site, hosts, state) = (await read, await readHosts, State.Ready);
+        }
+        catch (OperationCanceledException) when (current.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (MultiSiteProblems.TargetGone(exception))
+        {
+            (site, state) = (null, State.NotFound);
+        }
+        catch (Exception exception) when (MultiSiteProblems.ShellSiteGone(exception))
+        {
+            (site, state) = (null, State.Failed);
+            await ShellSiteGoneAsync();
+        }
+        catch (Exception exception) when (MultiSiteProblems.IsFailure(exception))
+        {
+            (site, state) = (null, State.Failed);
+        }
+    }
+
+    private async Task ReadHostsAsync()
+    {
+        try
+        {
+            hosts = await Api.GetHostsAsync(Id, Closing);
+        }
+        catch (Exception exception) when (MultiSiteProblems.IsFailure(exception))
+        {
+        }
+    }
+
+    // The server refused the site the shell shows (X-Cms-Site), as one deleted in another tab, which the shell then leaves.
+    private async Task ShellSiteGoneAsync()
+    {
+        Toasts.Show(MultiSiteFormat.ShellSiteGone(L));
+        if (Admin.Site is { } shown)
+        {
+            await Admin.ReadSitesAsync(shown.Id);
+        }
+    }
+
+    private void AskAdd() => (adding, hostname, primary, hostnameError, addProblem, listProblem) = (true, null, false, null, null, null);
+
+    private void CloseAdd()
+    {
+        if (!busy)
+        {
+            adding = false;
+        }
+    }
+
+    internal async Task AddAsync()
+    {
+        if (busy)
+        {
+            return;
+        }
+
+        (hostnameError, addProblem) = (null, null);
+        if (string.IsNullOrWhiteSpace(hostname))
+        {
+            hostnameError = L["MultiSite.Hosts.HostnameRequired"];
+            return;
+        }
+
+        SiteHost? added = null;
+        var shellGone = false;
+        busy = true;
+        try
+        {
+            added = await Api.AddHostAsync(Id, hostname.Trim(), primary, Closing);
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception exception) when (HostnameError(exception) is { } error)
+        {
+            (hostnameError, addProblem) = (error, L["MultiSite.Hosts.Refused"]);
+        }
+        catch (Exception exception) when (MultiSiteProblems.Has(exception, MultiSiteProblems.HostNamesBusy))
+        {
+            addProblem = L["MultiSite.Hosts.Busy"];
+        }
+        catch (Exception exception) when (MultiSiteProblems.TargetGone(exception))
+        {
+            addProblem = L["MultiSite.Hosts.SiteGone"];
+        }
+        catch (Exception exception) when (MultiSiteProblems.ShellSiteGone(exception))
+        {
+            shellGone = true;
+        }
+        catch (Exception exception) when (MultiSiteProblems.IsFailure(exception))
+        {
+            addProblem = L["MultiSite.Hosts.AddFailed"];
+        }
+        finally
+        {
+            busy = false;
+        }
+
+        if (added is { } host)
+        {
+            adding = false;
+            Toasts.Show(new FlToastMessage { Title = L["MultiSite.Hosts.Added", host.Hostname], Tone = FlBadgeTone.Success });
+            await ReadHostsAsync();
+        }
+        else if (shellGone)
+        {
+            adding = false;
+            await ShellSiteGoneAsync();
+        }
+    }
+
+    private Task MakePrimaryAsync(SiteHost host) =>
+        ChangeAsync(token => Api.MakePrimaryAsync(Id, host.Hostname, token), L["MultiSite.Hosts.MadePrimary", host.Hostname], host.Hostname);
+
+    private void AskRemove(SiteHost host) => (removing, listProblem) = (host, null);
+
+    private void CancelRemove()
+    {
+        if (!busy)
+        {
+            removing = null;
+        }
+    }
+
+    // The question closes on any answer; the result is a toast or an alert in the card.
+    private async Task RemoveAsync()
+    {
+        if (removing is not { } host)
+        {
+            return;
+        }
+
+        await ChangeAsync(token => Api.RemoveHostAsync(Id, host.Hostname, token), L["MultiSite.Hosts.Removed", host.Hostname], host.Hostname);
+        removing = null;
+    }
+
+    // A change of a host of the list, after which the list is read again; a host that is gone is read away.
+    private async Task ChangeAsync(Func<CancellationToken, Task> change, string done, string name)
+    {
+        if (busy)
+        {
+            return;
+        }
+
+        (busy, listProblem) = (true, null);
+        var (changed, readAgain, shellGone) = (false, false, false);
+        try
+        {
+            await change(Closing);
+            (changed, readAgain) = (true, true);
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception exception) when (MultiSiteProblems.Has(exception, MultiSiteProblems.PrimaryHostNeeded))
+        {
+            (listProblem, readAgain) = (new Problem(L["MultiSite.Hosts.PrimaryLast", name]), true);
+        }
+        catch (Exception exception) when (MultiSiteProblems.Has(exception, MultiSiteProblems.HostNotFound))
+        {
+            (listProblem, readAgain) = (new Problem(L["MultiSite.Hosts.Gone", name], FlBadgeTone.Warning), true);
+        }
+        catch (Exception exception) when (MultiSiteProblems.Has(exception, MultiSiteProblems.HostNamesBusy))
+        {
+            listProblem = new Problem(L["MultiSite.Hosts.Busy"]);
+        }
+        catch (Exception exception) when (MultiSiteProblems.TargetGone(exception))
+        {
+            listProblem = new Problem(L["MultiSite.Hosts.SiteGone"]);
+        }
+        catch (Exception exception) when (MultiSiteProblems.ShellSiteGone(exception))
+        {
+            shellGone = true;
+        }
+        catch (Exception exception) when (MultiSiteProblems.IsFailure(exception))
+        {
+            listProblem = new Problem(L["MultiSite.Hosts.ChangeFailed"]);
+        }
+        finally
+        {
+            busy = false;
+        }
+
+        if (changed)
+        {
+            Toasts.Show(new FlToastMessage { Title = done, Tone = FlBadgeTone.Success });
+        }
+
+        if (readAgain)
+        {
+            await ReadHostsAsync();
+        }
+        else if (shellGone)
+        {
+            await ShellSiteGoneAsync();
+        }
+    }
+
+    private string? HostnameError(Exception exception) =>
+        MultiSiteProblems.Has(exception, MultiSiteProblems.InvalidHostName, "hostname") ? L["MultiSite.Hosts.HostnameInvalid"].Value
+        : MultiSiteProblems.Has(exception, MultiSiteProblems.WildcardHostName, "hostname") ? L["MultiSite.Hosts.HostnameWildcard"].Value
+        : MultiSiteProblems.Has(exception, MultiSiteProblems.HostNameWithPort, "hostname") ? L["MultiSite.Hosts.HostnamePort"].Value
+        : MultiSiteProblems.Has(exception, MultiSiteProblems.HostNameTaken, "hostname") ? L["MultiSite.Hosts.HostnameTaken"].Value
+        : null;
+}

@@ -15,8 +15,14 @@
   <data name="MultiSite.Sites.Page.Heading" xml:space="preserve">
     <value>All sites</value>
   </data>
+  <data name="MultiSite.Sites.Page.Intro" xml:space="preserve">
+    <value>The sites of this instance. Each answers at its own host names and has its own locales, roles and settings.</value>
+  </data>
   <data name="MultiSite.Sites.Menu" xml:space="preserve">
     <value>All sites</value>
+  </data>
+  <data name="MultiSite.Sites.Label" xml:space="preserve">
+    <value>Sites</value>
   </data>
   <data name="MultiSite.Sites.Loading" xml:space="preserve">
     <value>Loading the sites…</value>
@@ -27,8 +33,8 @@
   <data name="MultiSite.Sites.TryAgain" xml:space="preserve">
     <value>Try again</value>
   </data>
-  <data name="MultiSite.Sites.Name" xml:space="preserve">
-    <value>Name</value>
+  <data name="MultiSite.Sites.Site" xml:space="preserve">
+    <value>Site</value>
   </data>
   <data name="MultiSite.Sites.Slug" xml:space="preserve">
     <value>Slug</value>
@@ -40,10 +46,10 @@
     <value>Actions</value>
   </data>
   <data name="MultiSite.Sites.Default" xml:space="preserve">
-    <value>(default site)</value>
+    <value>Default</value>
   </data>
   <data name="MultiSite.Sites.Current" xml:space="preserve">
-    <value>(the site you are in)</value>
+    <value>You are here</value>
   </data>
   <data name="MultiSite.Sites.Hosts" xml:space="preserve">
     <value>Host names</value>
@@ -52,10 +58,16 @@
     <value> of {0}</value>
   </data>
   <data name="MultiSite.Sites.Delete" xml:space="preserve">
-    <value>Delete</value>
+    <value>Delete…</value>
   </data>
   <data name="MultiSite.Sites.Which" xml:space="preserve">
     <value> the site {0}</value>
+  </data>
+  <data name="MultiSite.Locale.Named" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="MultiSite.Dialog.Cancel" xml:space="preserve">
+    <value>Cancel</value>
   </data>
   <data name="MultiSite.Create.Heading" xml:space="preserve">
     <value>Create a site</value>
@@ -99,6 +111,9 @@
   <data name="MultiSite.Create.Created" xml:space="preserve">
     <value>The site {0} is created.</value>
   </data>
+  <data name="MultiSite.Create.CreatedText" xml:space="preserve">
+    <value>It has no host name yet, so it is read only where a request names it.</value>
+  </data>
   <data name="MultiSite.Create.Refused" xml:space="preserve">
     <value>The site was not created.</value>
   </data>
@@ -106,22 +121,19 @@
     <value>The site could not be created. Try again.</value>
   </data>
   <data name="MultiSite.Delete.Title" xml:space="preserve">
-    <value>Delete the site?</value>
+    <value>Delete the site {0}?</value>
   </data>
   <data name="MultiSite.Delete.Text" xml:space="preserve">
-    <value>Delete the site {0} ({1})? Its locales, roles, settings and host names go with it, and this cannot be undone. A site that still has content is kept.</value>
+    <value>The site {0} ({1}) is deleted, with its locales, roles, settings and host names. This cannot be undone.</value>
+  </data>
+  <data name="MultiSite.Delete.ContentKept" xml:space="preserve">
+    <value>A site that still has content is kept.</value>
   </data>
   <data name="MultiSite.Delete.Current" xml:space="preserve">
     <value>You are working in this site. Once it is deleted, the admin moves to the default site.</value>
   </data>
   <data name="MultiSite.Delete.Confirm" xml:space="preserve">
     <value>Delete the site</value>
-  </data>
-  <data name="MultiSite.Delete.Cancel" xml:space="preserve">
-    <value>Cancel</value>
-  </data>
-  <data name="MultiSite.Delete.Kept" xml:space="preserve">
-    <value>Nothing was deleted.</value>
   </data>
   <data name="MultiSite.Delete.Deleted" xml:space="preserve">
     <value>The site {0} is deleted.</value>
@@ -142,7 +154,10 @@
     <value>The site could not be deleted. Try again.</value>
   </data>
   <data name="MultiSite.ShellSiteGone" xml:space="preserve">
-    <value>The site the admin shows no longer exists, so nothing was changed. The admin leaves it.</value>
+    <value>The site the admin shows no longer exists, so nothing was changed.</value>
+  </data>
+  <data name="MultiSite.ShellSiteGone.Text" xml:space="preserve">
+    <value>The admin leaves it.</value>
   </data>
   <data name="MultiSite.Hosts.Heading" xml:space="preserve">
     <value>Host names</value>
@@ -150,8 +165,17 @@
   <data name="MultiSite.Hosts.HeadingOf" xml:space="preserve">
     <value>Host names of {0}</value>
   </data>
+  <data name="MultiSite.Hosts.DefaultLocale" xml:space="preserve">
+    <value>Default locale {0}</value>
+  </data>
   <data name="MultiSite.Hosts.NotFound" xml:space="preserve">
     <value>The site was not found</value>
+  </data>
+  <data name="MultiSite.Hosts.NotFoundText" xml:space="preserve">
+    <value>It may have been deleted.</value>
+  </data>
+  <data name="MultiSite.Hosts.AllSites" xml:space="preserve">
+    <value>All sites</value>
   </data>
   <data name="MultiSite.Hosts.Loading" xml:space="preserve">
     <value>Loading the host names…</value>
@@ -163,22 +187,34 @@
     <value>Try again</value>
   </data>
   <data name="MultiSite.Hosts.BackToSites" xml:space="preserve">
-    <value>All sites</value>
+    <value>Back to all sites</value>
   </data>
   <data name="MultiSite.Hosts.None" xml:space="preserve">
     <value>The site has no host name, so it is read only where a request names it.</value>
   </data>
+  <data name="MultiSite.Hosts.Help" xml:space="preserve">
+    <value>A site answers at each of its host names. The primary host is removed last: make another one primary first.</value>
+  </data>
   <data name="MultiSite.Hosts.Primary" xml:space="preserve">
-    <value>(primary)</value>
+    <value>Primary</value>
   </data>
   <data name="MultiSite.Hosts.MakePrimary" xml:space="preserve">
     <value>Make primary</value>
   </data>
   <data name="MultiSite.Hosts.Remove" xml:space="preserve">
-    <value>Remove</value>
+    <value>Remove…</value>
   </data>
   <data name="MultiSite.Hosts.Which" xml:space="preserve">
     <value> {0}</value>
+  </data>
+  <data name="MultiSite.Hosts.RemoveTitle" xml:space="preserve">
+    <value>Remove the host name {0}?</value>
+  </data>
+  <data name="MultiSite.Hosts.RemoveText" xml:space="preserve">
+    <value>{0} no longer answers at {1}. It can be added again later, unless another site takes it meanwhile.</value>
+  </data>
+  <data name="MultiSite.Hosts.RemoveConfirm" xml:space="preserve">
+    <value>Remove the host name</value>
   </data>
   <data name="MultiSite.Hosts.AddHeading" xml:space="preserve">
     <value>Add a host name</value>
@@ -191,6 +227,9 @@
   </data>
   <data name="MultiSite.Hosts.AddPrimary" xml:space="preserve">
     <value>Make it the primary host</value>
+  </data>
+  <data name="MultiSite.Hosts.FirstIsPrimary" xml:space="preserve">
+    <value>The first host name of a site is its primary host.</value>
   </data>
   <data name="MultiSite.Hosts.Add" xml:space="preserve">
     <value>Add the host name</value>
