@@ -1,9 +1,11 @@
+using System.Net;
 using System.Reflection;
 using System.Text.Json.Nodes;
 using Bunit;
 using FluentCMS.Admin.Api;
 using FluentCMS.Admin.Content;
 using FluentCMS.Admin.Fields;
+using FluentCMS.Admin.Forms;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Plugins.Sample;
 using FluentCMS.Components;
@@ -280,6 +282,37 @@ public sealed class FieldActionFormTests : ContentFormTestContext
         Navigation.Uri.ShouldBe($"http://localhost/content/review/{review:D}?locale=en");
         Input(app, "body").GetAttribute("value").ShouldBe("Mine");
         Input(app, "title").GetAttribute("value").ShouldBe("great");
+    }
+
+    // A draft of French kept from an ended session holds the title: the value replaces it, and the form says so.
+    [Fact]
+    public async Task AValueThatReplacesTheTextOfAKeptDraftSaysSo()
+    {
+        var app = LoadTwoLocales();
+        Navigation.NavigateTo($"content/review/{review:D}?locale=fr");
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("génial"));
+        Input(app, "title").Input("gardé");
+        await Services.GetRequiredService<FormDrafts>().SaveTrackedAsync("0193a1b2-0000-7000-8000-000000000001");
+        Navigation.NavigateTo($"content/review/{review:D}?locale=en");
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("great"));
+
+        RunElsewhere(app);
+
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("ailleurs"));
+        Toasts(app).ShouldContain(Text("Content.FieldActions.ChangedInKept", "Elsewhere", "Title", "fr"));
+    }
+
+    // The locale the value is for cannot be loaded: the value goes, and the form says so.
+    [Fact]
+    public void AValueForALocaleThatFailsToLoadIsDroppedWithAMessage()
+    {
+        var app = LoadTwoLocales();
+        Management.Answer = (method, path) => method == HttpMethod.Get && path == $"content/review/{review:D}" ? Problem(HttpStatusCode.InternalServerError, "FCMS0001") : null;
+
+        RunElsewhere(app);
+
+        app.WaitForAssertion(() => Toasts(app).ShouldContain(Text("Content.FieldActions.DroppedNotLoaded", "Elsewhere", "fr")));
+        Navigation.Uri.ShouldBe($"http://localhost/content/review/{review:D}?locale=fr");
     }
 
     private static AdminPluginManifest Reviews => AdminPluginManifestJson.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, AdminPluginManifest.FileName)));
