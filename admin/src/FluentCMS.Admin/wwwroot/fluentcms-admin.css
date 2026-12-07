@@ -1,12 +1,9 @@
 /* The admin's own rules: what FluentCMS.Components leaves to its host. */
 
-/* Content list (list-fields.html): the cell of a long text, of a JSON value
-   and of a URL shows one line of at most 40 characters and cuts the rest; the
-   whole value is in its title. A cell of the library's table neither wraps
-   nor cuts, so one long value would set the width of its column. Unnecessary
-   with a truncating cell in the table, which the library declined until a
-   second screen needs it (its plan, section 5); this list is that screen,
-   fluentcms/FluentCMS.Components#223. */
+/* The name of a file in the latest uploads widget (media-widget-cell.html):
+   one line of at most 40 characters, the rest cut and the whole name in its
+   title. The library cuts a value only in a table (fl-table__truncate,
+   fluentcms/FluentCMS.Components#223), and the widget is a list. */
 .admin-clip {
   display: block;
   max-inline-size: 40ch;
@@ -552,18 +549,6 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
    by the width of the drawer. */
 .admin-media-panel__image {
   container-type: inline-size;
-}
-
-/* A paragraph of plain text in a card (sites.html, the foot of its cards): the
-   library resets the margins of a paragraph in a dialog, an alert and a
-   popover, and not in a card. It goes once the card does the same (proposed in
-   admin/design/README.md, "Stand-ins of S4"). */
-.admin-text {
-  margin: 0;
-
-  & + .admin-text {
-    margin-block-start: var(--fl-space-3);
-  }
 }
 
 /* Multi-site: the host names of a site (multisite-hosts.html), stand-ins of
