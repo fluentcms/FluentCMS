@@ -1768,3 +1768,114 @@ searchable field.", "A field is made searchable in the schema."
 - The search page has no entry in the navigation (S1), and `plugins.html` does
   not link it; that file belongs to another lane.
 - "Too many headers" is not drawn.
+
+## Decided in slice S5, MCP, AI assist and the plugin template
+
+Decided on 6 December 2026 with the mockups, for the maintainer's approval. The screens are designed anew from what today's pages do (`origin/main`: the MCP pages, the AI usage page, the suggestion dialog, the media widget and cell, the starter template and the sample plugin), and show only what today's API and pages have. No feature, action, field, refusal, state, route or access rule of today is dropped. Texts are today's, word for word, unless "New texts" lists them. The points are named B1 to B29, so that they do not clash with the numbers above. **Costly** marks one that is expensive to change after the build.
+
+### The screens of slice S5
+
+| File | Route | States |
+| --- | --- | --- |
+| `mcp-clients.html` | `mcp/clients` | The list; register, no redirect URI, refused, failed, the client id to copy; approve with its role (loading, failed, role gone, failed); change the role; reject, revoke, remove; toasts |
+| `mcp-instructions.html` | `mcp/instructions` | The list; write for a type, write the guidelines, change, changed; types loading, failed, all written; empty, refused, type gone, failed; remove, failed; toasts |
+| `mcp-prompts.html` | `mcp/prompts` | The list; new, change, changed, discard; refused, name taken, name reserved (FCMS1626), description of two lines, too many, failed, deleted meanwhile; delete, failed; toasts |
+| `mcp-activity.html` | `mcp/activity` | The agent writes, paged |
+| `mcp-states.html` | the four | Loading, none and failed of each list; a client removed or changed meanwhile; no policy access; a prompt deleted meanwhile; only the agent writes; mcp.manage in the site only |
+| `ai-usage.html`, `ai-usage-states.html` | `ai/usage` | The usage; loading, none, failed, the server's problem title, truncated, filtered |
+| `ai-suggestion.html` | `content/{type}/{id}` | The actions menu; writing, ready, SEO texts, translate (choose, ready), alt text of an image (choose, reading, none); too many calls, budget used, failed; the alt text of an asset (ready, changed meanwhile, not saved); toasts |
+| `media-widget-cell.html` | the dashboard, `content/{type}` | The widget, loading, nothing uploaded, failed; the list cell |
+| `plugin-starter.html` | `starter-plugin`, the dashboard | The notes, loading, none, failed; add a note, typed, 409 "Too many notes", a text refused, 503 "Notes busy"; the widget and its failure |
+| `plugin-starter-settings.html` | `settings/starter-plugin` | Saved, changed, out of range, not saved, loading, not read |
+| `plugin-list.html` | `reviews` | The sample's page, with and without `reviews.notes.create` |
+| `plugin-record.html` | `reviews/{id}`, `reviews/new` | A review, a new review |
+| `plugin-settings.html` | `settings/reviews` | The sample's settings page |
+| `plugin-parts.html` | the dashboard, `content/article`, `content/review/{id}` | The sample's widget, a widget that failed, its list cell, its field editor, its entry, bulk and field actions |
+| `mcp-ai-plugin-narrow.html` | | The screens at 320 and 768 |
+
+### Sample data and what feeds the screens of S5
+
+- Clients: Editorial assistant (Editor), Northwind docs agent (Reviewer), Release notes bot (waits), Translation helper (its role deleted), MCP client (waits, the name of a client registered without one), Spam scraper (rejected). Roles of every site: Developer, Editor, Manager, Reviewer. Prompts: `summarize-article`, `draft-press-release`, `translate-entry`, `weekly-digest`. A type no longer in the schema: Podcast.
+- Every read and write is today's: the clients endpoints with approve, reject, revoke, role and delete; the instructions and prompts endpoints; `GET activity?origin=mcp`, 50 a page; `GET ai/usage` with principal, action, from and to; the streaming suggestion and the `PUT` of an asset's alt text with its version; `GET media?pageSize=5`; the starter's `GET` and `POST starter-plugin/notes` and `GET` and `PUT settings/starter-plugin` with its version. The sample plugin reads nothing: its pages show what its components hold.
+- The pending alert of the clients (B6) and the counts of the starter's header are counted from the list already read.
+
+### Access rules of S5
+
+- MCP: Clients needs `mcp.manage` on the instance; Instructions and Prompts need `mcp.manage` in the site; Agent writes needs `activity.read`. "Registration policy and limits" shows with `settings.mcp.manage` on the instance.
+- AI: the usage page needs `ai.usage.read`, and so does the link "See the AI usage" in the budget refusal.
+- Media: the latest uploads widget needs `media.read`. The empty widget has no upload button, since the widget does not know the upload access.
+- Starter template (`starter-plugin`): the page, its menu item, its widget, reading and adding notes need `starter-plugin.notes.manage`; the settings page needs `settings.starter-plugin.manage`.
+- Sample plugin (`reviews`): `reviews` and `reviews/{id}`, the menu item, the entry action Approve (content type review) and the bulk action Approve (review and note) need `reviews.notes.manage`; `reviews/new` and so "New review" need `reviews.notes.create`; the widget "Latest reviews" needs `reviews.notes.manage` and the role `editor`; the settings page needs `settings.reviews.manage`; the field action Shout, the list cell and the field editor of `rating` need nothing of their own.
+
+### The departures
+
+| # | Today | Now | Why |
+| --- | --- | --- | --- |
+| B1 **Costly** | Four MCP pages, each with its own title, joined by a row of links (`McpLinks`) | One header "MCP" with link tabs Clients, Instructions, Prompts, Agent writes; each tab is today's route, and shows only when its access allows; the trail is Administration › MCP › {tab}; the intro of the page is the subtitle | The four are one subject; several lists of one subject are link tabs. They are routes, not a query, because each page exists today with its own address and access |
+| B2 | Clients, Instructions and Prompts in the sidebar; Agent writes only through the links | The same three entries, and Agent writes still has none | The sidebar lists what each permission reaches; one "MCP" entry is left open |
+| B3 | A user who reaches one MCP page sees no links | No tabs, a plain header with the page's title (`mcp-states.html#writes-only`) | One tab is no choice |
+| B4 | The links had no counts | The tabs have none | A count would need an extra read for each tab |
+| B5 | The register form is a card under the list | "Register a client" in the page header opens a dialog with today's fields and help; the result is a dialog with the client id | A short form is a dialog |
+| B6 | Waiting clients are rows like any other | An info alert over the table: "{0} clients wait for approval." | Approval is what the page is visited for |
+| B7 | Every row action is a button in the row | Approve… stays a button on a waiting row; the others are in a menu: Reject…, Change the role…, Revoke…, Remove… | One primary action a row; labels that ask end with "…" |
+| B8 | Approve opens a dialog with a role | The same; Approve is off until a role is chosen | Save is off until something changes |
+| B9 **Costly** | Change the role in a plain dialog | A danger dialog with today's text, which says that every token and consent of the client ends | It cannot be undone |
+| B10 | Reject, Revoke, Remove in plain confirmations; Cancel answered "Nothing was changed." | Danger dialogs with today's texts; Cancel says nothing | The rule for confirmations |
+| B11 | Gone and changed meanwhile were lines under the table | A warning alert in the card, with today's texts | A refusal shows where it happens |
+| B12 | The service accounts note stood over the list | It is the footer of the card | It answers a question the list raises, after it |
+| B13 | "Registration policy and limits" a link | A secondary button of the header, only with `settings.mcp.manage` on the instance | It is an action of the page |
+| B14 **Costly** | Instructions: the guidelines card, then an inline editor for each type, each with Save and Remove | One table "What agents are told": the guidelines first, then each type, its text cut to a line, Changed, and a menu with Change… and Remove…; writing and changing are dialogs with a counter | A page of many open editors has many Save buttons; a table reads at a glance |
+| B15 | Adding: a select of unwritten types and an editor in the page | "Write instructions" in the header opens a dialog with the type and the text; unwritten guidelines show "Write…" in their row | A short form is a dialog |
+| B16 | A type out of the schema shows a sentence over its editor | A badge "Not in the schema" and today's sentence in the row; the menu has only Remove… | The same fact, in its row |
+| B17 | "Saved." | "The instructions of {0} are saved." as a toast | A toast names what it is about |
+| B18 **Costly** | Prompts: the form is a card under the list | A large drawer: name, title, description, the arguments in a card, the template; the list stays in view | The form is long; a drawer keeps the list as context and is full width at 320 |
+| B19 | "Discard the changes" button in the form | Cancel in the drawer; closing with changes asks "Discard the changes?" | One way to leave, which asks only when it loses something |
+| B20 | A refusal of a prompt is a line over the form | A summary alert with links to the fields, and today's error at each field | As the entry editor |
+| B21 | Agent writes: Previous, "Page {0} of {1}", Next | The library's pagination, "Page {0} of {1}" as its range | As every list |
+| B22 **Costly** | AI usage: four inputs in a row, a sentence of totals, two plain tables | A filter card, three stat tiles (Calls, Prompt tokens, Completion tokens), the two tables as cards | The totals are what is read first |
+| B23 | The truncation note is a paragraph | An info alert in the card "By principal and action" | It belongs to that table |
+| B24 **Costly** | The suggestion dialog is titled with the action and shows only the suggestion | Titled "{action}: {field}", it shows "Now" over "Suggested" | Accepting replaces the text; the editor sees what is replaced |
+| B25 | Refusals and failures show the problem title and detail | The same, as an alert in the dialog, with "The field is unchanged."; over the budget, "See the AI usage" with `ai.usage.read` | A refusal shows where it happens; the link says where to look |
+| B26 | The menus of S3 read "Rewrite", "Shorten" … | "Rewrite…", "Shorten…" …, since each opens the dialog before anything changes | A label whose action asks first ends with "…"; `entry.html` keeps S3's labels until the build |
+| B27 | The latest uploads widget showed the name only | A thumbnail, or an icon for a file that is not an image or is private, the name, and "type · size"; no time | The read has no upload time; the S1 drawing showed one |
+| B28 | The media cell drew the first image's thumbnail and "+{0} more" | The same, as a badge, and an icon for a private or non-image file | As the widget |
+| B29 **Costly** | The starter's notes are a list with no way to add one; its settings save is on at all times and answers with a line | "Add a note" in the page header opens a dialog over today's `POST`; the notes are a table of the text and when it was added; Save is off until the value changes, and "The settings are saved." is a toast | The template is the example every plugin copies, so it shows the patterns of the admin; the endpoints are today's |
+
+### The plugin template
+
+The build changes views only, so neither the starter template nor the sample plugin gains API. The mockups show exactly what each has today.
+
+- **The starter template** (`plugin-starter.html`, `plugin-starter-settings.html`) is the example a plugin author copies: a page that lists the site's notes in the order they were added, with loading, none and a failure that shows the server's detail or title; adding a note (1 to 500 characters), refused with today's 409 "Too many notes" when the site holds its most, the validation problem "A note has 1 to 500 characters." when the text is empty or too long, 503 "Notes busy" when the lock is held; a settings page with "Most notes a site keeps" (a whole number from 1 to 10000, checked on both sides, saved with its version); a small widget whose count links to the page and whose failure stays inside the tile.
+- **The sample plugin** (`plugin-list.html`, `plugin-record.html`, `plugin-settings.html`, `plugin-parts.html`) is a test fixture of the admin's contribution points, not a model to copy. Its pages show only what its components hold: the count of approvals, the id of a review and when it was written in the user's time zone, a settings card with the word "Moderation", a widget with its icon, a cell and an editor that print the value, an entry action and a bulk action that ask first, and a field action. Nothing on them is searched, paged, edited, saved or deleted, because nothing behind them does it.
+- The two do not map one to one: the starter has a list and settings, the sample has records, a field type and actions. Together they show every part a plugin can bring.
+
+### Icon names
+
+The doc comments of `AdminActions.Icon` and of the menu item's `Icon` in `FluentCMS.Admin.Abstractions` say "one of the names of the wrapped component set". Today the manifests use names of three sets: `comment` and `edit` (not Lucide), `document` (Fluent), `settings` and `image` (Lucide).
+
+On the branch, `ShellNavigation.IconOf` gives fixed icons to Collections (FileText), Singletons (File), Administration (Shield) and Settings (Settings), and calls `Named` only for the items of Content and Media, falling back to FileText, or Image in Media. `Named` takes a member's name in PascalCase or in kebab case (it drops hyphens and compares in upper case) and knows sixteen members. The field action menu calls `Named` too and falls back to Sparkles; the icons of entry and bulk actions are not read.
+
+Recommended, not done here: a plugin names an icon by a member of `FlIcons`, in PascalCase (`MessageSquare`) or kebab case (`message-square`), and the two doc comments say both and give an example. To let every menu item and action carry its own icon, `IconOf` must call `Named` for every section, keeping today's icon of the section as the fallback, and the entry and bulk actions must read `Icon` through `Named` as the field actions do; `Named` grows to the members the halves use. Fix the manifests: `comment` to `message-square`, `document` to `file-text`, `settings` to `sliders-horizontal`, `edit` to `pencil`. Not the admin's own names: a second vocabulary would need a table of its own and would hide which icon a plugin gets.
+
+### Stand-ins of S5
+
+1. **`.admin-suggestion`** in `design.css`: the text now and the suggested text as quoted blocks in the dialog of an AI action. The library has no block of quoted text, and a read-only text area scrolls and reads as a field. Proposed issue: *"A quoted text block: a bordered, muted box that keeps line breaks, with a quiet variant."*
+2. **A label over a block that is not a field** ("Now", "Suggested") is a `p.fl-field__label`. Works; listed so that the build gives it one part.
+3. **The list of latest uploads** is a list of clusters with a small thumbnail; the library's timeline draws a marker, not a picture.
+4. **The icons added** by hand from Lucide: `star`, `message-square`, `circle-stop`, `pencil`, `ban`, `user-round-check`. Check each against `FlIcons` in the build.
+
+### New texts of S5
+
+- MCP: "MCP" as the page title, "Clients", "Instructions", "Prompts" as tab labels, "{0} clients wait for approval.", "Role deleted", "Approve…", "Reject…", "Change the role…", "Revoke…", "Remove…", "Change…", "Write…", "Delete…", "What agents are told", "Instructions for", "Text", "Not written.", "Not in the schema", "Write instructions", "Change the instructions of {0}", "The instructions of {0} are saved.", "No argument.", "Discard the changes?", "The changes to the prompt {0} are not saved, and are lost.".
+- AI: "The calls to the AI provider in this site, and the tokens they used.", "From and To are days in UTC, as the daily budget counts them." (in place of today's help), "Calls", "Prompt tokens", "Completion tokens" as tiles, "Clear filters", "{action}: {field}", "Now", "Suggested", "In {0}", "The field is unchanged.", "See the AI usage", "Accept saves the alt text on the asset, in every entry that uses it.", "Suggest", "Translate".
+- Starter: "Add a note", "Add the note", "Note", "1 to 500 characters.", "Added", "The note is added.", "Loading the settings…".
+- Sample: "Approved", "Id", "Written", "New review", "The sample's settings page has no setting yet.".
+
+### Left open
+
+- **One "MCP" entry in the sidebar** in place of three, now that the pages are tabs (B2).
+- **The upload time of an asset.** The media read has `UpdatedAt` and no creation time, so the widget shows none and its order is the server's. A creation time in the read would let it say "25 min ago" as S1 drew.
+- **The dialog title "{action}: {field}"** is new; whether the field is named by the form's label or the schema name is left to the build.
+- **The starter's failed settings read** says "The settings could not be saved." today, since the page uses one text for both; a text of its own for the read would be a change of the template.
+- The frame of the new pages is `records-users.html` as it stood on 6 December 2026; the Content section with "Reviews" or "Notes" exists only in the plugin pages.
+- `ai-suggestion.html` is a cut of `entry.html`; the build changes the menus of `entry.html` as B26 says.
