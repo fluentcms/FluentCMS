@@ -16,7 +16,8 @@ public sealed class ListCellTests : AdminTestContext
 
     public ListCellTests()
     {
-        UseInterfaceCulture("en");
+        // A 24-hour clock, as ContentListPageTests compares moments: a 12-hour one spaces "PM" differently on ICU.
+        UseInterfaceCulture("en-GB");
         UseNeutralResources();
         Start();
     }
@@ -30,8 +31,8 @@ public sealed class ListCellTests : AdminTestContext
         { "decimal", "1204.5", "1,204.5" },
         { "boolean", "true", "Yes" },
         { "boolean", "false", "No" },
-        { "date", "\"2026-11-24\"", "Nov 24, 2026" },
-        { "dateTime", "\"2026-11-26T18:00:00Z\"", "Nov 26, 2026, 6:00 PM" },
+        { "date", "\"2026-11-24\"", "24 Nov 2026" },
+        { "dateTime", "\"2026-11-26T18:00:00Z\"", "26 Nov 2026, 18:00" },
         { "select", "[\"b\", \"a\"]", "b, a" },
         { "json", "{\"a\":1}", "{\"a\":1}" },
         { "relation", $"[{{\"id\":\"{Related}\"}}, {{\"id\":\"not an id\"}}]", $"{Related}" },
