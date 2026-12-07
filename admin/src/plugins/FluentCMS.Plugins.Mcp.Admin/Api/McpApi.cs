@@ -263,6 +263,9 @@ internal static class McpProblems
         exception is ApiProblemException { Problem: var problem } ? problem.Errors.Select(error => (error.Path ?? string.Empty, error.Code ?? string.Empty)) : [];
 
     public static bool IsForbidden(Exception exception) => exception is ApiProblemException { Problem.Status: 403 };
+
+    // The trace id of a problem, which a failed read shows.
+    public static string? TraceId(Exception exception) => exception is ApiProblemException { Problem.TraceId: { Length: > 0 } trace } ? trace : null;
 }
 
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]

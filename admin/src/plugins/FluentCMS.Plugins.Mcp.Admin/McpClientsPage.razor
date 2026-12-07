@@ -1,0 +1,485 @@
+@* The MCP clients of the instance (spec 5.4; admin/design/mcp-clients.html), for a caller who holds mcp.manage for the
+   instance: each with its status, role and last activity, and an alert over the table while some wait for approval (B6). A
+   pending client is approved with a role or rejected, an approved one gets another role or is revoked, and a rejected one is
+   removed, each in a dialog (B7 to B10); "Register a client" in the header opens a dialog, and the client is approved at once
+   with its role (B5). The answer of a registration holds no secret, since the client is public, so the client id the agent
+   is set up with is what it shows once. The server's cleanup removes clients nobody approved or uses, so an action on a
+   client that is gone says so in the card and the list is read again, as after a client that changed meanwhile (B11).
+   Service accounts come from configuration and are not listed. *@
+@page "/mcp/clients"
+@attribute [AdminPage("/mcp/clients", Permission = "mcp.manage", InstanceOnly = true)]
+@attribute [AdminMenuItem("Mcp.Clients.Menu", Section = AdminSection.Administration, Icon = "bot", Order = 80)]
+@implements IDisposable
+@inject IManagementApi Api
+@inject IAdminFormats Formats
+@inject IAdminContext Admin
+@inject IFlToastService Toasts
+@inject IStringLocalizer<McpResources> L
+
+<div class="fl-stack fl-app-shell__page">
+    <McpPageHeader Current="@McpPages.Clients" Title="@L["Mcp.Clients.Page.Heading"]" Subtitle="@L["Mcp.Clients.Intro"]">
+        <Actions>
+            @if (Admin.Access.AllowsForInstance("settings.mcp.manage"))
+            {
+                <FlButton Icon="FlIcons.Settings" Href="settings/mcp/defaults">@L["Mcp.Clients.Settings"]</FlButton>
+            }
+            <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" aria-haspopup="dialog" OnClick="StartRegister">@L["Mcp.Register.Heading"]</FlButton>
+        </Actions>
+    </McpPageHeader>
+
+    <FlCard aria-label="@L["Mcp.Tabs.Clients"]" aria-busy="@(clients is null && !failed ? "true" : null)" Flush Footer="@(clients is null ? null : ServiceAccounts)">
+        @if (notice is { } warning)
+        {
+            <div class="fl-card__body"><FlAlert Tone="FlBadgeTone.Warning" Assertive>@warning</FlAlert></div>
+        }
+        else if (Waiting > 0)
+        {
+            <div class="fl-card__body"><FlAlert Tone="FlBadgeTone.Info">@(Waiting == 1 ? L["Mcp.Clients.WaitingOne"] : L["Mcp.Clients.Waiting", Waiting])</FlAlert></div>
+        }
+        <FlTable TRow="McpClient" Label="@L["Mcp.Tabs.Clients"]" Rows="@(clients ?? [])" RowId="@(client => client.Id.ToString("D"))" Columns="@Columns"
+                 Loading="@(clients is null && !failed)" Flush EmptyContent="@Nothing" class="mcp-clients" />
+    </FlCard>
+</div>
+
+<FlDialog id="mcp-register-dialog" Title="@L["Mcp.Register.Heading"]" Open="@registering" OpenChanged="@(open => { if (!open) CloseRegister(); })">
+    <ChildContent>
+        <form id="mcp-register-form" class="fl-stack fl-stack--gap-4" @onsubmit="RegisterAsync">
+            @if (registerAlert is { } refused)
+            {
+                <FlAlert Tone="FlBadgeTone.Danger" Assertive Title="@refused.Title">@refused.Text</FlAlert>
+            }
+            <p class="admin-text">@L["Mcp.Register.Intro"]</p>
+            <FlField Label="@L["Mcp.Register.Name"]" Help="@L["Mcp.Register.NameHelp"]">
+                <FlTextInput @bind-Value="name" UpdateOnInput MaxLength="128" autocomplete="off" />
+            </FlField>
+            <FlField Label="@L["Mcp.Register.RedirectUris"]" Help="@L["Mcp.Register.RedirectUrisHelp"]" Required Error="@redirectError">
+                <FlTextArea @bind-Value="redirectUris" UpdateOnInput Mono Rows="3" dir="ltr" spellcheck="false" />
+            </FlField>
+            @RoleField(registerRole, value => registerRole = value, registerRoleError, placeholder: true)
+        </form>
+    </ChildContent>
+    <Footer>
+        <FlButton OnClick="CloseRegister">@L["Mcp.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="mcp-register-form" Busy="@busy" Disabled="@(!CanRegister)">@L["Mcp.Register.Register"]</FlButton>
+    </Footer>
+</FlDialog>
+
+<FlDialog id="mcp-registered-dialog" Title="@L["Mcp.Registered.Title"]" Size="FlSize.Small" RequireAction Open="@(registeredId is not null)">
+    <ChildContent>
+        <p class="admin-text">@L["Mcp.Registered.Text"]</p>
+        <FlField Label="@L["Mcp.Registered.Label"]">
+            <FlTextInput Value="@registeredId" ValueExpression="@(() => registeredId)" ReadOnly Mono dir="ltr" />
+        </FlField>
+    </ChildContent>
+    <Footer>
+        <FlButton Variant="FlButtonVariant.Primary" OnClick="@(() => registeredId = null)">@L["Mcp.Registered.Done"]</FlButton>
+    </Footer>
+</FlDialog>
+
+<FlDialog id="mcp-role-dialog" Title="@L[approving ? "Mcp.Role.ApproveTitle" : "Mcp.Role.ChangeTitle"]" Size="FlSize.Small" Alert="@(!approving)"
+          Description="@L[approving ? "Mcp.Role.ApproveText" : "Mcp.Role.ChangeText", askedName].Value"
+          Open="@(roleFor is not null)" OpenChanged="@(open => { if (!open) Cancel(); })">
+    <ChildContent>
+        @if (dialogError is { } error)
+        {
+            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@error</FlAlert>
+        }
+        @if (roleFor is not null)
+        {
+            @RoleField(chosenRole, value => chosenRole = value, roleError, placeholder: approving || !RoleOffered)
+        }
+    </ChildContent>
+    <Footer>
+        <FlButton autofocus="@(!approving)" Disabled="@busy" OnClick="Cancel">@L["Mcp.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Danger="@(!approving)" Busy="@busy" Disabled="@(!CanSetRole)" OnClick="SetRoleAsync">
+            @L[approving ? "Mcp.Role.Approve" : "Mcp.Role.Change"]
+        </FlButton>
+    </Footer>
+</FlDialog>
+
+<FlDialog id="mcp-confirm-dialog" Title="@L[$"Mcp.Confirm.{confirming}.Title"]" Size="FlSize.Small" Alert
+          Description="@L[$"Mcp.Confirm.{confirming}.Text", askedName].Value"
+          Open="@(confirmFor is not null)" OpenChanged="@(open => { if (!open) Cancel(); })">
+    <ChildContent>
+        @if (dialogError is { } error)
+        {
+            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@error</FlAlert>
+        }
+    </ChildContent>
+    <Footer>
+        <FlButton autofocus Disabled="@busy" OnClick="Cancel">@L["Mcp.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Danger Icon="@(confirming == ClientAction.Remove ? FlIcons.Trash2 : FlIcons.CircleX)" Busy="@busy" OnClick="ConfirmAsync">
+            @L[$"Mcp.Confirm.{confirming}.Confirm"]
+        </FlButton>
+    </Footer>
+</FlDialog>
+
+@code {
+    private const string Pending = "pending";
+    private const string Approved = "approved";
+
+    private enum ClientAction
+    {
+        Reject,
+        Revoke,
+        Remove,
+    }
+
+    private sealed record Refusal(string? Title, string Text);
+
+    private IReadOnlyList<McpClient>? clients;
+    private IReadOnlyList<FlSelectOption>? roles;
+    private bool failed;
+    private string? failedTrace;
+    private bool rolesFailed;
+    private bool busy;
+    private string? notice;
+    private bool registering;
+    private string? name;
+    private string? redirectUris;
+    private string? registerRole;
+    private string? redirectError;
+    private string? registerRoleError;
+    private Refusal? registerAlert;
+    private string? registeredId;
+    private McpClient? roleFor;
+    private bool approving;
+    private string? chosenRole;
+    private string? roleError;
+    private McpClient? confirmFor;
+    private ClientAction confirming;
+    private string? dialogError;
+
+    // The client the last dialog asked about, which a closed dialog still names.
+    private string askedName = string.Empty;
+    private readonly CancellationTokenSource closing = new();
+
+    private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
+
+    private int Waiting => clients?.Count(client => client.Status == Pending) ?? 0;
+
+    private IReadOnlyList<FlColumn<McpClient>> Columns =>
+    [
+        new("client", L["Mcp.Clients.Name"], client => @<text><span class="fl-table__title">@client.Name</span><span class="fl-table__meta"><code dir="ltr">@client.ClientId</code></span></text>) { RowHeader = true },
+        new("status", L["Mcp.Clients.Status"], StatusCell),
+        new("role", L["Mcp.Clients.Role"], RoleCell),
+        new("registered", L["Mcp.Clients.Registered"], client => @<text>@Formats.FormatDate(client.RegisteredAt)</text>),
+        new("activity", L["Mcp.Clients.LastActivity"], client => client.LastActivityAt is { } last
+            ? @<text>@Formats.FormatDateTime(last)</text>
+            : @<span class="fl-table__meta">@L["Mcp.Clients.Never"]</span>),
+        new("actions", L["Mcp.Clients.Actions"], ActionsCell) { Actions = true },
+    ];
+
+    private RenderFragment ServiceAccounts => @<p class="admin-text">@L["Mcp.Clients.ServiceAccounts"] <a class="fl-link" href="api-keys">@L["Mcp.Clients.ManagementKeys"]</a></p>;
+
+    private RenderFragment Nothing => __builder =>
+    {
+        if (failed)
+        {
+            <div role="alert">
+                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@L["Mcp.Clients.Failed"]" Text="@(failedTrace is { } trace ? L["Mcp.TraceId", trace].Value : null)">
+                    <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="ReadAsync">@L["Mcp.TryAgain"]</FlButton></Actions>
+                </FlEmptyState>
+            </div>
+        }
+        else
+        {
+            <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Bot" Title="@L["Mcp.Clients.None"]" />
+        }
+    };
+
+    private RenderFragment StatusCell(McpClient client) => client.Status switch
+    {
+        Pending => @<FlBadge Tone="FlBadgeTone.Warning" Dot>@StatusText(client.Status)</FlBadge>,
+        Approved => @<FlBadge Tone="FlBadgeTone.Success" Dot>@StatusText(client.Status)</FlBadge>,
+        _ => @<FlBadge Dot>@StatusText(client.Status)</FlBadge>,
+    };
+
+    private RenderFragment RoleCell(McpClient client) =>
+        client.RoleName is { } role ? @<text>@role</text>
+        : client.RoleId is null ? @<span class="fl-table__meta">@L["Mcp.Clients.NoRole"]</span>
+        : @<text><FlBadge Tone="FlBadgeTone.Danger" Dot>@L["Mcp.Clients.RoleDeleted"]</FlBadge><span class="fl-table__meta">@L["Mcp.Clients.RoleGone"]</span></text>;
+
+    // Approve stays a button of a waiting row; the other actions are in its menu (B7).
+    private RenderFragment ActionsCell(McpClient client)
+    {
+        var menu = $"mcp-client-menu-{client.Id:N}";
+        var label = L["Mcp.Clients.ActionsOf", client.Name].Value;
+        return @<span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1">
+            @if (client.Status == Pending)
+            {
+                <FlButton Size="FlSize.Small" aria-haspopup="dialog" Disabled="@busy" OnClick="@(() => AskRole(client, approve: true))">
+                    @L["Mcp.Clients.Approve"]<span class="fl-visually-hidden">@L["Mcp.Clients.Which", client.Name]</span>
+                </FlButton>
+            }
+            <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.Ellipsis" Label="@label" popovertarget="@menu" aria-haspopup="menu" Disabled="@busy" />
+            <FlMenu id="@menu" Label="@label" Align="FlMenuAlign.End">
+                @switch (client.Status)
+                {
+                    case Pending:
+                        <FlMenuItem Icon="FlIcons.CircleX" Danger aria-haspopup="dialog" OnClick="@(() => AskConfirm(client, ClientAction.Reject))">@L["Mcp.Clients.Reject"]</FlMenuItem>
+                        break;
+                    case Approved:
+                        <FlMenuItem Icon="FlIcons.UserCheck" aria-haspopup="dialog" OnClick="@(() => AskRole(client, approve: false))">@L["Mcp.Clients.ChangeRole"]</FlMenuItem>
+                        <FlMenuItem Icon="FlIcons.CircleX" Danger aria-haspopup="dialog" OnClick="@(() => AskConfirm(client, ClientAction.Revoke))">@L["Mcp.Clients.Revoke"]</FlMenuItem>
+                        break;
+                    default:
+                        <FlMenuItem Icon="FlIcons.Trash2" Danger aria-haspopup="dialog" OnClick="@(() => AskConfirm(client, ClientAction.Remove))">@L["Mcp.Clients.Remove"]</FlMenuItem>
+                        break;
+                }
+            </FlMenu>
+        </span>;
+    }
+
+    // The role of a client, in the register and the role dialogs; while the roles are read, or could not be, it says so.
+    private RenderFragment RoleField(string? value, Action<string?> changed, string? error, bool placeholder) => __builder =>
+    {
+        if (roles is null && rolesFailed)
+        {
+            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@L["Mcp.Roles.Failed"]</FlAlert>
+            <div><FlButton Icon="FlIcons.RefreshCw" OnClick="ReadRolesAsync">@L["Mcp.TryAgain"]</FlButton></div>
+        }
+        else if (roles is null)
+        {
+            <p class="admin-text fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Mcp.Roles.Loading"]</p>
+        }
+        else
+        {
+            <FlField Label="@L["Mcp.Role.Role"]" Help="@L["Mcp.Roles.Help"]" Required Error="@error">
+                <FlSelect Options="@roles" Placeholder="@(placeholder ? L["Mcp.Roles.Choose"].Value : null)" Value="@value" ValueExpression="@(() => value)" ValueChanged="changed" />
+            </FlField>
+        }
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Task.WhenAll(ReadAsync(), ReadRolesAsync());
+    }
+
+    public void Dispose()
+    {
+        closing.Cancel();
+        closing.Dispose();
+    }
+
+    private async Task ReadAsync()
+    {
+        (failed, failedTrace) = (false, null);
+        try
+        {
+            clients = await Api.GetClientsAsync(Closing);
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (McpProblems.IsFailure(exception))
+        {
+            (clients, failed, failedTrace) = (null, true, McpProblems.TraceId(exception));
+        }
+    }
+
+    // A client belongs to the instance, so it is offered the roles of every site; a role is sent by its id.
+    private async Task ReadRolesAsync()
+    {
+        rolesFailed = false;
+        try
+        {
+            var read = await Api.GetRolesAsync(Closing);
+            roles = [.. read.Where(role => role.SiteId is null).Select(role => new FlSelectOption(role.Id.ToString("D"), role.Name))];
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (McpProblems.IsFailure(exception))
+        {
+            rolesFailed = true;
+        }
+    }
+
+    private string StatusText(string status) => L[$"Mcp.Clients.Status.{status}"] is { ResourceNotFound: false } text ? text : status;
+
+    private bool RoleOffered => roles?.Any(role => role.Value == roleFor?.RoleId?.ToString("D")) == true;
+
+    // A change starts from the client's role when it is offered, and is off until another is chosen, since the server changes
+    // nothing for the same role. A role of one site is not offered, so the select then starts empty. An approval is off until
+    // a role is chosen (B8).
+    private void AskRole(McpClient client, bool approve)
+    {
+        (roleFor, approving, roleError, dialogError, notice, askedName) = (client, approve, null, null, null, client.Name);
+        chosenRole = !approve && RoleOffered ? client.RoleId?.ToString("D") : null;
+    }
+
+    private bool CanSetRole => !busy && !string.IsNullOrEmpty(chosenRole) && (approving || chosenRole != roleFor?.RoleId?.ToString("D"));
+
+    private void AskConfirm(McpClient client, ClientAction action) => (confirmFor, confirming, dialogError, notice, askedName) = (client, action, null, null, client.Name);
+
+    private void Cancel()
+    {
+        if (!busy)
+        {
+            (roleFor, confirmFor, dialogError) = (null, null, null);
+        }
+    }
+
+    private async Task SetRoleAsync()
+    {
+        if (roleFor is not { } client || !CanSetRole)
+        {
+            return;
+        }
+
+        var (approve, role) = (approving, chosenRole!);
+        await ActAsync(client, async () =>
+        {
+            var changed = approve
+                ? await Api.ApproveClientAsync(client.Id, role, Closing)
+                : await Api.ChangeClientRoleAsync(client.Id, role, Closing);
+            return L[approve ? "Mcp.Clients.Approved" : "Mcp.Clients.RoleChanged", changed.Name, changed.RoleName ?? string.Empty];
+        });
+    }
+
+    // Reject is its own call; revoke and remove both delete the client.
+    private async Task ConfirmAsync()
+    {
+        if (busy || confirmFor is not { } client)
+        {
+            return;
+        }
+
+        var action = confirming;
+        await ActAsync(client, async () =>
+        {
+            if (action == ClientAction.Reject)
+            {
+                await Api.RejectClientAsync(client.Id, Closing);
+            }
+            else
+            {
+                await Api.RevokeClientAsync(client.Id, Closing);
+            }
+
+            return L[$"Mcp.Clients.Done.{action}", client.Name];
+        });
+    }
+
+    // A refusal of the role stays in the dialog; a client that is gone, or that changed meanwhile, closes it with a warning in
+    // the card, and the list is read again, since what the page shows of the client is no longer so.
+    private async Task ActAsync(McpClient client, Func<Task<string>> act)
+    {
+        (busy, dialogError, roleError) = (true, null, null);
+        string? done = null;
+        string? warning = null;
+        try
+        {
+            done = await act();
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception exception) when (McpProblems.Has(exception, McpProblems.ClientRoleRequired) || McpProblems.Has(exception, McpProblems.ClientRoleUnknown))
+        {
+            roleError = L["Mcp.Roles.Unknown"];
+        }
+        catch (Exception exception) when (McpProblems.Has(exception, McpProblems.ClientNotFound))
+        {
+            warning = L["Mcp.Clients.Gone", client.Name];
+        }
+        catch (Exception exception) when (McpProblems.Has(exception, McpProblems.ClientNotPending)
+                                          || McpProblems.Has(exception, McpProblems.ClientNotApproved)
+                                          || McpProblems.Has(exception, McpProblems.ClientChangedMeanwhile))
+        {
+            warning = L["Mcp.Clients.Changed", client.Name];
+        }
+        catch (Exception exception) when (McpProblems.IsFailure(exception))
+        {
+            dialogError = L["Mcp.Clients.ActionFailed"];
+        }
+        finally
+        {
+            busy = false;
+        }
+
+        if (done is null && warning is null)
+        {
+            return;
+        }
+
+        (roleFor, confirmFor, notice) = (null, null, warning);
+        if (done is not null)
+        {
+            Toasts.Show(new FlToastMessage { Title = done, Tone = FlBadgeTone.Success });
+        }
+
+        await ReadAsync();
+    }
+
+    private void StartRegister() =>
+        (registering, name, redirectUris, registerRole, redirectError, registerRoleError, registerAlert, notice) = (true, null, null, null, null, null, null, null);
+
+    private void CloseRegister()
+    {
+        if (!busy)
+        {
+            registering = false;
+        }
+    }
+
+    // Off until something is typed or chosen, and while the roles are not read.
+    private bool CanRegister => !busy && roles is not null
+        && (!string.IsNullOrWhiteSpace(name) || !string.IsNullOrWhiteSpace(redirectUris) || !string.IsNullOrEmpty(registerRole));
+
+    private async Task RegisterAsync()
+    {
+        if (!CanRegister)
+        {
+            return;
+        }
+
+        var uris = (redirectUris ?? string.Empty).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        (redirectError, registerRoleError, registerAlert) = (
+            uris.Length == 0 ? L["Mcp.Register.RedirectUrisRequired"].Value : null,
+            string.IsNullOrEmpty(registerRole) ? L["Mcp.Roles.Required"].Value : null,
+            null);
+        if (redirectError is not null || registerRoleError is not null)
+        {
+            return;
+        }
+
+        busy = true;
+        McpClient? client = null;
+        try
+        {
+            client = await Api.RegisterClientAsync(string.IsNullOrWhiteSpace(name) ? null : name.Trim(), uris, registerRole!, Closing);
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception exception) when (McpProblems.Has(exception, McpProblems.ClientRegistrationInvalid))
+        {
+            registerAlert = new(L["Mcp.Register.Refused"], L["Mcp.Register.Invalid"]);
+        }
+        catch (Exception exception) when (McpProblems.Has(exception, McpProblems.ClientRoleRequired) || McpProblems.Has(exception, McpProblems.ClientRoleUnknown))
+        {
+            (registerRoleError, registerAlert) = (L["Mcp.Roles.Unknown"], new(null, L["Mcp.Register.Refused"]));
+        }
+        catch (Exception exception) when (McpProblems.IsFailure(exception))
+        {
+            registerAlert = new(null, L["Mcp.Register.Failed"]);
+        }
+        finally
+        {
+            busy = false;
+        }
+
+        if (client is null)
+        {
+            return;
+        }
+
+        (registering, registeredId) = (false, client.ClientId);
+        Toasts.Show(new FlToastMessage { Title = L["Mcp.Register.Registered", client.Name], Tone = FlBadgeTone.Success });
+        await ReadAsync();
+    }
+}

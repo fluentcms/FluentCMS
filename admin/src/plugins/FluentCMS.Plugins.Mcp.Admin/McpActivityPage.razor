@@ -1,0 +1,94 @@
+@* The agent writes of the site (spec 5.4; admin/design/mcp-activity.html): the activity log of the operations that came
+   through MCP, GET /activity with origin=mcp, newest first and 50 a page, for a caller who holds activity.read there. It
+   has no menu item; it is a tab of the MCP pages (B2), and paged with the library's pagination (B21). *@
+@page "/mcp/activity"
+@attribute [AdminPage("/mcp/activity", Permission = "activity.read")]
+@inject IManagementApi Api
+@inject IAdminFormats Formats
+@inject IStringLocalizer<McpResources> L
+
+<div class="fl-stack fl-app-shell__page">
+    <McpPageHeader Current="@McpPages.Activity" Title="@L["Mcp.Activity.Page.Heading"]" Subtitle="@L["Mcp.Activity.Intro"]" />
+
+    <FlCard aria-label="@L["Mcp.Activity.Page.Heading"]" aria-busy="@(busy ? "true" : null)" Flush Footer="@(result is { Total: > 0 } ? Pager : null)">
+        <FlTable TRow="McpActivityRow" Label="@L["Mcp.Activity.Page.Heading"]" Rows="@(result?.Items ?? [])" RowId="@(row => row.Id.ToString("D"))" Columns="@Columns"
+                 Loading="@(result is null && !failed)" Flush EmptyContent="@Nothing" />
+    </FlCard>
+</div>
+
+@code {
+    private McpActivityAnswer? result;
+    private int number = 1;
+    private bool failed;
+    private string? failedTrace;
+    private bool busy;
+    private int reads;
+
+    private long Pages => result is null ? 1 : Math.Max(1, (result.Total + result.PageSize - 1) / result.PageSize);
+
+    private IReadOnlyList<FlColumn<McpActivityRow>> Columns =>
+    [
+        new("time", L["Mcp.Activity.Time"], row => @<text>@Formats.FormatDateTime(row.OccurredAt)</text>),
+        new("actor", L["Mcp.Activity.Actor"], row => @<text>@row.ActorName</text>),
+        new("client", L["Mcp.Activity.Client"], row => @<text>@if (row.ClientId is { } client) {<code dir="ltr">@client</code>}</text>),
+        new("action", L["Mcp.Activity.Action"], row => @<code dir="ltr">@row.Action</code>),
+        new("target", L["Mcp.Activity.Target"], row => @<text>@Target(row)</text>),
+        new("locale", L["Mcp.Activity.Locale"], row => @<text>@if (row.Locale is { } locale) {<code dir="ltr">@locale</code>}</text>),
+    ];
+
+    private RenderFragment Nothing => __builder =>
+    {
+        if (failed)
+        {
+            <div role="alert">
+                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@L["Mcp.Activity.Failed"]" Text="@(failedTrace is { } trace ? L["Mcp.TraceId", trace].Value : null)">
+                    <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="@(() => ReadAsync(number))">@L["Mcp.TryAgain"]</FlButton></Actions>
+                </FlEmptyState>
+            </div>
+        }
+        else
+        {
+            <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Bot" Title="@L["Mcp.Activity.None"]" />
+        }
+    };
+
+    // "Page {0} of {1}" stands beside the pager in place of its range (B21), which counts rows.
+    private RenderFragment Pager => @<div class="fl-cluster fl-cluster--gap-4">
+        <p class="admin-text" role="status">@L["Mcp.Activity.Page", Number(result!.Page), Number(Pages)]</p>
+        <FlPagination Label="@L["Mcp.Activity.Pages"]" Page="@result.Page" PageSize="@result.PageSize" TotalItems="@result.Total" ShowRange="false"
+                      PageChanged="@((long asked) => ReadAsync((int)asked))" />
+    </div>;
+
+    protected override Task OnInitializedAsync() => ReadAsync(1);
+
+    // A read that a later one overtakes is dropped, so that the page shows the last page asked for.
+    private async Task ReadAsync(int asked)
+    {
+        var read = ++reads;
+        (number, failed, failedTrace, busy) = (asked, false, null, true);
+        try
+        {
+            var answer = await Api.GetAgentWritesAsync(asked, CancellationToken.None);
+            if (read == reads)
+            {
+                result = answer;
+            }
+        }
+        catch (Exception exception) when (read == reads && McpProblems.IsFailure(exception))
+        {
+            (result, failed, failedTrace) = (null, true, McpProblems.TraceId(exception));
+        }
+        finally
+        {
+            if (read == reads)
+            {
+                busy = false;
+            }
+        }
+    }
+
+    private static string Target(McpActivityRow row) =>
+        row.TargetLabel ?? (row.TargetType is null ? string.Empty : $"{row.TargetType} {row.TargetId}".Trim());
+
+    private string Number(long value) => Formats.FormatNumber(value);
+}

@@ -1,0 +1,365 @@
+@* What agents are told in the site (spec 5.4; admin/design/mcp-instructions.html), for a caller who holds mcp.manage there:
+   the guidelines of the site, which go into the handshake, and the instructions of a content type, which go into the
+   descriptions of its tools. One table lists them, the guidelines first, each cut to a line (B14); each is written and
+   changed whole in a dialog and removed after a question. A type that is no longer in the schema keeps its instructions,
+   which no agent is served, until they are removed (B16). The types are named as the schema names them. *@
+@page "/mcp/instructions"
+@attribute [AdminPage("/mcp/instructions", Permission = "mcp.manage")]
+@attribute [AdminMenuItem("Mcp.Instructions.Menu", Section = AdminSection.Administration, Icon = "file-text", Order = 81)]
+@implements IDisposable
+@inject IManagementApi Api
+@inject IAdminSchema Schema
+@inject IAdminFormats Formats
+@inject IFlToastService Toasts
+@inject IStringLocalizer<McpResources> L
+
+<div class="fl-stack fl-app-shell__page">
+    <McpPageHeader Current="@McpPages.Instructions" Title="@L["Mcp.Instructions.Page.Heading"]" Subtitle="@L["Mcp.Instructions.Intro"]">
+        <Actions>
+            <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" aria-haspopup="dialog" OnClick="StartWrite">@L["Mcp.Instructions.Write"]</FlButton>
+        </Actions>
+    </McpPageHeader>
+
+    <FlCard Title="@L["Mcp.Instructions.Table"]" aria-busy="@(instructions is null && !failed ? "true" : null)" Flush>
+        <FlTable TRow="Row" Label="@L["Mcp.Instructions.Table"]" Rows="@Rows" RowId="@(row => row.Type is null ? "guidelines" : "type-" + row.Type)" Columns="@Columns"
+                 Loading="@(instructions is null && !failed)" Flush EmptyContent="@Failure" />
+    </FlCard>
+</div>
+
+<FlDialog id="mcp-instruction-dialog" Title="@EditorTitle" Size="FlSize.Large" Open="@editing" OpenChanged="@(open => { if (!open) CloseEditor(); })">
+    <ChildContent>
+        <form id="mcp-instruction-form" class="fl-stack fl-stack--gap-4" @onsubmit="SaveAsync">
+            @if (saveError is { } failure)
+            {
+                <FlAlert Tone="FlBadgeTone.Danger" Assertive>@failure</FlAlert>
+            }
+            @if (choosing)
+            {
+                @if (types is null && typesFailed)
+                {
+                    <FlAlert Tone="FlBadgeTone.Danger" Assertive>@L["Mcp.Instructions.TypesFailed"]</FlAlert>
+                    <div><FlButton Icon="FlIcons.RefreshCw" OnClick="ReadTypesAsync">@L["Mcp.TryAgain"]</FlButton></div>
+                }
+                else if (types is null)
+                {
+                    <p class="admin-text fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Mcp.Instructions.TypesLoading"]</p>
+                }
+                else if (Unwritten.Count == 0)
+                {
+                    <p class="admin-text">@L["Mcp.Instructions.Add.EveryType"]</p>
+                }
+                else
+                {
+                    <FlField Label="@L["Mcp.Instructions.Add.Type"]" Required>
+                        <FlSelect Options="@Unwritten" Placeholder="@L["Mcp.Instructions.Add.Choose"]" @bind-Value="editType" />
+                    </FlField>
+                }
+            }
+            @if (!choosing || types is null && !typesFailed || Unwritten.Count > 0)
+            {
+                <FlField Label="@L[editType is null && !choosing ? "Mcp.Instructions.Guidelines" : "Mcp.Instructions.Text"]" Help="@L["Mcp.Instructions.TextHelp"]" Required Error="@textError">
+                    <FlTextArea @bind-Value="text" UpdateOnInput Rows="8" MaxLength="TextMaxLength" />
+                </FlField>
+            }
+        </form>
+    </ChildContent>
+    <Footer>
+        @if (choosing && (typesFailed && types is null || types is not null && Unwritten.Count == 0))
+        {
+            <FlButton OnClick="CloseEditor">@L["Mcp.Close"]</FlButton>
+        }
+        else
+        {
+            <FlButton Disabled="@busy" OnClick="CloseEditor">@L["Mcp.Cancel"]</FlButton>
+            <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="mcp-instruction-form" Busy="@busy" Disabled="@(!CanSave)">@L["Mcp.Instructions.Save"]</FlButton>
+        }
+    </Footer>
+</FlDialog>
+
+<FlDialog id="mcp-instruction-remove-dialog" Title="@L["Mcp.Instructions.RemoveTitle"]" Size="FlSize.Small" Alert
+          Description="@(removeAsked.Type is null ? L["Mcp.Instructions.RemoveGuidelinesText"].Value : L["Mcp.Instructions.RemoveTypeText", removeAsked.Label].Value)"
+          Open="@(removing is not null)" OpenChanged="@(open => { if (!open) CancelRemove(); })">
+    <ChildContent>
+        @if (removeError is { } failure)
+        {
+            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@failure</FlAlert>
+        }
+    </ChildContent>
+    <Footer>
+        <FlButton autofocus Disabled="@busy" OnClick="CancelRemove">@L["Mcp.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Danger Icon="FlIcons.Trash2" Busy="@busy" OnClick="RemoveAsync">@L["Mcp.Instructions.RemoveConfirm"]</FlButton>
+    </Footer>
+</FlDialog>
+
+@code {
+    private const int TextMaxLength = 4000;
+
+    // A row of the table: the guidelines when Type is null, written or not, else the instructions of one type.
+    private sealed record Row(string? Type, McpInstruction? Saved);
+
+    private IReadOnlyList<McpInstruction>? instructions;
+    private Dictionary<string, string>? types;
+    private bool failed;
+    private string? failedTrace;
+    private bool typesFailed;
+    private bool busy;
+
+    // The dialog that writes or changes a text: choosing while a type is still to be chosen.
+    private bool editing;
+    private bool choosing;
+    private string? editType;
+    private string? savedText;
+    private string? text;
+    private string? textError;
+    private string? saveError;
+
+    private (string? Type, string Label)? removing;
+    private string? removeError;
+
+    // What the remove dialog last asked about, which it still names once closed.
+    private (string? Type, string Label) removeAsked;
+    private readonly CancellationTokenSource closing = new();
+
+    private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
+
+    private IReadOnlyList<Row> Rows => instructions is null
+        ? []
+        : [new Row(null, instructions.FirstOrDefault(row => row.Type is null)), .. instructions.Where(row => row.Type is not null).Select(row => new Row(row.Type, row))];
+
+    private IReadOnlyList<FlSelectOption> Unwritten =>
+        types is null ? [] : [.. types.Where(type => instructions?.All(row => row.Type != type.Key) != false).Select(type => new FlSelectOption(type.Key, type.Value))];
+
+    private IReadOnlyList<FlColumn<Row>> Columns =>
+    [
+        new("for", L["Mcp.Instructions.For"], row => @<text>
+            <span class="fl-table__title">@Label(row.Type)</span>
+            @if (row.Saved is { Orphaned: true })
+            {
+                <FlBadge Tone="FlBadgeTone.Warning" Dot>@L["Mcp.Instructions.NotInSchema"]</FlBadge>
+            }
+        </text>) { RowHeader = true },
+        new("text", L["Mcp.Instructions.TextColumn"], row => row.Saved is { } saved
+            ? @<text>
+                <span class="admin-clip" title="@saved.Text">@saved.Text</span>
+                @if (saved.Orphaned)
+                {
+                    <span class="fl-table__meta">@L["Mcp.Instructions.Orphaned"]</span>
+                }
+            </text>
+            : @<span class="fl-table__meta">@L["Mcp.Instructions.NotWritten"]</span>),
+        new("changed", L["Mcp.Instructions.Changed"], row => @<text>@(row.Saved is { } saved ? Formats.FormatDate(saved.UpdatedAt) : null)</text>),
+        new("actions", L["Mcp.Instructions.Actions"], ActionsCell) { Actions = true },
+    ];
+
+    private RenderFragment Failure => __builder =>
+    {
+        if (failed)
+        {
+            <div role="alert">
+                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@L["Mcp.Instructions.Failed"]" Text="@(failedTrace is { } trace ? L["Mcp.TraceId", trace].Value : null)">
+                    <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="ReadAsync">@L["Mcp.TryAgain"]</FlButton></Actions>
+                </FlEmptyState>
+            </div>
+        }
+    };
+
+    // Unwritten guidelines show "Write…" (B15); a type out of the schema can only be removed (B16).
+    private RenderFragment ActionsCell(Row row)
+    {
+        var label = Label(row.Type);
+        if (row.Saved is null)
+        {
+            return @<FlButton Size="FlSize.Small" aria-haspopup="dialog" Disabled="@busy" OnClick="@(() => StartChange(row))">
+                @L["Mcp.Instructions.WriteRow"]<span class="fl-visually-hidden"> @label</span>
+            </FlButton>;
+        }
+
+        var menu = "mcp-instruction-menu-" + (row.Type is null ? "guidelines" : Convert.ToHexString(System.Text.Encoding.UTF8.GetBytes(row.Type)));
+        var actions = L["Mcp.Instructions.ActionsOf", label].Value;
+        return @<span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1">
+            <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.Ellipsis" Label="@actions" popovertarget="@menu" aria-haspopup="menu" Disabled="@busy" />
+            <FlMenu id="@menu" Label="@actions" Align="FlMenuAlign.End">
+                @if (!row.Saved.Orphaned)
+                {
+                    <FlMenuItem Icon="FlIcons.Pencil" aria-haspopup="dialog" OnClick="@(() => StartChange(row))">@L["Mcp.Instructions.Change"]</FlMenuItem>
+                }
+                <FlMenuItem Icon="FlIcons.Trash2" Danger aria-haspopup="dialog" OnClick="@(() => AskRemove(row.Type, label))">@L["Mcp.Instructions.Remove"]</FlMenuItem>
+            </FlMenu>
+        </span>;
+    }
+
+    private string EditorTitle => choosing
+        ? L["Mcp.Instructions.Add.Heading"]
+        : editType is null ? L["Mcp.Instructions.Guidelines.Heading"] : L["Mcp.Instructions.ChangeTitle", TypeName(editType)];
+
+    // Off until the text differs from what is saved, and while a type is still to be chosen.
+    private bool CanSave => !busy && (text ?? string.Empty) != (savedText ?? string.Empty) && (!choosing || editType is not null);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Task.WhenAll(ReadAsync(), ReadTypesAsync());
+    }
+
+    public void Dispose()
+    {
+        closing.Cancel();
+        closing.Dispose();
+    }
+
+    private async Task ReadAsync()
+    {
+        (failed, failedTrace) = (false, null);
+        try
+        {
+            instructions = await Api.GetInstructionsAsync(Closing);
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (McpProblems.IsFailure(exception))
+        {
+            (instructions, failed, failedTrace) = (null, true, McpProblems.TraceId(exception));
+        }
+    }
+
+    private async Task ReadTypesAsync()
+    {
+        typesFailed = false;
+        try
+        {
+            var schema = await Schema.GetSchemaAsync(Closing);
+            types = schema.Types.ToDictionary(type => type.Name, type => type.DisplayName ?? type.Name, StringComparer.Ordinal);
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (McpProblems.IsFailure(exception))
+        {
+            typesFailed = true;
+        }
+    }
+
+    private string TypeName(string type) => types?.GetValueOrDefault(type) ?? type;
+
+    private string Label(string? type) => type is null ? L["Mcp.Instructions.Guidelines.Heading"] : TypeName(type);
+
+    private void StartWrite() => (editing, choosing, editType, savedText, text, textError, saveError) = (true, true, null, null, null, null, null);
+
+    private void StartChange(Row row) => (editing, choosing, editType, savedText, text, textError, saveError) = (true, false, row.Type, row.Saved?.Text, row.Saved?.Text, null, null);
+
+    private void CloseEditor()
+    {
+        if (!busy)
+        {
+            editing = false;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (!CanSave)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            textError = L["Mcp.Instructions.TextRequired"];
+            return;
+        }
+
+        var type = editType;
+        (busy, textError, saveError) = (true, null, null);
+        var saved = false;
+        try
+        {
+            await Api.SaveInstructionAsync(type, text, Closing);
+            saved = true;
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception exception) when (McpProblems.Has(exception, McpProblems.InvalidInstruction))
+        {
+            textError = L["Mcp.Instructions.Invalid"];
+        }
+        catch (Exception exception) when (McpProblems.Has(exception, McpProblems.InstructionTypeNotFound))
+        {
+            saveError = L["Mcp.Instructions.TypeGone"];
+        }
+        catch (Exception exception) when (McpProblems.IsFailure(exception))
+        {
+            saveError = L["Mcp.Instructions.SaveFailed"];
+        }
+        finally
+        {
+            busy = false;
+        }
+
+        if (saved)
+        {
+            editing = false;
+            Toasts.Show(new FlToastMessage
+            {
+                Title = type is null ? L["Mcp.Instructions.GuidelinesSaved"] : L["Mcp.Instructions.TypeSaved", TypeName(type)],
+                Tone = FlBadgeTone.Success,
+            });
+            await ReadAsync();
+        }
+    }
+
+    private void AskRemove(string? type, string label) => (removing, removeAsked, removeError) = ((type, label), (type, label), null);
+
+    private void CancelRemove()
+    {
+        if (!busy)
+        {
+            (removing, removeError) = (null, null);
+        }
+    }
+
+    // Instructions that are gone already are taken as removed.
+    private async Task RemoveAsync()
+    {
+        if (busy || removing is not { } asked)
+        {
+            return;
+        }
+
+        (busy, removeError) = (true, null);
+        var removed = false;
+        try
+        {
+            await Api.DeleteInstructionAsync(asked.Type, Closing);
+            removed = true;
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception exception) when (McpProblems.Has(exception, McpProblems.InstructionNotFound))
+        {
+            removed = true;
+        }
+        catch (Exception exception) when (McpProblems.IsFailure(exception))
+        {
+            removeError = L["Mcp.Instructions.RemoveFailed"];
+        }
+        finally
+        {
+            busy = false;
+        }
+
+        if (removed)
+        {
+            removing = null;
+            Toasts.Show(new FlToastMessage
+            {
+                Title = asked.Type is null ? L["Mcp.Instructions.GuidelinesRemoved"] : L["Mcp.Instructions.TypeRemoved", asked.Label],
+                Tone = FlBadgeTone.Success,
+            });
+            await ReadAsync();
+        }
+    }
+}
