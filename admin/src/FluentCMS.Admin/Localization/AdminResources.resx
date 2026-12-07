@@ -396,6 +396,32 @@
   <data name="Shell.Layout.Close" xml:space="preserve">
     <value>Close</value>
   </data>
+  <data name="Shell.Library.Copy" xml:space="preserve">
+    <value>Copy</value>
+    <comment>The button that copies a value, as an API key shown once.</comment>
+  </data>
+  <data name="Shell.Library.Copied" xml:space="preserve">
+    <value>Copied</value>
+    <comment>Said after a value was copied.</comment>
+  </data>
+  <data name="Shell.Library.CopyRefused" xml:space="preserve">
+    <value>Could not copy. Select the value and copy it by hand.</value>
+  </data>
+  <data name="Shell.Library.ShowValue" xml:space="preserve">
+    <value>Show value</value>
+    <comment>The button that shows a hidden value, as a secret.</comment>
+  </data>
+  <data name="Shell.Library.ValueHidden" xml:space="preserve">
+    <value>The value is hidden.</value>
+  </data>
+  <data name="Shell.Library.TabStatus" xml:space="preserve">
+    <value>, {0}</value>
+    <comment>Joins the state of a tab to its name, as "Body, has errors": {0} is the state. Keep the separator your language reads between them.</comment>
+  </data>
+  <data name="Shell.Library.CheckboxGridAll" xml:space="preserve">
+    <value>All in {0}</value>
+    <comment>The box that checks a whole row or column of a grid of checkboxes: {0} is its name.</comment>
+  </data>
   <data name="Content.List.NotFoundHeading" xml:space="preserve">
     <value>Content type not found</value>
   </data>

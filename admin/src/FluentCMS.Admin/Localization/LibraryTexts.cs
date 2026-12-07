@@ -24,6 +24,13 @@ internal sealed class LibraryTexts(IStringLocalizer<AdminResources> texts) : IFl
         FlText.CommandPaletteMove => "Shell.Palette.Move",
         FlText.CommandPaletteRun => "Shell.Palette.Run",
         FlText.CommandPaletteClose => "Shell.Palette.Close",
+        FlText.Copy => "Shell.Library.Copy",
+        FlText.Copied => "Shell.Library.Copied",
+        FlText.CopyRefused => "Shell.Library.CopyRefused",
+        FlText.ShowValue => "Shell.Library.ShowValue",
+        FlText.ValueHidden => "Shell.Library.ValueHidden",
+        FlText.TabStatus => "Shell.Library.TabStatus",
+        FlText.CheckboxGridAll => "Shell.Library.CheckboxGridAll",
         _ => null,
     };
 }

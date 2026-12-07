@@ -156,6 +156,9 @@ public sealed class AdminAppTests : AdminTestContext
         texts.GetText(FlText.Close).ShouldBe("Close");
         texts.GetText(FlText.CommandPaletteRun).ShouldBe("to open");
         texts.GetText(FlText.CommandPaletteEmpty).ShouldBe("Nothing matches “{0}”");
+        texts.GetText(FlText.Copied).ShouldBe("Copied");
+        texts.GetText(FlText.ValueHidden).ShouldBe("The value is hidden.");
+        texts.GetText(FlText.TabStatus).ShouldBe(", {0}");
         texts.GetText(FlText.Remove).ShouldBeNull();
     }
 
