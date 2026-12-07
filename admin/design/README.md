@@ -1620,3 +1620,148 @@ Proposed issues for FluentCMS.Components (generic parts only):
 - "Where this file is used could not be read." · "The file was not moved" ·
   "The folder was not renamed" · "The folder was not moved" · "The folder
   was not created"
+
+## The screens of slice S5, webhooks, multi-site and search
+
+| File | Route | What it shows |
+| --- | --- | --- |
+| `webhooks.html` | `webhooks` | The webhooks of the site: name and address, events, the switch "Enabled", a menu with "Change…" and "Delete…". Overlays: `#new-drawer`, `#change-drawer`, `#change-edited`, `#delete-dialog`. Toasts: `#enabled-toast`, `#disabled-toast`, `#saved-toast`, `#deleted-toast`. |
+| `webhooks-form.html` | `webhooks` | The form in its drawer: `#new-filled`, `#new-required`, `#new-refused` (name taken, a private address), `#new-not-valid` (address, events, types), `#new-no-types` (the schema not read), `#change-moved`, `#change-headers-refused`, `#change-forbidden`, `#change-gone`, `#change-failed`, `#change-secret-refused`. |
+| `webhooks-states.html` | `webhooks` | `#loading`, `#none`, `#failed`, `#forbidden`, `#toggle-failed`, `#toggle-forbidden`, `#gone`; `#delete-failed-dialog`, `#delete-forbidden-dialog`. |
+| `webhooks-webhook.html` | `webhooks/{id}` | A webhook: the deliveries with the pager, the facts with the switch, "Send a ping", "Change…" and a menu with "Rotate the secret…" and "Delete…". States: `#webhook`, `#created` and `#shown` (the secret), `#rotated`, `#disabled`. Overlays: `#attempt-drawer`, `#timeout-drawer`, `#rotate-dialog`, `#delete-dialog`, `#leave-secret-dialog`, and the toasts. |
+| `webhooks-webhook-states.html` | `webhooks/{id}` | `#following`, `#result-failed`, `#result-error`, `#still-queued`, `#not-queued`, `#redeliver-not-queued`, `#queue-forbidden`, `#toggle-failed`, `#log-loading`, `#log-failed`, `#log-none`, `#loading`, `#not-found`, `#failed`, `#forbidden`; `#rotate-refused-dialog`, `#rotate-failed-dialog`, `#delete-failed-dialog`. |
+| `multisite-sites.html` | `multi-site/sites` | All sites: name with "Default" and "You are here", slug, default locale, "Host names" and "Delete…". Overlays: `#create-dialog`, `#create-filled`, `#delete-dialog`, and the toasts, `#shell-gone-toast` among them. |
+| `multisite-sites-states.html` | `multi-site/sites` | `#loading`, `#failed`, `#gone`; the dialogs `#create-required-dialog`, `#create-not-valid-dialog`, `#create-taken-dialog`, `#create-failed-dialog`, `#delete-current-dialog`, `#delete-content-dialog`, `#delete-default-dialog`, `#delete-failed-dialog`. |
+| `multisite-hosts.html` | `multi-site/sites/{id}/hosts` | The host names of a site, the primary first, "Make primary" and "Remove…". Overlays: `#add-dialog`, `#add-filled`, `#remove-dialog`, and the toasts. |
+| `multisite-hosts-states.html` | `multi-site/sites/{id}/hosts` | `#none`, `#one`, `#primary-last`, `#host-gone`, `#busy`, `#site-gone`, `#change-failed`, `#loading`, `#not-found`, `#failed`; the dialogs `#add-first-dialog`, `#add-required-dialog`, `#add-invalid-dialog`, `#add-wildcard-dialog`, `#add-port-dialog`, `#add-taken-dialog`, `#add-busy-dialog`, `#add-site-gone-dialog`, `#add-failed-dialog`, `#remove-one-dialog`. |
+| `search.html` | `search` | The searchable types with their fields, "Rebuild" on each and "Rebuild every type". Toasts: `#started-toast`, `#started-other-toast`, `#started-every-toast` (with the job link), `#no-jobs-toast`, `#no-jobs-every-toast` (without it). |
+| `search-states.html` | `search` | `#starting`, `#types-loading`, `#types-failed`, `#no-type`, `#forbidden`, `#not-searchable`, `#not-a-type`, `#failed`. |
+| `webhooks-sites-search-narrow.html` | — | The screens above framed at 320 and at 768 CSS pixels. |
+
+### Sample data of webhooks, multi-site and search
+
+Northwind Journal, as in S4. Four webhooks: Website rebuild, Search sync (with
+a previous secret that still signs), CDN purge, and Team chat, disabled. The
+log of Website rebuild has 46 deliveries; the first page draws 8 of them.
+Five sites: Northwind Journal (the default), Northwind Docs, Northwind Shop,
+Northwind Careers and Northwind Archive; Northwind Docs has three host names. Four of eight content types have
+searchable fields.
+
+### What feeds webhooks, multi-site and search
+
+Every call is one today's admin makes; none is added.
+
+- Webhooks: `GET webhooks`, `POST webhooks`, `GET`, `PUT` and `DELETE
+  webhooks/{id}`, `GET webhooks/{id}/deliveries` with `page` and a page size
+  of 20, `POST webhooks/{id}/deliveries/{deliveryId}/redeliver`, `POST
+  webhooks/{id}/ping`. Each needs `webhooks.manage` in the site. The refusals
+  FCMS1560 to FCMS1566 keep their texts. The switch and "Rotate the secret…"
+  send the `PUT` of today with the webhook as it is, header values redacted.
+  The content types of the form come from `GET schema`, as today.
+- Multi-site: `GET` and `POST sites`, `GET` and `DELETE sites/{id}`, `GET` and
+  `POST sites/{id}/hosts`, `PATCH` and `DELETE sites/{id}/hosts/{hostname}`.
+  Each needs `sites.manage` in the instance. The refusals FCMS2301 to
+  FCMS2304, FCMS2311 and FCMS1660 to FCMS1666 keep their texts.
+- Search: `POST search/rebuild` with a type or none, answered with a `jobId`;
+  it needs `search.manage`. The link to the job is shown only to a user who
+  holds `jobs.manage` in the instance, as today. The types and their
+  searchable fields come from `GET schema`. FCMS1700 and FCMS1701 keep their
+  texts.
+
+### Kept as today, not drawn in S5, webhooks, multi-site and search
+
+- "Too many headers" under the headers of a webhook keeps today's text and
+  place.
+- The routes, the access of each page and the navigation: "Webhooks" and "All
+  sites" under Settings; the search page has no entry in the navigation (S1)
+  and is reached from its plugin.
+
+## Decided in slice S5, webhooks, multi-site and search
+
+Decided on 6 December 2026 with the mockups, for the maintainer's approval.
+The screens are designed anew; every feature, field, refusal, state, route
+and access rule of today's pages stays. The points are named P1 to P34, so
+that they do not clash with the other tables. **Costly** marks one that is
+expensive to change after the build.
+
+| # | Area | Drawn | Today | Why | Costly |
+| --- | --- | --- | --- | --- | --- |
+| P1 | Webhooks | The form of a webhook is a drawer, opened by "New webhook" in the page header and by "Change…" | A card under the list, always there | The form is long (events, types, headers); the list keeps the width, and a drawer covers the screen at 320 | **Costly** |
+| P2 | Webhooks | After a create the webhook's page opens with the secret in a card "Copy the signing secret": hidden until shown, "Copy the secret", "Done"; leaving while it shows asks "Leave this page?" | A secret dialog over the list | The secret belongs to the webhook; the same card as an API key shown once (S4, A23) | **Costly** |
+| P3 | Webhooks | "Rotate the secret…" in the menu of the webhook's page: a confirmation, not a danger one, that sends the webhook as it is with a new secret, then shows it in the same card | A check box "Make a new secret" in the form, saved with the rest | A rotation is its own act with its own result; a check box mixed it into a save | **Costly** |
+| P4 | Webhooks | Enabled is a switch in the row and in the facts, answered by a toast | "Enable" and "Disable" buttons | The switch shows the state and turns back; no confirmation (S4, rule of confirmations) | |
+| P5 | Webhooks | Delete is a danger dialog titled with the name, "Cancel" and "Delete the webhook" | A question with "Delete" as the primary button and "Keep", and the line "The webhook was kept." | One rule for confirmations; a cancelled dialog says nothing (S4, point 12) | |
+| P6 | Webhooks | The webhook's page has "Change…", the switch, "Rotate the secret…" and "Delete…" | Read-only apart from ping, refresh and send again | One page holds what is done to a webhook | |
+| P7 | Webhooks | Events are their names, grouped by area; the codes stand under each check box and in the deliveries | Codes joined by commas | Names read; codes stay where they are matched | |
+| P8 | Webhooks | Content types are shown in the list and the facts | Only in the form | They limit what is delivered | |
+| P9 | Webhooks | The details of a delivery open in a drawer from its time; body and answer are read-only monospace fields | A row that expands, several at once | The table stays a table; the drawer has room for the body | |
+| P10 | Webhooks | Deliveries: "Answer" holds the status and the duration ("503 in 1,204 ms"), the attempt stands under the event, and "Failed, to be tried again" reads "Will be tried again" | Columns Attempt, Status, Duration | The table fits its column at 1440 beside the facts | |
+| P11 | Webhooks | Queued ping or redelivery is a toast; while the page follows the result, a line in the Deliveries card; a success is a toast; a failure, "no result yet" and a refused queue are alerts in the card | One line of text for all | Results are toasts, failures are alerts where they happened | |
+| P12 | Webhooks | "Ping" reads "Send a ping" | "Ping" | Says what it does | |
+| P13 | Webhooks | Each header is a bordered group with "Remove"; a stored value shows the placeholder "Stored" | A row of two inputs | Name and value stand one under the other at 320 | |
+| P14 | Webhooks | A forbidden read is an empty state with a lock and no "Try again" | Text with "Try again" | Trying again does not help | |
+| P15 | Webhooks | A refusal of the form is a summary alert that links to each field | One line | As S3, point 7 | |
+| P16 | Webhooks | Save of "Change…" is off until something changes; "Create" reads "Create the webhook" | Always on; "Create" | Rule of the README | |
+| P17 | Webhooks | The note that headers moved with the address is an info alert in the form | A line of text | It asks the user to act | |
+| P18 | Multi-site | "Create a site" is a dialog from the page header | A card under the table | Short forms are dialogs | |
+| P19 | Multi-site | Delete is a danger dialog; deleting the site one works in adds a warning alert in it; "Nothing was deleted." is gone | A question with buttons, and the line after a cancel | One rule for confirmations | |
+| P20 | Multi-site | "(default site)" and "(the site you are in)" are the badges "Default" and "You are here" | Text after the name | Scans faster | |
+| P21 | Multi-site | The default locale shows its name and tag, "English (en)" | The tag | As S4, point 10 | |
+| P22 | Multi-site | The toast after a create has the action "Host names" | A line of text | A new site answers nowhere until it has a host name | |
+| P23 | Multi-site | "Add a host name" is a dialog; when the site has none, it says the first one is the primary | A form under the list | Short forms are dialogs | |
+| P24 | Multi-site | Removing a host name asks in a danger dialog | At once | A public address stops answering, and nothing on the page undoes it | **Costly** |
+| P25 | Multi-site | The hosts page shows the slug and default locale under its title; hosts are a list with "Make primary" | Title alone; a table | Says which site; the list wraps at 320 | |
+| P26 | Multi-site | A site gone from under the shell is a warning toast | A line on the page | The shell leaves the page, so a line would not be seen | |
+| P27 | Search | A table of the searchable types with their fields and "Rebuild" in each row, and "Rebuild every type" in the header | A select of the types and "Rebuild" | Shows what the index holds; one click per type | **Costly** |
+| P28 | Search | The results are toasts; the job link is the toast's action | A line and a link in the card | Results are toasts | |
+| P29 | Search | Refusals and failures are alerts above the card | A line in the card | Refusals are alerts | |
+| P30 | Search | When the types cannot be read, the alert stands in the table and "Rebuild every type" still works | The select is empty | The rebuild of every type needs no list | |
+| P31 | Search | New empty state "No content type has a searchable field." | An empty select | Says why nothing can be rebuilt | |
+| P32 | All | Labels whose action asks first end with "…" ("Change…", "Delete…", "Remove…", "Rotate the secret…") | No ellipsis | Rule of the README | |
+| P33 | All | Loading is "Loading…" over skeletons; a failed read is an empty state with "Try again" | Text | As S4 | |
+| P34 | All | The facts of a webhook move under its deliveries below the width of two columns | — | No sideways scroll at 320 | |
+
+### Stand-ins of S5, webhooks, multi-site and search
+
+- **`.admin-checks`** lays the event check boxes of a group in columns that
+  wrap.
+- **`.admin-header`** is the bordered group of one header with its name and
+  value, side by side when they fit.
+- **`.admin-card-lead`** gives an alert at the head of a flush card the card's
+  inset.
+- **`.admin-break`** lets an address or a host name wrap anywhere.
+- **`.admin-wrap-list`** lets the actions of a sortable list's item move under
+  its text when both do not fit, as the host names at 320. Proposed for
+  fluentcms/FluentCMS.Components: "Sortable list: an item whose actions do not
+  fit beside its content should wrap them under it instead of overlapping."
+- **A toast with a link** uses `fl-toast__action` as a link; the job link must
+  stay until closed (see Left open).
+- **The body and the answer of a delivery** are read-only textareas in the
+  library's monospace variant, as the recovery codes of S4.
+
+### New texts of S5, webhooks, multi-site and search
+
+"New webhook", "Change the webhook {0}", "Create the webhook", "Delete the
+webhook {0}?", "Delete the webhook", "Send a ping", "Rotate the secret…",
+"Rotate the signing secret?", "Copy the signing secret", "Copy the secret",
+"Stored", "Answer", "{0} in {1}", "Attempt {0}", "Will be tried again", "Not
+sent yet", "Create a site", "Default", "You are here", "Add a host name",
+"Remove the host name {0}?", "Make primary", "A site answers at each of its
+host names. The primary host is removed last: make another one primary
+first.", "Search index", "Searchable types", "{0} of {1} types", "Rebuild
+every type", "Follow the job of the rebuild", "No content type has a
+searchable field.", "A field is made searchable in the schema."
+
+### Left open in S5, webhooks, multi-site and search
+
+- The toast with the job link must stay until it is closed, or the link is
+  lost; the library's toast has no such option yet.
+- The icon names for `FluentCMS.Admin.Abstractions` belong to the second part
+  of issue #3872.
+- The dialog that deletes the site one works in is drawn while the frame shows
+  Northwind Journal.
+- The pager of the deliveries says "1 to 20 of 46" over 8 sample rows; the
+  body of a delivery is sample JSON.
+- The search page has no entry in the navigation (S1), and `plugins.html` does
+  not link it; that file belongs to another lane.
+- "Too many headers" is not drawn.

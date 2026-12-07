@@ -528,6 +528,50 @@
     </div>
   </section>
   <!-- /slice S4 -->
+  <!-- slice S5: webhooks, multi-site, search -->
+  <h2 id="slice-s5-plugins">Slice S5: webhooks, multi-site, search</h2>
+  <section class="fl-card" aria-labelledby="group-s5p-0">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s5p-0">Webhooks</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="webhooks.html">webhooks.html</a><span><code>webhooks</code></span><span>The webhooks of the site, their switch, the drawers “New webhook” and “Change…”, the delete dialog and the toasts.</span></li>
+        <li><a class="fl-link" href="webhooks-form.html#new-filled">webhooks-form.html</a><span><code>webhooks</code></span><span>The form of a webhook: filled, required, refused, not valid, types not read, headers moved and refused, forbidden, gone, failed.</span></li>
+        <li><a class="fl-link" href="webhooks-states.html#loading">webhooks-states.html</a><span><code>webhooks</code></span><span>Loading, none, failed, no access, the switch refused or failed, a webhook gone, the delete refused or failed.</span></li>
+        <li><a class="fl-link" href="webhooks-webhook.html">webhooks-webhook.html</a><span><code>webhooks/{id}</code></span><span>A webhook: deliveries, facts, ping, send again, rotate the secret, delete, the details of a delivery in a drawer.</span></li>
+        <li><a class="fl-link" href="webhooks-webhook.html#created">webhooks-webhook.html#created</a><span><code>webhooks/{id}</code></span><span>The signing secret, shown once after a create or a rotation.</span></li>
+        <li><a class="fl-link" href="webhooks-webhook-states.html#following">webhooks-webhook-states.html</a><span><code>webhooks/{id}</code></span><span>The result of a ping or a redelivery, the queue refused, the log and the page states, rotate and delete refused or failed.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s5p-1">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s5p-1">Multi-site</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="multisite-sites.html">multisite-sites.html</a><span><code>multi-site/sites</code></span><span>All sites of the instance, the dialogs “Create a site” and delete, the toasts.</span></li>
+        <li><a class="fl-link" href="multisite-sites-states.html#loading">multisite-sites-states.html</a><span><code>multi-site/sites</code></span><span>Loading, failed, a site gone, the create and delete refusals and failures.</span></li>
+        <li><a class="fl-link" href="multisite-hosts.html">multisite-hosts.html</a><span><code>multi-site/sites/{id}/hosts</code></span><span>The host names of a site, make primary, the dialogs “Add a host name” and remove.</span></li>
+        <li><a class="fl-link" href="multisite-hosts-states.html#none">multisite-hosts-states.html</a><span><code>multi-site/sites/{id}/hosts</code></span><span>No host, one host, the add refusals, busy, the site gone and the page states.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s5p-2">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s5p-2">Search</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="search.html">search.html</a><span><code>search</code></span><span>The searchable types, a rebuild per type or of every type, the toasts with the job link.</span></li>
+        <li><a class="fl-link" href="search-states.html#starting">search-states.html</a><span><code>search</code></span><span>Starting, types loading or not read, no searchable type, the refusals and the failure.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s5p-3">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s5p-3">Webhooks, multi-site and search, narrow</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="webhooks-sites-search-narrow.html">webhooks-sites-search-narrow.html</a><span></span><span>The screens above framed at 320 and at 768 CSS pixels.</span></li>
+      </ul>
+    </div>
+  </section>
+  <!-- /slice S5: webhooks, multi-site, search -->
 </main>
 </body>
 </html>
