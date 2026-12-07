@@ -39,6 +39,8 @@ public sealed class MediaFieldEditorTests : MediaTestContext
         field.QuerySelector(":scope > .fl-cluster > button + .actions").ShouldNotBeNull();
         field.QuerySelectorAll(".actions").Length.ShouldBe(1);
         field.QuerySelectorAll(".fl-cluster .fl-cluster").ShouldBeEmpty();
+        // The form's summary of problems links to the field's id.
+        field.QuerySelector("#field-hero")!.TextContent.Trim().ShouldBe("Choose an asset");
     }
 
     // Without the button, the actions follow the help in a cluster, as in the core editors' frame.
@@ -49,6 +51,7 @@ public sealed class MediaFieldEditorTests : MediaTestContext
 
         field.QuerySelector(":scope > .fl-field__help[id] + .fl-cluster > .actions").ShouldNotBeNull();
         field.QuerySelectorAll(".actions").Length.ShouldBe(1);
+        (field.Id, field.GetAttribute("tabindex")).ShouldBe(("field-hero", "-1"));
     }
 
     [Fact]
@@ -284,7 +287,7 @@ public sealed class MediaFieldEditorTests : MediaTestContext
         return Render<MediaFieldEditor>(parameters => parameters
             .Add(editor => editor.Field, Field() with { Display = new FieldDisplayDescription { Help = "The image above the story." } })
             .Add(editor => editor.ReadOnly, readOnly)
-            .AddCascadingValue(new FieldParts { Class = "admin-span-6", Mark = mark, Actions = actions }));
+            .AddCascadingValue(new FieldParts { Id = "field-hero", Class = "admin-span-6", Mark = mark, Actions = actions }));
     }
 
     private IRenderedComponent<MediaFieldEditor> Edit(SchemaFieldDescription field, JsonNode? value, string locale = "en", bool readOnly = false) =>
