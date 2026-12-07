@@ -472,6 +472,18 @@
   }
 }
 
+/* Help: a muted line of explanation that stands outside a field, such as a lead sentence between tabs and a list. */
+
+@layer fl.components {
+  .fl-help {
+    margin: 0;
+    color: var(--fl-color-text-subtle);
+    font-family: var(--fl-font-family);
+    font-size: var(--fl-font-size-s);
+    line-height: var(--fl-line-height-normal);
+  }
+}
+
 /* Keyboard key: on a <kbd>. */
 
 @layer fl.components {
@@ -531,16 +543,31 @@
 
     /* Alone on its line or in a header, where its place says it is a link. */
     &.fl-link--standalone {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--fl-space-1);
       font-weight: var(--fl-font-weight-medium);
       text-decoration: none;
+
+      /* An icon sits beside the text. A link of text alone stays a block: Firefox does not give the
+         text of a flex box the direction that unicode-bidi: plaintext finds in it (record 0015). */
+      &:has(> *) {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--fl-space-1);
+      }
 
       &:hover {
         text-decoration: underline;
         text-decoration-thickness: from-font;
       }
+    }
+
+    /* Inside a sentence, where WCAG 2.5.8 asks no target size: the link flows with the words around it, so one that
+       wraps leaves the words after it on its last line. Each line keeps its own focus ring. */
+    &.fl-link--inline {
+      display: inline;
+      min-inline-size: 0;
+      min-block-size: 0;
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone;
     }
 
     /* A title that opens its item: the text colour until it is pointed at. */
@@ -559,7 +586,8 @@
 
 /* Page header: the title of a page with its actions. On a <header>. For a list
    it holds a title with a count and a subtitle; for an item being edited, a
-   back button, a title that truncates, a state and a line of meta. */
+   back button, a title that truncates, a state and a line of meta. With
+   fl-page-header--wrap the title wraps instead. */
 
 @layer fl.components {
   .fl-page-header {
@@ -588,6 +616,7 @@
     & .fl-page-header__heading {
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: var(--fl-space-2);
       min-inline-size: 0;
       min-block-size: var(--fl-control-height-m);
@@ -602,8 +631,17 @@
       line-height: var(--fl-line-height-tight);
       overflow: hidden;
       text-overflow: ellipsis;
+      /* Firefox puts a single ellipsis at the box's end; a value in the other direction ends at its start. */
+      text-overflow: ellipsis ellipsis;
       unicode-bidi: plaintext;
       white-space: nowrap;
+    }
+
+    /* A title made of a person's data, such as a greeting with a name, wraps instead of losing its end. */
+    &.fl-page-header--wrap .fl-page-header__title {
+      overflow: visible;
+      white-space: normal;
+      overflow-wrap: anywhere;
     }
 
     & .fl-page-header__count {
@@ -619,11 +657,13 @@
       line-height: var(--fl-line-height-tight);
     }
 
-    /* A slot beside the title for the state of the item. */
+    /* A slot beside the title for the state of the item. It drops under the title when they do not fit on a line. */
     & .fl-page-header__state {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      flex: none;
+      gap: var(--fl-space-2);
+      min-inline-size: 0;
     }
 
     & .fl-page-header__subtitle {
@@ -796,8 +836,9 @@
 
 @layer fl.components {
   .fl-standalone {
-    /* The page fills the window; a length of the viewport is no token. */
-    --fl-standalone-block-size: 100dvh;
+    /* The page fills the window; a length of the viewport is no token. The small height does not change as the
+       address bar of a phone shows and hides, so the column stays still. */
+    --fl-standalone-block-size: 100svh;
     --fl-standalone-measure: var(--fl-size-m);
 
     display: grid;
@@ -853,6 +894,8 @@
         min-inline-size: 0;
         overflow: hidden;
         text-overflow: ellipsis;
+        /* Firefox puts a single ellipsis at the box's end; a value in the other direction ends at its start. */
+        text-overflow: ellipsis ellipsis;
         unicode-bidi: plaintext;
       }
 
@@ -921,6 +964,20 @@
       line-height: var(--fl-line-height-tight);
       /* Keeps a figure with a sign or a unit in its order in right-to-left. */
       unicode-bidi: plaintext;
+
+      /* The tone colours the text, which still says the state: the system takes
+         the colour back in forced colours. */
+      &.fl-stat-tile__value--good {
+        color: var(--fl-color-success-text);
+      }
+
+      &.fl-stat-tile__value--warning {
+        color: var(--fl-color-warning-text);
+      }
+
+      &.fl-stat-tile__value--bad {
+        color: var(--fl-color-danger-text);
+      }
     }
 
     /* Room for a small chart, beside the figure; it gives way to a long
@@ -943,15 +1000,21 @@
     /* The trend: a figure with an arrow. Its tone says whether the change is
        good, which the direction alone does not. */
     & .fl-stat-tile__trend {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--fl-space-1);
+      display: inline-block;
       margin-inline-end: var(--fl-space-1);
       color: var(--fl-color-text-muted);
       font-weight: var(--fl-font-weight-semibold);
       font-variant-numeric: tabular-nums;
       vertical-align: bottom;
       unicode-bidi: plaintext;
+
+      /* An icon sits beside the figure. A trend of text alone stays a block: Firefox does not give the
+         text of a flex box the direction that unicode-bidi: plaintext finds in it (record 0015). */
+      &:has(> :not(.fl-visually-hidden)) {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--fl-space-1);
+      }
 
       &.fl-stat-tile__trend--good {
         color: var(--fl-color-success-text);
@@ -1076,6 +1139,14 @@
       border: var(--fl-border-width) solid var(--fl-color-border);
       border-radius: var(--fl-radius-s);
       background-color: var(--fl-color-surface);
+    }
+
+    /* Badge: a small mark over the corner of the media that the check does not
+       use, so it mirrors with the check in right to left. Holds an fl-badge. */
+    & .fl-tile-grid__badge {
+      position: absolute;
+      inset-block-start: var(--fl-space-1-5);
+      inset-inline-end: var(--fl-space-1-5);
     }
 
     & > .fl-tile-grid__tile > .fl-tile-grid__title {
@@ -1308,6 +1379,13 @@
       flex-wrap: wrap;
       align-items: center;
       gap: var(--fl-gap-s);
+      min-inline-size: 0;
+    }
+
+    /* A text input for a filter, in a group: it has a width to grow from, so
+       the group is sized with it and wraps only when it runs out of room. */
+    & .fl-toolbar__group > .fl-toolbar__field {
+      flex: 1 1 var(--fl-size-3xs);
       min-inline-size: 0;
     }
 
@@ -1621,6 +1699,8 @@
           min-inline-size: 0;
           overflow: hidden;
           text-overflow: ellipsis;
+          /* Firefox puts a single ellipsis at the box's end; a value in the other direction ends at its start. */
+          text-overflow: ellipsis ellipsis;
           unicode-bidi: plaintext;
         }
 
@@ -1653,6 +1733,12 @@
         flex: none;
         max-inline-size: 100%;
         margin-inline-start: auto;
+
+        /* A name there, such as the one beside the avatar of the account, is cut past a width so that the start keeps
+           its room. A screen reader still reads it whole. */
+        & .fl-avatar__text {
+          max-inline-size: var(--fl-size-2xs);
+        }
       }
     }
 
@@ -1709,6 +1795,18 @@
 
           padding: 0;
           border-block-end-width: 0;
+        }
+
+        /* A row of tabs at the end of a band, such as under a sticky page header, stays with it and carries the line of the band. */
+        &:has(> .fl-tabs:last-child) {
+          padding-block-end: 0;
+          border-block-end-width: 0;
+
+          & > .fl-tabs {
+            --fl-tabs-inset: 0;
+
+            margin-block-start: var(--fl-gap-s);
+          }
         }
 
         & ~ .fl-app-shell__page {
@@ -1864,6 +1962,10 @@
           scroll-padding-block-start: var(--fl-space-24);
         }
 
+        &:has(> .fl-app-shell__band--sticky > .fl-tabs) {
+          scroll-padding-block-start: calc(var(--fl-space-24) + var(--fl-control-height-l));
+        }
+
         & > .fl-app-shell__bar {
           display: none;
         }
@@ -1941,6 +2043,12 @@
     user-select: none;
     /* Keeps "+3" in that order in right-to-left. */
     unicode-bidi: plaintext;
+
+    /* The initials, in an element of their own: Firefox does not give the text of a grid the direction that
+       unicode-bidi: plaintext finds in it (record 0015). */
+    & > span {
+      unicode-bidi: plaintext;
+    }
 
     /* The image covers the initials, which stay as its fallback. */
     /* The picture is fitted to the width of the avatar and centred, and it has no height of its own. An img with a
@@ -2086,6 +2194,14 @@
     vertical-align: middle;
     /* Keeps "99+" in that order in right-to-left. */
     unicode-bidi: plaintext;
+
+    /* Text alone, with no icon or dot beside it, is in a block: Firefox does not give the text of a flex box
+       the direction that unicode-bidi: plaintext finds in it (record 0015). */
+    &:not(.fl-badge--dot, :has(> :not(.fl-visually-hidden))) {
+      display: inline-block;
+      align-content: center;
+      text-align: center;
+    }
 
     & > .fl-icon {
       margin-inline-start: calc(-1 * var(--fl-space-0-5));
@@ -2238,6 +2354,8 @@
       line-height: var(--fl-target-min);
       overflow: hidden;
       text-overflow: ellipsis;
+      /* Firefox puts a single ellipsis at the box's end; a value in the other direction ends at its start. */
+      text-overflow: ellipsis ellipsis;
       white-space: nowrap;
       /* The level takes its direction from its own text, so a cut ends the text where it ends, not where the page does. */
       unicode-bidi: plaintext;
@@ -2545,7 +2663,7 @@
       border-block-end: var(--fl-border-width) solid var(--fl-color-border);
 
       & > .fl-card__title {
-        flex: 1;
+        flex: 0 1 auto;
         min-inline-size: 0;
         margin: 0;
         font-size: var(--fl-font-size-m);
@@ -2556,8 +2674,15 @@
         white-space: nowrap;
       }
 
+      & > .fl-card__status {
+        display: flex;
+        align-items: center;
+        flex: none;
+      }
+
       & > .fl-card__actions {
         display: flex;
+        margin-inline-start: auto;
         align-items: center;
         gap: var(--fl-space-1);
         flex: none;
@@ -2567,6 +2692,13 @@
         & > * {
           unicode-bidi: plaintext;
         }
+
+        /* A button of text alone is a block: Firefox does not give the text of a flex box that direction. */
+        & > .fl-button:not(:has(> *)) {
+          display: inline-block;
+          align-content: center;
+          text-align: center;
+        }
       }
     }
 
@@ -2575,10 +2707,26 @@
       min-inline-size: 0;
       padding: var(--fl-card-padding);
 
+      /* A paragraph has no browser margins, as in a dialog; two have a gap. */
+      & > p {
+        margin: 0;
+      }
+
+      & > p + p {
+        margin-block-start: var(--fl-space-3);
+      }
+
       /* Flush: a table or a list reaches the border and is clipped to the corners. */
       &.fl-card__body--flush {
         padding: 0;
         overflow: hidden;
+
+        /* A padded part above the flush content: one sentence before a table or a list. */
+        & > .fl-card__intro {
+          margin: 0;
+          padding: var(--fl-card-padding);
+          color: var(--fl-color-text-muted);
+        }
 
         &:first-child {
           border-start-start-radius: var(--fl-card-inner-radius);
@@ -2623,6 +2771,73 @@
       outline: var(--fl-focus-ring);
       outline-offset: var(--fl-focus-ring-offset);
       box-shadow: var(--fl-focus-halo);
+    }
+  }
+}
+
+/* Checkbox grid: a table of checkboxes, with a row and a column that tick all. It
+   takes the look of fl-table; the column of row headers stays in view when the
+   region scrolls sideways. */
+
+@layer fl.components {
+  .fl-table.fl-checkbox-grid {
+    --fl-checkbox-grid-mark: var(--fl-space-1-5);
+    /* The cells are opaque, so that the first column hides what scrolls under it. */
+    --fl-table-row-bg: var(--fl-color-surface);
+
+    & > :is(thead, tbody) > tr > th:first-child {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+      border-inline-end: var(--fl-border-width) solid var(--fl-color-border);
+    }
+
+    & > tbody > tr > th:first-child {
+      font-weight: var(--fl-font-weight-medium);
+    }
+
+    /* A header holds the checkbox that ticks its row or its column, and its text. The checkbox of a column is over
+       the boxes of the column, which start at the same edge. */
+    & .fl-checkbox-grid__head,
+    & .fl-checkbox-grid__cell {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--fl-space-1);
+      vertical-align: middle;
+    }
+
+    /* Given by a wider rule: a dot after the box. Its text is hidden, for a screen reader. */
+    & .fl-checkbox-grid__note {
+      flex: none;
+      inline-size: var(--fl-checkbox-grid-mark);
+      block-size: var(--fl-checkbox-grid-mark);
+      border-radius: var(--fl-radius-full);
+      background-color: var(--fl-color-text-subtle);
+    }
+
+    /* May be seen but not granted: a lock after the box, which keeps its focus so that the reason is read. */
+    & .fl-checkbox-grid__lock {
+      flex: none;
+      color: var(--fl-color-text-subtle);
+    }
+
+    /* The action of a ticked box. It keeps its room when the box is not ticked, so that the column does not move. */
+    & .fl-checkbox-grid__action {
+      display: inline-flex;
+
+      &:empty {
+        display: none;
+      }
+    }
+
+    & .fl-checkbox-grid__cell:has(> .fl-checkbox > .fl-checkbox__control:not(:checked)) > .fl-checkbox-grid__action {
+      visibility: hidden;
+    }
+
+    @media (forced-colors: active) {
+      & .fl-checkbox-grid__note {
+        background-color: CanvasText;
+      }
     }
   }
 }
@@ -2731,7 +2946,8 @@
         --fl-checkbox-border-hover: var(--fl-color-danger-solid);
       }
 
-      &:disabled {
+      /* aria-disabled: a box that keeps its focus so that the reason it cannot change is read, as in a checkbox grid. */
+      &:is(:disabled, [aria-disabled="true"]) {
         --fl-checkbox-bg: var(--fl-color-disabled-fill);
         --fl-checkbox-border: var(--fl-color-disabled-border);
         --fl-checkbox-overlay: transparent;
@@ -2739,7 +2955,7 @@
         cursor: not-allowed;
       }
 
-      &:disabled:is(:checked, :indeterminate) {
+      &:is(:disabled, [aria-disabled="true"]):is(:checked, :indeterminate) {
         --fl-checkbox-mark: var(--fl-color-disabled-text);
       }
     }
@@ -2896,6 +3112,8 @@
         min-inline-size: 0;
         overflow: hidden;
         text-overflow: ellipsis;
+        /* Firefox puts a single ellipsis at the box's end; a value in the other direction ends at its start. */
+        text-overflow: ellipsis ellipsis;
         unicode-bidi: plaintext;
       }
     }
@@ -3633,7 +3851,10 @@
       overflow-y: auto;
       overscroll-behavior: contain;
 
-      & > p {
+      /* The sentence that describes the dialog: alone in the body, or by its class
+         above the content, where a stack or a form sets the gap under it. */
+      & > p,
+      & :where(.fl-dialog__description) {
         margin: 0;
         color: var(--fl-color-text-muted);
       }
@@ -3652,6 +3873,13 @@
       padding-block: var(--fl-inset-s);
       padding-inline: var(--fl-inset-l);
       border-block-start: var(--fl-border-width) solid var(--fl-color-border);
+
+      /* A status at the start; the actions stay at the end. */
+      & > .fl-dialog__status {
+        align-self: center;
+        margin-inline-end: auto;
+        color: var(--fl-color-text-muted);
+      }
     }
 
     /* Sizes set tokens only. */
@@ -4043,10 +4271,11 @@
   }
 }
 
-/* Field: the label, the control, the error, the help text and the counter of
-   one value. Always on a <div>, in two forms. Around one control the label is
-   a <label for>. Around a group of controls the field carries the role, group
-   or radiogroup, and its label is a <div> that names it by aria-labelledby. */
+/* Field: the label, the control, the error, the help text, the actions and
+   the counter of one value. Always on a <div>, in two forms. Around one
+   control the label is a <label for>. Around a group of controls the field
+   carries the role, group or radiogroup, and its label is a <div> that names
+   it by aria-labelledby. */
 
 @layer fl.components {
   .fl-field {
@@ -4099,6 +4328,15 @@
       margin: 0;
       color: var(--fl-color-text-subtle);
       font-size: var(--fl-font-size-xs);
+    }
+
+    /* Buttons that act on the value, such as one that formats it. */
+    & > .fl-field__actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--fl-gap-s);
+      min-inline-size: 0;
     }
 
     & > .fl-field__error {
@@ -4372,15 +4610,59 @@
       font-size: var(--fl-font-size-xs);
     }
 
-    /* The list of files */
-    & > .fl-file-drop-zone__list {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: var(--fl-space-2);
-      margin: 0;
-      padding: 0;
-      list-style: none;
+    /* Trigger: the host's button in place of the area, over an unseen input. */
+    &:has(> .fl-file-drop-zone__trigger) {
+      display: inline-grid;
     }
+
+    & > .fl-file-drop-zone__trigger {
+      position: relative;
+      display: inline-flex;
+
+      & > .fl-file-drop-zone__input {
+        position: absolute;
+        inline-size: 1px;
+        opacity: 0;
+        pointer-events: none;
+      }
+    }
+
+    /* The area over the page, while data-fl-file-drag is on the root. It
+       has the look of files held over it, which the script sets. */
+    & > .fl-file-drop-zone__area--page {
+      position: fixed;
+      inset: var(--fl-inset-m);
+      z-index: calc(var(--fl-z-sticky) + 1);
+      display: none;
+      place-content: center;
+    }
+
+    :root[data-fl-file-drag] &:has(> * > input:enabled) > .fl-file-drop-zone__area--page {
+      display: grid;
+    }
+
+    @media (forced-colors: active) {
+      & > .fl-file-drop-zone__area[data-fl-dragover] {
+        --fl-file-drop-zone-border: Highlight;
+      }
+
+      & > .fl-file-drop-zone__area:has(> .fl-file-drop-zone__input:disabled) {
+        --fl-file-drop-zone-border: GrayText;
+        --fl-file-drop-zone-fg: GrayText;
+        --fl-file-drop-zone-icon: GrayText;
+      }
+    }
+  }
+
+  /* The list of files, in a zone or where the host places it. */
+  .fl-file-drop-zone__list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--fl-space-2);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
 
     /* File: the mark of its status, its name, a line under the name, and its
        actions. While it is sent it carries aria-busy and the line is a
@@ -4422,12 +4704,12 @@
         white-space: nowrap;
       }
 
+      /* A line of text alone is a block at the start of its column: Firefox does not give the text of a flex
+         box the direction that unicode-bidi: plaintext finds in it (record 0015). */
       & > .fl-file-drop-zone__meta,
       & > .fl-file-drop-zone__error {
-        display: flex;
-        align-items: center;
-        gap: var(--fl-space-2);
         grid-column: 2;
+        justify-self: start;
         min-inline-size: 0;
         margin: 0;
         color: var(--fl-color-text-subtle);
@@ -4435,6 +4717,14 @@
         font-variant-numeric: tabular-nums;
         /* Keeps "184 KB" in that order in right-to-left. */
         unicode-bidi: plaintext;
+
+        /* The progress bar and its figure. */
+        &:has(> *) {
+          display: flex;
+          align-items: center;
+          gap: var(--fl-space-2);
+          justify-self: stretch;
+        }
       }
 
       /* The figure beside the bar is a box of its own, and keeps its order too. */
@@ -4489,16 +4779,6 @@
     }
 
     @media (forced-colors: active) {
-      & > .fl-file-drop-zone__area[data-fl-dragover] {
-        --fl-file-drop-zone-border: Highlight;
-      }
-
-      & > .fl-file-drop-zone__area:has(> .fl-file-drop-zone__input:disabled) {
-        --fl-file-drop-zone-border: GrayText;
-        --fl-file-drop-zone-fg: GrayText;
-        --fl-file-drop-zone-icon: GrayText;
-      }
-
       & .fl-file-drop-zone__progress {
         border-color: ButtonText;
         background-color: Canvas;
@@ -4631,6 +4911,12 @@
       white-space: nowrap;
       /* Keeps "https://" in that order in right-to-left. */
       unicode-bidi: plaintext;
+
+      /* The text, in an element of its own: Firefox does not give the text of a flex box the direction that
+         unicode-bidi: plaintext finds in it (record 0015). */
+      & > span {
+        unicode-bidi: plaintext;
+      }
     }
 
     & > .fl-input__control ~ .fl-input__affix {
@@ -4685,9 +4971,35 @@
       }
     }
 
-    /* Clear and show password run in the library's script; with scripting off they are left out. */
+    /* Secret: the mask stands in the place of the value until Show value is pressed. With scripting off nothing
+       could show it, so the value shows and the mask does not. */
+    & > .fl-input__mask {
+      display: none;
+      flex: 1;
+      align-items: center;
+      min-inline-size: 0;
+      padding-inline: var(--fl-input-padding);
+      overflow: hidden;
+      color: var(--fl-color-text-subtle);
+      letter-spacing: var(--fl-letter-spacing-caps);
+      white-space: nowrap;
+    }
+
+    @media not (scripting: none) {
+      &:has(> .fl-input__action[data-fl-secret][aria-pressed="false"]) {
+        & > .fl-input__control {
+          display: none;
+        }
+
+        & > .fl-input__mask {
+          display: flex;
+        }
+      }
+    }
+
+    /* Clear, show password, copy and show value run in the library's script; with scripting off they are left out. */
     @media (scripting: none) {
-      & > .fl-input__action:is([data-fl-clear], [data-fl-reveal]) {
+      & > .fl-input__action:is([data-fl-clear], [data-fl-reveal], [data-fl-copy], [data-fl-secret]) {
         display: none;
       }
     }
@@ -4775,6 +5087,25 @@
         & > .fl-input__affix {
           color: GrayText;
         }
+      }
+    }
+  }
+
+  /* Copy, in a text input and in a text area, shows a check while the value is on the clipboard. */
+  button[data-fl-copy] {
+    & > .fl-copy__done {
+      display: none;
+    }
+
+    &[data-fl-copied] {
+      color: var(--fl-color-success-text);
+
+      & > .fl-copy__icon {
+        display: none;
+      }
+
+      & > .fl-copy__done {
+        display: block;
       }
     }
   }
@@ -5066,6 +5397,8 @@
         min-inline-size: 0;
         overflow: hidden;
         text-overflow: ellipsis;
+        /* Firefox puts a single ellipsis at the box's end; a value in the other direction ends at its start. */
+        text-overflow: ellipsis ellipsis;
         unicode-bidi: plaintext;
       }
 
@@ -5708,6 +6041,25 @@
       @starting-style {
         opacity: 0;
       }
+    }
+  }
+}
+
+/* Problem summary: the problems of a form that was refused, each a link to
+   the control of its field. A danger alert (alert.css draws the box) on a
+   <div role="group"> that takes focus, with a list. */
+
+@layer fl.components {
+  .fl-problem-summary {
+    &:focus-visible {
+      outline: var(--fl-focus-ring);
+      outline-offset: var(--fl-focus-ring-offset);
+      box-shadow: var(--fl-focus-halo);
+    }
+
+    & .fl-problem-summary__list {
+      margin: 0;
+      padding-inline-start: var(--fl-space-5);
     }
   }
 }
@@ -6377,9 +6729,177 @@
   }
 }
 
+/* Slider: a native <input type="range"> with its value beside it. The engines
+   name the track and the thumb differently, and a rule that holds both names
+   is dropped by each, so the parts read the same tokens in two rules. */
+
+@layer fl.components {
+  .fl-slider {
+    --fl-slider-track-size: var(--fl-space-1);
+    --fl-slider-thumb-size: var(--fl-space-4);
+    --fl-slider-gap: var(--fl-space-3);
+    --fl-slider-value-size: var(--fl-space-10);
+    --fl-slider-track: var(--fl-color-border-control);
+    --fl-slider-thumb: var(--fl-color-accent);
+    --fl-slider-thumb-border: var(--fl-color-surface);
+    --fl-slider-ring: 0 solid transparent;
+    --fl-slider-halo: none;
+
+    display: flex;
+    align-items: center;
+    gap: var(--fl-slider-gap);
+    inline-size: 100%;
+    min-inline-size: 0;
+    color: var(--fl-color-text);
+    font-family: var(--fl-font-family);
+    font-size: var(--fl-font-size-m);
+    line-height: var(--fl-line-height-normal);
+
+    /* The input is the target: as wide as the row and 24 px tall. */
+    & > .fl-slider__control {
+      appearance: none;
+      flex: 1 1 auto;
+      min-inline-size: 0;
+      block-size: var(--fl-target-min);
+      margin: 0;
+      padding: 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      cursor: pointer;
+
+      &::-webkit-slider-runnable-track {
+        block-size: var(--fl-slider-track-size);
+        border-radius: var(--fl-radius-full);
+        background: var(--fl-slider-track);
+      }
+
+      &::-moz-range-track {
+        block-size: var(--fl-slider-track-size);
+        border-radius: var(--fl-radius-full);
+        background: var(--fl-slider-track);
+      }
+
+      &::-webkit-slider-thumb {
+        appearance: none;
+        box-sizing: border-box;
+        inline-size: var(--fl-slider-thumb-size);
+        block-size: var(--fl-slider-thumb-size);
+        margin-block-start: calc((var(--fl-slider-track-size) - var(--fl-slider-thumb-size)) / 2);
+        border: var(--fl-border-width-strong) solid var(--fl-slider-thumb-border);
+        border-radius: var(--fl-radius-full);
+        outline: var(--fl-slider-ring);
+        outline-offset: var(--fl-focus-ring-offset);
+        background: var(--fl-slider-thumb);
+        box-shadow: var(--fl-slider-halo);
+        transition: background-color var(--fl-duration-fast) var(--fl-ease-standard);
+      }
+
+      &::-moz-range-thumb {
+        box-sizing: border-box;
+        inline-size: var(--fl-slider-thumb-size);
+        block-size: var(--fl-slider-thumb-size);
+        border: var(--fl-border-width-strong) solid var(--fl-slider-thumb-border);
+        border-radius: var(--fl-radius-full);
+        outline: var(--fl-slider-ring);
+        outline-offset: var(--fl-focus-ring-offset);
+        background: var(--fl-slider-thumb);
+        box-shadow: var(--fl-slider-halo);
+        transition: background-color var(--fl-duration-fast) var(--fl-ease-standard);
+      }
+
+      /* States, once and in this order: a later one wins over an earlier one. */
+
+      &:hover {
+        --fl-slider-thumb: var(--fl-color-accent-hover);
+      }
+
+      &:active {
+        --fl-slider-thumb: var(--fl-color-accent-pressed);
+      }
+
+      &:focus-visible {
+        --fl-slider-ring: var(--fl-focus-ring);
+        --fl-slider-halo: var(--fl-focus-halo);
+      }
+
+      &[aria-invalid="true"] {
+        --fl-slider-thumb: var(--fl-color-danger-solid);
+      }
+
+      &:disabled {
+        --fl-slider-track: var(--fl-color-disabled-border);
+        --fl-slider-thumb: var(--fl-color-disabled-text);
+
+        cursor: not-allowed;
+      }
+    }
+
+    /* The digits keep their width, so the track does not move while the value changes. */
+    & > .fl-slider__value {
+      flex: none;
+      min-inline-size: var(--fl-slider-value-size);
+      font-variant-numeric: tabular-nums;
+      text-align: end;
+    }
+
+    /* Quieter, and still a number that can be read. */
+    &:not(.fl-slider--read-only):has(> .fl-slider__control:disabled) > .fl-slider__value {
+      color: var(--fl-color-text-subtle);
+    }
+
+    /* Read-only is a disabled range that keeps the look of a value: the thumb is neutral, the value is text as usual. */
+    &.fl-slider--read-only > .fl-slider__control:disabled {
+      --fl-slider-track: var(--fl-color-border-control);
+      --fl-slider-thumb: var(--fl-color-neutral-solid);
+
+      cursor: default;
+    }
+
+    /* The system paints the thumb by a property of its own, which no state of the page reaches. */
+    @media (forced-colors: active) {
+      & > .fl-slider__control {
+        --fl-slider-track: CanvasText;
+        --fl-slider-thumb-border: Canvas;
+        --fl-slider-system-thumb: Highlight;
+
+        forced-color-adjust: none;
+
+        &::-webkit-slider-thumb {
+          background: var(--fl-slider-system-thumb);
+        }
+
+        &::-moz-range-thumb {
+          background: var(--fl-slider-system-thumb);
+        }
+
+        &:focus-visible {
+          --fl-slider-ring: var(--fl-focus-ring-width) solid CanvasText;
+          --fl-slider-halo: none;
+        }
+
+        &:disabled {
+          --fl-slider-track: GrayText;
+          --fl-slider-system-thumb: GrayText;
+        }
+      }
+
+      &.fl-slider--read-only > .fl-slider__control:disabled {
+        --fl-slider-track: CanvasText;
+        --fl-slider-system-thumb: CanvasText;
+      }
+
+      &:not(.fl-slider--read-only):has(> .fl-slider__control:disabled) > .fl-slider__value {
+        color: GrayText;
+      }
+    }
+  }
+}
+
 /* Sortable list (candidate): items that a user puts in order, on an <ol>.
    Every item has a handle to drag and two buttons that move it by one place,
-   so the order never depends on dragging. */
+   so the order never depends on dragging. An item that opens holds a
+   disclosure, and its handle stays with the summary. */
 
 @layer fl.components {
   /* While an item is lifted, no scroll container of the page anchors its scroll. The list grows by the place of the
@@ -6476,6 +6996,27 @@
       display: flex;
       flex: none;
       gap: var(--fl-space-0-5);
+    }
+
+    /* An item that opens: its content is a disclosure, whose summary is the header row of the item. The handle and
+       the buttons stay on that row when it is open, and a closed item is as high as any other. */
+    & > .fl-sortable-list__item:has(> .fl-sortable-list__content > .fl-disclosure) {
+      --fl-sortable-list-header: calc(var(--fl-row-height) - 2 * (var(--fl-space-1) + var(--fl-border-width)));
+
+      align-items: start;
+
+      & > .fl-sortable-list__content > .fl-disclosure {
+        --fl-disclosure-summary-height: var(--fl-sortable-list-header);
+      }
+
+      & > .fl-sortable-list__handle {
+        margin-block: calc((var(--fl-sortable-list-header) - var(--fl-target-min)) / 2);
+      }
+
+      & > .fl-sortable-list__actions {
+        align-items: center;
+        min-block-size: var(--fl-sortable-list-header);
+      }
     }
 
     /* The item while it is lifted, by the pointer or by the keyboard. */
@@ -6666,6 +7207,14 @@
       grid-column: 2;
       padding-inline-start: var(--fl-switch-gap);
       cursor: pointer;
+
+      & > .fl-switch__required {
+        color: var(--fl-color-danger-text);
+      }
+
+      & > .fl-switch__mark {
+        margin-inline-start: var(--fl-space-1);
+      }
     }
 
     & > .fl-switch__description {
@@ -6745,6 +7294,8 @@
     --fl-table-row-hover: var(--fl-color-hover);
     --fl-table-row-overlay: transparent;
     --fl-table-meta: var(--fl-color-text-subtle);
+    /* The most a cut value shows; a host sets another in its own stylesheet. */
+    --fl-table-truncate-width: 40ch;
 
     inline-size: 100%;
     border-collapse: separate;
@@ -6874,13 +7425,13 @@
       }
     }
 
-    /* The column that selects rows: as narrow as its checkbox. */
+    /* The column that selects or chooses rows: as narrow as its checkbox or radio. */
     & > :is(thead, tbody) > tr > .fl-table__select {
       inline-size: 0;
       padding-inline-end: 0;
     }
 
-    & > :is(thead, tbody) > tr > .fl-table__select > .fl-checkbox {
+    & > :is(thead, tbody) > tr > .fl-table__select > :is(.fl-checkbox, .fl-radio) {
       vertical-align: middle;
     }
 
@@ -6906,16 +7457,33 @@
       font-size: var(--fl-font-size-xs);
     }
 
+    /* A value cut at one line, on the element that holds its text: a span, or the link of a title, which is a box of
+       its own. The clamp lets the text break anywhere, so a table short of room narrows the column, down to eight
+       characters, before its region scrolls. The cut is at the value's own end (record 0015). */
+    & .fl-table__truncate {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 1;
+      min-inline-size: min(var(--fl-table-truncate-width), 8ch);
+      max-inline-size: var(--fl-table-truncate-width);
+      overflow: hidden;
+      overflow-wrap: anywhere;
+      unicode-bidi: plaintext;
+      white-space: normal;
+    }
+
     /* The cell that spans an empty table and holds the empty state. */
     & > tbody > tr > .fl-table__empty {
       padding: 0;
       white-space: normal;
 
       /* What it holds is as wide as the region and stays in it: the cell is as wide as
-         the table, which a narrow region shows a part of. */
+         the table, which a narrow region shows a part of. Both edges, for a child with a
+         direction of its own; its padding is inside the width, for a child with no class. */
       & > * {
         position: sticky;
-        inset-inline-start: 0;
+        inset-inline: 0;
+        box-sizing: border-box;
         max-inline-size: 100cqi;
       }
     }
@@ -7191,6 +7759,11 @@
       --fl-tabs-gap: 0;
     }
 
+    /* The inset of a panel that holds a list or a form; a flush table needs none. */
+    & .fl-tabs__inset {
+      padding: var(--fl-inset-m);
+    }
+
     /* Where the list scrolls, the end that hides tabs fades out. */
     @supports (animation-timeline: scroll()) {
       & > .fl-tabs__list {
@@ -7276,6 +7849,8 @@
       min-inline-size: 0;
       overflow: hidden;
       text-overflow: ellipsis;
+      /* Firefox puts a single ellipsis at the box's end; a value in the other direction ends at its start. */
+      text-overflow: ellipsis ellipsis;
       unicode-bidi: plaintext;
       white-space: nowrap;
     }
@@ -7448,6 +8023,116 @@
       &:disabled {
         border-color: GrayText;
         color: GrayText;
+      }
+    }
+  }
+
+  /* A text area with Copy or Secret: the actions lie at the start of its last column, inside its border, and the
+     text keeps clear of them. The mask stands over a hidden value in its place, with the look of a read-only text
+     area. */
+  .fl-textarea-box {
+    --fl-textarea-box-action: var(--fl-control-height-m);
+
+    position: relative;
+    display: block;
+    inline-size: 100%;
+    min-inline-size: 0;
+
+    &:has(> .fl-textarea--s) {
+      --fl-textarea-box-action: var(--fl-control-height-s);
+    }
+
+    &:has(> .fl-textarea--l) {
+      --fl-textarea-box-action: var(--fl-control-height-l);
+    }
+
+    & > .fl-textarea {
+      padding-inline-end: calc(var(--fl-textarea-box-action) + var(--fl-space-1));
+    }
+
+    &:has(> .fl-textarea-box__actions > :nth-child(2)) > .fl-textarea {
+      padding-inline-end: calc(2 * var(--fl-textarea-box-action) + var(--fl-space-1));
+    }
+
+    & > .fl-textarea-box__mask {
+      display: none;
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      border-color: var(--fl-color-border-strong);
+      background-color: var(--fl-color-surface-subtle);
+      color: var(--fl-color-text-subtle);
+      letter-spacing: var(--fl-letter-spacing-caps);
+      white-space: nowrap;
+      resize: none;
+      pointer-events: none;
+    }
+
+    & > .fl-textarea-box__actions {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-end: 0;
+      display: flex;
+    }
+
+    & .fl-textarea-box__action {
+      display: grid;
+      place-items: center;
+      inline-size: var(--fl-textarea-box-action);
+      block-size: var(--fl-textarea-box-action);
+      margin: 0;
+      padding: 0;
+      border: var(--fl-border-width) solid transparent;
+      border-radius: var(--fl-control-radius);
+      background: transparent padding-box;
+      color: var(--fl-color-text-subtle);
+      cursor: pointer;
+
+      &:hover {
+        background-color: var(--fl-color-hover);
+        color: var(--fl-color-text);
+      }
+
+      &:active {
+        background-color: var(--fl-color-pressed);
+      }
+
+      &:focus-visible {
+        outline: var(--fl-focus-ring);
+        outline-offset: calc(-1 * var(--fl-focus-ring-width));
+      }
+
+      &[aria-pressed="true"] {
+        color: var(--fl-color-accent-text);
+      }
+
+      &:disabled {
+        background-color: transparent;
+        color: var(--fl-color-disabled-text);
+        cursor: not-allowed;
+      }
+    }
+
+    @media not (scripting: none) {
+      &:has(> .fl-textarea-box__actions > [data-fl-secret][aria-pressed="false"]) {
+        & > textarea.fl-textarea {
+          visibility: hidden;
+        }
+
+        & > .fl-textarea-box__mask {
+          display: block;
+        }
+      }
+    }
+
+    /* Copy and show value run in the library's script; with scripting off they are left out, and a secret shows. */
+    @media (scripting: none) {
+      & > .fl-textarea-box__actions {
+        display: none;
+      }
+
+      & > .fl-textarea {
+        padding-inline-end: var(--fl-textarea-padding);
       }
     }
   }

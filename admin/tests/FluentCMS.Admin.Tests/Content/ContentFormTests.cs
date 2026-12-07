@@ -196,7 +196,8 @@ public sealed class ContentFormTests : ContentFormTestContext
         app.FindAll(".fl-alert--danger li a").Single(link => link.TextContent == "Headline").GetAttribute("href").ShouldBe($"http://localhost/content/article/{id:D}#field-title");
         Input(app, "title").GetAttribute("aria-invalid").ShouldBe("true");
         var tabs = app.FindComponents<FlTab>().DistinctBy(tab => tab.Instance.Text).ToDictionary(tab => tab.Instance.Text, tab => tab.Instance);
-        (tabs["SEO"].Status, tabs["SEO"].StatusText).ShouldBe((FlTabStatus.Danger, ", 1 problem"));
+        (tabs["SEO"].Status, tabs["SEO"].StatusText).ShouldBe((FlTabStatus.Danger, "1 problem"));
+        app.FindAll(".fl-tabs__tab").Single(tab => tab.TextContent.Trim() == "SEO").GetAttribute("aria-label").ShouldBe("SEO, 1 problem");
         tabs["Content"].Status.ShouldBeNull();
 
         // The first problem is above the tabs, so the first tab stays open until the link to the other is followed.

@@ -852,11 +852,11 @@
     <value>Groups of fields</value>
   </data>
   <data name="Content.Form.TabProblem" xml:space="preserve">
-    <value>, 1 problem</value>
+    <value>1 problem</value>
     <comment>Read out after the name of a tab whose fields have one problem.</comment>
   </data>
   <data name="Content.Form.TabProblems" xml:space="preserve">
-    <value>, {0} problems</value>
+    <value>{0} problems</value>
     <comment>Read out after the name of a tab whose fields have more than one problem.</comment>
   </data>
   <data name="Content.Form.TypeNotFoundHeading" xml:space="preserve">
