@@ -507,6 +507,20 @@
   }
 }
 
+/* Label: the label of a block that is not a field, such as a group of read-only values or a list with a name. */
+
+@layer fl.components {
+  .fl-label {
+    display: block;
+    margin: 0;
+    color: var(--fl-color-text);
+    font-family: var(--fl-font-family);
+    font-size: var(--fl-font-size-s);
+    font-weight: var(--fl-font-weight-medium);
+    line-height: var(--fl-line-height-normal);
+  }
+}
+
 /* Link: on an <a>, or on a <button> that acts in place. Underlined inside
    running text, so that colour is not the only sign of it. */
 
@@ -1438,6 +1452,22 @@
         border-block-color: Highlight;
       }
     }
+  }
+}
+
+/* Cut value: a value kept to one line and cut at its own end (record 0018), outside a table. */
+
+@layer fl.components {
+  .fl-truncate {
+    display: block;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    /* Firefox puts a single ellipsis at the box's end; a value in the other direction ends at its start. */
+    text-overflow: ellipsis ellipsis;
+    white-space: nowrap;
+    unicode-bidi: plaintext;
   }
 }
 
@@ -2716,6 +2746,12 @@
         margin-block-start: var(--fl-space-3);
       }
 
+      /* A muted lead above the content of a padded body. */
+      &:not(.fl-card__body--flush) > .fl-card__intro {
+        margin: 0 0 var(--fl-space-3);
+        color: var(--fl-color-text-muted);
+      }
+
       /* Flush: a table or a list reaches the border and is clipped to the corners. */
       &.fl-card__body--flush {
         padding: 0;
@@ -2818,6 +2854,17 @@
     /* May be seen but not granted: a lock after the box, which keeps its focus so that the reason is read. */
     & .fl-checkbox-grid__lock {
       flex: none;
+      color: var(--fl-color-text-subtle);
+    }
+
+    /* Refused by the server: an alert after the box, which has aria-invalid and the reason as its description. */
+    & .fl-checkbox-grid__invalid {
+      flex: none;
+      color: var(--fl-color-danger-text);
+    }
+
+    /* A cell with no box, such as "2 grants". */
+    & .fl-checkbox-grid__text {
       color: var(--fl-color-text-subtle);
     }
 
@@ -5835,6 +5882,15 @@
       overflow-wrap: anywhere;
       /* Keeps the sentence in its order in right-to-left. */
       unicode-bidi: plaintext;
+
+      /* "Page 2 of 13", after the range or alone. */
+      & > .fl-pagination__page-of {
+        white-space: nowrap;
+      }
+
+      & > * + .fl-pagination__page-of {
+        margin-inline-start: var(--fl-space-3);
+      }
     }
 
     /* Rows per page: a <label> around its text and a select. */
@@ -6996,6 +7052,20 @@
       display: flex;
       flex: none;
       gap: var(--fl-space-0-5);
+    }
+
+    /* Wrap: a value breaks anywhere, and the actions go under the content when both do not fit on one row. */
+    &.fl-sortable-list--wrap > .fl-sortable-list__item {
+      flex-wrap: wrap;
+
+      & > .fl-sortable-list__content {
+        flex: 1 1 12rem;
+        overflow-wrap: anywhere;
+      }
+
+      & > .fl-sortable-list__actions {
+        margin-inline-start: auto;
+      }
     }
 
     /* An item that opens: its content is a disclosure, whose summary is the header row of the item. The handle and
