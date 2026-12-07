@@ -121,12 +121,32 @@ jobs:
       - name: Test architecture
         run: dotnet test --project tests/FluentCMS.Architecture.Tests -c Release --no-build --report-xunit-trx --results-directory artifacts/test-results --timeout 5m
 
-      # The admin's component tests need no browser; its API tests run in the admin shard of full CI.
+      # The admin's component tests need no browser. Its 149 API tests take 5 to 8 minutes and would take the job past its 15,
+      # so they run in the admin shard of full CI.
       - name: Test admin components
         run: dotnet test --project admin/tests/FluentCMS.Admin.Tests -c Release --no-build --report-xunit-trx --results-directory artifacts/test-results --timeout 5m
 
       - name: Test the rich text editor
         run: dotnet test --project admin/tests/FluentCMS.Admin.RichText.Tests -c Release --no-build --report-xunit-trx --results-directory artifacts/test-results --timeout 5m
+
+      # The component tests of the six halves, which need no browser, host or database either.
+      - name: Test the AI assist half
+        run: dotnet test --project admin/tests/FluentCMS.Plugins.AiAssist.Admin.Tests -c Release --no-build --report-xunit-trx --results-directory artifacts/test-results --timeout 5m
+
+      - name: Test the MCP half
+        run: dotnet test --project admin/tests/FluentCMS.Plugins.Mcp.Admin.Tests -c Release --no-build --report-xunit-trx --results-directory artifacts/test-results --timeout 5m
+
+      - name: Test the media half
+        run: dotnet test --project admin/tests/FluentCMS.Plugins.Media.Admin.Tests -c Release --no-build --report-xunit-trx --results-directory artifacts/test-results --timeout 5m
+
+      - name: Test the multi-site half
+        run: dotnet test --project admin/tests/FluentCMS.Plugins.MultiSite.Admin.Tests -c Release --no-build --report-xunit-trx --results-directory artifacts/test-results --timeout 5m
+
+      - name: Test the search half
+        run: dotnet test --project admin/tests/FluentCMS.Plugins.Search.Admin.Tests -c Release --no-build --report-xunit-trx --results-directory artifacts/test-results --timeout 5m
+
+      - name: Test the webhooks half
+        run: dotnet test --project admin/tests/FluentCMS.Plugins.Webhooks.Admin.Tests -c Release --no-build --report-xunit-trx --results-directory artifacts/test-results --timeout 5m
 
       # The tool, and the host's commands with export and import on SQLite, so that a crash of either shows before full CI.
       - name: Test the tool
