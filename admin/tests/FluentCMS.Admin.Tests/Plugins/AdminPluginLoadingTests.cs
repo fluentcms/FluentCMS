@@ -423,7 +423,7 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
 
         Services.AddSingleton<ILogger<AdminPlugins>>(log);
         Services.AddScoped<IAdminAssemblyLoader>(_ => loader);
-        Management.Grant(MainSite, [.. permitted ? ["schema.read", Permission] : new[] { "schema.read" }, .. also ?? []]);
+        Management.Grant(MainSite, [.. permitted ? ["schema.read", Permission] : (string[])["schema.read"], .. also ?? []]);
         Management.Plugins[MainSite] = [Plugin("reviews", enabled)];
         Start();
         Navigation.NavigateTo(route);
