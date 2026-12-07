@@ -1620,3 +1620,103 @@ Proposed issues for FluentCMS.Components (generic parts only):
 - "Where this file is used could not be read." · "The file was not moved" ·
   "The folder was not renamed" · "The folder was not moved" · "The folder
   was not created"
+
+## Decided in slice S5, MCP, AI assist and the plugin template
+
+Decided on 6 December 2026 with the mockups, for the maintainer's approval. The screens are designed anew from what today's pages do (`origin/main`: the MCP pages, the AI usage page, the suggestion dialog, the media widget and cell, the starter template and the sample plugin). No feature, action, field, refusal, state, route or access rule of today is dropped. The points are named B1 to B30, so that they do not clash with the numbers above. **Costly** marks one that is expensive to change after the build.
+
+### The screens of slice S5
+
+| File | Route | States |
+| --- | --- | --- |
+| `mcp-clients.html` | `mcp/clients` | The list; register, refused, failed, the client id to copy; approve with its role (loading, failed, role gone, failed); change the role; reject, revoke, remove; toasts |
+| `mcp-instructions.html` | `mcp/instructions` | The list; write, change, changed, the guidelines; types loading, failed, all written; empty, too long, type gone, failed; remove, failed; toasts |
+| `mcp-prompts.html` | `mcp/prompts` | The list; new, change, changed, discard; refused, name taken, too many, failed, gone; delete, failed; toasts |
+| `mcp-activity.html` | `mcp/activity` | The agent writes, paged |
+| `mcp-states.html` | the four | Loading, none and failed of each list; a client gone or changed meanwhile; no policy access; only the agent writes; mcp.manage in the site only |
+| `ai-usage.html`, `ai-usage-states.html` | `ai/usage` | The usage; loading, none, failed, truncated, filtered |
+| `ai-suggestion.html` | `content/{type}/{id}` | The actions menu; writing, ready, SEO texts, translate (choose, ready), alt text of an image (choose, reading, none); too many calls, budget used, failed; the alt text of an asset (ready, changed meanwhile, not saved); toasts |
+| `media-widget-cell.html` | the dashboard, `content/{type}` | The widget, loading, nothing uploaded, failed; the list cell |
+| `plugin-list.html` | `reviews` | The list of a plugin |
+| `plugin-record.html` | `reviews/{id}`, `reviews/new` | Saved, changed, new, refused; delete; toasts |
+| `plugin-settings.html` | `settings/reviews` | Saved, changed, out of range, not saved, saved meanwhile |
+| `plugin-parts.html` | the dashboard, `content/article`, `content/article/{id}` | A widget, a list cell, a field editor, a widget that failed |
+| `plugin-states.html` | `reviews`, `reviews/{id}`, `settings/reviews` | Loading, none, no match, failed; a record gone or failed; settings loading and failed |
+| `mcp-ai-plugin-narrow.html` | | The screens at 320 and 768 |
+
+### Sample data and what feeds the screens of S5
+
+- Clients: Editorial assistant (Editor), Northwind docs agent (Reviewer), Release notes bot (waits), Translation helper (its role deleted), MCP client (waits, the name an agent gets without one), Spam scraper (rejected). Roles: Developer, Editor, Manager, Reviewer. Prompts: `summarize-article`, `draft-press-release`, `translate-entry`, `weekly-digest`. A type no longer in the schema: Podcast.
+- The plugin template is drawn with the sample plugin's data, "Reviews" (route `reviews`, settings area `reviews`, field type `rating`, widget "Latest reviews"), so that one set shows every part a plugin brings. The starter template's "Notes" maps onto it one to one: the list, the record, "Most notes a site keeps" (1 to 10000), the widget.
+- Every read and write is today's: `GET/POST mcp/clients` and its approve, reject, revoke, role and delete calls; the instructions and prompts endpoints; `GET activity?origin=mcp` 50 a page; `GET ai/usage` with principal, action, from and to; the streaming suggestion and `PUT` of an asset's alt text with its version; `GET media?pageSize=5`. Nothing new is read, except as B6 and B25 say.
+- The access of today: Clients needs `mcp.manage` on the instance, Instructions and Prompts `mcp.manage` in the site, Agent writes `activity.read`; the registration policy link `settings.mcp.manage` on the instance; AI usage `ai.usage.read`; the widget `media.read`.
+
+### The departures
+
+| # | Today | Now | Why |
+| --- | --- | --- | --- |
+| B1 **Costly** | Four MCP pages, each with its own title, joined by a row of links (`McpLinks`) | One header "MCP" with link tabs Clients, Instructions, Prompts, Agent writes; each tab is today's route, and shows only when its access allows; the trail is Administration › MCP › {tab} | The four are one subject; the README's rule says several lists of a page are link tabs. They are routes, not a query, because each page exists today with its own address and access |
+| B2 | Clients, Instructions and Prompts in the sidebar; Agent writes only through the links | The same three entries, and Agent writes still has none | The sidebar lists what each permission reaches; one "MCP" entry is left open |
+| B3 | A user who reaches one MCP page sees no links | No tabs, a plain header with the page's title (`mcp-states.html#writes-only`) | One tab is no choice |
+| B4 | The tabs had no counts | No counts | A count would need an extra read for each tab |
+| B5 | The register form is a card under the list | "Register a client" in the page header opens a dialog; the result is a dialog with the client id and "Copy the client id" | A short form is a dialog |
+| B6 | Waiting clients are rows like any other | An info alert over the table: "2 clients wait for approval…" from the list already read | Approval is what the page is visited for |
+| B7 | Every row action is a button in the row | Approve… stays a button on a waiting row; the other actions are in a menu: Reject…, Change the role…, Revoke…, Remove… | One primary action a row; labels that ask end with "…" |
+| B8 | Approve, then pick a role in a dialog | The same; Approve is off until a role is chosen | Save is off until something changes |
+| B9 **Costly** | Change the role in a plain dialog | A danger dialog with the role select, saying that sessions end and users agree again | It ends tokens and consents, which cannot be undone |
+| B10 | Reject, Revoke, Remove asked in a plain confirm; Cancel answered "Nothing was changed." | Danger dialogs naming the client and what happens; Cancel says nothing | The rule for confirmations |
+| B11 | Gone and changed meanwhile were lines under the table | A warning alert in the card, and the list is read again | A refusal shows where it happens |
+| B12 | The service accounts note stood over the list | It is the footer of the card, with a link to API keys | It answers a question the list raises, after it |
+| B13 | "Registration policy and limits" a link in the text | A secondary button of the header, only with `settings.mcp.manage` on the instance | It is an action of the page |
+| B14 **Costly** | Instructions: the guidelines card, then an inline editor for each type, each with Save and Remove | One table "What agents are told": the guidelines first, then each type, its text cut to a line, Changed, and a menu with Change… and Remove…; editing is a dialog with a counter | A page of many open editors has many Save buttons; a table reads at a glance |
+| B15 | Adding: a select of unwritten types and then an editor in the page | "Write instructions" in the header opens a dialog with the type and the text | A short form is a dialog |
+| B16 | A type out of the schema shows a sentence over its editor | A badge "Not in the schema" and today's sentence in the row; the menu has only Remove… | The same fact, in the row it belongs to |
+| B17 | "Saved." | "The instructions of {0} are saved." as a toast | A toast names what it is about |
+| B18 **Costly** | Prompts: the form is a card under the list | A large drawer from the right: name, title, description, arguments in a card, template; the list stays in view | The form is long; a drawer keeps the list as context and is full width at 320 |
+| B19 | "Discard the changes" button in the form | Cancel in the drawer; closing with changes asks "Discard the changes to {0}?" | One way to leave, which asks only when it loses something |
+| B20 | Each refusal of a prompt is a line over the form | A summary alert with links to each field, and the error at each field | As the entry editor |
+| B21 | Agent writes: Previous, "Page {0} of {1}", Next | The library's pagination | As every list |
+| B22 **Costly** | AI usage: four inputs in a row, a sentence of totals, two plain tables | A filter card (Principal, Action, From, To) with the UTC help in its footer, three stat tiles (Calls, Prompt tokens, Completion tokens), the two tables as cards | The totals are what is read first |
+| B23 | The truncation note is a paragraph | An info alert in the card "By principal and action" | It belongs to that table |
+| B24 **Costly** | The suggestion dialog is titled with the action and shows only the suggestion | Titled "{action}: {field}", it shows "Now" over "Suggested" | Accepting replaces the text; the editor sees what is replaced |
+| B25 | Translate preselects the locale when only one | The same; the choice is a radio group, Translate off until one is chosen | A short list is radios |
+| B26 | Refusals and failures show the problem title and detail | The same, as an alert in the dialog, with "The field is unchanged."; over the budget a link "See the AI usage" for a user with `ai.usage.read` | A refusal shows where it happens; the link says where to look |
+| B27 | The menus of S3 read "Rewrite", "Shorten" … | "Rewrite…", "Shorten…" …, since each opens the dialog before anything changes | A label whose action asks first ends with "…"; entry.html keeps S3's labels until the build |
+| B28 | The latest uploads widget showed the name only | A thumbnail, or an icon for a file that is not an image or is private, the name, and "type · size"; no time | The read has no upload time (see Left open); the S1 drawing showed one |
+| B29 | The media cell drew the first image's thumbnail and "+{0} more" | The same, as a badge, and an icon for a private or non-image file | As the widget |
+| B30 **Costly** | The template's settings page: a form with Save at its foot | The admin draws the header, the meta "Plugin {name}" and the areas tabs; the half draws a card with its fields and its own Save in the card footer, off until changed | A half has no way into the admin's header Save, so its Save stays in its card |
+
+### The plugin template
+
+The set is kept small on purpose: one list page, one record page, one settings card, one widget, one list cell, one field editor. Each uses only `Fl*` parts and the patterns of the screens of S1 to S4: the list is a card with a toolbar and a table, the record is a band with Save and a menu with Delete…, a refusal is a summary alert and field errors, results are toasts. A plugin's menu item sits in a "Content" section with its own icon (`message-square`). The rating editor is a segmented control (None, 1 to 5), the cell an icon and the value with "of 5" for a screen reader.
+
+### Icon names
+
+The doc comments of `AdminActions.Icon` and of the menu item's `Icon` in `FluentCMS.Admin.Abstractions` say "one of the names of the wrapped component set". Today the manifests use names of three sets: `comment` and `edit` (not Lucide), `document` (Fluent), `settings` and `image` (Lucide). `ShellNavigation.Named` knows sixteen Lucide names; the others fall back to the section's icon, and the icons of entry, bulk and field actions are not read at all except by the field action menu.
+
+Recommended, not done here: a plugin names an icon by the kebab-case Lucide name of a member of `FlIcons` (`message-square` for `FlIcons.MessageSquare`). The admin resolves every icon, of a menu item and of every action, through the one resolver `ShellNavigation.Named`, extended to the members the halves use, and falls back to the section's icon. Change the two doc comments to say so and name the example; fix the manifests (`comment` to `message-square`, `document` to `file-text`, `settings` to `sliders-horizontal`, `edit` to `pencil`). Not the admin's own names: a second vocabulary would need a table of its own and would hide which icon a plugin gets.
+
+### Stand-ins of S5
+
+1. **`.admin-suggestion`** in `design.css`: the text now and the suggested text as quoted blocks in the dialog of an AI action. The library has no block of quoted text, and a read-only text area scrolls and reads as a field. Proposed issue: *"A quoted text block: a bordered, muted box that keeps line breaks, with a quiet variant."*
+2. **A label over a block that is not a field** ("Now", "Suggested", "Rating") is a `p.fl-field__label`. Works; listed so that the build gives it one part.
+3. **The list of latest uploads** is a list of clusters with a small thumbnail; the library's timeline draws a marker, not a picture.
+4. **The stars of the rating** are the Lucide `star` icon inside the segmented control and the cell.
+5. **The icons added** by hand from Lucide: `star`, `message-square`, `circle-stop`, `pencil`, `ban`, `user-round-check`. Check each against `FlIcons` in the build.
+
+### New texts of S5
+
+- MCP: "MCP", the subtitles of the four tabs, "Clients", "Instructions", "Prompts" as tab labels, "{0} clients wait for approval. Until one is approved it can connect to nothing.", "Role deleted", "Approve…", "Reject…", "Change the role…", "Revoke…", "Remove…", "Change the role of {0}?", "Its sessions end now, and the {0} users who agreed to it must agree again before it acts for them.", "Revoke {0}?", "Reject {0}?", "Remove {0}?" and their texts, "Register the client", "{0} is approved as {1}.", "{0} now acts as {1}.", "{0} is rejected.", "{0} is revoked.", "{0} is removed.", "The client id is copied.", "No client is registered."; "What agents are told", "Instructions for", "Guidelines of the site", "Not written. Agents are told nothing beyond the schema.", "Write…", "Change…", "Not in the schema", "Write instructions", "Change the instructions of {0}", "Change the guidelines of the site", "The instructions of {0} are saved.", "The instructions of {0} are removed."; "New prompt", "Change the prompt {0}" (today's), "Arguments", "Name of argument {0}", "Description of argument {0}", "Remove the argument", "No argument. An agent fills nothing in.", "Discard the changes to {0}?", "The prompt {0} is created.", "The prompt {0} is saved.", "The prompt {0} is deleted.", "This site offers no prompt.".
+- AI: "The calls to the AI provider in this site, and the tokens they used.", "From and To are days in UTC, as the daily budget counts them." (in place of today's help), "Calls", "Prompt tokens", "Completion tokens" as tiles, "Clear filters", "{action}: {field}", "Now", "Suggested", "In {0}", "The field is unchanged.", "See the AI usage", "Accept saves the alt text on the asset, in every entry that uses it.", "Suggest", "Translate".
+- Media: "Upload files" in the empty widget.
+- Template: "Reviews", "What readers wrote about the articles of this site.", "New review", "Rating", "Stars from 1 to 5, or none.", "Details", "Times are in your time zone, {0}.", "Delete the review “{0}”?", "Hold new reviews for approval", "Most reviews a site keeps", "Latest reviews", "Open the reviews", "Reader rating" (sample).
+
+### Left open
+
+- **One "MCP" entry in the sidebar** in place of three, now that the pages are tabs (B2).
+- **The upload time of an asset.** The media read has `UpdatedAt` and no creation time, so the widget shows none and its order is the server's. A creation time in the read would let it say "25 min ago" as S1 drew.
+- **The dialog title "{action}: {field}"** is new; whether the field label is the form's label or the schema name is left to the build.
+- **The entry and bulk actions of a plugin** (the sample's Approve) are drawn by S3's menus and the bulk run; they are not repeated here.
+- **The title of `index.html`** still says "Slices S1 to S4"; the other S5 lane edits the same file, so the coordinator changes it once.
+- The frame of the new pages is `records-users.html` as it stood on 6 December 2026; the Content section with "Reviews" exists only in the plugin pages.
+- The page `ai-suggestion.html` is a cut of `entry.html`; the build changes the menus of `entry.html` as B27 says.
