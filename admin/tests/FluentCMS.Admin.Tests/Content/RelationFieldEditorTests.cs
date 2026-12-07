@@ -3,6 +3,7 @@ using Bunit;
 using FluentCMS.Admin.Api;
 using FluentCMS.Admin.Fields;
 using FluentCMS.Components;
+using Microsoft.AspNetCore.Components;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
@@ -166,6 +167,23 @@ public sealed class RelationFieldEditorTests : RelationTesting
         editor.Find("ol.fl-sortable-list");
         editor.FindAll("[data-fl-sortable-move], .fl-sortable-list__handle").ShouldBeEmpty();
         editor.FindAll(".fl-sortable-list__actions button[aria-label]").Count.ShouldBe(2);
+    }
+
+    // As the media field has them (admin/design/entry.html#cover-actions): one cluster, the actions after the field's buttons.
+    [Fact]
+    public void TheFieldsActionsStandInTheClusterOfItsButtons()
+    {
+        StartShell();
+        RenderFragment actions = builder => builder.AddMarkupContent(0, "<button class=\"actions\" type=\"button\">Actions</button>");
+        var editor = Render<RelationFieldEditor>(parameters => parameters
+            .Add(field => field.Field, Relation("author", "author") with { Display = new FieldDisplayDescription { Help = "Who wrote it." } })
+            .AddCascadingValue(new FieldParts { Actions = actions }));
+
+        editor.WaitForAssertion(() => editor.Find(".fl-field > .fl-cluster > button.actions"));
+        var cluster = editor.Find(".fl-field > .fl-cluster").Children;
+        (cluster[0].TextContent.Trim(), cluster[^1].TextContent.Trim()).ShouldBe((Text("Content.Relation.ChooseEntry"), "Actions"));
+        editor.FindAll(".actions").Count.ShouldBe(1);
+        editor.Find(".fl-field > .fl-cluster + .fl-field__help").TextContent.ShouldBe("Who wrote it.");
     }
 
     [Fact]

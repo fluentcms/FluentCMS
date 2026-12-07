@@ -150,6 +150,7 @@ td > .admin-wrap {
        the rebuild; the mockup draws only those between paragraphs. */
     & span.admin-editor__node {
       display: inline-flex;
+      box-sizing: border-box;
       max-inline-size: 100%;
       vertical-align: middle;
     }
