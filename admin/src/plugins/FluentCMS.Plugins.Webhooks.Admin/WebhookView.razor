@@ -99,11 +99,11 @@
                     <FlCard Title="@L["Webhooks.Log.Heading"]" Flush Actions="@Refresh" Footer="@Pager">
                         @if (following is { } line)
                         {
-                            <div class="admin-card-lead"><p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@line</p></div>
+                            <p class="fl-card__intro fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@line</p>
                         }
                         else if (logAlert is { } said)
                         {
-                            <div class="admin-card-lead"><FlAlert Tone="@logAlertTone" Assertive="@(logAlertTone == FlBadgeTone.Danger)">@said</FlAlert></div>
+                            <div class="fl-card__intro"><FlAlert Tone="@logAlertTone" Assertive="@(logAlertTone == FlBadgeTone.Danger)">@said</FlAlert></div>
                         }
                         @if (logFailed)
                         {
@@ -206,7 +206,7 @@
                     </FlField>
                     @if (string.IsNullOrEmpty(attempt.Response))
                     {
-                        <div class="fl-field"><span class="fl-field__label">@L["Webhooks.Log.Answer"]</span><p class="admin-text">@L["Webhooks.Log.NoAnswer"]</p></div>
+                        <div class="fl-field"><span class="fl-field__label">@L["Webhooks.Log.Answer"]</span><span>@L["Webhooks.Log.NoAnswer"]</span></div>
                     }
                     else
                     {
@@ -226,7 +226,7 @@
                     {
                         <FlAlert Tone="@(dialogGone ? FlBadgeTone.Warning : FlBadgeTone.Danger)" Assertive>@error</FlAlert>
                     }
-                    <p class="admin-text" id="webhook-rotate-dialog-text">@L["Webhooks.Rotate.Text", shown.Name]</p>
+                    <p class="fl-dialog__description" id="webhook-rotate-dialog-text">@L["Webhooks.Rotate.Text", shown.Name]</p>
                 </div>
             </ChildContent>
             <Footer>
@@ -243,7 +243,7 @@
                     {
                         <FlAlert Tone="FlBadgeTone.Danger" Assertive>@error</FlAlert>
                     }
-                    <p class="admin-text" id="webhook-delete-dialog-text">@L["Webhooks.Delete.Text", shown.Name]</p>
+                    <p class="fl-dialog__description" id="webhook-delete-dialog-text">@L["Webhooks.Delete.Text", shown.Name]</p>
                 </div>
             </ChildContent>
             <Footer>

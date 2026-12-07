@@ -72,6 +72,13 @@ public sealed class WebhooksPageTests : WebhooksTestContext
 
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("Nothing was delivered yet."));
         Input(cut, "webhook-secret").GetAttribute("value").ShouldBe(Secret);
+        Input(cut, "webhook-secret").HasAttribute("readonly").ShouldBeTrue();
+
+        // The library's script shows the secret and copies it: its mask hides it until Show value is pressed.
+        var card = cut.Find("#webhook-secret-card");
+        card.QuerySelector(".fl-input__mask").ShouldNotBeNull();
+        card.QuerySelectorAll("button").Single(button => button.GetAttribute("aria-label") == "Show value").GetAttribute("aria-pressed").ShouldBe("false");
+        card.QuerySelectorAll("button").Single(button => button.GetAttribute("aria-label") == "Copy").HasAttribute("data-fl-copy").ShouldBeTrue();
         cut.InvokeAsync(() => Button(cut, "Done").Click());
         cut.WaitForAssertion(() => cut.FindAll("#webhook-secret-card").ShouldBeEmpty());
 
@@ -104,6 +111,13 @@ public sealed class WebhooksPageTests : WebhooksTestContext
         body["headers"]!.AsObject().Select(pair => (pair.Key, pair.Value!.GetValue<string>())).ShouldBe([("Authorization", "***")]);
         body["enabled"]!.GetValue<bool>().ShouldBeFalse();
         Server.Headers[id]["Authorization"].ShouldBe("Bearer one");
+
+        // The script shows a secret on its own button, so a new card, with a new field, is what hides the next one.
+        var first = cut.FindComponent<WebhookSecretCard>().Instance;
+        Button(cut, "Rotate the secret…").Click();
+        Button(cut, "Rotate the secret").Click();
+        cut.WaitForAssertion(() => Input(cut, "webhook-secret").GetAttribute("value").ShouldNotBe(sent));
+        cut.FindComponent<WebhookSecretCard>().Instance.ShouldNotBeSameAs(first);
     }
 
     [Fact]
@@ -207,7 +221,7 @@ public sealed class WebhooksPageTests : WebhooksTestContext
 
         Button(cut, "Send a ping").Click();
 
-        cut.WaitForAssertion(() => cut.FindAll(".admin-card-lead [role=status]").ShouldNotBeEmpty());
+        cut.WaitForAssertion(() => cut.FindAll("p.fl-card__intro[role=status]").ShouldNotBeEmpty());
         cut.FindAll("[aria-label='Pages of the deliveries']").ShouldBeEmpty();
         Server.Gate = null;
         cut.InvokeAsync(release.SetResult);
@@ -229,7 +243,7 @@ public sealed class WebhooksPageTests : WebhooksTestContext
 
         Server.Outcome = ("failed", 500, "Server error");
         Button(cut, "Send a ping").Click();
-        cut.WaitForAssertion(() => cut.Find(".admin-card-lead .fl-alert--danger").TextContent.ShouldContain("answered 500"));
+        cut.WaitForAssertion(() => cut.Find(".fl-card__intro .fl-alert--danger").TextContent.ShouldContain("answered 500"));
     }
 
     [Fact]

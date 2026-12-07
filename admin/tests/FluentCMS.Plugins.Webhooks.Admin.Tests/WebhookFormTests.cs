@@ -16,10 +16,12 @@ public sealed class WebhookFormTests : WebhooksTestContext
         WebhookSaved? saved = null;
         var cut = Render<WebhookForm>(parameters => parameters.Add(form => form.Open, true).Add(form => form.OnSaved, (WebhookSaved answer) => saved = answer));
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("Article"));
+        // A type with no display name is named as the sidebar names it.
+        cut.Markup.ShouldContain("Site settings");
 
         cut.Find("#webhook-form").Submit();
 
-        var summary = cut.Find(".fl-alert").TextContent;
+        var summary = cut.Find(".fl-problem-summary").TextContent;
         summary.ShouldContain("The webhook was not saved. The fields say why.");
         summary.ShouldContain("Name: Enter a name.");
         summary.ShouldContain("Address: Enter the address.");

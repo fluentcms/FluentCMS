@@ -8,7 +8,6 @@
 @inject IManagementApi Api
 @inject IAdminSchema Schema
 @inject IAnnouncer Announcer
-@inject NavigationManager Navigation
 @inject IStringLocalizer<WebhooksResources> L
 
 <FlDrawer id="webhook-drawer" Size="FlSize.Large" Title="@(Webhook is { } stored ? L["Webhooks.Form.EditHeading", stored.Name].Value : L["Webhooks.Form.NewHeading"].Value)"
@@ -18,16 +17,10 @@
         {
             <FlAlert Tone="@(gone ? FlBadgeTone.Warning : FlBadgeTone.Danger)" Assertive>@refusal</FlAlert>
         }
-        else if (attempted && Errors() is { Count: > 0 } errors)
+        else if (attempted)
         {
-            <FlAlert Tone="FlBadgeTone.Danger" Assertive Title="@L["Webhooks.Form.Refused"]">
-                <ul>
-                    @foreach (var (id, label, text) in errors)
-                    {
-                        <li><a class="fl-link" href="@($"{Here}#{id}")">@label</a>: @text</li>
-                    }
-                </ul>
-            </FlAlert>
+            <FlProblemSummary @ref="summary" id="webhook-form-summary" Title="@L["Webhooks.Form.Refused"]"
+                              Problems="@([.. Errors().Select(error => new FlProblem($"{error.Label}: {error.Text}") { For = error.Id })])" />
         }
 
         <FlField Label="@L["Webhooks.Form.Name"]" Required Error="@NameError" For="webhook-form-name">
@@ -74,7 +67,7 @@
                 <div class="admin-checks">
                     @foreach (var type in schemaTypes)
                     {
-                        <FlCheckbox @key="type.Name" id="@($"webhook-form-type-{type.Name}")" Label="@(type.DisplayName ?? type.Name)"
+                        <FlCheckbox @key="type.Name" id="@($"webhook-form-type-{type.Name}")" Label="@WebhookTexts.TypeName(type)"
                                     Value="@types.Contains(type.Name)" ValueExpression="@(() => shown)" ValueChanged="@(on => Choose(types, type.Name, on, clearEvents: false))" />
                     }
                 </div>
@@ -157,6 +150,8 @@
     private bool attempted;
     private ApiProblem? problem;
     private bool busy;
+    private FlProblemSummary? summary;
+    private bool focusSummary;
 
     [Parameter]
     public bool Open { get; set; }
@@ -185,9 +180,6 @@
 
     // A change is saved once something changed (P16); a new webhook can always be tried.
     private bool CanSave => !busy && (Webhook is null || Snapshot() != original);
-
-    // The page's own address, so that a link of the summary moves to its field and not to the admin's base.
-    private string Here => Navigation.Uri.Split('#', 2)[0];
 
     private string? NameError => nameError ?? FieldText("name");
 
@@ -223,6 +215,19 @@
         }
 
         wasOpen = Open;
+    }
+
+    // The summary is heard as it takes focus, after each refused save.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusSummary)
+        {
+            focusSummary = false;
+            if (summary is not null)
+            {
+                await summary.FocusAsync();
+            }
+        }
     }
 
     private void Load(WebhookRecord? webhook)
@@ -370,7 +375,7 @@
 
         if ((nameError ?? urlError ?? eventsError ?? headers.Select(row => row.Error).FirstOrDefault(error => error is not null)) is not null)
         {
-            Announcer.Announce(L["Webhooks.Form.Refused"], AnnouncementPoliteness.Assertive);
+            focusSummary = true;
             return;
         }
 
@@ -413,12 +418,12 @@
         catch (Exception failure) when (WebhookProblems.Has(failure, WebhookProblems.NameTaken))
         {
             nameError = L["Webhooks.Form.NameTaken"];
-            Announcer.Announce(L["Webhooks.Form.Refused"], AnnouncementPoliteness.Assertive);
+            focusSummary = true;
         }
         catch (ApiProblemException failure) when (failure.Problem.Errors.Count > 0)
         {
             problem = failure.Problem;
-            Announcer.Announce(L["Webhooks.Form.Refused"], AnnouncementPoliteness.Assertive);
+            focusSummary = true;
         }
         catch (Exception failure) when (WebhookProblems.IsFailure(failure))
         {
