@@ -118,9 +118,9 @@
             {
                 <FlAlert Tone="FlBadgeTone.Danger" Assertive>@problem</FlAlert>
             }
-            <div id="multisite-delete-dialog-text">
-                <p class="admin-text">@L["MultiSite.Delete.Text", doomed.Name, doomed.Slug]</p>
-                <p class="admin-text">@L["MultiSite.Delete.ContentKept"]</p>
+            <div id="multisite-delete-dialog-text" class="fl-stack fl-stack--gap-3">
+                <p class="fl-dialog__description">@L["MultiSite.Delete.Text", doomed.Name, doomed.Slug]</p>
+                <p class="fl-dialog__description">@L["MultiSite.Delete.ContentKept"]</p>
             </div>
             @if (doomed.Id == Admin.Site?.Id)
             {
@@ -334,7 +334,7 @@
         }
         else if (shellGone)
         {
-            creating = false;
+            // The dialog stays with the values typed, which can be sent again once the shell has moved.
             await ShellSiteGoneAsync();
         }
     }
