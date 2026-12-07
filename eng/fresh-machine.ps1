@@ -253,11 +253,11 @@ function Assert-PackageSource([string] $packageDirectory, [string] $name) {
 }
 
 # Each FluentCMS package a created project references is named at -Version: NuGet would take a higher version than a lower
-# one the template names, with a warning only.
+# one the template names, with a warning only. FluentCMS.Components is a library of its own, at its own version.
 function Assert-TemplateVersions([string] $directory) {
     foreach ($project in Get-ChildItem $directory -Recurse -Filter '*.csproj') {
         foreach ($reference in ([xml](Get-Content -Raw $project.FullName)).SelectNodes('//PackageReference[starts-with(@Include, "FluentCMS.")]')) {
-            if ($reference.Version -ne $Version) {
+            if ($reference.Include -ne 'FluentCMS.Components' -and $reference.Version -ne $Version) {
                 Fail "$($project.Name) names $($reference.Include) $($reference.Version), not $Version"
             }
         }
