@@ -1,0 +1,297 @@
+@* The webhooks of the site (spec 5.3; admin/design/webhooks.html, webhooks-states.html): each with its name and address, its
+   events by name and its content types (decided in slice S5, P7, P8), a switch that enables it (P4) and a menu with
+   "Change…" and "Delete…". "New webhook" and "Change…" open the form in a drawer (P1); a delete asks in a danger dialog
+   (P5). Results are toasts; a refusal of the switch is an alert above the list. *@
+@implements IDisposable
+@inject IManagementApi Api
+@inject IAdminSchema Schema
+@inject IAdminFormats Formats
+@inject IAnnouncer Announcer
+@inject IFlToastService Toasts
+@inject IStringLocalizer<WebhooksResources> L
+
+<div class="fl-stack fl-app-shell__page">
+    <header class="fl-page-header">
+        <div class="fl-page-header__main">
+            <div class="fl-page-header__heading">
+                <h1 class="fl-page-header__title" tabindex="-1">@L["Webhooks.Page.Heading"]</h1>
+                @if (webhooks is { } listed)
+                {
+                    <span class="fl-page-header__count">@WebhookTexts.Number(listed.Count)<span class="fl-visually-hidden">@L["Webhooks.List.Count"]</span></span>
+                }
+            </div>
+            <p class="fl-page-header__subtitle">@L["Webhooks.Page.Intro"]</p>
+        </div>
+        @if (!forbidden)
+        {
+            <div class="fl-page-header__actions">
+                <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" aria-haspopup="dialog" OnClick="StartNew">@L["Webhooks.Form.NewHeading"]</FlButton>
+            </div>
+        }
+    </header>
+
+    @if (alert is { } said)
+    {
+        <FlAlert Tone="@alertTone" Assertive>@said</FlAlert>
+    }
+
+    @if (webhooks is null && failed is null)
+    {
+        <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Webhooks.List.Loading"]</p>
+    }
+
+    <section class="fl-card" aria-label="@L["Webhooks.Page.Heading"]">
+        <div class="fl-card__body fl-card__body--flush">
+            @if (failed is { } failure)
+            {
+                @if (forbidden)
+                {
+                    <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Lock" Title="@failure" Text="@L["Webhooks.List.ForbiddenText"]" />
+                }
+                else
+                {
+                    <div role="alert">
+                        <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@failure">
+                            <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="ReadAsync">@L["Webhooks.List.TryAgain"]</FlButton></Actions>
+                        </FlEmptyState>
+                    </div>
+                }
+            }
+            else
+            {
+                <FlTable TRow="WebhookRecord" Label="@L["Webhooks.Page.Heading"]" Rows="@(webhooks ?? [])" RowId="@(webhook => webhook.Id.ToString("D"))" Columns="@columns"
+                         Flush Loading="@(webhooks is null)">
+                    <EmptyContent>
+                        <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Send" Title="@L["Webhooks.List.None"]" Text="@L["Webhooks.List.NoneText"]">
+                            <Actions><FlButton Icon="FlIcons.Plus" aria-haspopup="dialog" OnClick="StartNew">@L["Webhooks.Form.NewHeading"]</FlButton></Actions>
+                        </FlEmptyState>
+                    </EmptyContent>
+                </FlTable>
+            }
+        </div>
+    </section>
+</div>
+
+<WebhookForm Open="@editing" Webhook="@changing" OnSaved="SavedAsync" OnClose="@(() => editing = false)" OnGone="ReadAsync" />
+
+<FlDialog id="webhook-delete-dialog" Alert Size="FlSize.Small" Title="@L["Webhooks.Delete.Title", deleting?.Name ?? ""]" aria-describedby="webhook-delete-dialog-text"
+          Open="@(deleting is not null)" OpenChanged="@(open => { if (!open) CancelDelete(); })">
+    <ChildContent>
+        <div class="fl-stack fl-stack--gap-4">
+            @if (deleteError is { } error)
+            {
+                <FlAlert Tone="FlBadgeTone.Danger" Assertive>@error</FlAlert>
+            }
+            <p class="admin-text" id="webhook-delete-dialog-text">@L["Webhooks.Delete.Text", deleting?.Name ?? ""]</p>
+        </div>
+    </ChildContent>
+    <Footer>
+        <FlButton autofocus OnClick="CancelDelete">@L["Webhooks.Delete.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Danger Icon="FlIcons.Trash2" Busy="@busy" OnClick="DeleteAsync">@L["Webhooks.Delete.Confirm"]</FlButton>
+    </Footer>
+</FlDialog>
+
+@code {
+    private IReadOnlyList<WebhookRecord>? webhooks;
+    private IReadOnlyList<SchemaTypeDescription> schemaTypes = [];
+    private string? failed;
+    private bool forbidden;
+    private string? alert;
+    private FlBadgeTone alertTone = FlBadgeTone.Danger;
+    private bool busy;
+    private bool editing;
+    private WebhookRecord? changing;
+    private WebhookRecord? deleting;
+    private string? deleteError;
+    private IReadOnlyList<FlColumn<WebhookRecord>> columns = [];
+    private readonly CancellationTokenSource closing = new();
+
+    // Raised after a create, with the server's answer and the secret to show once.
+    [Parameter]
+    public EventCallback<WebhookSaved> OnCreated { get; set; }
+
+    private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
+
+    protected override async Task OnInitializedAsync()
+    {
+        columns =
+        [
+            new("webhook", L["Webhooks.Webhook.Heading"], NameCell) { RowHeader = true },
+            new("events", L["Webhooks.List.Events"], EventsCell),
+            new("enabled", L["Webhooks.List.Enabled"], EnabledCell),
+            new("actions", L["Webhooks.List.Actions"], ActionsCell) { Actions = true },
+        ];
+        await ReadAsync();
+        try
+        {
+            schemaTypes = (await Schema.GetSchemaAsync(Closing)).Types;
+        }
+        catch (Exception exception) when (WebhookProblems.IsFailure(exception) || exception is OperationCanceledException)
+        {
+            // Without the schema a type shows its own name.
+        }
+    }
+
+    public void Dispose()
+    {
+        closing.Cancel();
+        closing.Dispose();
+    }
+
+    private RenderFragment NameCell(WebhookRecord webhook) => __builder =>
+    {
+        <span class="fl-table__title"><a class="fl-link fl-link--quiet" href="@WebhookRoutes.Webhook(webhook.Id)">@webhook.Name</a></span>
+        <span class="fl-table__meta"><span class="admin-wrap" dir="ltr">@webhook.Url</span></span>
+        @if (webhook.PreviousSecretExpiresAt is { } until)
+        {
+            <span class="fl-table__meta">@L["Webhooks.List.PreviousSecret", Formats.FormatDateTime(until)]</span>
+        }
+    };
+
+    private RenderFragment EventsCell(WebhookRecord webhook) => __builder =>
+    {
+        <span class="fl-stack fl-stack--gap-1">
+            @foreach (var line in WebhookTexts.Events(webhook.Events, L))
+            {
+                <span>@line</span>
+            }
+        </span>
+        <span class="fl-table__meta">@(WebhookTexts.Types(webhook.Types, schemaTypes) is { } chosen ? L["Webhooks.List.TypesOnly", chosen] : L["Webhooks.List.EveryType"])</span>
+    };
+
+    private RenderFragment EnabledCell(WebhookRecord webhook) => __builder =>
+    {
+        <FlSwitch id="@($"webhook-enabled-{webhook.Id:N}")" aria-label="@L["Webhooks.List.EnabledOf", webhook.Name]" Disabled="@busy"
+                  Value="@webhook.Enabled" ValueExpression="@(() => webhook.Enabled)" ValueChanged="@((bool on) => ToggleAsync(webhook, on))" />
+    };
+
+    private RenderFragment ActionsCell(WebhookRecord webhook) => __builder =>
+    {
+        var menu = $"webhook-menu-{webhook.Id:N}";
+        <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.EllipsisVertical" Label="@L["Webhooks.List.ActionsFor", webhook.Name]"
+                  popovertarget="@menu" aria-haspopup="menu" Disabled="@busy" />
+        <FlMenu id="@menu" Label="@L["Webhooks.List.ActionsFor", webhook.Name]" Align="FlMenuAlign.End">
+            <FlMenuItem Icon="FlIcons.Pencil" aria-haspopup="dialog" OnClick="@(() => StartChange(webhook))">@L["Webhooks.List.Change"]</FlMenuItem>
+            <FlMenuSeparator />
+            <FlMenuItem Icon="FlIcons.Trash2" Danger aria-haspopup="dialog" OnClick="@(() => (deleting, deleteError) = (webhook, null))">@L["Webhooks.List.Delete"]</FlMenuItem>
+        </FlMenu>
+    };
+
+    private async Task ReadAsync()
+    {
+        (failed, forbidden) = (null, false);
+        try
+        {
+            webhooks = await Api.GetWebhooksAsync(Closing);
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (WebhookProblems.IsFailure(exception))
+        {
+            forbidden = WebhookProblems.IsForbidden(exception);
+            (webhooks, failed) = (null, L[forbidden ? "Webhooks.List.Forbidden" : "Webhooks.List.Failed"]);
+        }
+    }
+
+    private void StartNew() => (editing, changing, alert) = (true, null, null);
+
+    private void StartChange(WebhookRecord webhook) => (editing, changing, alert) = (true, webhook, null);
+
+    private async Task SavedAsync(WebhookSaved saved)
+    {
+        editing = false;
+        if (saved.Created)
+        {
+            await OnCreated.InvokeAsync(saved);
+            return;
+        }
+
+        Say(L["Webhooks.List.Saved", saved.Webhook.Name]);
+        await ReadAsync();
+    }
+
+    // The whole webhook is sent again with Enabled changed; its headers keep their values, since the address is the same.
+    private async Task ToggleAsync(WebhookRecord webhook, bool on)
+    {
+        if (busy)
+        {
+            return;
+        }
+
+        (busy, alert) = (true, null);
+        try
+        {
+            await Api.UpdateWebhookAsync(webhook.Id, WebhooksApi.Toggled(webhook, on), Closing);
+            Say(L[on ? "Webhooks.List.TurnedOn" : "Webhooks.List.TurnedOff", webhook.Name]);
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception exception) when (WebhookProblems.IsGone(exception))
+        {
+            Warn(L["Webhooks.List.Gone", webhook.Name], FlBadgeTone.Warning);
+        }
+        catch (Exception exception) when (WebhookProblems.IsFailure(exception))
+        {
+            Warn(L[WebhookProblems.IsForbidden(exception) ? "Webhooks.List.Forbidden" : "Webhooks.List.ToggleFailed", webhook.Name], FlBadgeTone.Danger);
+        }
+        finally
+        {
+            busy = false;
+        }
+
+        await ReadAsync();
+    }
+
+    // A cancelled dialog says nothing (P5).
+    private void CancelDelete()
+    {
+        if (!busy)
+        {
+            (deleting, deleteError) = (null, null);
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (busy || deleting is not { } webhook)
+        {
+            return;
+        }
+
+        (busy, deleteError, alert) = (true, null, null);
+        try
+        {
+            await Api.DeleteWebhookAsync(webhook.Id, Closing);
+            deleting = null;
+            Say(L["Webhooks.Delete.Deleted", webhook.Name]);
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception exception) when (WebhookProblems.IsGone(exception))
+        {
+            deleting = null;
+            Warn(L["Webhooks.List.Gone", webhook.Name], FlBadgeTone.Warning);
+        }
+        catch (Exception exception) when (WebhookProblems.IsFailure(exception))
+        {
+            deleteError = L[WebhookProblems.IsForbidden(exception) ? "Webhooks.List.Forbidden" : "Webhooks.Delete.Failed"];
+            Announcer.Announce(deleteError, AnnouncementPoliteness.Assertive);
+            return;
+        }
+        finally
+        {
+            busy = false;
+        }
+
+        await ReadAsync();
+    }
+
+    private void Say(string text) => Toasts.Show(new FlToastMessage { Title = text, Tone = FlBadgeTone.Success });
+
+    private void Warn(string text, FlBadgeTone tone) => (alert, alertTone) = (text, tone);
+}
