@@ -228,7 +228,7 @@ public sealed class DashboardTests : AdminTestContext
 
         var greeting = app.Find("main h1");
         greeting.TextContent.ShouldEndWith("elena.marsh@northwind.example");
-        greeting.ClassList.ShouldContain("admin-wrap");
+        greeting.Closest("header")!.ClassList.ShouldContain("fl-page-header--wrap");
     }
 
     [Theory]
