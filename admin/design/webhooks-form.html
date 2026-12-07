@@ -1,0 +1,962 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Webhooks · FluentCMS</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/fluentcms-components.css">
+<link rel="stylesheet" href="design.css">
+<link rel="stylesheet" href="assets/mockups.css">
+<script src="assets/mockups.js"></script>
+</head>
+<body class="fl-root">
+<!-- The icons of this page, from the icon set of the library (Lucide, ISC license). -->
+<svg class="mock-sprite" width="0" height="0" aria-hidden="true">
+<symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></symbol>
+<symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14" /><path d="m19 12-7 7-7-7" /></symbol>
+<symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></symbol>
+<symbol id="i-arrow-up-down" viewBox="0 0 24 24"><path d="m21 16-4 4-4-4" /><path d="M17 20V4" /><path d="m3 8 4-4 4 4" /><path d="M7 4v16" /></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+<symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+<symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
+<symbol id="i-chevrons-up-down" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5" /><path d="m7 9 5-5 5 5" /></symbol>
+<symbol id="i-circle-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><line x1="12" x2="12" y1="8" y2="12" /><line x1="12" x2="12.01" y1="16" y2="16" /></symbol>
+<symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m16 9-5.5 5.5L8 12" /></symbol>
+<symbol id="i-ellipsis-vertical" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" /><circle cx="12" cy="5" r="1" /><circle cx="12" cy="19" r="1" /></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /></symbol>
+<symbol id="i-file-text" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></symbol>
+<symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></symbol>
+<symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" /></symbol>
+<symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /><path d="m15 5 4 4" /></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /></symbol>
+<symbol id="i-sliders-horizontal" viewBox="0 0 24 24"><path d="M10 5H3" /><path d="M12 19H3" /><path d="M14 3v4" /><path d="M16 17v4" /><path d="M21 12h-9" /><path d="M21 19h-5" /><path d="M21 5h-7" /><path d="M8 10v4" /><path d="M8 12H3" /></symbol>
+<symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol>
+<symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+</svg>
+<!-- The frame is the same on every screen: the shell, the navigation, the
+     header and the dialogs after the main region. What is between
+     "frame: start" and "frame: end" is copied as it is. What changes with the
+     screen: the link that carries aria-current="page" (in a group, the group
+     is open), the trail of the breadcrumb, and the main region. What changes
+     with the user: the entries the access hides are absent. -->
+
+<!-- frame: start -->
+<div class="fl-app-shell">
+  <a class="fl-app-shell__skip" href="#main">Skip to main content</a>
+
+  <aside class="fl-app-shell__sidebar">
+    <dialog class="fl-drawer fl-drawer--start fl-app-shell__drawer" id="nav-drawer" closedby="any" aria-labelledby="nav-drawer-title">
+    <header class="fl-drawer__header">
+      <h2 class="fl-drawer__title" id="nav-drawer-title">Navigation</h2>
+      <button class="fl-button fl-button--subtle fl-button--icon fl-drawer__close" type="button" aria-label="Close" command="close" commandfor="nav-drawer"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </header>
+    <div class="fl-drawer__body">
+    <nav class="fl-navigation" aria-label="Main">
+      <a class="fl-navigation__brand" href="dashboard.html"><svg class="fl-icon fl-icon--l fl-navigation__logo" viewBox="12 9 59 62" aria-hidden="true"><g fill="currentColor" stroke="none"><path d="M36.171 36.3545L24.5878 43.0105H24.5855L13 49.6689V62.9856L24.5855 69.644H24.5878V56.3273L36.171 49.6689H36.1733L47.7565 43.0105L36.171 36.3545Z"/><path d="M58.4132 36.3545V49.6689V49.6712L46.8277 56.3296L35.2422 62.9856V62.988L46.8277 69.644L58.4132 62.988H58.4155L69.9987 56.3296V43.0129L58.4132 36.3545Z"/><path d="M35.9381 23.1759H35.9404L47.4072 29.7651L58.8785 36.3542V23.1759L47.4072 16.5891V16.5868L35.9404 10H35.9381L24.4714 16.5868V16.5891L13 23.1759V36.3542L24.4714 29.7651L35.9381 23.1759Z"/></g></svg><span class="fl-navigation__name">FluentCMS</span></a>
+      <div class="fl-navigation__switcher">
+        <button class="fl-button fl-button--l fl-button--block" type="button" popovertarget="site-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-avatar fl-avatar--s fl-avatar--category-6" aria-hidden="true">NJ</span><span class="fl-avatar__text" aria-hidden="true"><span>Northwind Journal</span><small>Site · 3 locales</small></span><span class="fl-visually-hidden">Site: Northwind Journal, 3 locales. Switch site</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevrons-up-down"/></svg></button>
+        <div class="fl-menu" id="site-menu" popover role="menu" aria-label="Site">
+          <div class="fl-menu__group" role="group" aria-label="Site">
+            <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Northwind Journal<span class="fl-menu__description">3 locales</span></span></button>
+            <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Northwind Docs<span class="fl-menu__description">2 locales</span></span></button>
+            <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Northwind Careers<span class="fl-menu__description">1 locale</span></span></button>
+          </div>
+          <hr class="fl-menu__separator">
+          <a class="fl-menu__item" role="menuitem" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-menu__text">Sites and locales</span></a>
+        </div>
+      </div>
+      <div class="fl-navigation__body">
+        <ul class="fl-navigation__list">
+          <li><a class="fl-navigation__link" href="dashboard.html"><svg class="fl-icon" aria-hidden="true"><use href="#i-house"/></svg><span class="fl-navigation__label">Home</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-activity"/></svg><span class="fl-navigation__label">Activity log</span></a></li>
+        </ul>
+        <div class="fl-navigation__heading" id="nav-collections">Collections</div>
+        <ul class="fl-navigation__list" aria-labelledby="nav-collections">
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Articles</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Authors</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Pages</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Events</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Tags</span><span class="fl-navigation__badge">Global<span class="fl-visually-hidden">, shared by all sites</span></span></a></li>
+        </ul>
+        <div class="fl-navigation__heading" id="nav-singletons">Singletons</div>
+        <ul class="fl-navigation__list" aria-labelledby="nav-singletons">
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-navigation__label">Homepage</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-navigation__label">Navigation</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-navigation__label">Footer</span></a></li>
+        </ul>
+        <div class="fl-navigation__heading" id="nav-media">Media</div>
+        <ul class="fl-navigation__list" aria-labelledby="nav-media">
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-image"/></svg><span class="fl-navigation__label">Media</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-sliders-horizontal"/></svg><span class="fl-navigation__label">Image presets</span></a></li>
+        </ul>
+        <div class="fl-navigation__heading" id="nav-manage">Manage</div>
+        <ul class="fl-navigation__list" aria-labelledby="nav-manage">
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg><span class="fl-navigation__label">Trash</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up-down"/></svg><span class="fl-navigation__label">Export and import</span></a></li>
+          <li>
+            <details class="fl-navigation__group">
+              <summary class="fl-navigation__link"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-navigation__label">Administration</span><svg class="fl-icon fl-icon--s fl-icon--directional fl-navigation__chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg></summary>
+              <ul class="fl-navigation__children">
+                <li><a class="fl-navigation__link" href="records-users.html"><span class="fl-navigation__label">Users</span></a></li>
+                <li><a class="fl-navigation__link" href="roles-list.html"><span class="fl-navigation__label">Roles</span></a></li>
+                <li><a class="fl-navigation__link" href="records-api-keys.html"><span class="fl-navigation__label">API keys</span></a></li>
+                <li><a class="fl-navigation__link" href="members-list.html"><span class="fl-navigation__label">Members</span></a></li>
+                <li><a class="fl-navigation__link" href="plugins.html"><span class="fl-navigation__label">Plugins</span></a></li>
+                <li><a class="fl-navigation__link" href="records-jobs.html"><span class="fl-navigation__label">Jobs</span></a></li>
+                <li><a class="fl-navigation__link" href="diagnostics.html"><span class="fl-navigation__label">Diagnostics</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">MCP clients</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">MCP instructions</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">MCP prompts</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">AI usage</span></a></li>
+              </ul>
+            </details>
+          </li>
+          <li>
+            <details class="fl-navigation__group" open>
+              <summary class="fl-navigation__link"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-navigation__label">Settings</span><svg class="fl-icon fl-icon--s fl-icon--directional fl-navigation__chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg></summary>
+              <ul class="fl-navigation__children">
+                <li><a class="fl-navigation__link" href="settings.html"><span class="fl-navigation__label">Site settings</span></a></li>
+                <li><a class="fl-navigation__link" href="sites.html"><span class="fl-navigation__label">Sites and locales</span></a></li>
+                <li><a class="fl-navigation__link" href="multisite-sites.html"><span class="fl-navigation__label">All sites</span></a></li>
+                <li><a class="fl-navigation__link" href="webhooks.html" aria-current="page"><span class="fl-navigation__label">Webhooks</span></a></li>
+              </ul>
+            </details>
+          </li>
+        </ul>
+      </div>
+    </nav>
+    </div>
+    </dialog>
+  </aside>
+
+  <header class="fl-app-shell__header">
+    <button class="fl-button fl-button--subtle fl-button--icon fl-app-shell__menu" type="button" aria-label="Open the navigation" aria-haspopup="dialog" command="show-modal" commandfor="nav-drawer"><svg class="fl-icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+    <div class="fl-app-shell__start">
+      <nav class="fl-breadcrumb" aria-label="Breadcrumb">
+        <ol class="fl-breadcrumb__list">
+          <li class="fl-breadcrumb__item"><span class="fl-breadcrumb__text">Settings</span></li>
+          <li class="fl-breadcrumb__item"><svg class="fl-icon fl-icon--s fl-icon--directional fl-breadcrumb__separator" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="fl-breadcrumb__current" aria-current="page">Webhooks</span></li>
+        </ol>
+      </nav>
+    </div>
+    <div class="fl-app-shell__end">
+      <button class="fl-button" type="button" command="show-modal" commandfor="palette" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" aria-label="Go to a page"><svg class="fl-icon" aria-hidden="true"><use href="#i-search"/></svg><span class="fl-app-shell__detail">Go to…</span><kbd class="fl-kbd fl-app-shell__detail">Ctrl</kbd><kbd class="fl-kbd fl-app-shell__detail">K</kbd></button>
+      <button class="fl-button" type="button" popovertarget="locale-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Content locale: EN, English"><svg class="fl-icon" aria-hidden="true"><use href="#i-globe"/></svg><span class="fl-app-shell__detail">EN</span><svg class="fl-icon fl-icon--s fl-app-shell__detail" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+      <div class="fl-menu fl-menu--end" id="locale-menu" popover role="menu" aria-labelledby="locale-menu-label">
+        <div class="fl-menu__group" role="group" aria-labelledby="locale-menu-label">
+          <div class="fl-menu__label" id="locale-menu-label">Content locale</div>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">English</span><span class="fl-badge fl-badge--square fl-menu__badge">EN</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Français</span><span class="fl-badge fl-badge--square fl-menu__badge">FR</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Deutsch</span><span class="fl-badge fl-badge--square fl-menu__badge">DE</span></button>
+        </div>
+      </div>
+      <span class="fl-divider fl-divider--vertical fl-app-shell__detail" role="separator" aria-orientation="vertical"></span>
+      <button class="fl-button fl-button--subtle fl-button--l" type="button" popovertarget="user-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-avatar fl-avatar--category-4" aria-hidden="true">EM</span><span class="fl-avatar__text fl-app-shell__detail" aria-hidden="true"><span>Elena Marsh</span><small>Administrator</small></span><span class="fl-visually-hidden">Elena Marsh, Administrator. Open the user menu</span><svg class="fl-icon fl-icon--s fl-app-shell__detail" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+      <div class="fl-menu fl-menu--end" id="user-menu" popover role="menu" aria-label="Elena Marsh">
+        <a class="fl-menu__item" role="menuitem" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-user"/></svg><span class="fl-menu__text">Account<span class="fl-menu__description">elena@northwind.example</span></span></a>
+        <hr class="fl-menu__separator">
+        <div class="fl-menu__group" role="group" aria-label="Theme">
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true" data-mock-theme="auto"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">System theme</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false" data-mock-theme="light"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Light theme</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false" data-mock-theme="dark"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Dark theme</span></button>
+        </div>
+        <hr class="fl-menu__separator">
+        <div class="fl-menu__group" role="group" aria-labelledby="language-menu-label">
+          <div class="fl-menu__label" id="language-menu-label">Interface language</div>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">English</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Deutsch</span></button>
+        </div>
+        <hr class="fl-menu__separator">
+        <a class="fl-menu__item" role="menuitem" href="sign-in.html"><svg class="fl-icon" aria-hidden="true"><use href="#i-log-out"/></svg><span class="fl-menu__text">Sign out</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main class="fl-app-shell__main" id="main" tabindex="-1">
+<!-- frame: end -->
+
+<div class="fl-stack fl-app-shell__page">
+<header class="fl-page-header">
+  <div class="fl-page-header__main">
+    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Webhooks</h1><span class="fl-page-header__count">4</span></div>
+    <p class="fl-page-header__subtitle">The addresses this site posts to when its content, its media or its cache change.</p>
+  </div>
+  <div class="fl-page-header__actions"><button class="fl-button fl-button--primary" type="button" command="show-modal" commandfor="new-drawer" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>New webhook</button></div>
+</header>
+<section class="fl-card" aria-label="Webhooks">
+  <div class="fl-card__body fl-card__body--flush">
+<div class="fl-table-scroll fl-table-scroll--flush" role="region" aria-label="Webhooks" tabindex="0">
+  <table class="fl-table">
+    <thead><tr><th scope="col">Webhook</th><th scope="col">Events</th><th scope="col">Enabled</th><th scope="col" class="fl-table__actions"><span class="fl-visually-hidden">Actions</span></th></tr></thead>
+    <tbody>
+<tr>
+<th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="webhooks-webhook.html">Website rebuild</a></span><span class="fl-table__meta"><span dir="ltr">https://deploy.northwind.example/hooks/fluentcms</span></span></th>
+<td><span class="fl-stack fl-stack--gap-1"><span>Content: Published, Unpublished, Moved to the trash</span></span><span class="fl-table__meta">Articles, Pages only</span></td>
+<td><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="h1-on" checked><label class="fl-switch__label" for="h1-on"><span class="fl-visually-hidden">Website rebuild is enabled</span></label></div></td>
+<td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for Website rebuild" popovertarget="h1-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
+<div class="fl-menu fl-menu--end" id="h1-menu" popover role="menu" aria-label="Actions for Website rebuild">
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="change-drawer" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Change…</span></button>
+  <hr class="fl-menu__separator">
+  <button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="delete-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg><span class="fl-menu__text">Delete…</span></button>
+</div></td>
+</tr>
+<tr>
+<th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Search sync</a></span><span class="fl-table__meta"><span dir="ltr">https://search.northwind.example/ingest</span></span><span class="fl-table__meta">The previous secret signs too until 3 Dec 2026, 08:40.</span></th>
+<td><span class="fl-stack fl-stack--gap-1"><span>Content: Published, Unpublished, Moved to the trash, Purged</span><span>Media: Uploaded, Deleted</span></span><span class="fl-table__meta">Every type</span></td>
+<td><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="h2-on" checked><label class="fl-switch__label" for="h2-on"><span class="fl-visually-hidden">Search sync is enabled</span></label></div></td>
+<td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for Search sync" popovertarget="h2-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
+<div class="fl-menu fl-menu--end" id="h2-menu" popover role="menu" aria-label="Actions for Search sync">
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="change-drawer" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Change…</span></button>
+  <hr class="fl-menu__separator">
+  <button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="delete-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg><span class="fl-menu__text">Delete…</span></button>
+</div></td>
+</tr>
+<tr>
+<th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">CDN purge</a></span><span class="fl-table__meta"><span dir="ltr">https://api.cdn.example/v2/zones/northwind/purge</span></span></th>
+<td><span class="fl-stack fl-stack--gap-1"><span>Media: Replaced, Deleted</span><span>Cache: Cache invalidated</span></span><span class="fl-table__meta">Every type</span></td>
+<td><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="h3-on" checked><label class="fl-switch__label" for="h3-on"><span class="fl-visually-hidden">CDN purge is enabled</span></label></div></td>
+<td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for CDN purge" popovertarget="h3-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
+<div class="fl-menu fl-menu--end" id="h3-menu" popover role="menu" aria-label="Actions for CDN purge">
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="change-drawer" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Change…</span></button>
+  <hr class="fl-menu__separator">
+  <button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="delete-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg><span class="fl-menu__text">Delete…</span></button>
+</div></td>
+</tr>
+<tr>
+<th scope="row"><span class="fl-table__title"><a class="fl-link fl-link--quiet" href="#">Team chat</a></span><span class="fl-table__meta"><span dir="ltr">https://hooks.chat.example/services/T01/B02</span></span></th>
+<td><span class="fl-stack fl-stack--gap-1"><span>Content: Published</span></span><span class="fl-table__meta">Articles only</span></td>
+<td><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="h4-on"><label class="fl-switch__label" for="h4-on"><span class="fl-visually-hidden">Team chat is enabled</span></label></div></td>
+<td class="fl-table__actions"><button class="fl-button fl-button--subtle fl-button--s fl-button--icon" type="button" aria-label="Actions for Team chat" popovertarget="h4-menu" aria-haspopup="menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
+<div class="fl-menu fl-menu--end" id="h4-menu" popover role="menu" aria-label="Actions for Team chat">
+  <button class="fl-menu__item" type="button" role="menuitem" command="show-modal" commandfor="change-drawer" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="fl-menu__text">Change…</span></button>
+  <hr class="fl-menu__separator">
+  <button class="fl-menu__item fl-menu__item--danger" type="button" role="menuitem" command="show-modal" commandfor="delete-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg><span class="fl-menu__text">Delete…</span></button>
+</div></td>
+</tr>
+    </tbody>
+  </table>
+</div>
+  </div>
+</section>
+</div>
+
+<dialog class="fl-drawer fl-drawer--l" id="new-filled" aria-labelledby="new-filled-title">
+  <header class="fl-drawer__header">
+    <h2 class="fl-drawer__title" id="new-filled-title">New webhook</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-drawer__close" type="button" aria-label="Close" command="close" commandfor="new-filled"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-drawer__body">
+    <div class="fl-stack fl-stack--gap-6">
+<div class="fl-field">
+  <label class="fl-field__label" for="new-filled-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="new-filled-name" value="Newsletter" maxlength="100" autocomplete="off" required></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="new-filled-url">Address <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="url" id="new-filled-url" value="https://mail.northwind.example/hooks/cms" maxlength="2048" autocomplete="off" aria-describedby="new-filled-url-help" required></span>
+  <p class="fl-field__help" id="new-filled-url-help">The https address the deliveries are posted to.</p>
+</div>
+<div class="fl-field" role="group" aria-labelledby="new-filled-events-label">
+  <div class="fl-field__label" id="new-filled-events-label">Events <span class="fl-field__required" aria-hidden="true">*</span></div>
+  
+  <div class="fl-stack fl-stack--gap-4">
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="new-filled-g-content"><span class="fl-field__label" id="new-filled-g-content">Content</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-filled-content-draft-saved" aria-describedby="new-filled-content-draft-saved-d"><label class="fl-checkbox__label" for="new-filled-content-draft-saved">Draft saved</label><p class="fl-checkbox__description" id="new-filled-content-draft-saved-d"><code dir="ltr">content.draft_saved</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-filled-content-published" checked aria-describedby="new-filled-content-published-d"><label class="fl-checkbox__label" for="new-filled-content-published">Published</label><p class="fl-checkbox__description" id="new-filled-content-published-d"><code dir="ltr">content.published</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-filled-content-unpublished" aria-describedby="new-filled-content-unpublished-d"><label class="fl-checkbox__label" for="new-filled-content-unpublished">Unpublished</label><p class="fl-checkbox__description" id="new-filled-content-unpublished-d"><code dir="ltr">content.unpublished</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-filled-content-draft-discarded" aria-describedby="new-filled-content-draft-discarded-d"><label class="fl-checkbox__label" for="new-filled-content-draft-discarded">Draft discarded</label><p class="fl-checkbox__description" id="new-filled-content-draft-discarded-d"><code dir="ltr">content.draft_discarded</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-filled-content-version-restored" aria-describedby="new-filled-content-version-restored-d"><label class="fl-checkbox__label" for="new-filled-content-version-restored">Version restored</label><p class="fl-checkbox__description" id="new-filled-content-version-restored-d"><code dir="ltr">content.version_restored</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-filled-content-scheduled" checked aria-describedby="new-filled-content-scheduled-d"><label class="fl-checkbox__label" for="new-filled-content-scheduled">Scheduled</label><p class="fl-checkbox__description" id="new-filled-content-scheduled-d"><code dir="ltr">content.scheduled</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-filled-content-schedule-cancelled" aria-describedby="new-filled-content-schedule-cancelled-d"><label class="fl-checkbox__label" for="new-filled-content-schedule-cancelled">Schedule cancelled</label><p class="fl-checkbox__description" id="new-filled-content-schedule-cancelled-d"><code dir="ltr">content.schedule_cancelled</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-filled-content-trashed" aria-describedby="new-filled-content-trashed-d"><label class="fl-checkbox__label" for="new-filled-content-trashed">Moved to the trash</label><p class="fl-checkbox__description" id="new-filled-content-trashed-d"><code dir="ltr">content.trashed</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-filled-content-restored" aria-describedby="new-filled-content-restored-d"><label class="fl-checkbox__label" for="new-filled-content-restored">Restored from the trash</label><p class="fl-checkbox__description" id="new-filled-content-restored-d"><code dir="ltr">content.restored</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-filled-content-purged" aria-describedby="new-filled-content-purged-d"><label class="fl-checkbox__label" for="new-filled-content-purged">Purged</label><p class="fl-checkbox__description" id="new-filled-content-purged-d"><code dir="ltr">content.purged</code></p></div></div></div>
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="new-filled-g-media"><span class="fl-field__label" id="new-filled-g-media">Media</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-filled-media-uploaded" aria-describedby="new-filled-media-uploaded-d"><label class="fl-checkbox__label" for="new-filled-media-uploaded">Uploaded</label><p class="fl-checkbox__description" id="new-filled-media-uploaded-d"><code dir="ltr">media.uploaded</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-filled-media-updated" aria-describedby="new-filled-media-updated-d"><label class="fl-checkbox__label" for="new-filled-media-updated">Updated</label><p class="fl-checkbox__description" id="new-filled-media-updated-d"><code dir="ltr">media.updated</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-filled-media-replaced" aria-describedby="new-filled-media-replaced-d"><label class="fl-checkbox__label" for="new-filled-media-replaced">Replaced</label><p class="fl-checkbox__description" id="new-filled-media-replaced-d"><code dir="ltr">media.replaced</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-filled-media-moved" aria-describedby="new-filled-media-moved-d"><label class="fl-checkbox__label" for="new-filled-media-moved">Moved</label><p class="fl-checkbox__description" id="new-filled-media-moved-d"><code dir="ltr">media.moved</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-filled-media-deleted" aria-describedby="new-filled-media-deleted-d"><label class="fl-checkbox__label" for="new-filled-media-deleted">Deleted</label><p class="fl-checkbox__description" id="new-filled-media-deleted-d"><code dir="ltr">media.deleted</code></p></div></div></div>
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="new-filled-g-cache"><span class="fl-field__label" id="new-filled-g-cache">Cache</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-filled-cache-invalidated" aria-describedby="new-filled-cache-invalidated-d"><label class="fl-checkbox__label" for="new-filled-cache-invalidated">Cache invalidated</label><p class="fl-checkbox__description" id="new-filled-cache-invalidated-d"><code dir="ltr">cache.invalidated</code></p></div></div></div>
+  </div>
+</div>
+<div class="fl-field" role="group" aria-labelledby="new-filled-types-label" aria-describedby="new-filled-types-help">
+  <div class="fl-field__label" id="new-filled-types-label">Content types</div>
+  <p class="fl-field__help" id="new-filled-types-help">The content events of these types only. With none chosen, every type.</p>
+  
+  <div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-filled-t-articles" checked><label class="fl-checkbox__label" for="new-filled-t-articles">Articles</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-filled-t-authors"><label class="fl-checkbox__label" for="new-filled-t-authors">Authors</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-filled-t-pages"><label class="fl-checkbox__label" for="new-filled-t-pages">Pages</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-filled-t-events" checked><label class="fl-checkbox__label" for="new-filled-t-events">Events</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-filled-t-tags"><label class="fl-checkbox__label" for="new-filled-t-tags">Tags</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-filled-t-homepage"><label class="fl-checkbox__label" for="new-filled-t-homepage">Homepage</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-filled-t-navigation"><label class="fl-checkbox__label" for="new-filled-t-navigation">Navigation</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-filled-t-footer"><label class="fl-checkbox__label" for="new-filled-t-footer">Footer</label></div></div>
+</div>
+<div class="fl-field" role="group" aria-labelledby="new-filled-headers-label" aria-describedby="new-filled-headers-help">
+  <div class="fl-field__label" id="new-filled-headers-label">Headers</div>
+  <p class="fl-field__help" id="new-filled-headers-help">Sent with every delivery, such as the receiver's credentials. Their values are kept secret and never shown again.</p>
+  
+  <div class="admin-header" role="group" aria-labelledby="new-filled-h1-t">
+  <div class="fl-cluster fl-cluster--between fl-cluster--gap-2"><span class="fl-field__label" id="new-filled-h1-t">Header 1</span><button class="fl-button fl-button--subtle fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg>Remove<span class="fl-visually-hidden"> header 1</span></button></div>
+  <div class="admin-header__fields">
+<div class="fl-field">
+  <label class="fl-field__label" for="new-filled-h1-name">Name<span class="fl-visually-hidden"> of header 1</span> <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="new-filled-h1-name" value="Authorization" maxlength="100" autocomplete="off" required></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="new-filled-h1-value">Value<span class="fl-visually-hidden"> of header 1</span></label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="password" id="new-filled-h1-value" value="Bearer 7d1f9c2e" maxlength="1024" autocomplete="new-password"></span>
+</div>
+  </div>
+</div>
+  <div><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add a header</button></div>
+</div>
+<div class="fl-field"><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="new-filled-enabled" checked aria-describedby="new-filled-enabled-d"><label class="fl-switch__label" for="new-filled-enabled">Enabled</label><p class="fl-switch__description" id="new-filled-enabled-d">A disabled webhook gets no deliveries.</p></div></div>
+<p class="fl-field__help">The server makes the signing secret, which is shown once after the webhook is created.</p>
+    </div>
+  </div>
+  <footer class="fl-drawer__footer">
+    <button class="fl-button" type="button" command="close" commandfor="new-filled">Cancel</button><a class="fl-button fl-button--primary" href="webhooks-webhook.html#created">Create the webhook</a>
+  </footer>
+</dialog>
+<dialog class="fl-drawer fl-drawer--l" id="new-required" aria-labelledby="new-required-title">
+  <header class="fl-drawer__header">
+    <h2 class="fl-drawer__title" id="new-required-title">New webhook</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-drawer__close" type="button" aria-label="Close" command="close" commandfor="new-required"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-drawer__body">
+    <div class="fl-stack fl-stack--gap-6">
+<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__title">The webhook was not saved. The fields say why.</p><ul><li><a class="fl-link" href="#new-required-name">Name</a>: Enter a name.</li><li><a class="fl-link" href="#new-required-url">Address</a>: Enter the address.</li><li><a class="fl-link" href="#new-required-events-label">Events</a>: Choose one or more events.</li></ul></div></div>
+<div class="fl-field">
+  <label class="fl-field__label" for="new-required-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="new-required-name" maxlength="100" autocomplete="off" aria-describedby="new-required-name-error" aria-invalid="true" required autofocus></span>
+  <p class="fl-field__error" id="new-required-name-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>Enter a name.</p>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="new-required-url">Address <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="url" id="new-required-url" maxlength="2048" autocomplete="off" aria-describedby="new-required-url-error new-required-url-help" aria-invalid="true" required></span>
+  <p class="fl-field__error" id="new-required-url-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>Enter the address.</p>
+  <p class="fl-field__help" id="new-required-url-help">The https address the deliveries are posted to.</p>
+</div>
+<div class="fl-field" role="group" aria-labelledby="new-required-events-label" aria-describedby="new-required-events-error">
+  <div class="fl-field__label" id="new-required-events-label">Events <span class="fl-field__required" aria-hidden="true">*</span></div>
+  <p class="fl-field__error" id="new-required-events-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>Choose one or more events.</p>
+  <div class="fl-stack fl-stack--gap-4">
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="new-required-g-content"><span class="fl-field__label" id="new-required-g-content">Content</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-required-content-draft-saved" aria-describedby="new-required-content-draft-saved-d"><label class="fl-checkbox__label" for="new-required-content-draft-saved">Draft saved</label><p class="fl-checkbox__description" id="new-required-content-draft-saved-d"><code dir="ltr">content.draft_saved</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-required-content-published" aria-describedby="new-required-content-published-d"><label class="fl-checkbox__label" for="new-required-content-published">Published</label><p class="fl-checkbox__description" id="new-required-content-published-d"><code dir="ltr">content.published</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-required-content-unpublished" aria-describedby="new-required-content-unpublished-d"><label class="fl-checkbox__label" for="new-required-content-unpublished">Unpublished</label><p class="fl-checkbox__description" id="new-required-content-unpublished-d"><code dir="ltr">content.unpublished</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-required-content-draft-discarded" aria-describedby="new-required-content-draft-discarded-d"><label class="fl-checkbox__label" for="new-required-content-draft-discarded">Draft discarded</label><p class="fl-checkbox__description" id="new-required-content-draft-discarded-d"><code dir="ltr">content.draft_discarded</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-required-content-version-restored" aria-describedby="new-required-content-version-restored-d"><label class="fl-checkbox__label" for="new-required-content-version-restored">Version restored</label><p class="fl-checkbox__description" id="new-required-content-version-restored-d"><code dir="ltr">content.version_restored</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-required-content-scheduled" aria-describedby="new-required-content-scheduled-d"><label class="fl-checkbox__label" for="new-required-content-scheduled">Scheduled</label><p class="fl-checkbox__description" id="new-required-content-scheduled-d"><code dir="ltr">content.scheduled</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-required-content-schedule-cancelled" aria-describedby="new-required-content-schedule-cancelled-d"><label class="fl-checkbox__label" for="new-required-content-schedule-cancelled">Schedule cancelled</label><p class="fl-checkbox__description" id="new-required-content-schedule-cancelled-d"><code dir="ltr">content.schedule_cancelled</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-required-content-trashed" aria-describedby="new-required-content-trashed-d"><label class="fl-checkbox__label" for="new-required-content-trashed">Moved to the trash</label><p class="fl-checkbox__description" id="new-required-content-trashed-d"><code dir="ltr">content.trashed</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-required-content-restored" aria-describedby="new-required-content-restored-d"><label class="fl-checkbox__label" for="new-required-content-restored">Restored from the trash</label><p class="fl-checkbox__description" id="new-required-content-restored-d"><code dir="ltr">content.restored</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-required-content-purged" aria-describedby="new-required-content-purged-d"><label class="fl-checkbox__label" for="new-required-content-purged">Purged</label><p class="fl-checkbox__description" id="new-required-content-purged-d"><code dir="ltr">content.purged</code></p></div></div></div>
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="new-required-g-media"><span class="fl-field__label" id="new-required-g-media">Media</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-required-media-uploaded" aria-describedby="new-required-media-uploaded-d"><label class="fl-checkbox__label" for="new-required-media-uploaded">Uploaded</label><p class="fl-checkbox__description" id="new-required-media-uploaded-d"><code dir="ltr">media.uploaded</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-required-media-updated" aria-describedby="new-required-media-updated-d"><label class="fl-checkbox__label" for="new-required-media-updated">Updated</label><p class="fl-checkbox__description" id="new-required-media-updated-d"><code dir="ltr">media.updated</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-required-media-replaced" aria-describedby="new-required-media-replaced-d"><label class="fl-checkbox__label" for="new-required-media-replaced">Replaced</label><p class="fl-checkbox__description" id="new-required-media-replaced-d"><code dir="ltr">media.replaced</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-required-media-moved" aria-describedby="new-required-media-moved-d"><label class="fl-checkbox__label" for="new-required-media-moved">Moved</label><p class="fl-checkbox__description" id="new-required-media-moved-d"><code dir="ltr">media.moved</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-required-media-deleted" aria-describedby="new-required-media-deleted-d"><label class="fl-checkbox__label" for="new-required-media-deleted">Deleted</label><p class="fl-checkbox__description" id="new-required-media-deleted-d"><code dir="ltr">media.deleted</code></p></div></div></div>
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="new-required-g-cache"><span class="fl-field__label" id="new-required-g-cache">Cache</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-required-cache-invalidated" aria-describedby="new-required-cache-invalidated-d"><label class="fl-checkbox__label" for="new-required-cache-invalidated">Cache invalidated</label><p class="fl-checkbox__description" id="new-required-cache-invalidated-d"><code dir="ltr">cache.invalidated</code></p></div></div></div>
+  </div>
+</div>
+<div class="fl-field" role="group" aria-labelledby="new-required-types-label" aria-describedby="new-required-types-help">
+  <div class="fl-field__label" id="new-required-types-label">Content types</div>
+  <p class="fl-field__help" id="new-required-types-help">The content events of these types only. With none chosen, every type.</p>
+  
+  <div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-required-t-articles"><label class="fl-checkbox__label" for="new-required-t-articles">Articles</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-required-t-authors"><label class="fl-checkbox__label" for="new-required-t-authors">Authors</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-required-t-pages"><label class="fl-checkbox__label" for="new-required-t-pages">Pages</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-required-t-events"><label class="fl-checkbox__label" for="new-required-t-events">Events</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-required-t-tags"><label class="fl-checkbox__label" for="new-required-t-tags">Tags</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-required-t-homepage"><label class="fl-checkbox__label" for="new-required-t-homepage">Homepage</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-required-t-navigation"><label class="fl-checkbox__label" for="new-required-t-navigation">Navigation</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-required-t-footer"><label class="fl-checkbox__label" for="new-required-t-footer">Footer</label></div></div>
+</div>
+<div class="fl-field" role="group" aria-labelledby="new-required-headers-label" aria-describedby="new-required-headers-help">
+  <div class="fl-field__label" id="new-required-headers-label">Headers</div>
+  <p class="fl-field__help" id="new-required-headers-help">Sent with every delivery, such as the receiver's credentials. Their values are kept secret and never shown again.</p>
+  
+  
+  <div><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add a header</button></div>
+</div>
+<div class="fl-field"><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="new-required-enabled" checked aria-describedby="new-required-enabled-d"><label class="fl-switch__label" for="new-required-enabled">Enabled</label><p class="fl-switch__description" id="new-required-enabled-d">A disabled webhook gets no deliveries.</p></div></div>
+<p class="fl-field__help">The server makes the signing secret, which is shown once after the webhook is created.</p>
+    </div>
+  </div>
+  <footer class="fl-drawer__footer">
+    <button class="fl-button" type="button" command="close" commandfor="new-required">Cancel</button><a class="fl-button fl-button--primary" href="webhooks-webhook.html#created">Create the webhook</a>
+  </footer>
+</dialog>
+<dialog class="fl-drawer fl-drawer--l" id="new-refused" aria-labelledby="new-refused-title">
+  <header class="fl-drawer__header">
+    <h2 class="fl-drawer__title" id="new-refused-title">New webhook</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-drawer__close" type="button" aria-label="Close" command="close" commandfor="new-refused"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-drawer__body">
+    <div class="fl-stack fl-stack--gap-6">
+<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__title">The webhook was not saved. The fields say why.</p><ul><li><a class="fl-link" href="#new-refused-name">Name</a>: The site has a webhook of this name already.</li><li><a class="fl-link" href="#new-refused-url">Address</a>: The address is not a public one, and the server does not deliver to private networks.</li></ul></div></div>
+<div class="fl-field">
+  <label class="fl-field__label" for="new-refused-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="new-refused-name" value="Website rebuild" maxlength="100" autocomplete="off" aria-describedby="new-refused-name-error" aria-invalid="true" required></span>
+  <p class="fl-field__error" id="new-refused-name-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>The site has a webhook of this name already.</p>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="new-refused-url">Address <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="url" id="new-refused-url" value="https://10.0.4.12/hooks" maxlength="2048" autocomplete="off" aria-describedby="new-refused-url-error new-refused-url-help" aria-invalid="true" required></span>
+  <p class="fl-field__error" id="new-refused-url-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>The address is not a public one, and the server does not deliver to private networks.</p>
+  <p class="fl-field__help" id="new-refused-url-help">The https address the deliveries are posted to.</p>
+</div>
+<div class="fl-field" role="group" aria-labelledby="new-refused-events-label">
+  <div class="fl-field__label" id="new-refused-events-label">Events <span class="fl-field__required" aria-hidden="true">*</span></div>
+  
+  <div class="fl-stack fl-stack--gap-4">
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="new-refused-g-content"><span class="fl-field__label" id="new-refused-g-content">Content</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-refused-content-draft-saved" aria-describedby="new-refused-content-draft-saved-d"><label class="fl-checkbox__label" for="new-refused-content-draft-saved">Draft saved</label><p class="fl-checkbox__description" id="new-refused-content-draft-saved-d"><code dir="ltr">content.draft_saved</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-refused-content-published" checked aria-describedby="new-refused-content-published-d"><label class="fl-checkbox__label" for="new-refused-content-published">Published</label><p class="fl-checkbox__description" id="new-refused-content-published-d"><code dir="ltr">content.published</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-refused-content-unpublished" aria-describedby="new-refused-content-unpublished-d"><label class="fl-checkbox__label" for="new-refused-content-unpublished">Unpublished</label><p class="fl-checkbox__description" id="new-refused-content-unpublished-d"><code dir="ltr">content.unpublished</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-refused-content-draft-discarded" aria-describedby="new-refused-content-draft-discarded-d"><label class="fl-checkbox__label" for="new-refused-content-draft-discarded">Draft discarded</label><p class="fl-checkbox__description" id="new-refused-content-draft-discarded-d"><code dir="ltr">content.draft_discarded</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-refused-content-version-restored" aria-describedby="new-refused-content-version-restored-d"><label class="fl-checkbox__label" for="new-refused-content-version-restored">Version restored</label><p class="fl-checkbox__description" id="new-refused-content-version-restored-d"><code dir="ltr">content.version_restored</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-refused-content-scheduled" aria-describedby="new-refused-content-scheduled-d"><label class="fl-checkbox__label" for="new-refused-content-scheduled">Scheduled</label><p class="fl-checkbox__description" id="new-refused-content-scheduled-d"><code dir="ltr">content.scheduled</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-refused-content-schedule-cancelled" aria-describedby="new-refused-content-schedule-cancelled-d"><label class="fl-checkbox__label" for="new-refused-content-schedule-cancelled">Schedule cancelled</label><p class="fl-checkbox__description" id="new-refused-content-schedule-cancelled-d"><code dir="ltr">content.schedule_cancelled</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-refused-content-trashed" aria-describedby="new-refused-content-trashed-d"><label class="fl-checkbox__label" for="new-refused-content-trashed">Moved to the trash</label><p class="fl-checkbox__description" id="new-refused-content-trashed-d"><code dir="ltr">content.trashed</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-refused-content-restored" aria-describedby="new-refused-content-restored-d"><label class="fl-checkbox__label" for="new-refused-content-restored">Restored from the trash</label><p class="fl-checkbox__description" id="new-refused-content-restored-d"><code dir="ltr">content.restored</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-refused-content-purged" aria-describedby="new-refused-content-purged-d"><label class="fl-checkbox__label" for="new-refused-content-purged">Purged</label><p class="fl-checkbox__description" id="new-refused-content-purged-d"><code dir="ltr">content.purged</code></p></div></div></div>
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="new-refused-g-media"><span class="fl-field__label" id="new-refused-g-media">Media</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-refused-media-uploaded" aria-describedby="new-refused-media-uploaded-d"><label class="fl-checkbox__label" for="new-refused-media-uploaded">Uploaded</label><p class="fl-checkbox__description" id="new-refused-media-uploaded-d"><code dir="ltr">media.uploaded</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-refused-media-updated" aria-describedby="new-refused-media-updated-d"><label class="fl-checkbox__label" for="new-refused-media-updated">Updated</label><p class="fl-checkbox__description" id="new-refused-media-updated-d"><code dir="ltr">media.updated</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-refused-media-replaced" aria-describedby="new-refused-media-replaced-d"><label class="fl-checkbox__label" for="new-refused-media-replaced">Replaced</label><p class="fl-checkbox__description" id="new-refused-media-replaced-d"><code dir="ltr">media.replaced</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-refused-media-moved" aria-describedby="new-refused-media-moved-d"><label class="fl-checkbox__label" for="new-refused-media-moved">Moved</label><p class="fl-checkbox__description" id="new-refused-media-moved-d"><code dir="ltr">media.moved</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-refused-media-deleted" aria-describedby="new-refused-media-deleted-d"><label class="fl-checkbox__label" for="new-refused-media-deleted">Deleted</label><p class="fl-checkbox__description" id="new-refused-media-deleted-d"><code dir="ltr">media.deleted</code></p></div></div></div>
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="new-refused-g-cache"><span class="fl-field__label" id="new-refused-g-cache">Cache</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-refused-cache-invalidated" aria-describedby="new-refused-cache-invalidated-d"><label class="fl-checkbox__label" for="new-refused-cache-invalidated">Cache invalidated</label><p class="fl-checkbox__description" id="new-refused-cache-invalidated-d"><code dir="ltr">cache.invalidated</code></p></div></div></div>
+  </div>
+</div>
+<div class="fl-field" role="group" aria-labelledby="new-refused-types-label" aria-describedby="new-refused-types-help">
+  <div class="fl-field__label" id="new-refused-types-label">Content types</div>
+  <p class="fl-field__help" id="new-refused-types-help">The content events of these types only. With none chosen, every type.</p>
+  
+  <div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-refused-t-articles"><label class="fl-checkbox__label" for="new-refused-t-articles">Articles</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-refused-t-authors"><label class="fl-checkbox__label" for="new-refused-t-authors">Authors</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-refused-t-pages"><label class="fl-checkbox__label" for="new-refused-t-pages">Pages</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-refused-t-events"><label class="fl-checkbox__label" for="new-refused-t-events">Events</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-refused-t-tags"><label class="fl-checkbox__label" for="new-refused-t-tags">Tags</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-refused-t-homepage"><label class="fl-checkbox__label" for="new-refused-t-homepage">Homepage</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-refused-t-navigation"><label class="fl-checkbox__label" for="new-refused-t-navigation">Navigation</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-refused-t-footer"><label class="fl-checkbox__label" for="new-refused-t-footer">Footer</label></div></div>
+</div>
+<div class="fl-field" role="group" aria-labelledby="new-refused-headers-label" aria-describedby="new-refused-headers-help">
+  <div class="fl-field__label" id="new-refused-headers-label">Headers</div>
+  <p class="fl-field__help" id="new-refused-headers-help">Sent with every delivery, such as the receiver's credentials. Their values are kept secret and never shown again.</p>
+  
+  
+  <div><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add a header</button></div>
+</div>
+<div class="fl-field"><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="new-refused-enabled" checked aria-describedby="new-refused-enabled-d"><label class="fl-switch__label" for="new-refused-enabled">Enabled</label><p class="fl-switch__description" id="new-refused-enabled-d">A disabled webhook gets no deliveries.</p></div></div>
+<p class="fl-field__help">The server makes the signing secret, which is shown once after the webhook is created.</p>
+    </div>
+  </div>
+  <footer class="fl-drawer__footer">
+    <button class="fl-button" type="button" command="close" commandfor="new-refused">Cancel</button><a class="fl-button fl-button--primary" href="webhooks-webhook.html#created">Create the webhook</a>
+  </footer>
+</dialog>
+<dialog class="fl-drawer fl-drawer--l" id="new-not-valid" aria-labelledby="new-not-valid-title">
+  <header class="fl-drawer__header">
+    <h2 class="fl-drawer__title" id="new-not-valid-title">New webhook</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-drawer__close" type="button" aria-label="Close" command="close" commandfor="new-not-valid"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-drawer__body">
+    <div class="fl-stack fl-stack--gap-6">
+<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__title">The webhook was not saved. The fields say why.</p><ul><li><a class="fl-link" href="#new-not-valid-url">Address</a>: Enter an absolute https address of at most 2,048 characters, without a user name or password.</li><li><a class="fl-link" href="#new-not-valid-events-label">Events</a>: Choose one or more of the events listed.</li><li><a class="fl-link" href="#new-not-valid-types-label">Content types</a>: A content type chosen is not in the schema.</li></ul></div></div>
+<div class="fl-field">
+  <label class="fl-field__label" for="new-not-valid-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="new-not-valid-name" value="Newsletter" maxlength="100" autocomplete="off" required></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="new-not-valid-url">Address <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="url" id="new-not-valid-url" value="http://mail.northwind.example/hooks/cms" maxlength="2048" autocomplete="off" aria-describedby="new-not-valid-url-error new-not-valid-url-help" aria-invalid="true" required></span>
+  <p class="fl-field__error" id="new-not-valid-url-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>Enter an absolute https address of at most 2,048 characters, without a user name or password.</p>
+  <p class="fl-field__help" id="new-not-valid-url-help">The https address the deliveries are posted to.</p>
+</div>
+<div class="fl-field" role="group" aria-labelledby="new-not-valid-events-label" aria-describedby="new-not-valid-events-error">
+  <div class="fl-field__label" id="new-not-valid-events-label">Events <span class="fl-field__required" aria-hidden="true">*</span></div>
+  <p class="fl-field__error" id="new-not-valid-events-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>Choose one or more of the events listed.</p>
+  <div class="fl-stack fl-stack--gap-4">
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="new-not-valid-g-content"><span class="fl-field__label" id="new-not-valid-g-content">Content</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-not-valid-content-draft-saved" aria-describedby="new-not-valid-content-draft-saved-d"><label class="fl-checkbox__label" for="new-not-valid-content-draft-saved">Draft saved</label><p class="fl-checkbox__description" id="new-not-valid-content-draft-saved-d"><code dir="ltr">content.draft_saved</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-not-valid-content-published" checked aria-describedby="new-not-valid-content-published-d"><label class="fl-checkbox__label" for="new-not-valid-content-published">Published</label><p class="fl-checkbox__description" id="new-not-valid-content-published-d"><code dir="ltr">content.published</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-not-valid-content-unpublished" aria-describedby="new-not-valid-content-unpublished-d"><label class="fl-checkbox__label" for="new-not-valid-content-unpublished">Unpublished</label><p class="fl-checkbox__description" id="new-not-valid-content-unpublished-d"><code dir="ltr">content.unpublished</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-not-valid-content-draft-discarded" aria-describedby="new-not-valid-content-draft-discarded-d"><label class="fl-checkbox__label" for="new-not-valid-content-draft-discarded">Draft discarded</label><p class="fl-checkbox__description" id="new-not-valid-content-draft-discarded-d"><code dir="ltr">content.draft_discarded</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-not-valid-content-version-restored" aria-describedby="new-not-valid-content-version-restored-d"><label class="fl-checkbox__label" for="new-not-valid-content-version-restored">Version restored</label><p class="fl-checkbox__description" id="new-not-valid-content-version-restored-d"><code dir="ltr">content.version_restored</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-not-valid-content-scheduled" aria-describedby="new-not-valid-content-scheduled-d"><label class="fl-checkbox__label" for="new-not-valid-content-scheduled">Scheduled</label><p class="fl-checkbox__description" id="new-not-valid-content-scheduled-d"><code dir="ltr">content.scheduled</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-not-valid-content-schedule-cancelled" aria-describedby="new-not-valid-content-schedule-cancelled-d"><label class="fl-checkbox__label" for="new-not-valid-content-schedule-cancelled">Schedule cancelled</label><p class="fl-checkbox__description" id="new-not-valid-content-schedule-cancelled-d"><code dir="ltr">content.schedule_cancelled</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-not-valid-content-trashed" aria-describedby="new-not-valid-content-trashed-d"><label class="fl-checkbox__label" for="new-not-valid-content-trashed">Moved to the trash</label><p class="fl-checkbox__description" id="new-not-valid-content-trashed-d"><code dir="ltr">content.trashed</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-not-valid-content-restored" aria-describedby="new-not-valid-content-restored-d"><label class="fl-checkbox__label" for="new-not-valid-content-restored">Restored from the trash</label><p class="fl-checkbox__description" id="new-not-valid-content-restored-d"><code dir="ltr">content.restored</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-not-valid-content-purged" aria-describedby="new-not-valid-content-purged-d"><label class="fl-checkbox__label" for="new-not-valid-content-purged">Purged</label><p class="fl-checkbox__description" id="new-not-valid-content-purged-d"><code dir="ltr">content.purged</code></p></div></div></div>
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="new-not-valid-g-media"><span class="fl-field__label" id="new-not-valid-g-media">Media</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-not-valid-media-uploaded" aria-describedby="new-not-valid-media-uploaded-d"><label class="fl-checkbox__label" for="new-not-valid-media-uploaded">Uploaded</label><p class="fl-checkbox__description" id="new-not-valid-media-uploaded-d"><code dir="ltr">media.uploaded</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-not-valid-media-updated" aria-describedby="new-not-valid-media-updated-d"><label class="fl-checkbox__label" for="new-not-valid-media-updated">Updated</label><p class="fl-checkbox__description" id="new-not-valid-media-updated-d"><code dir="ltr">media.updated</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-not-valid-media-replaced" aria-describedby="new-not-valid-media-replaced-d"><label class="fl-checkbox__label" for="new-not-valid-media-replaced">Replaced</label><p class="fl-checkbox__description" id="new-not-valid-media-replaced-d"><code dir="ltr">media.replaced</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-not-valid-media-moved" aria-describedby="new-not-valid-media-moved-d"><label class="fl-checkbox__label" for="new-not-valid-media-moved">Moved</label><p class="fl-checkbox__description" id="new-not-valid-media-moved-d"><code dir="ltr">media.moved</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-not-valid-media-deleted" aria-describedby="new-not-valid-media-deleted-d"><label class="fl-checkbox__label" for="new-not-valid-media-deleted">Deleted</label><p class="fl-checkbox__description" id="new-not-valid-media-deleted-d"><code dir="ltr">media.deleted</code></p></div></div></div>
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="new-not-valid-g-cache"><span class="fl-field__label" id="new-not-valid-g-cache">Cache</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-not-valid-cache-invalidated" aria-describedby="new-not-valid-cache-invalidated-d"><label class="fl-checkbox__label" for="new-not-valid-cache-invalidated">Cache invalidated</label><p class="fl-checkbox__description" id="new-not-valid-cache-invalidated-d"><code dir="ltr">cache.invalidated</code></p></div></div></div>
+  </div>
+</div>
+<div class="fl-field" role="group" aria-labelledby="new-not-valid-types-label" aria-describedby="new-not-valid-types-help new-not-valid-types-error">
+  <div class="fl-field__label" id="new-not-valid-types-label">Content types</div>
+  <p class="fl-field__help" id="new-not-valid-types-help">The content events of these types only. With none chosen, every type.</p>
+  <p class="fl-field__error" id="new-not-valid-types-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>A content type chosen is not in the schema.</p>
+  <div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-not-valid-t-articles"><label class="fl-checkbox__label" for="new-not-valid-t-articles">Articles</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-not-valid-t-authors"><label class="fl-checkbox__label" for="new-not-valid-t-authors">Authors</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-not-valid-t-pages"><label class="fl-checkbox__label" for="new-not-valid-t-pages">Pages</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-not-valid-t-events" checked><label class="fl-checkbox__label" for="new-not-valid-t-events">Events</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-not-valid-t-tags"><label class="fl-checkbox__label" for="new-not-valid-t-tags">Tags</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-not-valid-t-homepage"><label class="fl-checkbox__label" for="new-not-valid-t-homepage">Homepage</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-not-valid-t-navigation"><label class="fl-checkbox__label" for="new-not-valid-t-navigation">Navigation</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-not-valid-t-footer"><label class="fl-checkbox__label" for="new-not-valid-t-footer">Footer</label></div></div>
+</div>
+<div class="fl-field" role="group" aria-labelledby="new-not-valid-headers-label" aria-describedby="new-not-valid-headers-help">
+  <div class="fl-field__label" id="new-not-valid-headers-label">Headers</div>
+  <p class="fl-field__help" id="new-not-valid-headers-help">Sent with every delivery, such as the receiver's credentials. Their values are kept secret and never shown again.</p>
+  
+  
+  <div><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add a header</button></div>
+</div>
+<div class="fl-field"><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="new-not-valid-enabled" checked aria-describedby="new-not-valid-enabled-d"><label class="fl-switch__label" for="new-not-valid-enabled">Enabled</label><p class="fl-switch__description" id="new-not-valid-enabled-d">A disabled webhook gets no deliveries.</p></div></div>
+<p class="fl-field__help">The server makes the signing secret, which is shown once after the webhook is created.</p>
+    </div>
+  </div>
+  <footer class="fl-drawer__footer">
+    <button class="fl-button" type="button" command="close" commandfor="new-not-valid">Cancel</button><a class="fl-button fl-button--primary" href="webhooks-webhook.html#created">Create the webhook</a>
+  </footer>
+</dialog>
+<dialog class="fl-drawer fl-drawer--l" id="new-no-types" aria-labelledby="new-no-types-title">
+  <header class="fl-drawer__header">
+    <h2 class="fl-drawer__title" id="new-no-types-title">New webhook</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-drawer__close" type="button" aria-label="Close" command="close" commandfor="new-no-types"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-drawer__body">
+    <div class="fl-stack fl-stack--gap-6">
+<div class="fl-field">
+  <label class="fl-field__label" for="new-no-types-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="new-no-types-name" maxlength="100" autocomplete="off" required autofocus></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="new-no-types-url">Address <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="url" id="new-no-types-url" maxlength="2048" autocomplete="off" aria-describedby="new-no-types-url-help" required></span>
+  <p class="fl-field__help" id="new-no-types-url-help">The https address the deliveries are posted to.</p>
+</div>
+<div class="fl-field" role="group" aria-labelledby="new-no-types-events-label">
+  <div class="fl-field__label" id="new-no-types-events-label">Events <span class="fl-field__required" aria-hidden="true">*</span></div>
+  
+  <div class="fl-stack fl-stack--gap-4">
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="new-no-types-g-content"><span class="fl-field__label" id="new-no-types-g-content">Content</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-no-types-content-draft-saved" aria-describedby="new-no-types-content-draft-saved-d"><label class="fl-checkbox__label" for="new-no-types-content-draft-saved">Draft saved</label><p class="fl-checkbox__description" id="new-no-types-content-draft-saved-d"><code dir="ltr">content.draft_saved</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-no-types-content-published" aria-describedby="new-no-types-content-published-d"><label class="fl-checkbox__label" for="new-no-types-content-published">Published</label><p class="fl-checkbox__description" id="new-no-types-content-published-d"><code dir="ltr">content.published</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-no-types-content-unpublished" aria-describedby="new-no-types-content-unpublished-d"><label class="fl-checkbox__label" for="new-no-types-content-unpublished">Unpublished</label><p class="fl-checkbox__description" id="new-no-types-content-unpublished-d"><code dir="ltr">content.unpublished</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-no-types-content-draft-discarded" aria-describedby="new-no-types-content-draft-discarded-d"><label class="fl-checkbox__label" for="new-no-types-content-draft-discarded">Draft discarded</label><p class="fl-checkbox__description" id="new-no-types-content-draft-discarded-d"><code dir="ltr">content.draft_discarded</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-no-types-content-version-restored" aria-describedby="new-no-types-content-version-restored-d"><label class="fl-checkbox__label" for="new-no-types-content-version-restored">Version restored</label><p class="fl-checkbox__description" id="new-no-types-content-version-restored-d"><code dir="ltr">content.version_restored</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-no-types-content-scheduled" aria-describedby="new-no-types-content-scheduled-d"><label class="fl-checkbox__label" for="new-no-types-content-scheduled">Scheduled</label><p class="fl-checkbox__description" id="new-no-types-content-scheduled-d"><code dir="ltr">content.scheduled</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-no-types-content-schedule-cancelled" aria-describedby="new-no-types-content-schedule-cancelled-d"><label class="fl-checkbox__label" for="new-no-types-content-schedule-cancelled">Schedule cancelled</label><p class="fl-checkbox__description" id="new-no-types-content-schedule-cancelled-d"><code dir="ltr">content.schedule_cancelled</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-no-types-content-trashed" aria-describedby="new-no-types-content-trashed-d"><label class="fl-checkbox__label" for="new-no-types-content-trashed">Moved to the trash</label><p class="fl-checkbox__description" id="new-no-types-content-trashed-d"><code dir="ltr">content.trashed</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-no-types-content-restored" aria-describedby="new-no-types-content-restored-d"><label class="fl-checkbox__label" for="new-no-types-content-restored">Restored from the trash</label><p class="fl-checkbox__description" id="new-no-types-content-restored-d"><code dir="ltr">content.restored</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-no-types-content-purged" aria-describedby="new-no-types-content-purged-d"><label class="fl-checkbox__label" for="new-no-types-content-purged">Purged</label><p class="fl-checkbox__description" id="new-no-types-content-purged-d"><code dir="ltr">content.purged</code></p></div></div></div>
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="new-no-types-g-media"><span class="fl-field__label" id="new-no-types-g-media">Media</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-no-types-media-uploaded" aria-describedby="new-no-types-media-uploaded-d"><label class="fl-checkbox__label" for="new-no-types-media-uploaded">Uploaded</label><p class="fl-checkbox__description" id="new-no-types-media-uploaded-d"><code dir="ltr">media.uploaded</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-no-types-media-updated" aria-describedby="new-no-types-media-updated-d"><label class="fl-checkbox__label" for="new-no-types-media-updated">Updated</label><p class="fl-checkbox__description" id="new-no-types-media-updated-d"><code dir="ltr">media.updated</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-no-types-media-replaced" aria-describedby="new-no-types-media-replaced-d"><label class="fl-checkbox__label" for="new-no-types-media-replaced">Replaced</label><p class="fl-checkbox__description" id="new-no-types-media-replaced-d"><code dir="ltr">media.replaced</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-no-types-media-moved" aria-describedby="new-no-types-media-moved-d"><label class="fl-checkbox__label" for="new-no-types-media-moved">Moved</label><p class="fl-checkbox__description" id="new-no-types-media-moved-d"><code dir="ltr">media.moved</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-no-types-media-deleted" aria-describedby="new-no-types-media-deleted-d"><label class="fl-checkbox__label" for="new-no-types-media-deleted">Deleted</label><p class="fl-checkbox__description" id="new-no-types-media-deleted-d"><code dir="ltr">media.deleted</code></p></div></div></div>
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="new-no-types-g-cache"><span class="fl-field__label" id="new-no-types-g-cache">Cache</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="new-no-types-cache-invalidated" aria-describedby="new-no-types-cache-invalidated-d"><label class="fl-checkbox__label" for="new-no-types-cache-invalidated">Cache invalidated</label><p class="fl-checkbox__description" id="new-no-types-cache-invalidated-d"><code dir="ltr">cache.invalidated</code></p></div></div></div>
+  </div>
+</div>
+<div class="fl-field" role="group" aria-labelledby="new-no-types-headers-label" aria-describedby="new-no-types-headers-help">
+  <div class="fl-field__label" id="new-no-types-headers-label">Headers</div>
+  <p class="fl-field__help" id="new-no-types-headers-help">Sent with every delivery, such as the receiver's credentials. Their values are kept secret and never shown again.</p>
+  
+  
+  <div><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add a header</button></div>
+</div>
+<div class="fl-field"><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="new-no-types-enabled" checked aria-describedby="new-no-types-enabled-d"><label class="fl-switch__label" for="new-no-types-enabled">Enabled</label><p class="fl-switch__description" id="new-no-types-enabled-d">A disabled webhook gets no deliveries.</p></div></div>
+<p class="fl-field__help">The server makes the signing secret, which is shown once after the webhook is created.</p>
+    </div>
+  </div>
+  <footer class="fl-drawer__footer">
+    <button class="fl-button" type="button" command="close" commandfor="new-no-types">Cancel</button><a class="fl-button fl-button--primary" href="webhooks-webhook.html#created">Create the webhook</a>
+  </footer>
+</dialog>
+<dialog class="fl-drawer fl-drawer--l" id="change-moved" aria-labelledby="change-moved-title">
+  <header class="fl-drawer__header">
+    <h2 class="fl-drawer__title" id="change-moved-title">Change the webhook Website rebuild</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-drawer__close" type="button" aria-label="Close" command="close" commandfor="change-moved"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-drawer__body">
+    <div class="fl-stack fl-stack--gap-6">
+<div class="fl-field">
+  <label class="fl-field__label" for="change-moved-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="change-moved-name" value="Website rebuild" maxlength="100" autocomplete="off" required></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="change-moved-url">Address <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="url" id="change-moved-url" value="https://build.northwind.example/hooks/fluentcms" maxlength="2048" autocomplete="off" aria-describedby="change-moved-url-help" required></span>
+  <p class="fl-field__help" id="change-moved-url-help">The https address the deliveries are posted to.</p>
+</div>
+<div class="fl-field" role="group" aria-labelledby="change-moved-events-label">
+  <div class="fl-field__label" id="change-moved-events-label">Events <span class="fl-field__required" aria-hidden="true">*</span></div>
+  
+  <div class="fl-stack fl-stack--gap-4">
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="change-moved-g-content"><span class="fl-field__label" id="change-moved-g-content">Content</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-moved-content-draft-saved" aria-describedby="change-moved-content-draft-saved-d"><label class="fl-checkbox__label" for="change-moved-content-draft-saved">Draft saved</label><p class="fl-checkbox__description" id="change-moved-content-draft-saved-d"><code dir="ltr">content.draft_saved</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-moved-content-published" checked aria-describedby="change-moved-content-published-d"><label class="fl-checkbox__label" for="change-moved-content-published">Published</label><p class="fl-checkbox__description" id="change-moved-content-published-d"><code dir="ltr">content.published</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-moved-content-unpublished" checked aria-describedby="change-moved-content-unpublished-d"><label class="fl-checkbox__label" for="change-moved-content-unpublished">Unpublished</label><p class="fl-checkbox__description" id="change-moved-content-unpublished-d"><code dir="ltr">content.unpublished</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-moved-content-draft-discarded" aria-describedby="change-moved-content-draft-discarded-d"><label class="fl-checkbox__label" for="change-moved-content-draft-discarded">Draft discarded</label><p class="fl-checkbox__description" id="change-moved-content-draft-discarded-d"><code dir="ltr">content.draft_discarded</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-moved-content-version-restored" aria-describedby="change-moved-content-version-restored-d"><label class="fl-checkbox__label" for="change-moved-content-version-restored">Version restored</label><p class="fl-checkbox__description" id="change-moved-content-version-restored-d"><code dir="ltr">content.version_restored</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-moved-content-scheduled" aria-describedby="change-moved-content-scheduled-d"><label class="fl-checkbox__label" for="change-moved-content-scheduled">Scheduled</label><p class="fl-checkbox__description" id="change-moved-content-scheduled-d"><code dir="ltr">content.scheduled</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-moved-content-schedule-cancelled" aria-describedby="change-moved-content-schedule-cancelled-d"><label class="fl-checkbox__label" for="change-moved-content-schedule-cancelled">Schedule cancelled</label><p class="fl-checkbox__description" id="change-moved-content-schedule-cancelled-d"><code dir="ltr">content.schedule_cancelled</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-moved-content-trashed" checked aria-describedby="change-moved-content-trashed-d"><label class="fl-checkbox__label" for="change-moved-content-trashed">Moved to the trash</label><p class="fl-checkbox__description" id="change-moved-content-trashed-d"><code dir="ltr">content.trashed</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-moved-content-restored" aria-describedby="change-moved-content-restored-d"><label class="fl-checkbox__label" for="change-moved-content-restored">Restored from the trash</label><p class="fl-checkbox__description" id="change-moved-content-restored-d"><code dir="ltr">content.restored</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-moved-content-purged" aria-describedby="change-moved-content-purged-d"><label class="fl-checkbox__label" for="change-moved-content-purged">Purged</label><p class="fl-checkbox__description" id="change-moved-content-purged-d"><code dir="ltr">content.purged</code></p></div></div></div>
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="change-moved-g-media"><span class="fl-field__label" id="change-moved-g-media">Media</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-moved-media-uploaded" aria-describedby="change-moved-media-uploaded-d"><label class="fl-checkbox__label" for="change-moved-media-uploaded">Uploaded</label><p class="fl-checkbox__description" id="change-moved-media-uploaded-d"><code dir="ltr">media.uploaded</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-moved-media-updated" aria-describedby="change-moved-media-updated-d"><label class="fl-checkbox__label" for="change-moved-media-updated">Updated</label><p class="fl-checkbox__description" id="change-moved-media-updated-d"><code dir="ltr">media.updated</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-moved-media-replaced" aria-describedby="change-moved-media-replaced-d"><label class="fl-checkbox__label" for="change-moved-media-replaced">Replaced</label><p class="fl-checkbox__description" id="change-moved-media-replaced-d"><code dir="ltr">media.replaced</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-moved-media-moved" aria-describedby="change-moved-media-moved-d"><label class="fl-checkbox__label" for="change-moved-media-moved">Moved</label><p class="fl-checkbox__description" id="change-moved-media-moved-d"><code dir="ltr">media.moved</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-moved-media-deleted" aria-describedby="change-moved-media-deleted-d"><label class="fl-checkbox__label" for="change-moved-media-deleted">Deleted</label><p class="fl-checkbox__description" id="change-moved-media-deleted-d"><code dir="ltr">media.deleted</code></p></div></div></div>
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="change-moved-g-cache"><span class="fl-field__label" id="change-moved-g-cache">Cache</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-moved-cache-invalidated" aria-describedby="change-moved-cache-invalidated-d"><label class="fl-checkbox__label" for="change-moved-cache-invalidated">Cache invalidated</label><p class="fl-checkbox__description" id="change-moved-cache-invalidated-d"><code dir="ltr">cache.invalidated</code></p></div></div></div>
+  </div>
+</div>
+<div class="fl-field" role="group" aria-labelledby="change-moved-types-label" aria-describedby="change-moved-types-help">
+  <div class="fl-field__label" id="change-moved-types-label">Content types</div>
+  <p class="fl-field__help" id="change-moved-types-help">The content events of these types only. With none chosen, every type.</p>
+  
+  <div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-moved-t-articles" checked><label class="fl-checkbox__label" for="change-moved-t-articles">Articles</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-moved-t-authors"><label class="fl-checkbox__label" for="change-moved-t-authors">Authors</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-moved-t-pages" checked><label class="fl-checkbox__label" for="change-moved-t-pages">Pages</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-moved-t-events"><label class="fl-checkbox__label" for="change-moved-t-events">Events</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-moved-t-tags"><label class="fl-checkbox__label" for="change-moved-t-tags">Tags</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-moved-t-homepage"><label class="fl-checkbox__label" for="change-moved-t-homepage">Homepage</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-moved-t-navigation"><label class="fl-checkbox__label" for="change-moved-t-navigation">Navigation</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-moved-t-footer"><label class="fl-checkbox__label" for="change-moved-t-footer">Footer</label></div></div>
+</div>
+<div class="fl-field" role="group" aria-labelledby="change-moved-headers-label" aria-describedby="change-moved-headers-help">
+  <div class="fl-field__label" id="change-moved-headers-label">Headers</div>
+  <p class="fl-field__help" id="change-moved-headers-help">Sent with every delivery, such as the receiver's credentials. Their values are kept secret and never shown again.</p>
+  <div class="fl-alert fl-alert--info" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-info"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The address now has another scheme, host or port, so each header needs its value again.</p></div></div>
+  <div class="admin-header" role="group" aria-labelledby="change-moved-h1-t">
+  <div class="fl-cluster fl-cluster--between fl-cluster--gap-2"><span class="fl-field__label" id="change-moved-h1-t">Header 1</span><button class="fl-button fl-button--subtle fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg>Remove<span class="fl-visually-hidden"> header 1</span></button></div>
+  <div class="admin-header__fields">
+<div class="fl-field">
+  <label class="fl-field__label" for="change-moved-h1-name">Name<span class="fl-visually-hidden"> of header 1</span> <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="change-moved-h1-name" value="Authorization" maxlength="100" autocomplete="off" readonly required></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="change-moved-h1-value">Value<span class="fl-visually-hidden"> of header 1</span> <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="password" id="change-moved-h1-value" maxlength="1024" autocomplete="new-password" aria-describedby="change-moved-h1-value-help" required></span>
+  <p class="fl-field__help" id="change-moved-h1-value-help">Enter the value again: the stored one is not sent to another host.</p>
+</div>
+  </div>
+</div>
+  <div><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add a header</button></div>
+</div>
+<div class="fl-field"><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="change-moved-enabled" checked aria-describedby="change-moved-enabled-d"><label class="fl-switch__label" for="change-moved-enabled">Enabled</label><p class="fl-switch__description" id="change-moved-enabled-d">A disabled webhook gets no deliveries.</p></div></div>
+    </div>
+  </div>
+  <footer class="fl-drawer__footer">
+    <button class="fl-button" type="button" command="close" commandfor="change-moved">Cancel</button><button class="fl-button fl-button--primary" type="button" command="show-popover" commandfor="saved-toast">Save</button>
+  </footer>
+</dialog>
+<dialog class="fl-drawer fl-drawer--l" id="change-headers-refused" aria-labelledby="change-headers-refused-title">
+  <header class="fl-drawer__header">
+    <h2 class="fl-drawer__title" id="change-headers-refused-title">Change the webhook Website rebuild</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-drawer__close" type="button" aria-label="Close" command="close" commandfor="change-headers-refused"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-drawer__body">
+    <div class="fl-stack fl-stack--gap-6">
+<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__title">The webhook was not saved. The fields say why.</p><ul><li><a class="fl-link" href="#change-headers-refused-h1-value">Value of header 1</a>: Enter this header's value again: its stored value is kept only while the address keeps its scheme, host and port.</li><li><a class="fl-link" href="#change-headers-refused-h2-name">Name of header 2</a>: Use a header name of letters, digits and dashes that the delivery does not set itself, and a value of at most 1,024 characters on one line.</li><li><a class="fl-link" href="#change-headers-refused-h3-name">Name of header 3</a>: Another header has this name.</li></ul></div></div>
+<div class="fl-field">
+  <label class="fl-field__label" for="change-headers-refused-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="change-headers-refused-name" value="Website rebuild" maxlength="100" autocomplete="off" required></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="change-headers-refused-url">Address <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="url" id="change-headers-refused-url" value="https://build.northwind.example/hooks/fluentcms" maxlength="2048" autocomplete="off" aria-describedby="change-headers-refused-url-help" required></span>
+  <p class="fl-field__help" id="change-headers-refused-url-help">The https address the deliveries are posted to.</p>
+</div>
+<div class="fl-field" role="group" aria-labelledby="change-headers-refused-events-label">
+  <div class="fl-field__label" id="change-headers-refused-events-label">Events <span class="fl-field__required" aria-hidden="true">*</span></div>
+  
+  <div class="fl-stack fl-stack--gap-4">
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="change-headers-refused-g-content"><span class="fl-field__label" id="change-headers-refused-g-content">Content</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-headers-refused-content-draft-saved" aria-describedby="change-headers-refused-content-draft-saved-d"><label class="fl-checkbox__label" for="change-headers-refused-content-draft-saved">Draft saved</label><p class="fl-checkbox__description" id="change-headers-refused-content-draft-saved-d"><code dir="ltr">content.draft_saved</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-headers-refused-content-published" checked aria-describedby="change-headers-refused-content-published-d"><label class="fl-checkbox__label" for="change-headers-refused-content-published">Published</label><p class="fl-checkbox__description" id="change-headers-refused-content-published-d"><code dir="ltr">content.published</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-headers-refused-content-unpublished" checked aria-describedby="change-headers-refused-content-unpublished-d"><label class="fl-checkbox__label" for="change-headers-refused-content-unpublished">Unpublished</label><p class="fl-checkbox__description" id="change-headers-refused-content-unpublished-d"><code dir="ltr">content.unpublished</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-headers-refused-content-draft-discarded" aria-describedby="change-headers-refused-content-draft-discarded-d"><label class="fl-checkbox__label" for="change-headers-refused-content-draft-discarded">Draft discarded</label><p class="fl-checkbox__description" id="change-headers-refused-content-draft-discarded-d"><code dir="ltr">content.draft_discarded</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-headers-refused-content-version-restored" aria-describedby="change-headers-refused-content-version-restored-d"><label class="fl-checkbox__label" for="change-headers-refused-content-version-restored">Version restored</label><p class="fl-checkbox__description" id="change-headers-refused-content-version-restored-d"><code dir="ltr">content.version_restored</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-headers-refused-content-scheduled" aria-describedby="change-headers-refused-content-scheduled-d"><label class="fl-checkbox__label" for="change-headers-refused-content-scheduled">Scheduled</label><p class="fl-checkbox__description" id="change-headers-refused-content-scheduled-d"><code dir="ltr">content.scheduled</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-headers-refused-content-schedule-cancelled" aria-describedby="change-headers-refused-content-schedule-cancelled-d"><label class="fl-checkbox__label" for="change-headers-refused-content-schedule-cancelled">Schedule cancelled</label><p class="fl-checkbox__description" id="change-headers-refused-content-schedule-cancelled-d"><code dir="ltr">content.schedule_cancelled</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-headers-refused-content-trashed" checked aria-describedby="change-headers-refused-content-trashed-d"><label class="fl-checkbox__label" for="change-headers-refused-content-trashed">Moved to the trash</label><p class="fl-checkbox__description" id="change-headers-refused-content-trashed-d"><code dir="ltr">content.trashed</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-headers-refused-content-restored" aria-describedby="change-headers-refused-content-restored-d"><label class="fl-checkbox__label" for="change-headers-refused-content-restored">Restored from the trash</label><p class="fl-checkbox__description" id="change-headers-refused-content-restored-d"><code dir="ltr">content.restored</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-headers-refused-content-purged" aria-describedby="change-headers-refused-content-purged-d"><label class="fl-checkbox__label" for="change-headers-refused-content-purged">Purged</label><p class="fl-checkbox__description" id="change-headers-refused-content-purged-d"><code dir="ltr">content.purged</code></p></div></div></div>
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="change-headers-refused-g-media"><span class="fl-field__label" id="change-headers-refused-g-media">Media</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-headers-refused-media-uploaded" aria-describedby="change-headers-refused-media-uploaded-d"><label class="fl-checkbox__label" for="change-headers-refused-media-uploaded">Uploaded</label><p class="fl-checkbox__description" id="change-headers-refused-media-uploaded-d"><code dir="ltr">media.uploaded</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-headers-refused-media-updated" aria-describedby="change-headers-refused-media-updated-d"><label class="fl-checkbox__label" for="change-headers-refused-media-updated">Updated</label><p class="fl-checkbox__description" id="change-headers-refused-media-updated-d"><code dir="ltr">media.updated</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-headers-refused-media-replaced" aria-describedby="change-headers-refused-media-replaced-d"><label class="fl-checkbox__label" for="change-headers-refused-media-replaced">Replaced</label><p class="fl-checkbox__description" id="change-headers-refused-media-replaced-d"><code dir="ltr">media.replaced</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-headers-refused-media-moved" aria-describedby="change-headers-refused-media-moved-d"><label class="fl-checkbox__label" for="change-headers-refused-media-moved">Moved</label><p class="fl-checkbox__description" id="change-headers-refused-media-moved-d"><code dir="ltr">media.moved</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-headers-refused-media-deleted" aria-describedby="change-headers-refused-media-deleted-d"><label class="fl-checkbox__label" for="change-headers-refused-media-deleted">Deleted</label><p class="fl-checkbox__description" id="change-headers-refused-media-deleted-d"><code dir="ltr">media.deleted</code></p></div></div></div>
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="change-headers-refused-g-cache"><span class="fl-field__label" id="change-headers-refused-g-cache">Cache</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-headers-refused-cache-invalidated" aria-describedby="change-headers-refused-cache-invalidated-d"><label class="fl-checkbox__label" for="change-headers-refused-cache-invalidated">Cache invalidated</label><p class="fl-checkbox__description" id="change-headers-refused-cache-invalidated-d"><code dir="ltr">cache.invalidated</code></p></div></div></div>
+  </div>
+</div>
+<div class="fl-field" role="group" aria-labelledby="change-headers-refused-types-label" aria-describedby="change-headers-refused-types-help">
+  <div class="fl-field__label" id="change-headers-refused-types-label">Content types</div>
+  <p class="fl-field__help" id="change-headers-refused-types-help">The content events of these types only. With none chosen, every type.</p>
+  
+  <div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-headers-refused-t-articles" checked><label class="fl-checkbox__label" for="change-headers-refused-t-articles">Articles</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-headers-refused-t-authors"><label class="fl-checkbox__label" for="change-headers-refused-t-authors">Authors</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-headers-refused-t-pages" checked><label class="fl-checkbox__label" for="change-headers-refused-t-pages">Pages</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-headers-refused-t-events"><label class="fl-checkbox__label" for="change-headers-refused-t-events">Events</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-headers-refused-t-tags"><label class="fl-checkbox__label" for="change-headers-refused-t-tags">Tags</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-headers-refused-t-homepage"><label class="fl-checkbox__label" for="change-headers-refused-t-homepage">Homepage</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-headers-refused-t-navigation"><label class="fl-checkbox__label" for="change-headers-refused-t-navigation">Navigation</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-headers-refused-t-footer"><label class="fl-checkbox__label" for="change-headers-refused-t-footer">Footer</label></div></div>
+</div>
+<div class="fl-field" role="group" aria-labelledby="change-headers-refused-headers-label" aria-describedby="change-headers-refused-headers-help">
+  <div class="fl-field__label" id="change-headers-refused-headers-label">Headers</div>
+  <p class="fl-field__help" id="change-headers-refused-headers-help">Sent with every delivery, such as the receiver's credentials. Their values are kept secret and never shown again.</p>
+  <div class="fl-alert fl-alert--info" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-info"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The address now has another scheme, host or port, so each header needs its value again.</p></div></div>
+  <div class="admin-header" role="group" aria-labelledby="change-headers-refused-h1-t">
+  <div class="fl-cluster fl-cluster--between fl-cluster--gap-2"><span class="fl-field__label" id="change-headers-refused-h1-t">Header 1</span><button class="fl-button fl-button--subtle fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg>Remove<span class="fl-visually-hidden"> header 1</span></button></div>
+  <div class="admin-header__fields">
+<div class="fl-field">
+  <label class="fl-field__label" for="change-headers-refused-h1-name">Name<span class="fl-visually-hidden"> of header 1</span> <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="change-headers-refused-h1-name" value="Authorization" maxlength="100" autocomplete="off" readonly required></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="change-headers-refused-h1-value">Value<span class="fl-visually-hidden"> of header 1</span> <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="password" id="change-headers-refused-h1-value" maxlength="1024" autocomplete="new-password" aria-describedby="change-headers-refused-h1-value-error change-headers-refused-h1-value-help" aria-invalid="true" required></span>
+  <p class="fl-field__error" id="change-headers-refused-h1-value-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>Enter this header's value again: its stored value is kept only while the address keeps its scheme, host and port.</p>
+  <p class="fl-field__help" id="change-headers-refused-h1-value-help">Enter the value again: the stored one is not sent to another host.</p>
+</div>
+  </div>
+</div>
+<div class="admin-header" role="group" aria-labelledby="change-headers-refused-h2-t">
+  <div class="fl-cluster fl-cluster--between fl-cluster--gap-2"><span class="fl-field__label" id="change-headers-refused-h2-t">Header 2</span><button class="fl-button fl-button--subtle fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg>Remove<span class="fl-visually-hidden"> header 2</span></button></div>
+  <div class="admin-header__fields">
+<div class="fl-field">
+  <label class="fl-field__label" for="change-headers-refused-h2-name">Name<span class="fl-visually-hidden"> of header 2</span> <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="change-headers-refused-h2-name" value="Content-Type" maxlength="100" autocomplete="off" aria-describedby="change-headers-refused-h2-name-error" aria-invalid="true" required></span>
+  <p class="fl-field__error" id="change-headers-refused-h2-name-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>Use a header name of letters, digits and dashes that the delivery does not set itself, and a value of at most 1,024 characters on one line.</p>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="change-headers-refused-h2-value">Value<span class="fl-visually-hidden"> of header 2</span></label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="password" id="change-headers-refused-h2-value" value="text/plain" maxlength="1024" autocomplete="new-password"></span>
+</div>
+  </div>
+</div>
+<div class="admin-header" role="group" aria-labelledby="change-headers-refused-h3-t">
+  <div class="fl-cluster fl-cluster--between fl-cluster--gap-2"><span class="fl-field__label" id="change-headers-refused-h3-t">Header 3</span><button class="fl-button fl-button--subtle fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg>Remove<span class="fl-visually-hidden"> header 3</span></button></div>
+  <div class="admin-header__fields">
+<div class="fl-field">
+  <label class="fl-field__label" for="change-headers-refused-h3-name">Name<span class="fl-visually-hidden"> of header 3</span> <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="change-headers-refused-h3-name" value="authorization" maxlength="100" autocomplete="off" aria-describedby="change-headers-refused-h3-name-error" aria-invalid="true" required></span>
+  <p class="fl-field__error" id="change-headers-refused-h3-name-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>Another header has this name.</p>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="change-headers-refused-h3-value">Value<span class="fl-visually-hidden"> of header 3</span></label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="password" id="change-headers-refused-h3-value" value="Bearer 2b8e" maxlength="1024" autocomplete="new-password"></span>
+</div>
+  </div>
+</div>
+  <div><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add a header</button></div>
+</div>
+<div class="fl-field"><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="change-headers-refused-enabled" checked aria-describedby="change-headers-refused-enabled-d"><label class="fl-switch__label" for="change-headers-refused-enabled">Enabled</label><p class="fl-switch__description" id="change-headers-refused-enabled-d">A disabled webhook gets no deliveries.</p></div></div>
+    </div>
+  </div>
+  <footer class="fl-drawer__footer">
+    <button class="fl-button" type="button" command="close" commandfor="change-headers-refused">Cancel</button><button class="fl-button fl-button--primary" type="button" command="show-popover" commandfor="saved-toast">Save</button>
+  </footer>
+</dialog>
+<dialog class="fl-drawer fl-drawer--l" id="change-forbidden" aria-labelledby="change-forbidden-title">
+  <header class="fl-drawer__header">
+    <h2 class="fl-drawer__title" id="change-forbidden-title">Change the webhook Website rebuild</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-drawer__close" type="button" aria-label="Close" command="close" commandfor="change-forbidden"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-drawer__body">
+    <div class="fl-stack fl-stack--gap-6">
+<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">You may not manage the webhooks of this site.</p></div></div>
+<div class="fl-field">
+  <label class="fl-field__label" for="change-forbidden-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="change-forbidden-name" value="Website rebuild (production)" maxlength="100" autocomplete="off" required></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="change-forbidden-url">Address <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="url" id="change-forbidden-url" value="https://deploy.northwind.example/hooks/fluentcms" maxlength="2048" autocomplete="off" aria-describedby="change-forbidden-url-help" required></span>
+  <p class="fl-field__help" id="change-forbidden-url-help">The https address the deliveries are posted to.</p>
+</div>
+<div class="fl-field" role="group" aria-labelledby="change-forbidden-events-label">
+  <div class="fl-field__label" id="change-forbidden-events-label">Events <span class="fl-field__required" aria-hidden="true">*</span></div>
+  
+  <div class="fl-stack fl-stack--gap-4">
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="change-forbidden-g-content"><span class="fl-field__label" id="change-forbidden-g-content">Content</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-forbidden-content-draft-saved" aria-describedby="change-forbidden-content-draft-saved-d"><label class="fl-checkbox__label" for="change-forbidden-content-draft-saved">Draft saved</label><p class="fl-checkbox__description" id="change-forbidden-content-draft-saved-d"><code dir="ltr">content.draft_saved</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-forbidden-content-published" checked aria-describedby="change-forbidden-content-published-d"><label class="fl-checkbox__label" for="change-forbidden-content-published">Published</label><p class="fl-checkbox__description" id="change-forbidden-content-published-d"><code dir="ltr">content.published</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-forbidden-content-unpublished" checked aria-describedby="change-forbidden-content-unpublished-d"><label class="fl-checkbox__label" for="change-forbidden-content-unpublished">Unpublished</label><p class="fl-checkbox__description" id="change-forbidden-content-unpublished-d"><code dir="ltr">content.unpublished</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-forbidden-content-draft-discarded" aria-describedby="change-forbidden-content-draft-discarded-d"><label class="fl-checkbox__label" for="change-forbidden-content-draft-discarded">Draft discarded</label><p class="fl-checkbox__description" id="change-forbidden-content-draft-discarded-d"><code dir="ltr">content.draft_discarded</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-forbidden-content-version-restored" aria-describedby="change-forbidden-content-version-restored-d"><label class="fl-checkbox__label" for="change-forbidden-content-version-restored">Version restored</label><p class="fl-checkbox__description" id="change-forbidden-content-version-restored-d"><code dir="ltr">content.version_restored</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-forbidden-content-scheduled" aria-describedby="change-forbidden-content-scheduled-d"><label class="fl-checkbox__label" for="change-forbidden-content-scheduled">Scheduled</label><p class="fl-checkbox__description" id="change-forbidden-content-scheduled-d"><code dir="ltr">content.scheduled</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-forbidden-content-schedule-cancelled" aria-describedby="change-forbidden-content-schedule-cancelled-d"><label class="fl-checkbox__label" for="change-forbidden-content-schedule-cancelled">Schedule cancelled</label><p class="fl-checkbox__description" id="change-forbidden-content-schedule-cancelled-d"><code dir="ltr">content.schedule_cancelled</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-forbidden-content-trashed" checked aria-describedby="change-forbidden-content-trashed-d"><label class="fl-checkbox__label" for="change-forbidden-content-trashed">Moved to the trash</label><p class="fl-checkbox__description" id="change-forbidden-content-trashed-d"><code dir="ltr">content.trashed</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-forbidden-content-restored" aria-describedby="change-forbidden-content-restored-d"><label class="fl-checkbox__label" for="change-forbidden-content-restored">Restored from the trash</label><p class="fl-checkbox__description" id="change-forbidden-content-restored-d"><code dir="ltr">content.restored</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-forbidden-content-purged" aria-describedby="change-forbidden-content-purged-d"><label class="fl-checkbox__label" for="change-forbidden-content-purged">Purged</label><p class="fl-checkbox__description" id="change-forbidden-content-purged-d"><code dir="ltr">content.purged</code></p></div></div></div>
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="change-forbidden-g-media"><span class="fl-field__label" id="change-forbidden-g-media">Media</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-forbidden-media-uploaded" aria-describedby="change-forbidden-media-uploaded-d"><label class="fl-checkbox__label" for="change-forbidden-media-uploaded">Uploaded</label><p class="fl-checkbox__description" id="change-forbidden-media-uploaded-d"><code dir="ltr">media.uploaded</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-forbidden-media-updated" aria-describedby="change-forbidden-media-updated-d"><label class="fl-checkbox__label" for="change-forbidden-media-updated">Updated</label><p class="fl-checkbox__description" id="change-forbidden-media-updated-d"><code dir="ltr">media.updated</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-forbidden-media-replaced" aria-describedby="change-forbidden-media-replaced-d"><label class="fl-checkbox__label" for="change-forbidden-media-replaced">Replaced</label><p class="fl-checkbox__description" id="change-forbidden-media-replaced-d"><code dir="ltr">media.replaced</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-forbidden-media-moved" aria-describedby="change-forbidden-media-moved-d"><label class="fl-checkbox__label" for="change-forbidden-media-moved">Moved</label><p class="fl-checkbox__description" id="change-forbidden-media-moved-d"><code dir="ltr">media.moved</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-forbidden-media-deleted" aria-describedby="change-forbidden-media-deleted-d"><label class="fl-checkbox__label" for="change-forbidden-media-deleted">Deleted</label><p class="fl-checkbox__description" id="change-forbidden-media-deleted-d"><code dir="ltr">media.deleted</code></p></div></div></div>
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="change-forbidden-g-cache"><span class="fl-field__label" id="change-forbidden-g-cache">Cache</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-forbidden-cache-invalidated" aria-describedby="change-forbidden-cache-invalidated-d"><label class="fl-checkbox__label" for="change-forbidden-cache-invalidated">Cache invalidated</label><p class="fl-checkbox__description" id="change-forbidden-cache-invalidated-d"><code dir="ltr">cache.invalidated</code></p></div></div></div>
+  </div>
+</div>
+<div class="fl-field" role="group" aria-labelledby="change-forbidden-types-label" aria-describedby="change-forbidden-types-help">
+  <div class="fl-field__label" id="change-forbidden-types-label">Content types</div>
+  <p class="fl-field__help" id="change-forbidden-types-help">The content events of these types only. With none chosen, every type.</p>
+  
+  <div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-forbidden-t-articles" checked><label class="fl-checkbox__label" for="change-forbidden-t-articles">Articles</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-forbidden-t-authors"><label class="fl-checkbox__label" for="change-forbidden-t-authors">Authors</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-forbidden-t-pages" checked><label class="fl-checkbox__label" for="change-forbidden-t-pages">Pages</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-forbidden-t-events"><label class="fl-checkbox__label" for="change-forbidden-t-events">Events</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-forbidden-t-tags"><label class="fl-checkbox__label" for="change-forbidden-t-tags">Tags</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-forbidden-t-homepage"><label class="fl-checkbox__label" for="change-forbidden-t-homepage">Homepage</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-forbidden-t-navigation"><label class="fl-checkbox__label" for="change-forbidden-t-navigation">Navigation</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-forbidden-t-footer"><label class="fl-checkbox__label" for="change-forbidden-t-footer">Footer</label></div></div>
+</div>
+<div class="fl-field" role="group" aria-labelledby="change-forbidden-headers-label" aria-describedby="change-forbidden-headers-help">
+  <div class="fl-field__label" id="change-forbidden-headers-label">Headers</div>
+  <p class="fl-field__help" id="change-forbidden-headers-help">Sent with every delivery, such as the receiver's credentials. Their values are kept secret and never shown again.</p>
+  
+  <div class="admin-header" role="group" aria-labelledby="change-forbidden-h1-t">
+  <div class="fl-cluster fl-cluster--between fl-cluster--gap-2"><span class="fl-field__label" id="change-forbidden-h1-t">Header 1</span><button class="fl-button fl-button--subtle fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg>Remove<span class="fl-visually-hidden"> header 1</span></button></div>
+  <div class="admin-header__fields">
+<div class="fl-field">
+  <label class="fl-field__label" for="change-forbidden-h1-name">Name<span class="fl-visually-hidden"> of header 1</span> <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="change-forbidden-h1-name" value="Authorization" maxlength="100" autocomplete="off" readonly required></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="change-forbidden-h1-value">Value<span class="fl-visually-hidden"> of header 1</span></label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="password" id="change-forbidden-h1-value" maxlength="1024" autocomplete="new-password" placeholder="Stored" aria-describedby="change-forbidden-h1-value-help"></span>
+  <p class="fl-field__help" id="change-forbidden-h1-value-help">Leave it empty to keep the stored value.</p>
+</div>
+  </div>
+</div>
+  <div><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add a header</button></div>
+</div>
+<div class="fl-field"><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="change-forbidden-enabled" checked aria-describedby="change-forbidden-enabled-d"><label class="fl-switch__label" for="change-forbidden-enabled">Enabled</label><p class="fl-switch__description" id="change-forbidden-enabled-d">A disabled webhook gets no deliveries.</p></div></div>
+    </div>
+  </div>
+  <footer class="fl-drawer__footer">
+    <button class="fl-button" type="button" command="close" commandfor="change-forbidden">Cancel</button><button class="fl-button fl-button--primary" type="button" command="show-popover" commandfor="saved-toast">Save</button>
+  </footer>
+</dialog>
+<dialog class="fl-drawer fl-drawer--l" id="change-gone" aria-labelledby="change-gone-title">
+  <header class="fl-drawer__header">
+    <h2 class="fl-drawer__title" id="change-gone-title">Change the webhook Website rebuild</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-drawer__close" type="button" aria-label="Close" command="close" commandfor="change-gone"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-drawer__body">
+    <div class="fl-stack fl-stack--gap-6">
+<div class="fl-alert fl-alert--warning" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-triangle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The webhook was deleted meanwhile.</p></div></div>
+<div class="fl-field">
+  <label class="fl-field__label" for="change-gone-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="change-gone-name" value="Website rebuild (production)" maxlength="100" autocomplete="off" required></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="change-gone-url">Address <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="url" id="change-gone-url" value="https://deploy.northwind.example/hooks/fluentcms" maxlength="2048" autocomplete="off" aria-describedby="change-gone-url-help" required></span>
+  <p class="fl-field__help" id="change-gone-url-help">The https address the deliveries are posted to.</p>
+</div>
+<div class="fl-field" role="group" aria-labelledby="change-gone-events-label">
+  <div class="fl-field__label" id="change-gone-events-label">Events <span class="fl-field__required" aria-hidden="true">*</span></div>
+  
+  <div class="fl-stack fl-stack--gap-4">
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="change-gone-g-content"><span class="fl-field__label" id="change-gone-g-content">Content</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-gone-content-draft-saved" aria-describedby="change-gone-content-draft-saved-d"><label class="fl-checkbox__label" for="change-gone-content-draft-saved">Draft saved</label><p class="fl-checkbox__description" id="change-gone-content-draft-saved-d"><code dir="ltr">content.draft_saved</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-gone-content-published" checked aria-describedby="change-gone-content-published-d"><label class="fl-checkbox__label" for="change-gone-content-published">Published</label><p class="fl-checkbox__description" id="change-gone-content-published-d"><code dir="ltr">content.published</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-gone-content-unpublished" checked aria-describedby="change-gone-content-unpublished-d"><label class="fl-checkbox__label" for="change-gone-content-unpublished">Unpublished</label><p class="fl-checkbox__description" id="change-gone-content-unpublished-d"><code dir="ltr">content.unpublished</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-gone-content-draft-discarded" aria-describedby="change-gone-content-draft-discarded-d"><label class="fl-checkbox__label" for="change-gone-content-draft-discarded">Draft discarded</label><p class="fl-checkbox__description" id="change-gone-content-draft-discarded-d"><code dir="ltr">content.draft_discarded</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-gone-content-version-restored" aria-describedby="change-gone-content-version-restored-d"><label class="fl-checkbox__label" for="change-gone-content-version-restored">Version restored</label><p class="fl-checkbox__description" id="change-gone-content-version-restored-d"><code dir="ltr">content.version_restored</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-gone-content-scheduled" aria-describedby="change-gone-content-scheduled-d"><label class="fl-checkbox__label" for="change-gone-content-scheduled">Scheduled</label><p class="fl-checkbox__description" id="change-gone-content-scheduled-d"><code dir="ltr">content.scheduled</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-gone-content-schedule-cancelled" aria-describedby="change-gone-content-schedule-cancelled-d"><label class="fl-checkbox__label" for="change-gone-content-schedule-cancelled">Schedule cancelled</label><p class="fl-checkbox__description" id="change-gone-content-schedule-cancelled-d"><code dir="ltr">content.schedule_cancelled</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-gone-content-trashed" checked aria-describedby="change-gone-content-trashed-d"><label class="fl-checkbox__label" for="change-gone-content-trashed">Moved to the trash</label><p class="fl-checkbox__description" id="change-gone-content-trashed-d"><code dir="ltr">content.trashed</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-gone-content-restored" aria-describedby="change-gone-content-restored-d"><label class="fl-checkbox__label" for="change-gone-content-restored">Restored from the trash</label><p class="fl-checkbox__description" id="change-gone-content-restored-d"><code dir="ltr">content.restored</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-gone-content-purged" aria-describedby="change-gone-content-purged-d"><label class="fl-checkbox__label" for="change-gone-content-purged">Purged</label><p class="fl-checkbox__description" id="change-gone-content-purged-d"><code dir="ltr">content.purged</code></p></div></div></div>
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="change-gone-g-media"><span class="fl-field__label" id="change-gone-g-media">Media</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-gone-media-uploaded" aria-describedby="change-gone-media-uploaded-d"><label class="fl-checkbox__label" for="change-gone-media-uploaded">Uploaded</label><p class="fl-checkbox__description" id="change-gone-media-uploaded-d"><code dir="ltr">media.uploaded</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-gone-media-updated" aria-describedby="change-gone-media-updated-d"><label class="fl-checkbox__label" for="change-gone-media-updated">Updated</label><p class="fl-checkbox__description" id="change-gone-media-updated-d"><code dir="ltr">media.updated</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-gone-media-replaced" aria-describedby="change-gone-media-replaced-d"><label class="fl-checkbox__label" for="change-gone-media-replaced">Replaced</label><p class="fl-checkbox__description" id="change-gone-media-replaced-d"><code dir="ltr">media.replaced</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-gone-media-moved" aria-describedby="change-gone-media-moved-d"><label class="fl-checkbox__label" for="change-gone-media-moved">Moved</label><p class="fl-checkbox__description" id="change-gone-media-moved-d"><code dir="ltr">media.moved</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-gone-media-deleted" aria-describedby="change-gone-media-deleted-d"><label class="fl-checkbox__label" for="change-gone-media-deleted">Deleted</label><p class="fl-checkbox__description" id="change-gone-media-deleted-d"><code dir="ltr">media.deleted</code></p></div></div></div>
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="change-gone-g-cache"><span class="fl-field__label" id="change-gone-g-cache">Cache</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-gone-cache-invalidated" aria-describedby="change-gone-cache-invalidated-d"><label class="fl-checkbox__label" for="change-gone-cache-invalidated">Cache invalidated</label><p class="fl-checkbox__description" id="change-gone-cache-invalidated-d"><code dir="ltr">cache.invalidated</code></p></div></div></div>
+  </div>
+</div>
+<div class="fl-field" role="group" aria-labelledby="change-gone-types-label" aria-describedby="change-gone-types-help">
+  <div class="fl-field__label" id="change-gone-types-label">Content types</div>
+  <p class="fl-field__help" id="change-gone-types-help">The content events of these types only. With none chosen, every type.</p>
+  
+  <div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-gone-t-articles" checked><label class="fl-checkbox__label" for="change-gone-t-articles">Articles</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-gone-t-authors"><label class="fl-checkbox__label" for="change-gone-t-authors">Authors</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-gone-t-pages" checked><label class="fl-checkbox__label" for="change-gone-t-pages">Pages</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-gone-t-events"><label class="fl-checkbox__label" for="change-gone-t-events">Events</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-gone-t-tags"><label class="fl-checkbox__label" for="change-gone-t-tags">Tags</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-gone-t-homepage"><label class="fl-checkbox__label" for="change-gone-t-homepage">Homepage</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-gone-t-navigation"><label class="fl-checkbox__label" for="change-gone-t-navigation">Navigation</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-gone-t-footer"><label class="fl-checkbox__label" for="change-gone-t-footer">Footer</label></div></div>
+</div>
+<div class="fl-field" role="group" aria-labelledby="change-gone-headers-label" aria-describedby="change-gone-headers-help">
+  <div class="fl-field__label" id="change-gone-headers-label">Headers</div>
+  <p class="fl-field__help" id="change-gone-headers-help">Sent with every delivery, such as the receiver's credentials. Their values are kept secret and never shown again.</p>
+  
+  <div class="admin-header" role="group" aria-labelledby="change-gone-h1-t">
+  <div class="fl-cluster fl-cluster--between fl-cluster--gap-2"><span class="fl-field__label" id="change-gone-h1-t">Header 1</span><button class="fl-button fl-button--subtle fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg>Remove<span class="fl-visually-hidden"> header 1</span></button></div>
+  <div class="admin-header__fields">
+<div class="fl-field">
+  <label class="fl-field__label" for="change-gone-h1-name">Name<span class="fl-visually-hidden"> of header 1</span> <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="change-gone-h1-name" value="Authorization" maxlength="100" autocomplete="off" readonly required></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="change-gone-h1-value">Value<span class="fl-visually-hidden"> of header 1</span></label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="password" id="change-gone-h1-value" maxlength="1024" autocomplete="new-password" placeholder="Stored" aria-describedby="change-gone-h1-value-help"></span>
+  <p class="fl-field__help" id="change-gone-h1-value-help">Leave it empty to keep the stored value.</p>
+</div>
+  </div>
+</div>
+  <div><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add a header</button></div>
+</div>
+<div class="fl-field"><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="change-gone-enabled" checked aria-describedby="change-gone-enabled-d"><label class="fl-switch__label" for="change-gone-enabled">Enabled</label><p class="fl-switch__description" id="change-gone-enabled-d">A disabled webhook gets no deliveries.</p></div></div>
+    </div>
+  </div>
+  <footer class="fl-drawer__footer">
+    <button class="fl-button" type="button" command="close" commandfor="change-gone">Cancel</button><button class="fl-button fl-button--primary" type="button" disabled>Save</button>
+  </footer>
+</dialog>
+<dialog class="fl-drawer fl-drawer--l" id="change-failed" aria-labelledby="change-failed-title">
+  <header class="fl-drawer__header">
+    <h2 class="fl-drawer__title" id="change-failed-title">Change the webhook Website rebuild</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-drawer__close" type="button" aria-label="Close" command="close" commandfor="change-failed"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-drawer__body">
+    <div class="fl-stack fl-stack--gap-6">
+<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The webhook could not be saved. Try again.</p></div></div>
+<div class="fl-field">
+  <label class="fl-field__label" for="change-failed-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="change-failed-name" value="Website rebuild (production)" maxlength="100" autocomplete="off" required></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="change-failed-url">Address <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="url" id="change-failed-url" value="https://deploy.northwind.example/hooks/fluentcms" maxlength="2048" autocomplete="off" aria-describedby="change-failed-url-help" required></span>
+  <p class="fl-field__help" id="change-failed-url-help">The https address the deliveries are posted to.</p>
+</div>
+<div class="fl-field" role="group" aria-labelledby="change-failed-events-label">
+  <div class="fl-field__label" id="change-failed-events-label">Events <span class="fl-field__required" aria-hidden="true">*</span></div>
+  
+  <div class="fl-stack fl-stack--gap-4">
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="change-failed-g-content"><span class="fl-field__label" id="change-failed-g-content">Content</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-failed-content-draft-saved" aria-describedby="change-failed-content-draft-saved-d"><label class="fl-checkbox__label" for="change-failed-content-draft-saved">Draft saved</label><p class="fl-checkbox__description" id="change-failed-content-draft-saved-d"><code dir="ltr">content.draft_saved</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-failed-content-published" checked aria-describedby="change-failed-content-published-d"><label class="fl-checkbox__label" for="change-failed-content-published">Published</label><p class="fl-checkbox__description" id="change-failed-content-published-d"><code dir="ltr">content.published</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-failed-content-unpublished" checked aria-describedby="change-failed-content-unpublished-d"><label class="fl-checkbox__label" for="change-failed-content-unpublished">Unpublished</label><p class="fl-checkbox__description" id="change-failed-content-unpublished-d"><code dir="ltr">content.unpublished</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-failed-content-draft-discarded" aria-describedby="change-failed-content-draft-discarded-d"><label class="fl-checkbox__label" for="change-failed-content-draft-discarded">Draft discarded</label><p class="fl-checkbox__description" id="change-failed-content-draft-discarded-d"><code dir="ltr">content.draft_discarded</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-failed-content-version-restored" aria-describedby="change-failed-content-version-restored-d"><label class="fl-checkbox__label" for="change-failed-content-version-restored">Version restored</label><p class="fl-checkbox__description" id="change-failed-content-version-restored-d"><code dir="ltr">content.version_restored</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-failed-content-scheduled" aria-describedby="change-failed-content-scheduled-d"><label class="fl-checkbox__label" for="change-failed-content-scheduled">Scheduled</label><p class="fl-checkbox__description" id="change-failed-content-scheduled-d"><code dir="ltr">content.scheduled</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-failed-content-schedule-cancelled" aria-describedby="change-failed-content-schedule-cancelled-d"><label class="fl-checkbox__label" for="change-failed-content-schedule-cancelled">Schedule cancelled</label><p class="fl-checkbox__description" id="change-failed-content-schedule-cancelled-d"><code dir="ltr">content.schedule_cancelled</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-failed-content-trashed" checked aria-describedby="change-failed-content-trashed-d"><label class="fl-checkbox__label" for="change-failed-content-trashed">Moved to the trash</label><p class="fl-checkbox__description" id="change-failed-content-trashed-d"><code dir="ltr">content.trashed</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-failed-content-restored" aria-describedby="change-failed-content-restored-d"><label class="fl-checkbox__label" for="change-failed-content-restored">Restored from the trash</label><p class="fl-checkbox__description" id="change-failed-content-restored-d"><code dir="ltr">content.restored</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-failed-content-purged" aria-describedby="change-failed-content-purged-d"><label class="fl-checkbox__label" for="change-failed-content-purged">Purged</label><p class="fl-checkbox__description" id="change-failed-content-purged-d"><code dir="ltr">content.purged</code></p></div></div></div>
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="change-failed-g-media"><span class="fl-field__label" id="change-failed-g-media">Media</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-failed-media-uploaded" aria-describedby="change-failed-media-uploaded-d"><label class="fl-checkbox__label" for="change-failed-media-uploaded">Uploaded</label><p class="fl-checkbox__description" id="change-failed-media-uploaded-d"><code dir="ltr">media.uploaded</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-failed-media-updated" aria-describedby="change-failed-media-updated-d"><label class="fl-checkbox__label" for="change-failed-media-updated">Updated</label><p class="fl-checkbox__description" id="change-failed-media-updated-d"><code dir="ltr">media.updated</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-failed-media-replaced" aria-describedby="change-failed-media-replaced-d"><label class="fl-checkbox__label" for="change-failed-media-replaced">Replaced</label><p class="fl-checkbox__description" id="change-failed-media-replaced-d"><code dir="ltr">media.replaced</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-failed-media-moved" aria-describedby="change-failed-media-moved-d"><label class="fl-checkbox__label" for="change-failed-media-moved">Moved</label><p class="fl-checkbox__description" id="change-failed-media-moved-d"><code dir="ltr">media.moved</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-failed-media-deleted" aria-describedby="change-failed-media-deleted-d"><label class="fl-checkbox__label" for="change-failed-media-deleted">Deleted</label><p class="fl-checkbox__description" id="change-failed-media-deleted-d"><code dir="ltr">media.deleted</code></p></div></div></div>
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="change-failed-g-cache"><span class="fl-field__label" id="change-failed-g-cache">Cache</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-failed-cache-invalidated" aria-describedby="change-failed-cache-invalidated-d"><label class="fl-checkbox__label" for="change-failed-cache-invalidated">Cache invalidated</label><p class="fl-checkbox__description" id="change-failed-cache-invalidated-d"><code dir="ltr">cache.invalidated</code></p></div></div></div>
+  </div>
+</div>
+<div class="fl-field" role="group" aria-labelledby="change-failed-types-label" aria-describedby="change-failed-types-help">
+  <div class="fl-field__label" id="change-failed-types-label">Content types</div>
+  <p class="fl-field__help" id="change-failed-types-help">The content events of these types only. With none chosen, every type.</p>
+  
+  <div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-failed-t-articles" checked><label class="fl-checkbox__label" for="change-failed-t-articles">Articles</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-failed-t-authors"><label class="fl-checkbox__label" for="change-failed-t-authors">Authors</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-failed-t-pages" checked><label class="fl-checkbox__label" for="change-failed-t-pages">Pages</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-failed-t-events"><label class="fl-checkbox__label" for="change-failed-t-events">Events</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-failed-t-tags"><label class="fl-checkbox__label" for="change-failed-t-tags">Tags</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-failed-t-homepage"><label class="fl-checkbox__label" for="change-failed-t-homepage">Homepage</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-failed-t-navigation"><label class="fl-checkbox__label" for="change-failed-t-navigation">Navigation</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-failed-t-footer"><label class="fl-checkbox__label" for="change-failed-t-footer">Footer</label></div></div>
+</div>
+<div class="fl-field" role="group" aria-labelledby="change-failed-headers-label" aria-describedby="change-failed-headers-help">
+  <div class="fl-field__label" id="change-failed-headers-label">Headers</div>
+  <p class="fl-field__help" id="change-failed-headers-help">Sent with every delivery, such as the receiver's credentials. Their values are kept secret and never shown again.</p>
+  
+  <div class="admin-header" role="group" aria-labelledby="change-failed-h1-t">
+  <div class="fl-cluster fl-cluster--between fl-cluster--gap-2"><span class="fl-field__label" id="change-failed-h1-t">Header 1</span><button class="fl-button fl-button--subtle fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg>Remove<span class="fl-visually-hidden"> header 1</span></button></div>
+  <div class="admin-header__fields">
+<div class="fl-field">
+  <label class="fl-field__label" for="change-failed-h1-name">Name<span class="fl-visually-hidden"> of header 1</span> <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="change-failed-h1-name" value="Authorization" maxlength="100" autocomplete="off" readonly required></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="change-failed-h1-value">Value<span class="fl-visually-hidden"> of header 1</span></label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="password" id="change-failed-h1-value" maxlength="1024" autocomplete="new-password" placeholder="Stored" aria-describedby="change-failed-h1-value-help"></span>
+  <p class="fl-field__help" id="change-failed-h1-value-help">Leave it empty to keep the stored value.</p>
+</div>
+  </div>
+</div>
+  <div><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add a header</button></div>
+</div>
+<div class="fl-field"><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="change-failed-enabled" checked aria-describedby="change-failed-enabled-d"><label class="fl-switch__label" for="change-failed-enabled">Enabled</label><p class="fl-switch__description" id="change-failed-enabled-d">A disabled webhook gets no deliveries.</p></div></div>
+    </div>
+  </div>
+  <footer class="fl-drawer__footer">
+    <button class="fl-button" type="button" command="close" commandfor="change-failed">Cancel</button><button class="fl-button fl-button--primary" type="button" command="show-popover" commandfor="saved-toast">Save</button>
+  </footer>
+</dialog>
+<dialog class="fl-drawer fl-drawer--l" id="change-secret-refused" aria-labelledby="change-secret-refused-title">
+  <header class="fl-drawer__header">
+    <h2 class="fl-drawer__title" id="change-secret-refused-title">Change the webhook Website rebuild</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-drawer__close" type="button" aria-label="Close" command="close" commandfor="change-secret-refused"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-drawer__body">
+    <div class="fl-stack fl-stack--gap-6">
+<div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The new secret was refused.</p></div></div>
+<div class="fl-field">
+  <label class="fl-field__label" for="change-secret-refused-name">Name <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input"><input class="fl-input__control" type="text" id="change-secret-refused-name" value="Website rebuild (production)" maxlength="100" autocomplete="off" required></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="change-secret-refused-url">Address <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input" dir="ltr"><input class="fl-input__control" type="url" id="change-secret-refused-url" value="https://deploy.northwind.example/hooks/fluentcms" maxlength="2048" autocomplete="off" aria-describedby="change-secret-refused-url-help" required></span>
+  <p class="fl-field__help" id="change-secret-refused-url-help">The https address the deliveries are posted to.</p>
+</div>
+<div class="fl-field" role="group" aria-labelledby="change-secret-refused-events-label">
+  <div class="fl-field__label" id="change-secret-refused-events-label">Events <span class="fl-field__required" aria-hidden="true">*</span></div>
+  
+  <div class="fl-stack fl-stack--gap-4">
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="change-secret-refused-g-content"><span class="fl-field__label" id="change-secret-refused-g-content">Content</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-secret-refused-content-draft-saved" aria-describedby="change-secret-refused-content-draft-saved-d"><label class="fl-checkbox__label" for="change-secret-refused-content-draft-saved">Draft saved</label><p class="fl-checkbox__description" id="change-secret-refused-content-draft-saved-d"><code dir="ltr">content.draft_saved</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-secret-refused-content-published" checked aria-describedby="change-secret-refused-content-published-d"><label class="fl-checkbox__label" for="change-secret-refused-content-published">Published</label><p class="fl-checkbox__description" id="change-secret-refused-content-published-d"><code dir="ltr">content.published</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-secret-refused-content-unpublished" checked aria-describedby="change-secret-refused-content-unpublished-d"><label class="fl-checkbox__label" for="change-secret-refused-content-unpublished">Unpublished</label><p class="fl-checkbox__description" id="change-secret-refused-content-unpublished-d"><code dir="ltr">content.unpublished</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-secret-refused-content-draft-discarded" aria-describedby="change-secret-refused-content-draft-discarded-d"><label class="fl-checkbox__label" for="change-secret-refused-content-draft-discarded">Draft discarded</label><p class="fl-checkbox__description" id="change-secret-refused-content-draft-discarded-d"><code dir="ltr">content.draft_discarded</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-secret-refused-content-version-restored" aria-describedby="change-secret-refused-content-version-restored-d"><label class="fl-checkbox__label" for="change-secret-refused-content-version-restored">Version restored</label><p class="fl-checkbox__description" id="change-secret-refused-content-version-restored-d"><code dir="ltr">content.version_restored</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-secret-refused-content-scheduled" aria-describedby="change-secret-refused-content-scheduled-d"><label class="fl-checkbox__label" for="change-secret-refused-content-scheduled">Scheduled</label><p class="fl-checkbox__description" id="change-secret-refused-content-scheduled-d"><code dir="ltr">content.scheduled</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-secret-refused-content-schedule-cancelled" aria-describedby="change-secret-refused-content-schedule-cancelled-d"><label class="fl-checkbox__label" for="change-secret-refused-content-schedule-cancelled">Schedule cancelled</label><p class="fl-checkbox__description" id="change-secret-refused-content-schedule-cancelled-d"><code dir="ltr">content.schedule_cancelled</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-secret-refused-content-trashed" checked aria-describedby="change-secret-refused-content-trashed-d"><label class="fl-checkbox__label" for="change-secret-refused-content-trashed">Moved to the trash</label><p class="fl-checkbox__description" id="change-secret-refused-content-trashed-d"><code dir="ltr">content.trashed</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-secret-refused-content-restored" aria-describedby="change-secret-refused-content-restored-d"><label class="fl-checkbox__label" for="change-secret-refused-content-restored">Restored from the trash</label><p class="fl-checkbox__description" id="change-secret-refused-content-restored-d"><code dir="ltr">content.restored</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-secret-refused-content-purged" aria-describedby="change-secret-refused-content-purged-d"><label class="fl-checkbox__label" for="change-secret-refused-content-purged">Purged</label><p class="fl-checkbox__description" id="change-secret-refused-content-purged-d"><code dir="ltr">content.purged</code></p></div></div></div>
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="change-secret-refused-g-media"><span class="fl-field__label" id="change-secret-refused-g-media">Media</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-secret-refused-media-uploaded" aria-describedby="change-secret-refused-media-uploaded-d"><label class="fl-checkbox__label" for="change-secret-refused-media-uploaded">Uploaded</label><p class="fl-checkbox__description" id="change-secret-refused-media-uploaded-d"><code dir="ltr">media.uploaded</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-secret-refused-media-updated" aria-describedby="change-secret-refused-media-updated-d"><label class="fl-checkbox__label" for="change-secret-refused-media-updated">Updated</label><p class="fl-checkbox__description" id="change-secret-refused-media-updated-d"><code dir="ltr">media.updated</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-secret-refused-media-replaced" aria-describedby="change-secret-refused-media-replaced-d"><label class="fl-checkbox__label" for="change-secret-refused-media-replaced">Replaced</label><p class="fl-checkbox__description" id="change-secret-refused-media-replaced-d"><code dir="ltr">media.replaced</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-secret-refused-media-moved" aria-describedby="change-secret-refused-media-moved-d"><label class="fl-checkbox__label" for="change-secret-refused-media-moved">Moved</label><p class="fl-checkbox__description" id="change-secret-refused-media-moved-d"><code dir="ltr">media.moved</code></p></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-secret-refused-media-deleted" aria-describedby="change-secret-refused-media-deleted-d"><label class="fl-checkbox__label" for="change-secret-refused-media-deleted">Deleted</label><p class="fl-checkbox__description" id="change-secret-refused-media-deleted-d"><code dir="ltr">media.deleted</code></p></div></div></div>
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="change-secret-refused-g-cache"><span class="fl-field__label" id="change-secret-refused-g-cache">Cache</span><div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-secret-refused-cache-invalidated" aria-describedby="change-secret-refused-cache-invalidated-d"><label class="fl-checkbox__label" for="change-secret-refused-cache-invalidated">Cache invalidated</label><p class="fl-checkbox__description" id="change-secret-refused-cache-invalidated-d"><code dir="ltr">cache.invalidated</code></p></div></div></div>
+  </div>
+</div>
+<div class="fl-field" role="group" aria-labelledby="change-secret-refused-types-label" aria-describedby="change-secret-refused-types-help">
+  <div class="fl-field__label" id="change-secret-refused-types-label">Content types</div>
+  <p class="fl-field__help" id="change-secret-refused-types-help">The content events of these types only. With none chosen, every type.</p>
+  
+  <div class="admin-checks"><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-secret-refused-t-articles" checked><label class="fl-checkbox__label" for="change-secret-refused-t-articles">Articles</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-secret-refused-t-authors"><label class="fl-checkbox__label" for="change-secret-refused-t-authors">Authors</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-secret-refused-t-pages" checked><label class="fl-checkbox__label" for="change-secret-refused-t-pages">Pages</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-secret-refused-t-events"><label class="fl-checkbox__label" for="change-secret-refused-t-events">Events</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-secret-refused-t-tags"><label class="fl-checkbox__label" for="change-secret-refused-t-tags">Tags</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-secret-refused-t-homepage"><label class="fl-checkbox__label" for="change-secret-refused-t-homepage">Homepage</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-secret-refused-t-navigation"><label class="fl-checkbox__label" for="change-secret-refused-t-navigation">Navigation</label></div><div class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="change-secret-refused-t-footer"><label class="fl-checkbox__label" for="change-secret-refused-t-footer">Footer</label></div></div>
+</div>
+<div class="fl-field" role="group" aria-labelledby="change-secret-refused-headers-label" aria-describedby="change-secret-refused-headers-help">
+  <div class="fl-field__label" id="change-secret-refused-headers-label">Headers</div>
+  <p class="fl-field__help" id="change-secret-refused-headers-help">Sent with every delivery, such as the receiver's credentials. Their values are kept secret and never shown again.</p>
+  
+  <div class="admin-header" role="group" aria-labelledby="change-secret-refused-h1-t">
+  <div class="fl-cluster fl-cluster--between fl-cluster--gap-2"><span class="fl-field__label" id="change-secret-refused-h1-t">Header 1</span><button class="fl-button fl-button--subtle fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg>Remove<span class="fl-visually-hidden"> header 1</span></button></div>
+  <div class="admin-header__fields">
+<div class="fl-field">
+  <label class="fl-field__label" for="change-secret-refused-h1-name">Name<span class="fl-visually-hidden"> of header 1</span> <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="change-secret-refused-h1-name" value="Authorization" maxlength="100" autocomplete="off" readonly required></span>
+</div>
+<div class="fl-field">
+  <label class="fl-field__label" for="change-secret-refused-h1-value">Value<span class="fl-visually-hidden"> of header 1</span></label>
+  <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="password" id="change-secret-refused-h1-value" maxlength="1024" autocomplete="new-password" placeholder="Stored" aria-describedby="change-secret-refused-h1-value-help"></span>
+  <p class="fl-field__help" id="change-secret-refused-h1-value-help">Leave it empty to keep the stored value.</p>
+</div>
+  </div>
+</div>
+  <div><button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add a header</button></div>
+</div>
+<div class="fl-field"><div class="fl-switch"><input class="fl-switch__control" type="checkbox" role="switch" id="change-secret-refused-enabled" checked aria-describedby="change-secret-refused-enabled-d"><label class="fl-switch__label" for="change-secret-refused-enabled">Enabled</label><p class="fl-switch__description" id="change-secret-refused-enabled-d">A disabled webhook gets no deliveries.</p></div></div>
+    </div>
+  </div>
+  <footer class="fl-drawer__footer">
+    <button class="fl-button" type="button" command="close" commandfor="change-secret-refused">Cancel</button><button class="fl-button fl-button--primary" type="button" command="show-popover" commandfor="saved-toast">Save</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="delete-dialog" role="alertdialog" aria-labelledby="delete-dialog-title" aria-describedby="delete-dialog-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="delete-dialog-title">Delete the webhook Website rebuild?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="delete-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+<p class="admin-text" id="delete-dialog-text">The webhook Website rebuild and its delivery log are deleted, and no delivery is sent to it again. This cannot be undone.</p>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="delete-dialog" autofocus>Cancel</button><button class="fl-button fl-button--primary fl-button--danger" type="button" command="show-popover" commandfor="deleted-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg>Delete the webhook</button>
+  </footer>
+</dialog>
+<div class="fl-toast-region" id="saved-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The webhook Website rebuild was saved.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="saved-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+<div class="fl-toast-region" id="deleted-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The webhook Website rebuild was deleted.</p></div><button class="fl-toast__close" type="button" aria-label="Close" command="hide-popover" commandfor="deleted-toast"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+
+<!-- frame: start -->
+  </main>
+
+  <dialog class="fl-command-palette" id="palette" closedby="any" aria-label="Go to a page">
+    <div class="fl-command-palette__search">
+      <svg class="fl-icon fl-icon--l" aria-hidden="true"><use href="#i-search"/></svg>
+      <input class="fl-command-palette__input" type="text" role="combobox" aria-label="Go to a page" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" aria-activedescendant="palette-o1" placeholder="Go to a page or start an entry" autocomplete="off" spellcheck="false">
+      <kbd class="fl-kbd">Esc</kbd>
+    </div>
+    <div class="fl-command-palette__list" role="listbox" id="palette-list" aria-label="Results">
+      <div class="fl-command-palette__group" role="group" aria-labelledby="palette-g1">
+        <div class="fl-command-palette__label" id="palette-g1">Go to</div>
+        <a class="fl-command-palette__option" role="option" id="palette-o1" aria-selected="true" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-house"/></svg><span class="fl-command-palette__text">Home</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o2" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-activity"/></svg><span class="fl-command-palette__text">Activity log</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o3" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Articles<span class="fl-command-palette__meta">Collection</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o4" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Authors<span class="fl-command-palette__meta">Collection</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o5" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Pages<span class="fl-command-palette__meta">Collection</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o6" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Events<span class="fl-command-palette__meta">Collection</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o7" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Tags<span class="fl-command-palette__meta">Collection · Global</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o8" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-command-palette__text">Homepage<span class="fl-command-palette__meta">Singleton</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o9" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-command-palette__text">Navigation<span class="fl-command-palette__meta">Singleton</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o10" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-command-palette__text">Footer<span class="fl-command-palette__meta">Singleton</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o11" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-image"/></svg><span class="fl-command-palette__text">Media</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o12" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-sliders-horizontal"/></svg><span class="fl-command-palette__text">Image presets<span class="fl-command-palette__meta">Media</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o13" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg><span class="fl-command-palette__text">Trash</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o14" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up-down"/></svg><span class="fl-command-palette__text">Export and import</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o15" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Users<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o16" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Roles<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o17" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">API keys<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o18" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Members<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o19" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Plugins<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o20" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Jobs<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o21" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Diagnostics<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o22" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">MCP clients<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o23" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">MCP instructions<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o24" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">MCP prompts<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o25" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">AI usage<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o26" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-command-palette__text">Site settings<span class="fl-command-palette__meta">Settings</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o27" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-command-palette__text">Sites and locales<span class="fl-command-palette__meta">Settings</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o28" aria-selected="false" href="multisite-sites.html"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-command-palette__text">All sites<span class="fl-command-palette__meta">Settings</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o29" aria-selected="false" href="webhooks.html"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-command-palette__text">Webhooks<span class="fl-command-palette__meta">Settings</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o30" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-user"/></svg><span class="fl-command-palette__text">Account</span></a>
+      </div>
+      <div class="fl-command-palette__group" role="group" aria-labelledby="palette-g2">
+        <div class="fl-command-palette__label" id="palette-g2">New entry</div>
+        <a class="fl-command-palette__option" role="option" id="palette-o31" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Articles</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o32" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Authors</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o33" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Pages</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o34" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Events</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o35" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Tags</span></a>
+      </div>
+    </div>
+    <p class="fl-command-palette__empty" role="status" hidden><svg class="fl-icon fl-icon--l" aria-hidden="true"><use href="#i-search"/></svg><strong>Nothing matches</strong><span>Try the name of a content type or of a page.</span></p>
+    <footer class="fl-command-palette__footer">
+      <span><kbd class="fl-kbd"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-arrow-up"/></svg></kbd><kbd class="fl-kbd"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-arrow-down"/></svg></kbd> to move</span>
+      <span><kbd class="fl-kbd">Enter</kbd> to open</span>
+      <span><kbd class="fl-kbd">Esc</kbd> to close</span>
+    </footer>
+  </dialog>
+</div>
+<!-- frame: end -->
+</body>
+</html>
