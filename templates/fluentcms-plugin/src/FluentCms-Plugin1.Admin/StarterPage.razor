@@ -1,51 +1,149 @@
 @page "/starter-plugin"
 @attribute [AdminPage("/starter-plugin", Permission = StarterAdminPlugin.NotesManage)]
-@attribute [AdminMenuItem("Starter.Menu", Section = AdminSection.Content, Icon = "document", Order = 100)]
+@attribute [AdminMenuItem("Starter.Menu", Section = AdminSection.Content, Icon = "file-text", Order = 100)]
 @inject IAdminPluginServices Plugins
+@inject IAdminFormats Formats
+@inject IFlToastService Toasts
 @inject IStringLocalizer<StarterAdminResources> Text
 
 @* A page's route is under /starter-plugin, the plugin's name, and is declared twice: @page for the router and [AdminPage]
-   for the manifest. The menu item links to the page and takes its permission. *@
-<h1 id="starter-notes-heading">@Text["Starter.Notes.Heading"]</h1>
+   for the manifest. The menu item links to the page and takes its permission. The page draws its header and its content
+   with the classes and the components of FluentCMS.Components, as the admin's own pages do. *@
+<div class="fl-stack fl-app-shell__page">
+    <header class="fl-page-header">
+        <div class="fl-page-header__main">
+            <div class="fl-page-header__heading">
+                <h1 class="fl-page-header__title" tabindex="-1">@Text["Starter.Notes.Heading"]</h1>
+                @if (notes is { Count: > 0 })
+                {
+                    <span class="fl-page-header__count">@notes.Count</span>
+                }
+            </div>
+        </div>
+        <div class="fl-page-header__actions">
+            <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" OnClick="StartAdd" aria-haspopup="dialog">@Text["Starter.Notes.Add"]</FlButton>
+        </div>
+    </header>
 
-<FlCard aria-labelledby="starter-notes-heading">
-    @if (failure is not null)
-    {
-        <p role="alert">@failure</p>
-    }
-    else if (notes is null)
-    {
-        <p>@Text["Starter.Notes.Loading"]</p>
-    }
-    else if (notes.Count == 0)
-    {
-        <p>@Text["Starter.Notes.Empty"]</p>
-    }
-    else
-    {
-        <ul>
-            @foreach (var note in notes)
+    <FlCard Flush="@(failure is null && notes is { Count: > 0 })" aria-label="@Text["Starter.Notes.Heading"]">
+        @if (failure is not null)
+        {
+            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@failure</FlAlert>
+        }
+        else if (notes is null)
+        {
+            <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@Text["Starter.Notes.Loading"]</p>
+        }
+        else if (notes.Count == 0)
+        {
+            <FlEmptyState Size="FlSize.Small" Icon="FlIcons.FileText" Title="@Text["Starter.Notes.Empty"]">
+                <Actions>
+                    <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" OnClick="StartAdd" aria-haspopup="dialog">@Text["Starter.Notes.Add"]</FlButton>
+                </Actions>
+            </FlEmptyState>
+        }
+        else
+        {
+            <FlTable TRow="StarterNote" Label="@Text["Starter.Notes.Heading"]" Rows="@notes" RowId="@(note => note.Id.ToString())" Columns="@Columns" Flush />
+        }
+    </FlCard>
+</div>
+
+@* A short form is a dialog. A refusal of the server shows in the dialog, a text it does not take at the field. *@
+<FlDialog id="starter-add-dialog" Size="FlSize.Small" Title="@Text["Starter.Notes.Add"]" Open="@adding" OnClose="@(() => adding = false)">
+    <ChildContent>
+        <form id="starter-add-form" class="fl-stack fl-stack--gap-4" @onsubmit="AddAsync">
+            @if (addFailure is { } refused)
             {
-                <li @key="note.Id">@note.Text</li>
+                <FlAlert Tone="FlBadgeTone.Danger" Assertive Title="@refused.Title">@refused.Text</FlAlert>
             }
-        </ul>
-    }
-</FlCard>
+            <FlField Label="@Text["Starter.Notes.Text"]" Help="@Text["Starter.Notes.TextHelp"]" Error="@textError" Required="true">
+                <FlTextArea @bind-Value="draft" Rows="4" MaxLength="500" UpdateOnInput autofocus />
+            </FlField>
+        </form>
+    </ChildContent>
+    <Footer>
+        <FlButton OnClick="@(() => adding = false)">@Text["Starter.Notes.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="starter-add-form" Busy="@busy" Disabled="@(busy || string.IsNullOrEmpty(draft))">
+            @Text["Starter.Notes.AddConfirm"]
+        </FlButton>
+    </Footer>
+</FlDialog>
 
 @code {
+    // The longest note the server takes, StarterEndpoints' rule.
+    private const int MaxLength = 500;
+
     private IReadOnlyList<StarterNote>? notes;
     private string? failure;
+    private bool adding;
+    private string? draft;
+    private string? textError;
+    private (string? Title, string Text)? addFailure;
+    private bool busy;
 
-    protected override async Task OnInitializedAsync()
+    private StarterApi Api => Plugins.ProviderOf(GetType()).GetRequiredService<StarterApi>();
+
+    private IReadOnlyList<FlColumn<StarterNote>> Columns =>
+    [
+        new("text", Text["Starter.Notes.Text"], note => @<text>@note.Text</text>),
+        new("added", Text["Starter.Notes.AddedAt"], note => @<time datetime="@note.CreatedAt.ToString("O", System.Globalization.CultureInfo.InvariantCulture)">@Formats.FormatDateTime(note.CreatedAt)</time>),
+    ];
+
+    protected override Task OnInitializedAsync() => ReadAsync();
+
+    private async Task ReadAsync()
     {
+        failure = null;
         try
         {
-            notes = await Plugins.ProviderOf(GetType()).GetRequiredService<StarterApi>().NotesAsync(CancellationToken.None);
+            notes = await Api.NotesAsync(CancellationToken.None);
         }
         catch (ApiProblemException problem)
         {
             // Such as a 403 for a user whose role lost the permission.
             failure = StarterApi.Describe(problem) ?? Text["Starter.Notes.Failed"];
+        }
+    }
+
+    private void StartAdd() => (adding, draft, textError, addFailure) = (true, null, null, null);
+
+    private async Task AddAsync()
+    {
+        if (busy || string.IsNullOrEmpty(draft))
+        {
+            return;
+        }
+
+        (textError, addFailure) = (null, null);
+        // The server's rule, checked here too so that a blank note is not sent.
+        if (string.IsNullOrWhiteSpace(draft) || draft.Length > MaxLength)
+        {
+            textError = Text["Starter.Notes.TextRange"];
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            await Api.AddNoteAsync(draft, CancellationToken.None);
+            adding = false;
+            Toasts.Show(new FlToastMessage { Title = Text["Starter.Notes.Added"], Tone = FlBadgeTone.Success });
+            await ReadAsync();
+        }
+        catch (ApiProblemException problem) when (problem.Problem.Status == 400)
+        {
+            textError = problem.Problem.Errors.FirstOrDefault(error => string.Equals(error.Path, "text", StringComparison.OrdinalIgnoreCase))?.Message
+                ?? Text["Starter.Notes.TextRange"];
+        }
+        catch (ApiProblemException problem)
+        {
+            // 409 "Too many notes" when the site holds its most, 503 "Notes busy" while other notes are being added.
+            addFailure = (problem.Problem.Title, problem.Problem.Detail ?? Text["Starter.Notes.AddFailed"]);
+        }
+        finally
+        {
+            busy = false;
         }
     }
 }

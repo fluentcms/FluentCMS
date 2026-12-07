@@ -27,6 +27,36 @@
   <data name="Starter.Notes.Failed" xml:space="preserve">
     <value>The notes could not be read.</value>
   </data>
+  <data name="Starter.Notes.Add" xml:space="preserve">
+    <value>Add a note</value>
+  </data>
+  <data name="Starter.Notes.AddConfirm" xml:space="preserve">
+    <value>Add the note</value>
+  </data>
+  <data name="Starter.Notes.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Starter.Notes.Text" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="Starter.Notes.TextHelp" xml:space="preserve">
+    <value>1 to 500 characters.</value>
+  </data>
+  <data name="Starter.Notes.TextRange" xml:space="preserve">
+    <value>A note has 1 to 500 characters.</value>
+  </data>
+  <data name="Starter.Notes.AddedAt" xml:space="preserve">
+    <value>Added</value>
+  </data>
+  <data name="Starter.Notes.Added" xml:space="preserve">
+    <value>The note is added.</value>
+  </data>
+  <data name="Starter.Notes.AddFailed" xml:space="preserve">
+    <value>The note could not be added.</value>
+  </data>
+  <data name="Starter.Settings.Loading" xml:space="preserve">
+    <value>Loading the settings…</value>
+  </data>
   <data name="Starter.Settings.Heading" xml:space="preserve">
     <value>Notes settings</value>
   </data>
