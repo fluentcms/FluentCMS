@@ -1770,7 +1770,7 @@
     // block included, so each link names a target of the form's own that hands the focus on to the field's editor.
     private RenderFragment Summary(SaveFailure failure) => __builder =>
     {
-        <FlProblemSummary @ref="summary" id="@IdOf("entry-problems")" Title="@NotDoneErrors(failure.Action)" Problems="@Problems" />
+        <FlProblemSummary @ref="summary" id="@IdOf("entry-problems")" Title="@NotDoneErrors(failure.Action)" Problems="@ProblemsOf(failure.Action)" />
         <div class="fl-visually-hidden">
             @foreach (var (problemField, _) in FieldProblems)
             {
@@ -1779,13 +1779,18 @@
         </div>
     };
 
-    private IReadOnlyList<FlProblem> Problems =>
-    [
-        .. formErrors.Where(error => !string.IsNullOrWhiteSpace(error.Message)).Select(error => new FlProblem(error.Message!)),
-        .. FieldProblems.Select(problem => new FlProblem(problem.Message.Length == 0
-            ? FieldEditorBase.LabelOf(problem.Field)
-            : $"{FieldEditorBase.LabelOf(problem.Field)}: {problem.Message}") { For = ProblemTargetId(problem.Field) }),
-    ];
+    // The library's summary draws nothing without a problem, so a refusal that names none still shows and takes focus.
+    private IReadOnlyList<FlProblem> ProblemsOf(EntryAction action)
+    {
+        IReadOnlyList<FlProblem> problems =
+        [
+            .. formErrors.Where(error => !string.IsNullOrWhiteSpace(error.Message)).Select(error => new FlProblem(error.Message!)),
+            .. FieldProblems.Select(problem => new FlProblem(problem.Message.Length == 0
+                ? FieldEditorBase.LabelOf(problem.Field)
+                : $"{FieldEditorBase.LabelOf(problem.Field)}: {problem.Message}") { For = ProblemTargetId(problem.Field) }),
+        ];
+        return problems.Count > 0 ? problems : [new FlProblem(NotDoneErrors(action))];
+    }
 
     // The problem of the last action other than a refused save, which stays on the page.
     private RenderFragment Problem(SaveFailure failure) => __builder =>

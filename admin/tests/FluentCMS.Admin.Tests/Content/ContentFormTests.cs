@@ -208,6 +208,19 @@ public sealed class ContentFormTests : ContentFormTestContext
     }
 
     [Fact]
+    public void ARefusedSaveThatNamesNoProblemIsStillShownAndFocused()
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        var app = Load($"content/article/{id:D}");
+        Content.NextWrite = _ => FakeContent.Invalid(("", " "));
+
+        Save(app);
+
+        app.WaitForAssertion(() => Problems(app).ShouldBe([Text("Content.Form.NotSavedErrors")]));
+        app.WaitForAssertion(() => Focused().ShouldBe(Reference(app.FindComponent<FlProblemSummary>().Instance, "_element")));
+    }
+
+    [Fact]
     public void ASaveTheServerCouldNotReachIsRetriedWithTheSameKeyAndBody()
     {
         var app = Load("content/article/new");
