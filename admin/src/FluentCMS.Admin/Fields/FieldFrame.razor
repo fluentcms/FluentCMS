@@ -1,15 +1,19 @@
 @* The frame of a field as a core editor draws it (admin/design/entry-fields.html), with the parts the form gives the editor
    (FieldParts): its place in the grid, the mark after its label and its actions. A field of one control is the library's
    field, which wires its label, error, help and counter to the control; the editor's note joins the help, and what follows
-   them stands with the field's actions. A group of the editor's own controls, a frame that takes focus itself and a switch,
-   which carries its own label, are written by hand on the library's classes: the library's field makes a group only of the
-   library's controls and has no focus of its own. The parts are named after the control's id, as the library names them.
-   It is public because Razor finds only a public component in markup. *@
+   them stands with the field's actions. A group is the library's field as a group, which takes focus itself through its id
+   when the editor has no control to take it. A field without a label, as a switch that carries its own, and a group that
+   holds other fields' editors are written by hand on the library's classes: the library's field would take the bare
+   controls of those editors, such as a switch, into its group. The parts are named after the control's id, as the library
+   names them. It is public because Razor finds only a public component in markup. *@
+@using Microsoft.Extensions.DependencyInjection
 @inject IStringLocalizer<AdminResources> L
+@inject IServiceProvider Services
 
 @if (IsLibraryField)
 {
-    <FlField class="@Parts?.Class" Label="@(Label!)" For="@Id" Required="@Required" Error="@Error" Help="@JoinedHelp" Hint="@Meta"
+    <FlField class="@Parts?.Class" Label="@(Label!)" Group="@Group" For="@Id" id="@(Focusable ? Id : null)" tabindex="@(Focusable ? "-1" : null)"
+             Required="@Required" Error="@Error" Help="@JoinedHelp" Hint="@Meta"
              Mark="@(Parts?.Mark is null ? null : FlIcons.Globe)" MarkText="@MarkText"
              Actions="@FieldActions">
         @ChildContent
@@ -95,6 +99,10 @@ else
     [Parameter]
     public bool Focusable { get; set; }
 
+    // The group holds the editors of other fields, whose bare controls the library's field would take into its group.
+    [Parameter]
+    public bool HoldsEditors { get; set; }
+
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
@@ -109,7 +117,7 @@ else
     private FieldParts? Parts { get; set; }
 
     // The library's field shows a counter of its own control, so a counter of the editor's, which may be over, needs this frame.
-    private bool IsLibraryField => Label is not null && !Group && !Focusable && !MetaOver;
+    private bool IsLibraryField => Label is not null && !MetaOver && (Group ? !HoldsEditors : !Focusable);
 
     // The form marks only a field with a value per locale, which the library's field draws from its icon and text.
     private string? MarkText => Parts?.Mark is null ? null : L["Content.Field.PerLocale"].Value;
@@ -131,7 +139,11 @@ else
         (var after, var actions) => @<text>@after@actions</text>,
     };
 
-    public ValueTask FocusAsync() => Focusable && element.Context is not null ? element.FocusAsync() : ValueTask.CompletedTask;
+    // The document's interop is asked for only here, so that a host that renders the frame without focusing it needs none.
+    public ValueTask FocusAsync() =>
+        !Focusable ? ValueTask.CompletedTask
+        : IsLibraryField ? Services.GetRequiredService<DocumentInterop>().FocusAsync(Id)
+        : element.Context is not null ? element.FocusAsync() : ValueTask.CompletedTask;
 
     // A help of the schema may be blank, which is no help.
     internal static string? Shown(string? help) => string.IsNullOrWhiteSpace(help) ? null : help;

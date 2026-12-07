@@ -69,8 +69,9 @@ public sealed class FieldEditorTests : AdminTestContext
         Begin();
         var editor = RenderEditor(FieldOf(type), parameters: new() { [nameof(FieldEditorBase.Errors)] = new List<ApiProblemError> { new() { Path = "field", Message = "Too long" } } });
 
+        // The boxes of a group are invalid, and the group around them carries the description.
         var invalid = editor.Find("[aria-invalid=true]");
-        var described = invalid.GetAttribute("aria-describedby")!.Split(' ').Select(id => editor.Find($"#{id}").TextContent);
+        var described = (invalid.GetAttribute("aria-describedby") ?? invalid.Closest("[role=group]")!.GetAttribute("aria-describedby"))!.Split(' ').Select(id => editor.Find($"#{id}").TextContent);
         described.ShouldContain(text => text.Contains("Too long", StringComparison.Ordinal));
     }
 
@@ -301,7 +302,8 @@ public sealed class FieldEditorTests : AdminTestContext
         toggle.GetAttribute("aria-describedby").ShouldBe(editor.Find(".fl-switch__description").Id);
     }
 
-    // As before the rebuild, a required switch has the required mark, and the form's mark follows it inside its label.
+    // As before the rebuild, a required switch has the required mark, and the form's mark of a value per locale follows it inside
+    // its label.
     [Fact]
     public void ARequiredSwitchHasTheRequiredMarkAndTheFormsMark()
     {
@@ -309,8 +311,8 @@ public sealed class FieldEditorTests : AdminTestContext
         RenderFragment mark = builder => builder.AddMarkupContent(0, "<span class=\"mark\">Mark</span>");
         var editor = RenderEditor(FieldOf("boolean"), parts: new FieldParts { Mark = mark }, parameters: new() { [nameof(FieldEditorBase.Required)] = true });
 
-        editor.Find(".fl-switch__label > .fl-field__required").TextContent.ShouldBe("*");
-        editor.Find(".fl-switch__label > .fl-field__required + .mark").ShouldNotBeNull();
+        editor.Find(".fl-switch__label > .fl-switch__required").TextContent.ShouldBe("*");
+        editor.Find(".fl-switch__label > .fl-switch__required + .fl-switch__mark + .fl-visually-hidden").TextContent.ShouldBe(" (a value per locale)");
         editor.Find("input[role=switch]").GetAttribute("aria-required").ShouldBe("true");
     }
 

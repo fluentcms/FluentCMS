@@ -4,7 +4,7 @@ using Microsoft.JSInterop;
 namespace FluentCMS.Admin.Interop;
 
 // The allow-listed user of IJSRuntime for the document (spec 3.1): its lang and dir, its theme, the branding's accent as a
-// custom property, the return of focus to an opener, the close of a dialog, focus inside a dialog, focus on the page's heading, the question of a closed tab with unsaved forms,
+// custom property, the return of focus to an opener, the close of a dialog, focus inside a dialog, focus on an element by its id, focus on the page's heading, the question of a closed tab with unsaved forms,
 // the keyboard shortcuts of a form, and a text put on the clipboard.
 internal sealed class DocumentInterop(IJSRuntime js) : IAsyncDisposable
 {
@@ -60,6 +60,13 @@ internal sealed class DocumentInterop(IJSRuntime js) : IAsyncDisposable
     {
         var document = await Module();
         await document.InvokeVoidAsync("focusInDialog", dialogId, elementId);
+    }
+
+    // An element the library draws without a reference of its own, such as a field's group.
+    public async ValueTask FocusAsync(string id)
+    {
+        var document = await Module();
+        await document.InvokeVoidAsync("focusElement", id);
     }
 
     // On a route change, and after a drawer closed on one (spec 4.18). A dialog of the component library gives focus back to

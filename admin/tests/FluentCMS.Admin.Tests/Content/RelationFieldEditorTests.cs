@@ -149,8 +149,9 @@ public sealed class RelationFieldEditorTests : RelationTesting
 
         await editor.InvokeAsync(() => editor.Instance.FocusAsync().AsTask());
 
-        FocusedReference.ShouldNotBeNull().ShouldBe(ReferenceOf(editor.FindComponent<FieldFrame>().Instance));
-        editor.Find(".fl-field").GetAttribute("tabindex").ShouldBe("-1");
+        var group = editor.Find(".fl-field");
+        group.GetAttribute("tabindex").ShouldBe("-1");
+        Document.VerifyInvoke("focusElement").Arguments.ShouldHaveSingleItem().ShouldBe(group.Id);
     }
 
     [Fact]
@@ -174,8 +175,7 @@ public sealed class RelationFieldEditorTests : RelationTesting
         StartShell();
         var editor = Editor(Relation("tags", "tag", multiple: true), Ids(a, a, a), errors: [new ApiProblemError { Path = "tags", Message = "Keep at most 2 items. This has 3." }]);
 
-        var group = editor.Find(".fl-field");
-        group.GetAttribute("aria-invalid").ShouldBe("true");
+        var group = editor.Find(".fl-field[role=group]");
         var error = editor.Find(".fl-field__error");
         error.TextContent.ShouldBe("Keep at most 2 items. This has 3.");
         group.GetAttribute("aria-describedby").ShouldBe(error.Id);
