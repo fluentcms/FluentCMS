@@ -1,41 +1,50 @@
 @* The permissions of a role (A12 to A16, A19, A20; admin/design/roles-role.html): the grid of content types by operation, the
    check lists of core's, the plugins' and the settings' permissions, and "All grants", every grant as it is stored with the
    field that adds one by its name. Each box is a view over the draft (GrantBoxes), so nothing the role was read with is lost
-   or widened by the view; the limits of a grant and the grants of a box with several are changed in the page's drawer. *@
+   or widened by the view; the limits of a grant and the grants of a box with several are changed in the page's drawer. The
+   grid stays built on the table, not FlCheckboxGrid: its row and column of patterns are grants of their own and not "tick
+   all", and it has "2 grants" in place of a box, a lock on a box that stays tickable, and a box marked invalid. *@
 @using FluentCMS.Admin.Fields
 @inject AdminContext Context
 @inject IFlToastService Toasts
 @inject IStringLocalizer<RolesResources> L
 @inject IStringLocalizer<AdminResources> AdminL
 
-<FlCard Title="@L["Roles.Grants.Heading"]">
-    <div class="fl-stack fl-stack--gap-4">
-        @if (Refused)
-        {
-            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@L["Roles.Editor.GrantsRefused"]</FlAlert>
-        }
-        @if (Grants.Any(grant => !Catalogue.Holds(grant.Permission, RoleSite)))
-        {
-            <FlAlert Tone="FlBadgeTone.Warning" Icon="FlIcons.Lock">@L["Roles.Grants.NotHeldNote"]</FlAlert>
-        }
-        @if (Boxes.Wider is { Count: > 0 } wider)
-        {
-            <div role="note"><FlAlert Tone="FlBadgeTone.Info" Announce="false">@Named(wider.Count == 1 ? "Roles.Grants.Wider" : "Roles.Grants.WiderMany", wider)</FlAlert></div>
-        }
-        <FlTabs id="@($"{id}-tabs")" Label="@L["Roles.Grants.Kinds"]" Value="@Tab" ValueChanged="@(value => TabChanged.InvokeAsync(value))">
-            <FlTab Value="@nameof(GrantTab.Content)" Text="@L["Roles.Source.content"]" Count="@Count(GrantTab.Content)">@Grid()</FlTab>
-            <FlTab Value="@nameof(GrantTab.Core)" Text="@L["Roles.Source.core"]" Count="@Count(GrantTab.Core)">@CheckList(Boxes.Listed(GrantTab.Core))</FlTab>
-            @if (Boxes.Listed(GrantTab.Plugins).Count > 0)
+@{
+    var notHeld = Grants.Any(grant => !Catalogue.Holds(grant.Permission, RoleSite));
+    var wider = Boxes.Wider;
+}
+<FlCard Title="@L["Roles.Grants.Heading"]" Flush>
+    @if (Refused || notHeld || wider.Count > 0)
+    {
+        <div class="fl-card__intro fl-stack fl-stack--gap-4">
+            @if (Refused)
             {
-                <FlTab Value="@nameof(GrantTab.Plugins)" Text="@L["Roles.Source.plugin"]" Count="@Count(GrantTab.Plugins)">@PluginLists()</FlTab>
+                <FlAlert Tone="FlBadgeTone.Danger" Assertive>@L["Roles.Editor.GrantsRefused"]</FlAlert>
             }
-            @if (Boxes.Listed(GrantTab.Settings).Count > 0)
+            @if (notHeld)
             {
-                <FlTab Value="@nameof(GrantTab.Settings)" Text="@L["Roles.Source.settings"]" Count="@Count(GrantTab.Settings)">@CheckList(Boxes.Listed(GrantTab.Settings))</FlTab>
+                <FlAlert Tone="FlBadgeTone.Warning" Icon="FlIcons.Lock">@L["Roles.Grants.NotHeldNote"]</FlAlert>
             }
-            <FlTab Value="@nameof(GrantTab.All)" Text="@L["Roles.Grants.All"]" Count="@Count(GrantTab.All)">@AllGrants()</FlTab>
-        </FlTabs>
-    </div>
+            @if (wider.Count > 0)
+            {
+                <div role="note"><FlAlert Tone="FlBadgeTone.Info" Announce="false">@Named(wider.Count == 1 ? "Roles.Grants.Wider" : "Roles.Grants.WiderMany", wider)</FlAlert></div>
+            }
+        </div>
+    }
+    <FlTabs id="@($"{id}-tabs")" Label="@L["Roles.Grants.Kinds"]" Contained Value="@Tab" ValueChanged="@(value => TabChanged.InvokeAsync(value))">
+        <FlTab Value="@nameof(GrantTab.Content)" Text="@L["Roles.Source.content"]" Count="@Count(GrantTab.Content)">@Grid()</FlTab>
+        <FlTab Value="@nameof(GrantTab.Core)" Text="@L["Roles.Source.core"]" Count="@Count(GrantTab.Core)"><div class="fl-tabs__inset">@CheckList(Boxes.Listed(GrantTab.Core))</div></FlTab>
+        @if (Boxes.Listed(GrantTab.Plugins).Count > 0)
+        {
+            <FlTab Value="@nameof(GrantTab.Plugins)" Text="@L["Roles.Source.plugin"]" Count="@Count(GrantTab.Plugins)"><div class="fl-tabs__inset">@PluginLists()</div></FlTab>
+        }
+        @if (Boxes.Listed(GrantTab.Settings).Count > 0)
+        {
+            <FlTab Value="@nameof(GrantTab.Settings)" Text="@L["Roles.Source.settings"]" Count="@Count(GrantTab.Settings)"><div class="fl-tabs__inset">@CheckList(Boxes.Listed(GrantTab.Settings))</div></FlTab>
+        }
+        <FlTab Value="@nameof(GrantTab.All)" Text="@L["Roles.Grants.All"]" Count="@Count(GrantTab.All)"><div class="fl-tabs__inset">@AllGrants()</div></FlTab>
+    </FlTabs>
 </FlCard>
 
 @code {
@@ -250,25 +259,22 @@
             }
             <FlField Label="@L["Roles.Grants.Permission"]" For="@($"{id}-add")" Help="@L["Roles.Grants.AddHelp"]" Error="@addError">
                 <form class="fl-cluster fl-cluster--gap-2" @onsubmit="AddAsync">
-                    <FlTextInput Mono id="@($"{id}-add")" list="@($"{id}-names")" autocomplete="off" Disabled="@Disabled" @bind-Value="adding" />
+                    <FlCombobox TValue="string" id="@($"{id}-add")" Options="@Suggestions" AllowNew Disabled="@Disabled" @bind-Value="adding" />
                     <FlButton Type="FlButtonType.Submit" Icon="FlIcons.Plus" Disabled="@Disabled">@L["Roles.Grants.Add"]</FlButton>
                 </form>
-                <datalist id="@($"{id}-names")">
-                    @foreach (var name in Suggestions)
-                    {
-                        <option value="@name"></option>
-                    }
-                </datalist>
             </FlField>
         </div>
     };
 
     // The catalogue as suggestions: every permission, the patterns of the grid and each name of the catalogue.
-    private IEnumerable<string> Suggestions =>
-        new[] { GrantCatalogue.Everything, GrantBoxes.Cell(null, null) }
+    private IReadOnlyList<FlComboboxOption> Suggestions =>
+    [
+        .. new[] { GrantCatalogue.Everything, GrantBoxes.Cell(null, null) }
             .Concat(Catalogue.Offered(GrantCatalogue.Content).Where(name => name.Contains('*', StringComparison.Ordinal)))
             .Concat(Catalogue.Entries.Select(entry => entry.Name))
-            .Distinct(StringComparer.Ordinal);
+            .Distinct(StringComparer.Ordinal)
+            .Select(name => new FlComboboxOption(name, name)),
+    ];
 
     private string? GivenBy(GrantBox box) => box.State == BoxState.Given ? L["Roles.Grants.GivenBy", string.Join(", ", box.GivenBy)].Value : null;
 
