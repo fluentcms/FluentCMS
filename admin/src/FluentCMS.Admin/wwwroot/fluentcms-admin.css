@@ -652,8 +652,7 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
    fit; the library lays checkboxes in a cluster, which makes a ragged block of
    sixteen. A header of a webhook: its number and Remove over its name and its
    value, side by side where they fit; the library has no repeated group of
-   fields. An alert or a status line above the flush table of the deliveries
-   gets the inset of the card around it. */
+   fields. */
 .admin-checks {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
@@ -678,8 +677,4 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
       min-inline-size: 0;
     }
   }
-}
-
-.admin-card-lead {
-  padding: var(--fl-inset-m) var(--fl-inset-m) 0;
 }

@@ -25,10 +25,10 @@
                     </FlField>
                     break;
                 case Step.Choose when images is null:
-                    <p class="admin-text" role="status">@L["Ai.Panel.ReadingImages"]</p>
+                    <p class="fl-dialog__description" role="status">@L["Ai.Panel.ReadingImages"]</p>
                     break;
                 case Step.Choose when images.Count == 0:
-                    <p class="admin-text">@L["Ai.Panel.NoImage"]</p>
+                    <p class="fl-dialog__description">@L["Ai.Panel.NoImage"]</p>
                     break;
                 case Step.Choose:
                     <FlField Label="@L["Ai.Panel.Image"]">
@@ -39,7 +39,7 @@
                     @Problem(failed)
                     @if (failed.Said)
                     {
-                        <p class="admin-text">@L["Ai.Panel.Unchanged"]</p>
+                        <p class="fl-dialog__description">@L["Ai.Panel.Unchanged"]</p>
                     }
                     break;
                 default:
@@ -68,7 +68,7 @@
                     }
                     @if (step == Step.Streaming)
                     {
-                        <p class="admin-text" role="status">@L["Ai.Panel.Writing"]</p>
+                        <p class="fl-dialog__description" role="status">@L["Ai.Panel.Writing"]</p>
                     }
                     else if (TargetName is { } locale)
                     {
@@ -76,7 +76,7 @@
                     }
                     else if (Request.ForAsset)
                     {
-                        <p class="admin-text">@L["Ai.Panel.AssetNote"]</p>
+                        <p class="fl-dialog__description">@L["Ai.Panel.AssetNote"]</p>
                     }
                     break;
             }
@@ -462,7 +462,7 @@
     private static RenderFragment Block(string label, string text, string? locale, bool now = false) => __builder =>
     {
         <div class="fl-stack fl-stack--gap-2">
-            <p class="fl-field__label admin-text">@label</p>
+            <span class="fl-field__label">@label</span>
             <div class="@(now ? "admin-suggestion admin-suggestion--now" : "admin-suggestion")" lang="@locale" dir="auto">@text</div>
         </div>
     };
