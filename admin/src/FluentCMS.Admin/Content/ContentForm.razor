@@ -369,6 +369,9 @@
     private JsonObject fields = [];
     private IDisposable? tracking;
     private bool restored;
+
+    // The fields whose value the restored draft changed, so a value put in from another locale says it replaced one of them.
+    private HashSet<string> keptFields = new(StringComparer.Ordinal);
     private bool saving;
     private EntryAction? running;
     private EntryAction? confirming;
@@ -693,11 +696,11 @@
             ? previewed : null;
         StopOffering();
         offering = new CancellationTokenSource();
-        tracking?.Dispose();
-        tracking = null;
+        StopTracking();
         state = FormState.Loading;
         (type, access, tabs, tabbed, read, entryId, activeTab, fieldActions) = (null, null, [], [], null, null, null, Empty);
         (restored, saveFailure, pendingCreate, publishTried, warnings, confirming) = (false, null, null, false, [], null);
+        keptFields.Clear();
         (conflict, conflictOpen, comparing, locales) = (null, false, false, null);
         (compare, namedBy, historyOpen, lastSaved) = (null, null, false, null);
         ClearErrors();
@@ -711,7 +714,8 @@
 
             if (schema.Types.FirstOrDefault(item => item.Name == Type) is not { } found)
             {
-                (state, keptPreview, pending) = (FormState.TypeNotFound, null, null);
+                (state, keptPreview) = (FormState.TypeNotFound, null);
+                DropPending();
                 return;
             }
 
@@ -769,7 +773,8 @@
             if (current == generation)
             {
                 trashed = found;
-                (state, pending) = (trashed is null ? FormState.EntryNotFound : FormState.InTrash, null);
+                state = trashed is null ? FormState.EntryNotFound : FormState.InTrash;
+                DropPending();
                 if (Panel is { } panel && found is not null)
                 {
                     await panel.FoundInTrashAsync(found.Entry);
@@ -778,11 +783,13 @@
         }
         catch (ApiProblemException problem) when (problem.Problem.Status == (int)HttpStatusCode.Forbidden && current == generation)
         {
-            (state, keptPreview, pending) = (FormState.TypeNotFound, null, null);
+            (state, keptPreview) = (FormState.TypeNotFound, null);
+            DropPending();
         }
         catch (Exception exception) when (IsFailure(exception) && current == generation)
         {
-            (state, pending) = (FormState.Failed, null);
+            state = FormState.Failed;
+            DropPending();
             type ??= Context.Schema?.Types.FirstOrDefault(item => item.Name == Type);
         }
     }
@@ -835,8 +842,20 @@
             return;
         }
 
+        var replacedKept = restored && keptFields.Contains(field.Name) && !JsonNode.DeepEquals(fields[field.Name], waiting.Value);
         Change(field, waiting.Value);
-        Tell(L["Content.FieldActions.ChangedIn", waiting.Action, FieldEditorBase.LabelOf(field), waiting.Locale], FlTone.Success);
+        Tell(L[replacedKept ? "Content.FieldActions.ChangedInKept" : "Content.FieldActions.ChangedIn", waiting.Action, FieldEditorBase.LabelOf(field), waiting.Locale],
+            replacedKept ? FlTone.Warning : FlTone.Success);
+    }
+
+    // The locale the value waits for could not be shown, so the value goes and the form says so.
+    private void DropPending()
+    {
+        if (pending is { } waiting)
+        {
+            pending = null;
+            Tell(L["Content.FieldActions.DroppedNotLoaded", waiting.Action, waiting.Locale], FlTone.Warning);
+        }
     }
 
     // A field the caller may not set at create is left to the server's default, so a create never sends it.
@@ -924,6 +943,7 @@
             return;
         }
 
+        keptFields = [.. draft.Fields.Select(member => member.Key).Where(name => !JsonNode.DeepEquals(draft.Fields[name], fields[name]))];
         fields = draft.Fields.DeepClone().AsObject();
         if (read is not null && draft.BaseVersion is { } baseVersion)
         {
@@ -939,8 +959,7 @@
 
     private Task ReloadAsync()
     {
-        tracking?.Dispose();
-        tracking = null;
+        StopTracking();
         return RemoveDraftThenLoadAsync();
     }
 
@@ -1104,8 +1123,7 @@
             if (JsonNode.DeepEquals(fields, sent))
             {
                 fields = saved.Entry.Fields.DeepClone().AsObject();
-                tracking?.Dispose();
-                tracking = null;
+                StopTracking();
             }
 
             if (draftKey.Entry is null && !IsSingleton && !InPanel)
@@ -1516,6 +1534,13 @@
         }
         else
         {
+            // The kept values are unsaved until the save goes through, also on a form that was clean before a refused publish.
+            if (!IsDirty)
+            {
+                tracking?.Dispose();
+                TrackUnsaved();
+            }
+
             await SaveAsync();
             if (open.Publishing && saveFailure is null)
             {
@@ -1567,8 +1592,7 @@
 
     private async Task DropChangesAsync()
     {
-        tracking?.Dispose();
-        tracking = null;
+        StopTracking();
         restored = false;
         await Drafts.RemoveAsync(Key, CancellationToken.None);
     }
@@ -1671,6 +1695,15 @@
     {
         tracking = Drafts.Track(this);
         leaveGuard ??= Navigation.RegisterLocationChangingHandler(OnLocationChanging);
+    }
+
+    // With nothing unsaved the guard goes too, so a clean form, or the next entry the page shows, takes no Back (#3395).
+    private void StopTracking()
+    {
+        tracking?.Dispose();
+        tracking = null;
+        leaveGuard?.Dispose();
+        leaveGuard = null;
     }
 
     private void NavigateAway(string target, bool replace = false)

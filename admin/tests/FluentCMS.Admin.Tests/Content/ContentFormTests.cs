@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Bunit;
 using FluentCMS.Admin.Content;
+using FluentCMS.Admin.Forms;
 using FluentCMS.Admin.Interop;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Plugins.Sample;
@@ -323,6 +324,62 @@ public sealed class ContentFormTests : ContentFormTestContext
         Content.Writes.ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task ACallerWhoMayNotPublishHasNoPublishShortcut()
+    {
+        Management.Access[MainSite]["types"]!["article"]!["publish"] = false;
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        var app = Load($"content/article/{id:D}");
+
+        await Shortcut(FormShortcut.Publish);
+        await Shortcut(FormShortcut.Help);
+
+        app.WaitForAssertion(() => Dialog(app, Text("Content.Form.Shortcuts.Title")).Instance.Open.ShouldBeTrue());
+        Dialog(app, Text("Content.Form.Shortcuts.Title")).FindAll("dd").Select(item => item.TextContent).ShouldNotContain(Text("Content.Form.Shortcuts.Publish"));
+        Content.Writes.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void ACreateThatEndsAfterTheUserLeftTheFormDoesNotTakeThemBack()
+    {
+        var app = Load("content/article/new");
+        Input(app, "title").Input("Hello");
+        var held = new TaskCompletionSource();
+        Management.HoldPath = path => path == "/api/management/v1/content/article" ? held.Task : null;
+        Save(app);
+        Navigation.NavigateTo("not-found");
+        app.WaitForAssertion(() => Navigation.Uri.ShouldBe("http://localhost/not-found"));
+
+        held.SetResult();
+
+        app.WaitForAssertion(() => Content.Writes.ShouldHaveSingleItem().Method.ShouldBe(HttpMethod.Post));
+        app.WaitForAssertion(() => Services.GetRequiredService<IFormDraftStore>().HasUnsavedForms.ShouldBeFalse());
+        Navigation.Uri.ShouldBe("http://localhost/not-found");
+    }
+
+    [Fact]
+    public async Task APublishWaitingOnItsSaveDoesNotPublishTheEntryTheFormMovedTo()
+    {
+        var first = Content.Add("article", new JsonObject { ["title"] = "First" });
+        var second = Content.Add("article", new JsonObject { ["title"] = "Second" });
+        var app = Load($"content/article/{first:D}");
+        Input(app, "title").Input("Changed");
+        var save = new TaskCompletionSource();
+        Management.Hold = save;
+
+        HeaderButton(app, "Publish").Click();
+        app.WaitForAssertion(() => Management.Calls.ShouldContain(call => call.Method == HttpMethod.Put));
+        Management.Hold = null;
+        Navigation.NavigateTo($"content/article/{second:D}");
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("Second"));
+        save.SetResult();
+
+        app.WaitForAssertion(() => Content.Version(first).ShouldBe(2));
+        await Task.Delay(200, Xunit.TestContext.Current.CancellationToken);
+        Content.Writes.ShouldHaveSingleItem().Method.ShouldBe(HttpMethod.Put);
+        (Content.Status(first), Content.Status(second)).ShouldBe(("draft", "draft"));
+    }
+
     // The save is done, but the form shows the entry it moved to, without the answer or a problem of the first.
     [Fact]
     public async Task AnAnswerThatEndsAfterThePageMovedToAnotherEntryLeavesItAlone()
@@ -332,7 +389,7 @@ public sealed class ContentFormTests : ContentFormTestContext
         var app = Load($"content/article/{first:D}");
         Input(app, "title").Input("Changed");
         var held = new TaskCompletionSource();
-        Management.HoldPath = path => path.EndsWith($"content/article/{first:D}", StringComparison.Ordinal) ? held.Task : null;
+        Management.HoldPath = path => path.Contains($"content/article/{first:D}?", StringComparison.Ordinal) ? held.Task : null;
         Save(app);
 
         Navigation.NavigateTo($"content/article/{second:D}");
