@@ -201,6 +201,7 @@
     {
         reading?.Cancel();
         reading?.Dispose();
+        reading = null;
         closing.Cancel();
         closing.Dispose();
     }

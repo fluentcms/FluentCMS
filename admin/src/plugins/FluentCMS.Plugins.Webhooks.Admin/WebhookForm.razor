@@ -20,7 +20,7 @@
         else if (attempted)
         {
             <FlProblemSummary @ref="summary" id="webhook-form-summary" Title="@L["Webhooks.Form.Refused"]"
-                              Problems="@([.. Errors().Select(error => new FlProblem($"{error.Label}: {error.Text}") { For = error.Id })])" />
+                              Problems="@Problems()" />
         }
 
         <FlField Label="@L["Webhooks.Form.Name"]" Required Error="@NameError" For="webhook-form-name">
@@ -327,6 +327,22 @@
         }
 
         return found;
+    }
+
+    // A refusal the fields do not show, as one of no member, keeps the server's own messages, so it is never silent.
+    private List<FlProblem> Problems()
+    {
+        List<FlProblem> problems = [.. Errors().Select(error => new FlProblem($"{error.Label}: {error.Text}") { For = error.Id })];
+        if (problems.Count == 0 && problem is { } refused)
+        {
+            problems.AddRange(refused.Errors.Select(error => error.Message).Where(message => !string.IsNullOrWhiteSpace(message)).Distinct().Select(message => new FlProblem(message)));
+            if (problems.Count == 0)
+            {
+                problems.Add(new FlProblem(L["Webhooks.Form.Refused"]));
+            }
+        }
+
+        return problems;
     }
 
     private void Choose(HashSet<string> chosen, string value, bool on, bool clearEvents)
