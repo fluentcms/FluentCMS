@@ -182,9 +182,9 @@
 
     private RenderFragment CountBadge => @<FlBadge>@L["Sites.Locales.Count", locales.Count, locales.Count(locale => locale.Enabled)]</FlBadge>;
 
-    private RenderFragment LocalesHelp => @<p class="admin-text">@L["Sites.Locales.Help"]</p>;
+    private RenderFragment LocalesHelp => @<text>@L["Sites.Locales.Help"]</text>;
 
-    private RenderFragment DefaultHelp => @<p class="admin-text">@L["Sites.Site.DefaultHelp"]</p>;
+    private RenderFragment DefaultHelp => @<text>@L["Sites.Site.DefaultHelp"]</text>;
 
     private RenderFragment RenameButton =>
         @<FlButton Size="FlSize.Small" Icon="FlIcons.Pencil" aria-haspopup="dialog" Disabled="@(busy || gone)" OnClick="AskRename">@L["Sites.Site.Rename"]</FlButton>;
