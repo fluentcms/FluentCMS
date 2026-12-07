@@ -1,0 +1,206 @@
+@* The search index of the site (spec 5.7; admin/design/search.html), for a caller who holds search.manage there: the types
+   with a searchable field, each with its rebuild, and a rebuild of every type, which the server answers with the job that
+   does it. GET /jobs/{id} is for the instance only, so a caller who holds jobs.manage for the instance gets the job as the
+   action of the toast, and any other the notice that the rebuild runs in the background. Without the types, every type is
+   still rebuilt. The page has no menu item (S1): the plugin's entry on the plugins page links to it. *@
+@attribute [Route(PageRoute)]
+@attribute [AdminPage(PageRoute, Permission = "search.manage")]
+@implements IDisposable
+@inject IManagementApi Api
+@inject IAdminSchema Schema
+@inject IAdminContext Admin
+@inject IFlToastService Toasts
+@inject NavigationManager Navigation
+@inject IStringLocalizer<SearchResources> L
+
+<div class="fl-stack fl-app-shell__page">
+    <header class="fl-page-header">
+        <div class="fl-page-header__main">
+            <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">@L["Search.Page.Heading"]</h1></div>
+            <p class="fl-page-header__subtitle">@L["Search.Page.Intro"]</p>
+        </div>
+        <div class="fl-page-header__actions">
+            <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.RefreshCw" Busy="@(busy && rebuilding is null)" Disabled="@(busy && rebuilding is not null)"
+                      OnClick="@(() => RebuildAsync(null))">@L["Search.Rebuild.Every"]</FlButton>
+        </div>
+    </header>
+
+    @if (alert is not null)
+    {
+        <div tabindex="-1" @ref="alertElement">
+            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@alert</FlAlert>
+        </div>
+    }
+
+    <FlCard Title="@L["Search.Types.Heading"]" Flush Actions="@Count" Footer="@Footer">
+        <FlTable TRow="SearchableType" Label="@L["Search.Types.Heading"]" Rows="@(types ?? [])" RowId="@(type => type.Name)" Columns="@columns" Flush
+                 EmptyContent="@Nothing" />
+    </FlCard>
+</div>
+
+@code {
+    public const string PageRoute = "/search";
+
+    private IReadOnlyList<SearchableType>? types;
+    private int typeCount;
+    private bool typesFailed;
+    private IReadOnlyList<FlColumn<SearchableType>> columns = [];
+    private bool busy;
+    // The type being rebuilt while busy; null for every type.
+    private string? rebuilding;
+    private string? alert;
+    private bool focusAlert;
+    private ElementReference alertElement;
+    private readonly CancellationTokenSource closing = new();
+
+    private sealed record SearchableType(string Name, string Label, string Fields);
+
+    private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
+
+    protected override void OnInitialized() => columns =
+    [
+        new("type", L["Search.Types.Type"], type => @<span class="fl-table__title">@type.Label</span>) { RowHeader = true },
+        new("fields", L["Search.Types.Fields"], type => @<text>@type.Fields</text>),
+        new("actions", L["Search.Types.Actions"], RebuildCell) { Actions = true },
+    ];
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var schema = await Schema.GetSchemaAsync(Closing);
+            typeCount = schema.Types.Count;
+            types = [.. schema.Types
+                .Where(type => type.Fields.Any(field => field.Searchable))
+                .Select(type => new SearchableType(
+                    type.Name,
+                    type.DisplayName ?? type.Name,
+                    string.Join(", ", type.Fields.Where(field => field.Searchable).Select(FieldLabel))))];
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (SearchProblems.IsFailure(exception))
+        {
+            typesFailed = true;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusAlert)
+        {
+            focusAlert = false;
+            await alertElement.FocusAsync();
+        }
+    }
+
+    public void Dispose()
+    {
+        closing.Cancel();
+        closing.Dispose();
+    }
+
+    private RenderFragment RebuildCell(SearchableType type) => __builder =>
+    {
+        <FlButton Size="FlSize.Small" Icon="FlIcons.RefreshCw" Busy="@(busy && rebuilding == type.Name)" Disabled="@(busy && rebuilding != type.Name)"
+                  OnClick="@(() => RebuildAsync(type.Name))">@L["Search.Rebuild.Submit"]<span class="fl-visually-hidden"> @type.Label</span></FlButton>
+    };
+
+    private RenderFragment? Count => types is { Count: > 0 } shown
+        ? @<FlBadge>@L["Search.Types.Count", shown.Count, typeCount]</FlBadge>
+        : null;
+
+    private RenderFragment Footer => @<p class="admin-text">@L["Search.Types.Footer"]</p>;
+
+    private RenderFragment Nothing => __builder =>
+    {
+        if (typesFailed)
+        {
+            <div role="alert">
+                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@L["Search.Rebuild.TypesFailed"]" />
+            </div>
+        }
+        else if (types is null)
+        {
+            <div class="fl-stack fl-stack--gap-4">
+                <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin="true" />@L["Search.Rebuild.TypesLoading"]</p>
+                <span class="fl-skeleton"></span>
+                <span class="fl-skeleton"></span>
+                <span class="fl-skeleton fl-skeleton--short"></span>
+            </div>
+        }
+        else
+        {
+            <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Search" Title="@L["Search.Types.None"]" Text="@L["Search.Types.NoneText"]" />
+        }
+    };
+
+    // A type of null rebuilds every type with a searchable field.
+    private async Task RebuildAsync(string? type)
+    {
+        if (busy)
+        {
+            return;
+        }
+
+        var named = Named(type);
+        (busy, rebuilding, alert) = (true, type, null);
+        try
+        {
+            var job = await Api.RebuildAsync(type, Closing);
+            var followed = Admin.Access.AllowsForInstance("jobs.manage");
+            Toasts.Show(new FlToastMessage
+            {
+                Title = named is null ? L["Search.Rebuild.StartedEvery"] : L["Search.Rebuild.Started", named],
+                Text = followed ? null : L["Search.Rebuild.NoJobs"].Value,
+                Tone = FlBadgeTone.Success,
+                ActionLabel = followed ? L["Search.Rebuild.FollowJob"].Value : null,
+                OnAction = followed ? EventCallback.Factory.Create(this, () => Navigation.NavigateTo($"jobs/{job:D}")) : default,
+                // The link to the job is in the toast alone, so it stays until it is closed.
+                Duration = followed ? Timeout.InfiniteTimeSpan : null,
+            });
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception exception) when (SearchProblems.IsForbidden(exception))
+        {
+            alert = L["Search.Rebuild.Forbidden"];
+        }
+        catch (Exception exception) when (SearchProblems.Has(exception, SearchProblems.NotSearchable))
+        {
+            alert = L["Search.Rebuild.NotSearchable", named ?? ""];
+        }
+        catch (Exception exception) when (SearchProblems.Has(exception, SearchProblems.InvalidRebuild))
+        {
+            alert = L["Search.Rebuild.NotAType", named ?? ""];
+        }
+        catch (Exception exception) when (SearchProblems.IsFailure(exception))
+        {
+            alert = L["Search.Rebuild.Failed"];
+        }
+        finally
+        {
+            (busy, rebuilding) = (false, null);
+        }
+
+        focusAlert = alert is not null;
+    }
+
+    private string? Named(string? name) => name is null ? null : types?.FirstOrDefault(type => type.Name == name)?.Label ?? name;
+
+    // The schema's label of a field, else its camelCase name as words, as the admin's forms name it.
+    private static string FieldLabel(SchemaFieldDescription field)
+    {
+        if (!string.IsNullOrWhiteSpace(field.Display?.Label))
+        {
+            return field.Display.Label;
+        }
+
+        var words = string.Concat(field.Name.Select((character, index) =>
+            index > 0 && char.IsUpper(character) ? " " + char.ToLowerInvariant(character) : character.ToString()));
+        return words.Length == 0 ? field.Name : char.ToUpperInvariant(words[0]) + words[1..];
+    }
+}

@@ -39,7 +39,7 @@
 </FlMenu>
 @if (items is { Count: > 0 })
 {
-    <FlDialog id="@($"{menuId}-confirm")" Size="FlSize.Small" Title="@(asked?.Action.Label ?? L["Content.FieldActions.Menu"])" aria-describedby="@($"{menuId}-confirm-text")"
+    <FlDialog id="@($"{menuId}-confirm")" Size="FlSize.Small" Title="@(asked is { } shown ? Named(shown) : L["Content.FieldActions.Menu"])" aria-describedby="@($"{menuId}-confirm-text")"
               Open="@(asked is not null)" OpenChanged="@(isOpen => { if (!isOpen) asked = null; })">
         <ChildContent>
             <p id="@($"{menuId}-confirm-text")">@askedText</p>
@@ -48,7 +48,7 @@
             @if (asked is { } item)
             {
                 <FlButton autofocus OnClick="@(() => asked = null)">@L["Content.FieldActions.Cancel"]</FlButton>
-                <FlButton Variant="FlButtonVariant.Primary" OnClick="@(() => RunAsync(item))">@item.Action.Label</FlButton>
+                <FlButton Variant="FlButtonVariant.Primary" OnClick="@(() => RunAsync(item))">@Named(item)</FlButton>
             }
         </Footer>
     </FlDialog>
@@ -199,7 +199,7 @@
             // Any half may name a locale, so the form judges it as it judges a value; the locale shown keeps its value.
             if (result.Locale is { } other)
             {
-                var refused = OnResultIn is null ? L["Content.FieldActions.LocaleRefused", other].Value : await OnResultIn(item.Action.Label, other, result.Value);
+                var refused = OnResultIn is null ? L["Content.FieldActions.LocaleRefused", other].Value : await OnResultIn(Named(item), other, result.Value);
                 if (refused is not null && !token.IsCancellationRequested)
                 {
                     Fail(refused);
@@ -209,7 +209,7 @@
             }
 
             await OnResult.InvokeAsync(result.Value);
-            Toasts.Show(new FlToastMessage { Title = L["Content.FieldActions.Changed", item.Action.Label, FieldLabel], Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = L["Content.FieldActions.Changed", Named(item), FieldLabel], Tone = FlBadgeTone.Success });
         }
         catch (Exception exception) when (Stopped(exception))
         {
@@ -225,6 +225,15 @@
         {
             busy = false;
         }
+    }
+
+    // The action's name in the texts about it: a menu label ends with "…" only because the item asks first.
+    private static string Named(MenuItem item)
+    {
+        var label = item.Action.Label.TrimEnd();
+        return label.EndsWith('…') ? label[..^1].TrimEnd()
+            : label.EndsWith("...", StringComparison.Ordinal) ? label[..^3].TrimEnd()
+            : label;
     }
 
     private void Fail(string text) => Toasts.Show(new FlToastMessage { Title = text, Tone = FlBadgeTone.Danger });

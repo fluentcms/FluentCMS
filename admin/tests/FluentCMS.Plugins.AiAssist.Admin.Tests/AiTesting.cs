@@ -5,7 +5,9 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
 using System.Threading.Channels;
+using AngleSharp.Dom;
 using Bunit;
+using FluentCMS.Components;
 using FluentCMS.Admin;
 using FluentCMS.Admin.Actions;
 using FluentCMS.Admin.Api;
@@ -15,7 +17,7 @@ using Microsoft.Extensions.Localization;
 
 namespace FluentCMS.Plugins.AiAssist.Admin.Tests;
 
-// The half's actions with the admin's services they use: the AI routes behind IManagementApi and IManagementEvents,
+// The half's actions and pages with the library's components and the admin's services they use: the AI routes behind IManagementApi and IManagementEvents,
 // which a test scripts, the shell's overlays, the site and an announcer that keeps what it was given.
 public abstract class AiTestContext : BunitContext
 {
@@ -29,6 +31,8 @@ public abstract class AiTestContext : BunitContext
         Services.AddSingleton<IAdminContext>(Admin);
         Services.AddSingleton<IAnnouncer>(Announcer);
         Services.AddSingleton<IAdminOverlays>(Overlays);
+        Services.AddFluentCmsComponents();
+        SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
     }
 
     internal FakeOverlays Overlays { get; } = new();
@@ -72,6 +76,26 @@ public abstract class AiTestContext : BunitContext
             ContentLocale = locale,
         };
     }
+
+    // Runs the action and renders the panel it shows through the overlays.
+    protected (Task<FieldActionResult> Result, IRenderedComponent<IComponent> Panel) Run(FieldActionBase action, FieldActionContext context)
+    {
+        Overlays.Shown.Clear();
+        var result = action.RunAsync(context, Token);
+        return (result, Render(Overlays.Host));
+    }
+
+    protected static IElement Button(IRenderedComponent<IComponent> panel, string text) =>
+        panel.FindAll(".fl-dialog__footer button, .fl-dialog__body button").First(button => button.TextContent.Trim() == text);
+
+    // The buttons of the panel's footer, in their order.
+    protected static string[] Buttons(IRenderedComponent<IComponent> panel) =>
+        [.. panel.FindAll(".fl-dialog__footer button").Select(button => button.TextContent.Trim())];
+
+    // The suggested text, which the text now stands over.
+    protected static IElement Suggested(IRenderedComponent<IComponent> panel) => panel.Find(".admin-suggestion:not(.admin-suggestion--now)");
+
+    protected static Task ClickAsync(IRenderedComponent<IComponent> panel, string text) => panel.InvokeAsync(() => Button(panel, text).Click());
 }
 
 internal sealed class FakeOverlays : IAdminOverlays
@@ -125,7 +149,9 @@ internal sealed class FakeAdminContext : IAdminContext, IAdminAccess
 
     public event Action? Changed;
 
-    public bool Allows(string permission) => true;
+    public HashSet<string> Denied { get; } = [];
+
+    public bool Allows(string permission) => !Denied.Contains(permission);
 
     public bool AllowsForInstance(string permission) => false;
 
