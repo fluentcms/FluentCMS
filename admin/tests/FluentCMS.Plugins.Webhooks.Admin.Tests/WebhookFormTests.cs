@@ -91,6 +91,31 @@ public sealed class WebhookFormTests : WebhooksTestContext
     }
 
     [Fact]
+    public void UnreadableHeadersAreAskedAgainWhenTheAddressMovesWithoutThem()
+    {
+        var id = Server.Add("Search sync", "https://search.example.com/in", ["content.published"]);
+        Server.Unreadable.Add(id);
+        WebhookSaved? saved = null;
+        var cut = Render<WebhookForm>(parameters => parameters.Add(form => form.Open, true).Add(form => form.Webhook, Read(id)).Add(form => form.OnSaved, (WebhookSaved answer) => saved = answer));
+
+        Input(cut, "webhook-form-url").Input("https://other.example.com/in");
+        cut.Find("#webhook-form").Submit();
+
+        const string Again = "Add the headers again: the stored ones could not be read, and are kept only while the address keeps its scheme, host and port.";
+        cut.WaitForAssertion(() => cut.Find(".fl-problem-summary").TextContent.ShouldContain("Headers: " + Again));
+        cut.Markup.ShouldNotContain("A webhook has at most 20 headers.");
+
+        Button(cut, "Add a header").Click();
+        Input(cut, "webhook-form-header-1-name").Input("Authorization");
+        Input(cut, "webhook-form-header-1-value").Input("Bearer two");
+        cut.Find("#webhook-form").Submit();
+
+        cut.WaitForAssertion(() => saved.ShouldNotBeNull());
+        saved!.Webhook.HeadersUnreadable.ShouldBeFalse();
+        Server.Headers[id]["Authorization"].ShouldBe("Bearer two");
+    }
+
+    [Fact]
     public void TheRefusalsOfTheServerAreShownAtTheirFieldsOrAsAnAlert()
     {
         var id = Server.Add("Search sync", "https://search.example.com/in", ["content.published"]);

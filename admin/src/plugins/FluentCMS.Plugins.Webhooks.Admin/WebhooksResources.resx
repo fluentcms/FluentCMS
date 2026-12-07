@@ -159,6 +159,9 @@
   <data name="Webhooks.Form.HeadersTooMany" xml:space="preserve">
     <value>A webhook has at most 20 headers.</value>
   </data>
+  <data name="Webhooks.Form.HeadersUnreadable" xml:space="preserve">
+    <value>Add the headers again: the stored ones could not be read, and are kept only while the address keeps its scheme, host and port.</value>
+  </data>
   <data name="Webhooks.Form.Enabled" xml:space="preserve">
     <value>Enabled</value>
   </data>
@@ -272,6 +275,12 @@
   </data>
   <data name="Webhooks.Webhook.NoHeaders" xml:space="preserve">
     <value>None</value>
+  </data>
+  <data name="Webhooks.Webhook.HeadersNotRead" xml:space="preserve">
+    <value>Could not be read</value>
+  </data>
+  <data name="Webhooks.Webhook.HeadersUnreadable" xml:space="preserve">
+    <value>The stored headers could not be read, so each delivery fails. Enter them again with “Change…”.</value>
   </data>
   <data name="Webhooks.Webhook.PreviousSecret" xml:space="preserve">
     <value>Previous secret</value>

@@ -109,9 +109,9 @@
                     </div>
                 </div>
             }
-            @if (FieldError("headers") is { Path: "headers" })
+            @if (HeadersError is { } headersError)
             {
-                <p class="fl-field__error"><FlIcon Icon="FlIcons.CircleAlert" Size="FlSize.Small" />@L["Webhooks.Form.HeadersTooMany"]</p>
+                <p class="fl-field__error"><FlIcon Icon="FlIcons.CircleAlert" Size="FlSize.Small" />@headersError</p>
             }
             <div>
                 <FlButton Size="FlSize.Small" Icon="FlIcons.Plus" Disabled="@(headers.Count >= MaxHeaders)" OnClick="AddHeader">@L["Webhooks.Form.HeaderAdd"]</FlButton>
@@ -149,6 +149,7 @@
     private bool gone;
     private bool attempted;
     private ApiProblem? problem;
+    private bool sentNoHeaders;
     private bool busy;
     private FlProblemSummary? summary;
     private bool focusSummary;
@@ -186,6 +187,10 @@
     private string? UrlError => urlError ?? FieldText("url");
 
     private string? EventsError => eventsError ?? FieldText("events");
+
+    // The refusal of the headers as a whole: too many, or none sent for unreadable stored ones to an address that moved.
+    private string? HeadersError => FieldError("headers") is not { Path: "headers" } ? null
+        : L[sentNoHeaders ? "Webhooks.Form.HeadersUnreadable" : "Webhooks.Form.HeadersTooMany"].Value;
 
     private RenderFragment Buttons => @<text>
         <FlButton Disabled="@busy" OnClick="OnClose">@L["Webhooks.Form.Cancel"]</FlButton>
@@ -321,9 +326,9 @@
             }
         }
 
-        if (FieldError("headers") is { Path: "headers" })
+        if (HeadersError is { } headersText)
         {
-            found.Add(("webhook-form-headers", L["Webhooks.Form.Headers"], L["Webhooks.Form.HeadersTooMany"]));
+            found.Add(("webhook-form-headers", L["Webhooks.Form.Headers"], headersText));
         }
 
         return found;
@@ -402,6 +407,8 @@
             row.SentRedacted = row.Stored && string.IsNullOrEmpty(row.Value);
             sent[row.Sent] = row.SentRedacted ? WebhooksApi.RedactedValue : row.Value ?? "";
         }
+
+        sentNoHeaders = sent.Count == 0;
 
         var stored = Webhook;
         var draft = new WebhookDraft(
