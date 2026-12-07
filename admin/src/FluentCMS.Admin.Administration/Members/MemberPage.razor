@@ -125,7 +125,7 @@ else
                         else
                         {
                             <FlSortableList TItem="MemberGroupRef" Label="@L["Members.Groups.Heading"]" ReadOnly Items="@member.Groups"
-                                            ItemId="@(group => group.Id.ToString("D"))" ItemLabel="@(group => group.Name)">
+                                            ItemId="@(group => group.Id.ToString("D"))" ItemLabel="@(group => ItemLabels.Of(group.Name, group.Id))">
                                 <ItemTemplate>
                                     <span class="fl-avatar__text">
                                         <span>@context.Name</span>

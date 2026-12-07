@@ -210,7 +210,7 @@
     <value>Save your recovery codes</value>
   </data>
   <data name="Account.TwoFactor.CodesText" xml:space="preserve">
-    <value>Each code signs you in once if you lose the app. Copy them somewhere safe now: they are shown only this once.</value>
+    <value>Each code signs you in once if you lose the app. Show them or copy them, and keep them somewhere safe before you choose "I have saved them": they are shown only this once.</value>
   </data>
   <data name="Account.TwoFactor.CodesLabel" xml:space="preserve">
     <value>Recovery codes</value>

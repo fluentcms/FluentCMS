@@ -216,6 +216,7 @@ public sealed class AccountTwoFactorTests : AccountTestContext
         app.WaitForAssertion(() => app.Find("#codes-dialog-codes"));
 
         // The library's script shows and copies the codes; a copy it is refused selects them to copy by hand.
+        Dialog(app, "codes-dialog").QuerySelector("#codes-dialog-text")!.TextContent.ShouldContain("Show them or copy them");
         var box = Dialog(app, "codes-dialog").QuerySelector(".fl-textarea-box")!;
         box.QuerySelector(".fl-textarea-box__mask").ShouldNotBeNull();
         box.QuerySelector("button[aria-label='Show value']")!.GetAttribute("aria-pressed").ShouldBe("false");

@@ -119,7 +119,7 @@ else
                         else
                         {
                             <FlSortableList TItem="UserRoleRecord" Label="@L["Users.Roles.Heading"]" ReadOnly Items="@user.Roles"
-                                            ItemId="@(role => role.Id.ToString("D"))" ItemLabel="@RoleName">
+                                            ItemId="@(role => role.Id.ToString("D"))" ItemLabel="@(role => ItemLabels.Of(RoleName(role), role.Id))">
                                 <ItemActions>
                                     <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.X" Label="@L["Users.Roles.RemoveLabel", RoleName(context)]"
                                               Disabled="@busy" OnClick="@(() => RemoveRoleAsync(context))" />

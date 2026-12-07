@@ -187,7 +187,11 @@
 
     private string Text(string key, params object[] arguments) => Texts[$"{Prefix}.{key}", arguments];
 
-    private string Name(SessionItem session) => session.ClientName ?? session.ClientId ?? Text("UnknownApp");
+    // A blank name is no name: the row and the sortable list it is in need one.
+    private string Name(SessionItem session) =>
+        !string.IsNullOrWhiteSpace(session.ClientName) ? session.ClientName
+        : !string.IsNullOrWhiteSpace(session.ClientId) ? session.ClientId
+        : Text("UnknownApp");
 
     private string Moment(DateTimeOffset at) => FluentCMS.Admin.Dashboard.DashboardTime.FullDayAndTime(Formats, Admin, at);
 
