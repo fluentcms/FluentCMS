@@ -144,8 +144,9 @@ public sealed class FieldEditorTests : AdminTestContext
 
         editor.Find(".fl-field").ClassList.ShouldContain("admin-span-6");
         editor.Find(".fl-input").ClassList.ShouldContain("fl-input--l");
-        editor.Find("label > .mark").ShouldNotBeNull();
-        editor.Find(".fl-field > .fl-cluster > .actions").ShouldNotBeNull();
+        editor.Find("label > .fl-field__mark").ShouldNotBeNull();
+        editor.Find("label > .fl-visually-hidden").TextContent.ShouldBe(" (a value per locale)");
+        editor.Find(".fl-field > .fl-field__actions > .actions").ShouldNotBeNull();
     }
 
     // As before the rebuild, a text over its maxLength is counted, not cut, so that a longer paste stays whole to be corrected.
@@ -165,7 +166,7 @@ public sealed class FieldEditorTests : AdminTestContext
 
         value!.GetValue<string>().ShouldBe("abcdefgh");
         var meta = editor.Find(".fl-field__meta");
-        (meta.TextContent, meta.ClassList.Contains("fl-field__meta--over")).ShouldBe(("8 / 5", true));
+        (meta.FirstChild!.TextContent.Trim(), meta.ClassList.Contains("fl-field__meta--over")).ShouldBe(("8 / 5", true));
     }
 
     // "No value" is the interface's text: not in the face of code, and with no counter beside it.
@@ -426,6 +427,7 @@ public sealed class FieldEditorTests : AdminTestContext
         var group = editor.Find(".fl-field");
         (group.GetAttribute("role"), group.GetAttribute("aria-labelledby")).ShouldBe(("group", editor.Find("div.fl-field__label").Id));
         editor.FindAll(".fl-checkbox__label").Select(label => label.TextContent).ShouldBe(["a", "b", "c"]);
+        (editor.FindAll("input[type=checkbox]")[0].Id + "__label").ShouldBe(editor.Find("div.fl-field__label").Id);
         editor.FindAll("input[type=checkbox]")[0].Change(true);
 
         value!.ToJsonString().ShouldBe("""["a","c"]""");

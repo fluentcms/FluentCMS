@@ -12,7 +12,7 @@
 @inject IFlToastService Toasts
 @inject IStringLocalizer<JobsResources> L
 
-<div class="fl-stack fl-app-shell__page">
+<div class="fl-app-shell__band fl-app-shell__band--sticky">
     <header class="fl-page-header">
         <div class="fl-page-header__main">
             <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1" @ref="heading">@L["Jobs.Page.Heading"]</h1></div>
@@ -26,6 +26,8 @@
         }
     </header>
     @Tabs
+</div>
+<div class="fl-stack fl-app-shell__page">
     <div>@L["Jobs.Events.Lead"]</div>
     <FlCard aria-label="@L["Jobs.Events.Heading"]" aria-busy="@(Loading ? "true" : null)" Flush Footer="@Footer">
         @if (alert is not null)
@@ -50,19 +52,15 @@
     </Footer>
 </FlDialog>
 
-<FlDialog id="purge-dialog" Size="FlSize.Small" Title="@L["Jobs.Purge.Title"]" Open="@purging" OpenChanged="@(open => purging = open)">
+<FlDialog id="purge-dialog" Size="FlSize.Small" Title="@L["Jobs.Purge.Title"]" Description="@L["Jobs.Purge.Text"]" Open="@purging" OpenChanged="@(open => purging = open)">
     <ChildContent>
-        @* The text is the first element of the content, not the dialog's description (fluentcms/FluentCMS.Components#225). *@
-        <div class="fl-stack fl-stack--gap-4">
-            @if (purgeAlert is not null)
-            {
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive>@purgeAlert</FlAlert>
-            }
-            <div>@L["Jobs.Purge.Text"]</div>
-            <FlField Label="@L["Jobs.Purge.Handler"]" Help="@L["Jobs.Purge.Help"]" Required>
-                <FlSelect id="purge-dialog-handler" Options="@HandlerOptions" Placeholder="@L["Jobs.Events.ChooseHandler"]" @bind-Value="handler" />
-            </FlField>
-        </div>
+        @if (purgeAlert is not null)
+        {
+            <FlAlert Tone="FlBadgeTone.Danger" Assertive>@purgeAlert</FlAlert>
+        }
+        <FlField Label="@L["Jobs.Purge.Handler"]" Help="@L["Jobs.Purge.Help"]" Required>
+            <FlSelect id="purge-dialog-handler" Options="@HandlerOptions" Placeholder="@L["Jobs.Events.ChooseHandler"]" @bind-Value="handler" />
+        </FlField>
     </ChildContent>
     <Footer>
         <FlButton OnClick="@(() => purging = false)">@L["Jobs.Confirm.Cancel"]</FlButton>
@@ -106,7 +104,7 @@
         new("handler", L["Jobs.Events.Handler"], delivery => @<code dir="ltr">@delivery.Handler</code>),
         new("attempts", L["Jobs.List.Attempts"], delivery => @<text>@Formats.Number(delivery.Attempts)</text>) { Numeric = true },
         new("occurred", L["Jobs.Events.Occurred"], delivery => @<time>@Formats.DateTime(delivery.OccurredAt)</time>),
-        new("error", L["Jobs.DeadJobs.LastError"], delivery => @<span class="admin-clip" title="@delivery.LastError">@delivery.LastError</span>),
+        new("error", L["Jobs.DeadJobs.LastError"], delivery => @<span class="fl-table__truncate" dir="auto" title="@delivery.LastError">@delivery.LastError</span>),
         new("actions", L["Jobs.DeadJobs.Actions"], delivery => @<span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1">
             <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.RefreshCw" OnClick="@(() => RetryAsync(delivery))">@L["Jobs.Events.Retry"]<span class="fl-visually-hidden">@Which(delivery)</span></FlButton>
             <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" aria-haspopup="dialog" OnClick="@(() => AskRemove(delivery))">@L["Jobs.Events.RemoveAsk"]<span class="fl-visually-hidden">@Which(delivery)</span></FlButton>

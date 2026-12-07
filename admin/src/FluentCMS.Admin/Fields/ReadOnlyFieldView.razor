@@ -15,8 +15,7 @@
                     ValueExpression="@(() => none)"
                     spellcheck="false"
                     dir="@LeftToRight"
-                    aria-invalid="@(ErrorText is null ? null : "true")"
-                    aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, Help, null, null)" />
+                    aria-invalid="@(ErrorText is null ? null : "true")" />
     }
     else
     {
@@ -28,8 +27,7 @@
                      ValueExpression="@(() => none)"
                      lang="@(Text is null ? null : ContentLocale)"
                      dir="@(Text is null ? null : TextDirection)"
-                     aria-invalid="@(ErrorText is null ? null : "true")"
-                     aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, Help, null, null)" />
+                     aria-invalid="@(ErrorText is null ? null : "true")" />
     }
 </FieldFrame>
 

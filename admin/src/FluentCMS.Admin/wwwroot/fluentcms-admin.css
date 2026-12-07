@@ -18,9 +18,7 @@
    who saved a version, which may be long, in the line under the title and in
    its column of the version history. A cell of the library's table does not
    wrap, so a long name would push Origin and Restore out of view; an item of
-   the line under the title would be cut at narrow width. Dashboard: the
-   greeting, whose name may be an e-mail address, which the library's page
-   header would cut at 320 pixels (fluentcms/FluentCMS.Components#263). */
+   the line under the title would be cut at narrow width. */
 .admin-wrap {
   min-inline-size: 0;
   white-space: normal;
@@ -157,15 +155,6 @@ td > .admin-wrap {
       display: inline-flex;
       max-inline-size: 100%;
       vertical-align: middle;
-    }
-
-    /* A link of the text flows with its words: the library's link is a box
-       of the size of a target, which breaks the line before the words that
-       follow a long one. A link in a sentence needs no such size (WCAG
-       2.5.8, inline). Until the library has a link for running text (its
-       issue 261). */
-    & .fl-link {
-      display: inline;
     }
   }
 }
@@ -314,15 +303,6 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
   --fl-toast-region-block-end: calc(var(--fl-space-16) + var(--fl-toast-region-margin));
 }
 
-/* Jobs (records-jobs.html): the link tabs stand between the page header and
-   the card of the list. The record list of administration draws its header
-   and its card together, so the page puts the tabs first and this rule moves
-   the header above them. It goes once the record list has a place for tabs
-   (#3845), which the shared tabs of administration bring. */
-.admin-tabs-first > .fl-page-header {
-  order: -1;
-}
-
 /* Media library (media*.html; the rules of design-s4-media.css): the folders
    beside the files where the part is 56rem wide or more, and in a region that
    opens above them where it is narrower, as in a window of 320 CSS pixels and
@@ -378,19 +358,24 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
     }
   }
 
-  & :is(.admin-media__status, .admin-media__drop) {
+  & .admin-media__status {
     padding: var(--fl-inset-m) var(--fl-inset-m) 0;
-  }
-
-  /* The place files are dropped on shows while files are held over the
-     library (MediaDropZone.ActiveClass). */
-  & .admin-media__drop {
-    display: none;
   }
 }
 
-.media-drop-active .admin-media .admin-media__drop {
+/* While files are held over the page (the library marks the root), a guard
+   inside the media library's or the picker's marked upload covers the whole
+   window, the edges the library's area leaves included, so that a drop there
+   goes to the upload or does nothing and never opens the file in the tab. */
+.admin-media-drop-guard {
+  display: none;
+}
+
+:root[data-fl-file-drag] .admin-media-drop-guard {
   display: block;
+  position: fixed;
+  inset: 0;
+  z-index: var(--fl-z-sticky);
 }
 
 /* The picker: a dialog as wide as the library's widest size. */
@@ -402,24 +387,14 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
   inset-block-start: 0;
 }
 
-/* The line of the picker's footer that counts what is chosen. */
-.admin-media-picker__chosen {
-  margin-inline-end: auto;
-  color: var(--fl-color-text-muted);
-}
-
-/* The details of a chosen image under its row in a media field
-   (media-field.html): the row wraps, so they take its whole width. */
+/* The details of a chosen image in the disclosure of its row in a media field
+   (media-field.html), a container so the focal point lays itself out by its
+   width. */
 .admin-media-details {
   container-type: inline-size;
   display: grid;
-  flex: 0 0 100%;
   gap: var(--fl-gap-m);
   padding: var(--fl-space-2) var(--fl-space-1-5) var(--fl-space-3);
-}
-
-.admin-media-row--open {
-  flex-wrap: wrap;
 }
 
 /* The width and the height of a preset side by side (media-presets.html). */
@@ -436,17 +411,6 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
   }
 }
 
-/* A mark in the facts of a file: an icon and a word, as "Private". */
-.admin-media__mark {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--fl-space-1);
-  vertical-align: bottom;
-}
-
-.admin-media__quiet {
-  color: var(--fl-color-text-muted);
-}
 
 /* The entries a confirmation names: the entry and where it uses the file. */
 .admin-media__entries {
@@ -552,7 +516,7 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
   }
 }
 
-/* The sliders of the focal point. The library has no slider. */
+/* The two sliders of the focal point, each beside its name. */
 .admin-focal__sliders {
   display: grid;
   gap: var(--fl-space-2);
@@ -569,22 +533,13 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
 
   & > .admin-focal__slider {
     display: grid;
-    grid-template-columns: var(--fl-space-16) minmax(0, 1fr) var(--fl-space-12);
+    grid-template-columns: var(--fl-space-16) minmax(0, 1fr);
     align-items: center;
     gap: var(--fl-space-3);
     font-size: var(--fl-font-size-s);
 
-    & > input {
-      inline-size: 100%;
+    & > .fl-slider {
       min-inline-size: 0;
-      margin: 0;
-      accent-color: var(--fl-color-accent);
-    }
-
-    & > output {
-      color: var(--fl-color-text-muted);
-      font-variant-numeric: tabular-nums;
-      text-align: end;
     }
   }
 

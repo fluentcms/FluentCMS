@@ -20,7 +20,7 @@
         else if (versions is null)
         {
             <div class="fl-stack">
-                <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Content.Versions.Loading"]</p>
+                <FlEmptyState Busy Announce Size="FlSize.Small" Title="@L["Content.Versions.Loading"]" />
                 <div class="fl-stack fl-stack--gap-3" aria-hidden="true"><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span></div>
             </div>
         }

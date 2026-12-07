@@ -118,13 +118,13 @@ else
                         }
                         else
                         {
-                            <RowList TItem="UserRoleRecord" Label="@L["Users.Roles.Heading"]" Items="@user.Roles" Key="@(role => role.Id)">
-                                <Content>@RoleName(context)</Content>
-                                <Action>
+                            <FlSortableList TItem="UserRoleRecord" Label="@L["Users.Roles.Heading"]" ReadOnly Items="@user.Roles"
+                                            ItemId="@(role => role.Id.ToString("D"))" ItemLabel="@(role => ItemLabels.Of(RoleName(role), role.Id))">
+                                <ItemActions>
                                     <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.X" Label="@L["Users.Roles.RemoveLabel", RoleName(context)]"
                                               Disabled="@busy" OnClick="@(() => RemoveRoleAsync(context))" />
-                                </Action>
-                            </RowList>
+                                </ItemActions>
+                            </FlSortableList>
                         }
                     </div>
                 </FlCard>

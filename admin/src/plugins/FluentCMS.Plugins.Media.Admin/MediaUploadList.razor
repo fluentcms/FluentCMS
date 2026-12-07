@@ -1,0 +1,33 @@
+@* The card "Uploads" of the MediaUpload around it: the library's list of the files of this visit, each with its state, the
+   reason of a refused or failed one, and "Try again" on a failed one. *@
+@inject IStringLocalizer<MediaResources> L
+
+@if (Upload is { Enabled: true, Items.Count: > 0 } upload)
+{
+    <section class="fl-card" aria-labelledby="@headingId">
+        <header class="fl-card__header">
+            <h2 class="fl-card__title" id="@headingId">@L["Media.Upload.Heading"]</h2>
+            @if (!upload.Running && upload.Items.Any(item => item.State is not (MediaUploadState.Waiting or MediaUploadState.Uploading)))
+            {
+                <div class="fl-card__actions"><FlButton Variant="FlButtonVariant.Subtle" OnClick="upload.Clear">@L["Media.Upload.Clear"]</FlButton></div>
+            }
+        </header>
+        <div class="fl-card__body fl-stack fl-stack--gap-2">
+            @if (upload.Running && Sending(upload) is var (item, index))
+            {
+                <div role="status">@L["Media.Upload.Progress", MediaFormat.Number(index), MediaFormat.Number(upload.Items.Count), upload.FolderText(item.Folder)]</div>
+            }
+            <FlFileList Files="@upload.Files" FilesChanged="upload.Keep" OnRetry="upload.RetryAsync" aria-label="@L["Media.Upload.Heading"]" />
+        </div>
+    </section>
+}
+
+@code {
+    private readonly string headingId = "media-uploads-" + Guid.NewGuid().ToString("N");
+
+    [CascadingParameter]
+    private MediaUpload? Upload { get; set; }
+
+    private static (MediaUploadItem Item, int Index)? Sending(MediaUpload upload) =>
+        upload.Items.Select((item, index) => (item, index + 1)).FirstOrDefault(pair => pair.item.State == MediaUploadState.Uploading) is ({ } found, var at) ? (found, at) : null;
+}

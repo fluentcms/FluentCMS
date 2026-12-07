@@ -35,19 +35,19 @@
                 }
                 else
                 {
-                    <RowList TItem="SessionItem" Label="@Text("Heading")" Items="@sessions" Key="@(session => session.Id)">
-                        <Content>
+                    <FlSortableList TItem="SessionItem" Label="@Text("Heading")" ReadOnly Items="@sessions" ItemId="@(session => session.Id.ToString("D"))" ItemLabel="@Name">
+                        <ItemTemplate>
                             <span class="fl-avatar__text">
                                 <span>@Name(context)</span>
                                 <small>@SignedIn(context)</small>
                             </span>
-                        </Content>
-                        <Action>
+                        </ItemTemplate>
+                        <ItemActions>
                             <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" aria-haspopup="dialog" Disabled="@busy" OnClick="@(() => Ask(context))">
                                 @Text("End")<span class="fl-visually-hidden">@Which(context)</span>
                             </FlButton>
-                        </Action>
-                    </RowList>
+                        </ItemActions>
+                    </FlSortableList>
                 }
                 break;
         }
@@ -187,7 +187,11 @@
 
     private string Text(string key, params object[] arguments) => Texts[$"{Prefix}.{key}", arguments];
 
-    private string Name(SessionItem session) => session.ClientName ?? session.ClientId ?? Text("UnknownApp");
+    // A blank name is no name: the row and the sortable list it is in need one.
+    private string Name(SessionItem session) =>
+        !string.IsNullOrWhiteSpace(session.ClientName) ? session.ClientName
+        : !string.IsNullOrWhiteSpace(session.ClientId) ? session.ClientId
+        : Text("UnknownApp");
 
     private string Moment(DateTimeOffset at) => FluentCMS.Admin.Dashboard.DashboardTime.FullDayAndTime(Formats, Admin, at);
 

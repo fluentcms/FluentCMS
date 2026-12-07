@@ -28,18 +28,11 @@
             </FlNavigationSection>
             @if (elsewhere.Codes.Count > 0 && ElsewhereCurrent && ShellNavigation.NoContentInLocale(Context))
             {
-                @* Plain links on the library's classes: an FlNavigationLink matches the path alone, so one that changes only
-                   the locale would be drawn as the current page in place of the page's own link. *@
                 <FlNavigationSection id="admin-nav-elsewhere" Title="@L["Shell.Sidebar.NoContentIn", elsewhere.Locale!.ToUpperInvariant()]">
                     @foreach (var locale in elsewhere.Codes)
                     {
-                        <li @key="locale">
-                            <a class="fl-navigation__link" href="@ShellNavigation.LocaleHref(Navigation, locale)" hreflang="@locale">
-                                <FlIcon Icon="FlIcons.Globe" />
-                                <span class="fl-navigation__label">@L["Shell.Sidebar.SwitchTo", ShellNavigation.LocaleName(locale)]</span>
-                                <span class="fl-navigation__badge">@locale.ToUpperInvariant()</span>
-                            </a>
-                        </li>
+                        <FlNavigationLink @key="locale" Text="@L["Shell.Sidebar.SwitchTo", ShellNavigation.LocaleName(locale)]" Href="@ShellNavigation.LocaleHref(Navigation, locale)"
+                                          Match="FlNavigationMatch.None" Icon="FlIcons.Globe" Badge="@locale.ToUpperInvariant()" hreflang="@locale" />
                     }
                 </FlNavigationSection>
             }
@@ -49,7 +42,8 @@
                     @foreach (var link in section.Links)
                     {
                         <FlNavigationLink @key="link.Href" Text="@ShellNavigation.Label(link, L)" Href="@link.Href" Match="FlNavigationMatch.Prefix"
-                                          Icon="@ShellNavigation.IconOf(section.Kind, link)" Badge="@(link.Global ? L["Shell.Sidebar.Global"].Value : null)" />
+                                          Icon="@ShellNavigation.IconOf(section.Kind, link)" Badge="@(link.Global ? L["Shell.Sidebar.Global"].Value : null)"
+                                          BadgeHiddenText="@(link.Global ? L["Shell.Sidebar.GlobalHidden"].Value : null)" />
                     }
                 </FlNavigationSection>
             }

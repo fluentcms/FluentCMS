@@ -1,8 +1,8 @@
 @* The editor of a component or blocks field (spec 4.8; admin/design/entry-singleton.html). A single component is one section
    of its fields that folds. A repeatable component and a blocks field are the library's sortable list, moved by the handle,
    its keys and the arrow buttons: each item a section that opens, named by its type, its place and its first text, with a
-   menu that duplicates a block, moves the item and removes it. The library's item has no header row, so the item holds the
-   whole section and its handle stands at the middle of the item's height. A blocks field adds by type from a menu of its
+   menu that duplicates a block, moves the item and removes it; the section's summary is the item's header row, which keeps
+   the handle and the arrow buttons. Read-only, the list is the same, without them. A blocks field adds by type from a menu of its
    union, leaving out a type that would nest deeper than the schema allows; a new or duplicated block takes a fresh id, and a
    block keeps the id it was read with (ADR 0002). An item with an error is open. Each item's fields are a BlockForm, whose
    errors are those at the item's path when the errors came, so an error stays on its item after a move. A component or block
@@ -23,7 +23,7 @@
 }
 @if (!IsList)
 {
-    <FlDisclosure Bordered="true" Open="@IsOpen(0)" OpenChanged="@(open => SetOpen("", open))" class="@Parts?.Class">
+    <FlDisclosure id="@id" tabindex="-1" Bordered="true" Open="@IsOpen(0)" OpenChanged="@(open => SetOpen("", open))" class="@Parts?.Class">
         <Summary>@Label@if (Required)
             {
                 @(" ")<span class="fl-field__required" aria-hidden="true">*</span>
@@ -56,28 +56,18 @@
     }
     else if (ReadOnly)
     {
-        <ol class="fl-sortable-list" aria-label="@Label">
-            @foreach (var item in Listed)
-            {
-                <li @key="item.Key" class="fl-sortable-list__item"><div class="fl-sortable-list__content">@Item(item)</div></li>
-            }
-        </ol>
+        @List
     }
     else
     {
-        <div @onfocusin="@focus.Entered" @onfocusout="@(() => focus.LeftAsync(OnBlur))">
-            <FlSortableList TItem="NestedItem" id="@listId" Label="@Label" Items="@Listed" ItemsChanged="ReorderedAsync"
-                            ItemId="@(item => item.Key)" ItemLabel="@(item => PositionOf(item) is var at and >= 0 ? NameOf(at) : item.Key)">
-                <ItemTemplate>@Item(context)</ItemTemplate>
-            </FlSortableList>
-        </div>
+        <div @onfocusin="@focus.Entered" @onfocusout="@(() => focus.LeftAsync(OnBlur))">@List</div>
     }
     @if ((!ReadOnly && Addable.Count > 0) || Items.Count > 1)
     {
         <div class="fl-cluster" @onfocusin="@focus.Entered" @onfocusout="@(() => focus.LeftAsync(OnBlur))">
             @if (!ReadOnly && IsBlocks && Addable.Count > 1)
             {
-                <FlButton @ref="addButton" Icon="FlIcons.Plus" IconEnd="FlIcons.ChevronDown" popovertarget="@addMenuId" aria-haspopup="menu">@L["Content.Nested.AddBlock"]</FlButton>
+                <FlButton @ref="addButton" id="@id" Icon="FlIcons.Plus" IconEnd="FlIcons.ChevronDown" popovertarget="@addMenuId" aria-haspopup="menu">@L["Content.Nested.AddBlock"]</FlButton>
                 <FlMenu id="@addMenuId" Label="@L["Content.Nested.Type"]">
                     @foreach (var type in Addable)
                     {
@@ -87,7 +77,7 @@
             }
             else if (!ReadOnly && Addable.Count > 0)
             {
-                <FlButton @ref="addButton" Icon="FlIcons.Plus" OnClick="@(() => AddAsync(Addable[0]))">@L["Content.Nested.Add", AdminLabels.Type(Addable[0], L)]</FlButton>
+                <FlButton @ref="addButton" id="@id" Icon="FlIcons.Plus" OnClick="@(() => AddAsync(Addable[0]))">@L["Content.Nested.Add", AdminLabels.Type(Addable[0], L)]</FlButton>
             }
             @if (Items.Count > 1)
             {
@@ -313,6 +303,14 @@
 
         return menu;
     }
+
+    private RenderFragment List => __builder =>
+    {
+        <FlSortableList TItem="NestedItem" id="@listId" Label="@Label" Items="@Listed" ItemsChanged="ReorderedAsync" ReadOnly="@ReadOnly"
+                        ItemId="@(item => item.Key)" ItemLabel="@(item => PositionOf(item) is var at and >= 0 ? NameOf(at) : item.Key)">
+            <ItemTemplate>@Item(context)</ItemTemplate>
+        </FlSortableList>
+    };
 
     // An item: the section that opens, with its name, its menu and, while open, its form.
     private RenderFragment Item(NestedItem item) => __builder =>

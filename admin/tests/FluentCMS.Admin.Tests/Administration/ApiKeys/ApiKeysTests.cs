@@ -62,14 +62,16 @@ public sealed class ApiKeysTests : AdminTestContext
         sent["expiresAt"].ShouldBeNull();
 
         app.WaitForAssertion(() => app.Find("#key-secret-card h2").TextContent.ShouldBe("Copy the new key"));
-        app.Find("#key-secret").GetAttribute("type").ShouldBe("password");
         app.Find("#key-secret").GetAttribute("value").ShouldBe(Secret);
+        app.Find("#key-secret").HasAttribute("readonly").ShouldBeTrue();
         Toasts(app).ShouldContain("The key Newsletter was created.");
 
-        Button(app, "Show the secret").Click();
-
-        app.Find("#key-secret").GetAttribute("type").ShouldBe("text");
-        Button(app, "Hide the secret").GetAttribute("aria-pressed").ShouldBe("true");
+        // The library's script shows the secret and copies it: its mask hides it until Show value is pressed.
+        var card = app.Find("#key-secret-card");
+        card.QuerySelector(".fl-input__mask").ShouldNotBeNull();
+        Button(card, "Show value").GetAttribute("aria-pressed").ShouldBe("false");
+        Button(card, "Copy").HasAttribute("data-fl-copy").ShouldBeTrue();
+        card.QuerySelectorAll("button").Select(button => button.TextContent.Trim()).Where(text => text.Length > 0).ShouldBe(["Done"]);
     }
 
     [Fact]
@@ -181,13 +183,14 @@ public sealed class ApiKeysTests : AdminTestContext
         var app = OpenKey();
         Change(app, "rotate");
         app.WaitForAssertion(() => app.Find("#key-secret-card"));
-        Button(app, "Show the secret").Click();
-        app.Find("#key-secret").GetAttribute("type").ShouldBe("text");
+        var first = app.FindComponent<ApiKeySecretCard>().Instance;
 
         Change(app, "rotate");
 
+        // The script shows a secret on its own button, so a new card, with a new field, is what hides the next one.
         app.WaitForAssertion(() => Bodies(HttpMethod.Post, $"api-keys/{KeyId:D}/rotate").Length.ShouldBe(2));
-        app.WaitForAssertion(() => app.Find("#key-secret").GetAttribute("type").ShouldBe("password"));
+        app.WaitForAssertion(() => app.FindComponent<ApiKeySecretCard>().Instance.ShouldNotBeSameAs(first));
+        Button(app.Find("#key-secret-card"), "Show value").GetAttribute("aria-pressed").ShouldBe("false");
     }
 
     [Fact]

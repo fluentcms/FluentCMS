@@ -115,7 +115,7 @@ public sealed class EntryPreviewTests : ContentFormTestContext
 
         HeaderButton(app, "Preview").Click();
 
-        app.WaitForAssertion(() => Pane(app).QuerySelector("p[role='status']")!.TextContent.ShouldBe("Loading the preview…"));
+        app.WaitForAssertion(() => Pane(app).QuerySelector(".fl-empty-state[role='status']")!.TextContent.ShouldBe("Loading the preview…"));
         Pane(app).QuerySelector("iframe").ShouldBeNull();
         Pane(app).QuerySelector(".admin-preview__frame[aria-hidden='true']").ShouldNotBeNull();
 
@@ -298,7 +298,7 @@ public sealed class EntryPreviewTests : ContentFormTestContext
 
         ReloadButton(app).Click();
 
-        app.WaitForAssertion(() => app.Find(".fl-app-shell__page > p[role='status']"));
+        app.WaitForAssertion(() => app.Find(".fl-app-shell__page > .fl-empty-state[role='status']"));
         Frame(app).GetAttribute("src").ShouldBe($"{FrontEnd}/posts/{id:D}?preview=token-1");
         await app.InvokeAsync(held.SetResult);
         app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("Theirs"));
@@ -363,7 +363,7 @@ public sealed class EntryPreviewTests : ContentFormTestContext
         var held = new TaskCompletionSource();
         Management.HoldPath = path => path.Contains("/content/post/", StringComparison.Ordinal) && !path.Contains("/preview-token", StringComparison.Ordinal) ? held.Task : null;
         ReloadButton(app).Click();
-        app.WaitForAssertion(() => app.Find(".fl-app-shell__page > p[role='status']"));
+        app.WaitForAssertion(() => app.Find(".fl-app-shell__page > .fl-empty-state[role='status']"));
         Frame(app);
 
         Navigation.NavigateTo($"content/post/{second:D}");

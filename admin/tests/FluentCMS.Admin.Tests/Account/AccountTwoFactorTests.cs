@@ -205,7 +205,7 @@ public sealed class AccountTwoFactorTests : AccountTestContext
     }
 
     [Fact]
-    public void CodesTheBrowserDidNotCopyAreSaidInTheDialog()
+    public void TheCodesAreHiddenUntilShownAndCopiedFromTheirField()
     {
         Management.TwoFactor = Status(enabled: true, left: 1);
         Management.Answer = (method, path) => path == "me/two-factor/recovery-codes" ? CodesAnswer() : null;
@@ -215,9 +215,13 @@ public sealed class AccountTwoFactorTests : AccountTestContext
         Send(app, "new-codes", "123456");
         app.WaitForAssertion(() => app.Find("#codes-dialog-codes"));
 
-        Button(Dialog(app, "codes-dialog"), "Copy the codes").Click();
-
-        app.WaitForAssertion(() => Alert(Dialog(app, "codes-dialog")).ShouldBe("The browser did not copy the codes. Select them and copy them by hand."));
+        // The library's script shows and copies the codes; a copy it is refused selects them to copy by hand.
+        Dialog(app, "codes-dialog").QuerySelector("#codes-dialog-text")!.TextContent.ShouldContain("Show them or copy them");
+        var box = Dialog(app, "codes-dialog").QuerySelector(".fl-textarea-box")!;
+        box.QuerySelector(".fl-textarea-box__mask").ShouldNotBeNull();
+        box.QuerySelector("button[aria-label='Show value']")!.GetAttribute("aria-pressed").ShouldBe("false");
+        box.QuerySelector("button[aria-label='Copy']")!.HasAttribute("data-fl-copy").ShouldBeTrue();
+        Dialog(app, "codes-dialog").QuerySelectorAll("button").Select(button => button.TextContent.Trim()).Where(text => text.Length > 0).ShouldBe(["I have saved them"]);
     }
 
     [Fact]

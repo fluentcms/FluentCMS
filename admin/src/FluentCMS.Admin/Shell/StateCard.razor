@@ -1,7 +1,6 @@
 @* A page that is only a state: one card whose empty state carries the page's heading, in the shell's main region or, for a
-   page outside the shell, in the library's standalone page. The heading takes focus on a route change (HeadingFocus). A
-   spinning icon, or a title that is a status, is not drawn by FlEmptyState, so such a state is written on the library's
-   classes. It uses no service, so the configuration error can draw it before any is registered. *@
+   page outside the shell, in the library's standalone page. The heading takes focus on a route change (HeadingFocus). It
+   uses no service, so the configuration error can draw it before any is registered. *@
 @if (Standalone)
 {
     <main class="fl-standalone" id="main" tabindex="-1">@Card</main>
@@ -21,6 +20,7 @@ else
     [Parameter, EditorRequired]
     public FlIconDefinition Icon { get; set; }
 
+    // A waiting state: the library's spinner stands in the place of the icon.
     [Parameter]
     public bool Spin { get; set; }
 
@@ -44,32 +44,7 @@ else
     public RenderFragment? ChildContent { get; set; }
 
     private RenderFragment Card => @<FlCard aria-label="@Label" aria-labelledby="@(Label is null ? "state-title" : null)">
-        @if (Spin || Announce)
-        {
-            <div class="fl-empty-state">
-                <span class="fl-empty-state__icon"><FlIcon Icon="Icon" Spin="Spin" /></span>
-                @if (Announce)
-                {
-                    <p class="fl-empty-state__title" id="state-title" role="status">@Heading</p>
-                }
-                else
-                {
-                    <h1 class="fl-empty-state__title" id="state-title" tabindex="-1">@Heading</h1>
-                }
-                @if (Text is not null)
-                {
-                    <p class="fl-empty-state__text">@Text</p>
-                }
-                @if (Actions is not null)
-                {
-                    <div class="fl-empty-state__actions">@Actions</div>
-                }
-            </div>
-        }
-        else
-        {
-            <FlEmptyState id="state" HeadingLevel="1" Icon="Icon" Title="@Heading" Text="@Text" Actions="@Actions" />
-        }
+        <FlEmptyState id="state" HeadingLevel="@(Announce ? null : 1)" Busy="Spin" Announce="Announce" Icon="Icon" Title="@Heading" Text="@Text" Actions="@Actions" />
         @ChildContent
     </FlCard>;
 }

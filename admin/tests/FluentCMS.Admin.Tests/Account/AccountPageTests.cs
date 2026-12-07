@@ -169,6 +169,20 @@ public sealed class AccountPageTests : AccountTestContext
         }
     }
 
+    // A blank name falls back as a missing one does: the library's list refuses an item without a label.
+    [Fact]
+    public void ASessionWithABlankClientNameIsNamedByItsClientOrAsAnApp()
+    {
+        Management.Sessions.Add(new JsonObject { ["id"] = Guid.NewGuid(), ["clientId"] = "cli", ["clientName"] = "", ["createdAt"] = Morning, ["scopes"] = new JsonArray() });
+        Management.Sessions.Add(new JsonObject { ["id"] = Guid.NewGuid(), ["clientId"] = " ", ["clientName"] = " ", ["createdAt"] = Morning, ["scopes"] = new JsonArray() });
+
+        var app = Load("account?tab=sessions");
+
+        app.WaitForAssertion(() => Card(app, "Sessions").QuerySelectorAll(".fl-sortable-list__item .fl-avatar__text > span")
+            .Select(name => name.TextContent.Trim()).ShouldContain("cli"));
+        Card(app, "Sessions").QuerySelectorAll(".fl-sortable-list__item .fl-avatar__text > span").Select(name => name.TextContent.Trim()).ShouldContain("An app");
+    }
+
     [Fact]
     public void ALoginIsRemovedAfterTheQuestionAndTheTabSignsInAgain()
     {

@@ -416,7 +416,7 @@ function entryLink(origin, views) {
             }];
         },
         renderHTML({ HTMLAttributes }) {
-            return ["span", { ...HTMLAttributes, [ORIGIN]: origin, class: "fl-link" }, 0];
+            return ["span", { ...HTMLAttributes, [ORIGIN]: origin, class: "fl-link fl-link--inline" }, 0];
         },
         ...(views ? { addProseMirrorPlugins: () => [entryTitlesPlugin(views)] } : {}),
     });
@@ -491,7 +491,7 @@ export function extensions(labels, origin, views) {
             defaultProtocol: "https",
             isAllowedUri: (url) => isSafeHref(url),
             shouldAutoLink: (url) => isSafeHref(url),
-            HTMLAttributes: { rel: "noopener noreferrer nofollow", target: null, class: "fl-link" },
+            HTMLAttributes: { rel: "noopener noreferrer nofollow", target: null, class: "fl-link fl-link--inline" },
         }),
         entryLink(origin, views),
         media(MEDIA, false, labels, origin, views),

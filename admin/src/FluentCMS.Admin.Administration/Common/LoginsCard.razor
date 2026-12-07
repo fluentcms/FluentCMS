@@ -34,16 +34,16 @@
                 else
                 {
                     @Intro
-                    <RowList TItem="LoginItem" Label="@Text("Heading")" Items="@logins" Key="@(login => login.Provider)">
-                        <Content>
+                    <FlSortableList TItem="LoginItem" Label="@Text("Heading")" ReadOnly Items="@logins" ItemId="@(login => login.Provider)" ItemLabel="@Name">
+                        <ItemTemplate>
                             <span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><FlIcon Icon="FlIcons.KeyRound" />@Name(context)</span>
-                        </Content>
-                        <Action>
+                        </ItemTemplate>
+                        <ItemActions>
                             <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" aria-haspopup="dialog" Disabled="@busy" OnClick="@(() => Ask(context))">
                                 @Text("Remove")<span class="fl-visually-hidden">@Text("RemoveWhich", Name(context))</span>
                             </FlButton>
-                        </Action>
-                    </RowList>
+                        </ItemActions>
+                    </FlSortableList>
                 }
                 break;
         }

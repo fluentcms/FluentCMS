@@ -322,7 +322,7 @@ public sealed class VersionHistoryTests : ContentFormTestContext
         var panel = OpenHistory(app);
         panel.WaitForAssertion(() => Rows(panel).Count.ShouldBe(3));
         Button(panel, "Compare").Click();
-        panel.WaitForAssertion(() => panel.Find("p[role='status']").TextContent.ShouldContain("Comparing"));
+        panel.WaitForAssertion(() => panel.Find(".fl-empty-state[role='status']").TextContent.ShouldContain("Comparing"));
 
         panel.FindAll("select")[0].Change("1");
         Button(panel, "Compare").Click();

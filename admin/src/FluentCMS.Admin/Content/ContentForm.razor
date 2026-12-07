@@ -136,7 +136,7 @@
         <div class="fl-stack fl-app-shell__page">
             @if (state == FormState.Loading)
             {
-                <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Content.Form.Loading"]</p>
+                <FlEmptyState Busy Announce Size="@(InPanel ? FlSize.Small : FlSize.Medium)" Title="@L["Content.Form.Loading"]" />
             }
             else if (state == FormState.Ready)
             {
@@ -149,7 +149,11 @@
                 {
                     <FlAlert Tone="FlBadgeTone.Info" Icon="FlIcons.History">@L["Content.Form.Restored"]</FlAlert>
                 }
-                @if (saveFailure is { } failure)
+                @if (saveFailure is { Kind: SaveFailureKind.Invalid } refused)
+                {
+                    @Summary(refused)
+                }
+                else if (saveFailure is { } failure)
                 {
                     <div @ref="problemRegion" tabindex="-1">@Problem(failure)</div>
                 }
@@ -384,6 +388,7 @@
     private bool focusAfterDialog;
     private string? focusField;
     private ElementReference problemRegion;
+    private FlProblemSummary? summary;
     private int generation;
 
     // The copies from another locale so far, part of the key of each field with its name.
@@ -608,7 +613,14 @@
             await Task.Delay(DocumentInterop.DialogFocusDelay);
         }
 
-        if (problemRegion.Context is not null)
+        if (saveFailure.Kind == SaveFailureKind.Invalid)
+        {
+            if (summary is not null)
+            {
+                await summary.FocusAsync();
+            }
+        }
+        else if (problemRegion.Context is not null)
         {
             await problemRegion.FocusAsync();
         }
@@ -1406,7 +1418,7 @@
         }
     }
 
-    // A link of the summary opens the tab of its field and moves focus to it (fluentcms/FluentCMS.Components#229).
+    // A link of the summary opens the tab of its field and moves focus to its editor.
     private void GoTo(SchemaFieldDescription field)
     {
         if (tabbed.FindIndex(tab => tab.Fields.Contains(field)) is var index and >= 0)
@@ -1420,8 +1432,7 @@
     // The id the form gives a field's control, the panel's own in a panel.
     private string FieldId(SchemaFieldDescription field) => IdOf($"field-{field.Name}");
 
-    // The control on this page: the base address of the admin would make a fragment alone another page.
-    private string LinkTo(SchemaFieldDescription field) => $"{Navigation.Uri.Split('#', 2)[0]}#{FieldId(field)}";
+    private string ProblemTargetId(SchemaFieldDescription field) => IdOf($"problem-{field.Name}");
 
     private string IdOf(string id) => EntryPanel.IdIn(Panel, id);
 
@@ -1754,26 +1765,38 @@
         }
     };
 
-    // The problem of the last action, which stays on the page. A refused save lists every problem, each a link to its field;
-    // an alert with a list of links stands in for a summary of the library (fluentcms/FluentCMS.Components#229).
+    // A refused save lists every problem, those of no field first, each of a field a link to it. The library's script follows
+    // a link by focusing the element of its id; the form's editors take focus by code, a half's or one that loads late in a
+    // block included, so each link names a target of the form's own that hands the focus on to the field's editor.
+    private RenderFragment Summary(SaveFailure failure) => __builder =>
+    {
+        <FlProblemSummary @ref="summary" id="@IdOf("entry-problems")" Title="@NotDoneErrors(failure.Action)" Problems="@ProblemsOf(failure.Action)" />
+        <div class="fl-visually-hidden">
+            @foreach (var (problemField, _) in FieldProblems)
+            {
+                <span @key="problemField.Name" id="@ProblemTargetId(problemField)" tabindex="-1" @onfocus="@(() => GoTo(problemField))"></span>
+            }
+        </div>
+    };
+
+    // The library's summary draws nothing without a problem, so a refusal that names none still shows and takes focus.
+    private IReadOnlyList<FlProblem> ProblemsOf(EntryAction action)
+    {
+        IReadOnlyList<FlProblem> problems =
+        [
+            .. formErrors.Where(error => !string.IsNullOrWhiteSpace(error.Message)).Select(error => new FlProblem(error.Message!)),
+            .. FieldProblems.Select(problem => new FlProblem(problem.Message.Length == 0
+                ? FieldEditorBase.LabelOf(problem.Field)
+                : $"{FieldEditorBase.LabelOf(problem.Field)}: {problem.Message}") { For = ProblemTargetId(problem.Field) }),
+        ];
+        return problems.Count > 0 ? problems : [new FlProblem(NotDoneErrors(action))];
+    }
+
+    // The problem of the last action other than a refused save, which stays on the page.
     private RenderFragment Problem(SaveFailure failure) => __builder =>
     {
         switch (failure.Kind)
         {
-            case SaveFailureKind.Invalid:
-                <FlAlert Tone="FlBadgeTone.Danger" Assertive Title="@NotDoneErrors(failure.Action)">
-                    <ul>
-                        @foreach (var (problemField, message) in FieldProblems)
-                        {
-                            <li @key="problemField.Name"><a class="fl-link" href="@LinkTo(problemField)" @onclick="@(() => GoTo(problemField))" @onclick:preventDefault>@FieldEditorBase.LabelOf(problemField)</a>: @message</li>
-                        }
-                        @foreach (var error in formErrors)
-                        {
-                            <li>@error.Message</li>
-                        }
-                    </ul>
-                </FlAlert>
-                break;
             case SaveFailureKind.Unreachable when failure.Action == EntryAction.Save:
                 <FlAlert Tone="FlBadgeTone.Danger" Assertive>@L["Content.Form.NotSavedUnreachable"]</FlAlert>
                 break;

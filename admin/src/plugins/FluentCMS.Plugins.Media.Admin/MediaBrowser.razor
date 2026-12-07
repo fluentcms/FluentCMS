@@ -1,9 +1,9 @@
 @* The browse part of the media library (spec 4.14; admin/design/media.html): the folder tree, beside the files where the
    part is wide and in a region that folds where it is narrow, the search, the type and tag filters, the grid or the list,
-   the pager and the upload. It keeps no address: the library keeps its state in the query string and a picker in itself,
-   each through State and StateChanged. Accept holds every read, the type filter and the upload to the types a picker
-   takes. The caller chooses the selection; activating a file raises OnOpen. The tiles are drawn on the classes of the
-   library's tile grid, which has no component yet (fluentcms/FluentCMS.Components#208). *@
+   the pager and the card of the uploads of the MediaUpload around it. It keeps no address: the library keeps its state in
+   the query string and a picker in itself, each through State and StateChanged. Accept holds every read and the type
+   filter to the types a picker takes. The caller chooses the selection; activating a file raises OnOpen. The tiles are
+   drawn on the classes of the library's tile grid, which has no component yet (fluentcms/FluentCMS.Components#208). *@
 @implements IDisposable
 @inject IManagementApi Api
 @inject IAdminContext Context
@@ -14,7 +14,7 @@
 <div class="fl-stack">
     @if (MayUpload)
     {
-        <MediaUpload @ref="upload" Folder="@State.Folder" FolderName="FolderText" Accept="@Accept" OnUploaded="UploadedAsync" BusyChanged="@UploadBusyChanged" />
+        <MediaUploadList />
     }
 
     <div class="admin-media">
@@ -50,16 +50,6 @@
 
                     @SelectionBar
 
-                    @if (MayUpload)
-                    {
-                        <div class="fl-file-drop-zone admin-media__drop">
-                            <div class="fl-file-drop-zone__area" data-fl-dragover>
-                                <span class="fl-file-drop-zone__icon"><FlIcon Icon="FlIcons.Upload" Size="FlSize.Large" /></span>
-                                <p class="fl-file-drop-zone__title">@L["Media.Drop.Title", OpenFolder.Path]</p>
-                                <p class="fl-file-drop-zone__hint">@L["Media.Drop.Hint"]</p>
-                            </div>
-                        </div>
-                    }
 
                     @if (problem is { } failed)
                     {
@@ -116,7 +106,6 @@
     private string? searchText;
     private string? tagText;
     private (string? Search, string? Tag)? shownFilters;
-    private MediaUpload? upload;
 
     [Parameter, EditorRequired]
     public MediaBrowseState State { get; set; } = MediaBrowseState.Default;
@@ -138,22 +127,14 @@
     public EventCallback<MediaAssetInfo> OnOpen { get; set; }
 
     // The types the caller may see, each a MIME type or a family such as image/*, as a picker of an image field: every read
-    // is of one of them, the first unless the user chose another, the type filter offers these alone, and an upload of
-    // another type is refused before it is sent. Every type when null.
+    // is of one of them, the first unless the user chose another, and the type filter offers these alone. Every type when
+    // null.
     [Parameter]
     public IReadOnlyList<string>? Accept { get; set; }
 
-    // Whether the part offers the upload: its card, the drop place and BrowseAsync. Drops and pastes reach it through a
-    // MediaDropZone around the part.
+    // Whether the part offers the upload: the card of the uploads and "Upload files" in an empty folder.
     [Parameter]
     public bool MayUpload { get; set; }
-
-    // Raised once the files of a choice, a drop or a paste have each been uploaded or not, with the number uploaded.
-    [Parameter]
-    public EventCallback<int> OnUploaded { get; set; }
-
-    [Parameter]
-    public EventCallback<bool> UploadBusyChanged { get; set; }
 
     // Raised with the number of files the folder and the filters hold, after each read.
     [Parameter]
@@ -171,13 +152,10 @@
     [Parameter]
     public RenderFragment? ToolbarActions { get; set; }
 
-    [CascadingParameter]
-    private MediaDropZone? Zone { get; set; }
 
     // The folders of the site, as last read, which the caller's folder actions offer.
     public IReadOnlyList<MediaFolderInfo> Folders { get; private set; } = [];
 
-    public bool UploadBusy => upload?.Busy ?? false;
 
     // A folder missing from folders that could not be read may still exist, so it is not called "not found".
     public MediaOpenFolder OpenFolder
@@ -203,10 +181,6 @@
     // The name of a folder as "Articles / 2026", or "All media" for the root.
     public string FolderPath(Guid? folder) => folder is { } id && Folders.Any(item => item.Id == id) ? MediaFolders.Path(Folders, id) : L["Media.Folders.Root"];
 
-    private string FolderText(Guid? folder) => FolderPath(folder);
-
-    // Opens the chooser of the upload, as "Upload files" does.
-    public Task BrowseAsync() => MayUpload && Zone is { } zone ? zone.BrowseAsync() : Task.CompletedTask;
 
     private long Pages => Math.Max(1, (total + MediaBrowseState.PageSize - 1) / MediaBrowseState.PageSize);
 
@@ -396,15 +370,6 @@
         answered = now;
     }
 
-    private async Task UploadedAsync(int count)
-    {
-        if (count > 0)
-        {
-            await ReloadAsync();
-        }
-
-        await OnUploaded.InvokeAsync(count);
-    }
 
     private Task RetryAsync() => ReadAsync(again: true);
 
@@ -571,7 +536,7 @@
     {
         if (loading && assets.Count == 0)
         {
-            <p class="admin-media__status admin-media__quiet" role="status">@L["Media.Browser.Loading"]</p>
+            <p class="admin-media__status fl-help" role="status">@L["Media.Browser.Loading"]</p>
             <ul class="fl-tile-grid admin-media__tiles" role="list" aria-hidden="true">
                 @for (var index = 0; index < 8; index++)
                 {
@@ -608,15 +573,13 @@
                             {
                                 <FlIcon Icon="@TypeIcon(item)" Size="FlSize.Large" />
                             }
-                        </span>
-                        <p class="fl-tile-grid__title"><button class="fl-tile-grid__action" type="button" aria-haspopup="dialog" @onclick="@(() => OnOpen.InvokeAsync(item))">@item.FileName</button></p>
-                        <p class="fl-tile-grid__meta">
-                            <span>@MediaFormat.Type(item.MimeType)</span> · <span>@MediaFormat.Size(item.Size, L)</span>
                             @if (item.IsPrivate)
                             {
-                                <text> · </text><span class="admin-media__mark"><FlIcon Icon="FlIcons.Lock" Size="FlSize.Small" />@L["Media.Form.Private"]</span>
+                                <span class="fl-tile-grid__badge"><FlBadge Icon="FlIcons.Lock">@L["Media.Form.Private"]</FlBadge></span>
                             }
-                        </p>
+                        </span>
+                        <p class="fl-tile-grid__title"><button class="fl-tile-grid__action" type="button" aria-haspopup="dialog" @onclick="@(() => OnOpen.InvokeAsync(item))">@item.FileName</button></p>
+                        <p class="fl-tile-grid__meta"><span>@MediaFormat.Type(item.MimeType)</span> · <span>@MediaFormat.Size(item.Size, L)</span></p>
                     </li>
                 }
             </ul>
@@ -645,7 +608,7 @@
             <button class="fl-link fl-link--quiet" type="button" aria-haspopup="dialog" @onclick="@(() => OnOpen.InvokeAsync(asset))">@asset.FileName</button>
             @if (asset.IsPrivate)
             {
-                <span class="admin-media__mark admin-media__quiet"><FlIcon Icon="FlIcons.Lock" Size="FlSize.Small" />@L["Media.Form.Private"]</span>
+                <FlBadge Icon="FlIcons.Lock">@L["Media.Form.Private"]</FlBadge>
             }
         </span>
     };
@@ -664,7 +627,7 @@
                 <Actions>
                     @if (MayUpload)
                     {
-                        <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Upload" OnClick="BrowseAsync">@L["Media.Upload.Label"]</FlButton>
+                        <MediaUploadButton Variant="FlButtonVariant.Primary" />
                     }
                 </Actions>
             </FlEmptyState>
@@ -686,7 +649,7 @@
                     @text
                     @if (failed.TraceId is { Length: > 0 } trace && failed.Status is not 403 and not 404)
                     {
-                        <br /><span class="admin-media__quiet">@L["Media.Browser.Trace", trace]</span>
+                        <br /><span class="fl-help">@L["Media.Browser.Trace", trace]</span>
                     }
                 </ChildContent>
                 <Actions>

@@ -12,7 +12,7 @@
 @inject NavigationManager Navigation
 @inject IStringLocalizer<MediaResources> L
 
-<MediaDropZone Class="fl-stack fl-app-shell__page" Enabled="@Access.Upload">
+<MediaUpload Class="fl-stack fl-app-shell__page" Enabled="@Access.Upload" Folder="@state.Folder" FolderName="Path" OnUploaded="UploadedAsync">
     <header class="fl-page-header">
         <div class="fl-page-header__main">
             <div class="fl-page-header__heading">
@@ -22,12 +22,12 @@
                     <span class="fl-page-header__count">@MediaFormat.Number(count)<span class="fl-visually-hidden">@L["Media.Page.Files"]</span></span>
                 }
             </div>
-            <p class="fl-page-header__subtitle">@L[uploadBusy ? "Media.Upload.Busy" : Access.Upload ? "Media.Page.Subtitle" : "Media.Page.SubtitleRead"]</p>
+            <p class="fl-page-header__subtitle">@L[Access.Upload ? "Media.Page.Subtitle" : "Media.Page.SubtitleRead"]</p>
         </div>
         @if (Access.Upload)
         {
             <div class="fl-page-header__actions">
-                <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Upload" Disabled="@uploadBusy" OnClick="BrowseAsync">@L["Media.Upload.Label"]</FlButton>
+                <MediaUploadButton Main Variant="FlButtonVariant.Primary" />
             </div>
         }
     </header>
@@ -40,12 +40,13 @@
                   SelectedChanged="Select"
                   OnOpen="OpenAsset"
                   MayUpload="@Access.Upload"
-                  UploadBusyChanged="@(value => uploadBusy = value)"
                   TotalChanged="@(value => total = value)"
                   FolderActions="@(Access.ManageFolders ? FolderActions : null)"
                   SelectionBar="@(Access.Select && selected.Count > 0 ? SelectionBar : null)" />
-</MediaDropZone>
+</MediaUpload>
 
+@* The panel and the dialogs lie over the page: a file dropped on them does nothing, and does not open in the tab. *@
+<div data-fl-file-drop>
 <MediaAssetPanel Asset="@openAsset" Open="@panelOpen" Folders="@Folders" OnClose="@(() => panelOpen = false)" OnChanged="AssetChangedAsync" />
 
 <FlDialog id="media-name-dialog" Title="@L[renaming ? "Media.Folder.RenameTitle" : "Media.Folder.NewTitle"]" Size="FlSize.Small" Open="@naming" OnClose="@(() => naming = false)">
@@ -98,6 +99,7 @@
         <FlButton Variant="FlButtonVariant.Primary" Disabled="@(target is null)" OnClick="MoveAssetsAsync">@L["Media.Move.Save"]</FlButton>
     </Footer>
 </FlDialog>
+</div>
 
 @code {
     // The route of the page, which the check of the address shares.
@@ -108,7 +110,6 @@
     private IReadOnlyList<MediaAssetInfo> selected = [];
     private MediaAssetInfo? openAsset;
     private bool panelOpen;
-    private bool uploadBusy;
     private long? total;
     private bool naming;
     private bool renaming;
@@ -179,7 +180,7 @@
 
     private void Select(IReadOnlyList<MediaAssetInfo> files) => selected = files;
 
-    private Task BrowseAsync() => browser?.BrowseAsync() ?? Task.CompletedTask;
+    private Task UploadedAsync() => browser?.ReloadAsync() ?? Task.CompletedTask;
 
     private void OpenAsset(MediaAssetInfo asset) => (openAsset, panelOpen) = (asset, true);
 

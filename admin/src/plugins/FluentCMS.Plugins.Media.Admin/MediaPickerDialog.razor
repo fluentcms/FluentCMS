@@ -8,37 +8,36 @@
 @inject IAdminContext Context
 @inject IStringLocalizer<MediaResources> L
 
+<MediaUpload Enabled="@MayUpload" Folder="@state.Folder" FolderName="FolderPath" Accept="@Accept" OnUploaded="UploadedAsync">
 <FlDialog id="@id" Title="@Title" Open="@open" OpenChanged="OpenChanged" OnClose="ReportClosed" class="admin-media-picker" aria-describedby="@acceptsId">
     <ChildContent>
         <div class="fl-stack fl-stack--gap-3">
-            <p class="admin-media__quiet" id="@acceptsId">@AcceptsText</p>
+            <p class="fl-help" id="@acceptsId">@AcceptsText</p>
             @if (failed)
             {
                 <FlAlert Tone="FlBadgeTone.Danger" Assertive Title="@L["Media.Picker.Failed"]" />
             }
-            <MediaDropZone Enabled="@MayUpload">
-                <MediaBrowser @ref="browser"
-                              State="@state"
-                              StateChanged="@(next => state = next)"
-                              SelectionMode="@(Request.Multiple ? MediaSelection.Many : MediaSelection.One)"
-                              Selected="@Shown"
-                              SelectedChanged="Select"
-                              Accept="@Accept"
-                              OnOpen="OpenFile"
-                              MayUpload="@MayUpload"
-                              UploadBusyChanged="@(value => uploadBusy = value)"
-                              ToolbarActions="@(MayUpload ? UploadButton : null)" />
-            </MediaDropZone>
+            <MediaBrowser @ref="browser"
+                          State="@state"
+                          StateChanged="@(next => state = next)"
+                          SelectionMode="@(Request.Multiple ? MediaSelection.Many : MediaSelection.One)"
+                          Selected="@Shown"
+                          SelectedChanged="Select"
+                          Accept="@Accept"
+                          OnOpen="OpenFile"
+                          MayUpload="@MayUpload"
+                          ToolbarActions="@(MayUpload ? UploadButton : null)" />
         </div>
     </ChildContent>
     <Footer>
-        <span class="admin-media-picker__chosen" role="status">@ChosenText</span>
+        <span class="fl-dialog__status" role="status">@ChosenText</span>
         <FlButton OnClick="@(() => Answer(null))">@L["Media.Dialog.Cancel"]</FlButton>
         <FlButton Variant="FlButtonVariant.Primary" Busy="@busy" Disabled="@(order.Count == 0)" OnClick="ChooseAsync">
             @(Request.Multiple && order.Count > 0 ? L["Media.Picker.ChooseCount", MediaFormat.Number(order.Count)] : L["Media.Picker.Choose"])
         </FlButton>
     </Footer>
 </FlDialog>
+</MediaUpload>
 
 @code {
     private readonly string id = "media-picker-" + Guid.NewGuid().ToString("N");
@@ -53,7 +52,6 @@
     private bool failed;
     private bool answered;
     private bool closed;
-    private bool uploadBusy;
 
     [Parameter, EditorRequired]
     public MediaPickerRequest Request { get; set; } = null!;
@@ -246,11 +244,13 @@
         }
     }
 
-    private Task BrowseAsync() => browser?.BrowseAsync() ?? Task.CompletedTask;
+    private string FolderPath(Guid? folder) => browser?.FolderPath(folder) ?? L["Media.Folders.Root"];
+
+    private Task UploadedAsync() => browser?.ReloadAsync() ?? Task.CompletedTask;
 
     private RenderFragment UploadButton => __builder =>
     {
-        <FlButton Icon="FlIcons.Upload" Disabled="@uploadBusy" OnClick="BrowseAsync">@L["Media.Upload.Label"]</FlButton>
+        <MediaUploadButton Main />
     };
 
     private static MediaPickerItem Item(MediaAssetInfo asset) => new()
