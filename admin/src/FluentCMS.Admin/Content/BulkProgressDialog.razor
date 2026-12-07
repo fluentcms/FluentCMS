@@ -2,7 +2,7 @@
    that can be narrowed to the failures, the question when a chunk could not be sent, and Cancel, which asks before the run
    stops after the chunk in flight. While it runs it has no close button and Escape does what Cancel does; leaving the page
    asks the same question, and closing the tab asks through the browser. The overlay outlet draws it once. Its description
-   is the first element of its content, not the dialog's Description (fluentcms/FluentCMS.Components#225). *@
+   is the count under the bar, which changes as the run goes, so it is a part of the content and not the dialog's Description. *@
 @using FluentCMS.Admin.Actions
 @using FluentCMS.Admin.Forms
 @implements IDisposable
@@ -23,7 +23,7 @@
                     var count = L["Content.Bulk.Count", progress.Processed, progress.Total].Value;
                     <div class="fl-stack fl-stack--gap-2">
                         <FlProgress Label="@L["Content.Bulk.Bar"]" Value="progress.Processed" Max="Math.Max(progress.Total, 1)" ValueText="@count" />
-                        <div id="@DescriptionId" role="status">@count</div>
+                        <div class="fl-dialog__description" id="@DescriptionId" role="status">@count</div>
                     </div>
 
                     @if (progress.Ended)
