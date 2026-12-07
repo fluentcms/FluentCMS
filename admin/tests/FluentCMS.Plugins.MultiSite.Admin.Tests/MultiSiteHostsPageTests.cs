@@ -40,6 +40,7 @@ public sealed class MultiSiteHostsPageTests : MultiSiteTestContext
     {
         var cut = Render<MultiSiteHostsPage>(parameters => parameters.Add(page => page.Id, Shop));
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("The site has no host name, so it is read only where a request names it."));
+        Settle(cut);
 
         cut.Find(".fl-empty-state button").Click();
 

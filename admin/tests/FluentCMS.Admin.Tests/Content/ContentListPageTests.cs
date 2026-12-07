@@ -449,8 +449,6 @@ public sealed class ContentListPageTests : AdminTestContext
         },
     };
 
-    private int HeadingFocuses() => Document.Invocations.Count(call => call.Identifier == "focusHeading");
-
     private IRenderedComponent<AdminApp> Load(string address)
     {
         Start();

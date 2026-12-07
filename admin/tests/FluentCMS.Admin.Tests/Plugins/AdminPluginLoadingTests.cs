@@ -155,7 +155,7 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
         app.WaitForAssertion(() => app.Find("main .fl-card dd").TextContent.ShouldBe("0"), TimeSpan.FromSeconds(10));
         var history = Services.GetRequiredService<BunitNavigationManager>().History;
         history.Where(entry => entry.Options.ReplaceHistoryEntry).ShouldHaveSingleItem().Uri.ShouldEndWith("reviews");
-        Document.Invocations.Count(call => call.Identifier == "focusHeading").ShouldBe(0);
+        HeadingFocuses().ShouldBe(0);
         loader.Loads.ShouldBe(1);
     }
 
@@ -172,7 +172,7 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
 
         app.WaitForAssertion(() => app.Find("main .fl-card dd").TextContent.ShouldBe("0"), TimeSpan.FromSeconds(10));
         Context.Status.ShouldBe(ShellStatus.Ready);
-        Document.Invocations.Count(call => call.Identifier == "focusHeading").ShouldBe(0);
+        HeadingFocuses().ShouldBe(0);
         loader.Loads.ShouldBe(1);
     }
 

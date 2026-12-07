@@ -42,12 +42,25 @@ public abstract class MultiSiteTestContext : BunitContext
     internal FakeToasts Toasts { get; } = new();
 
     protected static IElement Button<T>(IRenderedComponent<T> cut, string text)
-        where T : IComponent =>
-        cut.FindAll("button, a").First(button => button.TextContent.Trim() == text);
+        where T : IComponent
+    {
+        Settle(cut);
+        return cut.FindAll("button, a").First(button => button.TextContent.Trim() == text);
+    }
 
     protected static bool HasButton<T>(IRenderedComponent<T> cut, string text)
+        where T : IComponent
+    {
+        Settle(cut);
+        return cut.FindAll("button, a").Any(button => button.TextContent.Trim() == text);
+    }
+
+    // A wait of bUnit lets the test go on from inside the renderer's work, before the renderer has finished it, and an
+    // event raised meanwhile is queued: Click returns before the page has handled it, and a handler found in the markup
+    // may be gone once the renderer is done. The page is read and acted on once the renderer is idle.
+    protected static void Settle<T>(IRenderedComponent<T> cut)
         where T : IComponent =>
-        cut.FindAll("button, a").Any(button => button.TextContent.Trim() == text);
+        cut.InvokeAsync(() => { }).GetAwaiter().GetResult();
 
     // The problem the server answers, with its code on the member of the request it is about.
     internal static ApiProblemException Problem(int status, string code, string? path = null) =>

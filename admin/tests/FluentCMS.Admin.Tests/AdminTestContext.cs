@@ -50,6 +50,11 @@ public abstract class AdminTestContext : BunitContext
 
     protected BunitJSInterop Document { get; }
 
+    // The calls that move focus to the page's heading. The renderer records calls while a test reads them, so they are
+    // counted on its dispatcher.
+    protected int HeadingFocuses() =>
+        Renderer.Dispatcher.InvokeAsync(() => Document.Invocations.Count(call => call.Identifier == "focusHeading")).GetAwaiter().GetResult();
+
     // Shared by the page loads of one tab, which a test makes as contexts of their own.
     internal MemorySessionStorage Storage { get; set; } = new();
 
