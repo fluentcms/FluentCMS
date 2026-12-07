@@ -40,6 +40,58 @@ public sealed class RolePageTests : RolesTestContext
         JsonNode.DeepEquals(LastWrite(HttpMethod.Put)["grants"], Sent(read)).ShouldBeTrue(LastWrite(HttpMethod.Put)["grants"]!.ToJsonString());
     }
 
+    // Every kind of grant the editor holds, in a role of every site: a plain grant, a pattern outside the grid, two grants of one
+    // permission, a grant with every limit, a grant of a plugin that is not loaded and one the caller does not hold. Saved
+    // unchanged, after a box ticked and cleared again, the role sends what it was read with; a tick and a clear change their
+    // grant only.
+    [Fact]
+    public void EveryKindOfGrantSurvivesASaveAndATickChangesItsGrantOnly()
+    {
+        var everything = new Guid("0193a1b2-0000-7000-8000-0000000000b9");
+        Roles.Add(Role(everything, null, "Everything", builtIn: false,
+            Grant("content.article.read"),
+            Grant("content.*"),
+            Grant("content.article.update", new JsonObject { ["locales"] = new JsonArray("fr") }),
+            Grant("content.article.update", new JsonObject
+            {
+                ["sites"] = new JsonArray(MainSite.ToString("D")),
+                ["locales"] = new JsonArray("en"),
+                ["fields"] = new JsonArray("title"),
+                ["rowRule"] = "own-entries",
+                ["resources"] = new JsonArray(PressKit),
+            }),
+            Grant("comments.moderate"),
+            Grant("users.manage"),
+            Grant("media.upload")));
+        var read = RoleOf(everything)["grants"]!.DeepClone().AsArray();
+        var app = Open($"roles/{everything:D}");
+        app.WaitForAssertion(() => Box(app, "content.article.update"));
+
+        Box(app, "content.article.update").TextContent.ShouldContain("2 grants");
+        Box(app, "users.manage").TextContent.ShouldContain("Not among your permissions");
+        Tick(app, "users.manage").HasAttribute("disabled").ShouldBeFalse();
+        app.Find("main [role=note]").TextContent.ShouldContain("content.*");
+        GrantsShown(app).ShouldBe(["content.article.read", "content.*", "content.article.update", "content.article.update", "comments.moderate", "users.manage", "media.upload"]);
+        app.FindAll("main [data-limited]").Select(item => item.GetAttribute("data-limited")).ShouldBe(["content.article.update", "content.article.update"]);
+
+        Save(app);
+        app.WaitForAssertion(() => Writes.Count.ShouldBe(1));
+        JsonNode.DeepEquals(LastWrite(HttpMethod.Put)["grants"], Sent(read)).ShouldBeTrue(LastWrite(HttpMethod.Put)["grants"]!.ToJsonString());
+
+        Tick(app, "content.tag.read").Change(true);
+        Tick(app, "content.tag.read").Change(false);
+        Save(app);
+        app.WaitForAssertion(() => Writes.Count.ShouldBe(2));
+        JsonNode.DeepEquals(LastWrite(HttpMethod.Put)["grants"], Sent(read)).ShouldBeTrue(LastWrite(HttpMethod.Put)["grants"]!.ToJsonString());
+
+        Tick(app, "content.tag.read").Change(true);
+        Tick(app, "users.manage").Change(false);
+        Save(app);
+        app.WaitForAssertion(() => Writes.Count.ShouldBe(3));
+        JsonArray expected = [.. Sent(read).Where(grant => (string)grant!["permission"]! != "users.manage").Select(grant => grant!.DeepClone()), new JsonObject { ["permission"] = "content.tag.read" }];
+        JsonNode.DeepEquals(LastWrite(HttpMethod.Put)["grants"], expected).ShouldBeTrue(LastWrite(HttpMethod.Put)["grants"]!.ToJsonString());
+    }
+
     // A tick adds a grant of exactly its name beside the pattern that gives it; clearing a box takes its one grant away and
     // leaves the pattern.
     [Fact]
