@@ -3,7 +3,7 @@
    search and the page are in the query string, q= and page=, so a reload and Back keep them; so are the page's own filters,
    which it names in Filters, draws in FilterContent and sets with SetFilter. The page gives the read and the columns, and
    calls ReloadAsync after it changed a record. The server decides what the user may read: a 403 of the list is shown as the
-   answer. The page itself wraps the list in its stack, with what follows it. *@
+   answer. The page itself wraps the list in its stack, with what follows it, unless the list has BandTabs. *@
 @typeparam TItem where TItem : notnull
 @implements IDisposable
 @using System.Reflection
@@ -13,75 +13,97 @@
 @inject IAnnouncer Announcer
 @inject IStringLocalizer<CommonResources> L
 
-<header class="fl-page-header">
-    <div class="fl-page-header__main">
-        <div class="fl-page-header__heading">
-            <h1 class="fl-page-header__title" tabindex="-1" @ref="heading">@Label</h1>
-            @if (!loading && problem is null && Tabs is null)
-            {
-                <span class="fl-page-header__count">@Number(total)@CountHidden</span>
-            }
-        </div>
-        @if (Introduction is { Length: > 0 })
-        {
-            <p class="fl-page-header__subtitle">@Introduction</p>
-        }
+@if (BandTabs is not null)
+{
+    <div class="fl-app-shell__band fl-app-shell__band--sticky">
+        @Header
+        @BandTabs
     </div>
-    @if (Actions is not null)
-    {
-        <div class="fl-page-header__actions">@Actions</div>
-    }
-</header>
-@Tabs
-
-@* The pager stays while the page it asked for is read, so that the link that had focus keeps it and its range, a live text,
-   says the new rows. *@
-<FlCard aria-label="@Label" aria-busy="@(loading ? "true" : null)" Flush Footer="@((loading && !paging) || problem is not null || total == 0 ? null : Pager)">
-    @if (problem?.Problem is not { Status: 403 } && (Searchable || FilterContent is not null))
-    {
-        <div class="fl-toolbar" role="group" aria-label="@L[Searchable ? "Common.List.SearchAndFilters" : "Common.List.Filters"]">
-            @if (Searchable)
-            {
-                <form class="fl-toolbar__search" role="search" @onsubmit="SubmitSearch">
-                    <FlTextInput Type="FlTextInputType.Search" Icon="FlIcons.Search" Clearable
-                                 placeholder="@SearchText" aria-label="@SearchText" MaxLength="@ListFilters.MaxSearchLength"
-                                 @bind-Value="searchText" @bind-Value:after="ClearedSearch" />
-                </form>
-            }
-            @FilterContent
-        </div>
-    }
-    @if (problem is { Problem.Status: 403 } refusal)
-    {
-        @* The empty state on the library's classes: FlEmptyState has one paragraph of text, and the detail and the trace id
-           are two. *@
-        <div role="alert">
-            <div class="fl-empty-state">
-                <span class="fl-empty-state__icon"><FlIcon Icon="FlIcons.Lock" Size="FlSize.Large" /></span>
-                <p class="fl-empty-state__title">@Title(refusal)</p>
-                @if (refusal.Problem?.Detail is { Length: > 0 } detail)
-                {
-                    <p class="fl-empty-state__text">@detail</p>
-                }
-                @if (refusal.Problem?.TraceId is { Length: > 0 } trace)
-                {
-                    <p class="fl-empty-state__text">@L["Common.List.TraceId", trace]</p>
-                }
-                @if (Recovery(refusal) is { } recovery)
-                {
-                    <div class="fl-empty-state__actions">@recovery</div>
-                }
-            </div>
-        </div>
-    }
-    else
-    {
-        <FlTable TRow="TItem" Label="@Label" Rows="@items" RowId="@RowId" Columns="@Columns" Loading="@loading" Flush
-                 EmptyContent="@Nothing" />
-    }
-</FlCard>
+    <div class="fl-stack fl-app-shell__page">
+        @Body
+    </div>
+}
+else
+{
+    @Header
+    @Tabs
+    @Body
+}
 
 @code {
+    private RenderFragment Header => __builder =>
+    {
+        <header class="fl-page-header">
+            <div class="fl-page-header__main">
+                <div class="fl-page-header__heading">
+                    <h1 class="fl-page-header__title" tabindex="-1" @ref="heading">@Label</h1>
+                    @if (!loading && problem is null && Tabs is null)
+                    {
+                        <span class="fl-page-header__count">@Number(total)@CountHidden</span>
+                    }
+                </div>
+                @if (Introduction is { Length: > 0 })
+                {
+                    <p class="fl-page-header__subtitle">@Introduction</p>
+                }
+            </div>
+            @if (Actions is not null)
+            {
+                <div class="fl-page-header__actions">@Actions</div>
+            }
+        </header>
+    };
+
+    private RenderFragment Body => __builder =>
+    {
+        @* The pager stays while the page it asked for is read, so that the link that had focus keeps it and its range, a live
+           text, says the new rows. *@
+        <FlCard aria-label="@Label" aria-busy="@(loading ? "true" : null)" Flush Footer="@((loading && !paging) || problem is not null || total == 0 ? null : Pager)">
+            @if (problem?.Problem is not { Status: 403 } && (Searchable || FilterContent is not null))
+            {
+                <div class="fl-toolbar" role="group" aria-label="@L[Searchable ? "Common.List.SearchAndFilters" : "Common.List.Filters"]">
+                    @if (Searchable)
+                    {
+                        <form class="fl-toolbar__search" role="search" @onsubmit="SubmitSearch">
+                            <FlTextInput Type="FlTextInputType.Search" Icon="FlIcons.Search" Clearable
+                                         placeholder="@SearchText" aria-label="@SearchText" MaxLength="@ListFilters.MaxSearchLength"
+                                         @bind-Value="searchText" @bind-Value:after="ClearedSearch" />
+                        </form>
+                    }
+                    @FilterContent
+                </div>
+            }
+            @if (problem is { Problem.Status: 403 } refusal)
+            {
+                @* The empty state on the library's classes: FlEmptyState has one paragraph of text, and the detail and the
+                   trace id are two. *@
+                <div role="alert">
+                    <div class="fl-empty-state">
+                        <span class="fl-empty-state__icon"><FlIcon Icon="FlIcons.Lock" Size="FlSize.Large" /></span>
+                        <p class="fl-empty-state__title">@Title(refusal)</p>
+                        @if (refusal.Problem?.Detail is { Length: > 0 } detail)
+                        {
+                            <p class="fl-empty-state__text">@detail</p>
+                        }
+                        @if (refusal.Problem?.TraceId is { Length: > 0 } trace)
+                        {
+                            <p class="fl-empty-state__text">@L["Common.List.TraceId", trace]</p>
+                        }
+                        @if (Recovery(refusal) is { } recovery)
+                        {
+                            <div class="fl-empty-state__actions">@recovery</div>
+                        }
+                    </div>
+                </div>
+            }
+            else
+            {
+                <FlTable TRow="TItem" Label="@Label" Rows="@items" RowId="@RowId" Columns="@Columns" Loading="@loading" Flush
+                         EmptyContent="@Nothing" />
+            }
+        </FlCard>
+    };
+
     private string? path;
     private RecordQuery shown = new(null, 1, 0);
     private bool read;
@@ -129,6 +151,11 @@
     // list carries its count, so the header then has none.
     [Parameter]
     public RenderFragment? Tabs { get; set; }
+
+    // Tabs that stay with the header in the shell's sticky band, the header keeping its count. The list then is a band and a
+    // page of its own, so the page does not wrap it in its stack.
+    [Parameter]
+    public RenderFragment? BandTabs { get; set; }
 
     // Told the number of records each read finds, with the query it read.
     [Parameter]
