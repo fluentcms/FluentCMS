@@ -10,6 +10,18 @@ namespace FluentCMS.Plugins.Webhooks.Admin.Tests;
 // redacted and asked again once the address moves, and the refusals of the server.
 public sealed class WebhookFormTests : WebhooksTestContext
 {
+    // The app's own text for a type reaches the form through the schema, as the sidebar names the type.
+    [Fact]
+    public void ATypeIsNamedByTheAppsText()
+    {
+        Schema.AppTexts["article"] = "Story";
+
+        var cut = Render<WebhookForm>(parameters => parameters.Add(form => form.Open, true));
+
+        cut.WaitForAssertion(() => Box(cut, "Story").ShouldNotBeNull());
+        cut.Markup.ShouldNotContain(">Article<");
+    }
+
     [Fact]
     public void ANewWebhookIsCheckedBeforeItIsSentAndCreatedWithTheEventsChosen()
     {

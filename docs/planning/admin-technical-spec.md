@@ -341,6 +341,7 @@ Rows 3.1, 7.13 (site switcher and per-site admin), 4.12 (hide what the user cann
 
 - **Start.** After sign-in the shell reads `GET /me`, `GET /me/sites`, then for the site chosen `GET /schema`, `GET /plugins` and the caller's access (#3096): five requests. A user with no site gets a page that says so; a user whose roles lack `schema.read` gets a sidebar without content types and a notice, since the admin can draw no type without it.
 - **Sidebar.** Collections and singletons the caller may read, from `/schema`, in schema order, singletons apart and global types marked; then the sections of plugin admin halves (2.6) and core's administration pages, each shown only when the caller's access allows it. A type's label is a resource key `ContentType.{name}` when the app has one, else its `displayName` from `/schema`, else its name made readable, `site-settings` as "Site settings" (AQ10).
+  A half reads the same label with `IAdminSchema.TypeLabel(type)`, since its own resources do not hold the app's texts; the webhooks, MCP instructions and search pages name their types with it (wave 3 of #3610).
 - **Site switcher.** The sites of `/me/sites` (row 7.13: only sites with a role). Switching sets `X-Cms-Site`, reads `/schema`, `/plugins` and the access of the new site, and keeps the route when its type exists there.
 - **User menu.** Account (4.3), interface language, theme (system, light, dark), sign-out.
 - **Breadcrumbs** from the route: section, type, entry label, view.

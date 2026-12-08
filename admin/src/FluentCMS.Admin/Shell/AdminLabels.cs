@@ -11,13 +11,11 @@ internal static class AdminLabels
     private const string TextField = "text";
 
     // The app's resource ContentType.{name}, then the type's displayName, then its name made readable.
-    public static string Type(SchemaTypeDescription type, IStringLocalizer localizer)
+    public static string Type(SchemaTypeDescription type, IStringLocalizer? localizer)
     {
         ArgumentNullException.ThrowIfNull(type);
-        ArgumentNullException.ThrowIfNull(localizer);
 
-        var resource = localizer[$"ContentType.{type.Name}"];
-        if (!resource.ResourceNotFound)
+        if (localizer?[$"ContentType.{type.Name}"] is { ResourceNotFound: false } resource)
         {
             return resource.Value;
         }

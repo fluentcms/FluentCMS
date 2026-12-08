@@ -168,7 +168,7 @@
                 <span>@line</span>
             }
         </span>
-        <span class="fl-table__meta">@(WebhookTexts.Types(webhook.Types, schemaTypes) is { } chosen ? L["Webhooks.List.TypesOnly", chosen] : L["Webhooks.List.EveryType"])</span>
+        <span class="fl-table__meta">@(WebhookTexts.Types(webhook.Types, schemaTypes, Schema) is { } chosen ? L["Webhooks.List.TypesOnly", chosen] : L["Webhooks.List.EveryType"])</span>
     };
 
     private RenderFragment EnabledCell(WebhookRecord webhook) => __builder =>

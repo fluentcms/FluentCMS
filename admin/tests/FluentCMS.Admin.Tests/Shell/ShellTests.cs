@@ -185,7 +185,7 @@ public sealed class ShellTests : AdminTestContext
 
     // AddFluentCmsAdmin<TResources> gives the app's resources, which name a type before the admin's resources and the schema.
     [Fact]
-    public void TheAppsOwnResourcesNameAContentType()
+    public async Task TheAppsOwnResourcesNameAContentType()
     {
         Services.AddSingleton(new AdminAppResources(typeof(TeamResources)));
         Management.SetTypes(MainSite, Type("article", displayName: "Articles"), Type("author", displayName: "Writers"));
@@ -194,6 +194,11 @@ public sealed class ShellTests : AdminTestContext
         var app = Load();
 
         Labels(app).ShouldBe(["Home", "Stories", "Writers"]);
+
+        // A half reads the same names through IAdminSchema, since its own resources do not hold the app's texts.
+        var schema = Services.GetRequiredService<IAdminSchema>();
+        var types = (await schema.GetSchemaAsync(Xunit.TestContext.Current.CancellationToken)).Types;
+        types.Select(schema.TypeLabel).ShouldBe(["Stories", "Writers"]);
     }
 
     [Fact]
