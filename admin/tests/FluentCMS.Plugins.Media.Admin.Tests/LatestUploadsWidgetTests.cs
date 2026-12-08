@@ -21,7 +21,7 @@ public sealed class LatestUploadsWidgetTests : MediaTestContext
         var widget = Render<LatestUploadsWidget>();
 
         widget.WaitForAssertion(() => widget.FindAll("li").Count.ShouldBe(3));
-        widget.FindAll("li .admin-clip").Select(item => item.TextContent).ShouldBe(["The harbour", "notes.pdf", "contract.png"]);
+        widget.FindAll("li .fl-truncate[dir=auto]").Select(item => item.TextContent).ShouldBe(["The harbour", "notes.pdf", "contract.png"]);
         widget.FindAll("li .fl-table__meta").Select(item => item.TextContent).ShouldBe(["JPEG · 2 KB", "PDF · 2 KB", "PNG · 2 KB · Private"]);
         widget.FindAll("li img").Select(item => item.GetAttribute("src")).ShouldBe([$"https://cms.example.com/media/{image:D}/thumbnail/harbour.jpg"]);
         widget.Find("h2").TextContent.ShouldBe("Latest uploads");

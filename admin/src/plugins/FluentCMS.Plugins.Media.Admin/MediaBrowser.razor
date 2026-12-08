@@ -126,6 +126,11 @@
     [Parameter]
     public EventCallback<MediaAssetInfo> OnOpen { get; set; }
 
+    // Whether the part is the picker's, where opening a file chooses it and opens no panel, and the empty folder says what
+    // the field takes.
+    [Parameter]
+    public bool Picking { get; set; }
+
     // The types the caller may see, each a MIME type or a family such as image/*, as a picker of an image field: every read
     // is of one of them, the first unless the user chose another, and the type filter offers these alone. Every type when
     // null.
@@ -578,7 +583,7 @@
                                 <span class="fl-tile-grid__badge"><FlBadge Icon="FlIcons.Lock">@L["Media.Form.Private"]</FlBadge></span>
                             }
                         </span>
-                        <p class="fl-tile-grid__title"><button class="fl-tile-grid__action" type="button" aria-haspopup="dialog" @onclick="@(() => OnOpen.InvokeAsync(item))">@item.FileName</button></p>
+                        <p class="fl-tile-grid__title"><button class="fl-tile-grid__action" type="button" aria-haspopup="@OpensPanel" @onclick="@(() => OnOpen.InvokeAsync(item))">@item.FileName</button></p>
                         <p class="fl-tile-grid__meta"><span>@MediaFormat.Type(item.MimeType)</span> · <span>@MediaFormat.Size(item.Size, L)</span></p>
                     </li>
                 }
@@ -605,7 +610,7 @@
             {
                 <span class="admin-thumb admin-thumb--s"><FlIcon Icon="@TypeIcon(asset)" Size="FlSize.Small" /></span>
             }
-            <button class="fl-link fl-link--quiet" type="button" aria-haspopup="dialog" @onclick="@(() => OnOpen.InvokeAsync(asset))">@asset.FileName</button>
+            <button class="fl-link fl-link--quiet" type="button" aria-haspopup="@OpensPanel" @onclick="@(() => OnOpen.InvokeAsync(asset))">@asset.FileName</button>
             @if (asset.IsPrivate)
             {
                 <FlBadge Icon="FlIcons.Lock">@L["Media.Form.Private"]</FlBadge>
@@ -613,17 +618,23 @@
         </span>
     };
 
+    private string? OpensPanel => Picking ? null : "dialog";
+
+    // A picker of images says so (media-picker-states.html), and offers its upload into the open folder.
+    private bool ImagesOnly => Picking && Accept is { Count: > 0 } accept && accept.All(MediaFormat.IsImage);
+
     private RenderFragment Empty => __builder =>
     {
         if (Filtered)
         {
-            <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Search" Title="@L["Media.Browser.NoMatch"]">
+            <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Search" Title="@L[ImagesOnly ? "Media.Browser.NoImageMatch" : "Media.Browser.NoMatch"]">
                 <Actions><FlButton OnClick="ClearFiltersAsync">@L["Media.Filters.Clear"]</FlButton></Actions>
             </FlEmptyState>
         }
         else
         {
-            <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Images" Title="@L["Media.Browser.Empty"]" Text="@(MayUpload ? L["Media.Browser.EmptyUpload"].Value : null)">
+            <FlEmptyState Size="FlSize.Small" Icon="@(ImagesOnly ? FlIcons.Image : FlIcons.Images)" Title="@L[ImagesOnly ? "Media.Browser.EmptyImage" : "Media.Browser.Empty"]"
+                          Text="@(MayUpload ? L[Picking ? "Media.Browser.EmptyPickUpload" : "Media.Browser.EmptyUpload"].Value : null)">
                 <Actions>
                     @if (MayUpload)
                     {

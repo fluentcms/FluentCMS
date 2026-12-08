@@ -26,7 +26,7 @@
     }
     else
     {
-        <ul class="fl-stack fl-stack--gap-3" role="list">
+        <ul class="fl-stack fl-stack--gap-3 admin-plain-list" role="list">
             @foreach (var upload in uploads)
             {
                 <li @key="upload.Id" class="fl-cluster fl-cluster--nowrap fl-cluster--gap-3">
@@ -39,7 +39,7 @@
                         <span class="admin-thumb admin-thumb--s"><FlIcon Icon="@(upload.IsPrivate ? FlIcons.Lock : FlIcons.File)" Size="FlSize.Small" /></span>
                     }
                     <span class="fl-stack fl-stack--gap-1">
-                        <span class="admin-clip" title="@upload.Name">@upload.Name</span>
+                        <span class="fl-truncate" dir="auto" title="@upload.Name">@upload.Name</span>
                         <span class="fl-table__meta">@Meta(upload)</span>
                     </span>
                 </li>
