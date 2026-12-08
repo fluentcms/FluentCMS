@@ -53,7 +53,8 @@
         }
 
         (loadedFor, loaded) = (BlockType, false);
-        await PluginFieldTypes.LoadAsync(BlockType.Fields.Where(field => Editors.Find(field.Type) is null), async field => await Editors.FindAsync(field.Type));
+        // Every type, since a half may provide the editor of a core type, which has its core editor until the half loads.
+        await PluginFieldTypes.LoadAsync(BlockType.Fields, async field => await Editors.FindAsync(field.Type));
         loaded = loadedFor == BlockType;
     }
 

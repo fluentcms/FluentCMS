@@ -28,9 +28,10 @@ public sealed class ListCellRegistry
     }
 
     /// <summary>
-    /// Registers the cell of a field type that an admin half provides, in place of the one before. While
-    /// <paramref name="isAvailable"/> answers <see langword="false"/>, as when the half's plugin is disabled in the site,
-    /// the type has no cell of its own.
+    /// Registers the cell of a field type that an admin half provides, in place of the one before. A cell registered with
+    /// <c>Add</c>, as the admin's of a core field type, stays as the fallback: the type has it while
+    /// <paramref name="isAvailable"/> answers <see langword="false"/>, as when the half's plugin is disabled in the site, and
+    /// while the half is not loaded. A type with no such cell has no cell of its own then.
     /// </summary>
     /// <param name="fieldType">The field type, as <see cref="SchemaFieldDescription.Type"/> names it.</param>
     /// <param name="isAvailable">Whether the half may be used now.</param>
@@ -41,7 +42,6 @@ public sealed class ListCellRegistry
         ArgumentException.ThrowIfNullOrWhiteSpace(fieldType);
         ArgumentNullException.ThrowIfNull(isAvailable);
         ArgumentNullException.ThrowIfNull(load);
-        _cells.Remove(fieldType);
         _lazy[fieldType] = new LazyFieldComponent(isAvailable, load, typeof(ListCellBase));
         if (populate)
         {
@@ -75,17 +75,17 @@ public sealed class ListCellRegistry
     }
 
     /// <summary>
-    /// The cell of a field type: the one registered for it, the one of an admin half once <c>CellForAsync</c> has loaded it,
-    /// or <see cref="TextListCell"/>.
+    /// The cell of a field type: the one of an admin half once <c>CellForAsync</c> has loaded it and while the half may be
+    /// used, else the one registered for it with <c>Add</c>, else <see cref="TextListCell"/>.
     /// </summary>
     /// <param name="fieldType">The field type.</param>
     /// <returns>The component type of the cell.</returns>
     [return: DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)]
     public Type CellFor(string fieldType)
     {
-        if (fieldType is not null && _lazy.TryGetValue(fieldType, out var lazy))
+        if (fieldType is not null && _lazy.TryGetValue(fieldType, out var lazy) && lazy.Loaded(out var cell))
         {
-            return lazy.Loaded(out var cell) ? cell : typeof(TextListCell);
+            return cell;
         }
 
         return fieldType is not null && _cells.TryGetValue(fieldType, out var registration) ? registration.Cell : typeof(TextListCell);
