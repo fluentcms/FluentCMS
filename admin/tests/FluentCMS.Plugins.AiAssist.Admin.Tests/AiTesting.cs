@@ -65,7 +65,7 @@ public abstract class AiTestContext : BunitContext
     };
 
     // The form of an entry, a new one unless entryId names it, or of one not created yet.
-    protected static FieldActionContext Context(string field, JsonObject document, string? locale = "en", Guid? entryId = null, bool created = true)
+    protected static FieldActionContext Context(string field, JsonObject document, string? locale = "en", Guid? entryId = null, bool created = true, bool inSidePanel = false)
     {
         var values = document.ToDictionary(pair => pair.Key, pair => pair.Value);
         return new FieldActionContext
@@ -76,6 +76,7 @@ public abstract class AiTestContext : BunitContext
             Document = values,
             EntryId = created ? entryId ?? Guid.CreateVersion7() : null,
             ContentLocale = locale,
+            InSidePanel = inSidePanel,
         };
     }
 

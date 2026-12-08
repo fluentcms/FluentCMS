@@ -148,7 +148,8 @@ public sealed class SeoAction(IAdminOverlays overlays, IStringLocalizer<AiAssist
     private protected override string Name => AiActionNames.Seo;
 }
 
-// The field's text in another enabled locale of the site, for an entry that is saved, of a localized type. The panel offers
+// The field's text in another enabled locale of the site, for an entry that is saved, of a localized type, in a form that is
+// not a side panel. The panel offers
 // the locales where the caller may change the field, and an accepted translation goes into that locale's draft: the form
 // moves there with it as an unsaved change, and the field in the locale shown keeps its text.
 [FieldAction(AiActionNames.Translate, FieldTypes = [AiActionNames.Text, AiActionNames.LongText], Permission = AiActionNames.Use, FieldsFrom = AiActionNames.OptedInFields)]
@@ -175,7 +176,8 @@ public sealed class TranslateAction(IAdminOverlays overlays, IStringLocalizer<Ai
     // the same field of the same entry in the same locale.
     private async Task<IReadOnlyList<AiTargetLocale>> TargetsAsync(FieldActionContext context, CancellationToken cancellationToken)
     {
-        if (context.ContentLocale is not { } shown || context.EntryId is not { } entry || admin.Site is not { } site)
+        // A side panel refuses a value for another locale, so nothing is offered there and no provider call is paid.
+        if (context.InSidePanel || context.ContentLocale is not { } shown || context.EntryId is not { } entry || admin.Site is not { } site)
         {
             return [];
         }

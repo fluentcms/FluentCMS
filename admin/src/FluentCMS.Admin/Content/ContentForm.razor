@@ -993,6 +993,7 @@
         Document = new System.Collections.ObjectModel.ReadOnlyDictionary<string, JsonNode?>(fields),
         EntryId = entryId,
         ContentLocale = type!.Localized ? ContentCode : null,
+        InSidePanel = InPanel,
     };
 
     private void Change(SchemaFieldDescription field, JsonNode? value)

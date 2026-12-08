@@ -113,6 +113,12 @@ public sealed class FieldActionContext
 
     /// <summary>Gets the content locale of the form, or <see langword="null"/> for a type that is not localized.</summary>
     public string? ContentLocale { get; init; }
+
+    /// <summary>
+    /// Gets whether the form is a side panel, as one opened from a list. A panel never moves to another locale, so it refuses
+    /// a result of <see cref="FieldActionResult.ReplaceIn"/>, and an action that would answer one is better not offered there.
+    /// </summary>
+    public bool InSidePanel { get; init; }
 }
 
 /// <summary>What a form does with a field's value after a <see cref="FieldActionBase"/> has run.</summary>
