@@ -151,6 +151,7 @@ internal sealed class AdminSession(
     public async Task<SignInCompletion> CompleteSignInAsync(string? code, string? state, string? error, CancellationToken cancellationToken)
     {
         SignInCompletion outcome;
+        string? earlier = null;
         try
         {
             // Used once, whatever follows: a second callback with the same state, a replayed code, finds nothing.
@@ -166,12 +167,29 @@ internal sealed class AdminSession(
             await storage.RemoveAsync(SignInKey);
             await TakePasswordChangeAsync();
 
+            // The session the tab held before, as when the account page signs in again, ends with the new sign-in; a copy of
+            // another tab leaves that tab's session alone.
+            earlier = await CopiedAsync() ? null : (await ReadAsync(SessionKey, Json.StoredSession))?.RefreshToken;
             outcome = await RedeemAsync(pending, code, state, error, cancellationToken);
+            if (outcome.Failure is null && earlier is { Length: > 0 } && earlier != _refreshToken)
+            {
+                await RevokeQuietlyAsync(earlier, cancellationToken);
+            }
         }
         catch (TabStorageRefusedException)
         {
             // The tab can keep no session, so it holds none, and the callback waits for the user rather than sign in again.
+            // A session half written is not restored at the next load, and a refresh token redeemed for it is revoked, as is
+            // the one of the session the tab held before, whose key goes with it.
+            var redeemed = _refreshToken;
             Forget();
+            await RemoveQuietlyAsync(SessionKey);
+            await RemoveQuietlyAsync(SignedInAtKey);
+            foreach (var token in new[] { redeemed, earlier }.OfType<string>().Where(token => token.Length > 0).Distinct(StringComparer.Ordinal))
+            {
+                await RevokeQuietlyAsync(token, cancellationToken);
+            }
+
             outcome = SignInCompletion.Failed(SignInFailure.StorageRefused);
         }
 
@@ -198,6 +216,7 @@ internal sealed class AdminSession(
         await storage.RemoveAsync(TabKey);
         await storage.RemoveAsync(PasswordChangeKey);
         await storage.RemoveAsync(TabStorageKeys.Site);
+        await storage.RemoveAsync(TabStorageKeys.TwoFactorEnrol);
         await drafts.ClearAsync();
         Changed?.Invoke();
 
@@ -278,6 +297,36 @@ internal sealed class AdminSession(
             || path.Equals("authentication", StringComparison.OrdinalIgnoreCase) || path.StartsWith("authentication/", StringComparison.OrdinalIgnoreCase)
             ? ""
             : relative;
+    }
+
+    // As at sign-out, the server gets SignOutWait at most, and the sign-in holds whatever it answers.
+    private async Task RevokeQuietlyAsync(string refreshToken, CancellationToken cancellationToken)
+    {
+        using var timeout = new CancellationTokenSource(SignOutWait, time);
+        using var wait = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
+        try
+        {
+            if ((await authority.DiscoverAsync().WaitAsync(wait.Token)).RevocationEndpoint is { } revocation)
+            {
+                await authority.RevokeAsync(revocation, refreshToken, wait.Token);
+            }
+        }
+        catch (Exception exception) when (IsUnavailable(exception) || exception is OperationCanceledException)
+        {
+            SessionLog.EarlierRevokeFailed(logger, exception);
+        }
+    }
+
+    private async Task RemoveQuietlyAsync(string key)
+    {
+        try
+        {
+            await storage.RemoveAsync(key);
+        }
+        catch (TabStorageRefusedException)
+        {
+            // A storage that refuses the removal holds nothing a load could restore either.
+        }
     }
 
     private static bool IsUnavailable(Exception exception) =>
@@ -367,10 +416,11 @@ internal sealed class AdminSession(
             return SignInCompletion.Failed(SignInFailure.Rejected);
         }
 
-        await drafts.KeepOnlyAsync(user.Subject);
-        await HoldTabAsync();
+        // Known before the writes, so that a refused one revokes it.
         _user = user;
         _refreshToken = answer.RefreshToken;
+        await drafts.KeepOnlyAsync(user.Subject);
+        await HoldTabAsync();
         await KeepSessionAsync();
         await storage.SetAsync(SignedInAtKey, now.ToString("O", CultureInfo.InvariantCulture));
         Accept(answer);

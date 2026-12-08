@@ -8,11 +8,24 @@
 @inject IStringLocalizer<CommonResources> Common
 
 <FlCard Title="@Text("Heading")" aria-busy="@(state == SectionState.Loading ? "true" : null)">
+    @if (problem is not null || Failure is not null || ShowsIntro)
+    {
+        <div class="fl-card__intro fl-stack fl-stack--gap-4">
+            @if (Failure is not null)
+            {
+                <FlAlert Tone="FlTone.Danger" Assertive>@Failure</FlAlert>
+            }
+            @if (problem is not null)
+            {
+                <FlAlert Tone="@problemTone" Assertive="@(problemTone == FlTone.Danger)">@problem</FlAlert>
+            }
+            @if (ShowsIntro)
+            {
+                @Intro
+            }
+        </div>
+    }
     <div class="fl-stack fl-stack--gap-4">
-        @if (problem is not null)
-        {
-            <FlAlert Tone="FlTone.Danger" Assertive>@problem</FlAlert>
-        }
         @switch (state)
         {
             case SectionState.Loading:
@@ -33,7 +46,6 @@
                 }
                 else
                 {
-                    @Intro
                     <FlSortableList TItem="LoginItem" Label="@Text("Heading")" ReadOnly Items="@logins" ItemId="@(login => login.Provider)" ItemLabel="@Name">
                         <ItemTemplate>
                             <span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><FlIcon Icon="FlIcons.KeyRound" />@Name(context)</span>
@@ -59,6 +71,7 @@
     private SectionState state = SectionState.Loading;
     private LoginItem? asking;
     private string? problem;
+    private FlTone problemTone = FlTone.Danger;
     private bool busy;
     private CancellationTokenSource? reading;
     private readonly CancellationTokenSource closing = new();
@@ -89,7 +102,7 @@
     [Parameter]
     public Func<Exception, LoginItem, string?> Refusal { get; set; } = (_, _) => null;
 
-    // A refusal after which the logins are read again, as for a login that had been removed already.
+    // A refusal after which the logins are read again, as for a login that had been removed already; its alert is information.
     [Parameter]
     public Func<Exception, bool> ReadsAgain { get; set; } = _ => false;
 
@@ -100,7 +113,12 @@
     [Parameter]
     public RenderFragment? Intro { get; set; }
 
-    // False where OnRemoved leaves the page, as the user's own removal, which revokes the token a read would use.
+    // What failed after a removal, as the sign-in after it, shown whether any login is left or not.
+    [Parameter]
+    public string? Failure { get; set; }
+
+    // False where OnRemoved leaves the page, as the user's own removal, which revokes the token a read would use; the removed
+    // login leaves the list all the same, should the page stay.
     [Parameter]
     public bool ReadsAgainAfterRemove { get; set; } = true;
 
@@ -110,6 +128,8 @@
         Ready,
         Failed,
     }
+
+    private bool ShowsIntro => state == SectionState.Ready && logins.Count > 0 && Intro is not null;
 
     private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
 
@@ -162,6 +182,7 @@
         {
             await Remove(login.Provider, Closing);
             Toasts.Show(new FlToastMessage { Title = Text("Removed", Name(login)), Tone = FlTone.Success });
+            logins = [.. logins.Where(item => item.Provider != login.Provider)];
             await OnRemoved.InvokeAsync();
             again = ReadsAgainAfterRemove;
         }
@@ -173,6 +194,7 @@
         {
             problem = Refusal(failure, login) ?? Text("RemoveFailed");
             again = ReadsAgain(failure);
+            problemTone = again ? FlTone.Info : FlTone.Danger;
         }
         finally
         {

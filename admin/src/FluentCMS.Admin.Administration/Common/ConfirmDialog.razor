@@ -11,7 +11,7 @@
     </ChildContent>
     <Footer>
         <FlButton autofocus OnClick="OnCancel">@L["Common.Dialog.Cancel"]</FlButton>
-        <FlButton Variant="FlButtonVariant.Primary" Danger="@Danger" Busy="@Busy" OnClick="OnConfirm">@Confirm</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Danger="@Danger" Icon="@Icon" Busy="@Busy" OnClick="OnConfirm">@Confirm</FlButton>
     </Footer>
 </FlDialog>
 
@@ -36,6 +36,10 @@
 
     [Parameter]
     public bool Danger { get; set; } = true;
+
+    // The icon of the action's button, where the menu item that opened the question shows one.
+    [Parameter]
+    public FlIconDefinition? Icon { get; set; }
 
     [Parameter]
     public bool Busy { get; set; }

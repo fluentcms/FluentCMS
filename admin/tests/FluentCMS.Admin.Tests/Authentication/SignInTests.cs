@@ -497,6 +497,20 @@ public sealed class SignInTests : IAsyncDisposable
         Pending().ReturnRoute.ShouldBe("");
     }
 
+    // The tab's earlier session would otherwise stay in the user's list of sessions until its refresh token expired.
+    [Fact]
+    public async Task ANewSignInOfTheTabRevokesTheRefreshTokenItHeldBefore()
+    {
+        var tab = SignIn();
+        await tab.Session.ReauthenticateAsync("account", Token);
+
+        var again = SignInAgain(new FakeManagementServer());
+
+        again.Session.User.ShouldNotBeNull();
+        _authority.Requests.Where(request => request.Path == "/connect/revoke").Select(request => request["token"]).ShouldBe(["refresh-1"]);
+        _storage[AdminSession.SessionKey].ShouldNotBeNull().ShouldNotContain("refresh-1");
+    }
+
     [Fact]
     public async Task ARefusedRefreshKeepsTheUnsavedFormAndGoesToSignInAgain()
     {
@@ -588,6 +602,7 @@ public sealed class SignInTests : IAsyncDisposable
     public async Task SignOutRevokesTheRefreshTokenClearsTheTabAndEndsTheServerSession()
     {
         var tab = SignIn();
+        await _storage.SetAsync(TabStorageKeys.TwoFactorEnrol, "1");
 
         await tab.Session.SignOutAsync(Token);
 
@@ -599,6 +614,7 @@ public sealed class SignInTests : IAsyncDisposable
             ["client_id"] = "fluentcms-admin",
         }, ignoreOrder: true);
         AssertSignedOut(tab);
+        _storage[TabStorageKeys.TwoFactorEnrol].ShouldBeNull();
     }
 
     [Fact]
@@ -1026,6 +1042,35 @@ public sealed class SignInTests : IAsyncDisposable
                 !call.Identifier.StartsWith("localStorage", StringComparison.Ordinal) || (string?)call.Arguments[0] == ThemeStorageInterop.Key);
             tabOfTest.JSInterop.Invocations.SelectMany(call => call.Arguments).OfType<string>().ShouldAllBe(argument => !argument.Contains("access-1", StringComparison.Ordinal));
         }
+    }
+
+    // A storage that fills up at the last write of the sign-in keeps no half session: both keys are removed, and the refresh
+    // token just redeemed is revoked with the one of the session the tab held before.
+    [Fact]
+    public void AFullStorageAtTheSignInRemovesTheSessionAndRevokesBothTokens()
+    {
+        SignIn();
+        var earlier = _storage[AdminSession.SessionKey].ShouldNotBeNull();
+        var start = NewTab(browserStorage: true);
+        start.WaitForRedirect(start.Load(Route));
+        var pending = start.StorageWrites().ShouldHaveSingleItem()[1];
+        var signIn = JsonSerializer.Deserialize(pending, AuthenticationJsonContext.Default.PendingSignIn)!;
+        _authority.Nonce = signIn.Nonce;
+        _authority.IssueCode();
+        var tab = NewTab(browserStorage: true, pending);
+        tab.JSInterop.Setup<string?>("sessionStorage.getItem", call => (string?)call.Arguments[0] == AdminSession.SessionKey).SetResult(earlier);
+        tab.JSInterop.SetupVoid("sessionStorage.setItem", call => (string?)call.Arguments[0] == AdminSession.SignedInAtKey)
+            .SetException(new Microsoft.JSInterop.JSException("QuotaExceededError: the quota has been exceeded."));
+
+        var app = tab.Load(CallbackFor(signIn.State));
+
+        app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The sign-in did not complete"));
+        tab.Session.User.ShouldBeNull();
+        _authority.Requests.Where(request => request.Path == "/connect/revoke").Select(request => request["token"])
+            .ShouldBe(["refresh-2", "refresh-1"], ignoreOrder: true);
+        var removed = tab.JSInterop.Invocations.Where(call => call.Identifier == "sessionStorage.removeItem").Select(call => (string?)call.Arguments[0]).ToList();
+        removed.ShouldContain(AdminSession.SessionKey);
+        removed.ShouldContain(AdminSession.SignedInAtKey);
     }
 
     private static CancellationToken Token => Xunit.TestContext.Current.CancellationToken;

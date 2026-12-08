@@ -17,12 +17,9 @@ else
 {
     <LoginsCard Texts="@L" Prefix="Account.Logins" IdStem="account" Owner="@Owner" Read="@ReadAsync"
                 Remove="@((provider, token) => Client.RemoveMyLoginAsync(provider, token))" Refusal="@Refusal"
-                ReadsAgain="@(failure => AccountProblems.Has(failure, AccountProblems.LoginNotFound))" OnRemoved="SignInAgainAsync" ReadsAgainAfterRemove="false">
+                ReadsAgain="@(failure => AccountProblems.Has(failure, AccountProblems.LoginNotFound))" OnRemoved="SignInAgainAsync" ReadsAgainAfterRemove="false"
+                Failure="@(signInFailed ? L["Account.Page.SignInFailed"].Value : null)">
         <Intro>
-            @if (signInFailed)
-            {
-                <FlAlert Tone="FlTone.Danger" Assertive>@L["Account.Page.SignInFailed"]</FlAlert>
-            }
             <div>@L["Account.Logins.Explained"]</div>
         </Intro>
     </LoginsCard>

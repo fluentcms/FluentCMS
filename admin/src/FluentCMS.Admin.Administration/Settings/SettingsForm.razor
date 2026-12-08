@@ -7,13 +7,15 @@
    browser storage; while it differs from the read, leaving it asks first. Save and reset name the version read; a save over
    a change made elsewhere opens the conflict. Results are toasts, and what went wrong is an alert in the card until the
    next action (point 2). *@
-@implements IDisposable
+@implements IAsyncDisposable
 @using System.Diagnostics.CodeAnalysis
 @using System.Net
+@using FluentCMS.Admin.Interop
 @inject IManagementApi Api
 @inject ICurrentSite CurrentSite
 @inject FieldEditorRegistry Editors
 @inject NavigationManager Navigation
+@inject DocumentInterop Document
 @inject FormDrafts Drafts
 @inject IFlToastService Toasts
 @inject IStringLocalizer<SettingsResources> L
@@ -41,7 +43,7 @@ else
 {
     <SettingsHeader Heading="@Heading" Badge="@SourceBadge(read)" Meta="@([Registrar, Changed ? L["Settings.Form.Unsaved"].Value : null])" Tabs="@AreaTabs">
         <Actions>
-            <FlButton class="fl-app-shell__repeated" Variant="FlButtonVariant.Primary" Disabled="@(!Changed)" Busy="@busy" OnClick="SaveAsync">@L["Settings.Form.Save"]</FlButton>
+            <FlButton class="fl-app-shell__repeated" Variant="FlButtonVariant.Primary" Disabled="@(!Changed)" Busy="@busy" aria-keyshortcuts="Control+S" OnClick="SaveAsync">@L["Settings.Form.Save"]</FlButton>
             @if (read.Version > 0)
             {
                 <FlButton IconOnly Icon="FlIcons.EllipsisVertical" Label="@L["Settings.Form.More"]" popovertarget="settings-more-menu" aria-haspopup="menu" />
@@ -77,14 +79,14 @@ else
     </div>
 
     <div class="fl-app-shell__bar">
-        <FlButton Variant="FlButtonVariant.Primary" Disabled="@(!Changed)" Busy="@busy" OnClick="SaveAsync">@L["Settings.Form.Save"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Disabled="@(!Changed)" Busy="@busy" aria-keyshortcuts="Control+S" OnClick="SaveAsync">@L["Settings.Form.Save"]</FlButton>
         <span>@(Changed ? L["Settings.Form.Unsaved"] : L["Settings.Form.NoChanges"])</span>
     </div>
 
     <ConfirmDialog Id="settings-reset-dialog" Open="@resetting" Busy="@busy"
                    Title="@(Scope.Defaults ? L["Settings.Reset.DefaultsTitle", Heading] : L["Settings.Reset.SiteTitle", Heading])"
                    Text="@(Scope.Defaults ? L["Settings.Reset.DefaultsText"] : L["Settings.Reset.SiteText"])"
-                   Confirm="@L["Settings.Reset.Confirm"]" OnCancel="@(() => resetting = false)" OnConfirm="ResetAsync" />
+                   Confirm="@L["Settings.Reset.Confirm"]" Icon="FlIcons.Undo2" OnCancel="@(() => resetting = false)" OnConfirm="ResetAsync" />
 
     <FlDialog id="settings-conflict-dialog" Size="FlSize.Large" Title="@L["Settings.Conflict.Title"]" Description="@L["Settings.Conflict.Text"]"
               Open="@(conflict is not null)" OpenChanged="@(open => { if (!open) { conflict = null; } })">
@@ -151,6 +153,8 @@ else
     private IDisposable? tracking;
     private IDisposable? leaveGuard;
     private TaskCompletionSource<bool>? leaveAnswer;
+    private IAsyncDisposable? shortcuts;
+    private bool disposed;
 
     [Parameter, EditorRequired]
     public string Area { get; set; } = string.Empty;
@@ -205,6 +209,11 @@ else
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         Track();
+        if (firstRender)
+        {
+            await ListenForShortcutsAsync();
+        }
+
         if (focusProblem && problem is { } shown)
         {
             focusProblem = false;
@@ -222,14 +231,53 @@ else
         }
     }
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
+        disposed = true;
         cancellation.Cancel();
         cancellation.Dispose();
         Release();
         leaveAnswer?.TrySetResult(false);
         leaveGuard?.Dispose();
+        if (shortcuts is not null)
+        {
+            await shortcuts.DisposeAsync();
+        }
     }
+
+    // Ctrl or Cmd with S saves, as the Save button says; the form works without it when the document's script cannot be reached.
+    private async Task ListenForShortcutsAsync()
+    {
+        IAsyncDisposable listening;
+        try
+        {
+            listening = await Document.ListenForShortcutsAsync(RunShortcutAsync);
+        }
+        catch (Microsoft.JSInterop.JSException)
+        {
+            return;
+        }
+
+        if (disposed)
+        {
+            await listening.DisposeAsync();
+        }
+        else
+        {
+            shortcuts = listening;
+        }
+    }
+
+    private Task RunShortcutAsync(FormShortcut shortcut) => InvokeAsync(async () =>
+    {
+        if (shortcut != FormShortcut.Save || resetting || conflict is not null || leaveAnswer is not null)
+        {
+            return;
+        }
+
+        await SaveAsync();
+        StateHasChanged();
+    });
 
     private async Task ReadAsync()
     {
