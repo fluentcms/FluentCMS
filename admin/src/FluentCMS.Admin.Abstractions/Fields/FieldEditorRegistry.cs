@@ -15,6 +15,10 @@ public sealed class FieldEditorRegistry
     private readonly ConcurrentDictionary<string, FieldEditorRegistration> _editors = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, LazyFieldComponent> _lazy = new(StringComparer.Ordinal);
 
+    // The first lazy editor of a type that a later one replaced, such as the admin's own rich text editor, which loads lazily
+    // too: the fallback of the later one, as an editor registered with Add is.
+    private readonly ConcurrentDictionary<string, LazyFieldComponent> _firstLazy = new(StringComparer.Ordinal);
+
     /// <summary>Registers the editor of a field type, in place of one registered before.</summary>
     /// <typeparam name="TEditor">The editor.</typeparam>
     /// <param name="fieldType">The field type, as the schema names it, such as <c>text</c> or a plugin's <c>media</c>.</param>
@@ -23,6 +27,7 @@ public sealed class FieldEditorRegistry
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fieldType);
         _lazy.TryRemove(fieldType, out _);
+        _firstLazy.TryRemove(fieldType, out _);
         _editors[fieldType] = new FieldEditorRegistration(fieldType, typeof(TEditor));
     }
 
@@ -30,7 +35,8 @@ public sealed class FieldEditorRegistry
     /// Registers the editor of a field type that an admin half provides, in place of one registered before. An editor
     /// registered with <c>Add</c>, as the admin's of a core field type, stays as the fallback: the type has it while
     /// <paramref name="isAvailable"/> answers <see langword="false"/>, as when the half's plugin is disabled in the site, and
-    /// while the half is not loaded or failed to load. A type with no such editor has none then.
+    /// while the half is not loaded or failed to load. So does the first editor registered with <c>AddLazy</c>, as the admin's
+    /// rich text editor, which loads lazily. A type with no such editor has none then.
     /// </summary>
     /// <param name="fieldType">The field type, as the schema names it.</param>
     /// <param name="isAvailable">Whether the half may be used now.</param>
@@ -40,19 +46,25 @@ public sealed class FieldEditorRegistry
         ArgumentException.ThrowIfNullOrWhiteSpace(fieldType);
         ArgumentNullException.ThrowIfNull(isAvailable);
         ArgumentNullException.ThrowIfNull(load);
-        _lazy[fieldType] = new LazyFieldComponent(isAvailable, load, typeof(FieldEditorBase));
+        var added = new LazyFieldComponent(isAvailable, load, typeof(FieldEditorBase));
+        _lazy.AddOrUpdate(fieldType, added, (_, earlier) =>
+        {
+            _firstLazy.TryAdd(fieldType, earlier);
+            return added;
+        });
     }
 
     /// <summary>
     /// Finds the editor of a field type: an admin half's once <c>FindAsync</c> has loaded it and while the half may be used,
-    /// else the one registered with <c>Add</c>.
+    /// else the first one registered with <c>AddLazy</c> once loaded, else the one registered with <c>Add</c>.
     /// </summary>
     /// <param name="fieldType">The field type.</param>
     /// <returns>The registration, or <see langword="null"/> when the type has no editor now.</returns>
     public FieldEditorRegistration? Find(string fieldType)
     {
         ArgumentNullException.ThrowIfNull(fieldType);
-        if (_lazy.TryGetValue(fieldType, out var lazy) && lazy.Loaded(out var editor))
+        if (_lazy.TryGetValue(fieldType, out var lazy) && lazy.Loaded(out var editor)
+            || _firstLazy.TryGetValue(fieldType, out lazy) && lazy.Loaded(out editor))
         {
             return new FieldEditorRegistration(fieldType, editor);
         }
@@ -60,16 +72,33 @@ public sealed class FieldEditorRegistry
         return _editors.GetValueOrDefault(fieldType);
     }
 
-    /// <summary>Finds the editor of a field type, and loads the admin half that provides it first when it is not loaded.</summary>
+    /// <summary>
+    /// Finds the editor of a field type, and loads the admin half that provides it first when it is not loaded. Where the half
+    /// may not be used or fails to load, the first editor registered with <c>AddLazy</c> for the type, if another replaced it,
+    /// is loaded in its place.
+    /// </summary>
     /// <param name="fieldType">The field type.</param>
     /// <param name="cancellationToken">Cancels the load.</param>
     /// <returns>The registration as <c>Find</c> answers it then, or <see langword="null"/> when the type has no editor now.</returns>
+    /// <exception cref="Exception">The half failed to load; <c>Find</c> then answers the fallback.</exception>
     public async ValueTask<FieldEditorRegistration?> FindAsync(string fieldType, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(fieldType);
         if (_lazy.TryGetValue(fieldType, out var lazy))
         {
-            await lazy.LoadAsync(cancellationToken);
+            _firstLazy.TryGetValue(fieldType, out var first);
+            try
+            {
+                if (!await lazy.LoadAsync(cancellationToken) && first is not null)
+                {
+                    await first.LoadAsync(cancellationToken);
+                }
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException && first is not null)
+            {
+                await first.LoadAsync(cancellationToken);
+                throw;
+            }
         }
 
         return Find(fieldType);
