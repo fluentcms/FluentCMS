@@ -98,8 +98,10 @@ public sealed class MultiSiteSitesPageTests : MultiSiteTestContext
         cut.Find("#multisite-create-locale").Input("en");
         cut.Find("#multisite-create-form").Submit();
 
-        cut.WaitForAssertion(() => cut.Find("#multisite-create-form [role=alert]").TextContent.ShouldContain("The site was not created."));
-        cut.Find("#multisite-create-form [role=alert] a").GetAttribute("href").ShouldBe("#multisite-create-slug");
+        cut.WaitForAssertion(() => cut.Find("#multisite-create-summary").TextContent.ShouldContain("The site was not created."));
+        // The library's summary takes focus, and its links move focus to their fields.
+        cut.Find("#multisite-create-summary a.fl-problem-summary__link").GetAttribute("href").ShouldEndWith("#multisite-create-slug");
+        cut.WaitForAssertion(() => LastFocused().ShouldBeElementReferenceTo(cut.Find("#multisite-create-summary")));
         cut.Find("#multisite-create-slug").GetAttribute("aria-invalid").ShouldBe("true");
         cut.Find("#multisite-create-form").TextContent.ShouldContain("A slug is lower case letters and digits joined by hyphens, up to 64 characters, that no other site has.");
         Admin.SiteReads.ShouldBe(0);
@@ -126,6 +128,8 @@ public sealed class MultiSiteSitesPageTests : MultiSiteTestContext
         Admin.Gone.ShouldBe([Shop]);
         Toasts.Titles.ShouldBe(["The site Shop is deleted."]);
         Toasts.Shown[0].Text.ShouldBeNull();
+        // The row and its button are gone, so focus goes to the heading.
+        cut.WaitForAssertion(() => FocusedId().ShouldBe(ReferenceOf(cut, "heading")));
     }
 
     // The server's not-found of the site the path names is told from its refusal of the site the shell sends.

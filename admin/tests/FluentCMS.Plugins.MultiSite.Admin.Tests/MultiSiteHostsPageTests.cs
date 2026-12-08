@@ -97,6 +97,8 @@ public sealed class MultiSiteHostsPageTests : MultiSiteTestContext
         cut.WaitForAssertion(() => cut.FindAll("li.fl-sortable-list__item")[0].TextContent.ShouldContain("www.shop.example.com"));
         Server.Requests.Single(request => request.Method == HttpMethod.Patch).Path.ShouldBe($"sites/{Shop:D}/hosts/www.shop.example.com");
         Toasts.Titles.ShouldBe(["www.shop.example.com is now the primary host."]);
+        // The button pressed is gone, so focus goes to the list.
+        cut.WaitForAssertion(() => FocusedId().ShouldBe(ReferenceOf(cut, "list")));
     }
 
     [Fact]
@@ -118,6 +120,20 @@ public sealed class MultiSiteHostsPageTests : MultiSiteTestContext
         cut.WaitForAssertion(() => cut.FindAll("li.fl-sortable-list__item").Count.ShouldBe(1));
         cut.FindAll("#multisite-remove-dialog").ShouldBeEmpty();
         Toasts.Titles.ShouldBe(["www.shop.example.com is removed."]);
+        cut.WaitForAssertion(() => FocusedId().ShouldBe(ReferenceOf(cut, "list")));
+    }
+
+    [Fact]
+    public void RemovingTheLastHostMovesFocusToTheHeading()
+    {
+        Server.AddHost(Shop, "shop.example.com");
+        var cut = Rendered(1);
+
+        Button(cut, "Remove… shop.example.com").Click();
+        Button(cut, "Remove the host name").Click();
+
+        cut.WaitForAssertion(() => cut.FindAll("li.fl-sortable-list__item").ShouldBeEmpty());
+        cut.WaitForAssertion(() => FocusedId().ShouldBe(ReferenceOf(cut, "heading")));
     }
 
     [Fact]

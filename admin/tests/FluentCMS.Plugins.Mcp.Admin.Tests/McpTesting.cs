@@ -146,6 +146,9 @@ internal sealed class FakeMcp : IManagementApi
     // Answers a request with a problem instead, when it gives one.
     public Func<ApiRequest, ApiProblemException?>? Refuse { get; set; }
 
+    // Roles deleted meanwhile: no longer read, and refused with FCMS1606 when sent.
+    public HashSet<Guid> DeletedRoles { get; } = [];
+
     public IEnumerable<string> Writes => Requests.Where(request => request.Method != HttpMethod.Get).Select(request => $"{request.Method} {request.Path}");
 
     public Guid AddClient(string name, string status, Guid? role = null)
@@ -232,12 +235,12 @@ internal sealed class FakeMcp : IManagementApi
         var segments = path.Split('/').Select(Uri.UnescapeDataString).ToArray();
         return (request.Method.Method, segments) switch
         {
-            ("GET", ["roles"]) => Items(
-            [
+            ("GET", ["roles"]) => Items(new JsonNode[]
+            {
                 new JsonObject { ["id"] = McpTestContext.Editor, ["siteId"] = null, ["name"] = "Editor" },
                 new JsonObject { ["id"] = McpTestContext.Reader, ["siteId"] = null, ["name"] = "Reader" },
                 new JsonObject { ["id"] = McpTestContext.SiteRole, ["siteId"] = Guid.NewGuid(), ["name"] = "Shop editor" },
-            ]),
+            }.Where(role => !DeletedRoles.Contains((Guid)role["id"]!))),
             ("GET", ["mcp", "clients"]) => Items(Clients),
             ("POST", ["mcp", "clients"]) => Register(request.Body!),
             ("POST", ["mcp", "clients", var id, "approve"]) => SetRole(Guid.Parse(id), request.Body!, "pending"),
@@ -278,6 +281,11 @@ internal sealed class FakeMcp : IManagementApi
         }
 
         var role = Guid.Parse(body["role"]!.GetValue<string>());
+        if (DeletedRoles.Contains(role))
+        {
+            throw McpTestContext.Problem(422, "FCMS1606", "role");
+        }
+
         (client["status"], client["roleId"], client["roleName"]) = ("approved", role, RoleName(role));
         return client.DeepClone();
     }

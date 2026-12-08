@@ -41,6 +41,20 @@ public sealed class McpInstructionsPageTests : McpTestContext
     }
 
     [Fact]
+    public void WithEveryTypeWrittenTheDialogSaysSoForTheTypesTheCallerReads()
+    {
+        Server.AddInstruction("article", "Cite a source.");
+        Server.AddInstruction("product", "Give the price.");
+        var cut = Shown();
+        // The moment is the user's, as the shell formats it.
+        cut.Find("tbody").TextContent.ShouldContain("2026-11-21");
+
+        Button(cut, "Write instructions").Click();
+
+        Dialog(cut, "mcp-instruction-dialog").TextContent.ShouldContain("Every content type you may read has instructions.");
+    }
+
+    [Fact]
     public void AnEmptyTextOrARefusedOneIsSaidAtTheField()
     {
         Server.AddInstruction(null, "Write plainly.");

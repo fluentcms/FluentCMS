@@ -563,7 +563,7 @@
         Announcer.Announce(text, tone == FlTone.Danger ? AnnouncementPoliteness.Assertive : AnnouncementPoliteness.Polite);
     }
 
-    // The whole webhook is sent again with Enabled changed; its headers keep their values, since the address is the same.
+    // The whole webhook, as read again, is sent with Enabled changed; its headers keep their values, since the address is the same.
     private async Task ToggleAsync(bool on)
     {
         if (Held || webhook is not { } current)
@@ -574,7 +574,7 @@
         (busy, factsAlert, factsGone) = (true, null, false);
         try
         {
-            webhook = await Api.UpdateWebhookAsync(current.Id, WebhooksApi.Toggled(current, on), Closing);
+            webhook = await Api.ToggleWebhookAsync(current.Id, on, Closing);
             Toasts.Show(new FlToastMessage { Title = L[on ? "Webhooks.List.TurnedOn" : "Webhooks.List.TurnedOff", current.Name], Tone = FlTone.Success });
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)

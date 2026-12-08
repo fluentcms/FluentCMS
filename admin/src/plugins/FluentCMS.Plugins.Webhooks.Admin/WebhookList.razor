@@ -150,6 +150,10 @@
     {
         <span class="fl-table__title"><a class="fl-link fl-link--quiet" href="@WebhookRoutes.Webhook(webhook.Id)">@webhook.Name</a></span>
         <span class="fl-table__meta"><span class="admin-wrap" dir="ltr">@webhook.Url</span></span>
+        @if (webhook.HeadersUnreadable)
+        {
+            <span class="fl-table__meta"><FlBadge Tone="FlTone.Warning">@L["Webhooks.List.HeadersUnreadable"]</FlBadge></span>
+        }
         @if (webhook.PreviousSecretExpiresAt is { } until)
         {
             <span class="fl-table__meta">@L["Webhooks.List.PreviousSecret", Formats.FormatDateTime(until)]</span>
@@ -228,7 +232,7 @@
         await ReadAsync();
     }
 
-    // The whole webhook is sent again with Enabled changed; its headers keep their values, since the address is the same.
+    // The whole webhook, as read again, is sent with Enabled changed; its headers keep their values, since the address is the same.
     private async Task ToggleAsync(WebhookRecord webhook, bool on)
     {
         if (Held)
@@ -239,7 +243,7 @@
         (busy, alert) = (true, null);
         try
         {
-            await Api.UpdateWebhookAsync(webhook.Id, WebhooksApi.Toggled(webhook, on), Closing);
+            await Api.ToggleWebhookAsync(webhook.Id, on, Closing);
             Say(L[on ? "Webhooks.List.TurnedOn" : "Webhooks.List.TurnedOff", webhook.Name]);
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)

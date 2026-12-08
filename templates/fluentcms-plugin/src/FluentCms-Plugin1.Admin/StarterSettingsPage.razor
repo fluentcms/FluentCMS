@@ -79,14 +79,32 @@
             (maxNotes, savedMaxNotes, version) = (saved.Value.MaxNotes, saved.Value.MaxNotes, saved.Version);
             Toasts.Show(new FlToastMessage { Title = Text["Starter.Settings.Saved"], Tone = FlTone.Success });
         }
+        catch (ApiProblemException problem) when (problem.Problem.Status == (int)System.Net.HttpStatusCode.PreconditionFailed)
+        {
+            await ReadTheirsAsync(problem);
+        }
         catch (ApiProblemException problem)
         {
-            // Such as a version another user saved first.
             saveFailure = StarterApi.Describe(problem) ?? Text["Starter.Settings.Failed"];
         }
         finally
         {
             saving = false;
+        }
+    }
+
+    // Another user saved first: their version is read, so that a second Save replaces it with the value still typed here.
+    private async Task ReadTheirsAsync(ApiProblemException conflict)
+    {
+        try
+        {
+            var theirs = await Api.SettingsAsync(CancellationToken.None);
+            (savedMaxNotes, version) = (theirs.Value.MaxNotes, theirs.Version);
+            saveFailure = Text["Starter.Settings.Conflict", theirs.Value.MaxNotes];
+        }
+        catch (ApiProblemException)
+        {
+            saveFailure = StarterApi.Describe(conflict) ?? Text["Starter.Settings.Failed"];
         }
     }
 }

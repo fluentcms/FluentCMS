@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Installs FluentCMS.Templates from a folder feed that holds it and the FluentCMS packages of the same version, creates every
 # combination of the templates, builds each with warnings as errors and runs the plugin's tests, with its admin half and
-# without, and checks that the half's manifest test fails on a manifest that disagrees. It publishes the admin app trimmed, adds
-# the plugin's admin half to it and checks that the build stops without the half's lazy line. Then it starts the SQLite hosts in
+# without, and checks that the half's manifest test fails on a manifest that disagrees. It publishes the admin app trimmed, with
+# the licence and the notices beside its index.html, adds the plugin's admin half to it and checks that the build stops without
+# the half's lazy line. Then it starts the SQLite hosts in
 # Development, reads their sample type through the Delivery API and the admin at /admin, or a 404 there for a host made with
 # --admin false, and starts one with a reference to the admin app, which it then serves with the plugin's half. When
 # FLUENTCMS_TEMPLATES_POSTGRES holds a connection string, it brings up a PostgreSQL host with `fluentcms migrations add Initial`
@@ -23,6 +24,7 @@ version=$2
 mkdir -p "$3"
 work=$(cd "$3" && pwd)
 feed=$(cd "$1" && pwd)
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 
 # NuGet on Windows needs a Windows path; Git Bash gives one with pwd -W.
 native() { (cd "$1" && (pwd -W 2>/dev/null || pwd)); }
@@ -163,6 +165,9 @@ for half in "${halves[@]}"; do
   grep -q "\"assembly\": \"FluentCMS.Plugins.$half.Admin\"" "$gathered" || fail "the published $admin does not list the manifest of FluentCMS.Plugins.$half.Admin"
 done
 ls "$work/$admin-publish/wwwroot/_framework/" | grep -q "^$admin\.[a-z0-9]*\.wasm$" || fail "the publish of $admin holds no $admin.wasm"
+for file in LICENSE THIRD-PARTY-NOTICES.md; do
+  cmp -s "$repo/$file" "$work/$admin-publish/wwwroot/$file" || fail "the publish of $admin does not carry the $file of the repository"
+done
 end
 
 # The plugin's half goes into the app as its README says: the build stops on the reference alone, and passes with the lazy line.

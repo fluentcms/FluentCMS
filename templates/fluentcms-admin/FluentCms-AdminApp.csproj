@@ -25,7 +25,7 @@
        lazily, the first time one of its pages is opened, so each has its BlazorWebAssemblyLazyLoad line: the build stops on a
        half without one. Remove both lines of a half you do not want. -->
   <ItemGroup>
-    <PackageReference Include="FluentCMS.Admin" Version="{{version:FluentCMS}}" />
+    <PackageReference Include="FluentCMS.Admin" Version="{{version:FluentCMS}}" GeneratePathProperty="true" />
     <PackageReference Include="FluentCMS.Admin.Administration" Version="{{version:FluentCMS}}" />
     <BlazorWebAssemblyLazyLoad Include="FluentCMS.Admin.Administration.wasm" />
     <PackageReference Include="FluentCMS.Admin.RichText" Version="{{version:FluentCMS}}" />
@@ -42,6 +42,13 @@
     <BlazorWebAssemblyLazyLoad Include="FluentCMS.Plugins.MultiSite.Admin.wasm" />
     <PackageReference Include="FluentCMS.Plugins.Search.Admin" Version="{{version:FluentCMS}}" />
     <BlazorWebAssemblyLazyLoad Include="FluentCMS.Plugins.Search.Admin.wasm" />
+  </ItemGroup>
+
+  <!-- The licence and the third-party notices travel with every copy of the compiled code, beside index.html, from the
+       package of the version restored. -->
+  <ItemGroup>
+    <Content Include="$(PkgFluentCMS_Admin)/LICENSE" Link="wwwroot/LICENSE" />
+    <Content Include="$(PkgFluentCMS_Admin)/THIRD-PARTY-NOTICES.md" Link="wwwroot/THIRD-PARTY-NOTICES.md" />
   </ItemGroup>
 
 </Project>
