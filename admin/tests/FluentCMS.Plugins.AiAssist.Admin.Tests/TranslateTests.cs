@@ -76,13 +76,14 @@ public sealed class TranslateTests : AiTestContext
         panel.WaitForAssertion(() => Overlays.Shown.ShouldBeEmpty());
     }
 
-    // A type that is not localized, an entry not created yet, an empty field and a site where the caller may change the field
-    // in no other locale offer no translation.
+    // A type that is not localized, an entry not created yet, a side panel, an empty field and a site where the caller may
+    // change the field in no other locale offer no translation; the first four read nothing.
     [Fact]
     public async Task TranslateIsNotOfferedWhereThereIsNoOtherLocaleToWriteIn()
     {
         (await Action.AppliesToAsync(Context("title", new JsonObject { ["title"] = "Ships" }, locale: null), Token)).ShouldBeFalse();
         (await Action.AppliesToAsync(Context("title", new JsonObject { ["title"] = "Ships" }, created: false), Token)).ShouldBeFalse();
+        (await Action.AppliesToAsync(Context("title", new JsonObject { ["title"] = "Ships" }, inSidePanel: true), Token)).ShouldBeFalse();
         (await Action.AppliesToAsync(Context("title", new JsonObject { ["title"] = " " }), Token)).ShouldBeFalse();
         Server.Requests.ShouldBeEmpty();
 
