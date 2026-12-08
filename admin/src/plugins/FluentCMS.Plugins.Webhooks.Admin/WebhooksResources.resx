@@ -552,6 +552,9 @@
   <data name="Webhooks.Log.QueuedText" xml:space="preserve">
     <value>Its result follows in the deliveries.</value>
   </data>
+  <data name="Webhooks.Form.TypeUnread" xml:space="preserve">
+    <value>Not among the content types you can read. It is kept unless you clear it.</value>
+  </data>
   <data name="Webhooks.Form.TypeGone" xml:space="preserve">
     <value>No longer in the schema. Clear it to save.</value>
   </data>

@@ -142,23 +142,49 @@ public sealed class WebhookFormTests : WebhooksTestContext
         saved!.Webhook.HeadersUnreadable.ShouldBeTrue();
     }
 
+    // The schema lists only the types the caller may read, so a stored type it lacks is kept, not called gone.
     [Fact]
-    public void AStoredTypeTheSchemaNoLongerHasCanBeClearedAndAnEventOfANewerServerIsKept()
+    public void AStoredTypeTheCallerCannotReadIsKeptAndAnEventOfANewerServerToo()
     {
         var id = Server.Add("Search sync", "https://search.example.com/in", ["content.published", "content.archived"]);
-        Server.Webhooks[id]["types"] = new JsonArray("article", "event");
+        Server.Webhooks[id]["types"] = new JsonArray("article", "recipe");
         WebhookSaved? saved = null;
         var cut = Render<WebhookForm>(parameters => parameters.Add(form => form.Open, true).Add(form => form.Webhook, Read(id)).Add(form => form.OnSaved, (WebhookSaved answer) => saved = answer));
 
-        cut.WaitForAssertion(() => Box(cut, "event").HasAttribute("checked").ShouldBeTrue());
-        cut.Find("#webhook-form-types").TextContent.ShouldContain("No longer in the schema. Clear it to save.");
-        Box(cut, "event").Change(false);
+        cut.WaitForAssertion(() => Box(cut, "recipe").HasAttribute("checked").ShouldBeTrue());
+        cut.Find("#webhook-form-types").TextContent.ShouldContain("Not among the content types you can read.");
+        cut.Find("#webhook-form-types").TextContent.ShouldNotContain("No longer in the schema");
+        Input(cut, "webhook-form-name").Input("Search sync (production)");
         cut.Find("#webhook-form").Submit();
 
         cut.WaitForAssertion(() => saved.ShouldNotBeNull());
         var body = Server.Requests.Single(request => request.Method == HttpMethod.Put).Body!;
-        body["types"]!.AsArray().Select(item => item!.GetValue<string>()).ShouldBe(["article"]);
+        body["types"]!.AsArray().Select(item => item!.GetValue<string>()).ShouldBe(["article", "recipe"]);
         body["events"]!.AsArray().Select(item => item!.GetValue<string>()).ShouldBe(["content.published", "content.archived"]);
+    }
+
+    [Fact]
+    public void AStoredTypeTheServerRefusesIsCalledGoneAndClearingItRemovesOnlyThatType()
+    {
+        var id = Server.Add("Search sync", "https://search.example.com/in", ["content.published"]);
+        Server.Webhooks[id]["types"] = new JsonArray("article", "event", "recipe");
+        WebhookSaved? saved = null;
+        var cut = Render<WebhookForm>(parameters => parameters.Add(form => form.Open, true).Add(form => form.Webhook, Read(id)).Add(form => form.OnSaved, (WebhookSaved answer) => saved = answer));
+        cut.WaitForAssertion(() => Box(cut, "event").HasAttribute("checked").ShouldBeTrue());
+        Server.Refuse = request => request.Body?["types"]?.AsArray().Select(item => item!.GetValue<string>()).ToList() is { } sent && sent.IndexOf("event") is var index and >= 0
+            ? Problem(422, WebhookProblems.InvalidField, $"types[{index}]")
+            : null;
+
+        Input(cut, "webhook-form-name").Input("Search sync (production)");
+        cut.Find("#webhook-form").Submit();
+
+        cut.WaitForAssertion(() => Box(cut, "event").ParentElement!.TextContent.ShouldContain("No longer in the schema. Clear it to save."));
+        Box(cut, "recipe").ParentElement!.TextContent.ShouldContain("Not among the content types you can read.");
+        Box(cut, "event").Change(false);
+        cut.Find("#webhook-form").Submit();
+
+        cut.WaitForAssertion(() => saved.ShouldNotBeNull());
+        Server.Requests.Last(request => request.Method == HttpMethod.Put).Body!["types"]!.AsArray().Select(item => item!.GetValue<string>()).ShouldBe(["article", "recipe"]);
     }
 
     [Fact]

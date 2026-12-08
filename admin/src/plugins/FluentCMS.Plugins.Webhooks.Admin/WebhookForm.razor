@@ -59,10 +59,11 @@
                         <FlCheckbox @key="type.Name" id="@($"webhook-form-type-{type.Name}")" Label="@WebhookTexts.TypeName(type)"
                                     Value="@types.Contains(type.Name)" ValueExpression="@(() => shown)" ValueChanged="@(on => Choose(types, type.Name, on, clearEvents: false))" />
                     }
-                    @* A stored type the schema no longer has stays chosen until it is cleared, which the server asks before a save. *@
-                    @foreach (var type in goneTypes)
+                    @* A stored type the caller's schema does not list stays chosen and is sent as stored; it is called gone only once
+                       the server refuses it. *@
+                    @foreach (var type in otherTypes)
                     {
-                        <FlCheckbox @key="type" id="@($"webhook-form-type-{type}")" Label="@type" Description="@L["Webhooks.Form.TypeGone"]"
+                        <FlCheckbox @key="type" id="@($"webhook-form-type-{type}")" Label="@type" Description="@L[refusedTypes.Contains(type) ? "Webhooks.Form.TypeGone" : "Webhooks.Form.TypeUnread"]"
                                     Value="@types.Contains(type)" ValueExpression="@(() => shown)" ValueChanged="@(on => Choose(types, type, on, clearEvents: false))" />
                     }
                 </div>
@@ -133,7 +134,9 @@
     private readonly HashSet<string> types = new(StringComparer.Ordinal);
     private IReadOnlyList<SchemaTypeDescription> schemaTypes = [];
     private bool schemaRead;
-    private IReadOnlyList<string> goneTypes = [];
+    private IReadOnlyList<string> otherTypes = [];
+    private readonly HashSet<string> refusedTypes = new(StringComparer.Ordinal);
+    private List<string> sentTypes = [];
     private List<HeaderRow> headers = [];
     private bool enabled = true;
     // The expression of a checkbox whose value the form keeps in a set.
@@ -175,7 +178,7 @@
     // Whether the address now goes to another scheme, host or port than the stored one, where no stored header value is kept.
     private bool Moved => Webhook is { } stored && headers.Any(row => row.Stored) && !SameOrigin(stored.Url, url);
 
-    private bool ShowsTypes => schemaTypes.Count > 0 || goneTypes.Count > 0;
+    private bool ShowsTypes => schemaTypes.Count > 0 || otherTypes.Count > 0;
 
     // A change is saved once something changed (P16); a new webhook can always be tried.
     private bool CanSave => !busy && (Webhook is null || Snapshot() != original);
@@ -242,14 +245,16 @@
         events.UnionWith(webhook?.Events ?? []);
         types.Clear();
         types.UnionWith(webhook?.Types ?? []);
-        goneTypes = GoneTypes(webhook);
+        otherTypes = OtherTypes(webhook);
+        refusedTypes.Clear();
         headers = [.. (webhook?.Headers.Keys ?? []).Select(header => new HeaderRow { Name = header, Stored = true })];
         (nameError, urlError, eventsError, formError, gone, attempted, problem) = (null, null, null, null, false, false, null);
         original = Snapshot();
     }
 
-    // Without the schema no type is known to be gone, and a save keeps the stored ones.
-    private IReadOnlyList<string> GoneTypes(WebhookRecord? webhook) =>
+    // The schema lists only the types the caller may read, so a stored type it lacks may be one the caller cannot read or one
+    // the site no longer has; only the server tells them apart. Without the schema no type is shown, and a save keeps them.
+    private IReadOnlyList<string> OtherTypes(WebhookRecord? webhook) =>
         !schemaRead || webhook is null ? [] : [.. webhook.Types.Where(type => schemaTypes.All(known => known.Name != type))];
 
     // What a save would send, to tell whether anything changed.
@@ -387,6 +392,7 @@
         }
 
         (formError, gone, problem, attempted) = (null, false, null, true);
+        refusedTypes.Clear();
         nameError = string.IsNullOrWhiteSpace(name) ? L["Webhooks.Form.NameRequired"].Value : null;
         urlError = string.IsNullOrWhiteSpace(url) ? L["Webhooks.Form.UrlRequired"].Value : null;
         eventsError = events.Count == 0 ? L["Webhooks.Form.EventsRequired"].Value : null;
@@ -415,11 +421,12 @@
         sentNoHeaders = sent.Count == 0;
 
         var stored = Webhook;
+        sentTypes = [.. schemaTypes.Select(type => type.Name).Where(types.Contains), .. types.Where(type => schemaTypes.All(known => known.Name != type))];
         var draft = new WebhookDraft(
             name!.Trim(),
             url!.Trim(),
             [.. WebhookEvents.Groups.SelectMany(group => group.Names).Where(events.Contains), .. events.Where(item => !WebhookEvents.All.Contains(item))],
-            [.. schemaTypes.Select(type => type.Name).Where(types.Contains), .. types.Where(type => schemaTypes.All(known => known.Name != type))],
+            sentTypes,
             sent,
             enabled);
 
@@ -450,6 +457,7 @@
         catch (ApiProblemException failure) when (failure.Problem.Errors.Count > 0)
         {
             problem = failure.Problem;
+            refusedTypes.UnionWith(RefusedTypes(failure.Problem));
             focusSummary = true;
         }
         catch (Exception failure) when (WebhookProblems.IsFailure(failure))
@@ -471,6 +479,16 @@
             await OnSaved.InvokeAsync(saved);
         }
     }
+
+    // The sent types the server refused as not in the site's schema, by their index (types[i]).
+    private IEnumerable<string> RefusedTypes(ApiProblem refused) =>
+        refused.Errors
+            .Where(error => error.Code == WebhookProblems.InvalidField)
+            .Select(error => error.Path ?? "")
+            .Where(path => path.StartsWith("types[", StringComparison.Ordinal) && path.EndsWith(']'))
+            .Select(path => int.TryParse(path.AsSpan(6, path.Length - 7), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var index) ? index : -1)
+            .Where(index => index >= 0 && index < sentTypes.Count)
+            .Select(index => sentTypes[index]);
 
     private void Refuse(string text)
     {

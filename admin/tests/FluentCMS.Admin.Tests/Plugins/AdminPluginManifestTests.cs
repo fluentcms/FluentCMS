@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.Json;
+using FluentCMS.Admin.Administration.Common;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Plugins.Careless;
 using FluentCMS.Admin.Plugins.Sample;
@@ -298,7 +299,8 @@ public sealed class AdminPluginManifestTests
     [Fact]
     public void NoRouteOfTheAdminHasADotInItsLastSegment()
     {
-        var routes = typeof(AdminApp).Assembly.GetTypes()
+        var routes = new[] { typeof(AdminApp).Assembly, typeof(CommonResources).Assembly }
+            .SelectMany(assembly => assembly.GetTypes())
             .SelectMany(type => type.GetCustomAttributes<Microsoft.AspNetCore.Components.RouteAttribute>())
             .Select(route => route.Template)
             .ToList();

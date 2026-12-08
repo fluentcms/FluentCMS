@@ -444,7 +444,8 @@
             await ShellSiteGoneAsync();
         }
 
-        focusList = true;
+        // After a refusal the button pressed is still there and keeps focus.
+        focusList = changed;
     }
 
     private string? HostnameError(Exception exception) =>
