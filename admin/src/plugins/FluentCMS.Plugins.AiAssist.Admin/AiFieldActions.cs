@@ -39,6 +39,7 @@ internal static class AiActionNames
     public const string Text = "text";
     public const string LongText = "longText";
     public const string Media = "media";
+    public const string RichText = "richText";
 }
 
 // An action of the half on a field of the form (spec 5.5): it shows AiSuggestionDialog and puts the suggestion the
@@ -153,6 +154,8 @@ public sealed class SeoAction(IAdminOverlays overlays, IStringLocalizer<AiAssist
 [FieldAction(AiActionNames.Translate, FieldTypes = [AiActionNames.Text, AiActionNames.LongText], Permission = AiActionNames.Use, FieldsFrom = AiActionNames.OptedInFields)]
 public sealed class TranslateAction(IAdminOverlays overlays, IStringLocalizer<AiAssistResources> texts, IAdminContext admin, IManagementApi api) : AiFieldAction(overlays, texts)
 {
+    private ((string Type, string Field, Guid Entry, string Locale) Asked, IReadOnlyList<AiTargetLocale> Found)? kept;
+
     private protected override string Name => AiActionNames.Translate;
 
     public override async ValueTask<bool> AppliesToAsync(FieldActionContext context, CancellationToken cancellationToken)
@@ -167,24 +170,27 @@ public sealed class TranslateAction(IAdminOverlays overlays, IStringLocalizer<Ai
     private protected override FieldActionResult Result(AiAccepted accepted) =>
         accepted.Locale is { } locale ? FieldActionResult.ReplaceIn(locale, JsonValue.Create(accepted.Text)) : FieldActionResult.Unchanged;
 
-    // The site's enabled locales in its order, but the one shown, where GET /me/access says the caller may change the field.
+    // The site's enabled locales in its order, but the one shown, where GET /me/access says the caller may change the field,
+    // read together. The menu makes the action for one opening and asks it to run moments later, so the answer is kept for
+    // the same field of the same entry in the same locale.
     private async Task<IReadOnlyList<AiTargetLocale>> TargetsAsync(FieldActionContext context, CancellationToken cancellationToken)
     {
-        if (context.ContentLocale is not { } shown || context.EntryId is null || admin.Site is not { } site)
+        if (context.ContentLocale is not { } shown || context.EntryId is not { } entry || admin.Site is not { } site)
         {
             return [];
         }
 
-        var ai = new AiApi(api);
-        List<AiTargetLocale> found = [];
-        foreach (var locale in site.Locales.Where(item => item.Enabled && !string.Equals(item.Code, shown, StringComparison.OrdinalIgnoreCase)).OrderBy(item => item.Position))
+        var asked = (context.Type.Name, context.Field.Name, entry, shown);
+        if (kept is { } known && known.Asked == asked)
         {
-            if (await ai.MayUpdateAsync(context.Type.Name, context.Field.Name, locale.Code, cancellationToken))
-            {
-                found.Add(new AiTargetLocale(locale.Code, NameOf(locale.Code)));
-            }
+            return known.Found;
         }
 
+        var ai = new AiApi(api);
+        var locales = site.Locales.Where(item => item.Enabled && !string.Equals(item.Code, shown, StringComparison.OrdinalIgnoreCase)).OrderBy(item => item.Position).ToList();
+        var allowed = await Task.WhenAll(locales.Select(locale => ai.MayUpdateAsync(context.Type.Name, context.Field.Name, locale.Code, cancellationToken)));
+        IReadOnlyList<AiTargetLocale> found = [.. locales.Where((_, index) => allowed[index]).Select(locale => new AiTargetLocale(locale.Code, NameOf(locale.Code)))];
+        kept = (asked, found);
         return found;
     }
 
@@ -202,10 +208,10 @@ public sealed class TranslateAction(IAdminOverlays overlays, IStringLocalizer<Ai
     }
 }
 
-// Alt text for one of the images of the entry's media fields, into this text field; the panel asks which when there are several.
-// The server describes only an image that the saved draft refers to in the form's locale, so the images are those of the draft
-// as it was saved, and an entry that is not saved, in that locale or at all, has none. It also asks the right to update the
-// image, so a caller to whom GET /ai/fields answers no assets, such as the built-in Author, has none either.
+// Alt text for one of the images of the entry's media fields and rich text, into this text field; the panel asks which when
+// there are several. The server describes only an image that the saved draft refers to in the form's locale, so the images
+// are those of the draft as it was saved, and an entry that is not saved, in that locale or at all, has none. It also asks the
+// right to update the image, so a caller to whom GET /ai/fields answers no assets, such as the built-in Author, has none either.
 [FieldAction(AiActionNames.AltText, FieldTypes = [AiActionNames.Text, AiActionNames.LongText], Permission = AiActionNames.Use, FieldsFrom = AiActionNames.OptedInFields)]
 public sealed class AltTextAction(IAdminOverlays overlays, IStringLocalizer<AiAssistResources> texts, IManagementApi api) : AiFieldAction(overlays, texts)
 {
@@ -214,24 +220,39 @@ public sealed class AltTextAction(IAdminOverlays overlays, IStringLocalizer<AiAs
     public override async ValueTask<bool> AppliesToAsync(FieldActionContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return (await ImagesAsync(context, cancellationToken)).Count > 0;
+        return (await ImagesAsync(context, askAssets: true, cancellationToken)).Count > 0;
     }
 
+    // The menu asked GET /ai/fields a moment ago, and the server refuses a caller who lost the right since.
     private protected override async ValueTask<AiSuggestionRequest> RequestAsync(FieldActionContext context, CancellationToken cancellationToken) =>
-        base.Request(context) with { Text = null, DocumentId = context.EntryId, Images = await ImagesAsync(context, cancellationToken) };
+        base.Request(context) with { Text = null, DocumentId = context.EntryId, Images = await ImagesAsync(context, askAssets: false, cancellationToken) };
 
-    // The assets of the media fields of the entry itself, not of its components and blocks.
-    private async Task<IReadOnlyList<Guid>> ImagesAsync(FieldActionContext context, CancellationToken cancellationToken)
+    // The assets of the media fields and of the media nodes of the rich text of the entry itself, not of its components and
+    // blocks, in the fields the server reads. A draft that cannot be read offers none.
+    private async Task<IReadOnlyList<Guid>> ImagesAsync(FieldActionContext context, bool askAssets, CancellationToken cancellationToken)
     {
-        var fields = context.Type.Fields.Where(field => field.Type == AiActionNames.Media).Select(field => field.Name).ToList();
+        var fields = context.Type.Fields.Where(field => !field.Hidden && field.Type is AiActionNames.Media or AiActionNames.RichText).ToList();
         var ai = new AiApi(api);
-        if (context.EntryId is not { } id || fields.Count == 0 || !await ai.AssetsAsync(cancellationToken)
-            || await ai.DraftAsync(context.Type.Name, id, fields, context.ContentLocale, cancellationToken) is not { } draft)
+        if (context.EntryId is not { } id || fields.Count == 0)
         {
             return [];
         }
 
-        return [.. fields.SelectMany(field => AiFieldValues.Ids(draft[field])).Distinct()];
+        try
+        {
+            if ((askAssets && !await ai.AssetsAsync(cancellationToken))
+                || await ai.DraftAsync(context.Type.Name, id, [.. fields.Select(field => field.Name)], context.ContentLocale, cancellationToken) is not { } draft)
+            {
+                return [];
+            }
+
+            return [.. fields.SelectMany(field => field.Type == AiActionNames.RichText ? AiFieldValues.MediaIn(draft[field.Name]) : AiFieldValues.Ids(draft[field.Name])).Distinct()];
+        }
+        catch (Exception failure) when (failure is ApiProblemException or HttpRequestException or System.Text.Json.JsonException
+            || (failure is TaskCanceledException && !cancellationToken.IsCancellationRequested))
+        {
+            return [];
+        }
     }
 }
 
@@ -252,12 +273,42 @@ public sealed class AssetAltTextAction(IAdminOverlays overlays, IStringLocalizer
         base.Request(context) with { Type = null, Field = null, FieldLabel = null, Text = null, Images = AiFieldValues.Ids(context.Value), ForAsset = true };
 }
 
-// What the half reads of a field's value: a text field's text, and a media field's id or ids, as the form holds them or as
-// a read gives them, { "id", "type" }.
+// What the half reads of a field's value: a text field's text, a media field's id or ids, as the form holds them or as a read
+// gives them, { "id", "type" }, and the media nodes of a rich text document, { "type": "media", "attrs": { "mediaId" } }.
 internal static class AiFieldValues
 {
     public static string? Text(JsonNode? value) =>
         value is JsonValue text && text.TryGetValue<string>(out var content) && !string.IsNullOrWhiteSpace(content) ? content : null;
+
+    // In the order of the document.
+    public static IReadOnlyList<Guid> MediaIn(JsonNode? document)
+    {
+        List<Guid> found = [];
+        Walk(document);
+        return found;
+
+        void Walk(JsonNode? node)
+        {
+            if (node is not JsonObject element)
+            {
+                return;
+            }
+
+            if (element["type"] is JsonValue type && type.TryGetValue<string>(out var name) && name == AiActionNames.Media
+                && element["attrs"]?["mediaId"] is JsonValue media && media.TryGetValue<string>(out var text) && Guid.TryParse(text, out var id))
+            {
+                found.Add(id);
+            }
+
+            if (element["content"] is JsonArray children)
+            {
+                foreach (var child in children)
+                {
+                    Walk(child);
+                }
+            }
+        }
+    }
 
     public static IReadOnlyList<Guid> Ids(JsonNode? value) => value switch
     {

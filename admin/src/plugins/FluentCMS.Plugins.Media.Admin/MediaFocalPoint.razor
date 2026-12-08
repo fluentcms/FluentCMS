@@ -22,7 +22,7 @@
             </div>
         </div>
         <fieldset class="admin-focal__sliders" disabled="@ReadOnly">
-            <legend class="fl-field__label">@L["Media.Focal.Label"]</legend>
+            <legend class="fl-label">@L["Media.Focal.Label"]</legend>
             @Slider("x", L["Media.Focal.X"], () => Across, horizontal: true)
             @Slider("y", L["Media.Focal.Y"], () => Down, horizontal: false)
             @if (!ReadOnly)

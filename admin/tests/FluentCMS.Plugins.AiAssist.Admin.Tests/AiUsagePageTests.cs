@@ -28,6 +28,7 @@ public sealed class AiUsagePageTests : AiTestContext
         var page = Render<AiUsagePage>();
 
         page.WaitForAssertion(() => page.FindAll(".fl-stat-tile__value").Select(tile => tile.TextContent).ShouldBe(["2", "130", "30"]));
+        page.FindAll(".fl-stat-tile__note").Select(note => note.TextContent).ShouldBe(["All days", "All days", "All days"]);
         page.Find("h1").TextContent.ShouldBe("AI usage");
         var tables = page.FindAll("table");
         var calls = tables[1].QuerySelectorAll("tbody tr").Select(row => row.QuerySelectorAll("th, td").Select(cell => cell.TextContent).ToArray()).ToList();
@@ -75,8 +76,11 @@ public sealed class AiUsagePageTests : AiTestContext
         page.WaitForAssertion(() => Server.Requests.Count.ShouldBe(3));
         page.FindAll("input[type=date]")[0].Change("2026-11-01");
         page.WaitForAssertion(() => Server.Requests.Count.ShouldBe(4));
+        var first = new DateOnly(2026, 11, 1).ToString("d", CultureInfo.CurrentCulture);
+        page.WaitForAssertion(() => page.Find(".fl-stat-tile__note").TextContent.ShouldBe($"From {first}"));
         page.FindAll("input[type=date]")[1].Change("2026-11-19");
         page.WaitForAssertion(() => Server.Requests.Count.ShouldBe(5));
+        page.WaitForAssertion(() => page.Find(".fl-stat-tile__note").TextContent.ShouldBe($"{first} to {new DateOnly(2026, 11, 19).ToString("d", CultureInfo.CurrentCulture)}"));
         page.Find(".fl-pagination [aria-label='Page 2']").Click();
         page.WaitForAssertion(() => Server.Requests.Count.ShouldBe(6));
 
