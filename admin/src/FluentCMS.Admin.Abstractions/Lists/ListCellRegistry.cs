@@ -31,7 +31,7 @@ public sealed class ListCellRegistry
     /// Registers the cell of a field type that an admin half provides, in place of the one before. A cell registered with
     /// <c>Add</c>, as the admin's of a core field type, stays as the fallback: the type has it while
     /// <paramref name="isAvailable"/> answers <see langword="false"/>, as when the half's plugin is disabled in the site, and
-    /// while the half is not loaded. A type with no such cell has no cell of its own then.
+    /// while the half is not loaded or failed to load. A type with no such cell has no cell of its own then.
     /// </summary>
     /// <param name="fieldType">The field type, as <see cref="SchemaFieldDescription.Type"/> names it.</param>
     /// <param name="isAvailable">Whether the half may be used now.</param>

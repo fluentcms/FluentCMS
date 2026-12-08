@@ -42,6 +42,27 @@ public sealed class CoreFieldTypeOfAHalfTests
         editors.Find("text")!.Editor.ShouldBe(typeof(TextFieldEditor));
     }
 
+    // The admin's rich text editor loads lazily too, so a half's editor of richText replaces a lazy entry and not one of Add.
+    [Fact]
+    public async Task AHalfsEditorOfALazyCoreTypeLeavesTheCoreEditorWhereTheHalfMayNotBeOrFailsToLoad()
+    {
+        var enabled = false;
+        var fails = false;
+        var editors = new FieldEditorRegistry();
+        editors.AddLazy("richText", () => true, _ => Task.FromResult(typeof(CoreLazyEditor)));
+        editors.AddLazy("richText", () => enabled, _ => fails ? Task.FromException<Type>(new InvalidOperationException("The half did not load.")) : Task.FromResult(typeof(HalfEditor)));
+
+        (await editors.FindAsync("richText", Token))!.Editor.ShouldBe(typeof(CoreLazyEditor));
+
+        enabled = true;
+        fails = true;
+        await Should.ThrowAsync<InvalidOperationException>(async () => await editors.FindAsync("richText", Token));
+        editors.Find("richText")!.Editor.ShouldBe(typeof(CoreLazyEditor));
+
+        fails = false;
+        (await editors.FindAsync("richText", Token))!.Editor.ShouldBe(typeof(HalfEditor));
+    }
+
     [Fact]
     public async Task AHalfsTypeOfItsOwnHasNoEditorWhereTheHalfMayNotBe()
     {
@@ -83,6 +104,8 @@ public sealed class CoreFieldTypeOfAHalfTests
     }
 
     private sealed class HalfEditor : FieldEditorBase;
+
+    private sealed class CoreLazyEditor : FieldEditorBase;
 
     private sealed class HalfCell : ListCellBase;
 }
