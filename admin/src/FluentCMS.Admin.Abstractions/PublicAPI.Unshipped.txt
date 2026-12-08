@@ -36,6 +36,8 @@ FluentCMS.Admin.Actions.FieldActionContext.EntryId.init -> void
 FluentCMS.Admin.Actions.FieldActionContext.Field.get -> FluentCMS.Admin.Api.SchemaFieldDescription!
 FluentCMS.Admin.Actions.FieldActionContext.Field.init -> void
 FluentCMS.Admin.Actions.FieldActionContext.FieldActionContext() -> void
+FluentCMS.Admin.Actions.FieldActionContext.InSidePanel.get -> bool
+FluentCMS.Admin.Actions.FieldActionContext.InSidePanel.init -> void
 FluentCMS.Admin.Actions.FieldActionContext.Type.get -> FluentCMS.Admin.Api.SchemaTypeDescription!
 FluentCMS.Admin.Actions.FieldActionContext.Type.init -> void
 FluentCMS.Admin.Actions.FieldActionContext.Value.get -> System.Text.Json.Nodes.JsonNode?

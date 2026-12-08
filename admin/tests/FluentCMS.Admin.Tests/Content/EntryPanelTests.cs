@@ -295,6 +295,8 @@ public sealed class RelationPanelTests : RelationTesting
         await menu.InvokeAsync(() => menu.FindComponents<FlMenuItem>().First(item => item.Markup.Contains("Elsewhere")).Instance.OnClick.InvokeAsync());
 
         App.WaitForAssertion(() => App.FindAll(".fl-toast").Select(toast => toast.TextContent).ShouldContain(text => text.Contains(Text("Content.FieldActions.LocaleRefused", "fr"))));
+        // The action was told it ran in a side panel, so a half can leave such an action out there.
+        ElsewhereFieldAction.InSidePanel[id].ShouldBeTrue();
         navigation.Uri.ShouldBe(address);
         editor.Find("dialog.fl-drawer input").GetAttribute("value").ShouldBe("Jonas Weber");
     }

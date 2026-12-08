@@ -58,10 +58,21 @@ public sealed class ElsewhereFieldAction : FieldActionBase
 
     public static string Text { get; set; } = "ailleurs";
 
+    // Whether the form it ran in was a side panel, by the entry, which each test makes anew.
+    public static System.Collections.Concurrent.ConcurrentDictionary<Guid, bool> InSidePanel { get; } = new();
+
     public override string Label => "Elsewhere";
 
-    public override Task<FieldActionResult> RunAsync(FieldActionContext context, CancellationToken cancellationToken) =>
-        Task.FromResult(FieldActionResult.ReplaceIn(Locale, System.Text.Json.Nodes.JsonValue.Create(Text)));
+    public override Task<FieldActionResult> RunAsync(FieldActionContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        if (context.EntryId is { } entry)
+        {
+            InSidePanel[entry] = context.InSidePanel;
+        }
+
+        return Task.FromResult(FieldActionResult.ReplaceIn(Locale, System.Text.Json.Nodes.JsonValue.Create(Text)));
+    }
 }
 
 // Answers when the test releases it, whatever its token says, with a text for the field.
