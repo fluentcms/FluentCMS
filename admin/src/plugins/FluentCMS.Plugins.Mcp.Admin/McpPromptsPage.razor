@@ -4,7 +4,7 @@
    they name, with a summary that links to them (B20). Closing the drawer with changes asks first (B19). A prompt deleted
    meanwhile says so and the list is read again. *@
 @page "/mcp/prompts"
-@attribute [AdminPage("/mcp/prompts", Permission = "mcp.manage")]
+@attribute [AdminPage("/mcp/prompts", Permission = "mcp.manage", AllResources = true)]
 @attribute [AdminMenuItem("Mcp.Prompts.Menu", Section = AdminSection.Administration, Icon = "message-square", Order = 82)]
 @implements IDisposable
 @inject IManagementApi Api

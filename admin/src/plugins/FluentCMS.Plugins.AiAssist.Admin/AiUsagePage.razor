@@ -5,7 +5,7 @@
    server answers the 100 totals by principal and action that used the most tokens, and the page notes when the filter
    matched more. *@
 @attribute [Route(PageRoute)]
-@attribute [AdminPage(PageRoute, Permission = AiActionNames.ReadUsage)]
+@attribute [AdminPage(PageRoute, Permission = AiActionNames.ReadUsage, AllResources = true)]
 @attribute [AdminMenuItem("Ai.Usage.Menu", Section = AdminSection.Administration, Icon = "sparkles", Order = 90)]
 @inject IManagementApi Api
 @inject IStringLocalizer<AiAssistResources> L

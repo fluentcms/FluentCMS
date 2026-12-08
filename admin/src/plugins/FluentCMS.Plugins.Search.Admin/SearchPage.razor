@@ -4,7 +4,7 @@
    action of the toast, and any other the notice that the rebuild runs in the background. Without the types, every type is
    still rebuilt. The page has no menu item (S1): the plugin's entry on the plugins page links to it. *@
 @attribute [Route(PageRoute)]
-@attribute [AdminPage(PageRoute, Permission = "search.manage")]
+@attribute [AdminPage(PageRoute, Permission = "search.manage", AllResources = true)]
 @implements IDisposable
 @inject IManagementApi Api
 @inject IAdminSchema Schema

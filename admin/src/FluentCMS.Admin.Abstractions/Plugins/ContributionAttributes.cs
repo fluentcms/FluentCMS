@@ -61,6 +61,13 @@ public sealed class AdminPageAttribute : Attribute
     /// <see cref="Permission"/>: an instance-only page that names none is shown to no one.
     /// </summary>
     public bool InstanceOnly { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the user needs <see cref="Permission"/> with no limit to resources, as for a page whose calls
+    /// refuse a grant limited to some resources; for some resources at least when <see langword="false"/>, as for a page
+    /// whose calls answer resource by resource, such as the media library's folders. It needs a <see cref="Permission"/>.
+    /// </summary>
+    public bool AllResources { get; set; }
 }
 
 /// <summary>Adds a menu item for a page of an admin half to the sidebar. The component also carries <see cref="AdminPageAttribute"/>.</summary>

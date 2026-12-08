@@ -6,9 +6,9 @@
   "assembly": "FluentCMS.Plugins.Mcp.Admin",
   "pages": [
     { "type": "FluentCMS.Plugins.Mcp.Admin.McpClientsPage", "route": "/mcp/clients", "permission": "mcp.manage", "instanceOnly": true },
-    { "type": "FluentCMS.Plugins.Mcp.Admin.McpInstructionsPage", "route": "/mcp/instructions", "permission": "mcp.manage" },
-    { "type": "FluentCMS.Plugins.Mcp.Admin.McpPromptsPage", "route": "/mcp/prompts", "permission": "mcp.manage" },
-    { "type": "FluentCMS.Plugins.Mcp.Admin.McpActivityPage", "route": "/mcp/activity", "permission": "activity.read" }
+    { "type": "FluentCMS.Plugins.Mcp.Admin.McpInstructionsPage", "route": "/mcp/instructions", "permission": "mcp.manage", "allResources": true },
+    { "type": "FluentCMS.Plugins.Mcp.Admin.McpPromptsPage", "route": "/mcp/prompts", "permission": "mcp.manage", "allResources": true },
+    { "type": "FluentCMS.Plugins.Mcp.Admin.McpActivityPage", "route": "/mcp/activity", "permission": "activity.read", "allResources": true }
   ],
   "menuItems": [
     {
@@ -30,7 +30,8 @@
       "section": "administration",
       "icon": "file-text",
       "order": 81,
-      "permission": "mcp.manage"
+      "permission": "mcp.manage",
+      "allResources": true
     },
     {
       "type": "FluentCMS.Plugins.Mcp.Admin.McpPromptsPage",
@@ -40,7 +41,8 @@
       "section": "administration",
       "icon": "message-square",
       "order": 82,
-      "permission": "mcp.manage"
+      "permission": "mcp.manage",
+      "allResources": true
     }
   ]
 }

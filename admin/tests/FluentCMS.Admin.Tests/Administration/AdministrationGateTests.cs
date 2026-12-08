@@ -415,6 +415,34 @@ public sealed class AdministrationGateTests : AdminTestContext
         Context.AllowsForSomeResources("media.read").ShouldBeTrue();
     }
 
+    // A page whose calls refuse a grant limited to resources asks for all of them, so such a grant shows neither it nor its item.
+    [Fact]
+    public void AGrantLimitedToResourcesOpensNoPageOfAHalfThatAsksForAllResources()
+    {
+        UseTheSampleHalfWithItsPermission("webhooks.manage", allResources: true);
+        Grant([]);
+        GrantLimited("webhooks.manage");
+
+        var app = Load("reviews");
+
+        app.WaitForAssertion(() => Heading(app).ShouldBe("No access"));
+        Links(app).ShouldBe([""]);
+        Loader.Loads.ShouldBe(0);
+    }
+
+    [Fact]
+    public void AHalfsPageThatAsksForAllResourcesShowsToACallerWhoHoldsItsPermissionWithoutALimit()
+    {
+        UseTheSampleHalfWithItsPermission("webhooks.manage", allResources: true);
+        Grant(["webhooks.manage"]);
+
+        var app = Load("reviews");
+
+        app.WaitForAssertion(() => app.Find("main .fl-card dd").TextContent.ShouldBe("0"));
+        Links(app).ShouldBe(["", "reviews"]);
+        Loader.Loads.ShouldBe(1);
+    }
+
     [Fact]
     public void AGrantLimitedToResourcesOpensNoInstanceOnlyPageOfAHalf()
     {
@@ -499,15 +527,15 @@ public sealed class AdministrationGateTests : AdminTestContext
     private sealed class WithOptionalParameters : ComponentBase;
 
     // The sample half, enabled in the main site, with its pages and menu item under another permission.
-    private void UseTheSampleHalfWithItsPermission(string permission)
+    private void UseTheSampleHalfWithItsPermission(string permission, bool allResources = false)
     {
         var sample = AdminPluginManifestJson.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, AdminPluginManifest.FileName)));
         Services.AddSingleton(new AdminPluginCatalog(
         [
             sample with
             {
-                Pages = [.. sample.Pages.Select(page => page with { Permission = permission })],
-                MenuItems = [.. sample.MenuItems.Select(item => item with { Permission = permission })],
+                Pages = [.. sample.Pages.Select(page => page with { Permission = permission, AllResources = allResources })],
+                MenuItems = [.. sample.MenuItems.Select(item => item with { Permission = permission, AllResources = allResources })],
                 Widgets = [],
             },
         ],
