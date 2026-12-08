@@ -5,8 +5,8 @@
    until "Done" (P2, P3); leaving while it shows asks first. *@
 @page "/webhooks"
 @page "/webhooks/{Id:guid}"
-@attribute [AdminPage("/webhooks", Permission = "webhooks.manage")]
-@attribute [AdminPage("/webhooks/{Id:guid}", Permission = "webhooks.manage")]
+@attribute [AdminPage("/webhooks", Permission = "webhooks.manage", AllResources = true)]
+@attribute [AdminPage("/webhooks/{Id:guid}", Permission = "webhooks.manage", AllResources = true)]
 @attribute [AdminMenuItem("Webhooks.Menu", Section = AdminSection.Settings, Icon = "send", Order = 30, Route = "/webhooks")]
 @implements IDisposable
 @inject NavigationManager Navigation

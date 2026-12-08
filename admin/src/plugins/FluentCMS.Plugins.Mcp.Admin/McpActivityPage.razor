@@ -2,7 +2,7 @@
    through MCP, GET /activity with origin=mcp, newest first and 50 a page, for a caller who holds activity.read there. It
    has no menu item; it is a tab of the MCP pages (B2), and paged with the library's pagination (B21). *@
 @page "/mcp/activity"
-@attribute [AdminPage("/mcp/activity", Permission = "activity.read")]
+@attribute [AdminPage("/mcp/activity", Permission = "activity.read", AllResources = true)]
 @inject IManagementApi Api
 @inject IAdminFormats Formats
 @inject IStringLocalizer<McpResources> L

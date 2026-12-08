@@ -2,7 +2,7 @@
    named size and format that an image URL asks for with preset=. A preset is added or changed in a dialog with
    PUT /media/presets/{name}, which replaces it whole, and deleted after a confirmation. *@
 @attribute [Route(PageRoute)]
-@attribute [AdminPage(PageRoute, Permission = "media.presets.manage")]
+@attribute [AdminPage(PageRoute, Permission = "media.presets.manage", AllResources = true)]
 @attribute [AdminMenuItem("Media.Presets.Menu", Section = AdminSection.Media, Icon = "settings", Order = 1)]
 @inject IManagementApi Api
 @inject IFlToastService Toasts

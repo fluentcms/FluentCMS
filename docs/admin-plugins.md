@@ -77,7 +77,7 @@ public sealed class StarterAdminPlugin : IAdminPlugin
   "adminRange": "[1.0.0,2.0.0)",
   "assembly": "FluentCms-Plugin1.Admin",
   "pages": [
-    { "type": "FluentCms_Plugin1.Admin.StarterPage", "route": "/starter-plugin", "permission": "starter-plugin.notes.manage" }
+    { "type": "FluentCms_Plugin1.Admin.StarterPage", "route": "/starter-plugin", "permission": "starter-plugin.notes.manage", "allResources": true }
   ],
   "menuItems": [
     {
@@ -88,7 +88,8 @@ public sealed class StarterAdminPlugin : IAdminPlugin
       "section": "content",
       "icon": "file-text",
       "order": 100,
-      "permission": "starter-plugin.notes.manage"
+      "permission": "starter-plugin.notes.manage",
+      "allResources": true
     }
   ],
   "settingsPages": [
@@ -134,7 +135,7 @@ The template has a page, a menu item, a settings page and a widget; the other ki
 
 ```razor
 @page "/starter-plugin"
-@attribute [AdminPage("/starter-plugin", Permission = StarterAdminPlugin.NotesManage)]
+@attribute [AdminPage("/starter-plugin", Permission = StarterAdminPlugin.NotesManage, AllResources = true)]
 @attribute [AdminMenuItem("Starter.Menu", Section = AdminSection.Content, Icon = "file-text", Order = 100)]
 @inject IAdminPluginServices Plugins
 @inject IStringLocalizer<StarterAdminResources> Text
@@ -142,6 +143,7 @@ The template has a page, a menu item, a settings page and a widget; the other ki
 
 - A page carries its route twice: `@page` for the router and `[AdminPage]` for the manifest. The route is `/{plugin}` or below it, and its last segment has no dot, since a host takes a last segment with a dot for a file. A page may have several routes, each with its permission, as `ReviewPage.razor` of the sample has `/reviews/{Id:guid}` and `/reviews/new`.
 - The admin loads the half when the first segment of an address is the plugin's name, the plugin is enabled in the site, and the user holds the permission of the page whose route matches. Otherwise the address answers the not-found page, or a no-access state for a missing permission, and nothing is fetched.
+- `AllResources = true` asks for the permission with no limit to resources, since the starter's calls refuse a grant limited to some (see [Access for the site and for the instance](#access-for-the-site-and-for-the-instance)).
 - A menu item is declared on its page, links to it and takes its permission. `Section` is `Content`, `Media`, `Administration` or `Settings`, and `Order` its place among the section's items, then its label. `Icon` names a member of the component library's `FlIcons`, in PascalCase or in kebab case, such as `FileText` or `file-text`, which the manifest keeps; the sidebar and the command palette draw it, and a name the library does not have, or none, shows the icon of the section. An action's `Icon` is named the same way.
 - The label is a key of the half's resources, but the sidebar shows the item before the half is loaded, so the manifest carries its texts by culture name in `labels`: the sidebar shows the interface culture's, else its parent's, else `en`'s, which every item has.
 
@@ -228,7 +230,7 @@ A component of a half injects these services of the admin, all in `FluentCMS.Adm
 
 A permission is held in a site by default: `Permission` of a page, a menu item, an action or a widget is checked against the user's access in the current site, which `IAdminAccess.Allows` answers. A permission the server checks for the instance only, such as one of a page that manages something every site shares, is declared with `InstanceOnly = true` on `[AdminPage]`; the manifest carries `instanceOnly` on the page and on its menu item, and the sidebar and the route ask `IAdminAccess.AllowsForInstance`. An instance-only page needs a permission, and the manifest test names one that has none. A page without a permission that is not instance-only shows to every signed-in user of a site where the plugin is enabled.
 
-A grant may be limited to some of the plugin's resources, as a role may hold `media.upload` for some media folders only. The user's access lists such a permission apart and does not say which resources the grant names, so `IAdminAccess.Allows` answers false for it and `IAdminAccess.AllowsForSomeResources` true. The shell shows a page, a menu item, a widget or an action that is not instance-only when the user holds its permission for some resources at least; a control of your own whose calls your server half narrows resource by resource asks `AllowsForSomeResources` too, and shows what each call answers. A content permission is asked of `ForType(type)`, whose `Create`, `Publish` and the rest say what the user may do with the entries of that type in the content locale.
+A grant may be limited to some of the plugin's resources, as a role may hold `media.upload` for some media folders only. The user's access lists such a permission apart and does not say which resources the grant names, so `IAdminAccess.Allows` answers false for it and `IAdminAccess.AllowsForSomeResources` true. The shell shows a page, a menu item, a widget or an action that is not instance-only when the user holds its permission for some resources at least. A page whose calls refuse a grant limited to resources, which is every page whose server half does not ask which resources a grant reaches, declares `AllResources = true` on `[AdminPage]`: the manifest carries `allResources` on the page and on its menu item, the sidebar and the route then ask `IAdminAccess.Allows`, and a caller with a limited grant sees neither the item nor the page in place of a page that answers 403. It needs a permission, and the manifest test names one that has none; the starter half of `dotnet new fluentcms-plugin` sets it. A control of your own whose calls your server half narrows resource by resource asks `AllowsForSomeResources` too, and shows what each call answers. A content permission is asked of `ForType(type)`, whose `Create`, `Publish` and the rest say what the user may do with the entries of that type in the content locale.
 
 The admin hides what the user may not use; the server half still checks every call, since a hidden button is no guard.
 

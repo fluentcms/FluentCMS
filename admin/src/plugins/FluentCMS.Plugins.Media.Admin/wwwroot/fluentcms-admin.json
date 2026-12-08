@@ -6,7 +6,7 @@
   "assembly": "FluentCMS.Plugins.Media.Admin",
   "pages": [
     { "type": "FluentCMS.Plugins.Media.Admin.MediaPage", "route": "/media", "permission": "media.read" },
-    { "type": "FluentCMS.Plugins.Media.Admin.MediaPresetsPage", "route": "/media/presets", "permission": "media.presets.manage" }
+    { "type": "FluentCMS.Plugins.Media.Admin.MediaPresetsPage", "route": "/media/presets", "permission": "media.presets.manage", "allResources": true }
   ],
   "menuItems": [
     {
@@ -26,7 +26,8 @@
       "section": "media",
       "icon": "settings",
       "order": 1,
-      "permission": "media.presets.manage"
+      "permission": "media.presets.manage",
+      "allResources": true
     }
   ],
   "fieldEditors": [

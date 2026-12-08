@@ -216,7 +216,12 @@ public static class AdminPluginManifestCheck
                     problems.Add($"page '{page.Route}' of {name}: InstanceOnly needs a Permission for the user to hold for the instance, and without one the shell shows the page to no one");
                 }
 
-                pages.Add(new AdminManifestPage { Type = name, Route = page.Route, Permission = page.Permission, InstanceOnly = page.InstanceOnly });
+                if (page.AllResources && page.Permission is null)
+                {
+                    problems.Add($"page '{page.Route}' of {name}: AllResources needs a Permission for the user to hold with no limit to resources, and without one it does nothing");
+                }
+
+                pages.Add(new AdminManifestPage { Type = name, Route = page.Route, Permission = page.Permission, InstanceOnly = page.InstanceOnly, AllResources = page.AllResources });
             }
 
             // The router hands a page its route values and not the route it matched, so the shell gates a page by every route
@@ -227,7 +232,7 @@ public static class AdminPluginManifestCheck
                 foreach (var second in byRoute.Skip(first + 1))
                 {
                     var one = byRoute[first];
-                    if ((one.Permission != second.Permission || one.InstanceOnly != second.InstanceOnly) && SameParameters(one.Route, second.Route))
+                    if ((one.Permission != second.Permission || one.InstanceOnly != second.InstanceOnly || one.AllResources != second.AllResources) && SameParameters(one.Route, second.Route))
                     {
                         problems.Add($"pages '{one.Route}' and '{second.Route}' of {name}: the router gives both routes the same parameters, so the shell asks for what each needs on either, and a caller who may open only one opens neither; give them one permission, or put them in two classes");
                     }
@@ -270,6 +275,7 @@ public static class AdminPluginManifestCheck
                         Order = item.Order,
                         Permission = page.Permission,
                         InstanceOnly = page.InstanceOnly,
+                        AllResources = page.AllResources,
                     });
                 }
             }
@@ -500,11 +506,11 @@ public static class AdminPluginManifestCheck
     // Every contribution of a manifest in one shape: its kind, its class, the member that names it, and its other members.
     private static List<Item> Items(AdminPluginManifest manifest) =>
     [
-        .. Present(manifest.Pages).Select(page => new Item("page", page.Type, "route", page.Route, [("permission", page.Permission), ("instanceOnly", Flag(page.InstanceOnly))])),
+        .. Present(manifest.Pages).Select(page => new Item("page", page.Type, "route", page.Route, [("permission", page.Permission), ("instanceOnly", Flag(page.InstanceOnly)), ("allResources", Flag(page.AllResources))])),
         .. Present(manifest.MenuItems).Select(item => new Item("menu item", item.Type, "label", item.Label,
         [
             ("route", item.Route), ("section", ManifestNames.Of(item.Section)), ("icon", item.Icon), ("order", Text(item.Order)), ("permission", item.Permission),
-            ("instanceOnly", Flag(item.InstanceOnly)),
+            ("instanceOnly", Flag(item.InstanceOnly)), ("allResources", Flag(item.AllResources)),
         ])),
         .. Present(manifest.SettingsPages).Select(page => new Item("settings page", page.Type, "area", page.Area, [])),
         .. Present(manifest.FieldEditors).Select(editor => new Item("field editor", editor.Type, "fieldType", editor.FieldType, [])),

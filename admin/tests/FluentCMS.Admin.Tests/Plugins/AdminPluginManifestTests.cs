@@ -334,6 +334,7 @@ public sealed class AdminPluginManifestTests
             $"page '/system/careless' of {Types}CarelessPage: the component has no @page of that route, so the router cannot find it",
             $"page '/system/careless/other' of {Types}CarelessPage: the component has no @page of that route, so the router cannot find it",
             $"page '/system/careless/other' of {Types}CarelessPage: InstanceOnly needs a Permission for the user to hold for the instance, and without one the shell shows the page to no one",
+            $"page '/system/careless/other' of {Types}CarelessPage: AllResources needs a Permission for the user to hold with no limit to resources, and without one it does nothing",
             $"pages '/system/careless' and '/system/careless/other' of {Types}CarelessPage: the router gives both routes the same parameters, so the shell asks for what each needs on either, and a caller who may open only one opens neither; give them one permission, or put them in two classes",
             $"menu item 'Careless.Pages' of {Types}CarelessPage: the component has several pages, so the item must name its Route",
             $"settings page 'careless' of {Types}CarelessPage: the class does not derive from IComponent",

@@ -94,6 +94,9 @@ public sealed record AdminManifestPage
 
     /// <summary>Whether the user needs the permission for the instance; see <see cref="AdminPageAttribute.InstanceOnly"/>.</summary>
     public bool InstanceOnly { get; init; }
+
+    /// <summary>Whether the user needs the permission with no limit to resources; see <see cref="AdminPageAttribute.AllResources"/>.</summary>
+    public bool AllResources { get; init; }
 }
 
 /// <summary>A menu item of an admin half, from <see cref="AdminMenuItemAttribute"/>.</summary>
@@ -151,6 +154,9 @@ public sealed record AdminManifestMenuItem
 
     /// <summary>Whether the page the item links to needs the permission for the instance.</summary>
     public bool InstanceOnly { get; init; }
+
+    /// <summary>Whether the page the item links to needs the permission with no limit to resources.</summary>
+    public bool AllResources { get; init; }
 }
 
 /// <summary>A settings page of an admin half, from <see cref="SettingsPageAttribute"/>.</summary>

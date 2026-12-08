@@ -274,7 +274,7 @@
     private List<(string Route, string Label)> PagesOf(AdminPluginManifest half) =>
     [
         .. half.Pages
-            .Where(page => !page.Route.Contains('{', StringComparison.Ordinal) && Context.Allows(page.Permission, page.InstanceOnly))
+            .Where(page => !page.Route.Contains('{', StringComparison.Ordinal) && Context.Allows(page.Permission, page.InstanceOnly, page.AllResources))
             .Select(page => (Route: page.Route.TrimStart('/'), Label: half.MenuItems.FirstOrDefault(item => item.Route == page.Route) is { } item
                 ? item.LabelFor(System.Globalization.CultureInfo.CurrentUICulture)
                 : L["Plugins.Entry.PageAt", page.Route].Value))

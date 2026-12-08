@@ -1,5 +1,5 @@
 @page "/starter-plugin"
-@attribute [AdminPage("/starter-plugin", Permission = StarterAdminPlugin.NotesManage)]
+@attribute [AdminPage("/starter-plugin", Permission = StarterAdminPlugin.NotesManage, AllResources = true)]
 @attribute [AdminMenuItem("Starter.Menu", Section = AdminSection.Content, Icon = "file-text", Order = 100)]
 @inject IAdminPluginServices Plugins
 @inject IAdminFormats Formats
