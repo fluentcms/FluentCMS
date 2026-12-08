@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Text.Json;
 using System.Web;
@@ -55,8 +56,10 @@ public sealed class SignInTests : IAsyncLifetime
         var query = HttpUtility.ParseQueryString(callback.Query);
         (await tab.Session.CompleteSignInAsync(query["code"], query["state"], null, AdminHost.Token)).Failure.ShouldBeNull();
 
-        // The state was used, and the server refuses the code to anyone else.
-        (await tab.Session.CompleteSignInAsync(query["code"], query["state"], null, AdminHost.Token)).Failure.ShouldBe(SignInFailure.UnknownState);
+        // The state was used, so a tab without a session finds nothing, and the server refuses the code to anyone else.
+        using var other = NewTab();
+        (await other.Session.CompleteSignInAsync(query["code"], query["state"], null, AdminHost.Token)).Failure.ShouldBe(SignInFailure.UnknownState);
+        other.Storage.Keys.ShouldBeEmpty();
         using var client = Host.CreateSecureClient();
         using var replay = await PostTokenAsync(client, new()
         {
@@ -67,6 +70,31 @@ public sealed class SignInTests : IAsyncLifetime
             ["code_verifier"] = ProofKey.NewSecret(),
         });
         replay.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task ACallbackRepeatedInTheTabThatSignedInGoesOnWithItsSessionAndRedeemsNothing()
+    {
+        var editor = await Host.CreateUserAsync(BuiltInRoles.EditorName, cancellationToken: AdminHost.Token);
+        var counts = new ConcurrentDictionary<string, int>(StringComparer.Ordinal);
+        using var tab = new AdminTab(Host, () => new CountingHandler(counts) { InnerHandler = _admin.ServerHandler() });
+        using var browser = await BrowserAsync(editor);
+        await tab.Session.SignInAsync("", AdminHost.Token);
+        var callback = await browser.FollowToAsync(tab.Navigation.Last!.PathAndQuery, AdminTab.AdminBase);
+        var query = HttpUtility.ParseQueryString(callback.Query);
+        (await tab.Session.CompleteSignInAsync(query["code"], query["state"], null, AdminHost.Token)).Failure.ShouldBeNull();
+        var refreshToken = tab.RefreshToken;
+        var access = await tab.Session.GetAccessTokenAsync(AdminHost.Token);
+        var tokenRequests = counts.GetValueOrDefault("POST /connect/token");
+        tokenRequests.ShouldBe(1);
+
+        (await tab.Session.CompleteSignInAsync(query["code"], query["state"], null, AdminHost.Token)).ShouldBe(SignInCompletion.Succeeded(""));
+
+        counts.GetValueOrDefault("POST /connect/token").ShouldBe(tokenRequests);
+        tab.RefreshToken.ShouldBe(refreshToken);
+        (await tab.Session.GetAccessTokenAsync(AdminHost.Token)).ShouldBe(access);
+        tab.Session.User.ShouldNotBeNull().Subject.ShouldBe(editor.Id.ToString("D"));
+        (await tab.Client.GetMeAsync(AdminHost.Token)).Name.ShouldBe(editor.Email);
     }
 
     [Fact]
