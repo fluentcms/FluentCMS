@@ -63,9 +63,6 @@
   <data name="Settings.Area.Name.mcp" xml:space="preserve">
     <value>MCP</value>
   </data>
-  <data name="Settings.Area.Loading" xml:space="preserve">
-    <value>Reading the settingsâ€¦</value>
-  </data>
   <data name="Settings.Area.ReadFailed" xml:space="preserve">
     <value>The settings areas could not be read.</value>
   </data>
