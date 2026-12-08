@@ -654,8 +654,10 @@ jobs:
       - name: Make the static build of the admin
         run: dotnet run eng/admin-zip.cs -- pack artifacts/admin "$PACKAGE_VERSION" artifacts/packages
 
-      # A copy of the zip without each file the check asks for, one with a compressed copy of index.html or config.json, one with
-      # a resource of a pseudo-culture and one with index.html twice, which the check must refuse and name.
+      # A copy of the zip without each file the check asks for, one with a compressed copy of index.html or config.json (Brotli,
+      # gzip, Zstandard, in a folder too), one with a copy of index.html in a folder, one with a resource of a pseudo-culture, one
+      # with a name under _framework/ without a fingerprint, one with index.html twice, one with an entry whose path leaves the
+      # folder and one with a <base href> other than the sample's, which the check must refuse and name.
       - name: Check that a broken static build fails the check
         shell: bash
         run: |
@@ -663,15 +665,22 @@ jobs:
           broken="$RUNNER_TEMP/broken-admin"
           mkdir -p "$broken"
           for name in index.html config.json _framework/blazor.webassembly.js LICENSE THIRD-PARTY-NOTICES.md README.txt index.html.br config.json.gz \
-              _framework/ar-XB/FluentCMS.Admin.resources.wasm twice; do
+              index.html.zst _content/FluentCMS.Admin/config.json.gz sub/index.html _framework/ar-XB/FluentCMS.Admin.resources.wasm \
+              _framework/FluentCMS.Admin.wasm twice ../outside.txt base; do
             cp "$built" "$broken/build.zip"
             case "$name" in
-              *.br | *.gz | */ar-XB/*)
+              *.br | *.gz | *.zst | */ar-XB/* | sub/* | _framework/FluentCMS.Admin.wasm)
                 (cd "$broken" && mkdir -p "$(dirname "$name")" && echo stale > "$name" && zip -q build.zip "$name" && rm -r "${name%%/*}")
                 expected="holds $name" ;;
               twice)
                 python3 -W ignore -c "import sys, zipfile; zipfile.ZipFile(sys.argv[1], 'a').writestr('index.html', 'stale')" "$broken/build.zip"
                 expected="holds index.html twice" ;;
+              ../*)
+                python3 -W ignore -c "import sys, zipfile; zipfile.ZipFile(sys.argv[1], 'a').writestr(sys.argv[2], 'stale')" "$broken/build.zip" "$name"
+                expected="holds $name" ;;
+              base)
+                (cd "$broken" && unzip -q build.zip index.html && sed -i 's#<base href="/"#<base href="/admin/"#' index.html && zip -q build.zip index.html && rm index.html)
+                expected='has <base href="/admin/">' ;;
               *) zip -q -d "$broken/build.zip" "$name"; expected="misses $name" ;;
             esac
             if dotnet run eng/admin-zip.cs -- check "$broken/build.zip" > "$broken/build.log"; then
@@ -770,6 +779,14 @@ jobs:
           path: artifacts/packages
           if-no-files-found: error
           retention-days: 7
+
+      # The pseudo-cultures of the end-to-end checks change no file of the admin's publish but the three their texts reach,
+      # and add their own resources (#3454). The app is built and published again with them, last, in the same folders, so
+      # that each assembly names the same paths as in the release publish.
+      - name: Check that the pseudo-cultures change only their own files
+        run: |
+          dotnet publish admin/src/FluentCMS.Admin.App -c Release -o "$RUNNER_TEMP/admin-pseudo" -p:FluentCmsAdminPseudoCultures=true
+          dotnet run eng/compare-admin-publish.cs -- artifacts/admin "$RUNNER_TEMP/admin-pseudo"
 
   # The packages of this build in a folder feed, at the version of the run, and FluentCMS.Templates installed from it: every
   # combination of the templates is created, built with warnings as errors and the plugin's tests run, the admin app is

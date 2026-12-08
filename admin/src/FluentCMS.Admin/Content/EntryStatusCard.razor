@@ -1,7 +1,7 @@
 @* The status card of an entry's details (spec 4.10, A-16, A-27; admin/design/entry.html#card-status, entry-limited.html):
    the status in each locale the user may read, each other locale a link to the entry in it, with its pending moments; the
    schedules of the form's locale; the locale shown side by side; and Unpublish and Discard at its foot. Each part is there
-   only as the caller's access allows. A new entry has only a notice that it can be scheduled and translated once saved. *@
+   only as the caller's access allows. A new entry has only a notice that it can be scheduled, and translated where it has locales, once saved. *@
 @inject ManagementClient Client
 @inject AdminContext Context
 @inject NavigationManager Navigation
@@ -14,7 +14,7 @@
     <div class="fl-stack fl-stack--gap-4">
         @if (EntryId is null)
         {
-            <FlAlert Icon="FlIcons.Info">@L["Content.Details.NotSavedYet"]</FlAlert>
+            <FlAlert Icon="FlIcons.Info">@L[HasLocales ? "Content.Details.NotSavedYet" : "Content.Details.NotSavedYetOneLocale"]</FlAlert>
         }
         else
         {

@@ -278,7 +278,7 @@ public sealed class ContentFormScheduleTests : ContentFormTestContext
     {
         var app = Load("content/post/new");
 
-        app.Find("#card-status").TextContent.ShouldContain(Text("Content.Details.NotSavedYet"));
+        app.Find("#card-status").TextContent.ShouldContain(Text("Content.Details.NotSavedYetOneLocale"));
         app.FindAll("#card-status .fl-popover").ShouldBeEmpty();
         app.FindAll("#card-info").ShouldBeEmpty();
     }

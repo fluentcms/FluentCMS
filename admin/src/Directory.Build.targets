@@ -43,6 +43,16 @@
     </ItemGroup>
   </Target>
 
+  <!-- A neutral file that the SDK names otherwise than by its folder, such as one whose class has another namespace, would stay
+       English in the pseudo-cultures without a word. -->
+  <Target Name="FluentCmsCheckPseudoNames" AfterTargets="CreateManifestResourceNames" Condition="'$(FluentCmsAdminPseudoCultures)' == 'true' And '@(_FluentCmsNeutralResource)' != ''">
+    <PropertyGroup>
+      <_FluentCmsManifestNames>;@(EmbeddedResource->WithMetadataValue('WithCulture', 'false')->'%(ManifestResourceName)');</_FluentCmsManifestNames>
+    </PropertyGroup>
+    <Error Condition="!$(_FluentCmsManifestNames.Contains(';%(_FluentCmsNeutralResource.PseudoName);'))"
+      Text="%(_FluentCmsNeutralResource.Identity) is not named %(_FluentCmsNeutralResource.PseudoName), the name its pseudo-cultures take from its folder, so it would stay English in them. Put it in the folder of its namespace." />
+  </Target>
+
   <!-- The resolution of references finds a satellite assembly in a folder named for a culture of the runtime's list only, so
        the app takes those of the pseudo-cultures beside its references itself, as the boot configuration's satellites. -->
   <Target Name="FluentCmsReferencePseudoSatellites" AfterTargets="ResolveAssemblyReferences" Condition="'$(FluentCmsAdminPseudoCultures)' == 'true' And '$(UsingMicrosoftNETSdkBlazorWebAssembly)' == 'true'">
