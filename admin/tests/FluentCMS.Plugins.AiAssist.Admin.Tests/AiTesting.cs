@@ -31,6 +31,7 @@ public abstract class AiTestContext : BunitContext
         Services.AddSingleton<IAdminContext>(Admin);
         Services.AddSingleton<IAnnouncer>(Announcer);
         Services.AddSingleton<IAdminOverlays>(Overlays);
+        Services.AddSingleton(new FluentCMS.Admin.Configuration.AdminConfiguration { ApiBaseUrl = new Uri("https://cms.example.com/") });
         Services.AddFluentCmsComponents();
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
     }
@@ -47,7 +48,7 @@ public abstract class AiTestContext : BunitContext
 
     protected IStringLocalizer<AiAssistResources> Texts => Services.GetRequiredService<IStringLocalizer<AiAssistResources>>();
 
-    // The type of the tests: an article with a title, a summary, a hero image and a gallery.
+    // The type of the tests: an article with a title, a summary, a hero image, a gallery and a body of rich text.
     protected static SchemaTypeDescription Article { get; } = new()
     {
         Name = "article",
@@ -59,6 +60,7 @@ public abstract class AiTestContext : BunitContext
             new SchemaFieldDescription { Name = "summary", Type = "longText", Validation = new() },
             new SchemaFieldDescription { Name = "hero", Type = "media", Validation = new() },
             new SchemaFieldDescription { Name = "gallery", Type = "media", Multiple = true, Validation = new() },
+            new SchemaFieldDescription { Name = "body", Type = "richText", Validation = new() },
         ],
     };
 
@@ -208,12 +210,28 @@ internal sealed class FakeAiServer : IManagementApi, IManagementEvents
     public void Error(string code, string title, string detail) =>
         Events.Writer.TryWrite(new ApiEvent("error", new JsonObject { ["type"] = $"urn:fluentcms:error:{code}", ["title"] = title, ["status"] = 502, ["detail"] = detail, ["code"] = code }.ToJsonString()));
 
-    public Guid AddImage(string fileName, string? alt = null, string mimeType = "image/png")
+    public Guid AddImage(string fileName, string? alt = null, string mimeType = "image/png", bool isPrivate = false)
     {
         var id = Guid.CreateVersion7();
-        Assets[id] = new JsonObject { ["id"] = id, ["fileName"] = fileName, ["mimeType"] = mimeType, ["alt"] = alt, ["locale"] = "en", ["version"] = 3 };
+        Assets[id] = new JsonObject
+        {
+            ["id"] = id,
+            ["fileName"] = fileName,
+            ["mimeType"] = mimeType,
+            ["alt"] = alt,
+            ["locale"] = "en",
+            ["version"] = 3,
+            ["isPrivate"] = isPrivate,
+            ["urls"] = new JsonObject { ["original"] = $"/media/{id:D}/original/{fileName}", ["thumbnail"] = $"/media/{id:D}/thumbnail/{fileName}" },
+        };
         return id;
     }
+
+    // Thrown by each read of an entry's draft, as a refusal or a failure of the network.
+    public Exception? DraftFailure { get; set; }
+
+    // Thrown by each GET /me/access, as a timeout of the client.
+    public Exception? AccessFailure { get; set; }
 
     public async IAsyncEnumerable<ApiEvent> ReadAsync(ApiRequest request, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
@@ -250,6 +268,11 @@ internal sealed class FakeAiServer : IManagementApi, IManagementEvents
 
         if (path == "me/access")
         {
+            if (AccessFailure is { } failure)
+            {
+                return Task.FromException<ApiResponse<T>>(failure);
+            }
+
             var update = !ReadOnlyIn.Contains(request.Locale ?? "en");
             var access = new JsonObject { ["types"] = new JsonObject { ["article"] = new JsonObject { ["update"] = update, ["updatableFields"] = update ? new JsonArray("title", "summary") : new JsonArray() } } };
             return Task.FromResult(new ApiResponse<T>(HttpStatusCode.OK, null, access.Deserialize(answer)!));
@@ -259,6 +282,11 @@ internal sealed class FakeAiServer : IManagementApi, IManagementEvents
         {
             var fields = new JsonObject { ["enabled"] = true, ["locale"] = "en", ["fields"] = new JsonObject(), ["assets"] = MayDescribeAssets };
             return Task.FromResult(new ApiResponse<T>(HttpStatusCode.OK, null, fields.Deserialize(answer)!));
+        }
+
+        if (path.StartsWith("content/article/", StringComparison.Ordinal) && DraftFailure is { } unread)
+        {
+            return Task.FromException<ApiResponse<T>>(unread);
         }
 
         if (path.StartsWith("content/article/", StringComparison.Ordinal) && Guid.TryParse(path["content/article/".Length..], out var entry) && Drafts.TryGetValue((entry, request.Locale), out var draft))

@@ -104,6 +104,43 @@ public sealed class MediaPageTests : MediaTestContext
         page.WaitForAssertion(() => page.Find(".fl-toolbar__count").TextContent.ShouldBe("1 selected."));
     }
 
+    // Stop ends the run after the file being moved; the files not moved stay selected and where they were.
+    [Fact]
+    public async Task StopDuringAMoveLeavesTheRestSelectedAndUnmoved()
+    {
+        Admin.Grant(MediaPermissions.Update);
+        var target = Library.AddFolder("Archive");
+        var first = Library.AddAsset("a.png");
+        var second = Library.AddAsset("b.png");
+        var last = Library.AddAsset("c.png");
+        Library.BeforeAnswer = request =>
+        {
+            if (request.Method == HttpMethod.Post && request.Path == $"media/{first:D}/move")
+            {
+                Progress.Runs.Single().Stop();
+            }
+
+            return Task.CompletedTask;
+        };
+        var page = Render<MediaPage>();
+        page.WaitForAssertion(() => page.Find(".fl-page-header__count").TextContent.ShouldStartWith("3"));
+
+        for (var index = 0; index < 3; index++)
+        {
+            await page.InvokeAsync(() => page.FindAll(".fl-tile-grid__check input")[index].Change(true));
+            page.WaitForAssertion(() => page.Find(".fl-toolbar__count").TextContent.ShouldBe($"{index + 1} selected."));
+        }
+
+        await page.InvokeAsync(() => page.FindAll(".fl-toolbar--selection button").Single(button => button.TextContent.Trim() == "Move").Click());
+        await page.InvokeAsync(() => page.Find("#media-move-dialog select").Change(target.ToString("D")));
+        await page.InvokeAsync(() => page.FindAll("#media-move-dialog button").Single(button => button.TextContent.Trim() == "Move").Click());
+
+        page.WaitForAssertion(() => Progress.Runs.Single().Disposed.ShouldBeTrue());
+        Progress.Runs.Single().Results.Select(result => result.Label).ShouldBe(["a.png"]);
+        (Library.FolderOf(first), Library.FolderOf(second), Library.FolderOf(last)).ShouldBe((target, null, null));
+        page.WaitForAssertion(() => page.Find(".fl-toolbar__count").TextContent.ShouldBe("2 selected."));
+    }
+
     [Fact]
     public async Task AnotherPageDropsTheSelection()
     {

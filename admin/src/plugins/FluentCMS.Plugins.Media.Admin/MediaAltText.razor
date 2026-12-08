@@ -1,19 +1,15 @@
-@* The alt text of an asset in the locale it was read in, saved when the field loses focus. The label carries the mark of a
-   value per locale, which a field of the library cannot hold, so the field is drawn on its classes. *@
+@* The alt text of an asset in the locale it was read in, saved when the field loses focus. Its label carries the mark of a
+   value per locale. *@
 @inherits MediaAssetPart
 
 <div class="fl-stack" @onfocusout="SaveTextAsync">
-    <div class="fl-field">
-        <label class="fl-field__label" for="@id">@L["Media.Alt.Label"]<FlIcon Icon="FlIcons.Globe" Size="FlSize.Small" /><span class="fl-visually-hidden">@L["Media.PerLocale"]</span></label>
-        <FlTextInput id="@id" Value="@text" ValueChanged="@(value => text = value)" ValueExpression="() => text" ReadOnly="@ReadOnly" MaxLength="1000"
-                     lang="@Asset.Locale" aria-describedby="@($"{id}-help")" />
-        <p class="fl-field__help" id="@($"{id}-help")">@L[ReadOnly ? "Media.Alt.HelpReadOnly" : "Media.Alt.Help"]</p>
-    </div>
+    <FlField Label="@L["Media.Alt.Label"]" Help="@L[ReadOnly ? "Media.Alt.HelpReadOnly" : "Media.Alt.Help"]" Mark="FlIcons.Globe" MarkText="@L["Media.PerLocale"]">
+        <FlTextInput Value="@text" ValueChanged="@(value => text = value)" ValueExpression="() => text" ReadOnly="@ReadOnly" MaxLength="1000" lang="@Asset.Locale" />
+    </FlField>
     <MediaSaveNotice Error="@Error" Conflicted="@Conflicted" OnTakeTheirs="TakeTheirsAsync" OnKeepMine="KeepMineAsync" />
 </div>
 
 @code {
-    private readonly string id = "media-alt-" + Guid.NewGuid().ToString("N");
     private string? text;
     private MediaAssetInfo? shown;
 

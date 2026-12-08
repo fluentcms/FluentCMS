@@ -154,25 +154,43 @@ public sealed class AiSuggestionTests : AiTestContext
         panel.WaitForAssertion(() => Overlays.Shown.ShouldBeEmpty());
     }
 
-    // The images are those of the saved draft in the form's locale, which the server describes, and not one the form holds
-    // unsaved; the call names the entry.
+    // The images are those of the saved draft in the form's locale, which the server describes, in its media fields and its
+    // rich text, and not one the form holds unsaved; each shows its picture, and the call names the entry. GET /ai/fields is
+    // asked by the menu, and not again by the run.
     [Fact]
-    public async Task AltTextIsSuggestedForAnImageOfTheEntryChosenAmongItsMediaFields()
+    public async Task AltTextIsSuggestedForAnImageOfTheEntryChosenAmongItsMediaFieldsAndRichText()
     {
         var hero = Server.AddImage("hero.png");
         var photo = Server.AddImage("photo.jpg", mimeType: "image/jpeg");
         var paper = Server.AddImage("paper.pdf", mimeType: "application/pdf");
+        var inline = Server.AddImage("inline.png", isPrivate: true);
         var unsaved = Server.AddImage("unsaved.png");
         var entry = Guid.CreateVersion7();
-        Server.Drafts[(entry, "en")] = new JsonObject { ["id"] = entry, ["hero"] = Read(hero), ["gallery"] = new JsonArray(Read(photo), Read(paper)) };
+        Server.Drafts[(entry, "en")] = new JsonObject
+        {
+            ["id"] = entry,
+            ["hero"] = Read(hero),
+            ["gallery"] = new JsonArray(Read(photo), Read(paper)),
+            ["body"] = new JsonObject
+            {
+                ["type"] = "doc",
+                ["content"] = new JsonArray(
+                    new JsonObject { ["type"] = "paragraph", ["content"] = new JsonArray(new JsonObject { ["type"] = "media", ["attrs"] = new JsonObject { ["mediaId"] = inline.ToString("D") } }) },
+                    new JsonObject { ["type"] = "media", ["attrs"] = new JsonObject { ["mediaId"] = hero.ToString("D") } }),
+            },
+        };
         var document = new JsonObject { ["title"] = "", ["hero"] = unsaved.ToString("D"), ["gallery"] = new JsonArray(photo.ToString("D"), paper.ToString("D")) };
         var action = new AltTextAction(Overlays, Texts, Server);
         (await action.AppliesToAsync(Context("title", document, entryId: entry), Token)).ShouldBeTrue();
         var draftRead = Server.Requests.Single(request => request.Path.StartsWith("content/", StringComparison.Ordinal));
-        (draftRead.Path, draftRead.Locale).ShouldBe(($"content/article/{entry:D}?fallback=none&fields=hero,gallery", "en"));
+        (draftRead.Path, draftRead.Locale).ShouldBe(($"content/article/{entry:D}?fallback=none&fields=hero,gallery,body", "en"));
 
         var (result, panel) = Run(action, Context("title", document, entryId: entry));
-        panel.WaitForAssertion(() => panel.FindAll(".fl-radio-group__label").Select(option => option.TextContent).ShouldBe(["hero.png", "photo.jpg"]));
+        panel.WaitForAssertion(() => panel.FindAll(".fl-radio-group__label").Select(option => option.TextContent.Trim()).ShouldBe(["hero.png", "photo.jpg", "inline.png"]));
+        panel.FindAll(".fl-radio-group__label img").Select(image => image.GetAttribute("src")).ShouldBe(
+            [$"https://cms.example.com/media/{hero:D}/thumbnail/hero.png", $"https://cms.example.com/media/{photo:D}/thumbnail/photo.jpg"]);
+        panel.Find("[role=radiogroup]").GetAttribute("aria-labelledby").ShouldBe(panel.Find(".fl-label").Id);
+        Server.Requests.Count(request => request.Path == "ai/fields").ShouldBe(1);
         Button(panel, "Suggest").HasAttribute("disabled").ShouldBeTrue();
         await panel.InvokeAsync(() => panel.Find($"input[value='{photo:D}']").Change(photo.ToString("D")));
         await ClickAsync(panel, "Suggest");
@@ -218,6 +236,22 @@ public sealed class AiSuggestionTests : AiTestContext
         (await new AltTextAction(Overlays, Texts, Server).AppliesToAsync(Context("title", new JsonObject { ["title"] = "Ships", ["hero"] = hero.ToString("D") }, entryId: entry), Token)).ShouldBeFalse();
 
         Server.Requests.Select(request => request.Path).ShouldBe(["ai/fields"]);
+    }
+
+    // A draft the caller may not read, or one that cannot be read, offers no image.
+    [Fact]
+    public async Task AltTextIsNotOfferedWhereTheDraftIsRefusedOrCannotBeRead()
+    {
+        var entry = Guid.CreateVersion7();
+        var action = new AltTextAction(Overlays, Texts, Server);
+        var context = Context("title", new JsonObject { ["title"] = "Ships" }, entryId: entry);
+
+        Server.DraftFailure = new ApiProblemException(new ApiProblem { Status = 403, Code = "FCMS1100", Title = "Forbidden" });
+        (await action.AppliesToAsync(context, Token)).ShouldBeFalse();
+        Server.DraftFailure = new HttpRequestException("The network is down.");
+        (await action.AppliesToAsync(context, Token)).ShouldBeFalse();
+        Server.DraftFailure = new TaskCanceledException("The read timed out.");
+        (await action.AppliesToAsync(context, Token)).ShouldBeFalse();
     }
 
     // A media field as a read gives it.

@@ -1,5 +1,6 @@
 using Bunit;
 using FluentCMS.Admin.Api;
+using FluentCMS.Components;
 using FluentCMS.Plugins.Media.Admin.Api;
 using Shouldly;
 using Xunit;
@@ -158,6 +159,109 @@ public sealed class MediaAssetPanelTests : MediaTestContext
         Library.Assets.ShouldBeEmpty();
     }
 
+    [Fact]
+    public void AnUnusedFileIsDeletedWithoutForce()
+    {
+        Admin.Grant(MediaPermissions.Delete);
+        var id = Library.AddAsset("hero.png");
+        var closed = false;
+        var panel = RenderPanel(id, () => closed = true);
+        panel.WaitForAssertion(() => panel.Markup.ShouldContain("No entry uses this file."));
+
+        Click(panel, "Delete");
+        panel.Markup.ShouldContain("No entry uses this file. It cannot be brought back from here.");
+        Click(panel, "Delete the file");
+
+        panel.WaitForAssertion(() => closed.ShouldBeTrue());
+        Library.Requests.Single(request => request.Method == HttpMethod.Delete).Path.ShouldNotContain("force");
+    }
+
+    // Entries the user cannot see that use the file make the server refuse; the dialog says so and the panel stays.
+    [Fact]
+    public void ARefusalForEntriesTheUserCannotSeeShowsInTheDialog()
+    {
+        Admin.Grant(MediaPermissions.Delete);
+        var id = Library.AddAsset("hero.png");
+        Library.DeleteProblem = new ApiProblem { Status = 409, Code = "FCMS1594" };
+        var closed = false;
+        var panel = RenderPanel(id, () => closed = true);
+        panel.WaitForAssertion(() => panel.Markup.ShouldContain("No entry uses this file."));
+
+        Click(panel, "Delete");
+        Click(panel, "Delete the file");
+
+        panel.WaitForAssertion(() => panel.Find("dialog[id$='-delete'] .fl-alert").TextContent.ShouldContain("Entries you cannot see use this file, so it was not deleted."));
+        panel.Find("dialog[id$='-delete'] .fl-alert").TextContent.ShouldContain("The file was not deleted");
+        closed.ShouldBeFalse();
+        Library.Assets.ShouldHaveSingleItem();
+    }
+
+    // Delete and Replace wait for "Used in", so the user knows which entries the change reaches; when it cannot be read,
+    // they stay off and say so.
+    [Fact]
+    public void DeleteAndReplaceStayOffWhenWhereTheFileIsUsedCannotBeRead()
+    {
+        Admin.Grant(MediaPermissions.Update, MediaPermissions.Delete);
+        var id = Library.AddAsset("hero.png");
+        Library.UsageProblem = new ApiProblem { Status = 503 };
+        var panel = RenderPanel(id);
+        panel.WaitForAssertion(() => panel.Find(".admin-media-panel .fl-alert").TextContent.ShouldContain("Where this file is used could not be read."));
+
+        Click(panel, "Delete");
+        panel.Find("dialog[id$='-delete']").TextContent.ShouldContain("Where this file is used could not be read.");
+        DialogButton(panel, "delete", "Delete the file").HasAttribute("disabled").ShouldBeTrue();
+        DialogButton(panel, "delete", "Cancel").Click();
+
+        panel.FindAll(".admin-media-panel [role=group] button").Single(button => button.TextContent.Trim() == "Replace the file").Click();
+        panel.Find("dialog[id$='-replace']").TextContent.ShouldContain("Where this file is used could not be read.");
+        DialogButton(panel, "replace", "Replace the file").HasAttribute("disabled").ShouldBeTrue();
+        Library.Requests.ShouldNotContain(request => request.Method == HttpMethod.Delete || request.Path.EndsWith("/replace", StringComparison.Ordinal));
+    }
+
+    // The drop zone refuses a file over the limit of a request, and Replace takes no refused file.
+    [Fact]
+    public async Task ReplaceSendsNoFileOverTheLimit()
+    {
+        Admin.Grant(MediaPermissions.Update);
+        var id = Library.AddAsset("hero.png");
+        var panel = RenderPanel(id);
+        panel.WaitForAssertion(() => panel.Markup.ShouldContain("No entry uses this file."));
+        panel.FindAll(".admin-media-panel [role=group] button").Single(button => button.TextContent.Trim() == "Replace the file").Click();
+        var zone = panel.FindComponent<FlFileDropZone>();
+        zone.Instance.MaxSize.ShouldBe(MediaUploadQueue.MaxFileBytes);
+
+        var huge = new FlFile("huge", "huge.png", MediaUploadQueue.MaxFileBytes + 1) { Status = FlFileStatus.Rejected };
+        await panel.InvokeAsync(() => zone.Instance.ValueChanged.InvokeAsync([huge]));
+
+        DialogButton(panel, "replace", "Replace the file").HasAttribute("disabled").ShouldBeTrue();
+        Library.Requests.ShouldNotContain(request => request.Path.EndsWith("/replace", StringComparison.Ordinal));
+    }
+
+    // Closing with a change that is not saved asks first; Keep editing keeps the panel and the change.
+    [Fact]
+    public void ClosingWithUnsavedChangesAsksFirst()
+    {
+        Admin.Grant(MediaPermissions.Update);
+        var id = Library.AddAsset("guide.pdf", mimeType: "application/pdf", title: "Hero");
+        var closed = false;
+        var panel = RenderPanel(id, () => closed = true);
+        panel.WaitForAssertion(() => panel.Find(".fl-card input"));
+        panel.Find(".fl-card input").Input("Mine");
+
+        Click(panel, "Close");
+
+        panel.Find("dialog[id$='-leave']").TextContent.ShouldContain("Close with unsaved changes?");
+        closed.ShouldBeFalse();
+        DialogButton(panel, "leave", "Keep editing").Click();
+        closed.ShouldBeFalse();
+        panel.Find(".fl-card input").GetAttribute("value").ShouldBe("Mine");
+
+        Click(panel, "Close");
+        DialogButton(panel, "leave", "Close without saving").Click();
+        closed.ShouldBeTrue();
+        Library.Requests.ShouldNotContain(request => request.Method == HttpMethod.Patch);
+    }
+
     // An image the server makes no thumbnail of, as an SVG, has no focal point, and still its alt text.
     [Fact]
     public void AnyImageIsOfferedItsAltText()
@@ -178,6 +282,9 @@ public sealed class MediaAssetPanelTests : MediaTestContext
 
     private static void Click(IRenderedComponent<MediaAssetPanel> panel, string text) =>
         panel.FindAll("button").Single(button => button.TextContent.Trim() == text).Click();
+
+    private static AngleSharp.Dom.IElement DialogButton(IRenderedComponent<MediaAssetPanel> panel, string dialog, string text) =>
+        panel.FindAll($"dialog[id$='-{dialog}'] button").Single(button => button.TextContent.Trim() == text);
 
     private static IReadOnlyList<string> Buttons(IRenderedComponent<MediaAssetPanel> panel) =>
         [.. panel.FindAll(".admin-media-panel button, .admin-media-panel a.fl-button").Select(button => button.TextContent.Trim())];

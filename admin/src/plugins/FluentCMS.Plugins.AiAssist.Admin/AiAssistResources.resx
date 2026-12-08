@@ -171,6 +171,18 @@
   <data name="Ai.Usage.DaysInUtc" xml:space="preserve">
     <value>From and To are days in UTC, as the daily budget counts them.</value>
   </data>
+  <data name="Ai.Usage.Days" xml:space="preserve">
+    <value>{0} to {1}</value>
+  </data>
+  <data name="Ai.Usage.DaysFrom" xml:space="preserve">
+    <value>From {0}</value>
+  </data>
+  <data name="Ai.Usage.DaysTo" xml:space="preserve">
+    <value>Up to {0}</value>
+  </data>
+  <data name="Ai.Usage.DaysAll" xml:space="preserve">
+    <value>All days</value>
+  </data>
   <data name="Ai.Usage.Intro" xml:space="preserve">
     <value>The calls to the AI provider in this site, and the tokens they used.</value>
   </data>

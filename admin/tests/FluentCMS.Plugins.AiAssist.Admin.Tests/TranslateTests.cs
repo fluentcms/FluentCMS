@@ -89,4 +89,30 @@ public sealed class TranslateTests : AiTestContext
         Server.ReadOnlyIn.UnionWith(["fr", "es"]);
         (await Action.AppliesToAsync(Context("title", new JsonObject { ["title"] = "Ships" }), Token)).ShouldBeFalse();
     }
+
+    // The menu asks whether the action applies and then runs it: the access of each locale is read once for both.
+    [Fact]
+    public async Task TheAccessOfEachLocaleIsReadOnceForTheMenuAndTheRun()
+    {
+        var action = Action;
+        var context = Context("title", new JsonObject { ["title"] = "Ships" });
+        (await action.AppliesToAsync(context, Token)).ShouldBeTrue();
+
+        var (_, panel) = Run(action, context);
+
+        panel.WaitForAssertion(() => panel.FindAll(".fl-radio-group__label").Count.ShouldBe(2));
+        Server.Requests.Where(request => request.Path == "me/access").Select(request => request.Locale).ShouldBe(["fr", "es"]);
+    }
+
+    // A read of the access that times out offers no locale, as one that fails, and the menu goes on.
+    [Fact]
+    public async Task AnAccessReadThatTimesOutOffersNoTranslation()
+    {
+        Server.AccessFailure = new TaskCanceledException("The read timed out.");
+
+        (await Action.AppliesToAsync(Context("title", new JsonObject { ["title"] = "Ships" }), Token)).ShouldBeFalse();
+
+        Server.AccessFailure = new HttpRequestException("The network is down.");
+        (await Action.AppliesToAsync(Context("title", new JsonObject { ["title"] = "Ships" }), Token)).ShouldBeFalse();
+    }
 }

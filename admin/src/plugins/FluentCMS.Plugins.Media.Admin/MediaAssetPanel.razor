@@ -149,7 +149,7 @@
         </ChildContent>
         <Footer>
             <FlButton OnClick="CancelStep">@L["Media.Dialog.Cancel"]</FlButton>
-            <FlButton Variant="FlButtonVariant.Primary" Danger Icon="FlIcons.RefreshCw" Busy="@busy" Disabled="@(Chosen is null)" OnClick="ReplaceAsync">@L["Media.Panel.Replace"]</FlButton>
+            <FlButton Variant="FlButtonVariant.Primary" Danger Icon="FlIcons.RefreshCw" Busy="@busy" Disabled="@(Chosen is null || usage is null)" OnClick="ReplaceAsync">@L["Media.Panel.Replace"]</FlButton>
         </Footer>
     </FlDialog>
 
@@ -246,7 +246,8 @@
 
     private string FolderPath(Guid? folder) => folder is { } found && Folders.Any(item => item.Id == found) ? MediaFolders.Path(Folders, found) : L["Media.Folders.Root"];
 
-    private string ReplaceText => usage is null ? L["Media.Usage.Loading"]
+    // Replace, as Delete, waits for "Used in", so that the user knows which entries show the new file.
+    private string ReplaceText => usage is null ? usageFailed ? L["Media.Usage.Failed"] : L["Media.Usage.Loading"]
         : rows.Count > 0 ? L["Media.Replace.Used", MediaFormat.Number(rows.Count)] : L["Media.Replace.Unused"];
 
     private string DeleteText => usage is null ? usageFailed ? L["Media.Usage.Failed"] : L["Media.Usage.Loading"]
@@ -540,7 +541,7 @@
 
     private async Task ReplaceAsync()
     {
-        if (asset is not { } shown || Chosen is not { BrowserFile: { } file })
+        if (asset is not { } shown || usage is null || Chosen is not { BrowserFile: { } file })
         {
             return;
         }

@@ -59,7 +59,7 @@ internal sealed class AiApi(IManagementApi api, IManagementEvents? events = null
     }
 
     // Whether GET /me/access in the locale says the caller may change the field of the type there, since a grant may be
-    // limited to locales. A read that fails offers nothing.
+    // limited to locales. A read that fails, or times out, offers nothing.
     public async Task<bool> MayUpdateAsync(string type, string field, string locale, CancellationToken cancellationToken)
     {
         try
@@ -69,7 +69,8 @@ internal sealed class AiApi(IManagementApi api, IManagementEvents? events = null
                 && typed["update"] is JsonValue update && update.TryGetValue<bool>(out var may) && may
                 && typed["updatableFields"] is JsonArray fields && fields.Any(name => name is JsonValue value && value.TryGetValue<string>(out var text) && text == field);
         }
-        catch (Exception failure) when (failure is ApiProblemException or HttpRequestException or JsonException)
+        catch (Exception failure) when (failure is ApiProblemException or HttpRequestException or JsonException
+            || (failure is TaskCanceledException && !cancellationToken.IsCancellationRequested))
         {
             return false;
         }
@@ -84,7 +85,7 @@ internal sealed class AiApi(IManagementApi api, IManagementEvents? events = null
         {
             return (await api.SendAsync(new ApiRequest(HttpMethod.Get, path) { Locale = locale }, AiJsonContext.Default.JsonObject, cancellationToken)).Value;
         }
-        catch (ApiProblemException missing) when (missing.Problem.Status == (int)HttpStatusCode.NotFound)
+        catch (ApiProblemException missing) when (missing.Problem.Status is (int)HttpStatusCode.NotFound or (int)HttpStatusCode.Forbidden)
         {
             return null;
         }

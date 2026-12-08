@@ -144,6 +144,10 @@ internal sealed record AiMediaAsset
 
     public string? Alt { get; init; }
 
+    public bool IsPrivate { get; init; }
+
+    public AiMediaUrls? Urls { get; init; }
+
     // The ETag of the read, which a save of the alt text sends back as If-Match.
     [JsonIgnore]
     public string? ETag { get; init; }
@@ -153,6 +157,12 @@ internal sealed record AiMediaAsset
 
     [JsonIgnore]
     public bool IsImage => MimeType.StartsWith("image/", StringComparison.OrdinalIgnoreCase);
+}
+
+// The thumbnail of an asset, relative to the base of the CMS; none for a file the server makes no picture of.
+internal sealed record AiMediaUrls
+{
+    public string? Thumbnail { get; init; }
 }
 
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
