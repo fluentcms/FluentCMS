@@ -25,6 +25,10 @@ internal sealed partial class AdminSite(AdminOptions options, PublicOrigin origi
     public const string IndexFile = "index.html";
     public const string ConfigurationFile = "config.json";
 
+    // The base path of the package's first-party build among the host's static web assets, so that it does not land in the
+    // host's web root (#3459). An admin app's project the host references keeps its files at the root.
+    public const string PackageBase = "admin/";
+
     // Admin spec 2.4.
     public static readonly string[] Scopes = ["openid", "profile", "email", "offline_access", "management"];
 
@@ -32,6 +36,9 @@ internal sealed partial class AdminSite(AdminOptions options, PublicOrigin origi
 
     // FluentCms:ReverseProxy:PathBase as configured, empty when none.
     public string PathBase { get; } = proxy.PathBase ?? "";
+
+    // Where the admin's files are among the host's static web assets: PackageBase, or the root.
+    public string AssetBase { get; private set; } = "";
 
     // The path base and /admin/, which the page's <base href> and so every address of the app resolve under.
     public string BaseHref { get; } = new PathString(proxy.PathBase).Add(Path).ToUriComponent() + "/";
@@ -122,10 +129,19 @@ internal sealed partial class AdminSite(AdminOptions options, PublicOrigin origi
         return policy.Append("base-uri 'self'; form-action 'self'; frame-ancestors 'none'").ToString();
     }
 
-    // Reads index.html when the admin is mapped, so that an app without the file or without a single <base href> stops the
-    // host at start rather than on the first request.
-    public void LoadIndex()
+    // Checks the admin's files and reads index.html when the admin is mapped, so that a file a restore could not write, as one
+    // of a path over 260 characters on Windows, an app without index.html, or one without a single <base href> stops the host
+    // at start rather than answering 404 or failing on the first request.
+    public void Load(string assetBase, IEnumerable<string> files)
     {
+        AssetBase = assetBase;
+        var missing = files.Where(file => !environment.WebRootFileProvider.GetFileInfo(file).Exists).ToList();
+        if (missing.Count > 0)
+        {
+            throw FluentCmsConfigurationException.NotRegistered(
+                $"MapFluentCmsAdmin found no file for {missing.Count} of the admin's static web assets, such as {missing[0]}. A restore leaves out a file it cannot write, such as one whose path is longer than 260 characters on Windows: restore again into a shorter NuGet packages folder (NUGET_PACKAGES), or with long paths turned on.");
+        }
+
         var file = IndexFileInfo();
         using var reader = new StreamReader(file.CreateReadStream(), Encoding.UTF8);
         _index = new Page(file.LastModified, file.Length, Rewrite(reader.ReadToEnd()));
@@ -155,7 +171,7 @@ internal sealed partial class AdminSite(AdminOptions options, PublicOrigin origi
 
     private IFileInfo IndexFileInfo()
     {
-        var file = environment.WebRootFileProvider.GetFileInfo(IndexFile);
+        var file = environment.WebRootFileProvider.GetFileInfo(AssetBase + IndexFile);
         return file.Exists
             ? file
             : throw FluentCmsConfigurationException.NotRegistered(

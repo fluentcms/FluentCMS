@@ -2,12 +2,6 @@
 @inject DocumentInterop Document
 
 <PageTitle>@Branding.Name</PageTitle>
-@if (Branding.FaviconUrl is { } favicon)
-{
-    <HeadContent>
-        <link rel="icon" href="@favicon.OriginalString" />
-    </HeadContent>
-}
 
 @code {
     // The library's accent, from which it works out its hover and pressed steps, its soft background and its focus ring.
@@ -18,6 +12,11 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (firstRender && Branding.FaviconUrl is { } favicon)
+        {
+            await Document.SetIconAsync(favicon.OriginalString);
+        }
+
         if (firstRender && Branding.AccentColor is { } accent)
         {
             await Document.SetPropertyAsync(AccentProperty, accent);
