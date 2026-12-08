@@ -30,6 +30,11 @@ public sealed class CarelessMenuItem;
 [AdminService(typeof(IDisposable))]
 public sealed class CarelessAction;
 
+// A last segment a host takes for a file.
+[Microsoft.AspNetCore.Components.Route("/system/export.csv")]
+[AdminPage("/system/export.csv")]
+public sealed class CarelessFile;
+
 // Two routes the router gives the same parameters, under two permissions, and a third of other parameters.
 [Microsoft.AspNetCore.Components.Route("/system/notes/{Id:guid}")]
 [Microsoft.AspNetCore.Components.Route("/system/notes/{Id:guid}/edit")]

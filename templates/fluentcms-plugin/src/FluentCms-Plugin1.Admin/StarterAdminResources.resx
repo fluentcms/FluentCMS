@@ -75,6 +75,9 @@
   <data name="Starter.Settings.Saved" xml:space="preserve">
     <value>The settings are saved.</value>
   </data>
+  <data name="Starter.Settings.Conflict" xml:space="preserve">
+    <value>Someone else saved {0} meanwhile. Save again to replace it with your value.</value>
+  </data>
   <data name="Starter.Widget.Title" xml:space="preserve">
     <value>Notes</value>
   </data>

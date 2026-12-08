@@ -208,6 +208,11 @@ public static class AdminPluginManifestCheck
                     problems.Add($"page '{page.Route}' of {name}: the route is not {root} or below it");
                 }
 
+                if (DottedLastSegment(page.Route))
+                {
+                    problems.Add($"page '{page.Route}' of {name}: its last segment has a dot, which a host takes for a file, so the page cannot be opened by its address");
+                }
+
                 if (page.InstanceOnly && page.Permission is null)
                 {
                     problems.Add($"page '{page.Route}' of {name}: InstanceOnly needs a Permission for the user to hold for the instance, and without one the shell shows the page to no one");
@@ -366,6 +371,10 @@ public static class AdminPluginManifestCheck
         return first.All(parameter => parameter.Value || second.ContainsKey(parameter.Key))
             && second.All(parameter => parameter.Value || first.ContainsKey(parameter.Key));
     }
+
+    // The admin's host serves the app for a last segment without a dot only (the nonfile constraint), as a static host does.
+    private static bool DottedLastSegment(string route) =>
+        route.Split('/', StringSplitOptions.RemoveEmptyEntries) is [.., var last] && last is not ['{', .., '}'] && last.Contains('.', StringComparison.Ordinal);
 
     // The parameters of a route by name, true for one that may be absent: optional, or a catch-all.
     private static Dictionary<string, bool> Parameters(string route)

@@ -172,7 +172,10 @@
         new("actions", L["Mcp.Clients.Actions"], ActionsCell) { ActionsColumn = true },
     ];
 
-    private RenderFragment ServiceAccounts => @<span>@L["Mcp.Clients.ServiceAccounts"] <a class="fl-link" href="api-keys">@L["Mcp.Clients.ManagementKeys"]</a></span>;
+    // The API keys are linked for a caller who may open them.
+    private RenderFragment ServiceAccounts => Admin.Access.Allows("apikeys.manage")
+        ? @<span>@L["Mcp.Clients.ServiceAccounts"] <a class="fl-link" href="api-keys">@L["Mcp.Clients.ManagementKeys"]</a></span>
+        : @<span>@L["Mcp.Clients.ServiceAccounts"]</span>;
 
     private RenderFragment Nothing => __builder =>
     {
@@ -298,6 +301,10 @@
         }
     }
 
+    // A role the server no longer knows was deleted meanwhile, so the roles are read again and the choice is cleared once it is
+    // no longer offered. A read that fails keeps the roles as they were.
+    private string? Offered(string? role) => roles?.Any(option => option.Value == role) == true ? role : null;
+
     private string StatusText(string status) => L[$"Mcp.Clients.Status.{status}"] is { ResourceNotFound: false } text ? text : status;
 
     private bool RoleOffered => roles?.Any(role => role.Value == roleFor?.RoleId?.ToString("D")) == true;
@@ -371,6 +378,7 @@
         (busy, dialogError, roleError) = (true, null, null);
         string? done = null;
         string? warning = null;
+        var roleGone = false;
         try
         {
             done = await act();
@@ -381,7 +389,7 @@
         }
         catch (Exception exception) when (McpProblems.Has(exception, McpProblems.ClientRoleRequired) || McpProblems.Has(exception, McpProblems.ClientRoleUnknown))
         {
-            roleError = L["Mcp.Roles.Unknown"];
+            (roleError, roleGone) = (L["Mcp.Roles.Unknown"], true);
         }
         catch (Exception exception) when (McpProblems.Has(exception, McpProblems.ClientNotFound))
         {
@@ -400,6 +408,12 @@
         finally
         {
             busy = false;
+        }
+
+        if (roleGone)
+        {
+            await ReadRolesAsync();
+            chosenRole = Offered(chosenRole);
         }
 
         if (done is null && warning is null)
@@ -465,6 +479,8 @@
         catch (Exception exception) when (McpProblems.Has(exception, McpProblems.ClientRoleRequired) || McpProblems.Has(exception, McpProblems.ClientRoleUnknown))
         {
             (registerRoleError, registerAlert) = (L["Mcp.Roles.Unknown"], new(null, L["Mcp.Register.Refused"]));
+            await ReadRolesAsync();
+            registerRole = Offered(registerRole);
         }
         catch (Exception exception) when (McpProblems.IsFailure(exception))
         {

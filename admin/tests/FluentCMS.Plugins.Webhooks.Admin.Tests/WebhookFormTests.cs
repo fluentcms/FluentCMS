@@ -18,6 +18,9 @@ public sealed class WebhookFormTests : WebhooksTestContext
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("Article"));
         // A type with no display name is named as the sidebar names it.
         cut.Markup.ShouldContain("Site settings");
+        // The headers group is named by its label with no header row yet.
+        var headers = cut.Find("#webhook-form-headers");
+        cut.Find($"#{headers.GetAttribute("aria-labelledby")}").TextContent.ShouldBe("Headers");
 
         cut.Find("#webhook-form").Submit();
 
@@ -113,6 +116,49 @@ public sealed class WebhookFormTests : WebhooksTestContext
         cut.WaitForAssertion(() => saved.ShouldNotBeNull());
         saved!.Webhook.HeadersUnreadable.ShouldBeFalse();
         Server.Headers[id]["Authorization"].ShouldBe("Bearer two");
+    }
+
+    [Fact]
+    public void UnreadableHeadersAreSaidBeforeASaveAndKeptWhileTheAddressStays()
+    {
+        var id = Server.Add("Search sync", "https://search.example.com/in", ["content.published"]);
+        Server.Unreadable.Add(id);
+        WebhookSaved? saved = null;
+        var cut = Render<WebhookForm>(parameters => parameters.Add(form => form.Open, true).Add(form => form.Webhook, Read(id) with { HeadersUnreadable = true })
+            .Add(form => form.OnSaved, (WebhookSaved answer) => saved = answer));
+
+        cut.WaitForAssertion(() => cut.FindAll("#webhook-form-headers .fl-alert--warning").ShouldNotBeEmpty());
+        var warning = cut.Find("#webhook-form-headers .fl-alert--warning");
+        warning.TextContent.ShouldContain("The stored headers could not be read, so each delivery fails.");
+        warning.GetAttribute("role").ShouldBeNull();
+        Announcer.Messages.ShouldBeEmpty();
+
+        Input(cut, "webhook-form-name").Input("Search sync (production)");
+        cut.Find("#webhook-form").Submit();
+
+        cut.WaitForAssertion(() => saved.ShouldNotBeNull());
+        Server.Requests.Single(request => request.Method == HttpMethod.Put).Body!["headers"]!.AsObject().ShouldBeEmpty();
+        Server.Unreadable.ShouldContain(id);
+        saved!.Webhook.HeadersUnreadable.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void AStoredTypeTheSchemaNoLongerHasCanBeClearedAndAnEventOfANewerServerIsKept()
+    {
+        var id = Server.Add("Search sync", "https://search.example.com/in", ["content.published", "content.archived"]);
+        Server.Webhooks[id]["types"] = new JsonArray("article", "event");
+        WebhookSaved? saved = null;
+        var cut = Render<WebhookForm>(parameters => parameters.Add(form => form.Open, true).Add(form => form.Webhook, Read(id)).Add(form => form.OnSaved, (WebhookSaved answer) => saved = answer));
+
+        cut.WaitForAssertion(() => Box(cut, "event").HasAttribute("checked").ShouldBeTrue());
+        cut.Find("#webhook-form-types").TextContent.ShouldContain("No longer in the schema. Clear it to save.");
+        Box(cut, "event").Change(false);
+        cut.Find("#webhook-form").Submit();
+
+        cut.WaitForAssertion(() => saved.ShouldNotBeNull());
+        var body = Server.Requests.Single(request => request.Method == HttpMethod.Put).Body!;
+        body["types"]!.AsArray().Select(item => item!.GetValue<string>()).ShouldBe(["article"]);
+        body["events"]!.AsArray().Select(item => item!.GetValue<string>()).ShouldBe(["content.published", "content.archived"]);
     }
 
     [Fact]

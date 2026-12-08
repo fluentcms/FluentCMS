@@ -29,6 +29,42 @@ public sealed class WebhooksPageTests : WebhooksTestContext
     }
 
     [Fact]
+    public void TheSwitchReadsTheWebhookAgainSoThatAChangeMadeElsewhereIsKept()
+    {
+        var id = Server.Add("Search sync", "https://search.example.com/in", ["content.published"]);
+        var cut = Render<WebhooksPage>();
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("https://search.example.com/in"));
+        Server.Webhooks[id]["name"] = "Search sync (production)";
+        Server.Webhooks[id]["events"] = new JsonArray("content.published", "media.uploaded");
+
+        cut.Find("[aria-label='Enabled: Search sync']").Change(false);
+
+        cut.WaitForAssertion(() => Server.Webhooks[id]["enabled"]!.GetValue<bool>().ShouldBeFalse());
+        var put = Server.Requests.FindIndex(request => request.Method == HttpMethod.Put);
+        Server.Requests[put - 1].Method.ShouldBe(HttpMethod.Get);
+        Server.Requests[put - 1].Path.ShouldBe($"webhooks/{id:D}");
+        var body = Server.Requests[put].Body!;
+        body["name"]!.GetValue<string>().ShouldBe("Search sync (production)");
+        body["events"]!.AsArray().Select(item => item!.GetValue<string>()).ShouldBe(["content.published", "media.uploaded"]);
+    }
+
+    [Fact]
+    public void TheListMarksUnreadableHeadersAndWritesMomentsInTheUsersFormat()
+    {
+        var unreadable = Server.Add("Search sync", "https://search.example.com/in", ["content.published"]);
+        Server.Unreadable.Add(unreadable);
+        Server.Webhooks[unreadable]["previousSecretExpiresAt"] = "2026-12-03T08:40:00+00:00";
+        Server.Add("Website rebuild", "https://deploy.example.com/hooks", ["content.published"]);
+        var cut = Render<WebhooksPage>();
+
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("https://deploy.example.com/hooks"));
+        var rows = cut.FindAll("tbody tr");
+        rows.Single(row => row.TextContent.Contains("Search sync")).QuerySelector(".fl-badge--warning")!.TextContent.Trim().ShouldBe("Headers not read");
+        rows.Single(row => row.TextContent.Contains("Website rebuild")).QuerySelector(".fl-badge--warning").ShouldBeNull();
+        cut.Markup.ShouldContain("The previous secret signs too until 2026-12-03 08:40.");
+    }
+
+    [Fact]
     public void ACallerWithoutTheRightSeesALockAndNoNewButton()
     {
         Server.Refuse = _ => Problem(403, "FCMS1100");
@@ -216,6 +252,7 @@ public sealed class WebhooksPageTests : WebhooksTestContext
 
         var cut = Render<WebhooksPage>(parameters => parameters.Add(page => page.Id, id));
         cut.WaitForAssertion(() => cut.FindAll("[aria-label='Pages of the deliveries']").ShouldNotBeEmpty());
+        cut.FindAll("tbody time")[0].TextContent.ShouldBe("2026-11-20 09:00");
         var release = new TaskCompletionSource();
         Server.Gate = (HttpMethod.Get, release);
 
@@ -286,6 +323,8 @@ public sealed class WebhooksPageTests : WebhooksTestContext
         Server.Unreadable.Add(id);
         cut.Render(parameters => parameters.Add(page => page.Id, id));
         cut.WaitForAssertion(() => cut.Find(".fl-alert--warning").TextContent.ShouldContain(Warning));
+        cut.Find(".fl-alert--warning").GetAttribute("role").ShouldBeNull();
+        Announcer.Messages.ShouldNotContain(Warning);
         cut.Markup.ShouldContain("Could not be read");
 
         // The switch sends no headers, which keeps the stored ones, so the warning stays.

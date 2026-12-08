@@ -40,6 +40,45 @@ public sealed class McpClientsPageTests : McpTestContext
         Server.Client(id)["roleId"]!.GetValue<Guid>().ShouldBe(Reader);
     }
 
+    [Fact]
+    public void ARoleDeletedMeanwhileIsNoLongerOffered()
+    {
+        Server.AddClient("Desk agent", "pending");
+        var cut = Shown();
+        Button(cut, "Approve… the client Desk agent").Click();
+        Dialog(cut, "mcp-role-dialog").QuerySelector("select")!.Change(Reader.ToString("D"));
+        Server.DeletedRoles.Add(Reader);
+
+        Button(Dialog(cut, "mcp-role-dialog"), "Approve").Click();
+
+        cut.WaitForAssertion(() => Dialog(cut, "mcp-role-dialog").TextContent.ShouldContain("This role no longer exists. Choose another."));
+        cut.WaitForAssertion(() => Dialog(cut, "mcp-role-dialog").QuerySelectorAll("option").Select(option => option.TextContent.Trim()).ShouldNotContain("Reader"));
+        Button(Dialog(cut, "mcp-role-dialog"), "Approve").HasAttribute("disabled").ShouldBeTrue();
+        Server.Requests.Count(request => request.Path == "roles").ShouldBe(2);
+    }
+
+    [Fact]
+    public void TheApiKeysAreLinkedOnlyForACallerWhoMayManageThem()
+    {
+        var cut = Shown();
+        cut.Find(".fl-card__footer a[href='api-keys']").TextContent.ShouldBe("API keys");
+
+        Admin.Denied.Add("apikeys.manage");
+        cut = Shown();
+
+        cut.FindAll(".fl-card__footer a").ShouldBeEmpty();
+        cut.Find(".fl-card__footer").TextContent.ShouldContain("Service accounts come from configuration");
+    }
+
+    [Fact]
+    public void ClientDatesAreTheUsersFormat()
+    {
+        Server.AddClient("Desk agent", "approved", Editor);
+        var cut = Shown();
+
+        cut.Find(".mcp-clients tbody").TextContent.ShouldContain("2026-11-20");
+    }
+
     [Theory]
     [InlineData("pending", "Reject…", "Reject", "POST mcp/clients/{0}/reject", "The client Desk agent is rejected.")]
     [InlineData("approved", "Revoke…", "Revoke", "DELETE mcp/clients/{0}", "The client Desk agent is revoked.")]

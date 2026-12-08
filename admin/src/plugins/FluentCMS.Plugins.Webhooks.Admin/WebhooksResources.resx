@@ -552,4 +552,13 @@
   <data name="Webhooks.Log.QueuedText" xml:space="preserve">
     <value>Its result follows in the deliveries.</value>
   </data>
+  <data name="Webhooks.Form.TypeGone" xml:space="preserve">
+    <value>No longer in the schema. Clear it to save.</value>
+  </data>
+  <data name="Webhooks.Form.HeadersNotRead" xml:space="preserve">
+    <value>The stored headers could not be read, so each delivery fails. Add them again here. A save without them keeps the stored ones only while the address keeps its scheme, host and port.</value>
+  </data>
+  <data name="Webhooks.List.HeadersUnreadable" xml:space="preserve">
+    <value>Headers not read</value>
+  </data>
 </root>
