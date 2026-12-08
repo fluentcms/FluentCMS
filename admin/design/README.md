@@ -1634,7 +1634,7 @@ Proposed issues for FluentCMS.Components (generic parts only):
 
 | File | Route | What it shows |
 | --- | --- | --- |
-| `webhooks.html` | `webhooks` | The webhooks of the site: name and address, events, the switch "Enabled", a menu with "Change…" and "Delete…". Overlays: `#new-drawer`, `#change-drawer`, `#change-edited`, `#delete-dialog`. Toasts: `#enabled-toast`, `#disabled-toast`, `#saved-toast`, `#deleted-toast`. |
+| `webhooks.html` | `webhooks` | The webhooks of the site: name and address, events, the switch "Enabled", a menu with "Change…" and "Delete…". A webhook whose stored headers could not be read has the warning badge "Headers not read" under its address (CDN purge). Overlays: `#new-drawer`, `#change-drawer`, `#change-edited`, `#delete-dialog`. Toasts: `#enabled-toast`, `#disabled-toast`, `#saved-toast`, `#deleted-toast`. |
 | `webhooks-form.html` | `webhooks` | The form in its drawer: `#new-filled`, `#new-required`, `#new-refused` (name taken, a private address), `#new-not-valid` (address, events, types), `#new-no-types` (the schema not read), `#change-moved`, `#change-headers-refused`, `#change-forbidden`, `#change-gone`, `#change-failed`. |
 | `webhooks-states.html` | `webhooks` | `#loading`, `#none`, `#failed`, `#forbidden`, `#toggle-failed`, `#toggle-forbidden`, `#gone`; `#delete-failed-dialog`, `#delete-forbidden-dialog`. |
 | `webhooks-webhook.html` | `webhooks/{id}` | A webhook: the deliveries with the pager, the facts with the switch, "Send a ping", "Change…" and a menu with "Rotate the secret…" and "Delete…". States: `#webhook`, `#created` (the secret, with the toast "The webhook {0} was created.") and `#shown`, `#rotated`, `#disabled`. Overlays: `#attempt-drawer`, `#timeout-drawer`, `#rotate-dialog`, `#delete-dialog` (which returns to `webhooks.html#deleted-toast`), `#leave-secret-dialog`, and the toasts. |
@@ -1795,7 +1795,7 @@ Decided on 6 December 2026 with the mockups, for the maintainer's approval. The 
 | `ai-suggestion.html` | `content/{type}/{id}` | The actions menu; writing, ready, SEO texts, translate (choose, ready), alt text of an image (choose, reading, none); too many calls, budget used, failed; the alt text of an asset (ready, changed meanwhile, not saved); toasts |
 | `media-widget-cell.html` | the dashboard, `content/{type}` | The widget, loading, nothing uploaded, failed; the list cell |
 | `plugin-starter.html` | `starter-plugin`, the dashboard | The notes, loading, none, failed; add a note, typed, 409 "Too many notes", a text refused, 503 "Notes busy"; the widget and its failure |
-| `plugin-starter-settings.html` | `settings/starter-plugin` | Saved, changed, out of range, not saved, loading, not read |
+| `plugin-starter-settings.html` | `settings/starter-plugin` | Saved, changed, out of range, not saved, loading, not read. Save has no Ctrl+S: decided by the owner on 7 December 2026, since a half may not bind keys and the contract has no shortcut for a settings page |
 | `plugin-list.html` | `reviews` | The sample's page, with and without `reviews.notes.create` |
 | `plugin-record.html` | `reviews/{id}`, `reviews/new` | A review, a new review |
 | `plugin-settings.html` | `settings/reviews` | The sample's settings page |

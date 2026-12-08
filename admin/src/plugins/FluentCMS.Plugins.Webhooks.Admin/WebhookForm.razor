@@ -3,7 +3,7 @@
    with its code under it (P7). Header values are secrets the server never gives back: a stored header shows no value and
    sends the redacted value, which keeps the stored one while the address keeps its scheme, host and port; once the address
    moves elsewhere the form asks for each value again (P17), and a save without them shows the server's refusal on the
-   header. A refusal is a summary that links to each field (P15). A create lets the server make the secret, which is handed
+   header. Stored headers the key ring cannot read are said before a save. A refusal is a summary that links to each field (P15). A create lets the server make the secret, which is handed
    to OnSaved to be shown once and kept nowhere else; a rotation is an act of the webhook's page (P3). *@
 @inject IManagementApi Api
 @inject IAdminSchema Schema
@@ -32,17 +32,12 @@
                          UpdateOnInput maxlength="2048" autocomplete="off" dir="ltr" />
         </FlField>
 
-        <div class="fl-field" role="group" aria-labelledby="webhook-form-events" aria-describedby="@(EventsError is null ? null : "webhook-form-events-error")">
-            <div class="fl-field__label" id="webhook-form-events">@L["Webhooks.Form.Events"] <span class="fl-field__required" aria-hidden="true">*</span></div>
-            @if (EventsError is { } eventError)
-            {
-                <p class="fl-field__error" id="webhook-form-events-error"><FlIcon Icon="FlIcons.CircleAlert" Size="FlSize.Small" />@eventError</p>
-            }
+        <FlField id="webhook-form-events" tabindex="-1" Label="@L["Webhooks.Form.Events"]" Group Required Error="@EventsError">
             <div class="fl-stack fl-stack--gap-4">
                 @foreach (var (group, names) in WebhookEvents.Groups)
                 {
                     <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="@($"webhook-form-group-{group}")">
-                        <span class="fl-field__label" id="@($"webhook-form-group-{group}")">@L[$"Webhooks.Form.Group.{group}"]</span>
+                        <span class="fl-label" id="@($"webhook-form-group-{group}")">@L[$"Webhooks.Form.Group.{group}"]</span>
                         <div class="admin-checks">
                             @foreach (var item in names)
                             {
@@ -53,30 +48,34 @@
                     </div>
                 }
             </div>
-        </div>
+        </FlField>
 
-        @if (schemaTypes.Count > 0)
+        @if (ShowsTypes)
         {
-            <div class="fl-field" role="group" aria-labelledby="webhook-form-types" aria-describedby="webhook-form-types-help">
-                <div class="fl-field__label" id="webhook-form-types">@L["Webhooks.Form.Types"]</div>
-                <p class="fl-field__help" id="webhook-form-types-help">@L["Webhooks.Form.TypesHelp"]</p>
-                @if (FieldText("types") is { } typeError)
-                {
-                    <p class="fl-field__error"><FlIcon Icon="FlIcons.CircleAlert" Size="FlSize.Small" />@typeError</p>
-                }
+            <FlField id="webhook-form-types" tabindex="-1" Label="@L["Webhooks.Form.Types"]" Group Help="@L["Webhooks.Form.TypesHelp"]" Error="@FieldText("types")">
                 <div class="admin-checks">
                     @foreach (var type in schemaTypes)
                     {
                         <FlCheckbox @key="type.Name" id="@($"webhook-form-type-{type.Name}")" Label="@WebhookTexts.TypeName(type)"
                                     Value="@types.Contains(type.Name)" ValueExpression="@(() => shown)" ValueChanged="@(on => Choose(types, type.Name, on, clearEvents: false))" />
                     }
+                    @* A stored type the caller's schema does not list stays chosen and is sent as stored; it is called gone only once
+                       the server refuses it. *@
+                    @foreach (var type in otherTypes)
+                    {
+                        <FlCheckbox @key="type" id="@($"webhook-form-type-{type}")" Label="@type" Description="@L[refusedTypes.Contains(type) ? "Webhooks.Form.TypeGone" : "Webhooks.Form.TypeUnread"]"
+                                    Value="@types.Contains(type)" ValueExpression="@(() => shown)" ValueChanged="@(on => Choose(types, type, on, clearEvents: false))" />
+                    }
                 </div>
-            </div>
+            </FlField>
         }
 
-        <div class="fl-field" role="group" aria-labelledby="webhook-form-headers" aria-describedby="webhook-form-headers-help">
-            <div class="fl-field__label" id="webhook-form-headers">@L["Webhooks.Form.Headers"]</div>
-            <p class="fl-field__help" id="webhook-form-headers-help">@L["Webhooks.Form.HeadersHelp"]</p>
+        @* For names the group while it has no header row, whose first control would name it. *@
+        <FlField id="webhook-form-headers" tabindex="-1" For="webhook-form-headers-group" Label="@L["Webhooks.Form.Headers"]" Group Help="@L["Webhooks.Form.HeadersHelp"]" Error="@HeadersError">
+            @if (Webhook is { HeadersUnreadable: true })
+            {
+                <FlAlert Tone="FlTone.Warning" Announce="false">@L["Webhooks.Form.HeadersNotRead"]</FlAlert>
+            }
             @if (Moved)
             {
                 <FlAlert Tone="FlTone.Info">@L["Webhooks.Form.HeadersMoved"]</FlAlert>
@@ -89,7 +88,7 @@
                 var valueId = $"webhook-form-header-{number}-value";
                 <div @key="row" class="admin-header" role="group" aria-labelledby="@($"webhook-form-header-{number}")">
                     <div class="fl-cluster fl-cluster--between fl-cluster--gap-2">
-                        <span class="fl-field__label" id="@($"webhook-form-header-{number}")">@L["Webhooks.Form.HeaderGroup", WebhookTexts.Number(number)]</span>
+                        <span class="fl-label" id="@($"webhook-form-header-{number}")">@L["Webhooks.Form.HeaderGroup", WebhookTexts.Number(number)]</span>
                         <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.X" OnClick="@(() => headers.Remove(row))">
                             @L["Webhooks.Form.HeaderRemove"]<span class="fl-visually-hidden">@L["Webhooks.Form.HeaderWhich", WebhookTexts.Number(number)]</span>
                         </FlButton>
@@ -109,14 +108,10 @@
                     </div>
                 </div>
             }
-            @if (HeadersError is { } headersError)
-            {
-                <p class="fl-field__error"><FlIcon Icon="FlIcons.CircleAlert" Size="FlSize.Small" />@headersError</p>
-            }
             <div>
                 <FlButton Size="FlSize.Small" Icon="FlIcons.Plus" Disabled="@(headers.Count >= MaxHeaders)" OnClick="AddHeader">@L["Webhooks.Form.HeaderAdd"]</FlButton>
             </div>
-        </div>
+        </FlField>
 
         <FlSwitch id="webhook-form-enabled" Label="@L["Webhooks.Form.Enabled"]" Description="@L["Webhooks.Form.EnabledHelp"]"
                   Value="@enabled" ValueExpression="@(() => enabled)" ValueChanged="@(on => enabled = on)" />
@@ -138,6 +133,10 @@
     private readonly HashSet<string> events = new(StringComparer.Ordinal);
     private readonly HashSet<string> types = new(StringComparer.Ordinal);
     private IReadOnlyList<SchemaTypeDescription> schemaTypes = [];
+    private bool schemaRead;
+    private IReadOnlyList<string> otherTypes = [];
+    private readonly HashSet<string> refusedTypes = new(StringComparer.Ordinal);
+    private List<string> sentTypes = [];
     private List<HeaderRow> headers = [];
     private bool enabled = true;
     // The expression of a checkbox whose value the form keeps in a set.
@@ -179,6 +178,8 @@
     // Whether the address now goes to another scheme, host or port than the stored one, where no stored header value is kept.
     private bool Moved => Webhook is { } stored && headers.Any(row => row.Stored) && !SameOrigin(stored.Url, url);
 
+    private bool ShowsTypes => schemaTypes.Count > 0 || otherTypes.Count > 0;
+
     // A change is saved once something changed (P16); a new webhook can always be tried.
     private bool CanSave => !busy && (Webhook is null || Snapshot() != original);
 
@@ -204,6 +205,7 @@
         try
         {
             schemaTypes = (await Schema.GetSchemaAsync()).Types;
+            schemaRead = true;
         }
         catch (Exception exception) when (WebhookProblems.IsFailure(exception))
         {
@@ -243,10 +245,17 @@
         events.UnionWith(webhook?.Events ?? []);
         types.Clear();
         types.UnionWith(webhook?.Types ?? []);
+        otherTypes = OtherTypes(webhook);
+        refusedTypes.Clear();
         headers = [.. (webhook?.Headers.Keys ?? []).Select(header => new HeaderRow { Name = header, Stored = true })];
         (nameError, urlError, eventsError, formError, gone, attempted, problem) = (null, null, null, null, false, false, null);
         original = Snapshot();
     }
+
+    // The schema lists only the types the caller may read, so a stored type it lacks may be one the caller cannot read or one
+    // the site no longer has; only the server tells them apart. Without the schema no type is shown, and a save keeps them.
+    private IReadOnlyList<string> OtherTypes(WebhookRecord? webhook) =>
+        !schemaRead || webhook is null ? [] : [.. webhook.Types.Where(type => schemaTypes.All(known => known.Name != type))];
 
     // What a save would send, to tell whether anything changed.
     private string Snapshot() => string.Join('\n',
@@ -307,7 +316,7 @@
             found.Add(("webhook-form-events", L["Webhooks.Form.Events"], eventsText));
         }
 
-        if (schemaTypes.Count > 0 && FieldText("types") is { } typesText)
+        if (ShowsTypes && FieldText("types") is { } typesText)
         {
             found.Add(("webhook-form-types", L["Webhooks.Form.Types"], typesText));
         }
@@ -383,6 +392,7 @@
         }
 
         (formError, gone, problem, attempted) = (null, false, null, true);
+        refusedTypes.Clear();
         nameError = string.IsNullOrWhiteSpace(name) ? L["Webhooks.Form.NameRequired"].Value : null;
         urlError = string.IsNullOrWhiteSpace(url) ? L["Webhooks.Form.UrlRequired"].Value : null;
         eventsError = events.Count == 0 ? L["Webhooks.Form.EventsRequired"].Value : null;
@@ -411,11 +421,12 @@
         sentNoHeaders = sent.Count == 0;
 
         var stored = Webhook;
+        sentTypes = [.. schemaTypes.Select(type => type.Name).Where(types.Contains), .. types.Where(type => schemaTypes.All(known => known.Name != type))];
         var draft = new WebhookDraft(
             name!.Trim(),
             url!.Trim(),
             [.. WebhookEvents.Groups.SelectMany(group => group.Names).Where(events.Contains), .. events.Where(item => !WebhookEvents.All.Contains(item))],
-            [.. schemaTypes.Select(type => type.Name).Where(types.Contains), .. types.Where(type => schemaTypes.All(known => known.Name != type))],
+            sentTypes,
             sent,
             enabled);
 
@@ -446,6 +457,7 @@
         catch (ApiProblemException failure) when (failure.Problem.Errors.Count > 0)
         {
             problem = failure.Problem;
+            refusedTypes.UnionWith(RefusedTypes(failure.Problem));
             focusSummary = true;
         }
         catch (Exception failure) when (WebhookProblems.IsFailure(failure))
@@ -467,6 +479,16 @@
             await OnSaved.InvokeAsync(saved);
         }
     }
+
+    // The sent types the server refused as not in the site's schema, by their index (types[i]).
+    private IEnumerable<string> RefusedTypes(ApiProblem refused) =>
+        refused.Errors
+            .Where(error => error.Code == WebhookProblems.InvalidField)
+            .Select(error => error.Path ?? "")
+            .Where(path => path.StartsWith("types[", StringComparison.Ordinal) && path.EndsWith(']'))
+            .Select(path => int.TryParse(path.AsSpan(6, path.Length - 7), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var index) ? index : -1)
+            .Where(index => index >= 0 && index < sentTypes.Count)
+            .Select(index => sentTypes[index]);
 
     private void Refuse(string text)
     {

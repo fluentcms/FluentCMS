@@ -13,7 +13,7 @@ It is the app that `FluentCMS.Admin.Hosting` carries prebuilt, `FluentCMS.Admin.
 
 | File | Holds |
 | --- | --- |
-| `FluentCms-AdminApp.csproj` | the package references of the admin and of each half, each half with its `BlazorWebAssemblyLazyLoad` line, and the trimmed publish |
+| `FluentCms-AdminApp.csproj` | the package references of the admin and of each half, each half with its `BlazorWebAssemblyLazyLoad` line, the trimmed publish, and the licence and notices beside `index.html` |
 | `Program.cs` | `AddFluentCmsAdmin`, which reads `config.json` and the halves, and the admin's root component |
 | `wwwroot/index.html` | the page, with its `<base href>` |
 | `wwwroot/config.json` | where the API is and which client signs in, here a host of `dotnet new fluentcms` run in Development at `https://localhost:5443` |
@@ -72,7 +72,7 @@ dotnet publish -c Release
 
 The publish is trimmed, and a trim warning of the app or of a half it references as a project fails it, so that code the trimmer cannot follow is found here rather than in the browser. The admin's halves are not trimmable, so their types stay whole. The warnings of an assembly of a package are one `IL2104` that names the assembly, which stays a warning; the framework's `Microsoft.AspNetCore.Components` and `Microsoft.JSInterop` report one each. The published app is the `wwwroot` folder of the publish, with a Brotli and a gzip copy beside each file but `index.html` and `config.json`.
 
-The app holds FluentCMS's code, under the MIT licence, and the code of other parties whose notices are in the `THIRD-PARTY-NOTICES.md` of the `FluentCMS.Admin` package. Ship the licence and the notices with the app, as the prebuilt build does beside its `index.html`.
+The app holds FluentCMS's code, under the MIT licence, and the code of other parties whose notices are in `THIRD-PARTY-NOTICES.md`. The project copies both files, `LICENSE` and `THIRD-PARTY-NOTICES.md`, from the `FluentCMS.Admin` package of the version it restores into the published app beside `index.html`, as the prebuilt build has them. Keep them with every copy of the app.
 
 ## Host it
 

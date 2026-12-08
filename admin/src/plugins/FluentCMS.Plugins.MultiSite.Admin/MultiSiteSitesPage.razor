@@ -17,7 +17,7 @@
     <header class="fl-page-header">
         <div class="fl-page-header__main">
             <div class="fl-page-header__heading">
-                <h1 class="fl-page-header__title" tabindex="-1">@L["MultiSite.Sites.Page.Heading"]</h1>
+                <h1 class="fl-page-header__title" tabindex="-1" @ref="heading">@L["MultiSite.Sites.Page.Heading"]</h1>
                 @if (sites is { Count: > 0 } shown)
                 {
                     <span class="fl-page-header__count">@shown.Count</span>
@@ -68,22 +68,8 @@
         <form id="multisite-create-form" class="fl-stack fl-stack--gap-4" novalidate @onsubmit="CreateAsync">
             @if (createRefused)
             {
-                <FlAlert Tone="FlTone.Danger" Assertive Title="@L["MultiSite.Create.Refused"]">
-                    <ul>
-                        @if (nameError is { } name)
-                        {
-                            <li><a class="fl-link" href="#multisite-create-name">@L["MultiSite.Create.Name"]</a>: @name</li>
-                        }
-                        @if (slugError is { } slug)
-                        {
-                            <li><a class="fl-link" href="#multisite-create-slug">@L["MultiSite.Create.Slug"]</a>: @slug</li>
-                        }
-                        @if (localeError is { } locale)
-                        {
-                            <li><a class="fl-link" href="#multisite-create-locale">@L["MultiSite.Create.DefaultLocale"]</a>: @locale</li>
-                        }
-                    </ul>
-                </FlAlert>
+                @* The library's summary, whose links move focus to their fields. *@
+                <FlProblemSummary @ref="summary" id="multisite-create-summary" Title="@L["MultiSite.Create.Refused"]" Problems="@CreateProblems()" />
             }
             else if (createFailed)
             {
@@ -154,6 +140,10 @@
     private bool createFailed;
     private SiteSummary? deleting;
     private string? deleteProblem;
+    private FlProblemSummary? summary;
+    private ElementReference heading;
+    private bool focusSummary;
+    private bool focusHeading;
     private readonly CancellationTokenSource closing = new();
 
     // A call made once the page is gone, as the read after a delete that moved the shell, is cancelled before it starts.
@@ -216,6 +206,44 @@
 
         closing.Cancel();
         closing.Dispose();
+    }
+
+    // The summary takes focus after each refused create; once a delete closes its question, focus goes to the heading, since
+    // the row and its button are gone.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusSummary && summary is not null)
+        {
+            focusSummary = false;
+            await summary.FocusAsync();
+        }
+
+        if (focusHeading)
+        {
+            focusHeading = false;
+            await heading.FocusAsync();
+        }
+    }
+
+    private List<FlProblem> CreateProblems()
+    {
+        List<FlProblem> problems = [];
+        if (nameError is { } nameText)
+        {
+            problems.Add(new FlProblem($"{L["MultiSite.Create.Name"]}: {nameText}") { For = "multisite-create-name" });
+        }
+
+        if (slugError is { } slugText)
+        {
+            problems.Add(new FlProblem($"{L["MultiSite.Create.Slug"]}: {slugText}") { For = "multisite-create-slug" });
+        }
+
+        if (localeError is { } localeText)
+        {
+            problems.Add(new FlProblem($"{L["MultiSite.Create.DefaultLocale"]}: {localeText}") { For = "multisite-create-locale" });
+        }
+
+        return problems;
     }
 
     // The list is the instance's whatever site the shell shows; only the mark "You are here" follows a switch.
@@ -304,6 +332,7 @@
             slugError = MultiSiteProblems.Has(exception, MultiSiteProblems.InvalidSite, "slug") ? L["MultiSite.Create.SlugInvalid"].Value : null;
             localeError = MultiSiteProblems.Has(exception, MultiSiteProblems.InvalidLocale, "defaultLocale") ? L["MultiSite.Create.DefaultLocaleInvalid"].Value : null;
             (createRefused, createFailed) = (nameError is not null || slugError is not null || localeError is not null, nameError is null && slugError is null && localeError is null);
+            focusSummary = createRefused;
         }
         catch (Exception exception) when (MultiSiteProblems.ShellSiteGone(exception))
         {
@@ -401,7 +430,7 @@
             return;
         }
 
-        deleting = null;
+        (deleting, focusHeading) = (null, true);
         if (shellGone)
         {
             await ShellSiteGoneAsync();

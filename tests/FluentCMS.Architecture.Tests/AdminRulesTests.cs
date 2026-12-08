@@ -408,8 +408,8 @@ public class AdminRulesTests
         ProjectFile.Load(AdminFolder + $"{AdminAdministration}/{AdminAdministration}.csproj").ProjectReferences.ShouldBe([Admin]);
     }
 
-    // Spec 6.2: the app of the fluentcms-admin template is FluentCMS.Admin.App made of packages, so a half added to the one and
-    // not the other fails here.
+    // Spec 6.2: the app of the fluentcms-admin template is FluentCMS.Admin.App made of packages, so a half, a property of the
+    // publish or a file beside index.html added to the one and not the other fails here.
     [Fact]
     public void TheAdminTemplatesAppReferencesAsPackagesWhatTheAdminAppReferences()
     {
@@ -420,6 +420,15 @@ public class AdminRulesTests
         template.PackageReferences.Select(package => package.Name).ShouldBe(ProjectFile.Load(app).ProjectReferences, ignoreOrder: true);
         LazyAssemblies(TemplateApp).ShouldBe(LazyAssemblies(app), ignoreOrder: true);
         Halves(ProjectFile.RepositoryProjects).Select(project => project.Location).ShouldNotContain(TemplateApp);
+
+        var templateProperties = Properties(TemplateApp);
+        foreach (var (name, value) in Properties(app))
+        {
+            templateProperties.ShouldContainKeyAndValue(name, value, $"the template's app sets {name} as {AdminApp} does");
+        }
+
+        Project(TemplateApp).Descendants("Content").Select(item => (string?)item.Attribute("Link"))
+            .ShouldBe(Project(app).Descendants("Content").Select(item => (string?)item.Attribute("Link")), ignoreOrder: true);
     }
 
     // An admin project or half under admin/src/ that the test project does not reference would escape the scans of the
@@ -454,8 +463,14 @@ public class AdminRulesTests
 
     private static string HalfProject(string plugin) => $"{HalvesFolder}{HalfName(plugin)}/{HalfName(plugin)}.csproj";
 
+    private static System.Xml.Linq.XDocument Project(string location) =>
+        System.Xml.Linq.XDocument.Load(Path.Combine(ProjectFile.FindRepositoryRoot(), location));
+
     private static List<string> LazyAssemblies(string location) =>
-        [.. System.Xml.Linq.XDocument.Load(Path.Combine(ProjectFile.FindRepositoryRoot(), location)).Descendants("BlazorWebAssemblyLazyLoad").Select(item => (string)item.Attribute("Include")!)];
+        [.. Project(location).Descendants("BlazorWebAssemblyLazyLoad").Select(item => (string)item.Attribute("Include")!)];
+
+    private static Dictionary<string, string> Properties(string location) =>
+        Project(location).Descendants("PropertyGroup").SelectMany(group => group.Elements()).ToDictionary(property => property.Name.LocalName, property => property.Value.Trim(), StringComparer.Ordinal);
 
     private static IEnumerable<string> BrowserAssemblies() =>
         BrowserProjects(ProjectFile.RepositoryProjects).Select(project => Path.Combine(AppContext.BaseDirectory, project.Name + ".dll")).Where(File.Exists);

@@ -133,6 +133,10 @@ internal static class WebhooksApi
     public static async Task<Guid> PingAsync(this IManagementApi api, Guid id, CancellationToken cancellationToken) =>
         (await api.SendAsync(Request(HttpMethod.Post, $"{Webhook(id)}/ping"), WebhooksJsonContext.Default.WebhookDeliveryQueued, cancellationToken)).Value.DeliveryId;
 
+    // The webhook is read right before the PUT, so that a change made meanwhile elsewhere is not sent back over.
+    public static async Task<WebhookRecord> ToggleWebhookAsync(this IManagementApi api, Guid id, bool enabled, CancellationToken cancellationToken) =>
+        await api.UpdateWebhookAsync(id, Toggled(await api.GetWebhookAsync(id, cancellationToken), enabled), cancellationToken);
+
     // The webhook as it is, with only Enabled changed: its headers go back redacted to the same URL, which keeps their values.
     public static WebhookDraft Toggled(WebhookRecord webhook, bool enabled) =>
         new(webhook.Name, webhook.Url, webhook.Events, webhook.Types, webhook.Headers.ToDictionary(header => header.Key, _ => RedactedValue), enabled);

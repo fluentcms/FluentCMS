@@ -268,7 +268,7 @@
     <value>Choose a content type</value>
   </data>
   <data name="Mcp.Instructions.Add.EveryType" xml:space="preserve">
-    <value>Every content type has instructions.</value>
+    <value>Every content type you may read has instructions.</value>
   </data>
   <data name="Mcp.Instructions.TypesLoading" xml:space="preserve">
     <value>Loading the content types…</value>
@@ -497,9 +497,6 @@
   </data>
   <data name="Mcp.Activity.Pages" xml:space="preserve">
     <value>Pages of the agent writes</value>
-  </data>
-  <data name="Mcp.Activity.Page" xml:space="preserve">
-    <value>Page {0} of {1}</value>
   </data>
   <data name="Mcp.Page.Heading" xml:space="preserve">
     <value>MCP</value>

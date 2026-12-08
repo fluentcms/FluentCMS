@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.Json;
+using FluentCMS.Admin.Administration.Common;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Plugins.Careless;
 using FluentCMS.Admin.Plugins.Sample;
@@ -294,6 +295,21 @@ public sealed class AdminPluginManifestTests
         Should.Throw<InvalidOperationException>(() => AdminPluginManifestCheck.FromAssembly(assembly));
     }
 
+    // The host serves the app for a last segment without a dot only, so a route of the admin's own is held to what a half's is.
+    [Fact]
+    public void NoRouteOfTheAdminHasADotInItsLastSegment()
+    {
+        var routes = new[] { typeof(AdminApp).Assembly, typeof(CommonResources).Assembly }
+            .SelectMany(assembly => assembly.GetTypes())
+            .SelectMany(type => type.GetCustomAttributes<Microsoft.AspNetCore.Components.RouteAttribute>())
+            .Select(route => route.Template)
+            .ToList();
+
+        routes.ShouldNotBeEmpty();
+        routes.Where(route => route.Split('/', StringSplitOptions.RemoveEmptyEntries) is [.., var last] && last is not ['{', .., '}'] && last.Contains('.', StringComparison.Ordinal))
+            .ShouldBeEmpty();
+    }
+
     // The careless half of the tests (FluentCMS.Admin.Plugins.Careless) declares what the admin could not use.
     [Fact]
     public void ADeclarationTheAdminCouldNotUseIsNamed()
@@ -312,6 +328,7 @@ public sealed class AdminPluginManifestTests
             $"field action 'careless' of {Types}CarelessAction: the class does not derive from FieldActionBase",
             $"field action 'careless' of {Types}CarelessAction: FieldsFrom '../ai/fields#fields' is not a read of the Management API and a member of its answer, such as ai/fields#fields",
             $"service 'System.IDisposable' of {Types}CarelessAction: the class does not implement it",
+            $"page '/system/export.csv' of {Types}CarelessFile: its last segment has a dot, which a host takes for a file, so the page cannot be opened by its address",
             $"menu item 'Careless.Menu' of {Types}CarelessMenuItem: the component declares no [AdminPage] for it to link to",
             $"field editor 'careless' of {Types}CarelessMenuItem: the class does not derive from FieldEditorBase",
             $"list cell 'careless' of {Types}CarelessMenuItem: the class does not derive from ListCellBase",

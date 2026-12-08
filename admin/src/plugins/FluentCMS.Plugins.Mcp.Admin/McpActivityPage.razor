@@ -24,8 +24,6 @@
     private bool busy;
     private int reads;
 
-    private long Pages => result is null ? 1 : Math.Max(1, (result.Total + result.PageSize - 1) / result.PageSize);
-
     private IReadOnlyList<FlColumn<McpActivityRow>> Columns =>
     [
         new("time", L["Mcp.Activity.Time"], row => @<text>@Formats.FormatDateTime(row.OccurredAt)</text>),
@@ -52,12 +50,9 @@
         }
     };
 
-    // "Page {0} of {1}" stands beside the pager in place of its range (B21), which counts rows.
-    private RenderFragment Pager => @<div class="fl-cluster fl-cluster--gap-4">
-        <span role="status">@L["Mcp.Activity.Page", Number(result!.Page), Number(Pages)]</span>
-        <FlPagination Label="@L["Mcp.Activity.Pages"]" Page="@result.Page" PageSize="@result.PageSize" TotalItems="@result.Total" ShowRange="false"
-                      PageChanged="@((long asked) => ReadAsync((int)asked))" />
-    </div>;
+    // "Page X of Y" stands in place of the range (B21), which counts rows.
+    private RenderFragment Pager => @<FlPagination Label="@L["Mcp.Activity.Pages"]" Page="@result!.Page" PageSize="@result.PageSize" TotalItems="@result.Total"
+                                                   ShowRange="false" ShowPageCount PageChanged="@((long asked) => ReadAsync((int)asked))" />;
 
     protected override Task OnInitializedAsync() => ReadAsync(1);
 
@@ -93,6 +88,4 @@
 
     private static string Target(McpActivityRow row) =>
         row.TargetLabel ?? (row.TargetType is null ? string.Empty : $"{row.TargetType} {row.TargetId}".Trim());
-
-    private string Number(long value) => Formats.FormatNumber(value);
 }

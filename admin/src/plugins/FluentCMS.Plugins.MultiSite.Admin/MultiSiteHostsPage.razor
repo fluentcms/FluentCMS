@@ -45,7 +45,7 @@
                 <header class="fl-page-header">
                     <FlButton Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.ArrowLeft" DirectionalIcon Label="@L["MultiSite.Hosts.BackToSites"]" Href="multi-site/sites" class="fl-page-header__back" />
                     <div class="fl-page-header__main">
-                        <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">@L["MultiSite.Hosts.HeadingOf", shown.Name]</h1></div>
+                        <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1" @ref="heading">@L["MultiSite.Hosts.HeadingOf", shown.Name]</h1></div>
                         <ul class="fl-page-header__meta">
                             <li><code dir="ltr">@shown.Slug</code></li>
                             <li>@L["MultiSite.Hosts.DefaultLocale", MultiSiteFormat.LocaleName(shown.DefaultLocale, L)]</li>
@@ -70,7 +70,7 @@
                         }
                         else
                         {
-                            <ul class="fl-sortable-list admin-wrap-list" aria-label="@L["MultiSite.Hosts.Heading"]">
+                            <ul id="multisite-hosts" class="fl-sortable-list admin-wrap-list" aria-label="@L["MultiSite.Hosts.Heading"]" tabindex="-1" @ref="list">
                                 @foreach (var host in hosts)
                                 {
                                     <li @key="host.Hostname" class="fl-sortable-list__item">
@@ -163,6 +163,9 @@
     private string? hostnameError;
     private string? addProblem;
     private SiteHost? removing;
+    private ElementReference heading;
+    private ElementReference list;
+    private bool focusList;
     private CancellationTokenSource? reading;
     private readonly CancellationTokenSource closing = new();
 
@@ -194,6 +197,20 @@
             shownId = Id;
             (site, hosts, listProblem, adding, removing, hostname, hostnameError, addProblem, primary) = (null, [], null, false, null, null, null, null, false);
             await ReadAsync();
+        }
+    }
+
+    // After Make primary or Remove the button pressed is gone, so focus goes to the list of host names, or to the heading
+    // once the list is empty or the site gone.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusList)
+        {
+            focusList = false;
+            if (state == State.Ready && site is not null)
+            {
+                await (hosts.Count > 0 ? list : heading).FocusAsync();
+            }
         }
     }
 
@@ -426,6 +443,9 @@
         {
             await ShellSiteGoneAsync();
         }
+
+        // After a refusal the button pressed is still there and keeps focus.
+        focusList = changed;
     }
 
     private string? HostnameError(Exception exception) =>

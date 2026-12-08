@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
@@ -61,6 +62,17 @@ public abstract class MultiSiteTestContext : BunitContext
     protected static void Settle<T>(IRenderedComponent<T> cut)
         where T : IComponent =>
         cut.InvokeAsync(() => { }).GetAwaiter().GetResult();
+
+    // The element focused last: a dialog focuses its own elements before the page moves focus.
+    protected object? LastFocused() =>
+        JSInterop.Invocations.Last(call => call.Identifier == "Blazor._internal.domWrapper.focus").Arguments[0];
+
+    protected string? FocusedId() => (LastFocused() as ElementReference?)?.Id;
+
+    // An element reference the page holds; bUnit leaves the capture id out of the markup of an element rendered again.
+    protected static string? ReferenceOf<T>(IRenderedComponent<T> cut, string field)
+        where T : IComponent =>
+        (typeof(T).GetField(field, BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(cut.Instance) as ElementReference?)?.Id;
 
     // The problem the server answers, with its code on the member of the request it is about.
     internal static ApiProblemException Problem(int status, string code, string? path = null) =>
