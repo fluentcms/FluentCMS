@@ -763,7 +763,8 @@ jobs:
 
       # A host made of these packages, outside the repository: it serves the package's build at /admin, and an app project of its
       # own when it references one, here the gather fixture with a half the first-party build does not have, and does not take
-      # a WebAssembly project that is no admin app for one.
+      # a WebAssembly project that is no admin app for one, whose files, with the host's own index.html, do not conflict with
+      # the package's build under its base path.
       - name: Serve the admin from a host made of packages
         shell: bash
         run: |

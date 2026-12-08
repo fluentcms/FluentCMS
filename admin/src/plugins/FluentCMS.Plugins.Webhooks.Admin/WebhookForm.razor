@@ -56,7 +56,7 @@
                 <div class="admin-checks">
                     @foreach (var type in schemaTypes)
                     {
-                        <FlCheckbox @key="type.Name" id="@($"webhook-form-type-{type.Name}")" Label="@WebhookTexts.TypeName(type)"
+                        <FlCheckbox @key="type.Name" id="@($"webhook-form-type-{type.Name}")" Label="@Schema.TypeLabel(type)"
                                     Value="@types.Contains(type.Name)" ValueExpression="@(() => shown)" ValueChanged="@(on => Choose(types, type.Name, on, clearEvents: false))" />
                     }
                     @* A stored type the caller's schema does not list stays chosen and is sent as stored; it is called gone only once

@@ -4,7 +4,7 @@ using Microsoft.JSInterop;
 namespace FluentCMS.Admin.Interop;
 
 // The allow-listed user of IJSRuntime for the document (spec 3.1): its lang and dir, its theme, the branding's accent as a
-// custom property, the return of focus to an opener, the close of a dialog, focus inside a dialog, focus on an element by its id, focus on the page's heading, the question of a closed tab with unsaved forms,
+// custom property and its favicon, the return of focus to an opener, the close of a dialog, focus inside a dialog, focus on an element by its id, focus on the page's heading, the question of a closed tab with unsaved forms,
 // the keyboard shortcuts of a form, and a text put on the clipboard.
 internal sealed class DocumentInterop(IJSRuntime js) : IAsyncDisposable
 {
@@ -39,6 +39,13 @@ internal sealed class DocumentInterop(IJSRuntime js) : IAsyncDisposable
     {
         var document = await Module();
         await document.InvokeVoidAsync("setProperty", name, value);
+    }
+
+    // The href of the page's icon link, the built-in one of index.html, which it replaces.
+    public async ValueTask SetIconAsync(string href)
+    {
+        var document = await Module();
+        await document.InvokeVoidAsync("setIcon", href);
     }
 
     // Disposing the handle returns focus to the element that had it, once. The JavaScript reference stays inside this type.

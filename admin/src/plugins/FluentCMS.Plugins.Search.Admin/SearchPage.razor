@@ -74,7 +74,7 @@
                 .Where(type => type.Fields.Any(field => field.Searchable))
                 .Select(type => new SearchableType(
                     type.Name,
-                    TypeName(type),
+                    Schema.TypeLabel(type),
                     string.Join(", ", type.Fields.Where(field => field.Searchable).Select(FieldLabel))))];
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
@@ -188,18 +188,6 @@
     }
 
     private string? Named(string? name) => name is null ? null : types?.FirstOrDefault(type => type.Name == name)?.Label ?? name;
-
-    // A content type as the sidebar names it: "site-settings" with no display name is "Site settings".
-    private static string TypeName(SchemaTypeDescription type)
-    {
-        if (!string.IsNullOrWhiteSpace(type.DisplayName))
-        {
-            return type.DisplayName;
-        }
-
-        var words = type.Name.Replace('-', ' ').Trim();
-        return words.Length == 0 ? type.Name : char.ToUpperInvariant(words[0]) + words[1..];
-    }
 
     // The schema's label of a field, else its camelCase name as words, as the admin's forms name it.
     private static string FieldLabel(SchemaFieldDescription field)

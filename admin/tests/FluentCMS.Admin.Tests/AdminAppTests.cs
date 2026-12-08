@@ -97,7 +97,9 @@ public sealed class AdminAppTests : AdminTestContext
         Render<AdminApp>();
 
         head.Find("title").TextContent.ShouldBe("Acme");
-        head.Find("link[rel='icon']").GetAttribute("href").ShouldBe("favicon.png");
+        // In the place of the built-in icon link, which a second link would outweigh by its order only.
+        head.FindAll("link[rel='icon']").ShouldBeEmpty();
+        Document.Invocations["setIcon"].Select(call => call.Arguments.ToArray()).ShouldBe([["favicon.png"]]);
         Document.Invocations["setProperty"].Select(call => call.Arguments.ToArray())
             .ShouldBe(
             [
@@ -118,6 +120,7 @@ public sealed class AdminAppTests : AdminTestContext
         head.Find("title").TextContent.ShouldBe("FluentCMS");
         head.FindAll("link").ShouldBeEmpty();
         Document.Invocations["setProperty"].ShouldBeEmpty();
+        Document.Invocations["setIcon"].ShouldBeEmpty();
     }
 
     [Fact]

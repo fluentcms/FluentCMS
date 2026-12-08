@@ -300,20 +300,24 @@ public sealed class MediaFieldEditorTests : MediaTestContext
         var group = cut.Find(".fl-field");
         group.HasAttribute("@onfocusin").ShouldBeFalse();
 
-        // The browser raises focusout and then focusin as focus moves between two buttons of the field.
+        // The browser raises focusout and then focusin in one task as focus moves between two buttons of the field, before the
+        // field's wait for a focusin can end; the task of a focusout ends once the field has told whether focus left it.
         await group.TriggerEventAsync("onfocusin", new FocusEventArgs());
-        var moving = cut.Find(".fl-field").TriggerEventAsync("onfocusout", new FocusEventArgs());
-        await cut.Find(".fl-field").TriggerEventAsync("onfocusin", new FocusEventArgs());
-        await moving;
+        await cut.InvokeAsync(async () =>
+        {
+            var moving = cut.Find(".fl-field").TriggerEventAsync("onfocusout", new FocusEventArgs());
+            await cut.Find(".fl-field").TriggerEventAsync("onfocusin", new FocusEventArgs());
+            await moving;
+        });
         blurs.ShouldBe(0);
 
         await cut.Find(".fl-field").TriggerEventAsync("onfocusout", new FocusEventArgs());
-        cut.WaitForAssertion(() => blurs.ShouldBe(1));
+        blurs.ShouldBe(1);
 
         picker.Hold = new TaskCompletionSource<IReadOnlyList<MediaPickerItem>?>();
-        Button(cut, "Choose an asset").Click();
+        await cut.InvokeAsync(() => Button(cut, "Choose an asset").Click());
+        picker.Requests.ShouldHaveSingleItem();
         await cut.Find(".fl-field").TriggerEventAsync("onfocusout", new FocusEventArgs());
-        await Task.Delay(20, Xunit.TestContext.Current.CancellationToken);
         blurs.ShouldBe(1);
         picker.Hold.SetResult(null);
     }
@@ -349,12 +353,20 @@ public sealed class MediaFieldEditorTests : MediaTestContext
     // The browser opens the disclosure of an image, and the library reports it.
     private static void OpenDetails(IRenderedComponent<MediaFieldEditor> cut, string name)
     {
+        Settle(cut);
         var details = cut.FindComponents<FlDisclosure>().Single(found => found.Find(".fl-avatar__text > span").TextContent == name);
-        details.InvokeAsync(() => details.Instance.OpenChanged.InvokeAsync(true));
+        details.InvokeAsync(() => details.Instance.OpenChanged.InvokeAsync(true)).GetAwaiter().GetResult();
     }
 
-    private static AngleSharp.Dom.IElement Button(IRenderedComponent<MediaFieldEditor> cut, string text) =>
-        cut.FindAll("button").First(button => button.TextContent.Trim() == text || button.GetAttribute("aria-label") == text);
+    private static AngleSharp.Dom.IElement Button(IRenderedComponent<MediaFieldEditor> cut, string text)
+    {
+        Settle(cut);
+        return cut.FindAll("button").First(button => button.TextContent.Trim() == text || button.GetAttribute("aria-label") == text);
+    }
+
+    // A wait of bUnit lets the test go on before the renderer has finished its work, and an event raised meanwhile is queued;
+    // the field is read and acted on once the renderer is idle.
+    private static void Settle(IRenderedComponent<MediaFieldEditor> cut) => cut.InvokeAsync(() => { }).GetAwaiter().GetResult();
 
     private static List<FlButton> RemoveButtons(IRenderedComponent<MediaFieldEditor> cut, string name) =>
         [.. cut.FindComponents<FlButton>().Where(button => button.Find("button").GetAttribute("aria-label") == $"Remove {name}").Select(button => button.Instance)];

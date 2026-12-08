@@ -27,7 +27,7 @@ public abstract class WebhooksTestContext : BunitContext
         Services.AddFluentCmsComponents();
         Services.AddLocalization();
         Services.AddSingleton<IManagementApi>(Server);
-        Services.AddSingleton<IAdminSchema>(new FakeSchema());
+        Services.AddSingleton<IAdminSchema>(Schema);
         Services.AddSingleton<IAnnouncer>(Announcer);
         Services.AddSingleton<IFlToastService>(Toasts);
         Services.AddSingleton<IAdminFormats>(new UtcFormats());
@@ -36,6 +36,8 @@ public abstract class WebhooksTestContext : BunitContext
     }
 
     internal FakeWebhooks Server { get; } = new();
+
+    internal FakeSchema Schema { get; } = new();
 
     internal FakeAnnouncer Announcer { get; } = new();
 
@@ -112,6 +114,14 @@ internal sealed class FakeAnnouncer : IAnnouncer
 internal sealed class FakeSchema(Func<string, string>? label = null) : IAdminSchema
 {
     private readonly Func<string, string> label = label ?? (name => name);
+
+    // The app's ContentType.{name} texts the shell would read, by type name.
+    public Dictionary<string, string> AppTexts { get; } = new(StringComparer.Ordinal);
+
+    public string TypeLabel(SchemaTypeDescription type) =>
+        AppTexts.TryGetValue(type.Name, out var text) ? text
+            : !string.IsNullOrWhiteSpace(type.DisplayName) ? type.DisplayName
+            : char.ToUpperInvariant(type.Name[0]) + type.Name[1..].Replace('-', ' ');
 
     public Task<SchemaDescription> GetSchemaAsync(CancellationToken cancellationToken = default) => Task.FromResult(new SchemaDescription
     {

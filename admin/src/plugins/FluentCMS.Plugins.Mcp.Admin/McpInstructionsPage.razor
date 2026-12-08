@@ -228,7 +228,7 @@
         try
         {
             var schema = await Schema.GetSchemaAsync(Closing);
-            types = schema.Types.ToDictionary(type => type.Name, Named, StringComparer.Ordinal);
+            types = schema.Types.ToDictionary(type => type.Name, Schema.TypeLabel, StringComparer.Ordinal);
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {
@@ -240,16 +240,6 @@
     }
 
     private string TypeName(string type) => types?.GetValueOrDefault(type) ?? type;
-
-    // A content type as the sidebar names it: "site-settings" with no display name is "Site settings".
-    private static string Named(SchemaTypeDescription type) =>
-        string.IsNullOrWhiteSpace(type.DisplayName) ? Readable(type.Name) : type.DisplayName;
-
-    private static string Readable(string name)
-    {
-        var words = name.Replace('-', ' ').Trim();
-        return words.Length == 0 ? name : char.ToUpperInvariant(words[0]) + words[1..];
-    }
 
     private string Label(string? type) => type is null ? L["Mcp.Instructions.Guidelines.Heading"] : TypeName(type);
 
