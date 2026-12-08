@@ -214,7 +214,7 @@
                     </FlField>
                     @if (string.IsNullOrEmpty(attempt.Response))
                     {
-                        <div class="fl-field"><span class="fl-field__label">@L["Webhooks.Log.Answer"]</span><span>@L["Webhooks.Log.NoAnswer"]</span></div>
+                        <div class="fl-stack fl-stack--gap-2"><span class="fl-label">@L["Webhooks.Log.Answer"]</span><span>@L["Webhooks.Log.NoAnswer"]</span></div>
                     }
                     else
                     {

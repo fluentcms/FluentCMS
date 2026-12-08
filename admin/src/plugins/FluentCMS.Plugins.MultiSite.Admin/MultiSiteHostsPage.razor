@@ -70,11 +70,11 @@
                         }
                         else
                         {
-                            <ul id="multisite-hosts" class="fl-sortable-list admin-wrap-list" aria-label="@L["MultiSite.Hosts.Heading"]" tabindex="-1" @ref="list">
+                            <ul id="multisite-hosts" class="fl-sortable-list fl-sortable-list--wrap" aria-label="@L["MultiSite.Hosts.Heading"]" tabindex="-1" @ref="list">
                                 @foreach (var host in hosts)
                                 {
                                     <li @key="host.Hostname" class="fl-sortable-list__item">
-                                        <div class="fl-sortable-list__content"><span class="admin-break" dir="ltr">@host.Hostname</span></div>
+                                        <div class="fl-sortable-list__content"><span dir="ltr">@host.Hostname</span></div>
                                         <span class="fl-sortable-list__actions fl-cluster fl-cluster--nowrap fl-cluster--gap-2">
                                             @if (host.IsPrimary)
                                             {
