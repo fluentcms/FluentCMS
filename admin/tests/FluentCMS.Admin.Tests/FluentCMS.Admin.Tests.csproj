@@ -20,6 +20,8 @@
   <ItemGroup>
     <None Include="../../../clients/filter-cases.json" Link="filter-cases.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../FluentCMS.Admin.Plugins.Sample/wwwroot/fluentcms-admin.json" Link="fluentcms-admin.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../src/plugins/FluentCMS.Plugins.Mcp.Admin/wwwroot/fluentcms-admin.json" Link="halves/mcp.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../src/plugins/FluentCMS.Plugins.Media.Admin/wwwroot/fluentcms-admin.json" Link="halves/media.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

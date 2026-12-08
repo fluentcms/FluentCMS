@@ -5,10 +5,14 @@
   "adminRange": "[1.0.0,2.0.0)",
   "assembly": "FluentCMS.Plugins.Mcp.Admin",
   "pages": [
-    { "type": "FluentCMS.Plugins.Mcp.Admin.McpClientsPage", "route": "/mcp/clients", "permission": "mcp.manage", "instanceOnly": true },
-    { "type": "FluentCMS.Plugins.Mcp.Admin.McpInstructionsPage", "route": "/mcp/instructions", "permission": "mcp.manage", "allResources": true },
-    { "type": "FluentCMS.Plugins.Mcp.Admin.McpPromptsPage", "route": "/mcp/prompts", "permission": "mcp.manage", "allResources": true },
-    { "type": "FluentCMS.Plugins.Mcp.Admin.McpActivityPage", "route": "/mcp/activity", "permission": "activity.read", "allResources": true }
+    { "type": "FluentCMS.Plugins.Mcp.Admin.McpClientsPage", "route": "/mcp/clients", "permission": "mcp.manage", "instanceOnly": true,
+      "title": "Mcp.Tabs.Clients", "titleLabels": { "en": "Clients" }, "group": "Mcp.Page.Heading", "groupLabels": { "en": "MCP" } },
+    { "type": "FluentCMS.Plugins.Mcp.Admin.McpInstructionsPage", "route": "/mcp/instructions", "permission": "mcp.manage", "allResources": true,
+      "title": "Mcp.Tabs.Instructions", "titleLabels": { "en": "Instructions" }, "group": "Mcp.Page.Heading", "groupLabels": { "en": "MCP" } },
+    { "type": "FluentCMS.Plugins.Mcp.Admin.McpPromptsPage", "route": "/mcp/prompts", "permission": "mcp.manage", "allResources": true,
+      "title": "Mcp.Tabs.Prompts", "titleLabels": { "en": "Prompts" }, "group": "Mcp.Page.Heading", "groupLabels": { "en": "MCP" } },
+    { "type": "FluentCMS.Plugins.Mcp.Admin.McpActivityPage", "route": "/mcp/activity", "permission": "activity.read", "allResources": true,
+      "title": "Mcp.Activity.Link", "titleLabels": { "en": "Agent writes" }, "group": "Mcp.Page.Heading", "groupLabels": { "en": "MCP" } }
   ],
   "menuItems": [
     {
