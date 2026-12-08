@@ -10,6 +10,7 @@
 @inject IManagementApi Api
 @inject IManagementEvents Events
 @inject IAdminContext Context
+@inject FluentCMS.Admin.Configuration.AdminConfiguration Configuration
 @inject IAnnouncer Announcer
 @inject IFlToastService Toasts
 @inject IStringLocalizer<AiAssistResources> L
@@ -31,9 +32,33 @@
                     <p class="fl-dialog__description">@L["Ai.Panel.NoImage"]</p>
                     break;
                 case Step.Choose:
-                    <FlField Label="@L["Ai.Panel.Image"]">
-                        <FlRadioGroup Options="@([.. images.Select(asset => new FlRadioOption(asset.Id.ToString("D"), asset.Name))])" @bind-Value="imageChoice" />
-                    </FlField>
+                    @* Each choice shows the image beside its name, which the library's radio group, of text labels, cannot hold. *@
+                    <div class="fl-stack fl-stack--gap-2" role="radiogroup" aria-labelledby="@($"{id}-images")">
+                        <p class="fl-label" id="@($"{id}-images")">@L["Ai.Panel.Image"]</p>
+                        <div class="fl-radio-group">
+                            @foreach (var asset in images)
+                            {
+                                var value = asset.Id.ToString("D");
+                                <div class="fl-radio-group__item" @key="value">
+                                    <input class="fl-radio-group__control" type="radio" name="@($"{id}-image")" id="@($"{id}-{value}")" value="@value" checked="@(imageChoice == value)"
+                                           @onchange="@(() => imageChoice = value)" />
+                                    <label class="fl-radio-group__label" for="@($"{id}-{value}")">
+                                        <span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2">
+                                            @if (Thumbnail(asset) is { } source)
+                                            {
+                                                <img class="admin-thumb admin-thumb--s" src="@source" alt="" loading="lazy" />
+                                            }
+                                            else
+                                            {
+                                                <span class="admin-thumb admin-thumb--s"><FlIcon Icon="@(asset.IsPrivate ? FlIcons.Lock : FlIcons.Image)" Size="FlSize.Small" /></span>
+                                            }
+                                            @asset.Name
+                                        </span>
+                                    </label>
+                                </div>
+                            }
+                        </div>
+                    </div>
                     break;
                 case Step.Failed when problem is { } failed:
                     @Problem(failed)
@@ -173,6 +198,23 @@
     private string Title => (Request.ForAsset ? ChosenAsset?.Name : Request.FieldLabel) is { Length: > 0 } subject
         ? L["Ai.Panel.Title", Request.Label, subject]
         : Request.Label;
+
+    // A private file shows the lock in place of its picture, as the media library's widget does.
+    private string? Thumbnail(AiMediaAsset asset)
+    {
+        if (asset.IsPrivate || asset.Urls?.Thumbnail is not { Length: > 0 } url)
+        {
+            return null;
+        }
+
+        if (Uri.TryCreate(url, UriKind.Absolute, out var absolute) && absolute.Scheme is "http" or "https")
+        {
+            return absolute.AbsoluteUri;
+        }
+
+        var root = Configuration.ApiBaseUrl.AbsoluteUri.EndsWith('/') ? Configuration.ApiBaseUrl : new Uri(Configuration.ApiBaseUrl.AbsoluteUri + "/");
+        return new Uri(root, url.TrimStart('/')).AbsoluteUri;
+    }
 
     // The text the suggestion replaces: the field's, or the asset's alt text.
     private string? Now => (Request.ForAsset ? ChosenAsset?.Alt : Request.Text) is { } text && !string.IsNullOrWhiteSpace(text) ? text : null;

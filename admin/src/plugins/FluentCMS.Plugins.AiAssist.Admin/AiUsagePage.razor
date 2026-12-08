@@ -184,6 +184,7 @@
             @if (value is { } shown)
             {
                 <p class="fl-stat-tile__value">@Number(shown)</p>
+                <p class="fl-stat-tile__note">@Days</p>
             }
             else
             {
@@ -192,6 +193,17 @@
             }
         </div>
     };
+
+    // The days the totals count, as the read that answered them asked; the days are in UTC, so no time zone moves them.
+    private string Days => (query.From, query.To) switch
+    {
+        ({ } first, { } last) => L["Ai.Usage.Days", Day(first), Day(last)],
+        ({ } first, null) => L["Ai.Usage.DaysFrom", Day(first)],
+        (null, { } last) => L["Ai.Usage.DaysTo", Day(last)],
+        _ => L["Ai.Usage.DaysAll"],
+    };
+
+    private static string Day(DateOnly day) => day.ToString("d", CultureInfo.CurrentCulture);
 
     protected override Task OnInitializedAsync() => ReadAsync();
 

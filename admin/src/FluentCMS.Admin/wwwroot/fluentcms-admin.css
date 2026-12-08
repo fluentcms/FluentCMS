@@ -619,3 +619,16 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
     }
   }
 }
+
+/* A list drawn as a stack of rows, as the latest uploads widget
+   (media-widget-cell.html): no marker, no indent and no margin of the
+   browser's own. A row's text may shrink, so that a long name is cut. */
+.admin-plain-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  & > li > * {
+    min-inline-size: 0;
+  }
+}
