@@ -151,28 +151,6 @@ public sealed class ListCellAttribute : Attribute
     public bool Populate { get; set; }
 }
 
-/// <summary>Declares an <see cref="Actions.EntryActionBase"/> as an action on one entry, in its form and its row.</summary>
-[AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
-public sealed class EntryActionAttribute : Attribute
-{
-    /// <summary>Declares an entry action.</summary>
-    /// <param name="name">The name of the action, unique in the plugin.</param>
-    public EntryActionAttribute(string name)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        Name = name;
-    }
-
-    /// <summary>Gets the name of the action.</summary>
-    public string Name { get; }
-
-    /// <summary>Gets or sets the content types the action is offered on; every type when empty.</summary>
-    public string[] ContentTypes { get; set; } = [];
-
-    /// <summary>Gets or sets the permission a user needs to see the action; none when <see langword="null"/>.</summary>
-    public string? Permission { get; set; }
-}
-
 /// <summary>Declares a <see cref="Actions.BulkActionBase"/> as an action on the selection of a list.</summary>
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
 public sealed class BulkActionAttribute : Attribute

@@ -57,7 +57,6 @@ public sealed class AdminPluginManifestTests
         manifest.SettingsPages.ShouldHaveSingleItem().Area.ShouldBe("reviews");
         manifest.FieldEditors.ShouldHaveSingleItem().ShouldBe(new AdminManifestFieldComponent { Type = Sample + "RatingEditor", FieldType = "rating" });
         manifest.ListCells.ShouldHaveSingleItem().ShouldBe(new AdminManifestFieldComponent { Type = Sample + "RatingCell", FieldType = "rating" });
-        manifest.EntryActions.ShouldHaveSingleItem().ContentTypes.ShouldBe(["review"]);
         manifest.BulkActions.ShouldHaveSingleItem().Name.ShouldBe("approveAll");
         manifest.FieldActions.ShouldHaveSingleItem().FieldTypes.ShouldBe(["text", "longText"]);
         manifest.Widgets.ShouldHaveSingleItem().ShouldBe(new AdminManifestWidget
@@ -201,14 +200,14 @@ public sealed class AdminPluginManifestTests
                 _ => page,
             })],
             FieldEditors = [File.FieldEditors[0] with { FieldType = "stars" }],
-            EntryActions = [File.EntryActions[0] with { Permission = "reviews.approve", ContentTypes = ["review", "note"] }],
+            BulkActions = [File.BulkActions[0] with { Permission = "reviews.approve", ContentTypes = ["review"] }],
         };
 
         AdminPluginManifestCheck.Compare(file, Declared).ShouldBe(
         [
             $"page '/reviews/new' of {Sample}ReviewPage: permission is 'reviews.notes.create' in the assembly and not set in the manifest",
-            $"entry action 'approve' of {Sample}ApproveAction: contentTypes is 'review' in the assembly and 'note, review' in the manifest",
-            $"entry action 'approve' of {Sample}ApproveAction: permission is 'reviews.notes.manage' in the assembly and 'reviews.approve' in the manifest",
+            $"bulk action 'approveAll' of {Sample}ApproveAllAction: contentTypes is 'note, review' in the assembly and 'review' in the manifest",
+            $"bulk action 'approveAll' of {Sample}ApproveAllAction: permission is 'reviews.notes.manage' in the assembly and 'reviews.approve' in the manifest",
             $"page of {Sample}ReviewsPage: route is '/reviews' in the assembly and '/review' in the manifest",
             $"field editor of {Sample}RatingEditor: fieldType is 'rating' in the assembly and 'stars' in the manifest",
         ]);
@@ -307,7 +306,6 @@ public sealed class AdminPluginManifestTests
             "the plugin's name 'system' is a reserved first segment of the admin's routes",
             $"AdminRange 'soon' of {Types}CarelessPlugin is not a range of versions, such as [1.0.0,2.0.0)",
             $"{Types}CarelessPlugin does not implement IAdminPlugin",
-            $"entry action 'careless' of {Types}CarelessAction: the class does not derive from EntryActionBase",
             $"bulk action 'careless' of {Types}CarelessAction: the class does not derive from BulkActionBase",
             $"field action 'careless' of {Types}CarelessAction: the class does not derive from FieldActionBase",
             $"field action 'careless' of {Types}CarelessAction: FieldsFrom '../ai/fields#fields' is not a read of the Management API and a member of its answer, such as ai/fields#fields",

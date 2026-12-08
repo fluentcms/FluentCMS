@@ -7,13 +7,13 @@ using FluentCMS.Admin.Plugins;
 namespace FluentCMS.Admin.Actions;
 
 /// <summary>
-/// What the actions of an admin half share: <see cref="EntryActionBase"/>, <see cref="BulkActionBase"/> and
-/// <see cref="FieldActionBase"/>, which a half derives from. An action is a class the provider of its half creates, so its
-/// constructor takes the half's services and the admin's.
+/// What the actions of an admin half share: <see cref="BulkActionBase"/> and <see cref="FieldActionBase"/>, which a
+/// half derives from. An action is a class the provider of its half creates, so its constructor takes the half's services
+/// and the admin's.
 /// </summary>
 public abstract class AdminActionBase
 {
-    // An action is an entry, a bulk or a field action; the admin knows no other kind.
+    // An action is a bulk or a field action; the admin knows no other kind.
     private protected AdminActionBase()
     {
     }
@@ -27,34 +27,6 @@ public abstract class AdminActionBase
     /// have shows the admin's own icon of the place, or none.
     /// </summary>
     public virtual string? Icon => null;
-}
-
-/// <summary>
-/// The base class of an action on one entry, declared with <see cref="EntryActionAttribute"/>. The admin reads the entry
-/// again once the action has run, and shows an <see cref="ApiProblemException"/> the action throws.
-/// </summary>
-[SuppressMessage("ApiDesign", "RS0022:Constructor make noninheritable base class inheritable", Justification = "The base is closed to other kinds of action on purpose and has no protected member to expose.")]
-public abstract class EntryActionBase : AdminActionBase
-{
-    /// <summary>Gets the content types the action is offered on, from its attribute; every type when empty.</summary>
-    public IReadOnlyList<string> ContentTypes => GetType().GetCustomAttribute<EntryActionAttribute>()?.ContentTypes ?? [];
-
-    /// <summary>Whether the action is offered on an entry of one of its content types, such as on a draft only.</summary>
-    /// <param name="context">The entry.</param>
-    /// <param name="cancellationToken">Cancels the check.</param>
-    /// <returns><see langword="true"/> when the action is offered.</returns>
-    public virtual ValueTask<bool> AppliesToAsync(EntryActionContext context, CancellationToken cancellationToken) => ValueTask.FromResult(true);
-
-    /// <summary>The text the admin asks the user to confirm before the action runs.</summary>
-    /// <param name="context">The entry.</param>
-    /// <returns>The text, or <see langword="null"/> to run without asking.</returns>
-    public virtual string? ConfirmationText(EntryActionContext context) => null;
-
-    /// <summary>Runs the action.</summary>
-    /// <param name="context">The entry.</param>
-    /// <param name="cancellationToken">Cancels the action.</param>
-    /// <returns>A task that completes when the action has run.</returns>
-    public abstract Task RunAsync(EntryActionContext context, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -106,19 +78,6 @@ public abstract class FieldActionBase : AdminActionBase
     /// <param name="cancellationToken">Cancels the action.</param>
     /// <returns>What the form does with the field's value.</returns>
     public abstract Task<FieldActionResult> RunAsync(FieldActionContext context, CancellationToken cancellationToken);
-}
-
-/// <summary>The entry an <see cref="EntryActionBase"/> acts on.</summary>
-public sealed class EntryActionContext
-{
-    /// <summary>Gets the content type of the entry.</summary>
-    public required SchemaTypeDescription Type { get; init; }
-
-    /// <summary>Gets the entry, as the form or the list read it.</summary>
-    public required ContentEntry Entry { get; init; }
-
-    /// <summary>Gets the content locale of the view, or <see langword="null"/> for a type that is not localized.</summary>
-    public string? ContentLocale { get; init; }
 }
 
 /// <summary>The selection a <see cref="BulkActionBase"/> acts on.</summary>

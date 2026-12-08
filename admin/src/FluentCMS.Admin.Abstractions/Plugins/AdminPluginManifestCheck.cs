@@ -111,7 +111,6 @@ public static class AdminPluginManifestCheck
         NullEntries(differences, "settingsPages", manifest.SettingsPages);
         NullEntries(differences, "fieldEditors", manifest.FieldEditors);
         NullEntries(differences, "listCells", manifest.ListCells);
-        NullEntries(differences, "entryActions", manifest.EntryActions);
         NullEntries(differences, "bulkActions", manifest.BulkActions);
         NullEntries(differences, "fieldActions", manifest.FieldActions);
         NullEntries(differences, "widgets", manifest.Widgets);
@@ -185,7 +184,6 @@ public static class AdminPluginManifestCheck
         var settingsPages = new List<AdminManifestSettingsPage>();
         var fieldEditors = new List<AdminManifestFieldComponent>();
         var listCells = new List<AdminManifestFieldComponent>();
-        var entryActions = new List<AdminManifestAction>();
         var bulkActions = new List<AdminManifestAction>();
         var fieldActions = new List<AdminManifestFieldAction>();
         var widgets = new List<AdminManifestWidget>();
@@ -289,12 +287,6 @@ public static class AdminPluginManifestCheck
                 listCells.Add(new AdminManifestFieldComponent { Type = name, FieldType = cell.FieldType, Populate = cell.Populate });
             }
 
-            if (type.GetCustomAttribute<EntryActionAttribute>() is { } entryAction)
-            {
-                Require<EntryActionBase>(type, $"entry action '{entryAction.Name}'", problems);
-                entryActions.Add(new AdminManifestAction { Type = name, Name = entryAction.Name, ContentTypes = entryAction.ContentTypes, Permission = entryAction.Permission });
-            }
-
             if (type.GetCustomAttribute<BulkActionAttribute>() is { } bulkAction)
             {
                 Require<BulkActionBase>(type, $"bulk action '{bulkAction.Name}'", problems);
@@ -341,7 +333,6 @@ public static class AdminPluginManifestCheck
             SettingsPages = settingsPages,
             FieldEditors = fieldEditors,
             ListCells = listCells,
-            EntryActions = entryActions,
             BulkActions = bulkActions,
             FieldActions = fieldActions,
             Widgets = widgets,
@@ -509,8 +500,6 @@ public static class AdminPluginManifestCheck
         .. Present(manifest.SettingsPages).Select(page => new Item("settings page", page.Type, "area", page.Area, [])),
         .. Present(manifest.FieldEditors).Select(editor => new Item("field editor", editor.Type, "fieldType", editor.FieldType, [])),
         .. Present(manifest.ListCells).Select(cell => new Item("list cell", cell.Type, "fieldType", cell.FieldType, [("populate", Flag(cell.Populate))])),
-        .. Present(manifest.EntryActions).Select(action => new Item("entry action", action.Type, "name", action.Name,
-            [("contentTypes", Text(action.ContentTypes)), ("permission", action.Permission)])),
         .. Present(manifest.BulkActions).Select(action => new Item("bulk action", action.Type, "name", action.Name,
             [("contentTypes", Text(action.ContentTypes)), ("permission", action.Permission)])),
         .. Present(manifest.FieldActions).Select(action => new Item("field action", action.Type, "name", action.Name,

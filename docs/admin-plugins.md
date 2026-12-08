@@ -100,7 +100,7 @@ public sealed class StarterAdminPlugin : IAdminPlugin
 }
 ```
 
-The file may hold comments and trailing commas. The lists are `pages`, `menuItems`, `settingsPages`, `fieldEditors`, `listCells`, `entryActions`, `bulkActions`, `fieldActions`, `widgets` and `services`; a list the half does not use is left out. Sections and sizes are written by name in lower case. The sample half's `wwwroot/fluentcms-admin.json` has an entry of every list.
+The file may hold comments and trailing commas. The lists are `pages`, `menuItems`, `settingsPages`, `fieldEditors`, `listCells`, `bulkActions`, `fieldActions`, `widgets` and `services`; a list the half does not use is left out. Sections and sizes are written by name in lower case. The sample half's `wwwroot/fluentcms-admin.json` has an entry of every list.
 
 The manifest test, `StarterAdminManifestTests.cs`, holds the file and the attributes together:
 
@@ -121,7 +121,6 @@ The test project copies the manifest to its output (`<None Include="../../src/Fl
 | Settings page | `[SettingsPage(area)]` | `ComponentBase` | `settingsPages` | at `/settings/{area}`, in place of the generated page | `StarterSettingsPage.razor` |
 | Field editor | `[FieldEditor(fieldType)]` | `FieldEditorBase` | `fieldEditors` | in the form, for a field of that type | `RatingEditor.razor` of the sample |
 | List cell | `[ListCell(fieldType)]` | `ListCellBase` | `listCells` | in the list, for a column of that type | `RatingCell.razor` of the sample |
-| Entry action | `[EntryAction(name)]` | `EntryActionBase` | `entryActions` | not yet: see below | `ApproveAction` in `ReviewActions.cs` of the sample |
 | Bulk action | `[BulkAction(name)]` | `BulkActionBase` | `bulkActions` | in the bulk actions of a list of its content types | `ApproveAllAction` in `ReviewActions.cs` |
 | Field action | `[FieldAction(name)]` | `FieldActionBase` | `fieldActions` | under a field of its field types in the form | `ShoutAction` in `ReviewActions.cs` |
 | Dashboard widget | `[DashboardWidget(title)]` | `ComponentBase` | `widgets` | on the home page | `StarterWidget.razor` |
@@ -175,11 +174,12 @@ The form and the list load the half when they open with a field of its type. The
 
 ### Actions
 
-The three kinds of action are plain classes of `FluentCMS.Admin.Actions`, which the half's provider creates, so their constructors take the half's services, as `ApproveAction(ReviewsApi api)` does. Each has a `Label`, an optional `Icon` and a `ConfirmationText`; the targets and the permission are on the attribute, since the admin needs them before the half loads. `ContentTypes` or `FieldTypes` left empty means every type.
+The two kinds of action are plain classes of `FluentCMS.Admin.Actions`, which the half's provider creates, so their constructors take the half's services, as `ApproveAllAction(ReviewsApi api)` does. Each has a `Label`, an optional `Icon` and a `ConfirmationText`; the targets and the permission are on the attribute, since the admin needs them before the half loads. `ContentTypes` or `FieldTypes` left empty means every type.
 
 - **A bulk action** (`ApproveAllAction`) is offered among the bulk actions of a list of its content types, and runs on the selected entries with a `BulkActionContext`, reporting each entry to the `IBulkProgress` it is given.
 - **A field action** (`ShoutAction`) is offered under a field of its field types, through a button "Actions" under the editor, while the user may change the field. `RunAsync` answers a `FieldActionResult`: `Unchanged`, `Replace(value)`, which goes into the draft as an unsaved change, or `ReplaceIn(locale, value)`, which the form takes into the draft of another locale of the entry: it moves there, asking first when it has unsaved changes, and holds the value as an unsaved change of that locale, while the locale it showed keeps its value. A locale the site does not have enabled, the one shown, or one where the user may not change the field is refused beside the field. `FieldsFrom` names a read of the Management API whose answer says which fields of those types the action is offered on, such as `ai/fields#fields`, so that the form needs no load of the half to know.
-- **An entry action** (`ApproveAction`) is declared, created and checked like the others, but no view of the admin shows one yet.
+
+A half has no action on one entry: the contract had one, which no view drew, and it was taken out before the packages are released (#3610).
 
 ### Dashboard widgets
 
