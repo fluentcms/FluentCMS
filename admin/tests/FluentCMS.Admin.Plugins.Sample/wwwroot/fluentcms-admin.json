@@ -31,9 +31,6 @@
   "listCells": [
     { "type": "FluentCMS.Admin.Plugins.Sample.RatingCell", "fieldType": "rating" }
   ],
-  "entryActions": [
-    { "type": "FluentCMS.Admin.Plugins.Sample.ApproveAction", "name": "approve", "contentTypes": ["review"], "permission": "reviews.notes.manage" }
-  ],
   "bulkActions": [
     { "type": "FluentCMS.Admin.Plugins.Sample.ApproveAllAction", "name": "approveAll", "contentTypes": ["note", "review"], "permission": "reviews.notes.manage" }
   ],
