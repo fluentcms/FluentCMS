@@ -22,6 +22,17 @@ public sealed class SearchPageTests : SearchTestContext
         cut.Find(".fl-card__header .fl-badge").TextContent.ShouldBe("2 of 3 types");
     }
 
+    // The app's own text for a type reaches the page through the schema, as the sidebar names the type.
+    [Fact]
+    public void ATypeIsNamedByTheAppsText()
+    {
+        Schema.AppTexts["article"] = "Story";
+
+        var cut = Render<SearchPage>();
+
+        cut.WaitForAssertion(() => Rows(cut).ShouldBe([("Story", "Title, Body text"), ("Product page", "Product name")]));
+    }
+
     [Fact]
     public async Task ARebuildOfOneTypeIsStartedAndACallerWhoMayReadJobsFollowsItsJobFromTheToast()
     {

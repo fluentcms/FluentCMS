@@ -510,6 +510,8 @@ public sealed class RichTextNodeTests : BunitContext
 
     private sealed class FakeSchema : IAdminSchema
     {
+        public string TypeLabel(SchemaTypeDescription type) => type.DisplayName ?? type.Name;
+
         private static SchemaFieldDescription Text(string name, JsonNode? defaultValue = null) =>
             new() { Name = name, Type = "text", Validation = new FieldValidationDescription(), DefaultValue = defaultValue };
 

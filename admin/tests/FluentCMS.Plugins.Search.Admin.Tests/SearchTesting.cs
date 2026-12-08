@@ -45,6 +45,14 @@ public abstract class SearchTestContext : BunitContext
 // The schema of the site: a type with searchable fields, one with none, and one named for display.
 internal sealed class FakeSchema : IAdminSchema
 {
+    // The app's ContentType.{name} texts the shell would read, by type name.
+    public Dictionary<string, string> AppTexts { get; } = new(StringComparer.Ordinal);
+
+    public string TypeLabel(SchemaTypeDescription type) =>
+        AppTexts.TryGetValue(type.Name, out var text) ? text
+            : !string.IsNullOrWhiteSpace(type.DisplayName) ? type.DisplayName
+            : char.ToUpperInvariant(type.Name[0]) + type.Name[1..].Replace('-', ' ');
+
     public bool Fails { get; set; }
 
     public bool NoneSearchable { get; set; }

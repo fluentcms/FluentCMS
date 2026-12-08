@@ -158,7 +158,7 @@
                                     <dt>@L["Webhooks.List.Events"]</dt>
                                     <dd><span class="fl-stack fl-stack--gap-1">@foreach (var item in WebhookTexts.Events(shown.Events, L)) { <span>@item</span> }</span></dd>
                                 </div>
-                                <div class="fl-description-list__item"><dt>@L["Webhooks.Form.Types"]</dt><dd>@(WebhookTexts.Types(shown.Types, schemaTypes) ?? L["Webhooks.List.EveryType"])</dd></div>
+                                <div class="fl-description-list__item"><dt>@L["Webhooks.Form.Types"]</dt><dd>@(WebhookTexts.Types(shown.Types, schemaTypes, Schema) ?? L["Webhooks.List.EveryType"])</dd></div>
                                 <div class="fl-description-list__item">
                                     <dt>@L["Webhooks.Webhook.Headers"]</dt>
                                     <dd>

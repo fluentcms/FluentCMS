@@ -215,7 +215,7 @@ A component of a half injects these services of the admin, all in `FluentCMS.Adm
 | `IAdminContext` | the user, the site, the content locale and the user's access, with a `Changed` event and `ReadSitesAsync` |
 | `IAdminAccess` | `Allows(permission)` in the site, `AllowsForInstance(permission)` for the instance, `AllowsForSomeResources(permission)` for a grant that may be limited to resources, and `ForType(type)` for a content type |
 | `IAdminFormats` | the user's time zone, and a date, a time, a moment and a number formatted in the user's formats |
-| `IAdminSchema` | the schema of the site |
+| `IAdminSchema` | the schema of the site, and `TypeLabel(type)`, a content type's name as the sidebar shows it: the app's `ContentType.{name}` text, which the half's own resources do not hold, else its display name, else its name as words |
 | `IAnnouncer` | a message for the shell's polite or assertive live region |
 | `IAdminOverlays` | a dialog or another overlay shown over the page |
 | `IBulkProgressService` | the progress of a long task of a page |

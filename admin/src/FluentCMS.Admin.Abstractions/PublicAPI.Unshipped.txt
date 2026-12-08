@@ -620,6 +620,7 @@ FluentCMS.Admin.IAdminFormats.TimeZoneId.get -> string!
 FluentCMS.Admin.IAdminOverlays
 FluentCMS.Admin.IAdminSchema
 FluentCMS.Admin.IAdminSchema.GetSchemaAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<FluentCMS.Admin.Api.SchemaDescription!>!
+FluentCMS.Admin.IAdminSchema.TypeLabel(FluentCMS.Admin.Api.SchemaTypeDescription! type) -> string!
 FluentCMS.Admin.IAdminOverlays.Show(Microsoft.AspNetCore.Components.RenderFragment! content) -> System.IDisposable!
 FluentCMS.Admin.IAnnouncer
 FluentCMS.Admin.IAnnouncer.Announce(string! message, FluentCMS.Admin.AnnouncementPoliteness politeness = FluentCMS.Admin.AnnouncementPoliteness.Polite) -> void

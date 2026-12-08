@@ -30,12 +30,14 @@ public abstract class McpTestContext : BunitContext
         Services.AddSingleton<IFlToastService>(Toasts);
         Services.AddSingleton<IManagementApi>(Server);
         Services.AddSingleton<IAdminContext>(Admin);
-        Services.AddSingleton<IAdminSchema>(new FakeSchema());
+        Services.AddSingleton<IAdminSchema>(Schema);
         Services.AddSingleton<IAdminFormats>(new UtcFormats());
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
     }
 
     internal FakeMcp Server { get; } = new();
+
+    internal FakeSchema Schema { get; } = new();
 
     internal FakeAdminContext Admin { get; } = new();
 
@@ -119,6 +121,14 @@ internal sealed class FakeAdminContext : IAdminContext, IAdminAccess
 
 internal sealed class FakeSchema : IAdminSchema
 {
+    // The app's ContentType.{name} texts the shell would read, by type name.
+    public Dictionary<string, string> AppTexts { get; } = new(StringComparer.Ordinal);
+
+    public string TypeLabel(SchemaTypeDescription type) =>
+        AppTexts.TryGetValue(type.Name, out var text) ? text
+            : !string.IsNullOrWhiteSpace(type.DisplayName) ? type.DisplayName
+            : char.ToUpperInvariant(type.Name[0]) + type.Name[1..].Replace('-', ' ');
+
     public Task<SchemaDescription> GetSchemaAsync(CancellationToken cancellationToken = default) => Task.FromResult(new SchemaDescription
     {
         Types = [Type("article", "Article"), Type("product", null)],

@@ -40,6 +40,19 @@ public sealed class McpInstructionsPageTests : McpTestContext
         Server.Writes.ShouldBe(["PUT mcp/instructions/product"]);
     }
 
+    // The app's own text for a type reaches the page through the schema, as the sidebar names the type.
+    [Fact]
+    public void ATypeIsNamedByTheAppsText()
+    {
+        Schema.AppTexts["product"] = "Goods";
+        Server.AddInstruction("product", "Give the price.");
+
+        var cut = Shown();
+
+        cut.Find("tbody").TextContent.ShouldContain("Goods");
+        cut.Find("tbody").TextContent.ShouldNotContain("Product");
+    }
+
     [Fact]
     public void WithEveryTypeWrittenTheDialogSaysSoForTheTypesTheCallerReads()
     {
