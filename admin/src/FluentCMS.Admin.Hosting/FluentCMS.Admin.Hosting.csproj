@@ -5,9 +5,10 @@
   <PropertyGroup>
     <Description>Serves the FluentCMS admin from an ASP.NET Core host: the prebuilt first-party admin, or an admin app the host references, with its config.json from configuration, the admin client's registration and the admin page's headers.</Description>
     <PackageTags>$(PackageTags) admin aspnetcore</PackageTags>
-    <!-- The first-party build under admin/ among a host's static web assets, so that it lands beside the host's own files
-         and not in its web root (#3459); MapFluentCmsAdmin serves it at /admin. -->
-    <StaticWebAssetBasePath>admin</StaticWebAssetBasePath>
+    <!-- The first-party build under the base path of a Razor class library among a host's static web assets, so that it
+         lands beside the host's own files and not in its web root (#3459), and no static files middleware serves it at
+         /admin, where MapFluentCmsAdmin serves it. -->
+    <StaticWebAssetBasePath>_content/FluentCMS.Admin.Hosting</StaticWebAssetBasePath>
   </PropertyGroup>
 
   <ItemGroup>

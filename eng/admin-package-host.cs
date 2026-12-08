@@ -5,8 +5,9 @@
 //   configuration, a fingerprinted file of the framework cached for good and in Brotli, a client route and a first-party half.
 // - app <project> <half>: the host references an admin app's project and serves that app, which holds the half.
 // - client: the host references a WebAssembly project that is no admin app and has an index.html and a config.json of its own
-//   in wwwroot. The package's build is under a base path of its own, admin/ (#3459), so none of them conflicts with it, and
-//   the host serves the package's build at /admin, not the project's files: the package does not take it for an admin app.
+//   in wwwroot, served by UseStaticFiles() before UseFluentCms(). The package's build is under a base path of its own,
+//   _content/FluentCMS.Admin.Hosting/ (#3459), so none of them conflicts with it, and the host serves the package's build at
+//   /admin, not the project's files nor the build's raw index.html: the package does not take the project for an admin app.
 //
 // It names each check that fails and exits with 1. The work folder is outside the repository, whose Directory.Packages.props would pin the
 // packages. Packages restore into admin-host-packages beside it, shared by the runs, with every FluentCMS package removed first,
@@ -106,7 +107,7 @@ File.WriteAllText(Path.Combine(host, "Host.csproj"), $"""
       </ItemGroup>
     </Project>
     """);
-File.WriteAllText(Path.Combine(host, "Program.cs"), """
+File.WriteAllText(Path.Combine(host, "Program.cs"), $"""
     using FluentCMS.Admin.Hosting;
     using FluentCMS.Core.DependencyInjection;
     using FluentCMS.Data.Sqlite;
@@ -115,6 +116,7 @@ File.WriteAllText(Path.Combine(host, "Program.cs"), """
     builder.Services.AddFluentCms(cms => cms.UseSqlite(builder.Configuration.GetConnectionString("cms")).AddAdmin());
 
     var app = builder.Build();
+    {(mode == "client" ? "app.UseStaticFiles();" : "")}
     app.UseFluentCms();
     app.MapFluentCms();
     app.MapFluentCmsAdmin();
@@ -198,6 +200,10 @@ try
     {
         using var script = await http.GetAsync("/admin/_framework/blazor.webassembly.js");
         Expect(script.StatusCode == HttpStatusCode.OK && !html.Contains("The host's own page", StringComparison.Ordinal), "/admin serves the package's build, not the project's or the host's files");
+        using var raw = await http.GetAsync("/admin/index.html");
+        Expect(await raw.Content.ReadAsStringAsync() == html, "/admin/index.html is the page with its base set, not the raw file, behind the host's UseStaticFiles()");
+        using var own = await http.GetAsync("/index.html");
+        Expect((await own.Content.ReadAsStringAsync()).Contains("The host's own page", StringComparison.Ordinal), "the host's UseStaticFiles() serves its own index.html");
     }
 
     using var plugins = await http.GetAsync("/admin/fluentcms-admin.plugins.json");
@@ -291,12 +297,13 @@ static int FreePort()
 }
 
 // A route of the publish's endpoints under _framework/ with a fingerprint, cached for good, that has a Brotli copy, from the
-// admin's base: the package's build is under admin/, an app's project at the root.
+// admin's base: the package's build is under _content/FluentCMS.Admin.Hosting/, an app's project at the root.
 static string? FingerprintedFile(string manifest)
 {
     using var document = JsonDocument.Parse(File.ReadAllText(manifest));
     var endpoints = document.RootElement.GetProperty("Endpoints").EnumerateArray().ToList();
-    var prefix = endpoints.Any(endpoint => endpoint.GetProperty("Route").GetString() == "admin/index.html") ? "admin/" : "";
+    const string PackageBase = "_content/FluentCMS.Admin.Hosting/";
+    var prefix = endpoints.Any(endpoint => endpoint.GetProperty("Route").GetString() == PackageBase + "index.html") ? PackageBase : "";
     return endpoints
         .Where(endpoint => endpoint.GetProperty("Route").GetString()!.StartsWith(prefix + "_framework/", StringComparison.Ordinal)
             && endpoint.GetProperty("Route").GetString()!.EndsWith(".wasm", StringComparison.Ordinal)

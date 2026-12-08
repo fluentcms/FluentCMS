@@ -26,8 +26,8 @@ internal sealed partial class AdminSite(AdminOptions options, PublicOrigin origi
     public const string ConfigurationFile = "config.json";
 
     // The base path of the package's first-party build among the host's static web assets, so that it does not land in the
-    // host's web root (#3459). An admin app's project the host references keeps its files at the root.
-    public const string PackageBase = "admin/";
+    // host's web root (#3459), nor at /admin. An admin app's project the host references keeps its files at the root.
+    public const string PackageBase = "_content/FluentCMS.Admin.Hosting/";
 
     // Admin spec 2.4.
     public static readonly string[] Scopes = ["openid", "profile", "email", "offline_access", "management"];
@@ -129,9 +129,10 @@ internal sealed partial class AdminSite(AdminOptions options, PublicOrigin origi
         return policy.Append("base-uri 'self'; form-action 'self'; frame-ancestors 'none'").ToString();
     }
 
-    // Checks the admin's files and reads index.html when the admin is mapped, so that a file a restore could not write, as one
-    // of a path over 260 characters on Windows, an app without index.html, or one without a single <base href> stops the host
-    // at start rather than answering 404 or failing on the first request.
+    // Checks the files of the package's build and reads index.html when the admin is mapped, so that a file a restore could
+    // not write, as one of a path over 260 characters on Windows, an app without index.html, or one without a single
+    // <base href> stops the host at start rather than answering 404 or failing on the first request. An app's project the
+    // host references gives no files to check: its build lists files it links from elsewhere, which only its publish holds.
     public void Load(string assetBase, IEnumerable<string> files)
     {
         AssetBase = assetBase;
