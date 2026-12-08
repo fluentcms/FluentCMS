@@ -112,7 +112,7 @@
 
     // Every principal the reads so far met, so that a filter on one keeps the others to choose from.
     private IReadOnlyList<FlSelectOption> Principals =>
-        [.. principals.OrderBy(pair => pair.Value, StringComparer.CurrentCulture).Select(pair => new FlSelectOption(pair.Key.ToString("D"), pair.Value))];
+        [.. principals.OrderBy(pair => pair.Value, StringComparer.Create(CultureInfo.CurrentUICulture, ignoreCase: false)).Select(pair => new FlSelectOption(pair.Key.ToString("D"), pair.Value))];
 
     private IReadOnlyList<FlColumn<AiUsageGroup>> GroupColumns =>
     [

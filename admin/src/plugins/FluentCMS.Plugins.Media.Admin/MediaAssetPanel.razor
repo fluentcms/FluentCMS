@@ -471,7 +471,7 @@
             .. shown.FolderId is null ? Array.Empty<FlSelectOption>() : [new FlSelectOption(MediaApi.Root, L["Media.Folders.Root"])],
             .. Folders.Where(folder => folder.Id != shown.FolderId)
                 .Select(folder => new FlSelectOption(folder.Id.ToString("D"), MediaFolders.Path(Folders, folder.Id)))
-                .OrderBy(option => option.Label, StringComparer.CurrentCultureIgnoreCase),
+                .OrderBy(option => option.Label, StringComparer.Create(System.Globalization.CultureInfo.CurrentUICulture, ignoreCase: true)),
         ];
         (step, target, actionError) = (Step.Move, null, null);
     }

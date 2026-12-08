@@ -247,9 +247,6 @@
   <data name="Media.Paging.Next" xml:space="preserve">
     <value>Next</value>
   </data>
-  <data name="Media.Paging.PageOf" xml:space="preserve">
-    <value>Page {0} of {1}</value>
-  </data>
   <data name="Media.Paging.Previous" xml:space="preserve">
     <value>Previous</value>
   </data>

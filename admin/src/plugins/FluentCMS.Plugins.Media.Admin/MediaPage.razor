@@ -250,7 +250,7 @@
         .. includeRoot ? [new FlSelectOption(MediaApi.Root, L["Media.Folders.Root"])] : Array.Empty<FlSelectOption>(),
         .. Folders.Where(allowed)
             .Select(item => new FlSelectOption(item.Id.ToString("D"), MediaFolders.Path(Folders, item.Id)))
-            .OrderBy(option => option.Label, StringComparer.CurrentCultureIgnoreCase),
+            .OrderBy(option => option.Label, StringComparer.Create(System.Globalization.CultureInfo.CurrentUICulture, ignoreCase: true)),
     ];
 
     private void StartDelete() => (deleting, dialogError) = (true, null);

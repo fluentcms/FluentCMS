@@ -504,7 +504,7 @@
     private static RenderFragment Block(string label, string text, string? locale, bool now = false) => __builder =>
     {
         <div class="fl-stack fl-stack--gap-2">
-            <span class="fl-field__label">@label</span>
+            <span class="fl-label">@label</span>
             <div class="@(now ? "admin-suggestion admin-suggestion--now" : "admin-suggestion")" lang="@locale" dir="auto">@text</div>
         </div>
     };

@@ -288,7 +288,7 @@
 
         IReadOnlyList<FlTreeItem>? Children(Guid? parent) => byParent[parent].Any()
             ? [.. byParent[parent]
-                .OrderBy(folder => folder.Name, StringComparer.CurrentCultureIgnoreCase)
+                .OrderBy(folder => folder.Name, StringComparer.Create(System.Globalization.CultureInfo.CurrentUICulture, ignoreCase: true))
                 .Select(folder => new FlTreeItem(folder.Id.ToString("D"), folder.Name) { Icon = FlIcons.Folder, IconOpen = FlIcons.FolderOpen, Children = Children(folder.Id) })]
             : null;
 

@@ -56,7 +56,7 @@ internal static class ShellNavigation
                 ? context.Allows(area)
                 : (entry.Plugin is null || context.PluginEnabled(entry.Plugin)) && context.Allows(entry.Permission, entry.Item?.InstanceOnly == true, entry.Item?.AllResources == true))
             .OrderBy(entry => entry.Order)
-            .ThenBy(entry => entry.Item?.LabelFor(CultureInfo.CurrentUICulture), StringComparer.CurrentCulture)
+            .ThenBy(entry => entry.Item?.LabelFor(CultureInfo.CurrentUICulture), StringComparer.Create(CultureInfo.CurrentUICulture, ignoreCase: false))
             .ToList();
         foreach (var (section, kind) in new[]
         {

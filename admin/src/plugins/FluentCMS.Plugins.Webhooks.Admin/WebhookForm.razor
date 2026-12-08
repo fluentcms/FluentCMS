@@ -86,14 +86,8 @@
                 var number = index + 1;
                 var nameId = $"webhook-form-header-{number}-name";
                 var valueId = $"webhook-form-header-{number}-value";
-                <div @key="row" class="admin-header" role="group" aria-labelledby="@($"webhook-form-header-{number}")">
-                    <div class="fl-cluster fl-cluster--between fl-cluster--gap-2">
-                        <span class="fl-label" id="@($"webhook-form-header-{number}")">@L["Webhooks.Form.HeaderGroup", WebhookTexts.Number(number)]</span>
-                        <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.X" OnClick="@(() => headers.Remove(row))">
-                            @L["Webhooks.Form.HeaderRemove"]<span class="fl-visually-hidden">@L["Webhooks.Form.HeaderWhich", WebhookTexts.Number(number)]</span>
-                        </FlButton>
-                    </div>
-                    <div class="admin-header__fields">
+                <FlField @key="row" Label="@L["Webhooks.Form.HeaderGroup", WebhookTexts.Number(number)]" Group For="@($"webhook-form-header-{number}")">
+                    <div class="fl-stack fl-stack--gap-2">
                         <FlField Label="@L["Webhooks.Form.Name"]" Required Error="@HeaderNameError(row)" For="@nameId">
                             <FlTextInput id="@nameId" Mono ReadOnly="@row.Stored" Value="@row.Name" ValueExpression="@(() => row.Name)"
                                          ValueChanged="@(value => (row.Name, row.Error) = (value ?? "", null))" UpdateOnInput maxlength="100" autocomplete="off" dir="ltr"
@@ -105,8 +99,13 @@
                                          placeholder="@(row.Stored && !Moved ? L["Webhooks.Form.Stored"].Value : null)"
                                          aria-label="@L["Webhooks.Form.HeaderValue", WebhookTexts.Number(number)]" />
                         </FlField>
+                        <div class="fl-cluster">
+                            <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.X" OnClick="@(() => headers.Remove(row))">
+                                @L["Webhooks.Form.HeaderRemove"]<span class="fl-visually-hidden">@L["Webhooks.Form.HeaderWhich", WebhookTexts.Number(number)]</span>
+                            </FlButton>
+                        </div>
                     </div>
-                </div>
+                </FlField>
             }
             <div>
                 <FlButton Size="FlSize.Small" Icon="FlIcons.Plus" Disabled="@(headers.Count >= MaxHeaders)" OnClick="AddHeader">@L["Webhooks.Form.HeaderAdd"]</FlButton>

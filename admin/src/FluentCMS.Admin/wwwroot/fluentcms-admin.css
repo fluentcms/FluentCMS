@@ -1,16 +1,5 @@
 /* The admin's own rules: what FluentCMS.Components leaves to its host. */
 
-/* The name of a file in the latest uploads widget (media-widget-cell.html):
-   one line of at most 40 characters, the rest cut and the whole name in its
-   title. The library cuts a value only in a table (fl-table__truncate,
-   fluentcms/FluentCMS.Components#223), and the widget is a list. */
-.admin-clip {
-  display: block;
-  max-inline-size: 40ch;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 /* Entry editor (entry.html, entry-inspector.html#versions-panel): the name of
    who saved a version, which may be long, in the line under the title and in
    its column of the version history. A cell of the library's table does not
@@ -552,23 +541,6 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
   container-type: inline-size;
 }
 
-/* Multi-site: the host names of a site (multisite-hosts.html), stand-ins of
-   admin/design/README.md, "Stand-ins of S5". A host name wraps anywhere
-   instead of making the page wider than 320 pixels, and the actions of an
-   item move under its text when both do not fit; proposed for the library's
-   sortable list. */
-.admin-break {
-  overflow-wrap: anywhere;
-}
-
-.admin-wrap-list > .fl-sortable-list__item {
-  flex-wrap: wrap;
-
-  & > .fl-sortable-list__content {
-    flex: 1 1 12rem;
-  }
-}
-
 /* AI assist (ai-suggestion.html): the field's text now and the suggested text
    as quoted blocks in the dialog of an AI action. The library has no block of
    quoted text, and a read-only text area scrolls and reads as a field
@@ -591,33 +563,11 @@ body:has(.fl-drawer[open] .fl-drawer__footer) .fl-toast-region {
    slice S5 in admin/design/README.md). The events and the content types of a
    webhook: many checkboxes, each with its code under it, in as many columns as
    fit; the library lays checkboxes in a cluster, which makes a ragged block of
-   sixteen. A header of a webhook: its number and Remove over its name and its
-   value, side by side where they fit; the library has no repeated group of
-   fields. */
+   sixteen. */
 .admin-checks {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
   gap: var(--fl-space-2) var(--fl-gap-m);
-}
-
-.admin-header {
-  display: grid;
-  gap: var(--fl-space-2);
-  padding: var(--fl-inset-s);
-  border: var(--fl-border-width) solid var(--fl-color-border);
-  border-radius: var(--fl-radius-m);
-
-  & > .admin-header__fields {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: start;
-    gap: var(--fl-gap-m);
-
-    & > * {
-      flex: 1 1 12rem;
-      min-inline-size: 0;
-    }
-  }
 }
 
 /* A list drawn as a stack of rows, as the latest uploads widget

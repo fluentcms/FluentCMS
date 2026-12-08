@@ -73,7 +73,7 @@
     private async Task<RecordPage<RoleRecord>> ReadAsync(RecordQuery query, CancellationToken cancellationToken)
     {
         var managed = (await Api.GetRoleRecordsAsync(cancellationToken)).Where(role => RoleScope.Manages(Context, role.SiteId));
-        return BrowserPages.Of(managed, query, (role, search) => role.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase));
+        return BrowserPages.Of(managed, query, (role, search) => role.Name.Contains(search, StringComparison.OrdinalIgnoreCase));
     }
 
     private string SiteName(Guid? site) => site is not { } id

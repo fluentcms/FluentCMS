@@ -145,7 +145,7 @@
     // a neutral culture another client saved, is offered too.
     private IReadOnlyList<FlComboboxOption> Formatted(string member)
     {
-        formatCultures ??= [.. CultureInfo.GetCultures(CultureTypes.SpecificCultures).OrderBy(culture => culture.NativeName, StringComparer.CurrentCulture)
+        formatCultures ??= [.. CultureInfo.GetCultures(CultureTypes.SpecificCultures).OrderBy(culture => culture.NativeName, StringComparer.Create(CultureInfo.CurrentUICulture, ignoreCase: false))
             .Select(culture => new FlComboboxOption(culture.Name, culture.NativeName))];
         return Shown(member) is { } name && !formatCultures.Any(option => option.Value == name)
             ? [new FlComboboxOption(name, NativeName(name)), .. formatCultures]
