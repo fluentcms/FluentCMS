@@ -119,10 +119,10 @@
         : ChangePasswordPage.AbsoluteUri;
 
     // Through the session, which marks the tab first: the change ends the user's sessions, this tab's with them, and the
-    // return signs in again however young the sign-in is. A click with Ctrl, Cmd or Shift is the browser's, which opens the
-    // page in another tab or window and marks nothing, as a middle-click does.
+    // return signs in again however young the sign-in is. A click with Ctrl, Cmd, Shift or Alt is the browser's, which opens
+    // or saves the page elsewhere and marks nothing, as a middle-click does.
     private Task ChangePasswordAsync(MouseEventArgs click) =>
-        hold.Held || click.CtrlKey || click.MetaKey || click.ShiftKey || click.Button != 0
+        hold.Held || click.CtrlKey || click.MetaKey || click.ShiftKey || click.AltKey || click.Button != 0
             ? Task.CompletedTask
             : Session.ChangePasswordAsync(ChangePasswordUrl, CancellationToken.None);
 

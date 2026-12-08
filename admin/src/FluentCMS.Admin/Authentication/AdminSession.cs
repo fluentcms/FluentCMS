@@ -151,6 +151,7 @@ internal sealed class AdminSession(
     public async Task<SignInCompletion> CompleteSignInAsync(string? code, string? state, string? error, CancellationToken cancellationToken)
     {
         SignInCompletion outcome;
+        string? earlier = null;
         try
         {
             // Used once, whatever follows: a second callback with the same state, a replayed code, finds nothing.
@@ -168,7 +169,7 @@ internal sealed class AdminSession(
 
             // The session the tab held before, as when the account page signs in again, ends with the new sign-in; a copy of
             // another tab leaves that tab's session alone.
-            var earlier = await CopiedAsync() ? null : (await ReadAsync(SessionKey, Json.StoredSession))?.RefreshToken;
+            earlier = await CopiedAsync() ? null : (await ReadAsync(SessionKey, Json.StoredSession))?.RefreshToken;
             outcome = await RedeemAsync(pending, code, state, error, cancellationToken);
             if (outcome.Failure is null && earlier is { Length: > 0 } && earlier != _refreshToken)
             {
@@ -178,14 +179,15 @@ internal sealed class AdminSession(
         catch (TabStorageRefusedException)
         {
             // The tab can keep no session, so it holds none, and the callback waits for the user rather than sign in again.
-            // A session half written is not restored at the next load, and a refresh token redeemed for it is revoked.
+            // A session half written is not restored at the next load, and a refresh token redeemed for it is revoked, as is
+            // the one of the session the tab held before, whose key goes with it.
             var redeemed = _refreshToken;
             Forget();
             await RemoveQuietlyAsync(SessionKey);
             await RemoveQuietlyAsync(SignedInAtKey);
-            if (redeemed is not null)
+            foreach (var token in new[] { redeemed, earlier }.OfType<string>().Where(token => token.Length > 0).Distinct(StringComparer.Ordinal))
             {
-                await RevokeQuietlyAsync(redeemed, cancellationToken);
+                await RevokeQuietlyAsync(token, cancellationToken);
             }
 
             outcome = SignInCompletion.Failed(SignInFailure.StorageRefused);
@@ -214,6 +216,7 @@ internal sealed class AdminSession(
         await storage.RemoveAsync(TabKey);
         await storage.RemoveAsync(PasswordChangeKey);
         await storage.RemoveAsync(TabStorageKeys.Site);
+        await storage.RemoveAsync(TabStorageKeys.TwoFactorEnrol);
         await drafts.ClearAsync();
         Changed?.Invoke();
 

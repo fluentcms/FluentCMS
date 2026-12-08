@@ -119,13 +119,19 @@ public sealed class AccountPageTests : AccountTestContext
         PasswordChanges.ShouldBe(["https://cms.example.com/account/change-password"]);
     }
 
+    // The link keeps the browser's own action, so that a modified click opens or saves the page elsewhere; only a plain click
+    // marks the tab and leaves through the session.
     [Fact]
-    public void AClickWithCtrlOrCmdLeavesThePasswordLinkToTheBrowser()
+    public void AClickWithAModifierLeavesThePasswordLinkToTheBrowser()
     {
         var app = Load("account?tab=sign-in");
+        var link = Button(Card(app, "Password"), "Change your password");
+        link.Attributes.Select(attribute => attribute.Name).ShouldNotContain(name => name.Contains("preventdefault", StringComparison.OrdinalIgnoreCase));
 
-        Button(Card(app, "Password"), "Change your password").Click(new MouseEventArgs { CtrlKey = true });
-        Button(Card(app, "Password"), "Change your password").Click(new MouseEventArgs { MetaKey = true });
+        link.Click(new MouseEventArgs { CtrlKey = true });
+        link.Click(new MouseEventArgs { MetaKey = true });
+        link.Click(new MouseEventArgs { ShiftKey = true });
+        link.Click(new MouseEventArgs { AltKey = true });
 
         PasswordChanges.ShouldBeEmpty();
     }
@@ -230,6 +236,39 @@ public sealed class AccountPageTests : AccountTestContext
 
         // The removal revoked the token a read would use.
         Management.Count("me/logins").ShouldBe(reads);
+    }
+
+    // The sign-in after a removal fails: the card says so, and the removed login is no longer listed, the last one included.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void AFailedSignInAfterARemovalIsShownWhateverIsLeft(int logins)
+    {
+        Management.Logins.Add(new JsonObject { ["provider"] = "GitHub", ["providerKey"] = "1", ["displayName"] = "GitHub" });
+        if (logins == 2)
+        {
+            Management.Logins.Add(new JsonObject { ["provider"] = "Microsoft", ["providerKey"] = "2", ["displayName"] = "Microsoft" });
+        }
+
+        Management.Answer = (method, path) => method == HttpMethod.Delete ? NoContent() : null;
+        var app = Load("account?tab=sign-in");
+        FailSignIn();
+
+        Button(Card(app, "External logins"), "Remove…, the login of GitHub").Click();
+        Button(Dialog(app, "account-remove-login-dialog"), "Remove the login").Click();
+
+        app.WaitForAssertion(() => Alert(Card(app, "External logins"))
+            .ShouldBe("The sign-in server could not be reached to sign you in again. Reload the page to sign in."));
+        var card = Card(app, "External logins");
+        card.TextContent.ShouldNotContain("Remove…, the login of GitHub");
+        if (logins == 2)
+        {
+            card.TextContent.ShouldContain("Remove…, the login of Microsoft");
+        }
+        else
+        {
+            card.TextContent.ShouldContain("No external login is linked to your account.");
+        }
     }
 
     [Fact]

@@ -206,7 +206,7 @@
     // holds the mark written before it left, so that a link with the query from elsewhere starts nothing.
     private const string ReturnQuery = "two-factor";
     private const string ReturnToEnrol = "enrol";
-    private const string EnrolMark = "fluentcms-admin/two-factor-enrol";
+    private const string EnrolMark = TabStorageKeys.TwoFactorEnrol;
 
     private MyTwoFactor status = new();
     private AccountSectionState state = AccountSectionState.Loading;
@@ -430,6 +430,7 @@
 
         if (!await AccountSignIn.RecentlyAsync(Session, Navigation, $"{SignInRoute}&{ReturnQuery}={ReturnToEnrol}"))
         {
+            await TakeEnrolMarkAsync();
             busy = false;
             notice = (L["Account.TwoFactor.SignInAgainFailed"], FlTone.Danger);
         }

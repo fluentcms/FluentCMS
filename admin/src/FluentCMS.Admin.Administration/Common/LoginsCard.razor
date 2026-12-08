@@ -8,9 +8,13 @@
 @inject IStringLocalizer<CommonResources> Common
 
 <FlCard Title="@Text("Heading")" aria-busy="@(state == SectionState.Loading ? "true" : null)">
-    @if (problem is not null || ShowsIntro)
+    @if (problem is not null || Failure is not null || ShowsIntro)
     {
         <div class="fl-card__intro fl-stack fl-stack--gap-4">
+            @if (Failure is not null)
+            {
+                <FlAlert Tone="FlTone.Danger" Assertive>@Failure</FlAlert>
+            }
             @if (problem is not null)
             {
                 <FlAlert Tone="@problemTone" Assertive="@(problemTone == FlTone.Danger)">@problem</FlAlert>
@@ -108,6 +112,10 @@
     // What the page says above the logins while there are any, as what a removal does.
     [Parameter]
     public RenderFragment? Intro { get; set; }
+
+    // What failed after a removal, as the sign-in after it, shown whether any login is left or not.
+    [Parameter]
+    public string? Failure { get; set; }
 
     // False where OnRemoved leaves the page, as the user's own removal, which revokes the token a read would use; the removed
     // login leaves the list all the same, should the page stay.

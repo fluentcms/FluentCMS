@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using AngleSharp.Dom;
 using Bunit;
 using FluentCMS.Admin.Administration.Account;
+using FluentCMS.Admin.Interop;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
@@ -18,7 +19,7 @@ public sealed class AccountTwoFactorTests : AccountTestContext
     private const string AuthenticatorUri = "otpauth://totp/FluentCMS:ada%40example.com?secret=" + SharedKey + "&issuer=FluentCMS&digits=6";
     private const string SignInRoute = "account?tab=sign-in";
     private const string ReturnRoute = "account?tab=sign-in&two-factor=enrol";
-    private const string EnrolMark = "fluentcms-admin/two-factor-enrol";
+    private const string EnrolMark = TabStorageKeys.TwoFactorEnrol;
     private static readonly string[] Codes = ["A1B2C-3D4E5", "F6G7H-8J9K0"];
 
     [Fact]
@@ -169,6 +170,22 @@ public sealed class AccountTwoFactorTests : AccountTestContext
         Reauthentications.ShouldBe([ReturnRoute]);
         SignIns.ShouldBeEmpty();
         Storage[EnrolMark].ShouldNotBeNull();
+    }
+
+    // A sign-in again that does not leave takes the mark back, so that a later link with the query starts nothing.
+    [Fact]
+    public void ASignInAgainThatFailsLeavesNoMark()
+    {
+        Management.Answer = (method, path) => path == "me/two-factor/enrol" ? Problem(HttpStatusCode.Forbidden, "FCMS3065") : null;
+        var app = Load(SignInRoute);
+        FailSignIn();
+        Button(Card(app, Heading), "Set up two-factor sign-in").Click();
+        app.WaitForAssertion(() => Alert(Card(app, Heading))!.ShouldStartWith("Setting up two-factor sign-in needs a recent sign-in"));
+
+        Button(Card(app, Heading), "Sign in again").Click();
+
+        app.WaitForAssertion(() => Alert(Card(app, Heading))!.ShouldStartWith("The sign-in server could not be reached, so you are still signed in as before."));
+        Storage[EnrolMark].ShouldBeNull();
     }
 
     [Fact]
