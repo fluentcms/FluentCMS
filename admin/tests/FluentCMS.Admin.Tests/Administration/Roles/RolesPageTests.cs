@@ -1,3 +1,4 @@
+using System.Globalization;
 using Bunit;
 using Shouldly;
 using Xunit;
@@ -38,6 +39,24 @@ public sealed class RolesPageTests : RolesTestContext
         var app = Open("roles?q=desk");
 
         app.WaitForAssertion(() => Names(app).ShouldBe(["Desk"]));
+    }
+
+    // Under Turkish formats "I" and "i" are not the same letter, so a search by the culture would miss "Reviewers".
+    [Fact]
+    public void TheSearchIgnoresCaseTheSameInEveryCulture()
+    {
+        var formats = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("tr-TR");
+        try
+        {
+            var app = Open("roles?q=REVIEW");
+
+            app.WaitForAssertion(() => Names(app).ShouldBe(["Reviewers"]));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = formats;
+        }
     }
 
     private static string[] Names(IRenderedComponent<AdminApp> app) =>

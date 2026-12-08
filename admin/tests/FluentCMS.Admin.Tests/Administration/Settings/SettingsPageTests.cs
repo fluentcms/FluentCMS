@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Reflection;
 using System.Text.Json.Nodes;
@@ -109,6 +110,28 @@ public sealed class SettingsPageTests : AdminTestContext
         [
             "This site", "The defaults of the instance, which every site reads", "This site and the defaults of the instance|Plugin ai", "The defaults of the instance|Plugin media",
         ]);
+    }
+
+    // Swedish sorts É with E and Ö after Z; German formats, the invariant culture and an ordinal order would each differ.
+    [Fact]
+    public void TheAreasAreInTheOrderOfTheInterfaceCulture()
+    {
+        var (ui, formats) = (CultureInfo.CurrentUICulture, CultureInfo.CurrentCulture);
+        (CultureInfo.CurrentUICulture, CultureInfo.CurrentCulture) = (CultureInfo.GetCultureInfo("sv-SE"), CultureInfo.GetCultureInfo("de-DE"));
+        try
+        {
+            settings.Areas.Add(FakeSettings.Area("zon"));
+            settings.Areas.Add(FakeSettings.Area("öl"));
+            settings.Areas.Add(FakeSettings.Area("éte"));
+
+            var app = Open("settings");
+
+            app.WaitForAssertion(() => app.FindAll("main .fl-tile-grid__action").Select(link => link.TextContent).ShouldBe(["Éte", "Zon", "Öl"]));
+        }
+        finally
+        {
+            (CultureInfo.CurrentUICulture, CultureInfo.CurrentCulture) = (ui, formats);
+        }
     }
 
     [Fact]

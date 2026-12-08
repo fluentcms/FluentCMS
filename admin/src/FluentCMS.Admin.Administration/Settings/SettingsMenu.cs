@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Extensions.Localization;
 
 namespace FluentCMS.Admin.Administration.Settings;
@@ -20,7 +21,7 @@ internal static class SettingsMenu
                 .Select(item => new LinkedArea(item.Area, item.Address!, SettingsLabels.Area(item.Area.Area, localizer)))
                 .OrderBy(item => item.Area.Plugin is not null)
                 .ThenBy(item => item.Area.Plugin, StringComparer.Ordinal)
-                .ThenBy(item => item.Label, StringComparer.CurrentCulture),
+                .ThenBy(item => item.Label, StringComparer.Create(CultureInfo.CurrentUICulture, ignoreCase: false)),
         ];
     }
 }

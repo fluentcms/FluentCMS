@@ -52,7 +52,7 @@
         return BrowserPages.Of(
             keys.OrderBy(key => key.Revoked).ThenByDescending(key => key.CreatedAt),
             query,
-            (key, search) => key.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase) || key.KeyPrefix.Contains(search, StringComparison.OrdinalIgnoreCase));
+            (key, search) => key.Name.Contains(search, StringComparison.OrdinalIgnoreCase) || key.KeyPrefix.Contains(search, StringComparison.OrdinalIgnoreCase));
     }
 
     private RenderFragment LastUsed(ApiKeyInfo key) => key.LastUsedAt is { } used
