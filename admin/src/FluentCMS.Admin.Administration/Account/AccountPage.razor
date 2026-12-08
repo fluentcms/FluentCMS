@@ -33,7 +33,7 @@
                 <FlCard Title="@L["Account.Password.Heading"]">
                     <div class="fl-cluster fl-cluster--between fl-cluster--gap-4">
                         <div>@(ReturnsHere ? L["Account.Password.Text"] : L["Account.Password.TextElsewhere"])</div>
-                        <a class="fl-button" href="@ChangePasswordUrl" @onclick="ChangePasswordAsync" @onclick:preventDefault><FlIcon Icon="FlIcons.KeyRound" />@L["Account.Password.Change"]</a>
+                        <a class="fl-button" href="@ChangePasswordUrl" @onclick="ChangePasswordAsync"><FlIcon Icon="FlIcons.KeyRound" />@L["Account.Password.Change"]</a>
                     </div>
                 </FlCard>
             </div>
@@ -119,8 +119,12 @@
         : ChangePasswordPage.AbsoluteUri;
 
     // Through the session, which marks the tab first: the change ends the user's sessions, this tab's with them, and the
-    // return signs in again however young the sign-in is.
-    private Task ChangePasswordAsync() => hold.Held ? Task.CompletedTask : Session.ChangePasswordAsync(ChangePasswordUrl, CancellationToken.None);
+    // return signs in again however young the sign-in is. A click with Ctrl, Cmd, Shift or Alt is the browser's, which opens
+    // or saves the page elsewhere and marks nothing, as a middle-click does.
+    private Task ChangePasswordAsync(MouseEventArgs click) =>
+        hold.Held || click.CtrlKey || click.MetaKey || click.ShiftKey || click.AltKey || click.Button != 0
+            ? Task.CompletedTask
+            : Session.ChangePasswordAsync(ChangePasswordUrl, CancellationToken.None);
 
     // The times of the sessions follow formats saved on this page.
     protected override void OnInitialized()

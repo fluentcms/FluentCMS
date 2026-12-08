@@ -28,4 +28,7 @@ internal static partial class SessionLog
 
     [LoggerMessage(EventId = 17, EventName = "TabStorageRefused", Level = LogLevel.Error, Message = "The sign-in could not start: the browser refused the tab's sessionStorage.")]
     public static partial void TabStorageRefused(ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 18, EventName = "EarlierRevokeFailed", Level = LogLevel.Warning, Message = "A refresh token the new sign-in replaces could not be revoked; it expires on its own.")]
+    public static partial void EarlierRevokeFailed(ILogger logger, Exception exception);
 }

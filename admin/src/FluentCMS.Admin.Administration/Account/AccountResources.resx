@@ -38,10 +38,6 @@
   <data name="Account.Sessions.None" xml:space="preserve">
     <value>You have no session.</value>
   </data>
-  <data name="Account.Sessions.Started" xml:space="preserve">
-    <value>Signed in {0}</value>
-    <comment>{0} is the date and time of the sign-in.</comment>
-  </data>
   <data name="Account.Sessions.UnknownApp" xml:space="preserve">
     <value>An app</value>
   </data>
@@ -74,20 +70,6 @@
   <data name="Account.Consents.None" xml:space="preserve">
     <value>You allow no MCP client.</value>
   </data>
-  <data name="Account.Consents.Active" xml:space="preserve">
-    <value>Your consent holds, given {0}</value>
-    <comment>{0} is the date and time of the consent.</comment>
-  </data>
-  <data name="Account.Consents.ActiveUndated" xml:space="preserve">
-    <value>Your consent holds</value>
-  </data>
-  <data name="Account.Consents.Inactive" xml:space="preserve">
-    <value>Your consent no longer holds, given {0}; the client still counts</value>
-    <comment>{0} is the date and time of the consent, which its session or a change of password has ended.</comment>
-  </data>
-  <data name="Account.Consents.InactiveUndated" xml:space="preserve">
-    <value>No consent of yours holds; the client still counts</value>
-  </data>
   <data name="Account.Consents.End" xml:space="preserve">
     <value>End consent…</value>
   </data>
@@ -108,9 +90,6 @@
   </data>
   <data name="Account.Consents.Confirm" xml:space="preserve">
     <value>End consent</value>
-  </data>
-  <data name="Account.Consents.Keep" xml:space="preserve">
-    <value>Keep it</value>
   </data>
   <data name="Account.Consents.Ended" xml:space="preserve">
     <value>Your consent to {0} is ended.</value>
@@ -135,10 +114,6 @@
   </data>
   <data name="Account.TwoFactor.Off" xml:space="preserve">
     <value>Two-factor sign-in is off. With it on, signing in also asks for a code from an authenticator app.</value>
-  </data>
-  <data name="Account.TwoFactor.On" xml:space="preserve">
-    <value>Two-factor sign-in is on. Recovery codes left: {0}.</value>
-    <comment>{0} is a number.</comment>
   </data>
   <data name="Account.TwoFactor.Required" xml:space="preserve">
     <value>A role of yours requires it: the next sign-in asks you to set it up.</value>
@@ -175,12 +150,6 @@
   </data>
   <data name="Account.TwoFactor.Verify" xml:space="preserve">
     <value>Turn on</value>
-  </data>
-  <data name="Account.TwoFactor.Cancel" xml:space="preserve">
-    <value>Cancel</value>
-  </data>
-  <data name="Account.TwoFactor.NothingChanged" xml:space="preserve">
-    <value>Nothing was changed.</value>
   </data>
   <data name="Account.TwoFactor.TurnedOn" xml:space="preserve">
     <value>Two-factor sign-in is on.</value>
@@ -294,9 +263,6 @@
   </data>
   <data name="Account.Password.Change" xml:space="preserve">
     <value>Change your password</value>
-  </data>
-  <data name="Account.Preferences.Heading" xml:space="preserve">
-    <value>Preferences</value>
   </data>
   <data name="Account.Preferences.Theme" xml:space="preserve">
     <value>Theme</value>

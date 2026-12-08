@@ -2,6 +2,10 @@ using System.Net;
 using System.Text.Json.Nodes;
 using Bunit;
 using FluentCMS.Admin.Administration.Account;
+using FluentCMS.Admin.Shell;
+using FluentCMS.Components;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
@@ -92,6 +96,20 @@ public sealed class AccountPageTests : AccountTestContext
     }
 
     [Fact]
+    public void TheThemeIsChosenInTheTabAndNotSavedWithThePreferences()
+    {
+        var app = Load();
+        var appearance = Card(app, "Appearance");
+        appearance.QuerySelector(".fl-segmented__item input:checked")!.ParentElement!.TextContent.Trim().ShouldBe("System");
+
+        appearance.QuerySelectorAll(".fl-segmented__item").Single(item => item.TextContent.Trim() == "Dark").QuerySelector("input")!.Change("dark");
+
+        app.WaitForAssertion(() => Services.GetRequiredService<ShellTheme>().Mode.ShouldBe(FlTheme.Dark));
+        Card(app, "Appearance").QuerySelector(".fl-segmented__item input:checked")!.ParentElement!.TextContent.Trim().ShouldBe("Dark");
+        Management.Calls.ShouldNotContain(call => call.Path == "me/preferences" && call.Method != HttpMethod.Get);
+    }
+
+    [Fact]
     public void ThePasswordIsChangedOnTheHostedPageThroughTheSession()
     {
         var app = Load("account?tab=sign-in");
@@ -99,6 +117,23 @@ public sealed class AccountPageTests : AccountTestContext
         Button(Card(app, "Password"), "Change your password").Click();
 
         PasswordChanges.ShouldBe(["https://cms.example.com/account/change-password"]);
+    }
+
+    // The link keeps the browser's own action, so that a modified click opens or saves the page elsewhere; only a plain click
+    // marks the tab and leaves through the session.
+    [Fact]
+    public void AClickWithAModifierLeavesThePasswordLinkToTheBrowser()
+    {
+        var app = Load("account?tab=sign-in");
+        var link = Button(Card(app, "Password"), "Change your password");
+        link.Attributes.Select(attribute => attribute.Name).ShouldNotContain(name => name.Contains("preventdefault", StringComparison.OrdinalIgnoreCase));
+
+        link.Click(new MouseEventArgs { CtrlKey = true });
+        link.Click(new MouseEventArgs { MetaKey = true });
+        link.Click(new MouseEventArgs { ShiftKey = true });
+        link.Click(new MouseEventArgs { AltKey = true });
+
+        PasswordChanges.ShouldBeEmpty();
     }
 
     [Fact]
@@ -201,6 +236,39 @@ public sealed class AccountPageTests : AccountTestContext
 
         // The removal revoked the token a read would use.
         Management.Count("me/logins").ShouldBe(reads);
+    }
+
+    // The sign-in after a removal fails: the card says so, and the removed login is no longer listed, the last one included.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void AFailedSignInAfterARemovalIsShownWhateverIsLeft(int logins)
+    {
+        Management.Logins.Add(new JsonObject { ["provider"] = "GitHub", ["providerKey"] = "1", ["displayName"] = "GitHub" });
+        if (logins == 2)
+        {
+            Management.Logins.Add(new JsonObject { ["provider"] = "Microsoft", ["providerKey"] = "2", ["displayName"] = "Microsoft" });
+        }
+
+        Management.Answer = (method, path) => method == HttpMethod.Delete ? NoContent() : null;
+        var app = Load("account?tab=sign-in");
+        FailSignIn();
+
+        Button(Card(app, "External logins"), "Remove…, the login of GitHub").Click();
+        Button(Dialog(app, "account-remove-login-dialog"), "Remove the login").Click();
+
+        app.WaitForAssertion(() => Alert(Card(app, "External logins"))
+            .ShouldBe("The sign-in server could not be reached to sign you in again. Reload the page to sign in."));
+        var card = Card(app, "External logins");
+        card.TextContent.ShouldNotContain("Remove…, the login of GitHub");
+        if (logins == 2)
+        {
+            card.TextContent.ShouldContain("Remove…, the login of Microsoft");
+        }
+        else
+        {
+            card.TextContent.ShouldContain("No external login is linked to your account.");
+        }
     }
 
     [Fact]

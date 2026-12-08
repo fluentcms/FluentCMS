@@ -4,9 +4,11 @@ using System.Text.Json.Nodes;
 using AngleSharp.Dom;
 using Bunit;
 using FluentCMS.Admin.Administration.Common;
+using FluentCMS.Admin.Interop;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Shell;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
@@ -147,6 +149,24 @@ public sealed class SettingsPageTests : AdminTestContext
     }
 
     [Fact]
+    public async Task CtrlSSavesAChangeAndDoesNothingWithoutOne()
+    {
+        settings.Areas.Add(FakeSettings.Area("blog", site: true, defaults: false));
+        settings.Add("blog", BlogSchema(), BlogValue());
+        var app = Open("settings/blog");
+        app.WaitForAssertion(() => Source(app).ShouldBe("default"));
+        SaveButtons(app).ShouldAllBe(button => button.GetAttribute("aria-keyshortcuts") == "Control+S");
+
+        await app.InvokeAsync(() => SaveShortcut());
+        settings.Writes.ShouldBeEmpty();
+        Input(app, "Site name").Input("Shop news");
+        await app.InvokeAsync(() => SaveShortcut());
+
+        app.WaitForAssertion(() => Toasts(app).ShouldContain("The settings are saved."));
+        settings.Writes.ShouldHaveSingleItem().Path.ShouldBe("settings/blog");
+    }
+
+    [Fact]
     public void TheDefaultsAreSavedAndResetAtTheirRouteAndTheScopesAreTabsForACallerWhoManagesBoth()
     {
         settings.Areas.Add(FakeSettings.Area("blog", site: true, defaults: true));
@@ -161,6 +181,7 @@ public sealed class SettingsPageTests : AdminTestContext
         app.WaitForAssertion(() => ScopeTabs(app).Single(tab => tab.Current == "page").Text.ShouldBe("Instance defaults"));
         app.WaitForAssertion(() => app.Find("main [data-source]").TextContent.ShouldBe("The instance follows the code's defaults. Saving makes them the instance's own."));
         Badge(app).ShouldBe("The code's defaults");
+        AreaTabs(app).ShouldBe([("Blog", "settings/blog/defaults", "page")]);
         Input(app, "Site name").Input("Everywhere");
         SaveButtons(app)[0].Click();
 
@@ -355,6 +376,10 @@ public sealed class SettingsPageTests : AdminTestContext
 
     private static string Help(IRenderedComponent<AdminApp> app, string label) =>
         app.Find($"#{Input(app, label).GetAttribute("aria-describedby")!.Split(' ')[0]}").TextContent.Trim();
+
+    private Task SaveShortcut() =>
+        Document.Invocations.Last(call => call.Identifier == "listenForShortcuts").Arguments[0]
+            .ShouldBeOfType<DotNetObjectReference<DocumentInterop.ShortcutTarget>>().Value.RunAsync("save");
 
     private static (string Text, string? Href, string? Current)[] AreaTabs(IRenderedComponent<AdminApp> app) => TabsOf(app, "Settings areas");
 
