@@ -4,20 +4,6 @@ using FluentCMS.Admin.Pickers;
 
 namespace FluentCMS.Admin.Plugins.Sample;
 
-[EntryAction("approve", ContentTypes = ["review"], Permission = "reviews.notes.manage")]
-public sealed class ApproveAction(ReviewsApi api) : EntryActionBase
-{
-    public override string Label => "Approve";
-
-    public override string? ConfirmationText(EntryActionContext context) => $"Approve {context.Entry.Id}?";
-
-    public override Task RunAsync(EntryActionContext context, CancellationToken cancellationToken)
-    {
-        api.Approved++;
-        return Task.CompletedTask;
-    }
-}
-
 [BulkAction("approveAll", ContentTypes = ["review", "note"], Permission = "reviews.notes.manage")]
 public sealed class ApproveAllAction(ReviewsApi api) : BulkActionBase
 {

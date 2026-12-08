@@ -24,7 +24,6 @@ public sealed class CarelessPage;
 [ListCell("careless")]
 public sealed class CarelessMenuItem;
 
-[EntryAction("careless")]
 [BulkAction("careless")]
 [FieldAction("careless", FieldsFrom = "../ai/fields#fields")]
 [AdminService(typeof(IDisposable))]

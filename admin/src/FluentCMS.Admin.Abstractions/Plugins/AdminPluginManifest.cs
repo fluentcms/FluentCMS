@@ -50,9 +50,6 @@ public sealed record AdminPluginManifest
     /// <summary>The list cells.</summary>
     public IReadOnlyList<AdminManifestFieldComponent> ListCells { get => field ?? []; init; }
 
-    /// <summary>The entry actions.</summary>
-    public IReadOnlyList<AdminManifestAction> EntryActions { get => field ?? []; init; }
-
     /// <summary>The bulk actions.</summary>
     public IReadOnlyList<AdminManifestAction> BulkActions { get => field ?? []; init; }
 
@@ -77,7 +74,6 @@ public sealed record AdminPluginManifest
         && SettingsPages.All(page => page is not null)
         && FieldEditors.All(editor => editor is not null)
         && ListCells.All(cell => cell is not null)
-        && EntryActions.All(action => action is not null)
         && BulkActions.All(action => action is not null)
         && FieldActions.All(action => action is not null)
         && Widgets.All(widget => widget is not null && ManifestNames.IsKnown(widget.Size))
@@ -180,7 +176,7 @@ public sealed record AdminManifestFieldComponent
     public bool Populate { get; init; }
 }
 
-/// <summary>An entry action or a bulk action of an admin half, from <see cref="EntryActionAttribute"/> or <see cref="BulkActionAttribute"/>.</summary>
+/// <summary>A bulk action of an admin half, from <see cref="BulkActionAttribute"/>.</summary>
 public sealed record AdminManifestAction
 {
     /// <summary>The full name of the action's class.</summary>
