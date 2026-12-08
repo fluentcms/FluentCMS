@@ -1,5 +1,5 @@
 // The admin's interop with the document: its language and direction, its theme, the branding's accent as a custom
-// property, the return of focus to a dialog's opener, the close of a dialog, focus inside a dialog, focus on an element by its id, focus on the page's heading, the question
+// property and its favicon, the return of focus to a dialog's opener, the close of a dialog, focus inside a dialog, focus on an element by its id, focus on the page's heading, the question
 // before a tab with unsaved forms closes, the keyboard shortcuts of a form, a text put on the clipboard, and the drag of an
 // item that orders by drag.
 
@@ -25,6 +25,15 @@ export function setTheme(theme) {
 
 export function setProperty(name, value) {
     document.documentElement.style.setProperty(name, value);
+}
+
+// The branding's favicon in the place of the built-in one, which index.html links: beside it, it would win by its order only.
+export function setIcon(href) {
+    const [link, ...others] = document.querySelectorAll("link[rel~='icon']");
+    const icon = link ?? document.head.appendChild(Object.assign(document.createElement("link"), { rel: "icon" }));
+    icon.removeAttribute("type");
+    icon.setAttribute("href", href);
+    others.forEach(other => other.remove());
 }
 
 export function isApplePlatform() {

@@ -32,6 +32,10 @@ namespace FluentCMS.Admin.Hosting.Build
         [Required]
         public string Source { get; set; } = "";
 
+        // The package's base path, which the routes of its endpoints start with.
+        [Required]
+        public string BasePath { get; set; } = "";
+
         [Output]
         public ITaskItem[] Assets { get; set; } = Array.Empty<ITaskItem>();
 
@@ -85,7 +89,7 @@ namespace FluentCMS.Admin.Hosting.Build
             Assets = files.Select(file => Asset(root, file, encodings)).ToArray();
             Endpoints = endpoints.Select(endpoint =>
             {
-                var item = new TaskItem((string)endpoint.Element("Route")!);
+                var item = new TaskItem(Prefix + (string)endpoint.Element("Route")!);
                 item.SetMetadata("AssetFile", PathOf(root, (string)endpoint.Element("AssetFile")!));
                 item.SetMetadata("Selectors", Json(endpoint.Element("Selectors")));
                 item.SetMetadata("ResponseHeaders", Json(endpoint.Element("ResponseHeaders")));
@@ -110,7 +114,7 @@ namespace FluentCMS.Admin.Hosting.Build
             item.SetMetadata("SourceId", Source);
             item.SetMetadata("SourceType", "Discovered");
             item.SetMetadata("ContentRoot", root);
-            item.SetMetadata("BasePath", "/");
+            item.SetMetadata("BasePath", BasePath);
             item.SetMetadata("RelativePath", file);
             // A host serves them in its build too, as dotnet run does, and publishes them.
             item.SetMetadata("AssetKind", "All");
@@ -130,6 +134,8 @@ namespace FluentCMS.Admin.Hosting.Build
             item.SetMetadata("LastWriteTime", File.GetLastWriteTimeUtc(path).ToString("o", System.Globalization.CultureInfo.InvariantCulture));
             return item;
         }
+
+        private string Prefix => BasePath.Trim('/').Length == 0 ? "" : BasePath.Trim('/') + "/";
 
         private static string PathOf(string root, string file) => root + file.Replace('/', Path.DirectorySeparatorChar);
 

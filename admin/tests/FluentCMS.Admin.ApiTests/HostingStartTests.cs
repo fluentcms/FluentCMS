@@ -18,11 +18,14 @@ using Xunit;
 namespace FluentCMS.Admin.ApiTests;
 
 // What FluentCMS.Admin.Hosting does with a host beside config.json (admin spec 6.1): the admin client's row as the admin is
-// turned off or kept on, a path base it refuses at start, and the page's opener policy with preview on. One database across
+// turned off or kept on, a path base it refuses at start, the page's opener policy with preview on, the package's build under
+// its base path beside the host's own files, and a file of the admin missing at start. One database across
 // the starts of a test, as an instance restarted with other settings.
 public sealed class HostingStartTests : IAsyncDisposable
 {
     private const string AdminClientId = "fluentcms-admin";
+
+    private const string Package = "_content/FluentCMS.Admin.Hosting/";
 
     private const string OtherClientId = "website";
 
@@ -326,6 +329,61 @@ public sealed class HostingStartTests : IAsyncDisposable
         }
     }
 
+    // #3459: the package's build is under a base path of its own, so a host's own index.html neither conflicts with it nor is
+    // served at /admin, and no raw file of the build is served there, whether the host maps the same static web assets itself
+    // or serves its web root with UseStaticFiles() before UseFluentCms().
+    [Theory]
+    [InlineData(HostsOwnFiles.MapStaticAssets)]
+    [InlineData(HostsOwnFiles.UseStaticFiles)]
+    public async Task ThePackagesBuildUnderItsBasePathIsServedBesideTheHostsOwnPage(HostsOwnFiles hostsOwn)
+    {
+        const string HostsPage = "<html><body>The host's own page</body></html>";
+        var client = await StartAsync(Settings(enabled: true), endpoints: [Endpoint(Package + "index.html"), Endpoint(Package + "config.json"), Endpoint("index.html", HostsPage.Length)], files: new()
+        {
+            [Package + "index.html"] = """<html><head><base href="/" /></head><body>The admin</body></html>""",
+            [Package + "config.json"] = """{ "authority": "https://sample.example.com/" }""",
+            ["index.html"] = HostsPage,
+        }, hostsOwn: hostsOwn);
+
+        using var page = await client.GetAsync(new Uri("/admin/", UriKind.Relative), AdminHost.Token);
+        using var file = await client.GetAsync(new Uri("/admin/index.html", UriKind.Relative), AdminHost.Token);
+        using var configuration = await client.GetAsync(new Uri("/admin/config.json", UriKind.Relative), AdminHost.Token);
+        using var own = await client.GetAsync(new Uri("/index.html", UriKind.Relative), AdminHost.Token);
+
+        var html = await page.Content.ReadAsStringAsync(AdminHost.Token);
+        html.ShouldContain("The admin");
+        html.ShouldContain("<base href=\"/admin/\" />");
+        (await file.Content.ReadAsStringAsync(AdminHost.Token)).ShouldBe(html);
+        file.Headers.CacheControl?.NoStore.ShouldBe(true);
+        configuration.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await configuration.Content.ReadAsStringAsync(AdminHost.Token)).ShouldNotContain("sample.example.com");
+        (await own.Content.ReadAsStringAsync(AdminHost.Token)).ShouldContain("The host's own page");
+    }
+
+    // #3459: a file of the package's build a restore could not write, such as one whose path is over 260 characters on Windows,
+    // stops the host.
+    [Fact]
+    public async Task AFileOfThePackagesBuildMissingAtStartStopsTheHost()
+    {
+        var exception = await Should.ThrowAsync<Exception>(() => StartAsync(Settings(enabled: true), endpoints: [Endpoint(Package + "index.html"), Endpoint(Package + "_framework/missing.wasm")], files: new()
+        {
+            [Package + "index.html"] = """<html><head><base href="/" /></head></html>""",
+        }));
+
+        var refusal = Refusals(exception).ShouldHaveSingleItem();
+        refusal.Message.ShouldContain($"no file for 1 of the admin's static web assets, such as {Package}_framework/missing.wasm");
+    }
+
+    // An app's project lists files its build links from elsewhere, such as LICENSE, which only its publish holds.
+    [Fact]
+    public async Task AFileAnAppsBuildDoesNotHoldDoesNotStopTheHost()
+    {
+        var client = await StartAsync(Settings(enabled: true), endpoints: [Endpoint("index.html"), Endpoint("LICENSE")]);
+
+        using var page = await client.GetAsync(new Uri("/admin/", UriKind.Relative), AdminHost.Token);
+        page.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
     public async ValueTask DisposeAsync()
     {
         await StopAsync();
@@ -412,6 +470,9 @@ public sealed class HostingStartTests : IAsyncDisposable
             await scope.ServiceProvider.GetRequiredService<IOpenIddictTokenManager>().FindByIdAsync(token, AdminHost.Token) is not null);
     }
 
+    private static string Endpoint(string file, int length = 0) =>
+        $$"""{ "Route": "{{file}}", "AssetFile": "{{file}}", "Selectors": [], "ResponseHeaders": [{ "Name": "ETag", "Value": "\"{{file}}\"" }, { "Name": "Content-Length", "Value": "{{length}}" }, { "Name": "Last-Modified", "Value": "Mon, 07 Dec 2026 00:00:00 GMT" }], "EndpointProperties": [] }""";
+
     private static List<FluentCmsConfigurationException> Refusals(Exception exception) => exception switch
     {
         AggregateException aggregate => [.. aggregate.InnerExceptions.SelectMany(Refusals)],
@@ -457,15 +518,21 @@ public sealed class HostingStartTests : IAsyncDisposable
     private string ConnectionString => $"Data Source={Path.Combine(_directory.FullName, "cms.db")}";
 
     // Stops the host a test started before, if any, and starts it again on the same database.
-    private async Task<HttpClient> StartAsync(Dictionary<string, string?> settings, LogCapture? logs = null, Action<IServiceCollection>? services = null)
+    private async Task<HttpClient> StartAsync(
+        Dictionary<string, string?> settings, LogCapture? logs = null, Action<IServiceCollection>? services = null, string[]? endpoints = null, Dictionary<string, string>? files = null, HostsOwnFiles hostsOwn = HostsOwnFiles.None)
     {
         await StopAsync();
 
-        // The app's files play no part here, so the host maps none but the index.html it checks at start.
+        // The app's files play no part in most cases, so the host maps none but the index.html it checks at start.
         var manifest = Path.Combine(_directory.FullName, "empty.staticwebassets.endpoints.json");
-        await File.WriteAllTextAsync(manifest, """{ "Version": 1, "ManifestType": "Build", "Endpoints": [] }""", AdminHost.Token);
-        Directory.CreateDirectory(Path.Combine(_directory.FullName, "wwwroot"));
-        await File.WriteAllTextAsync(Path.Combine(_directory.FullName, "wwwroot", "index.html"), """<html><head><base href="/" /></head></html>""", AdminHost.Token);
+        await File.WriteAllTextAsync(manifest, $$"""{ "Version": 1, "ManifestType": "Build", "Endpoints": [{{string.Join(", ", endpoints ?? [])}}] }""", AdminHost.Token);
+        files ??= new() { ["index.html"] = """<html><head><base href="/" /></head></html>""" };
+        foreach (var (name, content) in files)
+        {
+            var path = Path.Combine(_directory.FullName, "wwwroot", name);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            await File.WriteAllTextAsync(path, content, AdminHost.Token);
+        }
 
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production", ContentRootPath = _directory.FullName });
         builder.WebHost.UseTestServer();
@@ -479,8 +546,18 @@ public sealed class HostingStartTests : IAsyncDisposable
         services?.Invoke(builder.Services);
 
         _app = builder.Build();
+        if (hostsOwn == HostsOwnFiles.UseStaticFiles)
+        {
+            _app.UseStaticFiles();
+        }
+
         _app.UseFluentCms();
         _app.MapFluentCms();
+        if (hostsOwn == HostsOwnFiles.MapStaticAssets)
+        {
+            _app.MapStaticAssets(manifest);
+        }
+
         _app.MapFluentCmsAdmin(manifest);
         await _app.StartAsync(AdminHost.Token);
 
@@ -509,5 +586,12 @@ public sealed class HostingStartTests : IAsyncDisposable
             public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
                 capture.Entries.Enqueue((eventId.Id, logLevel));
         }
+    }
+
+    public enum HostsOwnFiles
+    {
+        None,
+        MapStaticAssets,
+        UseStaticFiles,
     }
 }
