@@ -68,6 +68,20 @@ public sealed class AdminPageAttribute : Attribute
     /// whose calls answer resource by resource, such as the media library's folders. It needs a <see cref="Permission"/>.
     /// </summary>
     public bool AllResources { get; set; }
+
+    /// <summary>
+    /// Gets or sets the resource key of the page's name in the breadcrumbs, in the half's resources, such as
+    /// <c>Reviews.Pending</c>; the label of the page's menu item when <see langword="null"/>, and none for a page without one.
+    /// </summary>
+    public string? Title { get; set; }
+
+    /// <summary>
+    /// Gets or sets the resource key of the group of pages the page is in, in the half's resources, such as
+    /// <c>Reviews.Heading</c>. The breadcrumbs name the group between the section and the page, under the section of the
+    /// group's first menu item, and link it to the first menu item of the group that the user may open. None when
+    /// <see langword="null"/>.
+    /// </summary>
+    public string? Group { get; set; }
 }
 
 /// <summary>Adds a menu item for a page of an admin half to the sidebar. The component also carries <see cref="AdminPageAttribute"/>.</summary>

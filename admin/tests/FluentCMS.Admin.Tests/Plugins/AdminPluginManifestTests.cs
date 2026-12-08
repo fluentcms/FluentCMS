@@ -399,6 +399,27 @@ public sealed class AdminPluginManifestTests
         differences.Any(difference => difference.EndsWith($"labels has no text for '{resources}', a culture the half has resources in", StringComparison.Ordinal)).ShouldBe(!covered);
     }
 
+    // A page's title and group are named in the breadcrumbs before the half loads, so the file holds their texts, as a menu
+    // item's.
+    [Fact]
+    public void APageTitleOrGroupWithoutItsTextsIsNamed()
+    {
+        var declared = Labelled(AdminPluginManifestCheck.FromAssembly(Half));
+        declared = declared with { Pages = [.. declared.Pages.Select(page => page.Route == "/reviews" ? page with { Title = "Reviews.Title", Group = "Reviews.Group" } : page)] };
+        var manifest = declared with
+        {
+            Pages = [.. declared.Pages.Select(page => page.Title is null ? page : page with { GroupLabels = new Dictionary<string, string> { ["en"] = "Reviews", ["fr"] = "" } })],
+        };
+
+        AdminPluginManifestCheck.Compare(manifest, declared, ["fr"]).Where(difference => difference.StartsWith("page ", StringComparison.Ordinal)).ShouldBe(
+        [
+            $"page '/reviews' of {typeof(ReviewsPage).FullName}: titleLabels has no text for 'en', which the breadcrumbs show when it has none of the interface culture",
+            $"page '/reviews' of {typeof(ReviewsPage).FullName}: the group for 'fr' is empty",
+            $"page '/reviews' of {typeof(ReviewsPage).FullName}: titleLabels has no text for 'fr', a culture the half has resources in",
+            $"page '/reviews' of {typeof(ReviewsPage).FullName}: groupLabels has no text for 'fr', a culture the half has resources in",
+        ]);
+    }
+
     // The texts of the menu items, which only the file has.
     private static AdminPluginManifest Labelled(AdminPluginManifest manifest) => manifest with
     {

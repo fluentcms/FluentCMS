@@ -3,7 +3,7 @@
    and deleted; and the selected files moved to another folder, one by one with a result each. Opening a file shows its
    panel. Each action shows only for a user who holds its media.* permission; the server checks every call. *@
 @attribute [Route(PageRoute)]
-@attribute [AdminPage(PageRoute, Permission = "media.read")]
+@attribute [AdminPage(PageRoute, Permission = "media.read", Group = "Media.Page.Heading")]
 @attribute [AdminMenuItem("Media.Menu", Section = AdminSection.Media, Icon = "image")]
 @inject IManagementApi Api
 @inject IAdminContext Context

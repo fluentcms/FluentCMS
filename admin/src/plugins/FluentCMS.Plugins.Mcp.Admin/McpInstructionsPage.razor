@@ -4,7 +4,7 @@
    changed whole in a dialog and removed after a question. A type that is no longer in the schema keeps its instructions,
    which no agent is served, until they are removed (B16). The types are named as the schema names them. *@
 @page "/mcp/instructions"
-@attribute [AdminPage("/mcp/instructions", Permission = "mcp.manage", AllResources = true)]
+@attribute [AdminPage("/mcp/instructions", Permission = "mcp.manage", AllResources = true, Title = "Mcp.Tabs.Instructions", Group = "Mcp.Page.Heading")]
 @attribute [AdminMenuItem("Mcp.Instructions.Menu", Section = AdminSection.Administration, Icon = "file-text", Order = 81)]
 @implements IDisposable
 @inject IManagementApi Api

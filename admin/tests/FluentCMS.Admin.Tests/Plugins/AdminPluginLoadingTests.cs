@@ -45,6 +45,8 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
 
     private static AdminPluginManifest Sample => AdminPluginManifestJson.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, AdminPluginManifest.FileName)));
 
+    private static AdminPluginManifest Half(string name) => AdminPluginManifestJson.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "halves", $"{name}.json")));
+
     [Fact]
     public void WithoutThePermissionThePageAnswersNoAccessWithoutLoadingTheHalf()
     {
@@ -63,6 +65,22 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
         var app = Load(enabled: true, route: route, also: ["reviews.notes.create"]);
 
         app.WaitForAssertion(() => app.FindAll("header .fl-breadcrumb li").Select(item => item.TextContent.Trim()).ShouldBe(expected));
+    }
+
+    // The MCP and media halves name their pages' groups to the shell (#3610): the group links to its first item the user may
+    // open, here not the instance-only clients. The halves never finish loading, since the manifests name the crumbs.
+    [Theory]
+    [InlineData("mcp/prompts", new[] { "Administration", "MCP", "Prompts" }, "mcp/instructions")]
+    [InlineData("media/presets", new[] { "Media", "Image presets" }, "media")]
+    public void APageOfAHalfIsNamedUnderTheGroupItNamesInTheBreadcrumbs(string route, string[] expected, string link)
+    {
+        loader.Gate = new TaskCompletionSource();
+        Services.AddSingleton(new AdminPluginCatalog([Half("mcp"), Half("media")], []));
+
+        var app = Load(enabled: true, route: route, catalog: false, also: ["mcp.manage", "media.read", "media.presets.manage"], plugins: ["mcp", "media"]);
+
+        app.WaitForAssertion(() => app.FindAll("header .fl-breadcrumb li").Select(item => item.TextContent.Trim()).ShouldBe(expected));
+        app.Find("header .fl-breadcrumb a").GetAttribute("href").ShouldBe(link);
     }
 
     [Theory]
@@ -425,7 +443,7 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
         }),
     ];
 
-    private IRenderedComponent<AdminApp> Load(bool enabled, string route = "", bool catalog = true, bool permitted = true, bool ready = true, AdminPluginManifest? manifest = null, string[]? also = null)
+    private IRenderedComponent<AdminApp> Load(bool enabled, string route = "", bool catalog = true, bool permitted = true, bool ready = true, AdminPluginManifest? manifest = null, string[]? also = null, string[]? plugins = null)
     {
         if (catalog)
         {
@@ -435,7 +453,7 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
         Services.AddSingleton<ILogger<AdminPlugins>>(log);
         Services.AddScoped<IAdminAssemblyLoader>(_ => loader);
         Management.Grant(MainSite, [.. permitted ? ["schema.read", Permission] : (string[])["schema.read"], .. also ?? []]);
-        Management.Plugins[MainSite] = [Plugin("reviews", enabled)];
+        Management.Plugins[MainSite] = [.. (plugins ?? ["reviews"]).Select(name => Plugin(name, enabled))];
         Start();
         Navigation.NavigateTo(route);
         var app = Render<AdminApp>();

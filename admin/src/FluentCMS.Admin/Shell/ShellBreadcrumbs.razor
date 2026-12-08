@@ -1,5 +1,5 @@
 @* The breadcrumbs of the route (spec 4.1): section, type, entry, view; the start page names itself. A page of an admin half
-   that a menu item links to is named by the item under its section. A route the user may not open, or one with no page, has
+   is named by its title or menu item, under the group it names and its section. A route the user may not open, or one with no page, has
    none, as its page is the state that says so. *@
 @implements IDisposable
 @inject AdminContext Context
@@ -62,17 +62,40 @@
         }
     }
 
-    // A page of a half that is a menu item's own: the item under its section, named once where both have one name. A page
-    // below it has none, as a half cannot name its pages to the shell.
+    // A page of a half: its title, else its menu item's label, under its group, if it names one, and the section of the
+    // group's first item or of its own item. The group links to the group's first item the user may open. A name the crumb
+    // before it has is named once. A page without a title or an item of its own has none.
     private List<FlBreadcrumbItem>? PluginItems(string path)
     {
-        if (Menu.Entries.FirstOrDefault(entry => entry.Item is not null && string.Equals(entry.Route, path, StringComparison.OrdinalIgnoreCase)) is not { } entry)
+        var culture = System.Globalization.CultureInfo.CurrentUICulture;
+        var half = Plugins.Catalog.HalfOfRoute(path);
+        var page = half is null ? null : AdminPluginRoutes.Match(half.Pages, path);
+        var own = Menu.Entries.FirstOrDefault(entry => entry.Item is not null && string.Equals(entry.Route, path, StringComparison.OrdinalIgnoreCase));
+        if ((page?.TitleFor(culture) ?? own?.Item!.LabelFor(culture)) is not { } title)
         {
             return null;
         }
 
-        var (section, label) = (L[$"Shell.Sidebar.{entry.Section}"].Value, entry.Item!.LabelFor(System.Globalization.CultureInfo.CurrentUICulture));
-        return section == label ? [new(label)] : [new(section), new(label)];
+        var group = page?.GroupFor(culture);
+        var first = group is null ? null : Menu.Entries
+            .Where(entry => entry.Plugin == half!.Name && AdminPluginRoutes.Match(half.Pages, entry.Route)?.Group == page!.Group)
+            .OrderBy(entry => entry.Order)
+            .ToList();
+        var section = (first?.FirstOrDefault() ?? own) is { } placed ? L[$"Shell.Sidebar.{placed.Section}"].Value : null;
+        var link = first?.FirstOrDefault(entry => Plugins.Gate(entry.Route) == PluginPageGate.Allowed)?.Route;
+        List<FlBreadcrumbItem> items = [];
+        if (section is not null && section != (group ?? title))
+        {
+            items.Add(new(section));
+        }
+
+        if (group is not null && group != title)
+        {
+            items.Add(new(group, link));
+        }
+
+        items.Add(new(title));
+        return items;
     }
 
     private bool Opens(string path) => Plugins.Gate(path) is not (PluginPageGate.NoAccess or PluginPageGate.NotFound);

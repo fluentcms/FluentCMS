@@ -7,7 +7,7 @@
    client that is gone says so in the card and the list is read again, as after a client that changed meanwhile (B11).
    Service accounts come from configuration and are not listed. *@
 @page "/mcp/clients"
-@attribute [AdminPage("/mcp/clients", Permission = "mcp.manage", InstanceOnly = true)]
+@attribute [AdminPage("/mcp/clients", Permission = "mcp.manage", InstanceOnly = true, Title = "Mcp.Tabs.Clients", Group = "Mcp.Page.Heading")]
 @attribute [AdminMenuItem("Mcp.Clients.Menu", Section = AdminSection.Administration, Icon = "bot", Order = 80)]
 @implements IDisposable
 @inject IManagementApi Api

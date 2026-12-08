@@ -146,6 +146,10 @@ The template has a page, a menu item, a settings page and a widget; the other ki
 - `AllResources = true` asks for the permission with no limit to resources, since the starter's calls refuse a grant limited to some (see [Access for the site and for the instance](#access-for-the-site-and-for-the-instance)).
 - A menu item is declared on its page, links to it and takes its permission. `Section` is `Content`, `Media`, `Administration` or `Settings`, and `Order` its place among the section's items, then its label. `Icon` names a member of the component library's `FlIcons`, in PascalCase or in kebab case, such as `FileText` or `file-text`, which the manifest keeps; the sidebar and the command palette draw it, and a name the library does not have, or none, shows the icon of the section. An action's `Icon` is named the same way.
 - The label is a key of the half's resources, but the sidebar shows the item before the half is loaded, so the manifest carries its texts by culture name in `labels`: the sidebar shows the interface culture's, else its parent's, else `en`'s, which every item has.
+- The breadcrumbs name a page by its menu item's label under the item's section, and a page without an item not at all. A page names itself with `Title`, and the pages of one subject name their group with `Group`, both keys of the half's resources:
+  - the breadcrumbs then read section › group › page, such as "Administration › MCP › Prompts", where the section is that of the group's first menu item, and the group links to the group's first item the user may open;
+  - a name equal to the one before it is named once, so the media pages read "Media" and "Media › Image presets";
+  - the manifest carries `title` and `group` on the page with their texts in `titleLabels` and `groupLabels`, chosen by culture as `labels` are, and the manifest test asks for them as for a menu item's.
 
 ### Settings pages
 

@@ -69,7 +69,7 @@ public sealed record AdminPluginManifest
     /// </summary>
     [JsonIgnore]
     public bool IsValid =>
-        Pages.All(page => page is not null)
+        Pages.All(page => page is not null && page.TitleLabels.Values.All(text => text is not null) && page.GroupLabels.Values.All(text => text is not null))
         && MenuItems.All(item => item is not null && ManifestNames.IsKnown(item.Section) && item.Labels.Values.All(label => label is not null))
         && SettingsPages.All(page => page is not null)
         && FieldEditors.All(editor => editor is not null)
@@ -97,6 +97,47 @@ public sealed record AdminManifestPage
 
     /// <summary>Whether the user needs the permission with no limit to resources; see <see cref="AdminPageAttribute.AllResources"/>.</summary>
     public bool AllResources { get; init; }
+
+    /// <summary>The resource key of the page's name in the breadcrumbs, if it names one; see <see cref="AdminPageAttribute.Title"/>.</summary>
+    public string? Title { get; init; }
+
+    /// <summary>The texts of <see cref="Title"/> by culture name, as <see cref="AdminManifestMenuItem.Labels"/> holds those of a label.</summary>
+    public IReadOnlyDictionary<string, string> TitleLabels { get => field ?? ManifestTexts.Empty; init; }
+
+    /// <summary>The resource key of the page's group, if it names one; see <see cref="AdminPageAttribute.Group"/>.</summary>
+    public string? Group { get; init; }
+
+    /// <summary>The texts of <see cref="Group"/> by culture name, as <see cref="AdminManifestMenuItem.Labels"/> holds those of a label.</summary>
+    public IReadOnlyDictionary<string, string> GroupLabels { get => field ?? ManifestTexts.Empty; init; }
+
+    /// <summary>The text of the title for a culture, as <see cref="AdminManifestMenuItem.LabelFor"/> chooses it.</summary>
+    /// <param name="culture">The interface culture.</param>
+    /// <returns>The text, <see cref="Title"/> when the page has no text for any of them, or <see langword="null"/> without a title.</returns>
+    public string? TitleFor(System.Globalization.CultureInfo culture) => Title is null ? null : ManifestTexts.For(TitleLabels, culture, Title);
+
+    /// <summary>The text of the group for a culture, as <see cref="AdminManifestMenuItem.LabelFor"/> chooses it.</summary>
+    /// <param name="culture">The interface culture.</param>
+    /// <returns>The text, <see cref="Group"/> when the page has no text for any of them, or <see langword="null"/> without a group.</returns>
+    public string? GroupFor(System.Globalization.CultureInfo culture) => Group is null ? null : ManifestTexts.For(GroupLabels, culture, Group);
+}
+
+internal static class ManifestTexts
+{
+    public static readonly IReadOnlyDictionary<string, string> Empty = new Dictionary<string, string>();
+
+    public static string For(IReadOnlyDictionary<string, string> texts, System.Globalization.CultureInfo culture, string key)
+    {
+        ArgumentNullException.ThrowIfNull(culture);
+        for (var current = culture; !string.IsNullOrEmpty(current.Name); current = current.Parent)
+        {
+            if (texts.TryGetValue(current.Name, out var text) && !string.IsNullOrWhiteSpace(text))
+            {
+                return text;
+            }
+        }
+
+        return texts.TryGetValue(AdminManifestMenuItem.NeutralCulture, out var neutral) && !string.IsNullOrWhiteSpace(neutral) ? neutral : key;
+    }
 }
 
 /// <summary>A menu item of an admin half, from <see cref="AdminMenuItemAttribute"/>.</summary>
@@ -113,29 +154,15 @@ public sealed record AdminManifestMenuItem
     /// loaded: the text of the interface culture, else of its parent cultures, else of <see cref="NeutralCulture"/>, which
     /// every item has.
     /// </summary>
-    public IReadOnlyDictionary<string, string> Labels { get => field ?? EmptyLabels; init; }
+    public IReadOnlyDictionary<string, string> Labels { get => field ?? ManifestTexts.Empty; init; }
 
     /// <summary>The culture of the label text every menu item has, the admin's neutral culture.</summary>
     public const string NeutralCulture = "en";
 
-    private static readonly IReadOnlyDictionary<string, string> EmptyLabels = new Dictionary<string, string>();
-
     /// <summary>The text of the label for a culture: of the culture, else of its parent cultures, else of <see cref="NeutralCulture"/>.</summary>
     /// <param name="culture">The interface culture.</param>
     /// <returns>The text, or <see cref="Label"/> when the item has no text for any of them.</returns>
-    public string LabelFor(System.Globalization.CultureInfo culture)
-    {
-        ArgumentNullException.ThrowIfNull(culture);
-        for (var current = culture; !string.IsNullOrEmpty(current.Name); current = current.Parent)
-        {
-            if (Labels.TryGetValue(current.Name, out var text) && !string.IsNullOrWhiteSpace(text))
-            {
-                return text;
-            }
-        }
-
-        return Labels.TryGetValue(NeutralCulture, out var neutral) && !string.IsNullOrWhiteSpace(neutral) ? neutral : Label;
-    }
+    public string LabelFor(System.Globalization.CultureInfo culture) => ManifestTexts.For(Labels, culture, Label);
 
     /// <summary>The route the item links to.</summary>
     public required string Route { get; init; }

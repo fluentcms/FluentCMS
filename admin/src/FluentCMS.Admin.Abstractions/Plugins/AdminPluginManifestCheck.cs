@@ -78,8 +78,8 @@ public static class AdminPluginManifestCheck
 
     /// <summary>
     /// The differences between a manifest file and the manifest the attributes of its assembly declare, and each menu item
-    /// whose <c>labels</c> has no text for a culture the half has resources in, since the sidebar shows the item before the
-    /// half loads.
+    /// whose <c>labels</c>, or page whose <c>titleLabels</c> or <c>groupLabels</c>, has no text for a culture the half has
+    /// resources in, since the shell shows them before the half loads.
     /// </summary>
     /// <param name="manifest">The manifest of the file.</param>
     /// <param name="declared">The manifest of the assembly, from <see cref="FromAssembly"/>.</param>
@@ -106,8 +106,8 @@ public static class AdminPluginManifestCheck
         CompareMember(differences, "assembly", declared.Assembly, manifest.Assembly);
         NullEntries(differences, "pages", manifest.Pages);
         NullEntries(differences, "menuItems", manifest.MenuItems);
-        LabelTexts(differences, manifest.MenuItems);
-        LabelCultures(differences, manifest.MenuItems, resourceCultures);
+        LabelTexts(differences, manifest);
+        LabelCultures(differences, manifest, resourceCultures);
         NullEntries(differences, "settingsPages", manifest.SettingsPages);
         NullEntries(differences, "fieldEditors", manifest.FieldEditors);
         NullEntries(differences, "listCells", manifest.ListCells);
@@ -221,7 +221,7 @@ public static class AdminPluginManifestCheck
                     problems.Add($"page '{page.Route}' of {name}: AllResources needs a Permission for the user to hold with no limit to resources, and without one it does nothing");
                 }
 
-                pages.Add(new AdminManifestPage { Type = name, Route = page.Route, Permission = page.Permission, InstanceOnly = page.InstanceOnly, AllResources = page.AllResources });
+                pages.Add(new AdminManifestPage { Type = name, Route = page.Route, Permission = page.Permission, InstanceOnly = page.InstanceOnly, AllResources = page.AllResources, Title = page.Title, Group = page.Group });
             }
 
             // The router hands a page its route values and not the route it matched, so the shell gates a page by every route
@@ -412,35 +412,42 @@ public static class AdminPluginManifestCheck
         }
     }
 
-    // The sidebar shows a menu item before its half is loaded, so the item's texts are in the manifest and not only in the
-    // half's resources.
-    private static void LabelTexts(List<string> differences, IReadOnlyList<AdminManifestMenuItem> items)
+    // The sidebar shows a menu item, and the breadcrumbs a page's title and group, before the half is loaded, so their texts
+    // are in the manifest and not only in the half's resources.
+    private static List<(string Owner, string Member, string Text, string Shows, IReadOnlyDictionary<string, string> Texts)> Texts(AdminPluginManifest manifest) =>
+    [
+        .. Present(manifest.MenuItems).Select(item => ($"menu item '{item.Label}' of {item.Type}", "labels", "label", "the sidebar shows", item.Labels)),
+        .. Present(manifest.Pages).Where(page => page.Title is not null).Select(page => ($"page '{page.Route}' of {page.Type}", "titleLabels", "title", "the breadcrumbs show", page.TitleLabels)),
+        .. Present(manifest.Pages).Where(page => page.Group is not null).Select(page => ($"page '{page.Route}' of {page.Type}", "groupLabels", "group", "the breadcrumbs show", page.GroupLabels)),
+    ];
+
+    private static void LabelTexts(List<string> differences, AdminPluginManifest manifest)
     {
-        foreach (var item in Present(items))
+        foreach (var (owner, member, name, shows, texts) in Texts(manifest))
         {
-            if (!item.Labels.TryGetValue(AdminManifestMenuItem.NeutralCulture, out var neutral) || string.IsNullOrWhiteSpace(neutral))
+            if (!texts.TryGetValue(AdminManifestMenuItem.NeutralCulture, out var neutral) || string.IsNullOrWhiteSpace(neutral))
             {
-                differences.Add($"menu item '{item.Label}' of {item.Type}: labels has no text for '{AdminManifestMenuItem.NeutralCulture}', which the sidebar shows when it has none of the interface culture");
+                differences.Add($"{owner}: {member} has no text for '{AdminManifestMenuItem.NeutralCulture}', which {shows} when it has none of the interface culture");
             }
 
-            foreach (var (culture, text) in item.Labels)
+            foreach (var (culture, text) in texts)
             {
                 if (!IsCulture(culture))
                 {
-                    differences.Add($"menu item '{item.Label}' of {item.Type}: labels names '{culture}', which is not a culture");
+                    differences.Add($"{owner}: {member} names '{culture}', which is not a culture");
                 }
                 else if (string.IsNullOrWhiteSpace(text) && culture != AdminManifestMenuItem.NeutralCulture)
                 {
-                    differences.Add($"menu item '{item.Label}' of {item.Type}: the label for '{culture}' is empty");
+                    differences.Add($"{owner}: the {name} for '{culture}' is empty");
                 }
             }
         }
     }
 
-    // A text of the culture or of a parent of it other than the neutral culture, which the sidebar would show in its place.
-    private static void LabelCultures(List<string> differences, IReadOnlyList<AdminManifestMenuItem> items, IReadOnlyCollection<string> cultures)
+    // A text of the culture or of a parent of it other than the neutral culture, which the shell would show in its place.
+    private static void LabelCultures(List<string> differences, AdminPluginManifest manifest, IReadOnlyCollection<string> cultures)
     {
-        foreach (var item in Present(items))
+        foreach (var (owner, member, _, _, texts) in Texts(manifest))
         {
             foreach (var culture in cultures.Where(IsCulture).Order(StringComparer.Ordinal))
             {
@@ -448,12 +455,12 @@ public static class AdminPluginManifestCheck
                 for (var current = System.Globalization.CultureInfo.GetCultureInfo(culture); !covered && current.Name.Length > 0; current = current.Parent)
                 {
                     covered = current.Name != AdminManifestMenuItem.NeutralCulture
-                        && item.Labels.Any(label => string.Equals(label.Key, current.Name, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(label.Value));
+                        && texts.Any(label => string.Equals(label.Key, current.Name, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(label.Value));
                 }
 
                 if (!covered)
                 {
-                    differences.Add($"menu item '{item.Label}' of {item.Type}: labels has no text for '{culture}', a culture the half has resources in");
+                    differences.Add($"{owner}: {member} has no text for '{culture}', a culture the half has resources in");
                 }
             }
         }
@@ -506,7 +513,10 @@ public static class AdminPluginManifestCheck
     // Every contribution of a manifest in one shape: its kind, its class, the member that names it, and its other members.
     private static List<Item> Items(AdminPluginManifest manifest) =>
     [
-        .. Present(manifest.Pages).Select(page => new Item("page", page.Type, "route", page.Route, [("permission", page.Permission), ("instanceOnly", Flag(page.InstanceOnly)), ("allResources", Flag(page.AllResources))])),
+        .. Present(manifest.Pages).Select(page => new Item("page", page.Type, "route", page.Route, 
+        [
+            ("permission", page.Permission), ("instanceOnly", Flag(page.InstanceOnly)), ("allResources", Flag(page.AllResources)), ("title", page.Title), ("group", page.Group),
+        ])),
         .. Present(manifest.MenuItems).Select(item => new Item("menu item", item.Type, "label", item.Label,
         [
             ("route", item.Route), ("section", ManifestNames.Of(item.Section)), ("icon", item.Icon), ("order", Text(item.Order)), ("permission", item.Permission),
