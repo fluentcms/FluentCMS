@@ -106,6 +106,12 @@
             cleared.Clear();
             clearedOf = Grants;
         }
+
+        // Limits are kept for a box that has no grant of its name; a grant added or removed elsewhere ends them.
+        foreach (var permission in cleared.Keys.Where(permission => Grants.Any(grant => grant.Permission == permission)).ToList())
+        {
+            cleared.Remove(permission);
+        }
     }
 
     private int? Count(GrantTab tab) => Boxes.CountIn(tab) is var count and > 0 ? count : null;
@@ -165,28 +171,53 @@
             .Select(cell => $"{cell.row}:{cell.column}"),
     ];
 
-    // The grid proposes the whole list; each box that changed is ticked or cleared as a box of its own is, in the order of the
-    // grid, and a value that names no box of the grid is ignored.
+    // The grid proposes the whole list. A box of its own proposes one value; a box that ticks a row or a column proposes all of
+    // them, and ticks only the plain boxes the caller holds: a pattern of the row or the column of every type or action, and a
+    // permission the caller's access does not show it holds, are ticked one by one (#3610). A single value is a box of its own,
+    // unless the box of its row or its column would have proposed just that value, as when it is the one box left: then a box
+    // select-all leaves out is not ticked. A clear takes away the grants of the boxes it names, whatever they are.
     private async Task GridChangedAsync(IReadOnlyList<string>? proposed)
     {
         var boxes = Boxes;
         var columns = boxes.Columns;
         HashSet<string> before = [.. GridValue(boxes, columns)];
         HashSet<string> after = [.. proposed ?? []];
-        var changed = false;
-        foreach (var (row, column) in boxes.Types.Prepend(Every).SelectMany(row => columns.Append(Every).Select(column => (row, column))))
+        List<(string Row, string Column)> cells = [.. boxes.Types.Prepend(Every).SelectMany(row => columns.Append(Every).Select(column => (row, column))).Where(cell => HasBox(boxes, cell.row, cell.column))];
+        List<(string Row, string Column)> added = [.. cells.Where(cell => after.Contains(Value(cell)) && !before.Contains(Value(cell)))];
+        List<(string Row, string Column)> taken = [.. cells.Where(cell => before.Contains(Value(cell)) && !after.Contains(Value(cell)))];
+        if (added.Count > 1 || (added is [var one] && Alone(boxes, cells, before, one)))
         {
-            var value = $"{row}:{column}";
-            if (HasBox(boxes, row, column) && after.Contains(value) != before.Contains(value))
-            {
-                changed |= boxes.Tick(Permission(row, column), after.Contains(value)) is not null;
-            }
+            added = [.. added.Where(cell => InSelectAll(cell.Row, cell.Column))];
+        }
+
+        var changed = false;
+        foreach (var cell in added)
+        {
+            changed |= boxes.Tick(Permission(cell.Row, cell.Column), true) is not null;
+        }
+
+        foreach (var cell in taken)
+        {
+            changed |= boxes.Tick(Permission(cell.Row, cell.Column), false) is not null;
         }
 
         if (changed)
         {
             await OnChanged.InvokeAsync();
         }
+    }
+
+    private static string Value((string Row, string Column) cell) => $"{cell.Row}:{cell.Column}";
+
+    // A plain box of a type and an operation that the caller holds.
+    private bool InSelectAll(string row, string column) => row != Every && column != Every && Catalogue.Holds(Permission(row, column), RoleSite);
+
+    // Whether every other box of the cell's row, or of its column, is ticked, so that the box of that row or column proposes the
+    // cell alone. A cell of several grants has no box.
+    private static bool Alone(GrantBoxes boxes, List<(string Row, string Column)> cells, HashSet<string> ticked, (string Row, string Column) cell)
+    {
+        bool Ticked((string Row, string Column) other) => other == cell || ticked.Contains(Value(other)) || boxes.Box(Permission(other.Row, other.Column)).State == BoxState.Several;
+        return cells.Where(other => other.Row == cell.Row).All(Ticked) || cells.Where(other => other.Column == cell.Column).All(Ticked);
     }
 
     private static bool HasBox(GrantBoxes boxes, string row, string column) => row == Every || column == Every || boxes.Offers(row, column);
@@ -201,7 +232,8 @@
             <span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1" data-box="@box.Permission">
                 @if (box.State == BoxState.Several)
                 {
-                    @SeveralButton(box)
+                    <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.SlidersHorizontal" Label="@L["Roles.Grid.GrantsOf", box.Permission]"
+                              aria-haspopup="dialog" Disabled="@Disabled" aria-invalid="@(box.Refused ? "true" : null)" OnClick="@(() => OnGrants.InvokeAsync(box.Permission))" />
                     @LockMark(box)
                 }
                 @LimitsButton(box)
@@ -444,6 +476,7 @@
     private async Task RemoveAsync(GrantDraft grant)
     {
         Grants.Remove(grant);
+        cleared.Remove(grant.Permission);
         Toasts.Show(new FlToastMessage { Title = L["Roles.Toast.Removed", grant.Permission], Text = L["Roles.Toast.KeepChange"], Tone = FlTone.Success });
         await OnChanged.InvokeAsync();
     }
