@@ -39,11 +39,21 @@ public sealed class PackageEntryStreamTests
         var entry = archive.Entries.Single();
         entry.CompressedLength.ShouldBeGreaterThan(entry.Length);
 
-        await using var stream = await PackageEntryStream.OpenAsync(entry, Token);
-        using var read = new MemoryStream();
-        await stream.CopyToAsync(read, Token);
+        (await ReadAsync(entry, new PackageBudget(new TransferOptions()))).ShouldBe(Lines[..10]);
+    }
 
-        read.ToArray().ShouldBe(Lines[..10]);
+    // The runtime stops such a file at its declared size, and since .NET 10.0.16 a stored one too, so the CRC-32 refuses it.
+    [Fact]
+    public async Task ADeflatedFileCutAtTheSizeItsEntryDeclaresIsRefusedWhenReadThroughBeforeAnyWrite()
+    {
+        using var archive = Archive(CompressionLevel.Optimal, 10);
+
+        await using var stream = await PackageEntryStream.OpenAsync(archive.Entries.Single(), Token);
+        var refused = await Should.ThrowAsync<ValidationException>(() => stream.CopyToAsync(Stream.Null, Token));
+
+        refused.Errors.Single().Code.ShouldBe(TransferErrorCodes.InvalidPackage);
+        refused.Errors.Single().Message.ShouldContain(Name);
+        refused.Errors.Single().Message.ShouldContain("CRC-32");
     }
 
     [Theory]

@@ -1423,8 +1423,8 @@ public sealed class TransferTests : IDisposable
         return stream.ToArray();
     }
 
-    // The file at the path as a stored entry whose central directory declares the size given, which System.IO.Compression
-    // does not hold a stored entry to: it yields the whole file whatever the size declared.
+    // The file at the path as a stored entry whose central directory declares the size given. Before .NET 10.0.16
+    // System.IO.Compression yields the whole file whatever the size declared, and since then the declared bytes only.
     private static byte[] Craft(byte[] package, string path, uint declared)
     {
         var content = Entries(package)[path];

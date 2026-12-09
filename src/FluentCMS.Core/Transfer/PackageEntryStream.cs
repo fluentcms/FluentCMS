@@ -4,14 +4,20 @@ using FluentCMS.Content;
 
 namespace FluentCMS.Core.Transfer;
 
-// One file of a package as an import reads it (spec 4.14). The import checks the sizes the zip declares, and a stored entry
-// yields its compressed size whatever its declared one, so a file that yields more than it declares is refused with FCMS3200.
+// One file of a package as an import reads it (spec 4.14). The import checks the sizes the zip declares, and before .NET
+// 10.0.16 a stored entry yields its compressed size whatever its declared one, so a file that yields more than it declares
+// is refused with FCMS3200. Since 10.0.16 a stored entry stops at its declared size, as a deflated one always did, so a
+// file opened without a budget, as the import opens each file it reads through before any write, is refused as well when
+// what it yields does not have the CRC-32 its entry declares.
 // Opened with the import's budget, a .jsonl file is refused too once a line is longer than FluentCms:Transfer:MaxLineLength,
 // before a reader holds it whole, and a refusal is the budget's, which every later open throws again.
-internal sealed class PackageEntryStream(Stream inner, string path, long declared, PackageBudget? budget, int? lineLimit) : Stream
+internal sealed class PackageEntryStream(Stream inner, string path, long declared, uint? checksum, PackageBudget? budget, int? lineLimit) : Stream
 {
+    private static readonly uint[] ChecksumTable = CreateChecksumTable();
+
     private long _read;
     private long _line;
+    private uint _checksum = uint.MaxValue;
 
     public override bool CanRead => true;
 
@@ -28,12 +34,12 @@ internal sealed class PackageEntryStream(Stream inner, string path, long declare
     }
 
     public static async Task<PackageEntryStream> OpenAsync(ZipArchiveEntry entry, CancellationToken cancellationToken) =>
-        new(await entry.OpenAsync(cancellationToken), entry.FullName, entry.Length, null, null);
+        new(await entry.OpenAsync(cancellationToken), entry.FullName, entry.Length, entry.Crc32, null, null);
 
     public static async Task<PackageEntryStream> OpenAsync(ZipArchiveEntry entry, PackageBudget budget, CancellationToken cancellationToken)
     {
         budget.Open(entry);
-        return new(await entry.OpenAsync(cancellationToken), entry.FullName, entry.Length, budget, budget.LineLimit(entry));
+        return new(await entry.OpenAsync(cancellationToken), entry.FullName, entry.Length, null, budget, budget.LineLimit(entry));
     }
 
     public override int Read(byte[] buffer, int offset, int count)
@@ -48,7 +54,7 @@ internal sealed class PackageEntryStream(Stream inner, string path, long declare
             throw Unreadable(exception);
         }
 
-        return Count(buffer.AsSpan(offset, read));
+        return Count(buffer.AsSpan(offset, read), read == 0 && count > 0);
     }
 
     public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
@@ -63,7 +69,7 @@ internal sealed class PackageEntryStream(Stream inner, string path, long declare
             throw Unreadable(exception);
         }
 
-        return Count(buffer.Span[..read]);
+        return Count(buffer.Span[..read], read == 0 && !buffer.IsEmpty);
     }
 
     public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
@@ -89,12 +95,25 @@ internal sealed class PackageEntryStream(Stream inner, string path, long declare
         base.Dispose(disposing);
     }
 
-    private int Count(ReadOnlySpan<byte> read)
+    private int Count(ReadOnlySpan<byte> read, bool ended)
     {
         _read += read.Length;
         if (_read > declared)
         {
             throw Refuse($"{path} of the package holds more than the {declared.ToString(CultureInfo.InvariantCulture)} bytes its zip entry declares.");
+        }
+
+        if (checksum is { } expected)
+        {
+            foreach (var value in read)
+            {
+                _checksum = ChecksumTable[(byte)(_checksum ^ value)] ^ (_checksum >> 8);
+            }
+
+            if (ended && ~_checksum != expected)
+            {
+                throw Refuse($"{path} of the package is not the file its zip entry declares: the {_read.ToString(CultureInfo.InvariantCulture)} bytes it yields do not have the entry's CRC-32.");
+            }
         }
 
         if (lineLimit is { } limit)
@@ -121,6 +140,24 @@ internal sealed class PackageEntryStream(Stream inner, string path, long declare
         {
             throw Refuse($"{path} of the package has a line longer than {limit.ToString(CultureInfo.InvariantCulture)} bytes, FluentCms:Transfer:MaxLineLength.");
         }
+    }
+
+    // The CRC-32 of a zip: the reflected polynomial 0xEDB88320, a byte at a time.
+    private static uint[] CreateChecksumTable()
+    {
+        var table = new uint[256];
+        for (var index = 0u; index < table.Length; index++)
+        {
+            var value = index;
+            for (var bit = 0; bit < 8; bit++)
+            {
+                value = (value & 1) == 0 ? value >> 1 : (value >> 1) ^ 0xEDB88320u;
+            }
+
+            table[index] = value;
+        }
+
+        return table;
     }
 
     // Compressed data that cannot be read refuses the package as a bound does, so that the run stops with it too.
