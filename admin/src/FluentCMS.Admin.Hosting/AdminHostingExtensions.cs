@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Routing.Patterns;
 using Microsoft.AspNetCore.StaticAssets;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -92,7 +93,10 @@ public static class AdminHostingExtensions
         string[] methods = [HttpMethods.Get, HttpMethods.Head];
         // Under the group, the package's files are routed without their base path, and the host's own files beside them are not
         // the admin's to serve; those of an app's project the host references are at the root already.
-        var assets = admin.MapStaticAssets(manifest);
+        // The package's files never change while the host runs, so they are mapped without the reload at run time that
+        // MapStaticAssets gives a build's manifest: a restore writes them later than the times the manifest holds, which that
+        // reload takes for a change, and it then sends stored gzip under the Content-Encoding of the Brotli copy (#3941).
+        var assets = (assetBase.Length == 0 ? (IEndpointRouteBuilder)admin : new WithoutRuntimeReload(admin)).MapStaticAssets(manifest);
         assets.Add(endpoint =>
         {
             var route = (RouteEndpointBuilder)endpoint;
@@ -217,6 +221,24 @@ public static class AdminHostingExtensions
         context.Response.Headers.CacheControl = "no-store";
         context.Response.ContentLength = json.Length;
         await context.Response.Body.WriteAsync(json, context.RequestAborted);
+    }
+
+    // The endpoints with a configuration where ReloadStaticAssetsAtRuntime, the switch MapStaticAssets reads, is false.
+    private sealed class WithoutRuntimeReload(IEndpointRouteBuilder endpoints) : IEndpointRouteBuilder, IServiceProvider
+    {
+        private readonly IConfiguration _configuration = new ConfigurationBuilder()
+            .AddConfiguration(endpoints.ServiceProvider.GetRequiredService<IConfiguration>())
+            .AddInMemoryCollection([new("ReloadStaticAssetsAtRuntime", "false")])
+            .Build();
+
+        public IServiceProvider ServiceProvider => this;
+
+        public ICollection<EndpointDataSource> DataSources => endpoints.DataSources;
+
+        public IApplicationBuilder CreateApplicationBuilder() => endpoints.CreateApplicationBuilder();
+
+        public object? GetService(Type serviceType) =>
+            serviceType == typeof(IConfiguration) ? _configuration : endpoints.ServiceProvider.GetService(serviceType);
     }
 
     private sealed class Conventions(params IEndpointConventionBuilder[] builders) : IEndpointConventionBuilder

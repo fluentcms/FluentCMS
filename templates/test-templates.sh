@@ -4,12 +4,14 @@
 # without, and checks that the half's manifest test fails on a manifest that disagrees. It publishes the admin app trimmed, with
 # the licence and the notices beside its index.html, adds the plugin's admin half to it and checks that the build stops without
 # the half's lazy line. Then it starts the SQLite hosts in
-# Development, reads their sample type through the Delivery API and the admin at /admin, or a 404 there for a host made with
-# --admin false, and starts one with a reference to the admin app, which it then serves with the plugin's half. When
-# FLUENTCMS_TEMPLATES_POSTGRES holds a connection string, it brings up a PostgreSQL host with `fluentcms migrations add Initial`
+# Development, reads their sample type through the Delivery API and the admin at /admin, its files as Brotli too, or a 404
+# there for a host made with --admin false, and starts one with a reference to the admin app, which it then serves with the
+# plugin's half. When FLUENTCMS_TEMPLATES_POSTGRES holds a connection string, it brings up a PostgreSQL host with `fluentcms migrations add Initial`
 # and `fluentcms migrate`.
 #
 #   templates/test-templates.sh <feed> <version> <work directory>
+#
+# The hosts listen from port 5443 up, or from FLUENTCMS_TEMPLATES_PORT.
 #
 # Everything it writes is under the work directory, the NuGet packages and the installed templates included. It needs bash 4
 # or later (Git Bash on Windows has it), curl and the .NET SDK of global.json.
@@ -329,17 +331,33 @@ check_admin() {
     || fail "/admin/config.json does not name $origin and the client fluentcms-admin: $config"
 }
 
+# #3941: the package's files, asked for with Accept-Encoding: br, come as Brotli. A host run from its build in Development, as
+# here, sent stored gzip under Content-Encoding: br; curl decodes by the label and fails on a body that does not match it.
+check_brotli() {
+  local path name headers
+  curl -V | grep -qw brotli || fail "this curl cannot decode Brotli"
+  for path in /admin/_framework/blazor.webassembly.js /admin/_content/FluentCMS.Admin/fluentcms-admin.css; do
+    name="$work/$(basename "$path")"
+    headers=$(curl -ksS -o /dev/null -D - -H 'Accept-Encoding: br' "$origin$path" | tr -d '\r')
+    grep -qix 'content-encoding: br' <<< "$headers" || fail "GET $path with Accept-Encoding: br did not answer Brotli: $headers"
+    curl -ksSf -o "$name" "$origin$path" || fail "GET $path failed"
+    curl -ksSf --compressed -H 'Accept-Encoding: br' -o "$name.decoded" "$origin$path" || fail "GET $path answered a body labelled br that is not Brotli"
+    cmp -s "$name" "$name.decoded" || fail "GET $path answered a Brotli body that is not the file"
+  done
+}
+
 step "Development certificate"
 dotnet dev-certs https
 end
 
-port=5443
+port=${FLUENTCMS_TEMPLATES_PORT:-5443}
 for sample in none blog; do
   host="HostSqlite${sample^}"
   step "$host starts on SQLite in Development and serves its sample type through the Delivery API and the admin at /admin"
   start "$host" "$port"
   check_delivery "$sample"
   check_admin
+  check_brotli
   stop
   port=$((port + 1))
   end
