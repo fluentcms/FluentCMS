@@ -146,6 +146,44 @@ public sealed class RoleGridTests : RolesTestContext
         SentNames(LastWrite(HttpMethod.Put)).ShouldBe(["content.*.read", "content.tag.read", "content.article.read", "content.article.create", "content.article.update"]);
     }
 
+    // The box of a column whose one box left is its pattern of every type proposes that box alone, and adds nothing.
+    [Fact]
+    public void TheBoxOfAColumnWithOnlyItsPatternLeftAddsNothing()
+    {
+        Roles.Add(Role(Grid, MainSite, "Grid", builtIn: false, Grant("content.article.read"), Grant("content.tag.read")));
+        var read = RoleOf(Grid)["grants"]!.DeepClone().AsArray();
+        var app = Open($"roles/{Grid:D}");
+        app.WaitForAssertion(() => Box(app, "content.article.read"));
+
+        AllInColumn(app, "content.article.read").Change(true);
+        app.FindAll(".fl-toast .fl-toast__title").Select(toast => toast.TextContent.Trim()).ShouldBe(["content.*.read was not ticked."]);
+        Save(app);
+
+        app.WaitForAssertion(() => Writes.Count.ShouldBe(1));
+        JsonNode.DeepEquals(LastWrite(HttpMethod.Put)["grants"], Sent(read)).ShouldBeTrue(LastWrite(HttpMethod.Put)["grants"]!.ToJsonString());
+    }
+
+    // A cell of several grants has no box, so the box of a row with it and only its pattern of every action left adds nothing.
+    [Fact]
+    public void TheBoxOfARowWithSeveralGrantsAndOnlyItsPatternLeftAddsNothing()
+    {
+        Roles.Add(Role(Grid, MainSite, "Grid", builtIn: false,
+            Grant("content.article.read"),
+            Grant("content.article.create"),
+            Grant("content.article.update", new JsonObject { ["locales"] = new JsonArray("fr") }),
+            Grant("content.article.update", new JsonObject { ["locales"] = new JsonArray("en") })));
+        var read = RoleOf(Grid)["grants"]!.DeepClone().AsArray();
+        var app = Open($"roles/{Grid:D}");
+        app.WaitForAssertion(() => Box(app, "content.article.update"));
+
+        AllInRow(app, "content.article.read").Change(true);
+        app.FindAll(".fl-toast .fl-toast__title").Select(toast => toast.TextContent.Trim()).ShouldBe(["content.article.* was not ticked."]);
+        Save(app);
+
+        app.WaitForAssertion(() => Writes.Count.ShouldBe(1));
+        JsonNode.DeepEquals(LastWrite(HttpMethod.Put)["grants"], Sent(read)).ShouldBeTrue(LastWrite(HttpMethod.Put)["grants"]!.ToJsonString());
+    }
+
     // The grid sends for a box what the hand-built grid sent: ticking the boxes of a row one by one and with its box sends the
     // same grants in the same order.
     [Fact]
