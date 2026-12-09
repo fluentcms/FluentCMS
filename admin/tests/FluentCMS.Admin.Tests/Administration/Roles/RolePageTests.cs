@@ -27,9 +27,9 @@ public sealed class RolePageTests : RolesTestContext
         Tick(app, "content.article.read").HasAttribute("checked").ShouldBeTrue();
         Tick(app, "content.*.read").HasAttribute("checked").ShouldBeTrue();
         Tick(app, "content.tag.read").HasAttribute("checked").ShouldBeFalse();
-        Tick(app, "content.tag.read").GetAttribute("title").ShouldBe("Given by content.*.read");
-        Tick(app, "users.manage").GetAttribute("title").ShouldBe("Given by *.manage");
-        Tick(app, "media.upload").GetAttribute("title").ShouldBe("Given by media.*");
+        Described(app, "content.tag.read").ShouldBe("Given by content.*.read");
+        Described(app, "users.manage").ShouldBe("Given by *.manage");
+        Described(app, "media.upload").ShouldBe("Given by media.* (limited)");
         app.Find("main [role=note]").TextContent.ShouldContain("*.manage, media.*");
         GrantsShown(app).ShouldBe(["content.article.update", "content.article.update", "content.*.read", "content.article.read", "*.manage", "media.*", "legacy.export"]);
         app.Find("main [data-grant='legacy.export']").TextContent.ShouldContain("Not in the catalogue of this instance.");

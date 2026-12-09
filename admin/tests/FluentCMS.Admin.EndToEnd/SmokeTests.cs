@@ -340,7 +340,7 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
         await page.GotoAsync(new Uri(Host.Admin, "roles").AbsoluteUri);
         await page.Locator("main tbody").GetByRole(AriaRole.Link, new LocatorGetByRoleOptions { Name = $"Role {Mark}", Exact = true }).ClickAsync();
         await Expect(page).ToHaveURLAsync(new Regex($"/admin/roles/{role:D}$"));
-        var read = page.GetByRole(AriaRole.Checkbox, new PageGetByRoleOptions { Name = Ui.Format(Repository.AdministrationText("Roles", "Roles.Grid.Cell.read"), "Memo"), Exact = true });
+        var read = page.GetByRole(AriaRole.Checkbox, new PageGetByRoleOptions { Name = $"Memo {Repository.AdministrationText("Roles", "Roles.Grid.Operation.read")}", Exact = true });
         await read.CheckAsync();
         await tab.AnswerAsync(
             () => page.Locator(".fl-page-header__actions").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.AdministrationText("Roles", "Roles.Editor.Save"), Exact = true }).ClickAsync(),

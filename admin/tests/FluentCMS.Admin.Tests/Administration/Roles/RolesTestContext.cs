@@ -124,9 +124,29 @@ public abstract class RolesTestContext : AdminTestContext
     internal static IElement Button(IRenderedComponent<AdminApp> app, string text) =>
         app.FindAll("button").Single(button => button.TextContent.Trim() == text || button.GetAttribute("aria-label") == text);
 
-    internal static IElement Box(IRenderedComponent<AdminApp> app, string permission) => app.Find($"main [data-box='{permission}']");
+    // The box of a permission with its marks: the cell of the grid, or the item of a check list.
+    internal static IElement Box(IRenderedComponent<AdminApp> app, string permission)
+    {
+        var found = app.Find($"main [data-box='{permission}']");
+        return found.Closest(".fl-checkbox-grid__cell") ?? found;
+    }
 
     internal static IElement Tick(IRenderedComponent<AdminApp> app, string permission) => Box(app, permission).QuerySelector("input[type=checkbox]")!;
+
+    // What a box says beside its name: the title of a check list's box, the description of a cell of the grid.
+    internal static string Described(IRenderedComponent<AdminApp> app, string permission)
+    {
+        var box = Tick(app, permission);
+        return box.GetAttribute("title")
+            ?? string.Join(" · ", (box.GetAttribute("aria-describedby") ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(id => app.Find($"#{id}").TextContent.Trim()));
+    }
+
+    // The box of the grid that ticks the row or the column of a cell.
+    internal static IElement AllInRow(IRenderedComponent<AdminApp> app, string permission) =>
+        Box(app, permission).Closest("tr")!.QuerySelector("th input[data-fl-grid-all='row']")!;
+
+    internal static IElement AllInColumn(IRenderedComponent<AdminApp> app, string permission) =>
+        app.Find($"main thead input[data-fl-grid-all='column'][data-fl-grid-column='{Tick(app, permission).GetAttribute("data-fl-grid-column")}']");
 
     internal static void Save(IRenderedComponent<AdminApp> app) => app.FindAll("main .fl-page-header__actions button")[0].Click();
 

@@ -348,6 +348,9 @@
   <data name="Roles.Grants.GivenBy" xml:space="preserve">
     <value>Given by {0}</value>
   </data>
+  <data name="Roles.Grants.LimitedPattern" xml:space="preserve">
+    <value>{0} (limited)</value>
+  </data>
   <data name="Roles.Grants.And" xml:space="preserve">
     <value>{0} · {1}</value>
   </data>
@@ -355,10 +358,10 @@
     <value>, </value>
   </data>
   <data name="Roles.Grants.Wider" xml:space="preserve">
-    <value>This role has a wider grant, {0}: a box with a line is given by it and has no grant of its own. It is listed, added and removed under “All grants”.</value>
+    <value>This role has a wider grant, {0}: a box with a line, or with a dot in the grid, is given by it and has no grant of its own. It is listed, added and removed under “All grants”.</value>
   </data>
   <data name="Roles.Grants.WiderMany" xml:space="preserve">
-    <value>This role has wider grants, {0}: a box with a line is given by one of them and has no grant of its own. They are listed, added and removed under “All grants”.</value>
+    <value>This role has wider grants, {0}: a box with a line, or with a dot in the grid, is given by one of them and has no grant of its own. They are listed, added and removed under “All grants”.</value>
   </data>
   <data name="Roles.Grid.Label" xml:space="preserve">
     <value>Permissions on content types</value>
@@ -390,41 +393,14 @@
   <data name="Roles.Grid.Operation.purge" xml:space="preserve">
     <value>Purge</value>
   </data>
-  <data name="Roles.Grid.Cell.read" xml:space="preserve">
-    <value>Read entries of {0}</value>
-  </data>
-  <data name="Roles.Grid.Cell.create" xml:space="preserve">
-    <value>Create entries of {0}</value>
-  </data>
-  <data name="Roles.Grid.Cell.update" xml:space="preserve">
-    <value>Update entries of {0}</value>
-  </data>
-  <data name="Roles.Grid.Cell.delete" xml:space="preserve">
-    <value>Delete entries of {0}</value>
-  </data>
-  <data name="Roles.Grid.Cell.publish" xml:space="preserve">
-    <value>Publish entries of {0}</value>
-  </data>
-  <data name="Roles.Grid.Cell.unpublish" xml:space="preserve">
-    <value>Unpublish entries of {0}</value>
-  </data>
-  <data name="Roles.Grid.Cell.restore" xml:space="preserve">
-    <value>Restore entries of {0}</value>
-  </data>
-  <data name="Roles.Grid.Cell.purge" xml:space="preserve">
-    <value>Purge entries of {0}</value>
-  </data>
   <data name="Roles.Grid.EveryAction" xml:space="preserve">
     <value>Every action</value>
-  </data>
-  <data name="Roles.Grid.CellEveryAction" xml:space="preserve">
-    <value>Every action on {0}</value>
   </data>
   <data name="Roles.Grid.EveryType" xml:space="preserve">
     <value>Every content type</value>
   </data>
-  <data name="Roles.Grid.EveryTypeNamed" xml:space="preserve">
-    <value>every content type</value>
+  <data name="Roles.Grid.NotOffered" xml:space="preserve">
+    <value>Not offered</value>
   </data>
   <data name="Roles.Grid.Several" xml:space="preserve">
     <value>{0} grants</value>
