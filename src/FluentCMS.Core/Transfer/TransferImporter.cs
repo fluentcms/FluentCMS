@@ -623,9 +623,10 @@ internal sealed class TransferImporter(
         }
     }
 
-    // Every file is read through PackageEntryStream, so none yields more than it declares. A stored file yields its compressed
-    // size and a deflated one stops at its declared size, so only a file whose compressed size is the larger can hold more.
-    // Each such file is read through here, at no more cost than the package, so that the package is refused before any write.
+    // Every file is read through PackageEntryStream, so none yields more than it declares. Before .NET 10.0.16 a stored file
+    // yields its compressed size, and a deflated one stops at its declared size, so only a file whose compressed size is the
+    // larger can hold more. Each such file is read through here, at no more cost than the package, and since 10.0.16 stops a
+    // stored file too, it is held to the CRC-32 of its entry as well, so that the package is refused before any write.
     // Every other file is opened, which reads its local header only, so that a compression method System.IO.Compression
     // cannot read is refused before any write too.
     private static async Task CheckEntriesAsync(ZipArchive archive, CancellationToken cancellationToken)
