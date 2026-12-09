@@ -1,9 +1,7 @@
 @* The permissions of a role (A12 to A16, A19, A20; admin/design/roles-role.html): the grid of content types by operation, the
    check lists of core's, the plugins' and the settings' permissions, and "All grants", every grant as it is stored with the
    field that adds one by its name. Each box is a view over the draft (GrantBoxes), so nothing the role was read with is lost
-   or widened by the view; the limits of a grant and the grants of a box with several are changed in the page's drawer. The
-   grid stays built on the table, not FlCheckboxGrid: its row and column of patterns are grants of their own and not "tick
-   all", and it has "2 grants" in place of a box, a lock on a box that stays tickable, and a box marked invalid. *@
+   or widened by the view; the limits of a grant and the grants of a box with several are changed in the page's drawer. *@
 @using FluentCMS.Admin.Fields
 @inject AdminContext Context
 @inject IFlToastService Toasts
@@ -52,8 +50,16 @@
     private string? adding;
     private string? addError;
 
-    // The expression the one-way values of the boxes name.
+    // The key of the row of every type and of the column of every action.
+    private const string Every = "*";
+
+    // The expressions the one-way values of the boxes and the grid name.
     private bool shown = false;
+    private IReadOnlyList<string> granted = [];
+
+    // The limited grants taken away by a clear, by permission, kept for a tick until the grants are replaced (#3610).
+    private readonly Dictionary<string, GrantDraft> cleared = new(StringComparer.Ordinal);
+    private List<GrantDraft>? clearedOf;
 
     [Parameter, EditorRequired]
     public List<GrantDraft> Grants { get; set; } = null!;
@@ -91,68 +97,169 @@
     [Parameter]
     public EventCallback<string> OnGrants { get; set; }
 
-    private GrantBoxes Boxes => new(Grants, Catalogue);
+    private GrantBoxes Boxes => new(Grants, Catalogue, cleared);
+
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(Grants, clearedOf))
+        {
+            cleared.Clear();
+            clearedOf = Grants;
+        }
+
+        // Limits are kept for a box that has no grant of its name; a grant added or removed elsewhere ends them.
+        foreach (var permission in cleared.Keys.Where(permission => Grants.Any(grant => grant.Permission == permission)).ToList())
+        {
+            cleared.Remove(permission);
+        }
+    }
 
     private int? Count(GrantTab tab) => Boxes.CountIn(tab) is var count and > 0 ? count : null;
 
+    // The grid of content types by operation (A12): the row of every type and the column of every action are cells of their own,
+    // since content.*.{operation}, content.{type}.* and content.*.* are grants and not "tick all"; a cell the catalogue does not
+    // offer and the role does not grant has no box.
     private RenderFragment Grid() => __builder =>
     {
         var boxes = Boxes;
-        <div class="fl-table-scroll" role="region" aria-label="@L["Roles.Grid.Label"]" tabindex="0">
-            <table class="fl-table">
-                <thead>
-                    <tr>
-                        <th scope="col">@L["Roles.Grid.Type"]</th>
-                        @foreach (var operation in GrantBoxes.Operations)
-                        {
-                            <th scope="col">@L[$"Roles.Grid.Operation.{operation}"]</th>
-                        }
-                        <th scope="col">@L["Roles.Grid.EveryAction"]</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var type in boxes.Types.Prepend<string?>(null))
-                    {
-                        var label = type is null ? L["Roles.Grid.EveryType"].Value : TypeLabel(type);
-                        var named = type is null ? L["Roles.Grid.EveryTypeNamed"].Value : label;
-                        <tr @key="@(type ?? "*")">
-                            <th scope="row"><span class="fl-table__title">@label</span></th>
-                            @foreach (var operation in GrantBoxes.Operations)
-                            {
-                                <td>@Cell(boxes.Box(GrantBoxes.Cell(type, operation)), L[$"Roles.Grid.Cell.{operation}", named])</td>
-                            }
-                            <td>@Cell(boxes.Box(GrantBoxes.Cell(type, null)), L["Roles.Grid.CellEveryAction", named])</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
+        var columns = boxes.Columns;
+        <FlCheckboxGrid id="@($"{id}-grid")" Label="@L["Roles.Grid.Label"]" RowTitle="@L["Roles.Grid.Type"]"
+                        Rows="@GridRows(boxes)" Columns="@GridColumns(columns)" Cells="@GridCells(boxes, columns)" Disabled="@Disabled"
+                        Value="@GridValue(boxes, columns)" ValueExpression="@(() => granted)" ValueChanged="@GridChangedAsync">
+            <CellAction Context="cell">@CellAction(boxes, cell)</CellAction>
+        </FlCheckboxGrid>
     };
 
-    private RenderFragment Cell(GrantBox box, string label) => __builder =>
+    private IReadOnlyList<FlCheckboxGridItem> GridRows(GrantBoxes boxes) =>
+        [new(Every, L["Roles.Grid.EveryType"]), .. boxes.Types.Select(type => new FlCheckboxGridItem(type, TypeLabel(type)))];
+
+    private IReadOnlyList<FlCheckboxGridItem> GridColumns(IReadOnlyList<string> columns) =>
+        [.. columns.Select(operation => new FlCheckboxGridItem(operation, L[$"Roles.Grid.Operation.{operation}"])), new(Every, L["Roles.Grid.EveryAction"])];
+
+    private IReadOnlyList<FlCheckboxGridCell> GridCells(GrantBoxes boxes, IReadOnlyList<string> columns) =>
+    [
+        .. GridRows(boxes).SelectMany(row => GridColumns(columns).Select(column => GridCell(boxes, row.Key, column.Key))),
+    ];
+
+    private FlCheckboxGridCell GridCell(GrantBoxes boxes, string row, string column)
     {
-        <span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1" data-box="@box.Permission">
-            @if (box.State == BoxState.Several)
+        if (!HasBox(boxes, row, column))
+        {
+            return new(row, column) { Text = L["Roles.Grid.NotOffered"] };
+        }
+
+        var box = boxes.Box(Permission(row, column));
+        if (box.State == BoxState.Several)
+        {
+            return new(row, column) { Text = L["Roles.Grid.Several", box.Grants.Count] };
+        }
+
+        return new(row, column)
+        {
+            Note = GivenBy(box),
+            Locked = box.State == BoxState.Granted && !Catalogue.Holds(box.Permission, RoleSite) ? L["Roles.Grants.NotHeld"].Value : null,
+            Tickable = true,
+            Invalid = box.Refused ? L["Roles.Grants.Refused"].Value : null,
+        };
+    }
+
+    // The cells ticked: those with one grant of exactly their name.
+    private static IReadOnlyList<string> GridValue(GrantBoxes boxes, IReadOnlyList<string> columns) =>
+    [
+        .. boxes.Types.Prepend(Every).SelectMany(row => columns.Append(Every).Select(column => (row, column)))
+            .Where(cell => HasBox(boxes, cell.row, cell.column) && boxes.Box(Permission(cell.row, cell.column)).State == BoxState.Granted)
+            .Select(cell => $"{cell.row}:{cell.column}"),
+    ];
+
+    // The grid proposes the whole list. A box of its own proposes one value; a box that ticks a row or a column proposes all of
+    // them, and ticks only the plain boxes the caller holds: a pattern of the row or the column of every type or action, and a
+    // permission the caller's access does not show it holds, are ticked one by one (#3610). A single value is a box of its own,
+    // unless the box of its row or its column would have proposed just that value, as when it is the one box left: the grid
+    // proposes the same for both (fluentcms/FluentCMS.Components#328), so such a box is not ticked and a toast says why. A clear
+    // takes away the grants of the boxes it names, whatever they are.
+    private async Task GridChangedAsync(IReadOnlyList<string>? proposed)
+    {
+        var boxes = Boxes;
+        var columns = boxes.Columns;
+        HashSet<string> before = [.. GridValue(boxes, columns)];
+        HashSet<string> after = [.. proposed ?? []];
+        List<(string Row, string Column)> cells = [.. boxes.Types.Prepend(Every).SelectMany(row => columns.Append(Every).Select(column => (row, column))).Where(cell => HasBox(boxes, cell.row, cell.column))];
+        List<(string Row, string Column)> added = [.. cells.Where(cell => after.Contains(Value(cell)) && !before.Contains(Value(cell)))];
+        List<(string Row, string Column)> taken = [.. cells.Where(cell => before.Contains(Value(cell)) && !after.Contains(Value(cell)))];
+        if (added.Count > 1 || (added is [var one] && Alone(boxes, cells, before, one)))
+        {
+            if (added is [var left] && !InSelectAll(left.Row, left.Column))
             {
-                @SeveralButton(box)
+                var permission = Permission(left.Row, left.Column);
+                Toasts.Show(new FlToastMessage { Title = L["Roles.Toast.NotTicked", permission], Text = L["Roles.Toast.NotTickedWhy"], Tone = FlTone.Info });
             }
-            else
-            {
-                <FlCheckbox Value="@(box.State == BoxState.Granted)" ValueExpression="@(() => shown)" ValueChanged="@(on => TickAsync(box.Permission, on))"
-                            Indeterminate="@(box.State == BoxState.Given)" Disabled="@Disabled"
-                            aria-label="@label" title="@GivenBy(box)" aria-invalid="@(box.Refused ? "true" : null)" />
-            }
-            @Marks(box)
-        </span>
+
+            added = [.. added.Where(cell => InSelectAll(cell.Row, cell.Column))];
+        }
+
+        var changed = false;
+        foreach (var cell in added)
+        {
+            changed |= boxes.Tick(Permission(cell.Row, cell.Column), true) is not null;
+        }
+
+        foreach (var cell in taken)
+        {
+            changed |= boxes.Tick(Permission(cell.Row, cell.Column), false) is not null;
+        }
+
+        if (changed)
+        {
+            await OnChanged.InvokeAsync();
+        }
+    }
+
+    private static string Value((string Row, string Column) cell) => $"{cell.Row}:{cell.Column}";
+
+    // A plain box of a type and an operation that the caller holds.
+    private bool InSelectAll(string row, string column) => row != Every && column != Every && Catalogue.Holds(Permission(row, column), RoleSite);
+
+    // Whether every other box of the cell's row, or of its column, is ticked, so that the box of that row or column proposes the
+    // cell alone. A cell of several grants has no box.
+    private static bool Alone(GrantBoxes boxes, List<(string Row, string Column)> cells, HashSet<string> ticked, (string Row, string Column) cell)
+    {
+        bool Ticked((string Row, string Column) other) => other == cell || ticked.Contains(Value(other)) || boxes.Box(Permission(other.Row, other.Column)).State == BoxState.Several;
+        return cells.Where(other => other.Row == cell.Row).All(Ticked) || cells.Where(other => other.Column == cell.Column).All(Ticked);
+    }
+
+    private static bool HasBox(GrantBoxes boxes, string row, string column) => row == Every || column == Every || boxes.Offers(row, column);
+
+    private static string Permission(string row, string column) => GrantBoxes.Cell(row == Every ? null : row, column == Every ? null : column);
+
+    // Beside a cell: the grants of a cell with several, with the lock the grid draws only on a box, or the limits of its one grant.
+    private RenderFragment CellAction(GrantBoxes boxes, FlCheckboxGridCell cell) => __builder =>
+    {
+        @if (HasBox(boxes, cell.Row, cell.Column) && boxes.Box(Permission(cell.Row, cell.Column)) is var box)
+        {
+            <span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1" data-box="@box.Permission">
+                @if (box.State == BoxState.Several)
+                {
+                    <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.SlidersHorizontal" Label="@L["Roles.Grid.GrantsOf", box.Permission]"
+                              aria-haspopup="dialog" Disabled="@Disabled" aria-invalid="@(box.Refused ? "true" : null)" OnClick="@(() => OnGrants.InvokeAsync(box.Permission))" />
+                    @LockMark(box)
+                }
+                @LimitsButton(box)
+            </span>
+        }
     };
 
-    // A lock where the role grants what the caller's access does not show it holds, and the limits beside a ticked box.
-    private RenderFragment Marks(GrantBox box) => __builder =>
+    // A lock where the role grants what the caller's access does not show it holds.
+    private RenderFragment LockMark(GrantBox box) => __builder =>
     {
         @if (box.State is BoxState.Granted or BoxState.Several && !Catalogue.Holds(box.Permission, RoleSite))
         {
             <FlIcon Icon="FlIcons.Lock" Size="FlSize.Small" /><span class="fl-visually-hidden">@L["Roles.Grants.NotHeld"]</span>
         }
+    };
+
+    // The limits beside a ticked box: an icon while the grant has none, "Limited" once it has.
+    private RenderFragment LimitsButton(GrantBox box) => __builder =>
+    {
         @if (box.Single is { } grant)
         {
             if (box.Limited)
@@ -178,11 +285,9 @@
         <div class="fl-stack fl-stack--gap-4">
             @foreach (var plugin in Boxes.Listed(GrantTab.Plugins).GroupBy(entry => Catalogue.PluginOf(entry.Name)))
             {
-                var labelId = $"{id}-plugin-{plugin.Key ?? "*"}";
-                <div class="fl-field" role="group" aria-labelledby="@labelId" @key="@(plugin.Key ?? "*")">
-                    <div class="fl-field__label" id="@labelId">@(plugin.Key is { } name ? L["Roles.Grants.OfPlugin", name] : L["Roles.Source.plugin"])</div>
+                <FlField Label="@(plugin.Key is { } name ? L["Roles.Grants.OfPlugin", name] : L["Roles.Source.plugin"])" Group @key="@(plugin.Key ?? "*")">
                     @CheckList([.. plugin])
-                </div>
+                </FlField>
             }
         </div>
     };
@@ -213,7 +318,8 @@
                         {
                             @SeveralButton(box)
                         }
-                        @Marks(box)
+                        @LockMark(box)
+                        @LimitsButton(box)
                     </span>
                 </li>
             }
@@ -276,7 +382,10 @@
             .Select(name => new FlComboboxOption(name, name)),
     ];
 
-    private string? GivenBy(GrantBox box) => box.State == BoxState.Given ? L["Roles.Grants.GivenBy", string.Join(", ", box.GivenBy)].Value : null;
+    // The patterns that give a box, each said to be limited where a grant of it is.
+    private string? GivenBy(GrantBox box) => box.State == BoxState.Given
+        ? L["Roles.Grants.GivenBy", string.Join(", ", box.GivenBy.Select(name => Boxes.HasLimits(name) ? L["Roles.Grants.LimitedPattern", name].Value : name))].Value
+        : null;
 
     // The code name of a box's permission, with the pattern that gives it and a refusal.
     private string Described(GrantBox box)
@@ -374,6 +483,7 @@
     private async Task RemoveAsync(GrantDraft grant)
     {
         Grants.Remove(grant);
+        cleared.Remove(grant.Permission);
         Toasts.Show(new FlToastMessage { Title = L["Roles.Toast.Removed", grant.Permission], Text = L["Roles.Toast.KeepChange"], Tone = FlTone.Success });
         await OnChanged.InvokeAsync();
     }
