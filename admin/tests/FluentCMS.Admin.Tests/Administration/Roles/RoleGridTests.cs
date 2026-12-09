@@ -139,6 +139,7 @@ public sealed class RoleGridTests : RolesTestContext
         AllInRow(app, "content.article.read").Change(true);
         Tick(app, "content.article.*").HasAttribute("checked").ShouldBeFalse();
         Tick(app, "content.article.*").Change(true);
+        app.FindAll(".fl-toast .fl-toast__title").Select(toast => toast.TextContent.Trim()).ShouldBe(["content.article.* was not ticked.", "content.article.* was not ticked."]);
         Save(app);
 
         app.WaitForAssertion(() => Writes.Count.ShouldBe(1));

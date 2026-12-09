@@ -486,4 +486,10 @@
   <data name="Roles.Toast.KeepChange" xml:space="preserve">
     <value>Save the role to keep the change.</value>
   </data>
+  <data name="Roles.Toast.NotTicked" xml:space="preserve">
+    <value>{0} was not ticked.</value>
+  </data>
+  <data name="Roles.Toast.NotTickedWhy" xml:space="preserve">
+    <value>Select all leaves out the patterns and the permissions you do not hold, and in this grid a tick of the last box of a full row or column reads as select all. Add it under “All grants”.</value>
+  </data>
 </root>

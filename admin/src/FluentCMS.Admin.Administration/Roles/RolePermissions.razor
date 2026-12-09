@@ -174,8 +174,9 @@
     // The grid proposes the whole list. A box of its own proposes one value; a box that ticks a row or a column proposes all of
     // them, and ticks only the plain boxes the caller holds: a pattern of the row or the column of every type or action, and a
     // permission the caller's access does not show it holds, are ticked one by one (#3610). A single value is a box of its own,
-    // unless the box of its row or its column would have proposed just that value, as when it is the one box left: then a box
-    // select-all leaves out is not ticked. A clear takes away the grants of the boxes it names, whatever they are.
+    // unless the box of its row or its column would have proposed just that value, as when it is the one box left: the grid
+    // proposes the same for both (fluentcms/FluentCMS.Components#328), so such a box is not ticked and a toast says why. A clear
+    // takes away the grants of the boxes it names, whatever they are.
     private async Task GridChangedAsync(IReadOnlyList<string>? proposed)
     {
         var boxes = Boxes;
@@ -187,6 +188,12 @@
         List<(string Row, string Column)> taken = [.. cells.Where(cell => before.Contains(Value(cell)) && !after.Contains(Value(cell)))];
         if (added.Count > 1 || (added is [var one] && Alone(boxes, cells, before, one)))
         {
+            if (added is [var left] && !InSelectAll(left.Row, left.Column))
+            {
+                var permission = Permission(left.Row, left.Column);
+                Toasts.Show(new FlToastMessage { Title = L["Roles.Toast.NotTicked", permission], Text = L["Roles.Toast.NotTickedWhy"], Tone = FlTone.Info });
+            }
+
             added = [.. added.Where(cell => InSelectAll(cell.Row, cell.Column))];
         }
 
