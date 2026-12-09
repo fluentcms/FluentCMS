@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
+using System.IO.Compression;
 using System.Net;
+using System.Text;
 using FluentCMS.Admin.Hosting;
 using FluentCMS.Core.DependencyInjection;
 using FluentCMS.Core.Identity;
@@ -384,6 +386,33 @@ public sealed class HostingStartTests : IAsyncDisposable
         page.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
+    // #3941: a restore writes the package's files later than the times its manifest holds, which the development-time handling
+    // of a build's manifest takes for files changed at run time: it sent stored gzip under the Brotli copy's Content-Encoding.
+    [Fact]
+    public async Task TheBrotliCopyOfAFileOfThePackagesBuildIsServedAsBrotli()
+    {
+        const string Script = "console.log('The admin');";
+        var compressed = Compress(Script);
+        var path = Path.Combine(_directory.FullName, "wwwroot", Package, "app.js.br");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        await File.WriteAllBytesAsync(path, compressed, AdminHost.Token);
+        var client = await StartAsync(Settings(enabled: true), endpoints: [Endpoint(Package + "index.html"), Endpoint(Package + "app.js", Script.Length), BrotliEndpoint(Package + "app.js", compressed.Length)], files: new()
+        {
+            [Package + "index.html"] = """<html><head><base href="/" /></head></html>""",
+            [Package + "app.js"] = Script,
+        });
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri("/admin/app.js", UriKind.Relative));
+        request.Headers.AcceptEncoding.ParseAdd("br");
+        using var response = await client.SendAsync(request, AdminHost.Token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        response.Content.Headers.ContentEncoding.ShouldBe(["br"]);
+        await using var body = new BrotliStream(await response.Content.ReadAsStreamAsync(AdminHost.Token), CompressionMode.Decompress);
+        using var reader = new StreamReader(body, Encoding.UTF8);
+        (await reader.ReadToEndAsync(AdminHost.Token)).ShouldBe(Script);
+    }
+
     public async ValueTask DisposeAsync()
     {
         await StopAsync();
@@ -472,6 +501,20 @@ public sealed class HostingStartTests : IAsyncDisposable
 
     private static string Endpoint(string file, int length = 0) =>
         $$"""{ "Route": "{{file}}", "AssetFile": "{{file}}", "Selectors": [], "ResponseHeaders": [{ "Name": "ETag", "Value": "\"{{file}}\"" }, { "Name": "Content-Length", "Value": "{{length}}" }, { "Name": "Last-Modified", "Value": "Mon, 07 Dec 2026 00:00:00 GMT" }], "EndpointProperties": [] }""";
+
+    private static string BrotliEndpoint(string file, int length) =>
+        $$"""{ "Route": "{{file}}", "AssetFile": "{{file}}.br", "Selectors": [{ "Name": "Content-Encoding", "Value": "br", "Quality": "0.5" }], "ResponseHeaders": [{ "Name": "Content-Encoding", "Value": "br" }, { "Name": "ETag", "Value": "\"{{file}}.br\"" }, { "Name": "Content-Length", "Value": "{{length}}" }, { "Name": "Last-Modified", "Value": "Mon, 07 Dec 2026 00:00:00 GMT" }, { "Name": "Vary", "Value": "Accept-Encoding" }], "EndpointProperties": [{ "Name": "original-resource", "Value": "\"{{file}}\"" }] }""";
+
+    private static byte[] Compress(string text)
+    {
+        using var stream = new MemoryStream();
+        using (var brotli = new BrotliStream(stream, CompressionLevel.Optimal))
+        {
+            brotli.Write(Encoding.UTF8.GetBytes(text));
+        }
+
+        return stream.ToArray();
+    }
 
     private static List<FluentCmsConfigurationException> Refusals(Exception exception) => exception switch
     {
