@@ -8,8 +8,7 @@ Each assembly of the admin carries its texts in `.resx` files beside its code, o
 
 | Assembly | Neutral files |
 | --- | --- |
-| `FluentCMS.Admin` | `admin/src/FluentCMS.Admin/Localization/AdminResources.resx`: the shell, the sign-in, the lists and the forms |
-| `FluentCMS.Admin.Components` | `admin/src/FluentCMS.Admin.Components/Resources/CmsStrings.resx`: the texts of the wrapped set, and those of the component library under it, under the library's own keys |
+| `FluentCMS.Admin` | `admin/src/FluentCMS.Admin/Localization/AdminResources.resx`: the shell, the sign-in, the lists and the forms, and the texts of the component library that `LibraryTexts` answers from these keys |
 | `FluentCMS.Admin.Administration` | one file per area, such as `Users/UsersResources.resx` and `Account/AccountResources.resx`, and `Common/CommonResources.resx` |
 | `FluentCMS.Admin.RichText` | `admin/src/FluentCMS.Admin.RichText/RichTextResources.resx` |
 | the first-party admin halves | one file each under `admin/src/plugins/`, such as `FluentCMS.Plugins.Media.Admin/MediaResources.resx` |
@@ -31,9 +30,9 @@ A text with a value in it holds format items, such as `{0} of {1} entries`. A tr
 
 ## Right to left
 
-The direction of the interface follows the culture the admin runs in: right to left for a culture whose script is Arabic, Hebrew, Thaana, Syriac, N'Ko, Adlam or Hanifi Rohingya, such as `ar`, `he`, `fa` or `ur`, or whose script subtag names one, such as `az-Arab`; left to right otherwise, as for `ar-Latn`. The admin decides this from the culture's name and not from the culture data of the browser's runtime, which has most right-to-left locales wrong. The layout uses logical properties only, so it mirrors without a change to a file. A field of an entry keeps the direction of its content locale, so an Arabic interface shows an English entry left to right.
+The direction of the interface follows the culture the admin runs in: right to left for a culture whose script is Arabic, Hebrew, Thaana, Syriac, N'Ko, Adlam or Hanifi Rohingya, such as `ar`, `he`, `fa` or `ur`, or whose script subtag names one, such as `az-Arab`; left to right otherwise, as for `ar-Latn`. The admin decides this from the culture's name and not from the culture data of the browser's runtime, which has most right-to-left locales wrong. The component library's styles and the admin's use logical properties, so the layout mirrors without a change to a file. A field of an entry keeps the direction of its content locale, so an Arabic interface shows an English entry left to right.
 
-A translation into a right-to-left language checks the admin under the pseudo-culture `ar-XB` first, and then under its own culture.
+A translation into a right-to-left language checks the admin under the pseudo-culture `ar-XB` first, and then under its own culture. No test of CI looks at a view right to left: that gate of the admin before the rebuild is not rebuilt ([#3743](https://github.com/fluentcms/FluentCMS/issues/3743)).
 
 ## The test of the keys
 
@@ -64,7 +63,7 @@ FluentCms__Admin__Cultures__Offered__0=ar-XB FluentCms__Admin__Cultures__Default
 
 Then open `https://localhost:5001/admin/`, as for the local loop of [host configuration](host-configuration.md#admin). A user cannot save a pseudo-culture as a preference, since the server's platform does not know it.
 
-The component tests sweep every routable page of each first-party assembly under both pseudo-cultures (`PseudoSweep` and `UsePseudoCulture` of `admin/tests/Shared`), and a page added without a sweep fails a test. The end-to-end tests run the admin in `ar-XB` on a publish with the property, and check every view with axe-core right to left too.
+`LocalizationTests` of `admin/tests/FluentCMS.Admin.Tests` renders the shell and every routable page of `FluentCMS.Admin` under both pseudo-cultures. The sweeps of the other assemblies' pages and the end-to-end run in `ar-XB` of the admin before the rebuild are not rebuilt ([#3743](https://github.com/fluentcms/FluentCMS/issues/3743)).
 
 ## Sending a translation
 
