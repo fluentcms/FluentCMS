@@ -201,8 +201,7 @@ jobs:
   end-to-end-browsers:
     name: End-to-end (admin, ${{ matrix.browser }})
     needs: plan
-    # Switched off for the admin rebuild (#3743); back on in slice S6
-    if: false
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.browsers)
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
