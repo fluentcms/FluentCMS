@@ -50,9 +50,9 @@ An admin on another origin signs in the same way once the API host lists its ori
 
 The admin is built for the last two versions of Chrome, Edge, Firefox and Safari, on desktop and tablet. A phone gets a readable layout that no test covers (decision AQ12 of the [admin technical specification](planning/admin-technical-spec.md#11-decisions-on-the-open-questions)).
 
-The repository's end-to-end tests drive the admin in Chromium, against a publish of the reference host and against its image, with a few smoke flows: sign-in and sign-out, a list, an entry, the administration pages and the plugins' pages.
+The repository's end-to-end tests drive the admin in Chromium, against a publish of the reference host and against its image, with a few smoke flows: sign-in and sign-out, a list, an entry, the administration pages and the plugins' pages. The same flows run every night in Firefox and in WebKit, Safari's engine, too.
 
-The view layer was rebuilt on [FluentCMS.Components](https://github.com/fluentcms/FluentCMS.Components), and some gates of the admin before it are not rebuilt ([#3743](https://github.com/fluentcms/FluentCMS/issues/3743)): the axe-core sweep of every view, the loop by the keyboard alone, the runs right to left and under the pseudo-cultures, and cases at the width of a tablet. The runs in Firefox and in WebKit, Safari's engine, are switched off.
+The view layer was rebuilt on [FluentCMS.Components](https://github.com/fluentcms/FluentCMS.Components), and some gates of the admin before it are not rebuilt ([#3743](https://github.com/fluentcms/FluentCMS/issues/3743)): the axe-core sweep of every view, the loop by the keyboard alone, the runs right to left and under the pseudo-cultures, and cases at the width of a tablet.
 
 ## Language and formats
 
