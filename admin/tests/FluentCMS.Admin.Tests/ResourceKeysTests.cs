@@ -6,12 +6,10 @@ using Xunit;
 namespace FluentCMS.Admin.Tests;
 
 // The test of the keys (spec 7): each culture's resource file of each admin assembly has every key of its neutral file, no key
-// the neutral file lacks, and the placeholders of each of its texts. The gallery's texts are no part of a translation.
+// the neutral file lacks, and the placeholders of each of its texts.
 public sealed class ResourceKeysTests
 {
     private static readonly string Sources = Path.Combine(FindRoot(), "admin", "src");
-
-    private static readonly HashSet<string> LeftOut = new(StringComparer.Ordinal) { "GalleryResources" };
 
     [Fact]
     public void EveryCultureOfEveryAssemblyHasTheKeysAndPlaceholdersOfItsNeutralFile()
@@ -75,7 +73,6 @@ public sealed class ResourceKeysTests
     private static IEnumerable<string> NeutralFiles() =>
         Directory.EnumerateFiles(Sources, "*.resx", SearchOption.AllDirectories)
             .Where(file => !Path.GetFileNameWithoutExtension(file).Contains('.', StringComparison.Ordinal))
-            .Where(file => !LeftOut.Contains(Path.GetFileNameWithoutExtension(file)))
             .Where(file => !file.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(segment => segment is "bin" or "obj"))
             .Order(StringComparer.Ordinal);
 

@@ -63,23 +63,8 @@
   <data name="Users.Invite.EmailTaken" xml:space="preserve">
     <value>A user has this email address already.</value>
   </data>
-  <data name="Users.Invite.Chosen" xml:space="preserve">
-    <value>Roles of the new user</value>
-  </data>
   <data name="Users.Invite.NoRole" xml:space="preserve">
     <value>No role chosen: the new user gets no role until one is added.</value>
-  </data>
-  <data name="Users.Invite.Role" xml:space="preserve">
-    <value>Role</value>
-  </data>
-  <data name="Users.Invite.AddRole" xml:space="preserve">
-    <value>Add the role</value>
-  </data>
-  <data name="Users.Invite.RemoveRole" xml:space="preserve">
-    <value>Remove</value>
-  </data>
-  <data name="Users.Invite.RemoveWhich" xml:space="preserve">
-    <value> the role {0} from the invitation</value>
   </data>
   <data name="Users.Invite.RolesLoading" xml:space="preserve">
     <value>Loading the roles…</value>
@@ -108,9 +93,6 @@
   <data name="Users.Invitations.Heading" xml:space="preserve">
     <value>Invitations</value>
   </data>
-  <data name="Users.Invitations.Loading" xml:space="preserve">
-    <value>Loading the invitations…</value>
-  </data>
   <data name="Users.Invitations.Failed" xml:space="preserve">
     <value>The invitations could not be loaded.</value>
   </data>
@@ -120,17 +102,11 @@
   <data name="Users.Invitations.None" xml:space="preserve">
     <value>No invitation is waiting to be accepted.</value>
   </data>
-  <data name="Users.Invitations.Roles" xml:space="preserve">
-    <value>Roles: {0}</value>
-  </data>
   <data name="Users.Invitations.NoRole" xml:space="preserve">
     <value>No role</value>
   </data>
   <data name="Users.Invitations.UnreadRole" xml:space="preserve">
     <value>a role you may not read</value>
-  </data>
-  <data name="Users.Invitations.Sent" xml:space="preserve">
-    <value>Sent {0}, open until {1}</value>
   </data>
   <data name="Users.Invitations.Revoke" xml:space="preserve">
     <value>Revoke</value>
@@ -207,17 +183,8 @@
   <data name="Users.Detail.MustChange" xml:space="preserve">
     <value>Must be changed at the next sign-in.</value>
   </data>
-  <data name="Users.Detail.NoChangeAsked" xml:space="preserve">
-    <value>No change asked for</value>
-  </data>
   <data name="Users.Detail.Deactivate" xml:space="preserve">
     <value>Deactivate</value>
-  </data>
-  <data name="Users.Detail.DeactivateQuestion" xml:space="preserve">
-    <value>Deactivate {0}? The user's sessions end and it cannot sign in until it is reactivated.</value>
-  </data>
-  <data name="Users.Detail.DeactivateConfirm" xml:space="preserve">
-    <value>Deactivate the user</value>
   </data>
   <data name="Users.Detail.Deactivated" xml:space="preserve">
     <value>The user was deactivated.</value>
@@ -228,23 +195,11 @@
   <data name="Users.Detail.Reactivated" xml:space="preserve">
     <value>The user was reactivated.</value>
   </data>
-  <data name="Users.Detail.ResetTwoFactor" xml:space="preserve">
-    <value>Reset two-factor sign-in</value>
-  </data>
-  <data name="Users.Detail.ResetQuestion" xml:space="preserve">
-    <value>Reset the two-factor sign-in of {0}? Its authenticator and recovery codes are removed and its sessions end; a role that requires two-factor sign-in asks it to enrol again.</value>
-  </data>
   <data name="Users.Detail.ResetConfirm" xml:space="preserve">
     <value>Reset two-factor sign-in</value>
   </data>
   <data name="Users.Detail.TwoFactorReset" xml:space="preserve">
     <value>The two-factor sign-in of the user was reset.</value>
-  </data>
-  <data name="Users.Detail.Cancel" xml:space="preserve">
-    <value>Cancel</value>
-  </data>
-  <data name="Users.Detail.NothingChanged" xml:space="preserve">
-    <value>Nothing was changed.</value>
   </data>
   <data name="Users.Detail.RequireChange" xml:space="preserve">
     <value>Require a password change</value>
@@ -254,9 +209,6 @@
   </data>
   <data name="Users.Detail.ChangeRequired" xml:space="preserve">
     <value>The user must change its password at its next sign-in.</value>
-  </data>
-  <data name="Users.Detail.WithdrawChange" xml:space="preserve">
-    <value>Withdraw the password change</value>
   </data>
   <data name="Users.Detail.ChangeWithdrawn" xml:space="preserve">
     <value>The user no longer has to change its password.</value>
@@ -291,17 +243,8 @@
   <data name="Users.Roles.None" xml:space="preserve">
     <value>The user has no role.</value>
   </data>
-  <data name="Users.Roles.Remove" xml:space="preserve">
-    <value>Remove</value>
-  </data>
-  <data name="Users.Roles.RemoveWhich" xml:space="preserve">
-    <value> the role {0}</value>
-  </data>
   <data name="Users.Roles.Add" xml:space="preserve">
     <value>Role to add</value>
-  </data>
-  <data name="Users.Roles.AddButton" xml:space="preserve">
-    <value>Add the role</value>
   </data>
   <data name="Users.Roles.Added" xml:space="preserve">
     <value>The role was added.</value>
@@ -335,9 +278,6 @@
   </data>
   <data name="Users.Sessions.None" xml:space="preserve">
     <value>The user is signed in nowhere.</value>
-  </data>
-  <data name="Users.Sessions.Started" xml:space="preserve">
-    <value>{0}, signed in {1}</value>
   </data>
   <data name="Users.Sessions.UnknownApp" xml:space="preserve">
     <value>An unnamed app</value>

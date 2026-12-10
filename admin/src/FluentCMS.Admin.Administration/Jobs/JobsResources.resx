@@ -15,9 +15,6 @@
   <data name="Jobs.Page.Heading" xml:space="preserve">
     <value>Jobs</value>
   </data>
-  <data name="Jobs.Filters.Label" xml:space="preserve">
-    <value>Filters</value>
-  </data>
   <data name="Jobs.Filters.Status" xml:space="preserve">
     <value>Status</value>
   </data>
@@ -123,9 +120,6 @@
   <data name="Jobs.Job.StatusChanged" xml:space="preserve">
     <value>The job is now {0}.</value>
   </data>
-  <data name="Jobs.Job.Cancel" xml:space="preserve">
-    <value>Cancel the job</value>
-  </data>
   <data name="Jobs.Job.Retry" xml:space="preserve">
     <value>Retry</value>
   </data>
@@ -140,9 +134,6 @@
   </data>
   <data name="Jobs.Job.NotDead" xml:space="preserve">
     <value>Not retried: the job is no longer dead-lettered. It is shown as it is now.</value>
-  </data>
-  <data name="Jobs.Job.Gone" xml:space="preserve">
-    <value>The job no longer exists: jobs are removed 30 days after they end.</value>
   </data>
   <data name="Jobs.Job.ChangeFailed" xml:space="preserve">
     <value>The server did not answer. Try again.</value>
@@ -179,9 +170,6 @@
   </data>
   <data name="Jobs.DeadJobs.Intro" xml:space="preserve">
     <value>Jobs that used all their attempts, and jobs that were cancelled, the last first. A retry runs one again, with as many attempts again as a new job gets.</value>
-  </data>
-  <data name="Jobs.DeadJobs.Loading" xml:space="preserve">
-    <value>Loading the dead-lettered jobs…</value>
   </data>
   <data name="Jobs.DeadJobs.Failed" xml:space="preserve">
     <value>The dead-lettered jobs could not be read.</value>
@@ -228,12 +216,6 @@
   <data name="Jobs.Events.Heading" xml:space="preserve">
     <value>Failed event deliveries</value>
   </data>
-  <data name="Jobs.Events.Intro" xml:space="preserve">
-    <value>Events that a handler could not take within its attempts, the last first. A retry delivers one again with all its attempts; a remove gives it up. To give up every failed delivery of a handler, such as one of a plugin that was removed, purge the handler.</value>
-  </data>
-  <data name="Jobs.Events.Loading" xml:space="preserve">
-    <value>Loading the failed deliveries…</value>
-  </data>
   <data name="Jobs.Events.Failed" xml:space="preserve">
     <value>The failed deliveries could not be read.</value>
   </data>
@@ -255,9 +237,6 @@
   <data name="Jobs.Events.Retry" xml:space="preserve">
     <value>Retry</value>
   </data>
-  <data name="Jobs.Events.Remove" xml:space="preserve">
-    <value>Remove</value>
-  </data>
   <data name="Jobs.Events.Which" xml:space="preserve">
     <value> {0} to {1}, {2}</value>
   </data>
@@ -267,17 +246,8 @@
   <data name="Jobs.Events.MoreFailed" xml:space="preserve">
     <value>More could not be read. Try again.</value>
   </data>
-  <data name="Jobs.Events.PurgeHandler" xml:space="preserve">
-    <value>Handler to purge</value>
-  </data>
-  <data name="Jobs.Events.PurgeHelp" xml:space="preserve">
-    <value>The handlers of the deliveries shown. A purge removes every failed delivery of the handler, those not shown too.</value>
-  </data>
   <data name="Jobs.Events.ChooseHandler" xml:space="preserve">
     <value>Choose a handler</value>
-  </data>
-  <data name="Jobs.Events.Purge" xml:space="preserve">
-    <value>Purge</value>
   </data>
   <data name="Jobs.Events.Retried" xml:space="preserve">
     <value>{0} is delivered to {1} again.</value>
@@ -300,15 +270,6 @@
   <data name="Jobs.Events.ChangeFailed" xml:space="preserve">
     <value>The server did not answer. Try again.</value>
   </data>
-  <data name="Jobs.Confirm.RetryTitle" xml:space="preserve">
-    <value>Retry the delivery?</value>
-  </data>
-  <data name="Jobs.Confirm.RetryText" xml:space="preserve">
-    <value>{0} is delivered to {1} again, with all its attempts.</value>
-  </data>
-  <data name="Jobs.Confirm.Retry" xml:space="preserve">
-    <value>Retry</value>
-  </data>
   <data name="Jobs.Confirm.RemoveTitle" xml:space="preserve">
     <value>Remove the delivery?</value>
   </data>
@@ -317,12 +278,6 @@
   </data>
   <data name="Jobs.Confirm.Remove" xml:space="preserve">
     <value>Remove</value>
-  </data>
-  <data name="Jobs.Confirm.PurgeTitle" xml:space="preserve">
-    <value>Purge the handler?</value>
-  </data>
-  <data name="Jobs.Confirm.PurgeText" xml:space="preserve">
-    <value>Every failed delivery to {0} is removed, also those not shown here, and none of them is delivered.</value>
   </data>
   <data name="Jobs.Confirm.Purge" xml:space="preserve">
     <value>Purge</value>

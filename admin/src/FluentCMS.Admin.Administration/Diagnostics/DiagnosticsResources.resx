@@ -63,9 +63,6 @@
   <data name="Diagnostics.Report.No" xml:space="preserve">
     <value>No</value>
   </data>
-  <data name="Diagnostics.Report.NameVersion" xml:space="preserve">
-    <value>{0} {1}</value>
-  </data>
   <data name="Diagnostics.Insecure.Heading" xml:space="preserve">
     <value>Insecure defaults</value>
   </data>
