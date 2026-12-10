@@ -131,8 +131,8 @@ Decision record [0007](decisions/0007-admin-sign-in-flow.md) has the admin's sid
 `branding` names and colours the admin, not the hosted sign-in pages, whose branding is the settings area `branding` of the instance ([hosted pages](host-configuration.md#hosted-pages)).
 
 - `name` is the page title and the name of the shell's logo.
-- `logoUrl` is the image of the logo and `faviconUrl` the favicon. Without them the admin shows its built-in logo and favicon, `_content/FluentCMS.Admin.Components/favicon.svg`, so a first load asks for no `/favicon.ico`. An absolute URL on another origin needs that origin in the page's `img-src`: the host adds it for the keys above, and a static host adds it to its policy.
-- `accentColor` is the accent of the theme. The admin sets it as the custom property `--fluentcms-brand-accent` on the document, with two more it derives from it: the color on the accent, black or white, whichever contrasts more, and the shade its hover and pressed states mix in. An alpha is left out of that choice.
+- `logoUrl` is the image of the logo and `faviconUrl` the favicon. Without them the admin shows its built-in logo and favicon, `_content/FluentCMS.Admin/favicon.svg`, so a first load asks for no `/favicon.ico`. An absolute URL on another origin needs that origin in the page's `img-src`: the host adds it for the keys above, and a static host adds it to its policy.
+- `accentColor` is the accent of the theme. The admin sets it as the component library's custom property `--fl-color-accent` on the document, with two more it derives from it: the color on the accent, black or white, whichever contrasts more (`--fl-color-on-accent`), and the accent as text in the light and the dark theme (`--fl-color-accent-text`). The library works out the other steps, such as hover and pressed. An alpha is left out of that choice.
 
 The admin applies the branding without a `<style>` element, so the page's `Content-Security-Policy` needs nothing more for it.
 
