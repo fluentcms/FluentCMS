@@ -44,4 +44,13 @@ The pages of administration (users, roles, keys, members, sites, settings, plugi
 </ItemGroup>
 ```
 
+The entry form, with its version history, preview, schedule and field actions, is in `FluentCMS.Admin.Editor`, which the app references and lists as lazy in the same way, so that it is fetched the first time an entry is opened; without it each form shows an error state:
+
+```xml
+<ItemGroup>
+  <PackageReference Include="FluentCMS.Admin.Editor" />
+  <BlazorWebAssemblyLazyLoad Include="FluentCMS.Admin.Editor.wasm" />
+</ItemGroup>
+```
+
 This preview holds the entry points only; section 2 of the [admin technical specification](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/admin-technical-spec.md) has the design. The guides are the [admin overview](https://github.com/fluentcms/FluentCMS/blob/main/docs/admin.md), [admin configuration](https://github.com/fluentcms/FluentCMS/blob/main/docs/admin-configuration.md), for `config.json`, and [translating the admin](https://github.com/fluentcms/FluentCMS/blob/main/docs/admin-translating.md).

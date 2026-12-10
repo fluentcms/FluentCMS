@@ -59,6 +59,7 @@
   <ItemGroup>
     <!-- Core's administration pages, the part of the admin that an app loads lazily (spec 2.6). -->
     <InternalsVisibleTo Include="FluentCMS.Admin.Administration" />
+    <InternalsVisibleTo Include="FluentCMS.Admin.Editor" />
     <InternalsVisibleTo Include="FluentCMS.Admin.Tests" />
     <InternalsVisibleTo Include="FluentCMS.Admin.ApiTests" />
     <InternalsVisibleTo Include="FluentCMS.Admin.RichText.Tests" />

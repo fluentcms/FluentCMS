@@ -810,6 +810,9 @@
   <data name="Content.Form.Heading" xml:space="preserve">
     <value>Entry</value>
   </data>
+  <data name="Content.Form.EditorFailed" xml:space="preserve">
+    <value>The entry form could not be loaded.</value>
+  </data>
   <data name="Content.Form.Loading" xml:space="preserve">
     <value>Loading the entry…</value>
   </data>

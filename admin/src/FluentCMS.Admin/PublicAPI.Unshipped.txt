@@ -9,123 +9,6 @@ override FluentCMS.Admin.Content.ContentEntryPage.OnInitialized() -> void
 override FluentCMS.Admin.Content.ContentEntryPage.OnParametersSetAsync() -> System.Threading.Tasks.Task!
 FluentCMS.Admin.Content.ContentEntryPage.Type.get -> string!
 FluentCMS.Admin.Content.ContentEntryPage.Type.set -> void
-FluentCMS.Admin.Content.ContentForm
-FluentCMS.Admin.Content.ContentForm.CaptureDraft() -> FluentCMS.Admin.Forms.FormDraft!
-FluentCMS.Admin.Content.ContentForm.ContentForm() -> void
-FluentCMS.Admin.Content.ContentForm.DisposeAsync() -> System.Threading.Tasks.ValueTask
-FluentCMS.Admin.Content.ContentForm.Id.get -> System.Guid?
-FluentCMS.Admin.Content.ContentForm.Id.set -> void
-FluentCMS.Admin.Content.ContentForm.Locale.get -> string?
-FluentCMS.Admin.Content.ContentForm.Locale.set -> void
-FluentCMS.Admin.Content.ContentForm.OnSaved.get -> Microsoft.AspNetCore.Components.EventCallback<FluentCMS.Admin.Api.ContentEntry!>
-FluentCMS.Admin.Content.ContentForm.OnSaved.set -> void
-override FluentCMS.Admin.Content.ContentForm.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
-override FluentCMS.Admin.Content.ContentForm.OnParametersSetAsync() -> System.Threading.Tasks.Task!
-FluentCMS.Admin.Content.ContentForm.Type.get -> string!
-FluentCMS.Admin.Content.ContentForm.Type.set -> void
-FluentCMS.Admin.Content.EntryLastVersions
-FluentCMS.Admin.Content.EntryLastVersions.Dispose() -> void
-FluentCMS.Admin.Content.EntryLastVersions.EntryId.get -> System.Guid
-FluentCMS.Admin.Content.EntryLastVersions.EntryId.set -> void
-FluentCMS.Admin.Content.EntryLastVersions.EntryLastVersions() -> void
-FluentCMS.Admin.Content.EntryLastVersions.Locale.get -> string?
-FluentCMS.Admin.Content.EntryLastVersions.Locale.set -> void
-FluentCMS.Admin.Content.EntryLastVersions.OnNewest.get -> Microsoft.AspNetCore.Components.EventCallback<(int Version, string! By)>
-FluentCMS.Admin.Content.EntryLastVersions.OnNewest.set -> void
-override FluentCMS.Admin.Content.EntryLastVersions.OnParametersSetAsync() -> System.Threading.Tasks.Task!
-FluentCMS.Admin.Content.EntryLastVersions.OnViewAll.get -> Microsoft.AspNetCore.Components.EventCallback
-FluentCMS.Admin.Content.EntryLastVersions.OnViewAll.set -> void
-FluentCMS.Admin.Content.EntryLastVersions.Site.get -> string?
-FluentCMS.Admin.Content.EntryLastVersions.Site.set -> void
-FluentCMS.Admin.Content.EntryLastVersions.Type.get -> string!
-FluentCMS.Admin.Content.EntryLastVersions.Type.set -> void
-FluentCMS.Admin.Content.EntryLastVersions.Version.get -> int
-FluentCMS.Admin.Content.EntryLastVersions.Version.set -> void
-FluentCMS.Admin.Content.EntryPreview
-FluentCMS.Admin.Content.EntryPreview.DisposeAsync() -> System.Threading.Tasks.ValueTask
-FluentCMS.Admin.Content.EntryPreview.EntryId.get -> System.Guid
-FluentCMS.Admin.Content.EntryPreview.EntryId.set -> void
-FluentCMS.Admin.Content.EntryPreview.EntryPreview() -> void
-FluentCMS.Admin.Content.EntryPreview.Locale.get -> string?
-FluentCMS.Admin.Content.EntryPreview.Locale.set -> void
-override FluentCMS.Admin.Content.EntryPreview.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
-FluentCMS.Admin.Content.EntryPreview.OnClose.get -> Microsoft.AspNetCore.Components.EventCallback
-FluentCMS.Admin.Content.EntryPreview.OnClose.set -> void
-override FluentCMS.Admin.Content.EntryPreview.OnParametersSetAsync() -> System.Threading.Tasks.Task!
-FluentCMS.Admin.Content.EntryPreview.Site.get -> string?
-FluentCMS.Admin.Content.EntryPreview.Site.set -> void
-FluentCMS.Admin.Content.EntryPreview.Status.get -> string?
-FluentCMS.Admin.Content.EntryPreview.Status.set -> void
-FluentCMS.Admin.Content.EntryPreview.TokenLocale.get -> string?
-FluentCMS.Admin.Content.EntryPreview.TokenLocale.set -> void
-FluentCMS.Admin.Content.EntryPreview.Type.get -> string!
-FluentCMS.Admin.Content.EntryPreview.Type.set -> void
-FluentCMS.Admin.Content.EntryPreview.Version.get -> int
-FluentCMS.Admin.Content.EntryPreview.Version.set -> void
-FluentCMS.Admin.Content.EntryPreview.Width.get -> string!
-FluentCMS.Admin.Content.EntryPreview.Width.set -> void
-FluentCMS.Admin.Content.EntryPreview.WidthChanged.get -> Microsoft.AspNetCore.Components.EventCallback<string!>
-FluentCMS.Admin.Content.EntryPreview.WidthChanged.set -> void
-FluentCMS.Admin.Content.EntryVersionsPanel
-FluentCMS.Admin.Content.EntryVersionsPanel.ContentLocale.get -> string?
-FluentCMS.Admin.Content.EntryVersionsPanel.ContentLocale.set -> void
-FluentCMS.Admin.Content.EntryVersionsPanel.Dispose() -> void
-FluentCMS.Admin.Content.EntryVersionsPanel.DraftVersion.get -> int
-FluentCMS.Admin.Content.EntryVersionsPanel.DraftVersion.set -> void
-FluentCMS.Admin.Content.EntryVersionsPanel.EntryId.get -> System.Guid
-FluentCMS.Admin.Content.EntryVersionsPanel.EntryId.set -> void
-FluentCMS.Admin.Content.EntryVersionsPanel.EntryVersionsPanel() -> void
-FluentCMS.Admin.Content.EntryVersionsPanel.Locale.get -> string?
-FluentCMS.Admin.Content.EntryVersionsPanel.Locale.set -> void
-FluentCMS.Admin.Content.EntryVersionsPanel.MayRestore.get -> bool
-FluentCMS.Admin.Content.EntryVersionsPanel.MayRestore.set -> void
-FluentCMS.Admin.Content.EntryVersionsPanel.OnClose.get -> Microsoft.AspNetCore.Components.EventCallback
-FluentCMS.Admin.Content.EntryVersionsPanel.OnClose.set -> void
-override FluentCMS.Admin.Content.EntryVersionsPanel.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
-override FluentCMS.Admin.Content.EntryVersionsPanel.OnParametersSetAsync() -> System.Threading.Tasks.Task!
-FluentCMS.Admin.Content.EntryVersionsPanel.OnRestore.get -> Microsoft.AspNetCore.Components.EventCallback<int>
-FluentCMS.Admin.Content.EntryVersionsPanel.OnRestore.set -> void
-FluentCMS.Admin.Content.EntryVersionsPanel.Open.get -> bool
-FluentCMS.Admin.Content.EntryVersionsPanel.Open.set -> void
-FluentCMS.Admin.Content.EntryVersionsPanel.Site.get -> string?
-FluentCMS.Admin.Content.EntryVersionsPanel.Site.set -> void
-FluentCMS.Admin.Content.EntryVersionsPanel.Type.get -> FluentCMS.Admin.Api.SchemaTypeDescription!
-FluentCMS.Admin.Content.EntryVersionsPanel.Type.set -> void
-FluentCMS.Admin.Content.EntryVersionsPanel.Unsaved.get -> bool
-FluentCMS.Admin.Content.EntryVersionsPanel.Unsaved.set -> void
-FluentCMS.Admin.Content.VersionComparison
-FluentCMS.Admin.Content.VersionComparison.ContentLocale.get -> string?
-FluentCMS.Admin.Content.VersionComparison.ContentLocale.set -> void
-FluentCMS.Admin.Content.VersionComparison.Dispose() -> void
-FluentCMS.Admin.Content.VersionComparison.EntryId.get -> System.Guid
-FluentCMS.Admin.Content.VersionComparison.EntryId.set -> void
-FluentCMS.Admin.Content.VersionComparison.From.get -> int
-FluentCMS.Admin.Content.VersionComparison.From.set -> void
-FluentCMS.Admin.Content.VersionComparison.Locale.get -> string?
-FluentCMS.Admin.Content.VersionComparison.Locale.set -> void
-override FluentCMS.Admin.Content.VersionComparison.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
-override FluentCMS.Admin.Content.VersionComparison.OnInitializedAsync() -> System.Threading.Tasks.Task!
-FluentCMS.Admin.Content.VersionComparison.Site.get -> string?
-FluentCMS.Admin.Content.VersionComparison.Site.set -> void
-FluentCMS.Admin.Content.VersionComparison.To.get -> int
-FluentCMS.Admin.Content.VersionComparison.To.set -> void
-FluentCMS.Admin.Content.VersionComparison.Type.get -> FluentCMS.Admin.Api.SchemaTypeDescription!
-FluentCMS.Admin.Content.VersionComparison.Type.set -> void
-FluentCMS.Admin.Content.VersionComparison.VersionComparison() -> void
-FluentCMS.Admin.Content.FieldActionMenu
-FluentCMS.Admin.Content.FieldActionMenu.Actions.get -> System.Collections.Generic.IReadOnlyList<(FluentCMS.Admin.Plugins.AdminPluginManifest! Half, FluentCMS.Admin.Plugins.AdminManifestFieldAction! Declared)>!
-FluentCMS.Admin.Content.FieldActionMenu.Actions.set -> void
-FluentCMS.Admin.Content.FieldActionMenu.Context.get -> System.Func<FluentCMS.Admin.Actions.FieldActionContext!>!
-FluentCMS.Admin.Content.FieldActionMenu.Context.set -> void
-FluentCMS.Admin.Content.FieldActionMenu.Dispose() -> void
-FluentCMS.Admin.Content.FieldActionMenu.FieldActionMenu() -> void
-FluentCMS.Admin.Content.FieldActionMenu.FieldLabel.get -> string!
-FluentCMS.Admin.Content.FieldActionMenu.FieldLabel.set -> void
-override FluentCMS.Admin.Content.FieldActionMenu.OnInitialized() -> void
-FluentCMS.Admin.Content.FieldActionMenu.OnResult.get -> Microsoft.AspNetCore.Components.EventCallback<System.Text.Json.Nodes.JsonNode?>
-FluentCMS.Admin.Content.FieldActionMenu.OnResult.set -> void
-FluentCMS.Admin.Content.FieldActionMenu.OnResultIn.get -> System.Func<string!, string!, System.Text.Json.Nodes.JsonNode?, System.Threading.Tasks.Task<string?>!>?
-FluentCMS.Admin.Content.FieldActionMenu.OnResultIn.set -> void
 const FluentCMS.Admin.Configuration.BrandingHead.AccentProperty = "--fl-color-accent" -> string!
 FluentCMS.Admin.Accessibility.HeadingFocus
 FluentCMS.Admin.Accessibility.HeadingFocus.Enabled.get -> bool
@@ -187,6 +70,17 @@ FluentCMS.Admin.Content.DateListCell
 FluentCMS.Admin.Content.DateListCell.DateListCell() -> void
 FluentCMS.Admin.Content.DateTimeListCell
 FluentCMS.Admin.Content.DateTimeListCell.DateTimeListCell() -> void
+FluentCMS.Admin.Content.EntryForm
+FluentCMS.Admin.Content.EntryForm.EntryForm() -> void
+FluentCMS.Admin.Content.EntryForm.Id.get -> System.Guid?
+FluentCMS.Admin.Content.EntryForm.Id.set -> void
+FluentCMS.Admin.Content.EntryForm.Locale.get -> string?
+FluentCMS.Admin.Content.EntryForm.Locale.set -> void
+FluentCMS.Admin.Content.EntryForm.OnSaved.get -> Microsoft.AspNetCore.Components.EventCallback<FluentCMS.Admin.Api.ContentEntry!>
+FluentCMS.Admin.Content.EntryForm.OnSaved.set -> void
+FluentCMS.Admin.Content.EntryForm.Type.get -> string!
+FluentCMS.Admin.Content.EntryForm.Type.set -> void
+override FluentCMS.Admin.Content.EntryForm.OnInitializedAsync() -> System.Threading.Tasks.Task!
 FluentCMS.Admin.Content.EntryPanel
 FluentCMS.Admin.Content.EntryPanel.DisposeAsync() -> System.Threading.Tasks.ValueTask
 FluentCMS.Admin.Content.EntryPanel.EntryPanel() -> void
@@ -211,34 +105,6 @@ FluentCMS.Admin.Content.EntryPanel.PanelId.get -> string!
 FluentCMS.Admin.Content.EntryPanel.PanelId.set -> void
 FluentCMS.Admin.Content.EntryPanel.Type.get -> FluentCMS.Admin.Api.SchemaTypeDescription!
 FluentCMS.Admin.Content.EntryPanel.Type.set -> void
-FluentCMS.Admin.Content.EntryInTrash
-FluentCMS.Admin.Content.EntryInTrash.Back.get -> Microsoft.AspNetCore.Components.RenderFragment?
-FluentCMS.Admin.Content.EntryInTrash.Back.set -> void
-FluentCMS.Admin.Content.EntryInTrash.Entry.get -> FluentCMS.Admin.Api.ContentEntry!
-FluentCMS.Admin.Content.EntryInTrash.Entry.set -> void
-FluentCMS.Admin.Content.EntryInTrash.EntryInTrash() -> void
-FluentCMS.Admin.Content.EntryInTrash.Locale.get -> string?
-FluentCMS.Admin.Content.EntryInTrash.Locale.set -> void
-FluentCMS.Admin.Content.EntryInTrash.MayRestore.get -> bool
-FluentCMS.Admin.Content.EntryInTrash.MayRestore.set -> void
-FluentCMS.Admin.Content.EntryInTrash.OnRestored.get -> Microsoft.AspNetCore.Components.EventCallback
-FluentCMS.Admin.Content.EntryInTrash.OnRestored.set -> void
-FluentCMS.Admin.Content.EntryInTrash.Site.get -> string?
-FluentCMS.Admin.Content.EntryInTrash.Site.set -> void
-FluentCMS.Admin.Content.EntryInTrash.Type.get -> FluentCMS.Admin.Api.SchemaTypeDescription!
-FluentCMS.Admin.Content.EntryInTrash.Type.set -> void
-FluentCMS.Admin.Content.EntryTrashDialog
-FluentCMS.Admin.Content.EntryTrashDialog.Days.get -> int?
-FluentCMS.Admin.Content.EntryTrashDialog.Days.set -> void
-FluentCMS.Admin.Content.EntryTrashDialog.EntryTrashDialog() -> void
-FluentCMS.Admin.Content.EntryTrashDialog.OnCancel.get -> Microsoft.AspNetCore.Components.EventCallback
-FluentCMS.Admin.Content.EntryTrashDialog.OnCancel.set -> void
-FluentCMS.Admin.Content.EntryTrashDialog.OnConfirm.get -> Microsoft.AspNetCore.Components.EventCallback
-FluentCMS.Admin.Content.EntryTrashDialog.OnConfirm.set -> void
-FluentCMS.Admin.Content.EntryTrashDialog.Open.get -> bool
-FluentCMS.Admin.Content.EntryTrashDialog.Open.set -> void
-FluentCMS.Admin.Content.EntryTrashDialog.Unsaved.get -> bool
-FluentCMS.Admin.Content.EntryTrashDialog.Unsaved.set -> void
 FluentCMS.Admin.Content.JsonListCell
 FluentCMS.Admin.Content.JsonListCell.JsonListCell() -> void
 FluentCMS.Admin.Content.ListSelectionBar
@@ -515,17 +381,11 @@ static FluentCMS.Admin.AdminHostBuilderExtensions.AddFluentCmsAdmin<TResources>(
 ~override FluentCMS.Admin.Configuration.ConfigurationErrorPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.BooleanListCell.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.ContentEntryPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
-~override FluentCMS.Admin.Content.ContentForm.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.ContentListPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.DateListCell.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.DateTimeListCell.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
-~override FluentCMS.Admin.Content.EntryLastVersions.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override FluentCMS.Admin.Content.EntryForm.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.EntryPanel.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
-~override FluentCMS.Admin.Content.EntryInTrash.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
-~override FluentCMS.Admin.Content.EntryPreview.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
-~override FluentCMS.Admin.Content.EntryTrashDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
-~override FluentCMS.Admin.Content.EntryVersionsPanel.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
-~override FluentCMS.Admin.Content.FieldActionMenu.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.JsonListCell.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.ListSelectionBar.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.ListToolbar.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
@@ -533,7 +393,6 @@ static FluentCMS.Admin.AdminHostBuilderExtensions.AddFluentCmsAdmin<TResources>(
 ~override FluentCMS.Admin.Content.RelationListCell.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.SelectListCell.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.TextValueListCell.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
-~override FluentCMS.Admin.Content.VersionComparison.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Content.BulkProgressDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Dashboard.DashboardCard.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Dashboard.DashboardView.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
@@ -565,125 +424,6 @@ static FluentCMS.Admin.AdminHostBuilderExtensions.AddFluentCmsAdmin<TResources>(
 ~override FluentCMS.Admin.Shell.SiteSwitcher.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Shell.StateCard.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override FluentCMS.Admin.Shell.UserMenu.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
-FluentCMS.Admin.Content.EntryInfoCard
-FluentCMS.Admin.Content.EntryInfoCard.EntryInfoCard() -> void
-FluentCMS.Admin.Content.EntrySchedule
-FluentCMS.Admin.Content.EntrySchedule.EntrySchedule() -> void
-FluentCMS.Admin.Content.EntryStatusCard
-FluentCMS.Admin.Content.EntryStatusCard.EntryStatusCard() -> void
-FluentCMS.Admin.Content.NewLocaleNotice
-FluentCMS.Admin.Content.NewLocaleNotice.NewLocaleNotice() -> void
-FluentCMS.Admin.Content.SchedulePopover
-FluentCMS.Admin.Content.SchedulePopover.SchedulePopover() -> void
-FluentCMS.Admin.Content.SideBySideField
-FluentCMS.Admin.Content.SideBySideField.SideBySideField() -> void
-~override FluentCMS.Admin.Content.SideBySideField.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
-FluentCMS.Admin.Content.SideBySideField.Field.get -> FluentCMS.Admin.Api.SchemaFieldDescription!
-FluentCMS.Admin.Content.SideBySideField.Field.set -> void
-FluentCMS.Admin.Content.SideBySideField.Other.set -> void
-FluentCMS.Admin.Content.SideBySideField.Other.get -> FluentCMS.Admin.Api.ContentEntry!
-FluentCMS.Admin.Content.SideBySideField.Title.get -> bool
-FluentCMS.Admin.Content.SideBySideField.Title.set -> void
-~override FluentCMS.Admin.Content.SchedulePopover.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
-FluentCMS.Admin.Content.SchedulePopover.Id.get -> string!
-FluentCMS.Admin.Content.SchedulePopover.Id.set -> void
-FluentCMS.Admin.Content.SchedulePopover.Type.get -> string!
-FluentCMS.Admin.Content.SchedulePopover.Type.set -> void
-FluentCMS.Admin.Content.SchedulePopover.Entry.get -> FluentCMS.Admin.Api.ContentEntry!
-FluentCMS.Admin.Content.SchedulePopover.Entry.set -> void
-FluentCMS.Admin.Content.SchedulePopover.Site.get -> string?
-FluentCMS.Admin.Content.SchedulePopover.Site.set -> void
-FluentCMS.Admin.Content.SchedulePopover.Locale.get -> string?
-FluentCMS.Admin.Content.SchedulePopover.Locale.set -> void
-FluentCMS.Admin.Content.SchedulePopover.LocaleCode.get -> string?
-FluentCMS.Admin.Content.SchedulePopover.LocaleCode.set -> void
-FluentCMS.Admin.Content.SchedulePopover.Moving.get -> string?
-FluentCMS.Admin.Content.SchedulePopover.Moving.set -> void
-FluentCMS.Admin.Content.SchedulePopover.Actions.get -> System.Collections.Generic.IReadOnlyList<string!>!
-FluentCMS.Admin.Content.SchedulePopover.Actions.set -> void
-FluentCMS.Admin.Content.SchedulePopover.Unsaved.get -> bool
-FluentCMS.Admin.Content.SchedulePopover.Unsaved.set -> void
-FluentCMS.Admin.Content.SchedulePopover.OnScheduled.set -> void
-FluentCMS.Admin.Content.SchedulePopover.OnScheduled.get -> Microsoft.AspNetCore.Components.EventCallback<FluentCMS.Admin.Api.ContentEntry!>
-override FluentCMS.Admin.Content.SchedulePopover.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
-~override FluentCMS.Admin.Content.NewLocaleNotice.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
-FluentCMS.Admin.Content.NewLocaleNotice.Type.get -> string!
-FluentCMS.Admin.Content.NewLocaleNotice.Type.set -> void
-FluentCMS.Admin.Content.NewLocaleNotice.Id.get -> System.Guid
-FluentCMS.Admin.Content.NewLocaleNotice.Id.set -> void
-FluentCMS.Admin.Content.NewLocaleNotice.LocaleCode.get -> string!
-FluentCMS.Admin.Content.NewLocaleNotice.LocaleCode.set -> void
-FluentCMS.Admin.Content.NewLocaleNotice.Locales.get -> System.Collections.Generic.IReadOnlyDictionary<string!, FluentCMS.Admin.Api.ContentEntry!>?
-FluentCMS.Admin.Content.NewLocaleNotice.Locales.set -> void
-FluentCMS.Admin.Content.NewLocaleNotice.MaySave.get -> bool
-FluentCMS.Admin.Content.NewLocaleNotice.MaySave.set -> void
-FluentCMS.Admin.Content.NewLocaleNotice.Unsaved.get -> bool
-FluentCMS.Admin.Content.NewLocaleNotice.Unsaved.set -> void
-FluentCMS.Admin.Content.NewLocaleNotice.OnCopy.get -> System.Func<FluentCMS.Admin.Api.ContentEntry!, bool>?
-FluentCMS.Admin.Content.NewLocaleNotice.OnCopy.set -> void
-FluentCMS.Admin.Content.NewLocaleNotice.Dispose() -> void
-FluentCMS.Admin.Content.EntryStatusCard.Dispose() -> void
-override FluentCMS.Admin.Content.NewLocaleNotice.OnParametersSetAsync() -> System.Threading.Tasks.Task!
-~override FluentCMS.Admin.Content.EntryStatusCard.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
-FluentCMS.Admin.Content.EntryStatusCard.Type.get -> FluentCMS.Admin.Api.SchemaTypeDescription!
-FluentCMS.Admin.Content.EntryStatusCard.Type.set -> void
-FluentCMS.Admin.Content.EntryStatusCard.Entry.get -> FluentCMS.Admin.Api.ContentEntry?
-FluentCMS.Admin.Content.EntryStatusCard.Entry.set -> void
-FluentCMS.Admin.Content.EntryStatusCard.EntryId.get -> System.Guid?
-FluentCMS.Admin.Content.EntryStatusCard.EntryId.set -> void
-FluentCMS.Admin.Content.EntryStatusCard.Site.get -> string?
-FluentCMS.Admin.Content.EntryStatusCard.Site.set -> void
-FluentCMS.Admin.Content.EntryStatusCard.Locale.get -> string?
-FluentCMS.Admin.Content.EntryStatusCard.LocaleCode.get -> string?
-FluentCMS.Admin.Content.EntryStatusCard.Locale.set -> void
-FluentCMS.Admin.Content.EntryStatusCard.LocaleCode.set -> void
-FluentCMS.Admin.Content.EntryStatusCard.Locales.get -> System.Collections.Generic.IReadOnlyDictionary<string!, FluentCMS.Admin.Api.ContentEntry!>?
-FluentCMS.Admin.Content.EntryStatusCard.Locales.set -> void
-FluentCMS.Admin.Content.EntryStatusCard.Access.get -> FluentCMS.Admin.Api.TypeAccessInfo?
-FluentCMS.Admin.Content.EntryStatusCard.Access.set -> void
-FluentCMS.Admin.Content.EntryStatusCard.MayUnpublish.get -> bool
-FluentCMS.Admin.Content.EntryStatusCard.MayUnpublish.set -> void
-FluentCMS.Admin.Content.EntryStatusCard.MayDiscard.get -> bool
-FluentCMS.Admin.Content.EntryStatusCard.MayDiscard.set -> void
-FluentCMS.Admin.Content.EntryStatusCard.Unsaved.get -> bool
-FluentCMS.Admin.Content.EntryStatusCard.Unsaved.set -> void
-FluentCMS.Admin.Content.EntryStatusCard.OnScheduleChanged.get -> Microsoft.AspNetCore.Components.EventCallback<FluentCMS.Admin.Api.ContentEntry!>
-FluentCMS.Admin.Content.EntryStatusCard.OnScheduleChanged.set -> void
-FluentCMS.Admin.Content.EntryStatusCard.OnUnpublish.get -> Microsoft.AspNetCore.Components.EventCallback
-FluentCMS.Admin.Content.EntryStatusCard.OnUnpublish.set -> void
-FluentCMS.Admin.Content.EntryStatusCard.OnDiscard.get -> Microsoft.AspNetCore.Components.EventCallback
-FluentCMS.Admin.Content.EntryStatusCard.OnDiscard.set -> void
-FluentCMS.Admin.Content.EntryStatusCard.OnCompare.get -> Microsoft.AspNetCore.Components.EventCallback<FluentCMS.Admin.Api.ContentEntry?>
-FluentCMS.Admin.Content.EntryStatusCard.OnCompare.set -> void
-override FluentCMS.Admin.Content.EntryStatusCard.OnParametersSetAsync() -> System.Threading.Tasks.Task!
-~override FluentCMS.Admin.Content.EntryInfoCard.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
-FluentCMS.Admin.Content.EntryInfoCard.Type.get -> FluentCMS.Admin.Api.SchemaTypeDescription!
-FluentCMS.Admin.Content.EntryInfoCard.Type.set -> void
-FluentCMS.Admin.Content.EntryInfoCard.Id.get -> System.Guid
-FluentCMS.Admin.Content.EntryInfoCard.Id.set -> void
-FluentCMS.Admin.Content.EntryInfoCard.Entry.get -> FluentCMS.Admin.Api.ContentEntry?
-FluentCMS.Admin.Content.EntryInfoCard.Entry.set -> void
-FluentCMS.Admin.Content.EntryInfoCard.Locales.get -> System.Collections.Generic.IReadOnlyDictionary<string!, FluentCMS.Admin.Api.ContentEntry!>?
-FluentCMS.Admin.Content.EntryInfoCard.Locales.set -> void
-~override FluentCMS.Admin.Content.EntrySchedule.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
-FluentCMS.Admin.Content.EntrySchedule.Type.get -> string!
-FluentCMS.Admin.Content.EntrySchedule.Type.set -> void
-FluentCMS.Admin.Content.EntrySchedule.Entry.get -> FluentCMS.Admin.Api.ContentEntry!
-FluentCMS.Admin.Content.EntrySchedule.Entry.set -> void
-FluentCMS.Admin.Content.EntrySchedule.Site.get -> string?
-FluentCMS.Admin.Content.EntrySchedule.Site.set -> void
-FluentCMS.Admin.Content.EntrySchedule.Locale.get -> string?
-FluentCMS.Admin.Content.EntrySchedule.LocaleCode.get -> string?
-FluentCMS.Admin.Content.EntrySchedule.Locale.set -> void
-FluentCMS.Admin.Content.EntrySchedule.LocaleCode.set -> void
-FluentCMS.Admin.Content.EntrySchedule.MayPublish.get -> bool
-FluentCMS.Admin.Content.EntrySchedule.MayPublish.set -> void
-FluentCMS.Admin.Content.EntrySchedule.MayUnpublish.get -> bool
-FluentCMS.Admin.Content.EntrySchedule.MayUnpublish.set -> void
-FluentCMS.Admin.Content.EntrySchedule.Unsaved.get -> bool
-FluentCMS.Admin.Content.EntrySchedule.Unsaved.set -> void
-FluentCMS.Admin.Content.EntrySchedule.OnChanged.get -> Microsoft.AspNetCore.Components.EventCallback<FluentCMS.Admin.Api.ContentEntry!>
-FluentCMS.Admin.Content.EntrySchedule.OnChanged.set -> void
 FluentCMS.Admin.Content.ListToolbar.Flush.get -> bool
 FluentCMS.Admin.Content.ListToolbar.Flush.set -> void
 FluentCMS.Admin.Content.ListToolbar.IdPrefix.get -> string!

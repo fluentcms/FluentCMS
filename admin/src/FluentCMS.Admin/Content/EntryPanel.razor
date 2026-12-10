@@ -13,12 +13,12 @@
         @if (Open)
         {
             <CascadingValue Value="this" IsFixed="true">
-                <ContentForm @ref="form" @key="opened" Type="@Type.Name" Id="@EntryId" Locale="@Locale" OnSaved="SavedAsync" />
+                <EntryForm @ref="host" @key="opened" Type="@Type.Name" Id="@EntryId" Locale="@Locale" OnSaved="SavedAsync" />
             </CascadingValue>
         }
     </ChildContent>
     <Footer>
-        @form?.PanelFoot
+        @Form?.PanelFoot
     </Footer>
 </FlDrawer>
 <FlDialog id="@($"{PanelId}-close-dialog")" Alert Size="FlSize.Small" Title="@L["Content.Panel.Leave.Title"]" aria-describedby="@($"{PanelId}-close-dialog-text")"
@@ -33,7 +33,7 @@
 </FlDialog>
 
 @code {
-    private ContentForm? form;
+    private EntryForm? host;
     private bool shown;
     private bool asking;
     private bool wasOpen;
@@ -90,7 +90,9 @@
         ?? (Title is { Length: > 0 } given ? given
             : EntryId is null ? L["Content.Form.NewHeading", AdminLabels.Type(Type, L)] : AdminLabels.Type(Type, L));
 
-    private bool Unsaved => form?.HasUnsavedChanges == true;
+    private IEntryForm? Form => host?.Form;
+
+    private bool Unsaved => Form?.HasUnsavedChanges == true;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -184,7 +186,7 @@
     private async Task LeaveAsync()
     {
         asking = false;
-        if (form is not null)
+        if (Form is { } form)
         {
             await form.DiscardChangesAsync();
         }

@@ -1,0 +1,74 @@
+@* The form of an entry, which is in FluentCMS.Admin.Editor: it loads the assembly the first time, showing the form's own
+   loading state meanwhile, and draws the form once loaded; a load that fails shows the error state with a retry (spec 7). *@
+@attribute [UnconditionalSuppressMessage("Trimming", "IL2111", Justification = "The form is a type of FluentCMS.Admin.Editor, which is not trimmable, so the app's partial trimming keeps it whole.")]
+@attribute [UnconditionalSuppressMessage("Trimming", "IL2110", Justification = "The form is a type of FluentCMS.Admin.Editor, which is not trimmable, so the app's partial trimming keeps it whole.")]
+@inject EditorAssembly Editor
+@inject IStringLocalizer<AdminResources> L
+
+@if (Editor.Form is { } form)
+{
+    <DynamicComponent @ref="drawn" Type="form" Parameters="Parameters" />
+}
+else if (failed)
+{
+    <div class="@(Panel is null ? "fl-stack fl-app-shell__page" : null)">
+        <FlCard aria-labelledby="@EntryPanel.IdIn(Panel, "editor-state-title")" role="alert">
+            <FlEmptyState id="@EntryPanel.IdIn(Panel, "editor-state")" HeadingLevel="1" Icon="FlIcons.TriangleAlert" Title="@L["Content.Form.EditorFailed"]">
+                <Actions>
+                    <FlButton Icon="FlIcons.RefreshCw" OnClick="LoadAsync">@L["Shell.Start.TryAgain"]</FlButton>
+                </Actions>
+            </FlEmptyState>
+        </FlCard>
+    </div>
+}
+else
+{
+    <div class="@(Panel is null ? "fl-stack fl-app-shell__page" : null)">
+        <FlEmptyState Busy Announce Size="@(Panel is null ? FlSize.Medium : FlSize.Small)" Title="@L["Content.Form.Loading"]" />
+    </div>
+}
+
+@code {
+    private DynamicComponent? drawn;
+    private bool failed;
+
+    [CascadingParameter]
+    private EntryPanel? Panel { get; set; }
+
+    [Parameter, EditorRequired]
+    public string Type { get; set; } = "";
+
+    [Parameter]
+    public Guid? Id { get; set; }
+
+    [Parameter]
+    public string? Locale { get; set; }
+
+    [Parameter]
+    public EventCallback<ContentEntry> OnSaved { get; set; }
+
+    // The form once drawn, which the side panel asks about its changes and its foot.
+    internal IEntryForm? Form => drawn?.Instance as IEntryForm;
+
+    private Dictionary<string, object?> Parameters
+    {
+        get
+        {
+            var parameters = new Dictionary<string, object?> { [nameof(Type)] = Type, [nameof(Id)] = Id, [nameof(Locale)] = Locale };
+            if (OnSaved.HasDelegate)
+            {
+                parameters[nameof(OnSaved)] = OnSaved;
+            }
+
+            return parameters;
+        }
+    }
+
+    protected override Task OnInitializedAsync() => Editor.Form is null ? LoadAsync() : Task.CompletedTask;
+
+    private async Task LoadAsync()
+    {
+        failed = false;
+        failed = await Editor.LoadAsync() is null;
+    }
+}

@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using AngleSharp.Dom;
 using Bunit;
 using FluentCMS.Admin.Content;
+using FluentCMS.Admin.Editor;
 using FluentCMS.Admin.Interop;
 using FluentCMS.Admin.Tests.Authentication;
 using FluentCMS.Components;

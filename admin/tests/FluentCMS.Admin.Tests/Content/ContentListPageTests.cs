@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Bunit;
 using FluentCMS.Admin.Content;
 using FluentCMS.Admin.Dashboard;
+using FluentCMS.Admin.Editor;
 using FluentCMS.Admin.Localization;
 using FluentCMS.Admin.Shell;
 using Microsoft.AspNetCore.Components;

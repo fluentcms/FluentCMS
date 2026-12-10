@@ -30,7 +30,7 @@ else if (type.Kind == "singleton")
 {
     @if (address?.Ready == true)
     {
-        <ContentForm Type="@type.Name" Locale="@address.Locale" />
+        <EntryForm Type="@type.Name" Locale="@address.Locale" />
     }
 }
 else if (view is { } shownView)

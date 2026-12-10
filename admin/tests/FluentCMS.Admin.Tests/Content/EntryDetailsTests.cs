@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json.Nodes;
 using AngleSharp.Dom;
 using Bunit;
+using FluentCMS.Admin.Editor;
 using FluentCMS.Admin.Forms;
 using FluentCMS.Admin.Shell;
 using FluentCMS.Components;
@@ -477,7 +478,7 @@ public sealed class EntryDetailsTests : ContentFormTestContext
     }
 
     private static IReadOnlyList<IRenderedComponent<FluentCMS.Admin.Fields.FieldEditorBase>> Twins(IRenderedComponent<AdminApp> app) =>
-        [.. app.FindComponents<FluentCMS.Admin.Content.SideBySideField>().SelectMany(field => field.FindComponents<FluentCMS.Admin.Fields.FieldEditorBase>())];
+        [.. app.FindComponents<SideBySideField>().SelectMany(field => field.FindComponents<FluentCMS.Admin.Fields.FieldEditorBase>())];
 
     // The form's own control of a field, not the one of the other locale beside it, which has the field's name too.
     private static IElement OwnInput(IRenderedComponent<AdminApp> app, string field) =>
