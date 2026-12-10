@@ -127,9 +127,6 @@
   <data name="Media.Folder.Delete" xml:space="preserve">
     <value>Delete folder</value>
   </data>
-  <data name="Media.Folder.DeleteConfirm" xml:space="preserve">
-    <value>Delete</value>
-  </data>
   <data name="Media.Folder.DeleteText" xml:space="preserve">
     <value>Only an empty folder can be deleted. It cannot be brought back from here.</value>
   </data>
@@ -223,14 +220,8 @@
   <data name="Media.Menu" xml:space="preserve">
     <value>Media</value>
   </data>
-  <data name="Media.Move.Assets" xml:space="preserve">
-    <value>Move {0} selected</value>
-  </data>
   <data name="Media.Move.AssetsTitle" xml:space="preserve">
     <value>Move {0} files</value>
-  </data>
-  <data name="Media.Move.Moved" xml:space="preserve">
-    <value>{0} moved.</value>
   </data>
   <data name="Media.Move.Save" xml:space="preserve">
     <value>Move</value>
@@ -243,12 +234,6 @@
   </data>
   <data name="Media.Paging.Label" xml:space="preserve">
     <value>Pages of the files</value>
-  </data>
-  <data name="Media.Paging.Next" xml:space="preserve">
-    <value>Next</value>
-  </data>
-  <data name="Media.Paging.Previous" xml:space="preserve">
-    <value>Previous</value>
   </data>
   <data name="Media.Paging.Total" xml:space="preserve">
     <value>{0} files</value>
@@ -282,9 +267,6 @@
   </data>
   <data name="Media.Panel.Replace" xml:space="preserve">
     <value>Replace the file</value>
-  </data>
-  <data name="Media.Panel.ReplaceHelp" xml:space="preserve">
-    <value>Choose or drop a file. Entries that use this one show the new file.</value>
   </data>
   <data name="Media.Panel.Replaced" xml:space="preserve">
     <value>The file of {0} was replaced.</value>
@@ -394,9 +376,6 @@
   <data name="Media.Search.Label" xml:space="preserve">
     <value>Search</value>
   </data>
-  <data name="Media.Search.Submit" xml:space="preserve">
-    <value>Search</value>
-  </data>
   <data name="Media.Tag.Label" xml:space="preserve">
     <value>Tag</value>
   </data>
@@ -432,9 +411,6 @@
   </data>
   <data name="Media.Upload.Heading" xml:space="preserve">
     <value>Uploads</value>
-  </data>
-  <data name="Media.Upload.Help" xml:space="preserve">
-    <value>Drop files here or anywhere on the page, paste them, or press to choose.</value>
   </data>
   <data name="Media.Upload.Label" xml:space="preserve">
     <value>Upload files</value>
@@ -513,18 +489,6 @@
   </data>
   <data name="Media.Field.Removed" xml:space="preserve">
     <value>{0} removed.</value>
-  </data>
-  <data name="Media.Field.MoveUp" xml:space="preserve">
-    <value>Move {0} up</value>
-  </data>
-  <data name="Media.Field.MoveDown" xml:space="preserve">
-    <value>Move {0} down</value>
-  </data>
-  <data name="Media.Field.Moved" xml:space="preserve">
-    <value>{0} moved to position {1} of {2}.</value>
-  </data>
-  <data name="Media.Field.OrderHint" xml:space="preserve">
-    <value>Alt with the up or down arrow moves an asset.</value>
   </data>
   <data name="Media.Cell.More" xml:space="preserve">
     <value>+{0} more</value>

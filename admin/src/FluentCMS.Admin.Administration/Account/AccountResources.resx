@@ -18,15 +18,8 @@
   <data name="Account.Page.Loading" xml:space="preserve">
     <value>Loading…</value>
   </data>
-  <data name="Account.Page.Failed" xml:space="preserve">
-    <value>This could not be read. The server did not answer, or answered with an error.</value>
-  </data>
   <data name="Account.Page.TryAgain" xml:space="preserve">
     <value>Try again</value>
-  </data>
-  <data name="Account.Page.NotAUser" xml:space="preserve">
-    <value>Only a user has this. The account you signed in with is a key or a service account.</value>
-    <comment>Shown for the 403 of the two-factor, logins and preferences routes.</comment>
   </data>
   <data name="Account.Sessions.Heading" xml:space="preserve">
     <value>Sessions</value>

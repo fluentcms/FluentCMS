@@ -16,10 +16,7 @@ Each assembly of the admin carries its texts in `.resx` files beside its code, o
 
 A translation adds, beside each neutral file, a file named for the culture: `AdminResources.fr.resx` beside `AdminResources.resx`, `UsersResources.fr.resx` beside `UsersResources.resx`, and so on for every neutral file. The culture is a culture name such as `fr`, `pt-BR` or `zh-Hans`. A neutral language, such as `fr`, serves every region of it, since a browser in `fr-CA` gets the closest culture the admin has. Keep each key and translate each `<value>`; the `<comment>` of an entry, where there is one, says where the text shows and what its placeholders hold.
 
-Two files are not part of a translation:
-
-- `admin/src/FluentCMS.Admin.Administration/Gallery/GalleryResources.resx`, the texts of the component gallery, a page for developers.
-- The hosted sign-in pages of the API host, which are the host's and not the admin's.
+The hosted sign-in pages of the API host are not part of a translation: they are the host's and not the admin's.
 
 The culture's files make it a culture the admin ships: the build of `FluentCMS.Admin` names English and the cultures of its own resource files, so a culture appears once `AdminResources.{culture}.resx` exists. Then:
 
@@ -73,7 +70,7 @@ The component tests sweep every routable page of each first-party assembly under
 
 1. **Open an issue** that names the culture, as every change starts from one ([CONTRIBUTING.md](../CONTRIBUTING.md#workflow-issue-first)), and wait for a maintainer to confirm it.
 2. **Branch from `main`**, named `<issue-number>-<short-slug>`.
-3. **Add the culture's file** beside each neutral file under `admin/src`, the gallery's aside, with every key.
+3. **Add the culture's file** beside each neutral file under `admin/src`, with every key.
 4. **Add the culture's text** to `labels` of each menu item in the manifests of the first-party halves under `admin/src/plugins/`.
 5. **Run the test of the keys** and the tests of the halves, whose manifest tests check the menu texts:
 

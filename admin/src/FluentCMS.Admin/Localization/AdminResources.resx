@@ -462,9 +462,6 @@
   <data name="Content.List.Failed" xml:space="preserve">
     <value>The list could not be read.</value>
   </data>
-  <data name="Content.List.PageSelected" xml:space="preserve">
-    <value>{0} selected on this page.</value>
-  </data>
   <data name="Content.List.SelectAllMatching" xml:space="preserve">
     <value>Select all {0} that match</value>
   </data>
@@ -480,41 +477,11 @@
   <data name="Content.List.Empty" xml:space="preserve">
     <value>No entries yet.</value>
   </data>
-  <data name="Content.List.Paging" xml:space="preserve">
-    <value>Pages</value>
-  </data>
   <data name="Content.List.Total" xml:space="preserve">
     <value>{0} entries</value>
   </data>
-  <data name="Content.List.PageSize" xml:space="preserve">
-    <value>Per page</value>
-  </data>
-  <data name="Content.List.Previous" xml:space="preserve">
-    <value>Previous page</value>
-  </data>
-  <data name="Content.List.Next" xml:space="preserve">
-    <value>Next page</value>
-  </data>
-  <data name="Content.List.ColumnsTitle" xml:space="preserve">
-    <value>Choose columns</value>
-  </data>
-  <data name="Content.List.ColumnsText" xml:space="preserve">
-    <value>{0} is always shown first. Choose the other columns and their order.</value>
-  </data>
-  <data name="Content.List.MoveUp" xml:space="preserve">
-    <value>Move {0} up</value>
-  </data>
-  <data name="Content.List.MoveDown" xml:space="preserve">
-    <value>Move {0} down</value>
-  </data>
-  <data name="Content.List.ColumnsApply" xml:space="preserve">
-    <value>Apply</value>
-  </data>
   <data name="Content.List.ColumnsReset" xml:space="preserve">
     <value>Reset to default</value>
-  </data>
-  <data name="Content.List.ColumnsCancel" xml:space="preserve">
-    <value>Cancel</value>
   </data>
   <data name="Content.List.Column.Status" xml:space="preserve">
     <value>Status</value>
@@ -558,12 +525,6 @@
   <data name="Content.Search.Label" xml:space="preserve">
     <value>Search</value>
   </data>
-  <data name="Content.Search.Submit" xml:space="preserve">
-    <value>Search</value>
-  </data>
-  <data name="Content.Search.TooLong" xml:space="preserve">
-    <value>A search has at most {0} characters.</value>
-  </data>
   <data name="Content.Filter.Applied" xml:space="preserve">
     <value>Filters</value>
   </data>
@@ -572,9 +533,6 @@
   </data>
   <data name="Content.Filter.Clear" xml:space="preserve">
     <value>Clear filters</value>
-  </data>
-  <data name="Content.Filter.Remove" xml:space="preserve">
-    <value>Remove the filter: {0}</value>
   </data>
   <data name="Content.Filter.AddTitle" xml:space="preserve">
     <value>Add a filter</value>
@@ -752,12 +710,6 @@
   </data>
   <data name="Content.Schedule.Past" xml:space="preserve">
     <value>The time is not in the future.</value>
-  </data>
-  <data name="Content.Schedule.MissingTime" xml:space="preserve">
-    <value>Enter a time.</value>
-  </data>
-  <data name="Content.Schedule.Unreadable" xml:space="preserve">
-    <value>The date or the time could not be read. Correct it to schedule.</value>
   </data>
   <data name="Content.Schedule.Twice" xml:space="preserve">
     <value>This time happens twice in {0}, as the clocks go back; the schedule runs at the first, at UTC{1}.</value>
@@ -1712,9 +1664,6 @@
   <data name="Content.FieldActions.Failed" xml:space="preserve">
     <value>The action failed. The browser's console has the cause.</value>
   </data>
-  <data name="Content.Bulk.Menu" xml:space="preserve">
-    <value>Actions</value>
-  </data>
   <data name="Content.Bulk.Publish" xml:space="preserve">
     <value>Publish</value>
   </data>
@@ -2012,12 +1961,6 @@
   </data>
   <data name="Content.Versions.Changed" xml:space="preserve">
     <value>Fields changed: {0}.</value>
-  </data>
-  <data name="Content.Versions.Where" xml:space="preserve">
-    <value>Where</value>
-  </data>
-  <data name="Content.Versions.Change" xml:space="preserve">
-    <value>Change</value>
   </data>
   <data name="Content.Versions.Added" xml:space="preserve">
     <value>Added</value>

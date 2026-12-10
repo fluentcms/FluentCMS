@@ -42,15 +42,6 @@
   <data name="Plugins.Entry.DependsOn" xml:space="preserve">
     <value>Depends on</value>
   </data>
-  <data name="Plugins.Entry.Here" xml:space="preserve">
-    <value>In this site</value>
-  </data>
-  <data name="Plugins.Entry.EnabledHere" xml:space="preserve">
-    <value>Enabled</value>
-  </data>
-  <data name="Plugins.Entry.DisabledHere" xml:space="preserve">
-    <value>Disabled</value>
-  </data>
   <data name="Plugins.Entry.FieldTypes" xml:space="preserve">
     <value>Field types</value>
   </data>
