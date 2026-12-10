@@ -60,7 +60,7 @@ internal sealed class InvitationService(
         await authority.RequireAsync(CorePermissions.UsersManage, site: null, cancellationToken);
 
         var trimmed = address.Trim();
-        if (!MailAddress.TryCreate(trimmed, out var parsed) || parsed.Address != trimmed)
+        if (!MailAddress.TryCreate(trimmed, out var parsed) || parsed.Address != trimmed || LookupNames.Refused(trimmed))
         {
             throw new ValidationException([new ValidationError("email", IdentityErrorCodes.InvalidEmail, "The address is not a valid email address.")]);
         }

@@ -304,6 +304,22 @@ public sealed partial class HostedPagesTests
         Details((await ActivityAsync(host, "user.login_failed", count: 1, of: row => row.Ip == "10.3.2.2")).Single())["reason"].ShouldBe(LoginFailureReasons.NotAllowed);
     }
 
+    // Identity's normalizer refuses an address of more than 256 characters that is not all ASCII (#3952): it is no address.
+    [Fact]
+    public async Task AnAddressTooLongToNormalizeCreatesNoUser()
+    {
+        var (idp, host) = (_idp, _sso);
+        using var browser = new HostedPagesBrowser(host, "10.3.9.52");
+
+        using var back = await SignInWithProviderAsync(browser, idp, FakeIdentity.Of(new string('é', 300) + "@corp.example"));
+        using var page = await browser.FollowAsync(back);
+
+        page.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await page.Content.ReadAsStringAsync(Token)).ShouldContain("is not linked to a user here");
+        browser.HasCookie(".AspNetCore.Identity.Application").ShouldBeFalse();
+        Details((await ActivityAsync(host, "user.login_failed", count: 1, of: row => row.Ip == "10.3.9.52")).Single())["reason"].ShouldBe(LoginFailureReasons.NotAllowed);
+    }
+
     [Fact]
     public async Task WithoutAutoProvisioningSomeoneWithNoUserIsToldSo()
     {

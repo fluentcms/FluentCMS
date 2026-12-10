@@ -331,6 +331,31 @@ public sealed class IdentityEndpointsTests(AdminFixture fixture) : IClassFixture
         (await fixture.GetAsync("invitations")).Json["items"]!.AsArray().ShouldNotContain(item => item!["email"]!.GetValue<string>() == email);
     }
 
+    // Identity's normalizer refuses a name or address of more than 256 characters that is not all ASCII (#3952): a search
+    // for one finds nothing, and one given to a user or an invitation is invalid.
+    [Fact]
+    public async Task ANameTooLongToNormalizeIsFoundNowhereAndRefusedAsInvalid()
+    {
+        var tooLong = new string('é', 300);
+        var found = await fixture.GetAsync($"users?search={Uri.EscapeDataString(tooLong)}");
+        found.Status.ShouldBe(HttpStatusCode.OK, found.Body?.ToJsonString());
+        found.Json["total"]!.GetValue<long>().ShouldBe(0);
+        (await fixture.GetAsync($"users?search={Uri.EscapeDataString(new string('é', 256))}")).Status.ShouldBe(HttpStatusCode.OK);
+
+        var invited = await fixture.PostAsync("invitations", $$"""{ "email": "{{tooLong}}@example.com" }""");
+        invited.Status.ShouldBe(HttpStatusCode.UnprocessableEntity, invited.Body?.ToJsonString());
+        invited.Json["errors"]!.AsArray().ShouldHaveSingleItem()!["code"]!.GetValue<string>().ShouldBe(IdentityErrorCodes.InvalidEmail);
+
+        var user = await fixture.Host.CreateUserAsync(BuiltInRoles.EditorName, cancellationToken: TestContext.Current.CancellationToken);
+        var renamed = await fixture.PatchAsync($"users/{user.Id:D}", $$"""{ "userName": "{{tooLong}}" }""");
+        renamed.Status.ShouldBe(HttpStatusCode.UnprocessableEntity, renamed.Body?.ToJsonString());
+        renamed.Json["errors"]!.AsArray().ShouldHaveSingleItem()!["path"]!.GetValue<string>().ShouldBe("userName");
+        var readdressed = await fixture.PatchAsync($"users/{user.Id:D}", $$"""{ "email": "{{tooLong}}@example.com" }""");
+        readdressed.Status.ShouldBe(HttpStatusCode.UnprocessableEntity, readdressed.Body?.ToJsonString());
+        readdressed.Json["errors"]!.AsArray().ShouldHaveSingleItem()!["code"]!.GetValue<string>().ShouldBe(IdentityErrorCodes.InvalidEmail);
+        (await fixture.GetAsync($"users/{user.Id:D}")).Json["email"]!.GetValue<string>().ShouldBe(user.Email);
+    }
+
     [Fact]
     public async Task AnInvitationIsRevoked()
     {

@@ -76,7 +76,7 @@ internal sealed class MemberSignInManager : SignInManager<CmsMember>
         ArgumentNullException.ThrowIfNull(userName);
         ArgumentNullException.ThrowIfNull(password);
 
-        var member = await _members.FindByEmailAsync(userName);
+        var member = await FindAsync(userName);
         if (member is null)
         {
             await RefuseUnknownAsync(password, MemberLoginMethods.Password);
@@ -95,7 +95,7 @@ internal sealed class MemberSignInManager : SignInManager<CmsMember>
         ArgumentNullException.ThrowIfNull(email);
         ArgumentNullException.ThrowIfNull(password);
 
-        var member = await _members.FindByEmailAsync(email);
+        var member = await FindAsync(email);
         if (member is null)
         {
             await RefuseUnknownAsync(password, MemberLoginMethods.DirectLogin);
@@ -157,6 +157,9 @@ internal sealed class MemberSignInManager : SignInManager<CmsMember>
             : LoginFailureReasons.InvalidCredentials;
         await _events.FailedAsync(Context, member, method, reason);
     }
+
+    private async Task<CmsMember?> FindAsync(string email) =>
+        LookupNames.Refused(email) ? null : await _members.FindByEmailAsync(email);
 
     // As long as a password check, so that the time of the answer does not tell whether the address is a member's.
     private async Task RefuseUnknownAsync(string password, string method)
