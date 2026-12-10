@@ -676,6 +676,27 @@ public sealed class MemberPagesTests(MemberFixture fixture) : IClassFixture<Memb
         Details(succeeded.Details)["method"].ShouldBe(MemberLoginMethods.Password);
     }
 
+    // Identity's normalizer refuses an address of more than 256 characters that is not all ASCII (#3952).
+    [Fact]
+    public async Task AnAddressTooLongToNormalizeIsAnUnknownAddressOnTheLoginPage()
+    {
+        using var browser = new HostedPagesBrowser(fixture.Host, "10.8.9.52");
+        var page = await browser.PageAsync("/account/members/login");
+
+        string[] addresses = [new('é', 300), new string('é', 300) + "@example.com", new string('é', 244) + "@example.com", new string('a', 300) + "@example.com"];
+        foreach (var address in addresses)
+        {
+            using var refused = await browser.PostAsync("/account/members/login", page, MemberTokenTests.Credentials(address, Password));
+            refused.StatusCode.ShouldBe(HttpStatusCode.OK);
+            (await refused.Content.ReadAsStringAsync(Token)).ShouldContain(WebUtility.HtmlEncode(MemberLoginModel.Refused));
+        }
+
+        var rows = (await fixture.ActivityAsync("member.login_failed")).Where(row => row.Ip == "10.8.9.52").ToList();
+        rows.Count.ShouldBe(addresses.Length);
+        rows.ShouldAllBe(row => row.TargetId == null && !row.Details!.Contains("éé"));
+        rows.Select(row => Details(row.Details)["reason"]).ShouldAllBe(reason => reason == LoginFailureReasons.UnknownUser);
+    }
+
     [Fact]
     public async Task AMemberResetsAForgottenPasswordOnThePages()
     {

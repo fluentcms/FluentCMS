@@ -135,8 +135,8 @@ internal sealed class CmsSignInManager(
             return SignInResult.NotAllowed;
         }
 
-        var user = await UserManager.FindByNameAsync(userName)
-            ?? (userName.Contains('@', StringComparison.Ordinal) ? await UserManager.FindByEmailAsync(userName) : null);
+        var user = LookupNames.Refused(userName) ? null
+            : await UserManager.FindByNameAsync(userName) ?? (userName.Contains('@', StringComparison.Ordinal) ? await UserManager.FindByEmailAsync(userName) : null);
         if (user is null)
         {
             // As long as a password check, so that the time of the answer does not tell whether the name exists.

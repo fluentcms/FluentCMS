@@ -112,11 +112,11 @@ internal sealed class SsoSignIn(
     private Task<SignInResult> ExternalSignInAsync(ExternalLoginInfo info, SsoProvider provider) =>
         signIn.ExternalSignInAsync(info.LoginProvider, info.ProviderKey, multiFactor: provider.TrustMfaClaim && info.Principal.HasClaim(Claims.AuthenticationMethodReference, TokenClaims.MultiFactor));
 
-    // The plain address of the provider's EmailClaim, or null.
+    // The plain address of the provider's EmailClaim, or null. One that LookupNames refuses is no user's and cannot be one.
     private static string? Email(ExternalLoginInfo info, SsoProvider provider)
     {
         var email = info.Principal.FindFirstValue(provider.EmailClaim)?.Trim();
-        return !string.IsNullOrEmpty(email) && MailAddress.TryCreate(email, out var parsed) && parsed.Address == email ? email : null;
+        return !string.IsNullOrEmpty(email) && MailAddress.TryCreate(email, out var parsed) && parsed.Address == email && !LookupNames.Refused(email) ? email : null;
     }
 
     // Only for a token that says the address is verified, and a user who may sign in now and has no other login of the
