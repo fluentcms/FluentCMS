@@ -40,6 +40,19 @@ public sealed class EntryFormLoadTests : ContentFormTestContext
         loader.Loads.ShouldBe(2);
     }
 
+    // The app trims only the assemblies that opt in, so the form, which the shell finds by name, is kept whole.
+    [Fact]
+    public void TheAssemblyDoesNotOptInToTrimmingAndTheShellFindsTheFormByName()
+    {
+        var editor = typeof(ContentForm).Assembly;
+
+        editor.GetName().Name.ShouldBe(EditorAssembly.AssemblyName);
+        editor.GetCustomAttributes<AssemblyMetadataAttribute>().ShouldNotContain(metadata => metadata.Key == "IsTrimmable");
+        editor.GetType(EditorAssembly.FormName).ShouldBe(typeof(ContentForm));
+        typeof(IEntryForm).IsAssignableFrom(typeof(ContentForm)).ShouldBeTrue();
+        typeof(AdminApp).Assembly.GetReferencedAssemblies().ShouldNotContain(reference => reference.Name == EditorAssembly.AssemblyName);
+    }
+
     private sealed class FailingLoader : IAdminAssemblyLoader
     {
         public int Failures { get; set; }
