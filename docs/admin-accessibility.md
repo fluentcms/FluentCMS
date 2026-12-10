@@ -47,7 +47,7 @@ At each step the screen reader should say the control's **name**, its **role** a
 | 10. Relation | Tab to "Choose an entry", Enter; Tab to a row's radio button, Space; Tab to "Choose", Enter | "Choose an entry: Author, dialog"; "Choose {name}, radio button, not checked", then "checked"; back on "Choose an entry, button", the chosen entry read |
 | 11. Image | Tab to "Choose an asset", Enter; type in the search, Enter; Tab to a tile, Enter | The picker as a dialog with its name; each tile by its file name; back on "Choose an asset, button" |
 | 12. Rich text | Tab into Body, type; press Alt+F10, the arrows, Enter | "Body, edit, multi line"; "Formatting of Body, toolbar", "Bold, B, toggle button, not pressed"; after Enter, back in the text |
-| 13. Blocks | Tab to the block type, choose Quote, Tab to "Add Quote", Enter; Tab to a block's move handle, press Enter, the Up arrow, Enter | "Add Quote, button"; the new block's title, such as "Quote 1, button, expanded", and "Quote 1 added."; after the move, "{block} moved to position 1 of 2." read once |
+| 13. Blocks | Tab to the block type, choose Quote, Tab to "Add Quote", Enter; with two blocks, Tab to "Actions for {block}" of the second, Enter; arrow to "Move {block} up", Enter | "Add Quote, button"; the new block's title, such as "Quote 1, button, expanded", and "Quote 1 added."; after the move, "{block} moved to position 1 of 2." read once |
 | 14. Save | Tab to Save, press Enter | "Saved." read once, politely; focus stays on "Save, button" |
 | 15. Conflict | Save the same entry in a second tab first, then save here | "Someone saved this entry first, dialog" with its text; "Keep mine, button"; back on Save after it |
 | 16. Publish | Tab to Publish, Enter | "Published." read once |

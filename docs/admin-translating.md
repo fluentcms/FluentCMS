@@ -32,7 +32,7 @@ A text with a value in it holds format items, such as `{0} of {1} entries`. A tr
 
 The direction of the interface follows the culture the admin runs in: right to left for a culture whose script is Arabic, Hebrew, Thaana, Syriac, N'Ko, Adlam or Hanifi Rohingya, such as `ar`, `he`, `fa` or `ur`, or whose script subtag names one, such as `az-Arab`; left to right otherwise, as for `ar-Latn`. The admin decides this from the culture's name and not from the culture data of the browser's runtime, which has most right-to-left locales wrong. The component library's styles and the admin's use logical properties, so the layout mirrors without a change to a file. A field of an entry keeps the direction of its content locale, so an Arabic interface shows an English entry left to right.
 
-A translation into a right-to-left language checks the admin under the pseudo-culture `ar-XB` first, and then under its own culture. No test of CI looks at a view right to left: that gate of the admin before the rebuild is not rebuilt ([#3743](https://github.com/fluentcms/FluentCMS/issues/3743)).
+A translation into a right-to-left language checks the admin under the pseudo-culture `ar-XB` first, and then under its own culture. No test of CI looks at a view right to left in a browser: that gate of the admin before the rebuild is not rebuilt ([#3743](https://github.com/fluentcms/FluentCMS/issues/3743)).
 
 ## The test of the keys
 

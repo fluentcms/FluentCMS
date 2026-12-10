@@ -9,7 +9,7 @@ This page says which distribution to take and how to sign in the first time. The
 | [Admin configuration](admin-configuration.md) | `config.json`, how a host builds it from `FluentCms:Admin`, an admin on another origin, the client `fluentcms-admin`, branding, cultures, preview and the rate limits |
 | [Writing an admin half](admin-plugins.md) | the admin half of a plugin, from `dotnet new fluentcms-plugin` |
 | [Translating the admin](admin-translating.md) | the resource files of a translation, the test of the keys and the pseudo-cultures |
-| [Accessibility of the admin](admin-accessibility.md) | what CI checks against WCAG 2.2, and the script and result table of the screen reader pass |
+| [Accessibility of the admin](admin-accessibility.md) | what CI checks and does not check against WCAG 2.2, and the script and result table of the screen reader pass |
 | [Hosting the admin](admin-hosting.md) | the prebuilt static build on a static host or a CDN, with recipes |
 | [Host configuration](host-configuration.md#admin) | every key of `FluentCms:Admin`, what the host serves at `/admin` and the headers of the page |
 | [Run with Docker](docker.md#the-admin) | the admin in the reference image |
@@ -50,16 +50,16 @@ An admin on another origin signs in the same way once the API host lists its ori
 
 The admin is built for the last two versions of Chrome, Edge, Firefox and Safari, on desktop and tablet. A phone gets a readable layout that no test covers (decision AQ12 of the [admin technical specification](planning/admin-technical-spec.md#11-decisions-on-the-open-questions)).
 
-The repository's end-to-end tests drive the admin in Chromium, against a publish of the reference host and against its image, and check every view with axe-core in the light and the dark theme, and on the publish right to left as well. Some cases also run at the width of a tablet.
+The repository's end-to-end tests drive the admin in Chromium, against a publish of the reference host and against its image, with a few smoke flows: sign-in and sign-out, a list, an entry, the administration pages and the plugins' pages.
 
-Every night the same tests run in Firefox and in WebKit, Safari's engine, against the publish, with no case left out. Where a browser cannot run a case, section 7 of the [admin technical specification](planning/admin-technical-spec.md#7-testing) lists it.
+The view layer was rebuilt on [FluentCMS.Components](https://github.com/fluentcms/FluentCMS.Components), and some gates of the admin before it are not rebuilt ([#3743](https://github.com/fluentcms/FluentCMS/issues/3743)): the axe-core sweep of every view, the loop by the keyboard alone, the runs right to left and under the pseudo-cultures, and cases at the width of a tablet. The runs in Firefox and in WebKit, Safari's engine, are switched off.
 
 ## Language and formats
 
 English is the only interface language the admin ships at present; the resources are ready for translations ([translating the admin](admin-translating.md)). Which languages an instance offers is `cultures` of `config.json` ([admin configuration](admin-configuration.md#cultures)).
 
-Each user sets the rest on the account page of the admin, which the user menu links to: `account` under the admin's base, such as `/admin/account`, and not the hosted pages at `/account` of the API host. Its preferences card holds the theme, the interface language when more than one is offered, the time zone, and the cultures whose conventions dates and times, and numbers, follow, each of the last three with an "As the browser" choice.
+Each user sets the rest on the account page of the admin, which the user menu links to: `account` under the admin's base, such as `/admin/account`, and not the hosted pages at `/account` of the API host. Its Appearance card holds the theme, and its Language and formats card the interface language when more than one is offered, the time zone, and the cultures whose conventions dates and times, and numbers, follow, each of the last three with an "As the browser" choice.
 
-The theme is kept in the browser and applies as soon as it is chosen; it is not saved on the server. The other choices are saved with the card's button. A new interface language reloads the admin in it; the formats apply at once to the next text a page formats.
+The theme is kept in the browser and applies as soon as it is chosen; it is not saved on the server. The other choices are saved with the second card's button. A new interface language reloads the admin in it; the formats apply at once to the next text a page formats.
 
 The saved preferences are stored on the server, so they follow the user to another browser. The browser keeps a copy of the language for the next start, so a new device starts once in the browser's language and reloads in the user's after the sign-in. An API key or a service account has no preferences, and keeps the browser's language and formats.
