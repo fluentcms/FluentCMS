@@ -1,52 +1,65 @@
-@* A side panel with the form of an entry (spec 4.9, A-15): a new entry of a type, or one to open without leaving the page,
-   as the relation picker's inline create, a related entry and the list's row action open it. It takes focus as it opens,
-   gives it back to the control that opened it as it closes, and asks first when its form has unsaved changes; Escape or a
-   click outside close it as the close button does, and keeping the changes opens it again. *@
+@* The side panel with the form of an entry (spec 4.9, A-15; admin/design/entry-panel.html): an entry of the list, an entry a
+   relation holds, or a new entry of a relation's target, without leaving the page. The form is at the width of the panel,
+   titled with the entry, with Save and Publish at the panel's foot, which the form gives the panel to draw.
+   It takes focus as it opens, gives it back to the control that opened it as it closes, and asks first when its form has
+   unsaved changes (#panel-leave-dialog); Escape or a click outside close it as the close button does, and keeping the
+   changes opens it again. *@
 @implements IAsyncDisposable
 @inject IFocusService Focus
 @inject IStringLocalizer<AdminResources> L
 
-<CmsDrawer Side="CmsDrawerSide.End" Title="@AdminLabels.Type(Type, L)" Open="@shown" OpenChanged="OnDismissedAsync" CloseButton="false">
+<FlDrawer id="@PanelId" Size="FlSize.Large" Title="@ShownTitle" Open="@shown" OpenChanged="OnDismissedAsync">
     <ChildContent>
         @if (Open)
         {
-            <div class="entry-panel">
-                <ContentForm @ref="form" @key="opened" Type="@Type.Name" Id="@Id" Locale="@Locale" InPanel="true" OnSaved="OnSaved" />
-            </div>
+            <CascadingValue Value="this" IsFixed="true">
+                <EntryForm @ref="host" @key="opened" Type="@Type.Name" Id="@EntryId" Locale="@Locale" OnSaved="SavedAsync" />
+            </CascadingValue>
         }
     </ChildContent>
-    <Actions>
-        <CmsButton Icon="CmsIconName.Dismiss" OnClick="CloseAsync">@L["Content.Panel.Close"]</CmsButton>
-    </Actions>
-</CmsDrawer>
-<CmsDialog Title="@L["Content.Panel.Leave.Title"]" Open="@asking" OpenChanged="@(open => { if (!open) Stay(); })">
+    <Footer>
+        @Form?.PanelFoot
+    </Footer>
+</FlDrawer>
+<FlDialog id="@($"{PanelId}-close-dialog")" Alert Size="FlSize.Small" Title="@L["Content.Panel.Leave.Title"]" aria-describedby="@($"{PanelId}-close-dialog-text")"
+          Open="@asking" OpenChanged="@(open => { if (!open) Stay(); })">
     <ChildContent>
-        <p>@L["Content.Panel.Leave.Text"]</p>
+        <p id="@($"{PanelId}-close-dialog-text")">@L["Content.Panel.Leave.Text"]</p>
     </ChildContent>
-    <Actions>
-        <CmsButton Appearance="CmsButtonAppearance.Primary" OnClick="LeaveAsync">@L["Content.Panel.Leave.Confirm"]</CmsButton>
-        <CmsButton OnClick="Stay">@L["Content.Panel.Leave.Cancel"]</CmsButton>
-    </Actions>
-</CmsDialog>
+    <Footer>
+        <FlButton autofocus OnClick="Stay">@L["Content.Panel.Leave.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" OnClick="LeaveAsync">@L["Content.Panel.Leave.Confirm"]</FlButton>
+    </Footer>
+</FlDialog>
 
 @code {
-    private ContentForm? form;
+    private EntryForm? host;
     private bool shown;
     private bool asking;
     private bool wasOpen;
     private int opened;
+    private string? savedTitle;
     private IAsyncDisposable? opener;
+    private bool disposed;
+
+    // The id of the drawer, which a page with more than one panel makes its own.
+    [Parameter]
+    public string PanelId { get; set; } = "entry-panel";
 
     [Parameter, EditorRequired]
     public SchemaTypeDescription Type { get; set; } = null!;
 
     // The entry to open; null for a new one.
     [Parameter]
-    public Guid? Id { get; set; }
+    public Guid? EntryId { get; set; }
 
     // The content locale of the form; the view's when null.
     [Parameter]
     public string? Locale { get; set; }
+
+    // The entry's label, as the opener knows it; the panel's title until a save gives the entry's own.
+    [Parameter]
+    public string? Title { get; set; }
 
     [Parameter]
     public bool Open { get; set; }
@@ -55,10 +68,31 @@
     [Parameter]
     public EventCallback OnClose { get; set; }
 
+    // Raised with the entry as each save or action of the form answered it, a save that ends after the panel closed too.
     [Parameter]
     public EventCallback<ContentEntry> OnSaved { get; set; }
 
-    private bool Unsaved => form?.HasUnsavedChanges == true;
+    // Raised with the entry as the trash holds it, when the form finds the entry there, so the opener can name it.
+    [Parameter]
+    public EventCallback<ContentEntry> OnFoundInTrash { get; set; }
+
+    // The opener tells of the entry the panel creates, so the form does not say "Saved." as well.
+    [Parameter]
+    public bool TellsCreated { get; set; }
+
+    // An id of the form in the panel, made the panel's own so the page under it does not hold the same id.
+    internal static string IdIn(EntryPanel? panel, string id) => panel is null ? id : $"{panel.PanelId}-{id}";
+
+    // The form's actions changed, which the foot shows.
+    internal void RefreshFoot() => StateHasChanged();
+
+    private string ShownTitle => savedTitle
+        ?? (Title is { Length: > 0 } given ? given
+            : EntryId is null ? L["Content.Form.NewHeading", AdminLabels.Type(Type, L)] : AdminLabels.Type(Type, L));
+
+    private IEntryForm? Form => host?.Form;
+
+    private bool Unsaved => Form?.HasUnsavedChanges == true;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -74,17 +108,44 @@
             return;
         }
 
-        opened++;
+        (opened, savedTitle) = (opened + 1, null);
         opener = await RememberOpenerAsync();
         shown = true;
     }
 
     public async ValueTask DisposeAsync()
     {
+        disposed = true;
         if (opener is not null)
         {
             await opener.DisposeAsync();
         }
+    }
+
+    // The form's own close, for a form that has nothing at the foot to save or publish.
+    internal Task CloseAsync()
+    {
+        if (Unsaved)
+        {
+            asking = true;
+            StateHasChanged();
+            return Task.CompletedTask;
+        }
+
+        return FinishAsync();
+    }
+
+    private async Task SavedAsync(ContentEntry entry)
+    {
+        savedTitle = AdminLabels.Entry(Type, entry);
+        await OnSaved.InvokeAsync(entry);
+    }
+
+    internal async Task FoundInTrashAsync(ContentEntry entry)
+    {
+        savedTitle = AdminLabels.Entry(Type, entry);
+        StateHasChanged();
+        await OnFoundInTrash.InvokeAsync(entry);
     }
 
     // The library gives focus back to the element focused as the panel opened; after the question of unsaved changes that
@@ -101,18 +162,8 @@
         }
     }
 
-    private Task CloseAsync()
-    {
-        if (Unsaved)
-        {
-            asking = true;
-            return Task.CompletedTask;
-        }
-
-        return FinishAsync();
-    }
-
-    // Escape or a click outside closed the drawer already; with unsaved changes it opens again if the user keeps them.
+    // Escape, a click outside or the close button closed the drawer already; with unsaved changes it opens again if the user
+    // keeps them.
     private Task OnDismissedAsync(bool open)
     {
         if (open)
@@ -135,7 +186,7 @@
     private async Task LeaveAsync()
     {
         asking = false;
-        if (form is not null)
+        if (Form is { } form)
         {
             await form.DiscardChangesAsync();
         }
@@ -152,7 +203,12 @@
             opener = null;
             StateHasChanged();
             await Task.Delay(DocumentInterop.DialogFocusDelay);
-            await handle.DisposeAsync();
+
+            // A panel opened meanwhile in this one's place has the focus, which stays there.
+            if (!disposed)
+            {
+                await handle.DisposeAsync();
+            }
         }
 
         await OnClose.InvokeAsync();

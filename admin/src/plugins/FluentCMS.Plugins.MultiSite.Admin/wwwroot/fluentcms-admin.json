@@ -15,6 +15,7 @@
       "labels": { "en": "All sites" },
       "route": "/multi-site/sites",
       "section": "settings",
+      "icon": "globe",
       "order": 21,
       "permission": "sites.manage",
       "instanceOnly": true

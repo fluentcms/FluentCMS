@@ -1,12 +1,18 @@
-@* The breadcrumbs of the route (spec 4.1): section, type, entry, view. A route that is a section of its own, such as the start
-   page, has none. *@
+@* The breadcrumbs of the route (spec 4.1): section, type, entry, view; the start page names itself. A page of an admin half
+   is named by its title or menu item, under the group it names and its section. A route the user may not open, or one with no page, has
+   none, as its page is the state that says so. *@
 @implements IDisposable
 @inject AdminContext Context
+@inject AdminPlugins Plugins
 @inject PageCrumbs Crumbs
+@inject AdminMenu Menu
 @inject NavigationManager Navigation
 @inject IStringLocalizer<AdminResources> L
 
-<CmsBreadcrumb Label="@L["Shell.Breadcrumbs.Label"]" Items="@Items()" />
+@if (Items() is { Count: > 0 } items)
+{
+    <FlBreadcrumb Label="@L["Shell.Breadcrumbs.Label"]" Items="@items" />
+}
 
 @code {
     protected override void OnInitialized()
@@ -23,42 +29,84 @@
         Navigation.LocationChanged -= OnLocationChanged;
     }
 
-    // An entry is named by its id until its page, which reads it, names it (A2).
-    private List<CmsBreadcrumbItem> Items()
+    // An entry is "Entry" until its page, which reads it, names it with PageCrumb (A2), as the mockups draw it.
+    private List<FlBreadcrumbItem> Items()
     {
         var segments = Segments();
+        var path = string.Join('/', segments);
         switch (segments)
         {
+            case []:
+                return [new(L["Shell.Sidebar.Home"])];
             case ["content", var type, ..]:
                 var name = Uri.UnescapeDataString(type);
-                var label = Context.Schema?.Types.FirstOrDefault(item => item.Name == name) is { } described
-                    ? AdminLabels.Type(described, L)
-                    : AdminLabels.Readable(name);
+                if (Context.Schema?.Types.FirstOrDefault(item => item.Name == name) is not { } described || !Context.MayRead(name))
+                {
+                    return [];
+                }
+
                 // The list stays in the content locale of the entry.
-                List<CmsBreadcrumbItem> items = [new(L["Shell.Breadcrumbs.Content"]), new(label, Content.ContentRoutes.InLocale(ShellNavigation.ContentRoute(name), Context.NamedLocale))];
+                List<FlBreadcrumbItem> items = [new(L["Shell.Breadcrumbs.Content"]), new(AdminLabels.Type(described, L), ContentRoutes.InLocale(ShellNavigation.ContentRoute(name), Context.NamedLocale))];
                 if (segments.Length > 2)
                 {
-                    items.Add(new(segments[2] == "new" ? L["Shell.Breadcrumbs.New"] : Uri.UnescapeDataString(segments[2])));
+                    items.Add(new(segments[2] == "new" ? L["Shell.Breadcrumbs.New"] : Crumbs.For(path) ?? L["Shell.Breadcrumbs.Entry"]));
                 }
 
                 return items;
             case ["account"]:
                 return [new(L["Shell.Breadcrumbs.Account"])];
-            case ["system", "components"]:
-                return [new(L["Shell.Breadcrumbs.System"]), new(L["Shell.Breadcrumbs.Components"])];
+            case ["system", "plugins"] when Opens(path):
+                return [new(L["Shell.Breadcrumbs.System"]), new(L["Shell.Breadcrumbs.PluginProblems"])];
             default:
-                return AdministrationAreas.OfRoute(string.Join('/', segments)) is { } area ? Items(area, segments) : [];
+                return !Opens(path) ? [] : AdministrationAreas.OfRoute(path) is { } area ? Items(area, segments) : PluginItems(path) ?? [];
         }
     }
 
-    // An area of administration under its section; the settings menu is named as its section is, so it is named once. A
-    // page below the area's own links to the area and is named as it names itself with PageCrumb, and until then by its
-    // segment, as an entry is by its id.
-    private List<CmsBreadcrumbItem> Items(AdministrationArea area, string[] segments)
+    // A page of a half: its title, else its menu item's label, under its group, if it names one, and the section of the
+    // group's first item or of its own item. The group links to the group's first item the user may open. A name the crumb
+    // before it has is named once. A page without a title or an item of its own has none.
+    private List<FlBreadcrumbItem>? PluginItems(string path)
+    {
+        var culture = System.Globalization.CultureInfo.CurrentUICulture;
+        var half = Plugins.Catalog.HalfOfRoute(path);
+        var page = half is null ? null : AdminPluginRoutes.Match(half.Pages, path);
+        var own = Menu.Entries.FirstOrDefault(entry => entry.Item is not null && string.Equals(entry.Route, path, StringComparison.OrdinalIgnoreCase));
+        if ((page?.TitleFor(culture) ?? own?.Item!.LabelFor(culture)) is not { } title)
+        {
+            return null;
+        }
+
+        var group = page?.GroupFor(culture);
+        var first = group is null ? null : Menu.Entries
+            .Where(entry => entry.Plugin == half!.Name && AdminPluginRoutes.Match(half.Pages, entry.Route)?.Group == page!.Group)
+            .OrderBy(entry => entry.Order)
+            .ToList();
+        var section = (first?.FirstOrDefault() ?? own) is { } placed ? L[$"Shell.Sidebar.{placed.Section}"].Value : null;
+        var link = first?.FirstOrDefault(entry => Plugins.Gate(entry.Route) == PluginPageGate.Allowed)?.Route;
+        List<FlBreadcrumbItem> items = [];
+        if (section is not null && section != (group ?? title))
+        {
+            items.Add(new(section));
+        }
+
+        if (group is not null && group != title)
+        {
+            items.Add(new(group, link));
+        }
+
+        items.Add(new(title));
+        return items;
+    }
+
+    private bool Opens(string path) => Plugins.Gate(path) is not (PluginPageGate.NoAccess or PluginPageGate.NotFound);
+
+    // An area of administration under its section, named once where both have one name. A page below the area's own links to
+    // the area and is named as it names itself with PageCrumb, and until then by its segment, as an entry is by its id.
+    private List<FlBreadcrumbItem> Items(AdministrationArea area, string[] segments)
     {
         var (section, label) = (L[$"Shell.Sidebar.{area.Section}"].Value, L[area.LabelKey].Value);
         var depth = area.Route.Split('/').Length;
-        List<CmsBreadcrumbItem> items = section == label ? [] : [new(section)];
+        List<FlBreadcrumbItem> items = section == label ? [] : [new(section)];
         if (segments.Length > depth)
         {
             items.AddRange([new(label, area.Route), new(Crumbs.For(string.Join('/', segments)) ?? Uri.UnescapeDataString(segments[depth]))]);

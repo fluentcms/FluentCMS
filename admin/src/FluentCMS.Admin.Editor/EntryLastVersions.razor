@@ -1,0 +1,161 @@
+@* The last versions of an entry beside its form (decided in slice S3, point 3; admin/design/entry.html, the details): the last
+   four, each with who saved it, when and from where, and "View all", which opens the version history. They are read with the
+   entry and again after each save, a publish or a restore, which change the version; the newest names who saved the entry
+   in the header. *@
+@implements IDisposable
+@inject ManagementClient Client
+@inject FormatService Format
+@inject TimeProvider Time
+@inject IStringLocalizer<AdminResources> L
+
+<FlCard id="card-versions" Title="@L["Content.Versions.Title"]">
+    <Actions>
+        <button class="fl-link fl-link--standalone" type="button" aria-haspopup="dialog" @onclick="@(() => OnViewAll.InvokeAsync())">@L["Content.Versions.ViewAll"]</button>
+    </Actions>
+    <ChildContent>
+        @if (failed)
+        {
+            <p>@L["Content.Versions.ReadFailed"]</p>
+        }
+        else if (versions is null)
+        {
+            <div class="fl-stack fl-stack--gap-3" aria-hidden="true"><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span></div>
+        }
+        else if (versions.Count == 0)
+        {
+            <p>@L["Content.Versions.None"]</p>
+        }
+        else
+        {
+            <ol class="fl-timeline">
+                @foreach (var version in versions.Take(Shown))
+                {
+                    var who = Who(version, L);
+                    <li class="fl-timeline__item" @key="version.Number">
+                        <span class="fl-timeline__marker">@Avatar(version, who)</span>
+                        <p class="fl-timeline__text">
+                            @Saved(who, version.Number)
+                            @if (string.Equals(version.Status, EntryStatuses.Published, StringComparison.OrdinalIgnoreCase))
+                            {
+                                <span class="fl-timeline__detail"><FlBadge Tone="FlTone.Success" Dot>@L[$"Content.Status.{EntryStatuses.Published}"]</FlBadge></span>
+                            }
+                        </p>
+                        <span class="fl-timeline__time">
+                            <time datetime="@version.CreatedAt.ToString("O", System.Globalization.CultureInfo.InvariantCulture)">@clock!.Ago(version.CreatedAt)</time>
+                            @if (EntryVersionsPanel.Named(L, "Content.Versions.Origin", version.Origin) is { Length: > 0 } origin)
+                            {
+                                @(" ")<FlBadge Square Tone="@(version.Origin == "mcp" ? FlTone.Accent : FlTone.Neutral)">@origin</FlBadge>
+                            }
+                        </span>
+                    </li>
+                }
+            </ol>
+        }
+    </ChildContent>
+</FlCard>
+
+@code {
+    private const int Shown = 4;
+
+    private IReadOnlyList<EntryVersionInfo>? versions;
+    private bool failed;
+    private DashboardTime? clock;
+    private CancellationTokenSource? reading;
+    private (string Type, Guid Id, string? Site, string? Locale, int Version)? read;
+
+    [Parameter, EditorRequired]
+    public string Type { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public Guid EntryId { get; set; }
+
+    // The site and locale of the form's read, which the versions are read in.
+    [Parameter]
+    public string? Site { get; set; }
+
+    [Parameter]
+    public string? Locale { get; set; }
+
+    // The entry's version: a new one is read again.
+    [Parameter]
+    public int Version { get; set; }
+
+    [Parameter]
+    public EventCallback OnViewAll { get; set; }
+
+    // Raised with the newest version and who saved it once they are read.
+    [Parameter]
+    public EventCallback<(int Version, string By)> OnNewest { get; set; }
+
+    // Who saved a version: the name it had then, or else its kind.
+    internal static string Who(EntryVersionInfo version, IStringLocalizer localizer)
+    {
+        if (!string.IsNullOrWhiteSpace(version.AuthorName))
+        {
+            return version.AuthorName;
+        }
+
+        var kind = EntryVersionsPanel.Named(localizer, "Content.Versions.Kind", version.AuthorKind);
+        return kind.Length == 0 ? kind : char.ToUpper(kind[0], System.Globalization.CultureInfo.CurrentCulture) + kind[1..];
+    }
+
+    public void Dispose()
+    {
+        reading?.Cancel();
+        reading?.Dispose();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        clock = new DashboardTime(Format, Time, L);
+        if (read == (Type, EntryId, Site, Locale, Version))
+        {
+            return;
+        }
+
+        read = (Type, EntryId, Site, Locale, Version);
+        reading?.Cancel();
+        reading?.Dispose();
+        reading = new CancellationTokenSource();
+        var token = reading.Token;
+        failed = false;
+        try
+        {
+            var found = await Client.GetVersionsAsync(Type, EntryId, Site, Locale, token);
+            if (token.IsCancellationRequested)
+            {
+                return;
+            }
+
+            versions = found;
+            if (found.Count > 0)
+            {
+                await OnNewest.InvokeAsync((found[0].Number, Who(found[0], L)));
+            }
+        }
+        catch (Exception exception) when ((exception is ApiProblemException or HttpRequestException or OperationCanceledException or System.Text.Json.JsonException) && !token.IsCancellationRequested)
+        {
+            (versions, failed) = (null, true);
+        }
+        catch (Exception exception) when (exception is ApiProblemException or HttpRequestException or OperationCanceledException or System.Text.Json.JsonException)
+        {
+            // A read the next one took the place of.
+        }
+    }
+
+    // A person by the initials of their name, a key or an account of a machine by a robot, and the system by a timer.
+    private static RenderFragment Avatar(EntryVersionInfo version, string who) => version.AuthorKind switch
+    {
+        "apiKey" or "serviceAccount" => @<FlAvatar Size="FlAvatarSize.Small" Decorative Icon="FlIcons.Bot" Category="5" />,
+        "system" => @<FlAvatar Size="FlAvatarSize.Small" Decorative Icon="FlIcons.Timer" Category="6" />,
+        "anonymous" => @<FlAvatar Size="FlAvatarSize.Small" Decorative Icon="FlIcons.User" />,
+        _ => @<FlAvatar Size="FlAvatarSize.Small" Decorative Person="@who" />,
+    };
+
+    // "{0} saved version {1}", with who in bold.
+    private RenderFragment Saved(string who, int number) => __builder =>
+    {
+        var parts = L["Content.Versions.SavedVersion", "{0}", number.ToString(System.Globalization.CultureInfo.InvariantCulture)].Value.Split("{0}", 2);
+        @parts[0]<strong>@who</strong>@(parts.Length > 1 ? parts[1] : null)
+    };
+}

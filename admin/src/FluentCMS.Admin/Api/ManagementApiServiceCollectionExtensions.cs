@@ -27,7 +27,9 @@ internal static class ManagementApiServiceCollectionExtensions
             ?? throw new InvalidOperationException("The IManagementApi of the container reads no server-sent events; register an IManagementEvents beside it."));
         services.TryAddScoped<ManagementClient>();
         services.TryAddScoped<SiteMetadata>();
-        services.TryAddScoped<IAdminSchema>(provider => provider.GetRequiredService<SiteMetadata>());
+        services.TryAddScoped<IAdminSchema>(provider => new AdminSchema(
+            provider.GetRequiredService<SiteMetadata>(),
+            provider.GetService<Microsoft.Extensions.Localization.IStringLocalizer<Localization.AdminResources>>()));
         return services;
     }
 

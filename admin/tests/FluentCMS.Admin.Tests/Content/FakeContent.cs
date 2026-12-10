@@ -16,7 +16,9 @@ internal sealed record ContentWrite(HttpMethod Method, string Path, JsonObject B
 // and a cursor, which is the number of entries before the page. Versions are what a test adds, listed newest first and read
 // one by one, each in its locale; a diff answers the changes a test set for its locale and pair, and a restore with a current
 // tag makes the version's fields the draft as a new version. A preview token's answer has the URLs a test gives for the entry
-// and locale, each draft URL with a token of its own, and none by default, as for a type without a template.
+// and locale, each draft URL with a token of its own, and none by default, as for a type without a template. A delete moves
+// the entry to the trash in every locale, where reads and lists miss it; the trash lists it in each locale it has with its
+// deletedAt, by filter[id][eq], and a restore takes it back.
 internal sealed class FakeContent
 {
     public const string DefaultLocale = "en";
@@ -28,6 +30,9 @@ internal sealed class FakeContent
     private readonly Dictionary<(Guid Id, string Locale, string Action), DateTimeOffset> _schedules = [];
 
     private readonly FakeManagementServer _server;
+
+    // The entries in the trash, with the time each was moved there.
+    private readonly Dictionary<Guid, DateTimeOffset> _trash = [];
 
     public FakeContent(FakeManagementServer server)
     {
@@ -103,6 +108,13 @@ internal sealed class FakeContent
 
     public bool Has(Guid id, string locale) => _entries.ContainsKey((id, locale));
 
+    public bool InTrash(Guid id) => _trash.ContainsKey(id);
+
+    public void MoveToTrash(Guid id, DateTimeOffset at) => _trash[id] = at;
+
+    // A read of the trash is refused with this status while set, as for a caller without restore or purge.
+    public HttpStatusCode? TrashRefused { get; set; }
+
     public string Status(Guid id, string locale = DefaultLocale) => _states[(id, locale)].Status;
 
     public JsonObject Fields(Guid id, string locale = DefaultLocale) => _entries[(id, locale)].Fields;
@@ -142,6 +154,8 @@ internal sealed class FakeContent
                 // A list the server holds rows for is the server's to answer.
                 [] when _server.Entries.ContainsKey(type) => null,
                 [] => List(type, locale, System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query)),
+                ["trash"] => Trash(type, locale, System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query)),
+                [var id] when Guid.TryParse(id, out var key) && _trash.ContainsKey(key) => FakeManagementServer.Problem(HttpStatusCode.NotFound, "FCMS3104"),
                 [var id] when Guid.TryParse(id, out var key) && locale == "all" && Locales(key).Count > 0 => FakeManagementServer.Json(new JsonObject
                 {
                     ["id"] = key,
@@ -204,6 +218,27 @@ internal sealed class FakeContent
             var token = FakeManagementServer.Json(minting);
             token.Headers.Date = PreviewClock;
             return token;
+        }
+
+        if (request.Method == HttpMethod.Delete && rest is [var deleted] && Guid.TryParse(deleted, out var deletedId))
+        {
+            if (Locales(deletedId).Count == 0 || _trash.ContainsKey(deletedId))
+            {
+                return FakeManagementServer.Problem(HttpStatusCode.NotFound, "FCMS3104");
+            }
+
+            _trash[deletedId] = Now;
+            return new HttpResponseMessage(HttpStatusCode.NoContent);
+        }
+
+        if (request.Method == HttpMethod.Post && rest is ["trash", var back, "restore"] && Guid.TryParse(back, out var backId))
+        {
+            if (!_trash.Remove(backId))
+            {
+                return FakeManagementServer.Problem(HttpStatusCode.NotFound, "FCMS3104");
+            }
+
+            return Entry(backId, _entries.ContainsKey((backId, locale)) ? locale : Locales(backId)[0], HttpStatusCode.OK);
         }
 
         if (request.Method == HttpMethod.Post && rest is [])
@@ -273,7 +308,7 @@ internal sealed class FakeContent
 
     private HttpResponseMessage List(string type, string locale, System.Collections.Specialized.NameValueCollection query)
     {
-        IEnumerable<JsonObject> matches = _entries.Where(entry => entry.Value.Type == type && entry.Key.Locale == locale).Select(entry => Document(entry.Key.Id, locale));
+        IEnumerable<JsonObject> matches = _entries.Where(entry => entry.Value.Type == type && entry.Key.Locale == locale && !_trash.ContainsKey(entry.Key.Id)).Select(entry => Document(entry.Key.Id, locale));
         foreach (var key in query.AllKeys.OfType<string>())
         {
             var value = query[key]!;
@@ -303,6 +338,25 @@ internal sealed class FakeContent
         }
 
         return FakeManagementServer.Json(page);
+    }
+
+    private HttpResponseMessage Trash(string type, string locale, System.Collections.Specialized.NameValueCollection query)
+    {
+        if (TrashRefused is { } refused)
+        {
+            return FakeManagementServer.Problem(refused, refused == HttpStatusCode.Forbidden ? "FCMS1000" : "FCMS3104");
+        }
+
+        var id = query["filter[id][eq]"] is { } wanted ? Guid.Parse(wanted) : (Guid?)null;
+        JsonArray items = [.. _entries
+            .Where(entry => entry.Value.Type == type && entry.Key.Locale == locale && _trash.ContainsKey(entry.Key.Id) && (id is null || entry.Key.Id == id))
+            .Select(entry =>
+            {
+                var document = Document(entry.Key.Id, locale);
+                document["deletedAt"] = _trash[entry.Key.Id].ToString("O", System.Globalization.CultureInfo.InvariantCulture);
+                return (JsonNode)document;
+            })];
+        return FakeManagementServer.Json(new JsonObject { ["items"] = items, ["pageSize"] = 25 });
     }
 
     private static string? Text(JsonNode? node) => node is JsonValue value && value.GetValueKind() == System.Text.Json.JsonValueKind.String ? value.GetValue<string>() : null;
@@ -425,6 +479,7 @@ internal sealed class FakeContent
         document["status"] = _states[(id, locale)].Status;
         document["locale"] = locale;
         document["version"] = version;
+        document["updatedAt"] = Now.ToString("O", System.Globalization.CultureInfo.InvariantCulture);
         foreach (var (action, member) in new[] { ("publish", "scheduledPublishAt"), ("unpublish", "scheduledUnpublishAt") })
         {
             if (_schedules.TryGetValue((id, locale, action), out var at))

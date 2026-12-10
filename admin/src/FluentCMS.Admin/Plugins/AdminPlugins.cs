@@ -172,7 +172,7 @@ internal sealed class AdminPlugins(
             return PluginPageGate.NotFound;
         }
 
-        return matched.All(page => context.Allows(page!.Permission, page.InstanceOnly)) ? PluginPageGate.Allowed : PluginPageGate.NoAccess;
+        return matched.All(page => context.Allows(page!.Permission, page.InstanceOnly, page.AllResources)) ? PluginPageGate.Allowed : PluginPageGate.NoAccess;
     }
 
     public PluginPageGate Gate(string route)
@@ -197,7 +197,7 @@ internal sealed class AdminPlugins(
             return PluginPageGate.NotFound;
         }
 
-        return context.Allows(page.Permission, page.InstanceOnly) ? PluginPageGate.Allowed : PluginPageGate.NoAccess;
+        return context.Allows(page.Permission, page.InstanceOnly, page.AllResources) ? PluginPageGate.Allowed : PluginPageGate.NoAccess;
     }
 
     // Whether the last load of what shows the route failed: the half of the route, or the administration assembly for a route

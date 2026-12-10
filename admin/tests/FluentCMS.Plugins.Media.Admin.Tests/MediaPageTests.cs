@@ -1,6 +1,4 @@
-using AngleSharp.Dom;
 using Bunit;
-using FluentCMS.Admin.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -8,240 +6,202 @@ using Xunit;
 
 namespace FluentCMS.Plugins.Media.Admin.Tests;
 
+// The library's page: what each permission offers, and the move of the selected files, one by one with a result each.
 public sealed class MediaPageTests : MediaTestContext
 {
-    [Fact]
-    public void AReaderBrowsesButIsOfferedNoUploadNoSelectionAndNoFolderAction()
+    public MediaPageTests()
     {
-        Library.AddFolder("Photos");
-        Library.AddAsset("logo.png");
+        UseComponents();
+        Services.GetRequiredService<NavigationManager>().NavigateTo("media");
+    }
 
-        var cut = RenderAt("");
+    [Theory]
+    [InlineData(new string[0], false, false, false, false)]
+    [InlineData(new[] { MediaPermissions.Upload }, true, false, false, false)]
+    [InlineData(new[] { MediaPermissions.Update }, false, true, false, false)]
+    [InlineData(new[] { MediaPermissions.Delete }, false, false, true, false)]
+    [InlineData(new[] { MediaPermissions.ManageFolders }, false, false, false, true)]
+    public void EachActionFollowsItsPermission(string[] granted, bool upload, bool update, bool delete, bool folders)
+    {
+        Admin.Grant(granted);
 
-        cut.WaitForAssertion(() => cut.FindAll(".media-tile").Count.ShouldBe(1));
-        cut.Find("h1").TextContent.ShouldBe("Media");
-        cut.FindAll(".media-upload").ShouldBeEmpty();
-        cut.FindAll(".media-tile-check").ShouldBeEmpty();
-        cut.FindAll(".media-folder-actions").ShouldBeEmpty();
-        JSInterop.Invocations.ShouldNotContain(invocation => invocation.Identifier == "import");
+        MediaAccess.Of(Admin).ShouldBe(new MediaAccess(upload, update, delete, folders));
+    }
+
+    // A grant limited to some folders offers its actions everywhere; the server answers for each folder.
+    [Fact]
+    public void AGrantInSomeFoldersOffersItsAction()
+    {
+        Admin.GrantInFolders(MediaPermissions.Update);
+
+        MediaAccess.Of(Admin).Select.ShouldBeTrue();
     }
 
     [Fact]
-    public void EachActionShowsForThePermissionThatAllowsIt()
+    public void AUserWhoMayOnlyReadSeesTheFilesAndNoAction()
+    {
+        Library.AddAsset("hero.png");
+        var page = Render<MediaPage>();
+
+        page.WaitForAssertion(() => page.FindAll(".fl-tile-grid__action").Count.ShouldBe(1));
+        Texts(page, "button").ShouldNotContain("Upload files");
+        Texts(page, "button").ShouldNotContain("New folder");
+        page.FindAll(".fl-tile-grid__check").ShouldBeEmpty();
+        page.FindAll(".fl-file-drop-zone__input, [data-fl-file-paste]").ShouldBeEmpty();
+        // A drop anywhere does nothing, and does not open the file in the tab.
+        page.Find(".fl-app-shell__page").GetAttribute("data-fl-file-drop").ShouldBe("");
+    }
+
+    [Fact]
+    public void AnEditorSeesUploadSelectionAndTheFolderActions()
     {
         Admin.Grant(MediaPermissions.Upload, MediaPermissions.Update, MediaPermissions.ManageFolders);
-        var photos = Library.AddFolder("Photos");
-        Library.AddAsset("logo.png", photos);
+        Library.AddAsset("hero.png");
+        var page = Render<MediaPage>();
 
-        var cut = RenderAt($"?folder={photos:D}");
+        page.WaitForAssertion(() => page.FindAll(".fl-tile-grid__check input").Count.ShouldBe(1));
+        Texts(page, "button").ShouldContain("Upload files");
+        Texts(page, "button").ShouldContain("New folder");
 
-        cut.WaitForAssertion(() => cut.FindAll(".media-tile-check").Count.ShouldBe(1));
-        cut.FindAll(".media-upload").Count.ShouldBe(1);
-        HasButton(cut, "New folder").ShouldBeTrue();
-        HasButton(cut, "Rename folder").ShouldBeTrue();
-        HasButton(cut, "Move folder").ShouldBeTrue();
-        HasButton(cut, "Delete folder").ShouldBeTrue();
-        cut.WaitForAssertion(() => JSInterop.Invocations.ShouldContain(invocation => invocation.Identifier == "import" && (string)invocation.Arguments[0]! == MediaDropZone.ModulePath));
+        // Drops and pastes on the page go to the zone of "Upload files" in the header.
+        var zone = page.Find(".fl-page-header__actions .fl-file-drop-zone__trigger input[type=file]");
+        var surface = page.Find(".fl-app-shell__page");
+        (surface.GetAttribute("data-fl-file-drop"), surface.GetAttribute("data-fl-file-paste")).ShouldBe((zone.Id, zone.Id));
+        // The guard covers the window's edges while files are held; a drop on the panel or a dialog does nothing.
+        surface.QuerySelector(".admin-media-drop-guard").ShouldNotBeNull();
+        page.Find(".admin-media-panel").Closest("[data-fl-file-drop]")!.GetAttribute("data-fl-file-drop").ShouldBe("");
     }
 
-    // The access does not say which folders a grant names, so a grant limited to some offers what it allows, and the server
-    // answers for each folder.
+    // A refusal stops no other file; the files not moved stay selected, to try again.
     [Fact]
-    public void GrantsLimitedToFoldersOfferTheActionsTheyAllow()
-    {
-        Admin.GrantInFolders(MediaPermissions.Read, MediaPermissions.Upload, MediaPermissions.Update, MediaPermissions.ManageFolders);
-        var photos = Library.AddFolder("Photos");
-        Library.AddAsset("logo.png", photos);
-
-        var cut = RenderAt($"?folder={photos:D}");
-
-        cut.WaitForAssertion(() => cut.FindAll(".media-tile-check").Count.ShouldBe(1));
-        cut.FindAll(".media-upload").Count.ShouldBe(1);
-        HasButton(cut, "New folder").ShouldBeTrue();
-        HasButton(cut, "Delete folder").ShouldBeTrue();
-        Admin.Allows(MediaPermissions.Upload).ShouldBeFalse();
-    }
-
-    [Fact]
-    public void TheRootOffersANewFolderButNothingToRenameMoveOrDelete()
-    {
-        Admin.Grant(MediaPermissions.ManageFolders);
-
-        var cut = RenderAt("");
-
-        cut.WaitForAssertion(() => HasButton(cut, "New folder").ShouldBeTrue());
-        HasButton(cut, "Rename folder").ShouldBeFalse();
-        HasButton(cut, "Delete folder").ShouldBeFalse();
-    }
-
-    [Fact]
-    public void TheAddressGivesTheStateAndAChangeOfStateWritesIt()
-    {
-        var photos = Library.AddFolder("Photos");
-        Library.AddAsset("beach.jpg", photos, "image/jpeg", tags: "summer");
-
-        var cut = RenderAt($"?folder={photos:D}&view=list&tag=summer&page=abc");
-
-        cut.WaitForAssertion(() => cut.Find(".cms-data-grid tbody").TextContent.ShouldContain("beach.jpg"));
-        Library.Requests.Last(request => request.Path.StartsWith("media?", StringComparison.Ordinal)).Path
-            .ShouldBe($"media?folder={photos:D}&subfolders=true&tag=summer&page=1&pageSize=48");
-
-        Button(cut, "Grid view").Click();
-        var navigation = Services.GetRequiredService<NavigationManager>();
-        cut.WaitForAssertion(() => navigation.Uri.ShouldBe($"http://localhost/media?folder={photos:D}&tag=summer"));
-    }
-
-    [Fact]
-    public void AFolderIsCreatedRenamedMovedAndDeletedOnceItIsEmpty()
-    {
-        Admin.Grant(MediaPermissions.ManageFolders);
-        var archive = Library.AddFolder("Archive");
-        var cut = RenderAt("");
-        cut.WaitForAssertion(() => HasButton(cut, "New folder").ShouldBeTrue());
-
-        Button(cut, "New folder").Click();
-        Field(cut, "Folder name").Input("Photos");
-        Button(cut, "Create").Click();
-        cut.WaitForAssertion(() => Library.Folders.Count.ShouldBe(2));
-        var photos = (Guid)Library.Folders.Single(folder => folder["name"]!.GetValue<string>() == "Photos")["id"]!;
-        Library.Folders.Single(folder => (Guid)folder["id"]! == photos)["parentId"].ShouldBeNull();
-        cut.WaitForAssertion(() => Announcer.Messages.ShouldContain("Folder Photos created."));
-
-        // The same name again is refused in the dialog.
-        Button(cut, "New folder").Click();
-        Field(cut, "Folder name").Input("Photos");
-        Button(cut, "Create").Click();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("A folder of this name is already there."));
-
-        var inPhotos = RenderAt($"?folder={photos:D}");
-        inPhotos.WaitForAssertion(() => HasButton(inPhotos, "Rename folder").ShouldBeTrue());
-        inPhotos.WaitForAssertion(() => inPhotos.FindComponent<MediaBrowser>().Instance.Folders.Count.ShouldBe(2));
-        Button(inPhotos, "Rename folder").Click();
-        Field(inPhotos, "Folder name").Input("Pictures");
-        Button(inPhotos, "Rename").Click();
-        inPhotos.WaitForAssertion(() => Announcer.Messages.ShouldContain("Folder renamed to Pictures."));
-        Library.Folders.Single(folder => (Guid)folder["id"]! == photos)["name"]!.GetValue<string>().ShouldBe("Pictures");
-
-        Button(inPhotos, "Move folder").Click();
-        inPhotos.WaitForAssertion(() => inPhotos.FindComponents<CmsSelect>().Single(select => select.Instance.Label == "Move to")
-            .Instance.Options.Select(option => option.Text).ShouldBe(["Archive"]));
-        Field(inPhotos, "Move to").Change(archive.ToString("D"));
-        Button(inPhotos, "Move").Click();
-        inPhotos.WaitForAssertion(() => ((Guid?)Library.Folders.Single(folder => (Guid)folder["id"]! == photos)["parentId"]).ShouldBe(archive));
-
-        Library.AddAsset("kept.png", photos);
-        Button(inPhotos, "Delete folder").Click();
-        DeleteButton(inPhotos).Click();
-        inPhotos.WaitForAssertion(() => inPhotos.Markup.ShouldContain("The folder holds files or folders. Move or delete them first."));
-        Library.Folders.Count.ShouldBe(2);
-
-        Library.Assets.Clear();
-        DeleteButton(inPhotos).Click();
-        inPhotos.WaitForAssertion(() => Library.Folders.Count.ShouldBe(1));
-        inPhotos.WaitForAssertion(() => Services.GetRequiredService<NavigationManager>().Uri.ShouldBe($"http://localhost/media?folder={archive:D}"));
-        Announcer.Messages.ShouldContain("Folder Pictures deleted.");
-    }
-
-    [Fact]
-    public void SelectedAssetsMoveToTheFolderChosen()
+    public async Task TheMoveGoesOnPastARefusalAndKeepsTheFailedSelected()
     {
         Admin.Grant(MediaPermissions.Update);
-        var photos = Library.AddFolder("Photos");
-        var logo = Library.AddAsset("logo.png");
-        var beach = Library.AddAsset("beach.png");
-        Library.AddAsset("guide.pdf", mimeType: "application/pdf");
+        var target = Library.AddFolder("Archive");
+        var first = Library.AddAsset("a.png");
+        var refused = Library.AddAsset("b.png");
+        var last = Library.AddAsset("c.png");
+        Library.RefuseMoveOf = refused;
+        var page = Render<MediaPage>();
+        page.WaitForAssertion(() => page.Find(".fl-page-header__count").TextContent.ShouldStartWith("3"));
 
-        var cut = RenderAt("");
-        cut.WaitForAssertion(() => cut.FindAll(".media-tile-check").Count.ShouldBe(3));
-        cut.FindAll("fluent-button").ShouldNotContain(button => button.TextContent.Contains("selected", StringComparison.Ordinal));
+        for (var index = 0; index < 3; index++)
+        {
+            await page.InvokeAsync(() => page.FindAll(".fl-tile-grid__check input")[index].Change(true));
+            page.WaitForAssertion(() => page.Find(".fl-toolbar__count").TextContent.ShouldBe($"{index + 1} selected."));
+        }
 
-        cut.Find("input[aria-label='Select logo.png']").Change(true);
-        cut.WaitForAssertion(() => HasButton(cut, "Move 1 selected").ShouldBeTrue());
-        cut.Find("input[aria-label='Select beach.png']").Change(true);
-        cut.WaitForAssertion(() => HasButton(cut, "Move 2 selected").ShouldBeTrue());
-        Button(cut, "Move 2 selected").Click();
-        Field(cut, "Move to").Change(photos.ToString("D"));
-        Button(cut, "Move").Click();
+        await page.InvokeAsync(() => page.FindAll(".fl-toolbar--selection button").Single(button => button.TextContent.Trim() == "Move").Click());
+        await page.InvokeAsync(() => page.Find("#media-move-dialog select").Change(target.ToString("D")));
+        await page.InvokeAsync(() => page.FindAll("#media-move-dialog button").Single(button => button.TextContent.Trim() == "Move").Click());
 
-        cut.WaitForAssertion(() => Library.FolderOf(beach).ShouldBe(photos));
-        Library.FolderOf(logo).ShouldBe(photos);
-        cut.WaitForAssertion(() => cut.FindAll(".media-tile-name").Select(name => name.TextContent).ShouldBe(["guide.pdf"]));
-        Announcer.Messages.ShouldContain("2 moved.");
+        page.WaitForAssertion(() => Progress.Runs.Single().Disposed.ShouldBeTrue());
+        var run = Progress.Runs.Single();
+        run.Title.ShouldBe("Move to Archive");
+        run.Results.Select(result => (result.Label, result.Problem is null)).ShouldBe([("a.png", true), ("b.png", false), ("c.png", true)]);
+        run.Results[1].Problem!.Detail.ShouldBe("You may not make this change.");
+        (Library.FolderOf(first), Library.FolderOf(refused), Library.FolderOf(last)).ShouldBe((target, null, target));
+        page.WaitForAssertion(() => page.Find(".fl-toolbar__count").TextContent.ShouldBe("1 selected."));
     }
 
+    // Stop ends the run after the file being moved; the files not moved stay selected and where they were.
     [Fact]
-    public void AfterAPartlyFailedMoveTheAssetsNotMovedStaySelected()
+    public async Task StopDuringAMoveLeavesTheRestSelectedAndUnmoved()
     {
         Admin.Grant(MediaPermissions.Update);
-        var photos = Library.AddFolder("Photos");
-        var logo = Library.AddAsset("logo.png");
-        var beach = Library.AddAsset("beach.png");
-        Library.RefuseMoveOf = beach;
+        var target = Library.AddFolder("Archive");
+        var first = Library.AddAsset("a.png");
+        var second = Library.AddAsset("b.png");
+        var last = Library.AddAsset("c.png");
+        Library.BeforeAnswer = request =>
+        {
+            if (request.Method == HttpMethod.Post && request.Path == $"media/{first:D}/move")
+            {
+                Progress.Runs.Single().Stop();
+            }
 
-        var cut = RenderAt("");
-        cut.WaitForAssertion(() => cut.FindAll(".media-tile-check").Count.ShouldBe(2));
-        cut.Find("input[aria-label='Select logo.png']").Change(true);
-        cut.WaitForAssertion(() => HasButton(cut, "Move 1 selected").ShouldBeTrue());
-        cut.Find("input[aria-label='Select beach.png']").Change(true);
-        cut.WaitForAssertion(() => HasButton(cut, "Move 2 selected").ShouldBeTrue());
-        Button(cut, "Move 2 selected").Click();
-        Field(cut, "Move to").Change(photos.ToString("D"));
-        Button(cut, "Move").Click();
+            return Task.CompletedTask;
+        };
+        var page = Render<MediaPage>();
+        page.WaitForAssertion(() => page.Find(".fl-page-header__count").TextContent.ShouldStartWith("3"));
 
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("You may not make this change."));
-        Library.FolderOf(logo).ShouldBe(photos);
-        Library.FolderOf(beach).ShouldBeNull();
-        cut.WaitForAssertion(() => HasButton(cut, "Move 1 selected").ShouldBeTrue());
-        cut.Find("input[aria-label='Select beach.png']").HasAttribute("checked").ShouldBeTrue();
+        for (var index = 0; index < 3; index++)
+        {
+            await page.InvokeAsync(() => page.FindAll(".fl-tile-grid__check input")[index].Change(true));
+            page.WaitForAssertion(() => page.Find(".fl-toolbar__count").TextContent.ShouldBe($"{index + 1} selected."));
+        }
+
+        await page.InvokeAsync(() => page.FindAll(".fl-toolbar--selection button").Single(button => button.TextContent.Trim() == "Move").Click());
+        await page.InvokeAsync(() => page.Find("#media-move-dialog select").Change(target.ToString("D")));
+        await page.InvokeAsync(() => page.FindAll("#media-move-dialog button").Single(button => button.TextContent.Trim() == "Move").Click());
+
+        page.WaitForAssertion(() => Progress.Runs.Single().Disposed.ShouldBeTrue());
+        Progress.Runs.Single().Results.Select(result => result.Label).ShouldBe(["a.png"]);
+        (Library.FolderOf(first), Library.FolderOf(second), Library.FolderOf(last)).ShouldBe((target, null, null));
+        page.WaitForAssertion(() => page.Find(".fl-toolbar__count").TextContent.ShouldBe("2 selected."));
     }
 
     [Fact]
-    public void OpeningAnAssetShowsItsDetail()
+    public async Task AnotherPageDropsTheSelection()
     {
-        Library.AddAsset("logo.png", title: "Company logo");
-        var cut = RenderAt("");
-        cut.WaitForAssertion(() => cut.FindAll(".media-tile-open").Count.ShouldBe(1));
+        Admin.Grant(MediaPermissions.Update);
+        for (var index = 0; index < MediaBrowseState.PageSize + 1; index++)
+        {
+            Library.AddAsset($"file-{index}.png");
+        }
 
-        cut.Find(".media-tile-open").Click();
+        var page = Render<MediaPage>();
+        page.WaitForAssertion(() => page.FindAll(".fl-tile-grid__check input").Count.ShouldBe(MediaBrowseState.PageSize));
+        page.WaitForAssertion(() => page.Find(".fl-pagination").ShouldNotBeNull());
+        await page.InvokeAsync(() => page.FindAll(".fl-tile-grid__check input")[0].Change(true));
+        page.WaitForAssertion(() => page.Find(".fl-toolbar__count").TextContent.ShouldBe("1 selected."));
 
-        cut.WaitForAssertion(() => cut.FindComponent<MediaAssetPanel>().Instance.Open.ShouldBeTrue());
-        cut.WaitForAssertion(() => Field(cut, "Title").GetAttribute("value").ShouldBe("Company logo"));
-        var facts = cut.Find(".media-panel-facts").TextContent;
-        facts.ShouldContain("logo.png");
-        facts.ShouldContain("image/png");
-        facts.ShouldContain("2 KB");
+        await page.InvokeAsync(() => Services.GetRequiredService<NavigationManager>().NavigateTo("media?page=2"));
+
+        page.WaitForAssertion(() => page.FindAll(".fl-tile-grid__check input").Count.ShouldBe(1));
+        page.FindAll(".fl-toolbar--selection").ShouldBeEmpty();
     }
 
-    // While the router waits for the next page, as on the first visit of an area, the page drawn before gets the next
-    // address's query: it keeps its state and reads nothing, and a change of its own address is followed (#3514).
     [Fact]
-    public void TheQueryOfAnotherRouteIsNotThePagesState()
+    public void AFolderThatIsGoneOffersNoNewFolderAndIsCalledNotFound()
     {
-        var photos = Library.AddFolder("Photos");
-        Library.AddAsset("beach.jpg", photos);
-        var cut = RenderAt($"?folder={photos:D}");
-        cut.WaitForAssertion(() => cut.FindAll(".media-tile").Count.ShouldBe(1));
-        var reads = Library.Requests.Count(request => request.Path.StartsWith("media?", StringComparison.Ordinal));
-        var navigation = Services.GetRequiredService<NavigationManager>();
+        Admin.Grant(MediaPermissions.ManageFolders);
+        Library.AddFolder("Archive");
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"media?folder={Guid.NewGuid():D}");
+        var page = Render<MediaPage>();
 
-        navigation.NavigateTo("users?q=ada");
-
-        cut.FindComponent<MediaBrowser>().Instance.State.Folder.ShouldBe(photos);
-        Library.Requests.Count(request => request.Path.StartsWith("media?", StringComparison.Ordinal)).ShouldBe(reads);
-
-        navigation.NavigateTo("media");
-
-        cut.WaitForAssertion(() => cut.FindComponent<MediaBrowser>().Instance.State.Folder.ShouldBeNull());
-        cut.WaitForAssertion(() => Library.Requests.Count(request => request.Path.StartsWith("media?", StringComparison.Ordinal)).ShouldBeGreaterThan(reads));
+        page.WaitForAssertion(() => page.Find(".fl-card__title").TextContent.ShouldBe("The folder no longer exists."));
+        Texts(page, "button").ShouldNotContain("New folder");
     }
 
-    // The page at its own route, /media, with the query given.
-    private IRenderedComponent<MediaPage> RenderAt(string query)
+    [Fact]
+    public void AFolderTheUserMayNotSeeOffersNoNewFolder()
     {
-        Services.GetRequiredService<NavigationManager>().NavigateTo("media" + query);
-        return Render<MediaPage>();
+        Admin.Grant(MediaPermissions.ManageFolders);
+        Library.ListProblem = new FluentCMS.Admin.Api.ApiProblem { Status = 403 };
+        var page = Render<MediaPage>();
+
+        page.WaitForAssertion(() => page.Markup.ShouldContain("You may not see the files of this folder."));
+        Texts(page, "button").ShouldNotContain("New folder");
     }
 
-    private static IElement DeleteButton(IRenderedComponent<MediaPage> cut) =>
-        cut.FindAll("fluent-button").Last(button => button.TextContent.Trim() == "Delete");
+    // A folder missing from folders that could not be read may exist: it is not called "not found", and a folder can still be made.
+    [Fact]
+    public void WhenTheFoldersCannotBeReadTheFolderIsNotCalledNotFound()
+    {
+        Admin.Grant(MediaPermissions.ManageFolders);
+        var folder = Library.AddFolder("Archive");
+        Library.AddAsset("hero.png", folder);
+        Library.BeforeAnswer = request => request.Path == "media/folders" ? throw new HttpRequestException("offline") : Task.CompletedTask;
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"media?folder={folder:D}");
+        var page = Render<MediaPage>();
+
+        page.WaitForAssertion(() => page.FindAll(".fl-tile-grid__action").Count.ShouldBe(1));
+        page.Markup.ShouldContain("The folders could not be read.");
+        page.Find(".fl-card__title").TextContent.ShouldBe("Folder");
+        Texts(page, "button").ShouldContain("New folder");
+    }
+
+    private static IReadOnlyList<string> Texts(IRenderedComponent<MediaPage> page, string selector) =>
+        [.. page.FindAll(selector).Select(element => element.TextContent.Trim())];
 }

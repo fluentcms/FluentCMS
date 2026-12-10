@@ -1,5 +1,8 @@
 <Project>
 
+  <!-- The targets of the repository, which a Directory.Build.targets nearer to a project hides. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.targets', '$(MSBuildThisFileDirectory)../'))" />
+
   <!-- The thread pool floor and the wait of bUnit, the same for every admin component test project (spec 7), and the checks
        of the pseudo-cultures with the marking the build of the pseudo-cultures shares (admin/eng/PseudoCulture.cs). -->
   <ItemGroup Condition="'@(PackageReference->WithMetadataValue('Identity', 'bunit'))' != ''">

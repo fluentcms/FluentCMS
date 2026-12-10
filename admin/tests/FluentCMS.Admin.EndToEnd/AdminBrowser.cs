@@ -317,11 +317,12 @@ public sealed class AdminBrowser
         }
     }
 
+    // From a fixed set of characters, since on Linux the invalid ones are only / and NUL, and the upload of a CI job's results
+    // refuses the quotes and colons of a theory case's name.
     private static string TraceName()
     {
         var name = TestContext.Current.Test?.TestDisplayName ?? "test";
-        var invalid = Path.GetInvalidFileNameChars();
-        return new string([.. name.Select(character => invalid.Contains(character) || character == ' ' ? '-' : character)]);
+        return new string([.. name.Select(character => char.IsAsciiLetterOrDigit(character) || character is '.' or '_' or '-' or '(' or ')' ? character : '-')]);
     }
 
     private static IPage? PageOf(IRequest request)
@@ -540,22 +541,10 @@ public sealed class AdminTab
     public ILocator Heading(string resourceKey) =>
         Page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = Repository.AdminText(resourceKey), Exact = true });
 
-    // A button of the wrapped set. Fluent UI's fluent-button takes its role from ElementInternals, which Chromium's
-    // accessibility tree has but Playwright's role selector does not read (it reads the role attribute and the tag), so it is
-    // found by its element and its whole text, from the resources.
     public ILocator Button(string resourceKey) =>
-        Page.Locator("fluent-button").Filter(new LocatorFilterOptions { HasTextRegex = new Regex($@"^\s*{Regex.Escape(Repository.AdminText(resourceKey))}\s*$") });
+        Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = Repository.AdminText(resourceKey), Exact = true });
 
     public ILocator LoginField => Page.GetByLabel("User name or email");
-
-    // The sidebar, a navigation landmark named by the resources.
-    public ILocator Sidebar => Page.GetByRole(AriaRole.Navigation, new PageGetByRoleOptions { Name = Repository.AdminText("Shell.Sidebar.Label"), Exact = true });
-
-    public ILocator SiteSwitcher => Page.GetByLabel(Repository.AdminText("Shell.SiteSwitcher.Label"), new PageGetByLabelOptions { Exact = true });
-
-    // What the live region has announced, which a screen reader reads. It keeps its last few messages, so the same text can
-    // be there more than once.
-    public ILocator Announced(string text) => Page.GetByRole(AriaRole.Status).GetByText(text, new LocatorGetByTextOptions { Exact = true }).Last;
 
     // Runs the action and returns the grant of the token request it caused, once the server has answered it.
     public async Task<TokenRequest> TokenRequestOfAsync(Func<Task> action)
@@ -565,18 +554,6 @@ public sealed class AdminTab
     }
 
     public Task<TokenRequest> ReloadAsync() => TokenRequestOfAsync(() => Page.ReloadAsync());
-
-    // Chooses the site and returns the answer of /me/access, the first read of a switch, once it has come: a 401 is followed
-    // by one refresh and the call again, and that answer is the one returned. A read of the site before, such as the shell's
-    // first one on a slow machine, may still be answered after the choice, so the read is the one that names the site.
-    public async Task<IResponse> SwitchSiteAsync(Site site)
-    {
-        var access = await this.AnswerAsync(
-            () => SiteSwitcher.SelectOptionAsync(new SelectOptionValue { Value = site.Id }),
-            response => response.Url == ManagementUrl("me/access") && string.Equals(response.Request.Headers.GetValueOrDefault("x-cms-site"), site.Id, StringComparison.OrdinalIgnoreCase));
-        await Expect(Announced(Repository.AdminText("Shell.SiteSwitcher.Switched").Replace("{0}", site.Name, StringComparison.Ordinal))).ToBeAttachedAsync();
-        return access;
-    }
 
     public string ManagementUrl(string path) => new Uri(_host.Origin, "api/management/v1/" + path).AbsoluteUri;
 

@@ -1,141 +1,124 @@
-@* The deliveries of events to outbox handlers that used all their attempts (spec 4.15), the last first. The list has no total
-   and no filter by handler, so it reads on with More while the last page read was full, and purge offers the handlers of the
-   rows read; a purge removes every failed delivery of the handler, those not read too. Retry, remove and purge are asked
-   first. A delivery the 30-day retention removed meanwhile answers 404, and one that is no longer failed 409: either takes its
-   row out, and the message says so. A row taken out moves the server's later rows back, so the next read starts at the page
-   the first row not shown is on now; a list that its last row leaves while there may be more reads on at once. *@
+@* The tab "Failed deliveries" of the jobs (spec 4.15; admin/design/jobs-deliveries.html): the deliveries of events to outbox
+   handlers that used all their attempts, the last first. The list has no total and no filter by handler, so it reads on with
+   More while the last page read was full, and the purge offers the handlers of the rows read; a purge removes every failed
+   delivery of the handler, those not read too (A31). A retry acts at once; a remove and a purge ask first, with the danger
+   button, since the events are never delivered. A delivery the 30-day retention removed meanwhile answers 404, and one that
+   is no longer failed 409: either takes its row out, and the alert of the list says so. A row taken out moves the server's
+   later rows back, so the next read starts at the page the first row not shown is on now; a list that its last row leaves
+   while there may be more reads on at once. *@
 @implements IDisposable
 @inject IManagementApi Api
 @inject FormatService Formats
+@inject IFlToastService Toasts
 @inject IStringLocalizer<JobsResources> L
 
-<CmsCard Title="@L["Jobs.Events.Heading"]">
-    <p>@L["Jobs.Events.Intro"]</p>
-    @if (state == JobSectionState.Failed && deliveries.Count == 0)
-    {
-        <p role="alert">@L["Jobs.Events.Failed"] <CmsButton OnClick="@(() => ReadAsync(1))">@L["Jobs.Events.TryAgain"]</CmsButton></p>
-    }
-    else if (state == JobSectionState.Loading && deliveries.Count == 0)
-    {
-        <p role="status">@L["Jobs.Events.Loading"]</p>
-    }
-    else if (deliveries.Count == 0)
-    {
-        <p>@L["Jobs.Events.None"]</p>
-    }
-    else
-    {
-        <table class="jobs-dead">
-            <thead>
-                <tr>
-                    <th scope="col">@L["Jobs.Events.Event"]</th>
-                    <th scope="col">@L["Jobs.Events.Handler"]</th>
-                    <th scope="col">@L["Jobs.List.Attempts"]</th>
-                    <th scope="col">@L["Jobs.Events.Occurred"]</th>
-                    <th scope="col">@L["Jobs.DeadJobs.LastError"]</th>
-                    <th scope="col"><span class="cms-visually-hidden">@L["Jobs.DeadJobs.Actions"]</span></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var delivery in deliveries)
-                {
-                    <tr @key="delivery.Id">
-                        <th scope="row">@delivery.EventType</th>
-                        <td>@delivery.Handler</td>
-                        <td>@Formats.Number(delivery.Attempts)</td>
-                        <td>@Formats.DateTime(delivery.OccurredAt)</td>
-                        <td class="jobs-error">@delivery.LastError</td>
-                        <td>
-                            <CmsButton Disabled="@busy" OnClick="@(() => Ask(Change.Retry, delivery))">
-                                @L["Jobs.Events.Retry"]<span class="cms-visually-hidden">@Which(delivery)</span>
-                            </CmsButton>
-                            <CmsButton Disabled="@busy" OnClick="@(() => Ask(Change.Remove, delivery))">
-                                @L["Jobs.Events.Remove"]<span class="cms-visually-hidden">@Which(delivery)</span>
-                            </CmsButton>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-        @if (state == JobSectionState.Failed)
+<div class="fl-app-shell__band fl-app-shell__band--sticky">
+    <header class="fl-page-header">
+        <div class="fl-page-header__main">
+            <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1" @ref="heading">@L["Jobs.Page.Heading"]</h1></div>
+            <p class="fl-page-header__subtitle">@L["Jobs.Page.Intro"]</p>
+        </div>
+        @if (deliveries.Count > 0)
         {
-            <p role="alert">@L["Jobs.Events.MoreFailed"]</p>
-        }
-        @if (more)
-        {
-            <CmsButton Disabled="@(state == JobSectionState.Loading)" OnClick="MoreAsync">@L["Jobs.Events.More"]</CmsButton>
-        }
-
-        <form class="jobs-purge" @onsubmit="AskPurge">
-            <CmsSelect Label="@L["Jobs.Events.PurgeHandler"]"
-                       Help="@L["Jobs.Events.PurgeHelp"]"
-                       Options="@HandlerOptions"
-                       Value="@handler"
-                       ValueChanged="@(value => handler = value)"
-                       Placeholder="@L["Jobs.Events.ChooseHandler"]" />
-            <div>
-                <CmsButton Submit="true" Disabled="@(busy || handler is null)">@L["Jobs.Events.Purge"]</CmsButton>
+            <div class="fl-page-header__actions">
+                <FlButton Icon="FlIcons.Trash2" aria-haspopup="dialog" OnClick="AskPurge">@L["Jobs.Purge.Open"]</FlButton>
             </div>
-        </form>
-    }
-    <p class="jobs-message" tabindex="-1" @ref="messageElement">@message</p>
-</CmsCard>
+        }
+    </header>
+    @Tabs
+</div>
+<div class="fl-stack fl-app-shell__page">
+    <div>@L["Jobs.Events.Lead"]</div>
+    <FlCard aria-label="@L["Jobs.Events.Heading"]" aria-busy="@(Loading ? "true" : null)" Flush Footer="@Footer">
+        @if (alert is not null)
+        {
+            <div class="fl-card__body" tabindex="-1" @ref="alertElement">
+                <FlAlert Tone="FlTone.Danger" Assertive>@alert</FlAlert>
+            </div>
+        }
+        <FlTable TRow="FailedDeliveryRecord" Label="@L["Jobs.Events.Heading"]" Rows="@deliveries" RowId="@(delivery => delivery.Id.ToString("D"))" Columns="@columns"
+                 Busy="@Loading" Flush Empty="@Nothing" />
+    </FlCard>
+</div>
 
-<CmsDialog Title="@ConfirmTitle" Open="@(asked is not null)" OpenChanged="@(open => { if (!open) asked = null; })">
+<FlDialog id="remove-delivery-dialog" Alert Size="FlSize.Small" Title="@L["Jobs.Confirm.RemoveTitle"]" aria-describedby="remove-delivery-dialog-text"
+          Open="@(removing is not null)" OpenChanged="@(open => { if (!open) removing = null; })">
     <ChildContent>
-        <p>@Question</p>
+        <p id="remove-delivery-dialog-text">@(removing is { } shown ? L["Jobs.Confirm.RemoveText", shown.EventType, shown.Handler].Value : null)</p>
     </ChildContent>
-    <Actions>
-        <CmsButton Appearance="CmsButtonAppearance.Primary" Disabled="@busy" OnClick="ConfirmAsync">@L[$"Jobs.Confirm.{asked?.Change ?? Change.Retry}"]</CmsButton>
-        <CmsButton OnClick="@(() => asked = null)">@L["Jobs.Confirm.Cancel"]</CmsButton>
-    </Actions>
-</CmsDialog>
+    <Footer>
+        <FlButton autofocus OnClick="@(() => removing = null)">@L["Jobs.Confirm.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Danger OnClick="RemoveAsync">@L["Jobs.Confirm.Remove"]</FlButton>
+    </Footer>
+</FlDialog>
+
+<FlDialog id="purge-dialog" Size="FlSize.Small" Title="@L["Jobs.Purge.Title"]" Description="@L["Jobs.Purge.Text"]" Open="@purging" OpenChanged="@(open => purging = open)">
+    <ChildContent>
+        @if (purgeAlert is not null)
+        {
+            <FlAlert Tone="FlTone.Danger" Assertive>@purgeAlert</FlAlert>
+        }
+        <FlField Label="@L["Jobs.Purge.Handler"]" Help="@L["Jobs.Purge.Help"]" Required>
+            <FlSelect id="purge-dialog-handler" Options="@HandlerOptions" Placeholder="@L["Jobs.Events.ChooseHandler"]" @bind-Value="handler" />
+        </FlField>
+    </ChildContent>
+    <Footer>
+        <FlButton OnClick="@(() => purging = false)">@L["Jobs.Confirm.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Danger Disabled="@(handler is null)" Busy="@busy" OnClick="PurgeAsync">@L["Jobs.Confirm.Purge"]</FlButton>
+    </Footer>
+</FlDialog>
 
 @code {
     private List<FailedDeliveryRecord> deliveries = [];
+    private IReadOnlyList<FlColumn<FailedDeliveryRecord>> columns = [];
     private JobSectionState state = JobSectionState.Loading;
     private int read;
     private bool more;
     private int dropped;
     private bool busy;
+    private string? alert;
+    private FailedDeliveryRecord? removing;
+    private bool purging;
     private string? handler;
-    private (Change Change, FailedDeliveryRecord? Delivery, string Handler)? asked;
-    private string? message;
-    private bool focusMessage;
-    private ElementReference messageElement;
+    private string? purgeAlert;
+    private bool focusResult;
+    private ElementReference heading;
+    private ElementReference alertElement;
     private readonly CancellationTokenSource closing = new();
 
-    private enum Change
-    {
-        Retry,
-        Remove,
-        Purge,
-    }
+    // The tabs of the page, under its header.
+    [Parameter, EditorRequired]
+    public RenderFragment Tabs { get; set; } = null!;
+
+    private bool Loading => state == JobSectionState.Loading && deliveries.Count == 0;
 
     private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
 
     // The handlers of the rows read, in order of name.
-    private IReadOnlyList<CmsOption> HandlerOptions =>
-        [.. deliveries.Select(delivery => delivery.Handler).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).Select(name => new CmsOption(name, name))];
+    private IReadOnlyList<FlSelectOption> HandlerOptions =>
+        [.. deliveries.Select(delivery => delivery.Handler).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).Select(name => new FlSelectOption(name, name))];
 
-    private string ConfirmTitle => L[$"Jobs.Confirm.{asked?.Change ?? Change.Retry}Title"];
-
-    private string Question => asked switch
-    {
-        { Change: Change.Retry, Delivery: { } delivery } => L["Jobs.Confirm.RetryText", delivery.EventType, delivery.Handler],
-        { Change: Change.Remove, Delivery: { } delivery } => L["Jobs.Confirm.RemoveText", delivery.EventType, delivery.Handler],
-        { Change: Change.Purge, Handler: var name } => L["Jobs.Confirm.PurgeText", name],
-        _ => "",
-    };
+    protected override void OnInitialized() => columns =
+    [
+        new("event", L["Jobs.Events.Event"], delivery => @<code dir="ltr">@delivery.EventType</code>) { RowHeader = true },
+        new("handler", L["Jobs.Events.Handler"], delivery => @<code dir="ltr">@delivery.Handler</code>),
+        new("attempts", L["Jobs.List.Attempts"], delivery => @<text>@Formats.Number(delivery.Attempts)</text>) { Numeric = true },
+        new("occurred", L["Jobs.Events.Occurred"], delivery => @<time>@Formats.DateTime(delivery.OccurredAt)</time>),
+        new("error", L["Jobs.DeadJobs.LastError"], delivery => @<span class="fl-table__truncate" dir="auto" title="@delivery.LastError">@delivery.LastError</span>),
+        new("actions", L["Jobs.DeadJobs.Actions"], delivery => @<span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1">
+            <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.RefreshCw" Disabled="@busy" OnClick="@(() => RetryAsync(delivery))">@L["Jobs.Events.Retry"]<span class="fl-visually-hidden">@Which(delivery)</span></FlButton>
+            <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" aria-haspopup="dialog" Disabled="@busy" OnClick="@(() => AskRemove(delivery))">@L["Jobs.Events.RemoveAsk"]<span class="fl-visually-hidden">@Which(delivery)</span></FlButton>
+        </span>) { ActionsColumn = true },
+    ];
 
     protected override Task OnInitializedAsync() => ReadAsync(1);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (focusMessage)
+        if (focusResult)
         {
-            focusMessage = false;
-            await messageElement.FocusAsync();
+            focusResult = false;
+            await (alert is null ? heading : alertElement).FocusAsync();
         }
     }
 
@@ -144,6 +127,34 @@
         closing.Cancel();
         closing.Dispose();
     }
+
+    private RenderFragment Nothing => __builder =>
+    {
+        if (state == JobSectionState.Failed)
+        {
+            <div role="alert">
+                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@L["Jobs.Events.Failed"]">
+                    <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="@(() => ReadAsync(1))">@L["Jobs.Events.TryAgain"]</FlButton></Actions>
+                </FlEmptyState>
+            </div>
+        }
+        else
+        {
+            <FlEmptyState Size="FlSize.Small" Icon="FlIcons.CircleCheck" Title="@L["Jobs.Events.None"]" Text="@L["Jobs.Events.NoneText"]" />
+        }
+    };
+
+    private RenderFragment? Footer => deliveries.Count == 0 || (!more && state != JobSectionState.Failed) ? null : __builder =>
+    {
+        @if (more)
+        {
+            <FlButton Icon="FlIcons.ChevronDown" Busy="@(state == JobSectionState.Loading)" OnClick="MoreAsync">@L["Jobs.Events.More"]</FlButton>
+        }
+        @if (state == JobSectionState.Failed)
+        {
+            <span role="alert">@L["Jobs.Events.MoreFailed"]</span>
+        }
+    };
 
     // The first page replaces what is shown; a later one adds the rows not shown yet.
     private async Task<bool> ReadAsync(int page)
@@ -180,70 +191,122 @@
         }
     }
 
-    private void Ask(Change change, FailedDeliveryRecord delivery) => asked = (change, delivery, delivery.Handler);
-
-    private void AskPurge()
+    private void AskRemove(FailedDeliveryRecord delivery)
     {
-        if (handler is { } name && !busy)
+        if (!busy)
         {
-            asked = (Change.Purge, null, name);
+            removing = delivery;
         }
     }
 
-    private async Task ConfirmAsync()
+    private void AskPurge()
     {
-        if (asked is not { } question || busy)
+        if (!busy)
+        {
+            (purging, purgeAlert) = (true, null);
+            if (handler is not null && deliveries.All(delivery => delivery.Handler != handler))
+            {
+                handler = null;
+            }
+        }
+    }
+
+    // A retry acts at once (decided in slice S4): it is the same action as the retry of a job, which never asked.
+    private Task RetryAsync(FailedDeliveryRecord delivery) =>
+        ChangeAsync(delivery, Api.RetryDeliveryAsync, L["Jobs.Events.Retried", delivery.EventType, delivery.Handler]);
+
+    private Task RemoveAsync()
+    {
+        if (removing is not { } delivery)
+        {
+            return Task.CompletedTask;
+        }
+
+        removing = null;
+        return ChangeAsync(delivery, Api.RemoveDeliveryAsync, L["Jobs.Events.Removed", delivery.EventType, delivery.Handler]);
+    }
+
+    private async Task ChangeAsync(FailedDeliveryRecord delivery, Func<Guid, CancellationToken, Task> change, string done)
+    {
+        if (busy)
         {
             return;
         }
 
-        (asked, busy) = (null, true);
+        (busy, alert) = (true, null);
         try
         {
-            switch (question)
-            {
-                case { Change: Change.Purge, Handler: var name }:
-                    var purged = await Api.PurgeDeliveriesAsync(name, Closing);
-                    dropped += deliveries.RemoveAll(delivery => delivery.Handler == name);
-                    (handler, message) = (null, purged.Removed == 1 ? L["Jobs.Events.PurgedOne", name] : L["Jobs.Events.Purged", purged.Removed, name]);
-                    break;
-                case { Change: Change.Retry, Delivery: { } delivery }:
-                    await Api.RetryDeliveryAsync(delivery.Id, Closing);
-                    Drop(delivery);
-                    message = L["Jobs.Events.Retried", delivery.EventType, delivery.Handler];
-                    break;
-                case { Delivery: { } delivery }:
-                    await Api.RemoveDeliveryAsync(delivery.Id, Closing);
-                    Drop(delivery);
-                    message = L["Jobs.Events.Removed", delivery.EventType, delivery.Handler];
-                    break;
-            }
+            await change(delivery.Id, Closing);
+            Drop(delivery);
+            Toasts.Show(new FlToastMessage { Title = done, Tone = FlTone.Success });
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {
             return;
         }
-        catch (Exception exception) when (JobProblems.Has(exception, JobProblems.DeliveryNotFound) && question.Delivery is { } gone)
+        catch (Exception exception) when (JobProblems.Has(exception, JobProblems.DeliveryNotFound))
         {
-            Drop(gone);
-            message = L["Jobs.Events.Gone", gone.EventType, gone.Handler];
+            Drop(delivery);
+            alert = L["Jobs.Events.Gone", delivery.EventType, delivery.Handler];
         }
-        catch (Exception exception) when (JobProblems.Has(exception, JobProblems.DeliveryNotFailed) && question.Delivery is { } moved)
+        catch (Exception exception) when (JobProblems.Has(exception, JobProblems.DeliveryNotFailed))
         {
-            Drop(moved);
-            message = L["Jobs.Events.NotFailed", moved.EventType, moved.Handler];
+            Drop(delivery);
+            alert = L["Jobs.Events.NotFailed", delivery.EventType, delivery.Handler];
         }
         catch (Exception exception) when (JobProblems.IsFailure(exception))
         {
-            message = L["Jobs.Events.ChangeFailed"];
+            alert = L["Jobs.Events.ChangeFailed"];
         }
         finally
         {
             busy = false;
         }
 
-        // The row changed is gone, and its buttons with it, so focus goes to the result.
-        focusMessage = true;
+        await AfterChangeAsync();
+    }
+
+    // A purge that the server did not take keeps the dialog open with the reason in it.
+    private async Task PurgeAsync()
+    {
+        if (handler is not { } name || busy)
+        {
+            return;
+        }
+
+        (busy, purgeAlert, alert) = (true, null, null);
+        try
+        {
+            var purged = await Api.PurgeDeliveriesAsync(name, Closing);
+            DropWhere(delivery => delivery.Handler == name);
+            (purging, handler) = (false, null);
+            Toasts.Show(new FlToastMessage
+            {
+                Title = purged.Removed == 1 ? L["Jobs.Events.PurgedOne", name] : L["Jobs.Events.Purged", purged.Removed, name],
+                Tone = FlTone.Success,
+            });
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception exception) when (JobProblems.IsFailure(exception))
+        {
+            purgeAlert = L["Jobs.Purge.Failed"];
+            return;
+        }
+        finally
+        {
+            busy = false;
+        }
+
+        await AfterChangeAsync();
+    }
+
+    // The row changed is gone, and its buttons with it, so focus goes to the alert that says why, else to the heading.
+    private async Task AfterChangeAsync()
+    {
+        focusResult = true;
         if (deliveries.Count == 0 && more)
         {
             await MoreAsync();
@@ -253,11 +316,18 @@
     // A handler that no longer has a row shown leaves the purge's choices.
     private void Drop(FailedDeliveryRecord delivery)
     {
-        dropped += deliveries.RemoveAll(shown => shown.Id == delivery.Id);
+        DropWhere(shown => shown.Id == delivery.Id);
         if (handler is { } name && deliveries.All(shown => shown.Handler != name))
         {
             handler = null;
         }
+    }
+
+    // A new list, since the table draws its rows again only when it is given other rows.
+    private void DropWhere(Func<FailedDeliveryRecord, bool> leaves)
+    {
+        var left = deliveries.Where(delivery => !leaves(delivery)).ToList();
+        (dropped, deliveries) = (dropped + deliveries.Count - left.Count, left);
     }
 
     // Two failed deliveries of one event to one handler are told apart by their time.

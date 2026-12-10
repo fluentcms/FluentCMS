@@ -1,140 +1,174 @@
-@* The form of a webhook (spec 5.3): a new one when Webhook is null, else the whole of that one, which a save replaces. The
-   events are the half's own list. Header values are secrets the server never gives back: a stored header shows no value and
+@* The form of a webhook in a drawer (spec 5.3; decided in slice S5, P1; admin/design/webhooks-form.html): a new one when
+   Webhook is null, else the whole of that one, which a save replaces. The events are the half's own list, each by its name
+   with its code under it (P7). Header values are secrets the server never gives back: a stored header shows no value and
    sends the redacted value, which keeps the stored one while the address keeps its scheme, host and port; once the address
-   moves elsewhere the form asks for each value again, and a save without them shows the server's refusal on the header. A
-   create lets the server make the secret, and a rotation makes one here; either is handed to OnSaved, to be shown once, and
-   kept nowhere else. *@
-@using System.Security.Cryptography
-@using FluentCMS.Plugins.Webhooks.Admin.Api
+   moves elsewhere the form asks for each value again (P17), and a save without them shows the server's refusal on the
+   header. Stored headers the key ring cannot read are said before a save. A refusal is a summary that links to each field (P15). A create lets the server make the secret, which is handed
+   to OnSaved to be shown once and kept nowhere else; a rotation is an act of the webhook's page (P3). *@
 @inject IManagementApi Api
 @inject IAdminSchema Schema
 @inject IAnnouncer Announcer
 @inject IStringLocalizer<WebhooksResources> L
 
-<form class="webhooks-form" @onsubmit="SaveAsync">
-    <CmsStack>
-        <CmsTextInput Label="@L["Webhooks.Form.Name"]" Required="true" MaxLength="100" Autocomplete="off"
-                      Error="@(nameError ?? FieldText("name"))" Value="@name" ValueChanged="@(value => (name, nameError) = (value, null))" />
-        <CmsTextInput Label="@L["Webhooks.Form.Url"]" Help="@L["Webhooks.Form.UrlHelp"]" Type="CmsTextInputType.Url" Required="true" MaxLength="2048" Autocomplete="off"
-                      Error="@(urlError ?? FieldText("url"))" Value="@url" ValueChanged="@(value => (url, urlError) = (value, null))" />
-
-        <fieldset>
-            <legend>@L["Webhooks.Form.Events"]</legend>
-            @foreach (var (group, names) in WebhookEvents.Groups)
-            {
-                <fieldset class="webhooks-events">
-                    <legend>@L[$"Webhooks.Form.Group.{group}"]</legend>
-                    @foreach (var item in names)
-                    {
-                        <CmsCheckbox @key="item" Label="@L["Webhooks.Form.Event", L[$"Webhooks.Event.{item}"], item]" Value="@events.Contains(item)" ValueChanged="@(on => Choose(events, item, on))" />
-                    }
-                </fieldset>
-            }
-            @if ((eventsError ?? FieldText("events")) is { } eventError)
-            {
-                <p class="cms-field-message cms-field-message-error" role="alert">@eventError</p>
-            }
-        </fieldset>
-
-        @if (schemaTypes.Count > 0)
+<FlDrawer id="webhook-drawer" Size="FlSize.Large" Title="@(Webhook is { } stored ? L["Webhooks.Form.EditHeading", stored.Name].Value : L["Webhooks.Form.NewHeading"].Value)"
+          Open="@Open" RequireAction="@busy" OpenChanged="@(open => open || busy ? Task.CompletedTask : OnClose.InvokeAsync())" Footer="@Buttons">
+    <form id="webhook-form" class="fl-stack fl-stack--gap-6" novalidate @onsubmit="SaveAsync">
+        @if (formError is { } refusal)
         {
-            <fieldset>
-                <legend>@L["Webhooks.Form.Types"]</legend>
-                <p class="cms-field-message">@L["Webhooks.Form.TypesHelp"]</p>
-                @foreach (var type in schemaTypes)
-                {
-                    <CmsCheckbox @key="type.Name" Label="@(type.DisplayName ?? type.Name)" Value="@types.Contains(type.Name)" ValueChanged="@(on => Choose(types, type.Name, on))" />
-                }
-                @if (FieldText("types") is { } typeError)
-                {
-                    <p class="cms-field-message cms-field-message-error">@typeError</p>
-                }
-            </fieldset>
+            <FlAlert Tone="@(gone ? FlTone.Warning : FlTone.Danger)" Assertive>@refusal</FlAlert>
+        }
+        else if (attempted)
+        {
+            <FlProblemSummary @ref="summary" id="webhook-form-summary" Title="@L["Webhooks.Form.Refused"]"
+                              Problems="@Problems()" />
         }
 
-        <fieldset class="webhooks-headers">
-            <legend>@L["Webhooks.Form.Headers"]</legend>
-            <p class="cms-field-message">@L["Webhooks.Form.HeadersHelp"]</p>
+        <FlField Label="@L["Webhooks.Form.Name"]" Required Error="@NameError" For="webhook-form-name">
+            <FlTextInput id="webhook-form-name" Value="@name" ValueExpression="@(() => name)" ValueChanged="@(value => (name, nameError) = (value, null))"
+                         UpdateOnInput maxlength="100" autocomplete="off" autofocus="@(Webhook is null)" />
+        </FlField>
+        <FlField Label="@L["Webhooks.Form.Url"]" Required Help="@L["Webhooks.Form.UrlHelp"]" Error="@UrlError" For="webhook-form-url">
+            <FlTextInput id="webhook-form-url" Type="FlTextInputType.Url" Value="@url" ValueExpression="@(() => url)" ValueChanged="@(value => (url, urlError) = (value, null))"
+                         UpdateOnInput maxlength="2048" autocomplete="off" dir="ltr" />
+        </FlField>
+
+        <FlField id="webhook-form-events" tabindex="-1" Label="@L["Webhooks.Form.Events"]" Group Required Error="@EventsError">
+            <div class="fl-stack fl-stack--gap-4">
+                @foreach (var (group, names) in WebhookEvents.Groups)
+                {
+                    <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="@($"webhook-form-group-{group}")">
+                        <span class="fl-label" id="@($"webhook-form-group-{group}")">@L[$"Webhooks.Form.Group.{group}"]</span>
+                        <div class="admin-checks">
+                            @foreach (var item in names)
+                            {
+                                <FlCheckbox @key="item" id="@($"webhook-form-event-{item.Replace('.', '-')}")" Label="@L[$"Webhooks.Event.{item}"]" Description="@item"
+                                            Value="@events.Contains(item)" ValueExpression="@(() => shown)" ValueChanged="@(on => Choose(events, item, on, clearEvents: true))" />
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </FlField>
+
+        @if (ShowsTypes)
+        {
+            <FlField id="webhook-form-types" tabindex="-1" Label="@L["Webhooks.Form.Types"]" Group Help="@L["Webhooks.Form.TypesHelp"]" Error="@FieldText("types")">
+                <div class="admin-checks">
+                    @foreach (var type in schemaTypes)
+                    {
+                        <FlCheckbox @key="type.Name" id="@($"webhook-form-type-{type.Name}")" Label="@Schema.TypeLabel(type)"
+                                    Value="@types.Contains(type.Name)" ValueExpression="@(() => shown)" ValueChanged="@(on => Choose(types, type.Name, on, clearEvents: false))" />
+                    }
+                    @* A stored type the caller's schema does not list stays chosen and is sent as stored; it is called gone only once
+                       the server refuses it. *@
+                    @foreach (var type in otherTypes)
+                    {
+                        <FlCheckbox @key="type" id="@($"webhook-form-type-{type}")" Label="@type" Description="@L[refusedTypes.Contains(type) ? "Webhooks.Form.TypeGone" : "Webhooks.Form.TypeUnread"]"
+                                    Value="@types.Contains(type)" ValueExpression="@(() => shown)" ValueChanged="@(on => Choose(types, type, on, clearEvents: false))" />
+                    }
+                </div>
+            </FlField>
+        }
+
+        @* For names the group while it has no header row, whose first control would name it. *@
+        <FlField id="webhook-form-headers" tabindex="-1" For="webhook-form-headers-group" Label="@L["Webhooks.Form.Headers"]" Group Help="@L["Webhooks.Form.HeadersHelp"]" Error="@HeadersError">
+            @if (Webhook is { HeadersUnreadable: true })
+            {
+                <FlAlert Tone="FlTone.Warning" Announce="false">@L["Webhooks.Form.HeadersNotRead"]</FlAlert>
+            }
             @if (Moved)
             {
-                <p class="cms-field-message" role="status">@L["Webhooks.Form.HeadersMoved"]</p>
+                <FlAlert Tone="FlTone.Info">@L["Webhooks.Form.HeadersMoved"]</FlAlert>
             }
             @for (var index = 0; index < headers.Count; index++)
             {
                 var row = headers[index];
                 var number = index + 1;
-                <div @key="row" class="webhooks-header" role="group" aria-label="@L["Webhooks.Form.HeaderGroup", number]">
-                    <CmsTextInput Label="@L["Webhooks.Form.HeaderName", number]" Required="true" MaxLength="100" Autocomplete="off" ReadOnly="@row.Stored"
-                                  Value="@row.Name" ValueChanged="@(value => (row.Name, row.Error) = (value ?? "", null))" />
-                    <CmsTextInput Label="@L["Webhooks.Form.HeaderValue", number]" Type="CmsTextInputType.Password" Autocomplete="new-password" MaxLength="1024"
-                                  Required="@(row.Stored && Moved)" Help="@ValueHelp(row)" Error="@(row.Error ?? HeaderText(row))"
-                                  Value="@row.Value" ValueChanged="@(value => (row.Value, row.Error) = (value, null))" />
-                    <CmsButton OnClick="@(() => RemoveHeader(row))">@L["Webhooks.Form.HeaderRemove"]<span class="cms-visually-hidden">@L["Webhooks.Form.HeaderWhich", number]</span></CmsButton>
-                </div>
-            }
-            @if (FieldError("headers") is { Path: "headers" })
-            {
-                <p class="cms-field-message cms-field-message-error">@L["Webhooks.Form.HeadersTooMany"]</p>
+                var nameId = $"webhook-form-header-{number}-name";
+                var valueId = $"webhook-form-header-{number}-value";
+                <FlField @key="row" Label="@L["Webhooks.Form.HeaderGroup", WebhookTexts.Number(number)]" Group For="@($"webhook-form-header-{number}")">
+                    <div class="fl-stack fl-stack--gap-2">
+                        <FlField Label="@L["Webhooks.Form.Name"]" Required Error="@HeaderNameError(row)" For="@nameId">
+                            <FlTextInput id="@nameId" Mono ReadOnly="@row.Stored" Value="@row.Name" ValueExpression="@(() => row.Name)"
+                                         ValueChanged="@(value => (row.Name, row.Error) = (value ?? "", null))" UpdateOnInput maxlength="100" autocomplete="off" dir="ltr"
+                                         aria-label="@L["Webhooks.Form.HeaderName", WebhookTexts.Number(number)]" />
+                        </FlField>
+                        <FlField Label="@L["Webhooks.Form.Value"]" Required="@(row.Stored && Moved)" Help="@ValueHelp(row)" Error="@HeaderValueError(row)" For="@valueId">
+                            <FlTextInput id="@valueId" Type="FlTextInputType.Password" Mono Value="@row.Value" ValueExpression="@(() => row.Value)"
+                                         ValueChanged="@(value => (row.Value, row.Error) = (value, null))" UpdateOnInput maxlength="1024" autocomplete="new-password" dir="ltr"
+                                         placeholder="@(row.Stored && !Moved ? L["Webhooks.Form.Stored"].Value : null)"
+                                         aria-label="@L["Webhooks.Form.HeaderValue", WebhookTexts.Number(number)]" />
+                        </FlField>
+                        <div class="fl-cluster">
+                            <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.X" OnClick="@(() => headers.Remove(row))">
+                                @L["Webhooks.Form.HeaderRemove"]<span class="fl-visually-hidden">@L["Webhooks.Form.HeaderWhich", WebhookTexts.Number(number)]</span>
+                            </FlButton>
+                        </div>
+                    </div>
+                </FlField>
             }
             <div>
-                <CmsButton Disabled="@(headers.Count >= MaxHeaders)" OnClick="AddHeader">@L["Webhooks.Form.HeaderAdd"]</CmsButton>
+                <FlButton Size="FlSize.Small" Icon="FlIcons.Plus" Disabled="@(headers.Count >= MaxHeaders)" OnClick="AddHeader">@L["Webhooks.Form.HeaderAdd"]</FlButton>
             </div>
-        </fieldset>
+        </FlField>
 
-        <CmsCheckbox Label="@L["Webhooks.Form.Enabled"]" Help="@L["Webhooks.Form.EnabledHelp"]" Value="@enabled" ValueChanged="@(on => enabled = on)" />
+        <FlSwitch id="webhook-form-enabled" Label="@L["Webhooks.Form.Enabled"]" Description="@L["Webhooks.Form.EnabledHelp"]"
+                  Value="@enabled" ValueExpression="@(() => enabled)" ValueChanged="@(on => enabled = on)" />
         @if (Webhook is null)
         {
-            <p class="cms-field-message">@L["Webhooks.Form.SecretMade"]</p>
+            <p class="fl-field__help">@L["Webhooks.Form.SecretMade"]</p>
         }
-        else
-        {
-            <CmsCheckbox Label="@L["Webhooks.Form.Rotate"]" Help="@L["Webhooks.Form.RotateHelp"]" Error="@FieldText("secret")" Value="@rotate" ValueChanged="@(on => rotate = on)" />
-        }
-
-        @if (formError is { } refusal)
-        {
-            <p class="webhooks-problem" role="alert">@refusal</p>
-        }
-        <CmsStack Orientation="CmsStackOrientation.Horizontal" Wrap="true">
-            <CmsButton Appearance="CmsButtonAppearance.Primary" Submit="true" Disabled="@busy">@L[Webhook is null ? "Webhooks.Form.Create" : "Webhooks.Form.Save"]</CmsButton>
-            @if (Webhook is not null)
-            {
-                <CmsButton Disabled="@busy" OnClick="OnCancel">@L["Webhooks.Form.Cancel"]</CmsButton>
-            }
-        </CmsStack>
-    </CmsStack>
-</form>
+    </form>
+</FlDrawer>
 
 @code {
     private const int MaxHeaders = 20;
 
+    private bool wasOpen;
     private WebhookRecord? loaded;
-    private bool reset = true;
+    private string original = string.Empty;
     private string? name;
     private string? url;
     private readonly HashSet<string> events = new(StringComparer.Ordinal);
     private readonly HashSet<string> types = new(StringComparer.Ordinal);
     private IReadOnlyList<SchemaTypeDescription> schemaTypes = [];
+    private bool schemaRead;
+    private IReadOnlyList<string> otherTypes = [];
+    private readonly HashSet<string> refusedTypes = new(StringComparer.Ordinal);
+    private List<string> sentTypes = [];
     private List<HeaderRow> headers = [];
     private bool enabled = true;
-    private bool rotate;
+    // The expression of a checkbox whose value the form keeps in a set.
+    private bool shown = false;
     private string? nameError;
     private string? urlError;
     private string? eventsError;
     private string? formError;
+    private bool gone;
+    private bool attempted;
     private ApiProblem? problem;
+    private bool sentNoHeaders;
     private bool busy;
+    private FlProblemSummary? summary;
+    private bool focusSummary;
+
+    [Parameter]
+    public bool Open { get; set; }
 
     // The webhook to change, or null for a new one.
     [Parameter]
     public WebhookRecord? Webhook { get; set; }
 
-    // Raised after a save, with the secret to show once: the server's on a create, the new one on a rotation, else null.
+    // Raised after a save, with the server's secret on a create.
     [Parameter]
     public EventCallback<WebhookSaved> OnSaved { get; set; }
 
     [Parameter]
-    public EventCallback OnCancel { get; set; }
+    public EventCallback OnClose { get; set; }
+
+    // Raised when a save starts and ends, so that the page holds the webhook's other changes meanwhile.
+    [Parameter]
+    public EventCallback<bool> BusyChanged { get; set; }
 
     // Raised when the webhook being changed is gone, as one deleted in another tab.
     [Parameter]
@@ -143,11 +177,34 @@
     // Whether the address now goes to another scheme, host or port than the stored one, where no stored header value is kept.
     private bool Moved => Webhook is { } stored && headers.Any(row => row.Stored) && !SameOrigin(stored.Url, url);
 
+    private bool ShowsTypes => schemaTypes.Count > 0 || otherTypes.Count > 0;
+
+    // A change is saved once something changed (P16); a new webhook can always be tried.
+    private bool CanSave => !busy && (Webhook is null || Snapshot() != original);
+
+    private string? NameError => nameError ?? FieldText("name");
+
+    private string? UrlError => urlError ?? FieldText("url");
+
+    private string? EventsError => eventsError ?? FieldText("events");
+
+    // The refusal of the headers as a whole: too many, or none sent for unreadable stored ones to an address that moved.
+    private string? HeadersError => FieldError("headers") is not { Path: "headers" } ? null
+        : L[sentNoHeaders ? "Webhooks.Form.HeadersUnreadable" : "Webhooks.Form.HeadersTooMany"].Value;
+
+    private RenderFragment Buttons => @<text>
+        <FlButton Disabled="@busy" OnClick="OnClose">@L["Webhooks.Form.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="webhook-form" Busy="@busy" Disabled="@(!CanSave)">
+            @L[Webhook is null ? "Webhooks.Form.Create" : "Webhooks.Form.Save"]
+        </FlButton>
+    </text>;
+
     protected override async Task OnInitializedAsync()
     {
         try
         {
             schemaTypes = (await Schema.GetSchemaAsync()).Types;
+            schemaRead = true;
         }
         catch (Exception exception) when (WebhookProblems.IsFailure(exception))
         {
@@ -155,26 +212,56 @@
         }
     }
 
-    // The form is read again from Webhook when another one, or a new answer of the same one, is given.
+    // The form is read again from Webhook each time the drawer opens, and when another webhook is given.
     protected override void OnParametersSet()
     {
-        if (reset || !ReferenceEquals(loaded, Webhook))
+        if (Open && (!wasOpen || !ReferenceEquals(loaded, Webhook)))
         {
             Load(Webhook);
+        }
+
+        wasOpen = Open;
+    }
+
+    // The summary is heard as it takes focus, after each refused save.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusSummary)
+        {
+            focusSummary = false;
+            if (summary is not null)
+            {
+                await summary.FocusAsync();
+            }
         }
     }
 
     private void Load(WebhookRecord? webhook)
     {
-        (loaded, reset) = (webhook, false);
-        (name, url, enabled, rotate) = (webhook?.Name, webhook?.Url, webhook?.Enabled ?? true, false);
+        loaded = webhook;
+        (name, url, enabled) = (webhook?.Name, webhook?.Url, webhook?.Enabled ?? true);
         events.Clear();
         events.UnionWith(webhook?.Events ?? []);
         types.Clear();
         types.UnionWith(webhook?.Types ?? []);
+        otherTypes = OtherTypes(webhook);
+        refusedTypes.Clear();
         headers = [.. (webhook?.Headers.Keys ?? []).Select(header => new HeaderRow { Name = header, Stored = true })];
-        (nameError, urlError, eventsError, formError, problem) = (null, null, null, null, null);
+        (nameError, urlError, eventsError, formError, gone, attempted, problem) = (null, null, null, null, false, false, null);
+        original = Snapshot();
     }
+
+    // The schema lists only the types the caller may read, so a stored type it lacks may be one the caller cannot read or one
+    // the site no longer has; only the server tells them apart. Without the schema no type is shown, and a save keeps them.
+    private IReadOnlyList<string> OtherTypes(WebhookRecord? webhook) =>
+        !schemaRead || webhook is null ? [] : [.. webhook.Types.Where(type => schemaTypes.All(known => known.Name != type))];
+
+    // What a save would send, to tell whether anything changed.
+    private string Snapshot() => string.Join('\n',
+        name?.Trim(), url?.Trim(), enabled,
+        string.Join(',', events.Order(StringComparer.Ordinal)),
+        string.Join(',', types.Order(StringComparer.Ordinal)),
+        string.Join(',', headers.Select(row => $"{row.Name.Trim()}={(row.Stored && string.IsNullOrEmpty(row.Value) ? "*" : "=" + row.Value)}")));
 
     private static bool SameOrigin(string stored, string? url) =>
         Uri.TryCreate(stored, UriKind.Absolute, out var before)
@@ -196,17 +283,82 @@
         ("url", WebhookProblems.PrivateAddress) => L["Webhooks.Form.UrlPrivate"].Value,
         ("events", WebhookProblems.UnknownEvent) => L["Webhooks.Form.EventsInvalid"].Value,
         ("types", WebhookProblems.InvalidField) => L["Webhooks.Form.TypesInvalid"].Value,
-        ("secret", WebhookProblems.InvalidField) => L["Webhooks.Form.SecretInvalid"].Value,
         ("headers", _) => null,
         _ => error.Message,
     };
 
-    // A header sent with the redacted value was refused for want of its value; any other refusal is of its name or value.
-    private string? HeaderText(HeaderRow row) => WebhookProblems.HeaderError(problem, row.Sent ?? row.Name) is null
-        ? null
-        : L[row.SentRedacted ? "Webhooks.Form.HeaderValueAgain" : "Webhooks.Form.HeaderInvalid"].Value;
+    // A header the server refused: for want of its value when the redacted value was sent, else for its name or value.
+    private bool HeaderRefused(HeaderRow row) => WebhookProblems.HeaderError(problem, row.Sent ?? row.Name) is not null;
 
-    private static void Choose(HashSet<string> chosen, string value, bool on)
+    private string? HeaderNameError(HeaderRow row) =>
+        row.Error ?? (HeaderRefused(row) && !row.SentRedacted ? L["Webhooks.Form.HeaderInvalid"].Value : null);
+
+    private string? HeaderValueError(HeaderRow row) =>
+        row.Error is null && HeaderRefused(row) && row.SentRedacted ? L["Webhooks.Form.HeaderValueAgain"].Value : null;
+
+    // Each field with an error, in the order of the form, for the summary.
+    private List<(string Id, string Label, string Text)> Errors()
+    {
+        List<(string, string, string)> found = [];
+        if (NameError is { } nameText)
+        {
+            found.Add(("webhook-form-name", L["Webhooks.Form.Name"], nameText));
+        }
+
+        if (UrlError is { } urlText)
+        {
+            found.Add(("webhook-form-url", L["Webhooks.Form.Url"], urlText));
+        }
+
+        if (EventsError is { } eventsText)
+        {
+            found.Add(("webhook-form-events", L["Webhooks.Form.Events"], eventsText));
+        }
+
+        if (ShowsTypes && FieldText("types") is { } typesText)
+        {
+            found.Add(("webhook-form-types", L["Webhooks.Form.Types"], typesText));
+        }
+
+        for (var index = 0; index < headers.Count; index++)
+        {
+            var number = WebhookTexts.Number(index + 1);
+            if (HeaderNameError(headers[index]) is { } headerName)
+            {
+                found.Add(($"webhook-form-header-{index + 1}-name", L["Webhooks.Form.HeaderName", number], headerName));
+            }
+
+            if (HeaderValueError(headers[index]) is { } headerValue)
+            {
+                found.Add(($"webhook-form-header-{index + 1}-value", L["Webhooks.Form.HeaderValue", number], headerValue));
+            }
+        }
+
+        if (HeadersError is { } headersText)
+        {
+            found.Add(("webhook-form-headers", L["Webhooks.Form.Headers"], headersText));
+        }
+
+        return found;
+    }
+
+    // A refusal the fields do not show, as one of no member, keeps the server's own messages, so it is never silent.
+    private List<FlProblem> Problems()
+    {
+        List<FlProblem> problems = [.. Errors().Select(error => new FlProblem($"{error.Label}: {error.Text}") { For = error.Id })];
+        if (problems.Count == 0 && problem is { } refused)
+        {
+            problems.AddRange(refused.Errors.Select(error => error.Message).Where(message => !string.IsNullOrWhiteSpace(message)).Distinct().Select(message => new FlProblem(message!)));
+            if (problems.Count == 0)
+            {
+                problems.Add(new FlProblem(L["Webhooks.Form.Refused"]));
+            }
+        }
+
+        return problems;
+    }
+
+    private void Choose(HashSet<string> chosen, string value, bool on, bool clearEvents)
     {
         if (on)
         {
@@ -215,6 +367,11 @@
         else
         {
             chosen.Remove(value);
+        }
+
+        if (clearEvents)
+        {
+            eventsError = null;
         }
     }
 
@@ -226,16 +383,15 @@
         }
     }
 
-    private void RemoveHeader(HeaderRow row) => headers.Remove(row);
-
     private async Task SaveAsync()
     {
-        if (busy)
+        if (!CanSave)
         {
             return;
         }
 
-        (formError, problem) = (null, null);
+        (formError, gone, problem, attempted) = (null, false, null, true);
+        refusedTypes.Clear();
         nameError = string.IsNullOrWhiteSpace(name) ? L["Webhooks.Form.NameRequired"].Value : null;
         urlError = string.IsNullOrWhiteSpace(url) ? L["Webhooks.Form.UrlRequired"].Value : null;
         eventsError = events.Count == 0 ? L["Webhooks.Form.EventsRequired"].Value : null;
@@ -247,9 +403,9 @@
                 : null;
         }
 
-        if ((nameError ?? urlError ?? eventsError ?? headers.Select(row => row.Error).FirstOrDefault(error => error is not null)) is { } first)
+        if ((nameError ?? urlError ?? eventsError ?? headers.Select(row => row.Error).FirstOrDefault(error => error is not null)) is not null)
         {
-            Announcer.Announce(first, AnnouncementPoliteness.Assertive);
+            focusSummary = true;
             return;
         }
 
@@ -261,26 +417,27 @@
             sent[row.Sent] = row.SentRedacted ? WebhooksApi.RedactedValue : row.Value ?? "";
         }
 
+        sentNoHeaders = sent.Count == 0;
+
         var stored = Webhook;
-        var secret = stored is not null && rotate ? "whsec_" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)) : null;
+        sentTypes = [.. schemaTypes.Select(type => type.Name).Where(types.Contains), .. types.Where(type => schemaTypes.All(known => known.Name != type))];
         var draft = new WebhookDraft(
             name!.Trim(),
             url!.Trim(),
             [.. WebhookEvents.Groups.SelectMany(group => group.Names).Where(events.Contains), .. events.Where(item => !WebhookEvents.All.Contains(item))],
-            [.. schemaTypes.Select(type => type.Name).Where(types.Contains), .. types.Where(type => schemaTypes.All(known => known.Name != type))],
+            sentTypes,
             sent,
-            enabled,
-            secret);
+            enabled);
 
         busy = true;
+        await BusyChanged.InvokeAsync(true);
         WebhookSaved? saved = null;
-        var gone = false;
         try
         {
             var answer = stored is null
                 ? await Api.CreateWebhookAsync(draft, CancellationToken.None)
                 : await Api.UpdateWebhookAsync(stored.Id, draft, CancellationToken.None);
-            saved = new WebhookSaved(answer, stored is null ? answer.Secret : secret, stored is null);
+            saved = new WebhookSaved(answer, stored is null ? answer.Secret : null, stored is null);
         }
         catch (Exception failure) when (WebhookProblems.IsForbidden(failure))
         {
@@ -294,12 +451,13 @@
         catch (Exception failure) when (WebhookProblems.Has(failure, WebhookProblems.NameTaken))
         {
             nameError = L["Webhooks.Form.NameTaken"];
-            Announcer.Announce(L["Webhooks.Form.Refused"], AnnouncementPoliteness.Assertive);
+            focusSummary = true;
         }
         catch (ApiProblemException failure) when (failure.Problem.Errors.Count > 0)
         {
             problem = failure.Problem;
-            Announcer.Announce(L["Webhooks.Form.Refused"], AnnouncementPoliteness.Assertive);
+            refusedTypes.UnionWith(RefusedTypes(failure.Problem));
+            focusSummary = true;
         }
         catch (Exception failure) when (WebhookProblems.IsFailure(failure))
         {
@@ -310,22 +468,26 @@
             busy = false;
         }
 
+        await BusyChanged.InvokeAsync(false);
         if (gone)
         {
             await OnGone.InvokeAsync();
         }
         else if (saved is not null)
         {
-            // A new webhook leaves the form empty for the next; a changed one is read again from what the page gives.
-            reset = true;
-            if (stored is null)
-            {
-                Load(null);
-            }
-
             await OnSaved.InvokeAsync(saved);
         }
     }
+
+    // The sent types the server refused as not in the site's schema, by their index (types[i]).
+    private IEnumerable<string> RefusedTypes(ApiProblem refused) =>
+        refused.Errors
+            .Where(error => error.Code == WebhookProblems.InvalidField)
+            .Select(error => error.Path ?? "")
+            .Where(path => path.StartsWith("types[", StringComparison.Ordinal) && path.EndsWith(']'))
+            .Select(path => int.TryParse(path.AsSpan(6, path.Length - 7), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var index) ? index : -1)
+            .Where(index => index >= 0 && index < sentTypes.Count)
+            .Select(index => sentTypes[index]);
 
     private void Refuse(string text)
     {

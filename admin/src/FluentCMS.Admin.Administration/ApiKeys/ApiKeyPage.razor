@@ -1,117 +1,162 @@
-@* One API key (spec 4.15): what it is bound to and its state, and rotate with an overlap from none to the server's longest,
-   the allowed addresses, expire, which only brings the expiry forward, and revoke. A key the caller does not manage answers
-   404 and is shown as not found. Each change needs every grant of the key's role as the key is bound (#3391), and a caller
-   below it is told so by the 403 of the change. A rotation's secret is shown once by CmsSecretDialog and held in one field
-   until the dialog closes. *@
+@* A new API key and one API key (spec 4.15; admin/design/api-keys-new.html, api-keys-key.html, api-keys-states.html). One page
+   for both routes, so that the secret of a key just made goes with it to the key's page in memory only, never in the address,
+   storage or a log: the router keeps this instance from api-keys/new to api-keys/{id}. The key shows its facts and its
+   allowed addresses; "Rotate…" with its overlap and the menu with "Expire…" and "Revoke…" stand in the page header, each a
+   dialog (decided in slice S4, A22). The secret of a create or a rotate is a card on top until "Done" (A23); leaving while
+   it shows asks first. A key the caller does not manage answers 404 and is shown as not found; each change needs every
+   grant of the key's role as the key is bound (#3391), and a caller below it is told so by the 403 of the change. *@
+@page "/api-keys/new"
 @page "/api-keys/{Id:guid}"
 @implements IDisposable
 @inject IManagementApi Api
 @inject AdminContext Context
 @inject FormatService Formats
 @inject TimeProvider Time
-@inject IAnnouncer Announcer
+@inject NavigationManager Navigation
+@inject IFlToastService Toasts
 @inject IStringLocalizer<ApiKeysResources> L
+@inject IStringLocalizer<CommonResources> Common
 
-<PageCrumb Text="@key?.Name" />
-<h1 tabindex="-1" @ref="heading">@(key?.Name ?? L["ApiKeys.Page.Heading"])</h1>
-
-@if (state == State.Loading)
+@if (Id is null)
 {
-    <p role="status">@L["ApiKeys.Key.Loading"]</p>
+    <ApiKeyForm OnCreated="CreatedAsync" />
 }
-else if (state is State.NotFound or State.Forbidden)
+else if (state != State.Ready || key is null)
 {
-    <p>@L[state == State.NotFound ? "ApiKeys.Key.NotFound" : "ApiKeys.Key.Forbidden"]</p>
-    <p><a href="@ApiKeyRoutes.List">@L["ApiKeys.Key.BackToList"]</a></p>
-}
-else if (state == State.Failed || key is null)
-{
-    <p role="alert">@L["ApiKeys.Key.Failed"]</p>
-    <CmsButton OnClick="ReadAsync">@L["ApiKeys.Key.TryAgain"]</CmsButton>
+    @SecretAbove
+    <RecordPageState State="@RecordStateOf(state)" Heading="@L["ApiKeys.Key.LoadingHeading"]" LoadingText="@L["ApiKeys.Key.Loading"]" BackHref="@ApiKeyRoutes.List"
+                     BackText="@L["ApiKeys.Key.BackToList"]" NotFoundHeading="@L["ApiKeys.Key.NotFoundHeading"]" NotFoundText="@L["ApiKeys.Key.NotFound"]"
+                     FailedHeading="@L["ApiKeys.Key.Failed"]" TryAgainText="@L["ApiKeys.Key.TryAgain"]" OnRetry="ReadAsync"
+                     ForbiddenHeading="@L["ApiKeys.Key.ForbiddenHeading"]" ForbiddenText="@L["ApiKeys.Key.Forbidden"]" />
 }
 else
 {
-    <dl class="api-key-facts">
-        <dt>@L["ApiKeys.Key.Status"]</dt>
-        <dd>@ApiKeyTexts.Status(key, Time.GetUtcNow(), Formats, L)</dd>
-        <dt>@L["ApiKeys.Key.Class"]</dt>
-        <dd>@L[$"ApiKeys.Class.{key.Class}"]</dd>
-        <dt>@L["ApiKeys.Key.Prefix"]</dt>
-        <dd><code>@key.KeyPrefix</code></dd>
-        <dt>@L["ApiKeys.Key.Role"]</dt>
-        <dd>@ApiKeyTexts.Role(key, roles, Context.Sites, L)</dd>
-        <dt>@L["ApiKeys.Key.Sites"]</dt>
-        <dd>@ApiKeyTexts.Sites(key, Context.Sites, L)</dd>
-        <dt>@L["ApiKeys.Key.Types"]</dt>
-        <dd>@(key.TypeNames is { } typeNames ? string.Join(", ", typeNames) : L["ApiKeys.Key.AllTypes"])</dd>
-        <dt>@L["ApiKeys.Key.Expires"]</dt>
-        <dd>@(key.ExpiresAt is { } expires ? Formats.DateTime(expires) : L["ApiKeys.Key.NeverExpires"])</dd>
-        <dt>@L["ApiKeys.Key.RateLimit"]</dt>
-        <dd>@(key.RateLimit is { } limit ? L["ApiKeys.Key.RateLimitValue", Formats.Number(limit)] : L["ApiKeys.Key.RateLimitServer"])</dd>
-        <dt>@L["ApiKeys.Key.Addresses"]</dt>
-        <dd>@(key.AllowedAddresses is { } allowed ? string.Join(", ", allowed) : L["ApiKeys.Key.AnyAddress"])</dd>
-        <dt>@L["ApiKeys.Key.LastUsed"]</dt>
-        <dd>@(key.LastUsedAt is { } used ? Formats.DateTime(used) : L["ApiKeys.LastUsed.Never"])</dd>
-        <dt>@L["ApiKeys.Key.Created"]</dt>
-        <dd>@Formats.DateTime(key.CreatedAt)</dd>
-    </dl>
+    var now = Time.GetUtcNow();
+    var expired = key.Expired(now);
+    <PageCrumb Text="@key.Name" />
+    <div class="fl-stack fl-app-shell__page">
+        <header class="fl-page-header">
+            <FlButton class="fl-page-header__back" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.ArrowLeft" DirectionalIcon Label="@L["ApiKeys.Key.BackToList"]" Href="@ApiKeyRoutes.List" />
+            <div class="fl-page-header__main">
+                <div class="fl-page-header__heading">
+                    <h1 class="fl-page-header__title" tabindex="-1">@key.Name</h1>
+                    <span class="fl-page-header__state"><FlBadge Tone="@ApiKeyTexts.Tone(key, now)" Dot>@ApiKeyTexts.ShortStatus(key, now, Formats, L)</FlBadge></span>
+                </div>
+                <ul class="fl-page-header__meta">
+                    <li>@L[$"ApiKeys.Class.{key.Class}"]</li>
+                    <li><code dir="ltr">@key.KeyPrefix</code></li>
+                </ul>
+            </div>
+            @if (!key.Revoked)
+            {
+                <div class="fl-page-header__actions">
+                    @if (expired)
+                    {
+                        <FlButton Danger aria-haspopup="dialog" Disabled="@busy" OnClick="@(() => Ask(Change.Revoke))">@L["ApiKeys.Key.Revoke"]</FlButton>
+                    }
+                    else
+                    {
+                        <FlButton Icon="FlIcons.RefreshCw" aria-haspopup="dialog" Disabled="@busy" OnClick="@(() => Ask(Change.Rotate))">@L["ApiKeys.Key.Rotate"]</FlButton>
+                        <FlButton Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.EllipsisVertical" Label="@L["ApiKeys.Key.More"]" popovertarget="key-menu" aria-haspopup="menu" />
+                        <FlMenu id="key-menu" Label="@L["ApiKeys.Key.More"]" Align="FlAlign.End">
+                            <FlMenuItem Icon="FlIcons.Timer" aria-haspopup="dialog" OnClick="@(() => Ask(Change.Expire))">@L["ApiKeys.Key.Expire"]</FlMenuItem>
+                            <FlMenuSeparator />
+                            <FlMenuItem Icon="FlIcons.X" Danger aria-haspopup="dialog" OnClick="@(() => Ask(Change.Revoke))">@L["ApiKeys.Key.Revoke"]</FlMenuItem>
+                        </FlMenu>
+                    }
+                </div>
+            }
+        </header>
 
-    @if (actionError is { } refusal)
-    {
-        <p class="api-key-problem" role="alert">@refusal</p>
-    }
+        @if (actionError is { } refusal)
+        {
+            <FlAlert Tone="FlTone.Danger" Assertive>@refusal</FlAlert>
+        }
+        @if (key.Revoked)
+        {
+            <FlAlert Tone="FlTone.Info" Announce="false">@L["ApiKeys.Key.RevokedNote"]</FlAlert>
+        }
+        @SecretCard
 
-    @if (key.Revoked)
-    {
-        <p>@L["ApiKeys.Key.RevokedNote"]</p>
-    }
-    else
-    {
-        <section aria-labelledby="api-key-rotate">
-            <h2 id="api-key-rotate">@L["ApiKeys.Key.RotateHeading"]</h2>
-            <p>@L["ApiKeys.Key.RotateText"]</p>
-            <CmsNumberInput Label="@L["ApiKeys.Key.Overlap"]" Help="@L["ApiKeys.Key.OverlapHelp"]" AllowNegative="false" Culture="@Formats.NumberCulture"
-                            Error="@ApiKeyProblems.FieldError(problem, "overlapSeconds", L)" Value="@overlapHours" ValueChanged="@(value => overlapHours = value)" />
-            <CmsButton @ref="rotateButton" Disabled="@busy" OnClick="@(() => Ask(Change.Rotate))">@L["ApiKeys.Key.Rotate"]</CmsButton>
-        </section>
+        <div class="fl-columns">
+            <div class="fl-stack fl-columns__main">
+                <FlCard Title="@L["ApiKeys.New.Key"]">
+                    <dl class="fl-description-list fl-description-list--columns">
+                        <FactRow Term="@L["ApiKeys.Key.Status"]"><FlBadge Tone="@ApiKeyTexts.Tone(key, now)" Dot>@ApiKeyTexts.Status(key, now, Formats, L)</FlBadge></FactRow>
+                        <FactRow Term="@L["ApiKeys.Key.Class"]">@L[$"ApiKeys.Class.{key.Class}"]</FactRow>
+                        <FactRow Term="@L["ApiKeys.Key.Prefix"]"><code dir="ltr">@key.KeyPrefix</code></FactRow>
+                        <FactRow Term="@L["ApiKeys.Key.Role"]">@ApiKeyTexts.Role(key, roles, Context.Sites, L)</FactRow>
+                        <FactRow Term="@L["ApiKeys.Key.Sites"]">@ApiKeyTexts.Sites(key, Context.Sites, L)</FactRow>
+                        <FactRow Term="@L["ApiKeys.Key.Types"]">@(key.TypeNames is { } typeNames ? string.Join(", ", typeNames) : L["ApiKeys.Key.AllTypes"])</FactRow>
+                        <FactRow Term="@L["ApiKeys.Key.Expires"]">@Moment(key.ExpiresAt, L["ApiKeys.Key.NeverExpires"])</FactRow>
+                        <FactRow Term="@L["ApiKeys.Key.RateLimit"]">@(key.RateLimit is { } limit ? L["ApiKeys.Key.RateLimitValue", Formats.Number(limit)] : L["ApiKeys.Key.RateLimitServer"])</FactRow>
+                        <FactRow Term="@L["ApiKeys.Key.LastUsed"]">@Moment(key.LastUsedAt, L["ApiKeys.LastUsed.Never"])</FactRow>
+                        <FactRow Term="@L["ApiKeys.Key.Created"]">@Moment(key.CreatedAt, string.Empty)</FactRow>
+                    </dl>
+                </FlCard>
+            </div>
+            <div class="fl-stack fl-columns__side">
+                @if (key.Revoked)
+                {
+                    <FlCard Title="@L["ApiKeys.Key.AddressesHeading"]">
+                        <div><span dir="ltr">@(key.AllowedAddresses is { } allowed ? string.Join(", ", allowed) : L["ApiKeys.Key.AnyAddress"])</span></div>
+                    </FlCard>
+                }
+                else
+                {
+                    <FlCard Title="@L["ApiKeys.Key.AddressesHeading"]" Footer="@SaveAddresses">
+                        <FlField Label="@L["ApiKeys.Key.AddressesLabel"]" Help="@L["ApiKeys.New.AddressesHelp"]" Error="@ApiKeyProblems.FieldError(problem, "allowedAddresses", L)" For="key-addresses">
+                            <FlTextArea id="key-addresses" Rows="4" Mono Disabled="@busy" Value="@addresses" ValueExpression="@(() => addresses)"
+                                        ValueChanged="@(value => addresses = value)" spellcheck="false" dir="ltr" />
+                        </FlField>
+                    </FlCard>
+                }
+            </div>
+        </div>
+    </div>
 
-        <section aria-labelledby="api-key-addresses">
-            <h2 id="api-key-addresses">@L["ApiKeys.Key.AddressesHeading"]</h2>
-            <form @onsubmit="SaveAddressesAsync">
-                <CmsTextArea Label="@L["ApiKeys.Key.Addresses"]" Help="@L["ApiKeys.New.AddressesHelp"]" Spellcheck="false" Rows="3"
-                             Error="@ApiKeyProblems.FieldError(problem, "allowedAddresses", L)" Value="@addresses" ValueChanged="@(value => addresses = value)" />
-                <CmsButton Submit="true" Disabled="@busy">@L["ApiKeys.Key.SaveAddresses"]</CmsButton>
-            </form>
-        </section>
+    <FlDialog id="key-rotate-dialog" Size="FlSize.Small" Title="@L["ApiKeys.Confirm.RotateTitle", key.Name]"
+              Open="@(asked == Change.Rotate)" OpenChanged="@(open => { if (!open) Cancel(); })">
+        <ChildContent>
+            <div class="fl-stack fl-stack--gap-4">
+                <div>@L["ApiKeys.Confirm.RotateText"]</div>
+                <FlField Label="@L["ApiKeys.Key.Overlap"]" Help="@L["ApiKeys.Key.OverlapHelp"]" Error="@ApiKeyProblems.FieldError(problem, "overlapSeconds", L)" For="key-overlap">
+                    <FlNumberInput TValue="decimal?" id="key-overlap" class="fl-input--short" Min="0" Disabled="@busy" Value="@overlapHours" ValueExpression="@(() => overlapHours)"
+                                   ValueChanged="@((decimal? value) => overlapHours = value)" />
+                </FlField>
+            </div>
+        </ChildContent>
+        <Footer>
+            <FlButton OnClick="Cancel">@L["ApiKeys.Confirm.Cancel"]</FlButton>
+            <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.RefreshCw" Busy="@busy" OnClick="ConfirmAsync">@L["ApiKeys.Confirm.Rotate"]</FlButton>
+        </Footer>
+    </FlDialog>
 
-        <section aria-labelledby="api-key-expire">
-            <h2 id="api-key-expire">@L["ApiKeys.Key.ExpireHeading"]</h2>
-            <p>@L["ApiKeys.Key.ExpireText"]</p>
-            <ApiKeyExpiry Legend="@L["ApiKeys.New.Expiry"]" Error="@ApiKeyProblems.FieldError(problem, "expiresAt", L, expiryForward: true)" ValueChanged="@(value => expireAt = value)" />
-            <CmsButton Disabled="@busy" OnClick="@(() => Ask(Change.Expire))">@L["ApiKeys.Key.Expire"]</CmsButton>
-        </section>
+    <FlDialog id="key-expire-dialog" Size="FlSize.Small" Title="@L["ApiKeys.Confirm.ExpireTitle", key.Name]"
+              Open="@(asked == Change.Expire)" OpenChanged="@(open => { if (!open) Cancel(); })">
+        <ChildContent>
+            <div class="fl-stack fl-stack--gap-4">
+                <div>@L["ApiKeys.Confirm.ExpireText"]</div>
+                <FlField Label="@L["ApiKeys.New.Expiry"]" Help="@($"{L["ApiKeys.Key.ExpireHelp"]} {L["ApiKeys.Expiry.Zone", Formats.ZoneId]}")"
+                         Error="@ApiKeyProblems.FieldError(problem, "expiresAt", L, expiryForward: true)" For="key-expire-at">
+                    <FlDateInput TValue="DateTime?" id="key-expire-at" WithTime Disabled="@busy" Value="@expireAt" ValueExpression="@(() => expireAt)"
+                                 ValueChanged="@((DateTime? value) => expireAt = value)" />
+                </FlField>
+            </div>
+        </ChildContent>
+        <Footer>
+            <FlButton OnClick="Cancel">@L["ApiKeys.Confirm.Cancel"]</FlButton>
+            <FlButton Variant="FlButtonVariant.Primary" Danger Busy="@busy" OnClick="ConfirmAsync">@L["ApiKeys.Confirm.Expire"]</FlButton>
+        </Footer>
+    </FlDialog>
 
-        <section aria-labelledby="api-key-revoke">
-            <h2 id="api-key-revoke">@L["ApiKeys.Key.RevokeHeading"]</h2>
-            <p>@L["ApiKeys.Key.RevokeText"]</p>
-            <CmsButton Disabled="@busy" OnClick="@(() => Ask(Change.Revoke))">@L["ApiKeys.Key.Revoke"]</CmsButton>
-        </section>
-    }
+    <ConfirmDialog Id="key-revoke-dialog" Open="@(asked == Change.Revoke)" Title="@L["ApiKeys.Confirm.RevokeTitle", key.Name]" Text="@L["ApiKeys.Confirm.RevokeText"]"
+                   Confirm="@L["ApiKeys.Confirm.Revoke"]" Busy="@busy" OnCancel="Cancel" OnConfirm="ConfirmAsync" />
 }
 
-<CmsDialog Title="@ConfirmTitle" Open="@(asked is not null)" OpenChanged="@(open => { if (!open) asked = null; })">
-    <ChildContent>
-        <p>@ConfirmText</p>
-    </ChildContent>
-    <Actions>
-        <CmsButton Appearance="CmsButtonAppearance.Primary" Disabled="@busy" OnClick="ConfirmAsync">@L[$"ApiKeys.Confirm.{asked ?? Change.Revoke}"]</CmsButton>
-        <CmsButton OnClick="@(() => asked = null)">@L["ApiKeys.Confirm.Cancel"]</CmsButton>
-    </Actions>
-</CmsDialog>
-
-<CmsSecretDialog Title="@L["ApiKeys.Secret.RotatedTitle"]" Label="@L["ApiKeys.Secret.Label"]" @bind-Secret="secret" OnClosed="@(() => returnFocus = true)">
-    <p>@L["ApiKeys.Secret.Text"]</p>
-</CmsSecretDialog>
+<ApiKeyLeaveGuard Id="key-secret-leave-dialog" Asks="@(() => ShownSecret is not null || rotating || AddressesUnsaved)" Title="@L["ApiKeys.Leave.Title"]"
+                  Text="@(ShownSecret is not null || rotating ? L["ApiKeys.Leave.Text"] : Common["Common.Leave.Text"])"
+                  Leave="@L["ApiKeys.Leave.Leave"]" Stay="@L["ApiKeys.Leave.Stay"]" OnLeave="ForgetSecret" />
 
 @code {
     private enum State
@@ -130,78 +175,120 @@ else
         Revoke,
     }
 
-    private Guid? read;
+    private bool shown;
+    private Guid? shownId;
     private State state;
     private ApiKeyInfo? key;
     private IReadOnlyList<RoleSummary>? roles;
     private decimal? overlapHours;
     private string? addresses;
-    private DateTimeOffset? expireAt;
+    private DateTime? expireAt;
     private Change? asked;
     private bool busy;
     private ApiProblem? problem;
     private string? actionError;
-    private string? secret;
     private CancellationTokenSource? reading;
-    private ElementReference heading;
-    private CmsButton? rotateButton;
-    private bool returnFocus;
 
+    // The secret of the key whose id it names, until "Done" or Leave; nothing else of the admin holds it.
+    private string? secret;
+    private Guid? secretOf;
+    private bool secretRotated;
+
+    // Counts the secrets shown, so that the card of a new one starts hidden.
+    private int secretNumber;
+    private bool rotating;
+    private bool disposed;
+
+    // Null for a new key.
     [Parameter]
-    public Guid Id { get; set; }
+    public Guid? Id { get; set; }
 
-    // Whether the page shows Rotate, as the markup above decides.
-    private bool CanRotate => state == State.Ready && key is { Revoked: false };
+    // Addresses typed and not saved, which a page left drops.
+    private bool AddressesUnsaved => key is { Revoked: false } current
+        && ApiKeyAddresses.Format(ApiKeyAddresses.Parse(addresses)) != ApiKeyAddresses.Format(current.AllowedAddresses);
 
-    private string ConfirmTitle => L[$"ApiKeys.Confirm.{asked ?? Change.Revoke}Title", key?.Name ?? ""];
+    private string? ShownSecret => secret is not null && secretOf is { } owner && owner == Id ? secret : null;
 
-    private string ConfirmText => asked switch
-    {
-        Change.Rotate when overlapHours is null => L["ApiKeys.Confirm.RotateLongest"],
-        Change.Rotate when overlapHours == 0 => L["ApiKeys.Confirm.RotateNone"],
-        Change.Rotate => L["ApiKeys.Confirm.RotateHours", Formats.Number(overlapHours!.Value)],
-        Change.Expire when expireAt is { } at => L["ApiKeys.Confirm.ExpireAt", Formats.DateTime(at)],
-        Change.Expire => L["ApiKeys.Confirm.ExpireNow"],
-        _ => L["ApiKeys.Confirm.RevokeText"],
-    };
+    private RenderFragment? SecretCard => ShownSecret is { } shownSecret
+        ? @<ApiKeySecretCard @key="secretNumber" Title="@L[secretRotated ? "ApiKeys.Secret.RotatedTitle" : "ApiKeys.Secret.CreatedTitle"]" Secret="@shownSecret" OnDone="ForgetSecret" />
+        : null;
 
+    // A key just made whose read failed or is still running keeps its secret in view: the user has not seen it yet.
+    private RenderFragment? SecretAbove => SecretCard is { } card ? @<div class="fl-stack fl-app-shell__page">@card</div> : null;
+
+    // Whether an answer is still for the key the page shows.
+    private bool Current(Guid id) => !disposed && Id == id;
+
+    private RenderFragment SaveAddresses => @<FlButton Busy="@busy" OnClick="SaveAddressesAsync">@L["ApiKeys.Key.SaveAddresses"]</FlButton>;
+
+    // The page is one instance for every key and for a new one, so another address reads afresh; the secret stays only with
+    // the key it belongs to.
     protected override async Task OnParametersSetAsync()
     {
-        if (read != Id)
+        if (shown && shownId == Id)
         {
-            read = Id;
-            (key, secret, asked, problem, actionError, overlapHours, expireAt) = (null, null, null, null, null, null, null);
-            await ReadAsync();
+            return;
         }
-    }
 
-    // The Rotate button was disabled while the rotation ran, so the secret's dialog had no control to give focus back to. It
-    // goes back to Rotate, or to the heading when the page no longer shows Rotate, as after a failed read. It moves after the
-    // render that the dialog's close caused, so that its target is in the page and not one that left it.
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (returnFocus)
+        (shown, shownId) = (true, Id);
+        if (secretOf != Id)
         {
-            returnFocus = false;
-            await (CanRotate && rotateButton is not null ? rotateButton.FocusAsync() : heading.FocusAsync());
+            ForgetSecret();
+        }
+
+        (key, asked, problem, actionError, overlapHours, expireAt, addresses) = (null, null, null, null, null, null, null);
+        if (Id is not null)
+        {
+            await ReadAsync();
         }
     }
 
     public void Dispose()
     {
+        disposed = true;
+        ForgetSecret();
         reading?.Cancel();
         reading?.Dispose();
     }
 
+    private static RecordState RecordStateOf(State state) => state switch
+    {
+        State.NotFound => RecordState.NotFound,
+        State.Forbidden => RecordState.Forbidden,
+        State.Failed => RecordState.Failed,
+        _ => RecordState.Loading,
+    };
+
+    // The form told the page the new key's id and secret, and the key's page opens with it; a page left meanwhile does nothing.
+    private Task CreatedAsync(Guid id, string newSecret, string name)
+    {
+        if (disposed || Id is not null)
+        {
+            return Task.CompletedTask;
+        }
+
+        (secret, secretOf, secretRotated, secretNumber) = (newSecret, id, false, secretNumber + 1);
+        Toasts.Show(new FlToastMessage { Title = L["ApiKeys.New.Created", name], Tone = FlTone.Success });
+        Navigation.NavigateTo(ApiKeyRoutes.Key(id), replace: true);
+        return Task.CompletedTask;
+    }
+
+    private void ForgetSecret() => (secret, secretOf, secretRotated) = (null, null, false);
+
     private async Task ReadAsync()
     {
+        if (Id is not { } id)
+        {
+            return;
+        }
+
         reading?.Cancel();
         reading?.Dispose();
         var current = reading = new CancellationTokenSource();
         state = State.Loading;
         try
         {
-            var found = await Api.GetApiKeyAsync(Id, current.Token);
+            var found = await Api.GetApiKeyAsync(id, current.Token);
             roles ??= await ApiKeyTexts.RolesAsync(Api, current.Token);
             Show(found);
         }
@@ -214,7 +301,7 @@ else
                 : ApiKeyProblems.IsRefused(failure.Problem) ? State.Forbidden
                 : State.Failed;
         }
-        catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException or JsonException)
         {
             state = State.Failed;
         }
@@ -226,89 +313,134 @@ else
         addresses = ApiKeyAddresses.Format(found.AllowedAddresses);
     }
 
-    private void Ask(Change change) => (asked, problem, actionError) = (change, null, null);
+    private void Ask(Change change) => (asked, problem, actionError, overlapHours, expireAt) = (change, null, null, null, null);
+
+    // A cancelled dialog says nothing.
+    private void Cancel()
+    {
+        if (!busy)
+        {
+            (asked, problem) = (null, null);
+        }
+    }
 
     private async Task ConfirmAsync()
     {
-        if (asked is not { } change || busy)
+        if (asked is not { } change || busy || Id is not { } id)
         {
             return;
         }
 
-        asked = null;
-        await RunAsync(change switch
+        await RunAsync(id, change switch
         {
-            Change.Rotate => RotateAsync,
-            Change.Expire => ExpireAsync,
-            _ => RevokeAsync,
+            Change.Rotate => () => RotateAsync(id),
+            Change.Expire => () => ExpireAsync(id),
+            _ => () => RevokeAsync(id),
         });
     }
 
-    private async Task RotateAsync()
+    // The leave question also asks while the rotation runs, since its answer holds a secret shown only once.
+    private async Task RotateAsync(Guid id)
     {
         var seconds = overlapHours is { } hours ? (int)Math.Clamp(Math.Round(hours * 3600), 0, int.MaxValue) : (int?)null;
-        secret = (await Api.RotateApiKeyAsync(Id, seconds, CancellationToken.None)).Secret;
-        Announcer.Announce(L["ApiKeys.Key.Rotated"]);
-        await ReadAsync();
+        rotating = true;
+        string rotated;
+        try
+        {
+            rotated = (await Api.RotateApiKeyAsync(id, seconds, CancellationToken.None)).Secret;
+        }
+        finally
+        {
+            rotating = false;
+        }
+
+        if (!Current(id))
+        {
+            return;
+        }
+
+        (secret, secretOf, secretRotated, secretNumber) = (rotated, id, true, secretNumber + 1);
+        Done(L["ApiKeys.Key.Rotated"]);
+        await ReadAgainAsync(id);
     }
 
-    private async Task ExpireAsync()
+    private async Task ExpireAsync(Guid id)
     {
-        Show(await Api.ExpireApiKeyAsync(Id, expireAt, CancellationToken.None));
-        Announcer.Announce(L["ApiKeys.Key.ExpirySet"]);
+        var expired = await Api.ExpireApiKeyAsync(id, ApiKeyTexts.Moment(expireAt, Formats.TimeZone), CancellationToken.None);
+        if (Current(id))
+        {
+            Show(expired);
+            Done(L["ApiKeys.Key.ExpirySet"]);
+        }
     }
 
-    private async Task RevokeAsync()
+    private async Task RevokeAsync(Guid id)
     {
-        await Api.RevokeApiKeyAsync(Id, CancellationToken.None);
-        Announcer.Announce(L["ApiKeys.Key.Revoked"]);
-        await ReadAsync();
+        await Api.RevokeApiKeyAsync(id, CancellationToken.None);
+        if (Current(id))
+        {
+            Done(L["ApiKeys.Key.Revoked"]);
+            await ReadAgainAsync(id);
+        }
     }
 
     private async Task SaveAddressesAsync()
     {
-        if (!busy)
+        if (busy || Id is not { } id)
         {
-            (problem, actionError) = (null, null);
-            await RunAsync(async () =>
+            return;
+        }
+
+        (problem, actionError) = (null, null);
+        await RunAsync(id, async () =>
+        {
+            var saved = await Api.SetApiKeyAddressesAsync(id, ApiKeyAddresses.Parse(addresses), CancellationToken.None);
+            if (Current(id))
             {
-                Show(await Api.SetApiKeyAddressesAsync(Id, ApiKeyAddresses.Parse(addresses), CancellationToken.None));
-                Announcer.Announce(L["ApiKeys.Key.AddressesSaved"]);
-            });
+                Show(saved);
+                Done(L["ApiKeys.Key.AddressesSaved"]);
+            }
+        });
+    }
+
+    // The key after a change whose answer is not the key; a read that fails leaves the facts as they were.
+    private async Task ReadAgainAsync(Guid id)
+    {
+        try
+        {
+            var found = await Api.GetApiKeyAsync(id, CancellationToken.None);
+            if (Current(id))
+            {
+                Show(found);
+            }
+        }
+        catch (Exception failure) when (failure is ApiProblemException or HttpRequestException or TaskCanceledException or JsonException)
+        {
         }
     }
 
+    private void Done(string text)
+    {
+        asked = null;
+        Toasts.Show(new FlToastMessage { Title = text, Tone = FlTone.Success });
+    }
+
     // A refusal is named by what it means: a role below the key's (403), a key gone from the caller's reach (404), a key
-    // revoked, expired or rotated meanwhile (409), or a field the server refused.
-    private async Task RunAsync(Func<Task> change)
+    // revoked, expired or rotated meanwhile (409), or a field the server refused, which stays in its dialog or field. A
+    // refusal of a key the page no longer shows says nothing.
+    private async Task RunAsync(Guid id, Func<Task> change)
     {
         busy = true;
         try
         {
             await change();
         }
-        catch (ApiProblemException failure) when (ApiKeyProblems.IsRefused(failure.Problem))
+        catch (Exception failure) when (failure is ApiProblemException or HttpRequestException or TaskCanceledException or JsonException)
         {
-            Refuse(L["ApiKeys.Key.Refused"]);
-        }
-        catch (ApiProblemException failure) when (ApiKeyProblems.IsNotFound(failure.Problem))
-        {
-            (key, state) = (null, State.NotFound);
-            Announcer.Announce(L["ApiKeys.Key.NotFound"], AnnouncementPoliteness.Assertive);
-        }
-        catch (ApiProblemException failure) when (failure.Problem.Code == ApiKeyProblems.NotRotatable)
-        {
-            Refuse(L["ApiKeys.Key.NotRotatable"]);
-            await ReadAsync();
-        }
-        catch (ApiProblemException failure) when (ApiKeyProblems.HasFieldErrors(failure.Problem, "overlapSeconds", "expiresAt", "allowedAddresses"))
-        {
-            problem = failure.Problem;
-            Announcer.Announce(L["ApiKeys.Key.ActionFailed"], AnnouncementPoliteness.Assertive);
-        }
-        catch (Exception failure) when (failure is ApiProblemException or HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
-        {
-            Refuse(L["ApiKeys.Key.ActionFailed"]);
+            if (Current(id))
+            {
+                await RefuseAsync(id, failure);
+            }
         }
         finally
         {
@@ -316,9 +448,33 @@ else
         }
     }
 
-    private void Refuse(string text)
+    private async Task RefuseAsync(Guid id, Exception failure)
     {
-        actionError = text;
-        Announcer.Announce(text, AnnouncementPoliteness.Assertive);
+        var said = (failure as ApiProblemException)?.Problem;
+        if (said is not null && ApiKeyProblems.IsRefused(said))
+        {
+            (asked, actionError) = (null, L["ApiKeys.Key.Refused"]);
+        }
+        else if (said is not null && ApiKeyProblems.IsNotFound(said))
+        {
+            (asked, key, state) = (null, null, State.NotFound);
+        }
+        else if (said?.Code == ApiKeyProblems.NotRotatable)
+        {
+            (asked, actionError) = (null, L["ApiKeys.Key.NotRotatable"]);
+            await ReadAgainAsync(id);
+        }
+        else if (said is not null && ApiKeyProblems.HasFieldErrors(said, "overlapSeconds", "expiresAt", "allowedAddresses"))
+        {
+            problem = said;
+        }
+        else
+        {
+            (asked, actionError) = (null, L["ApiKeys.Key.ActionFailed"]);
+        }
     }
+
+    private RenderFragment Moment(DateTimeOffset? at, string none) => at is { } moment
+        ? @<time datetime="@moment.ToString("O", System.Globalization.CultureInfo.InvariantCulture)">@Formats.DateTime(moment)</time>
+        : @<text>@none</text>;
 }

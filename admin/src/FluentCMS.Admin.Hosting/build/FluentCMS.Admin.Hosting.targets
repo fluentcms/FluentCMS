@@ -22,29 +22,4 @@
     </ItemGroup>
   </Target>
 
-  <!-- An admin app the host references comes with the packages of its browser assemblies, which reach the host as NuGet
-       runtime assets: the component library's icon assemblies are 22.6 MB that no server code of FluentCMS loads. In a host
-       that references an admin app's project they leave the host's copy-local items before its deps.json is written, which
-       drops a library left without assets (#3178); the app's own build and publish keep them. A host that references the
-       component library or its icons with a package reference of its own, as one that renders them on the server does, keeps
-       them. An admin app answers the target below, which its build targets define. -->
-  <Target Name="FluentCmsLeaveOutAdminIcons" AfterTargets="ResolvePackageAssets" Condition="'$(UsingMicrosoftNETSdkBlazorWebAssembly)' != 'true' And '@(ProjectReference)' != ''">
-    <ItemGroup>
-      <_FluentCmsOwnComponentLibrary Include="@(PackageReference)" Condition="'%(Identity)' == 'Microsoft.FluentUI.AspNetCore.Components' Or '%(Identity)' == 'Microsoft.FluentUI.AspNetCore.Components.Icons'" />
-    </ItemGroup>
-
-    <MSBuild Projects="@(ProjectReference)" Targets="FluentCmsAdminApp" SkipNonexistentTargets="true" RemoveProperties="RuntimeIdentifier;SelfContained;TargetFramework" Condition="'@(_FluentCmsOwnComponentLibrary)' == ''">
-      <Output TaskParameter="TargetOutputs" ItemName="_FluentCmsReferencedAdminApp" />
-    </MSBuild>
-
-    <ItemGroup Condition="'@(_FluentCmsReferencedAdminApp)' != ''">
-      <RuntimeCopyLocalItems Remove="@(RuntimeCopyLocalItems)" Condition="'%(RuntimeCopyLocalItems.NuGetPackageId)' == 'Microsoft.FluentUI.AspNetCore.Components.Icons'" />
-    </ItemGroup>
-
-    <ItemGroup>
-      <_FluentCmsOwnComponentLibrary Remove="@(_FluentCmsOwnComponentLibrary)" />
-      <_FluentCmsReferencedAdminApp Remove="@(_FluentCmsReferencedAdminApp)" />
-    </ItemGroup>
-  </Target>
-
 </Project>

@@ -1,4 +1,5 @@
-@* The form of a new entry and of an entry of a collection (spec 3.2), in the content locale of its address (A-17). *@
+@* The page of a new entry and of an entry of a collection (spec 3.2; admin/design/entry*.html), in the content locale of its
+   address (A-17). A singleton's page is at the route of its type, which the list page gives to the same form. *@
 @page "/content/{Type}/new"
 @page "/content/{Type}/{Id:guid}"
 @inject AdminContext Context
@@ -9,7 +10,7 @@
 
 @if (address?.Ready == true)
 {
-    <ContentForm Type="@Type" Id="@Id" Locale="@address.Locale" OwnsAddress="true" />
+    <EntryForm Type="@Type" Id="@Id" Locale="@address.Locale" />
 }
 
 @code {

@@ -1,92 +1,64 @@
-using System.Net;
-using System.Text.Json;
-using System.Text.Json.Serialization.Metadata;
 using Bunit;
 using FluentCMS.Admin.Api;
-using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
 
 namespace FluentCMS.Plugins.Media.Admin.Tests;
 
-// The widget of the latest uploads against a Management API that answers what the test sets.
-public sealed class LatestUploadsWidgetTests : BunitContext
+// The widget of the latest uploads against the library in memory: one read of five, the newest first as the server lists them.
+public sealed class LatestUploadsWidgetTests : MediaTestContext
 {
-    private readonly FakeApi api = new();
-
-    public LatestUploadsWidgetTests()
-    {
-        JSInterop.Mode = JSRuntimeMode.Loose;
-        Services.AddLocalization();
-        Services.AddSingleton<IManagementApi>(api);
-    }
+    public LatestUploadsWidgetTests() => UseComponents();
 
     [Fact]
-    public void ItListsTheNewestAssetsByTitleElseFileNameAfterOneReadOfFive()
+    public void ItListsTheAssetsWithAPictureOrAnIconAndTheirTypeAndSizeAfterOneReadOfFive()
     {
-        api.Answer = """
-            { "items": [
-                { "id": "0193a1b2-0000-7000-8000-000000000001", "fileName": "harbour.jpg", "title": "The harbour", "mimeType": "image/jpeg" },
-                { "id": "0193a1b2-0000-7000-8000-000000000002", "fileName": "notes.pdf", "title": null },
-                { "id": "0193a1b2-0000-7000-8000-000000000003", "fileName": "logo.svg", "title": " " }
-            ], "total": 3, "page": 1, "pageSize": 5 }
-            """;
+        var image = Library.AddAsset("harbour.jpg", mimeType: "image/jpeg", title: "The harbour");
+        Library.AddAsset("notes.pdf", mimeType: "application/pdf", title: " ");
+        var hidden = Library.AddAsset("contract.png", mimeType: "image/png");
+        Library.Asset(hidden)["isPrivate"] = true;
 
         var widget = Render<LatestUploadsWidget>();
 
-        widget.WaitForAssertion(() => widget.FindAll("li").Select(item => item.TextContent).ShouldBe(["The harbour", "notes.pdf", "logo.svg"]));
+        widget.WaitForAssertion(() => widget.FindAll("li").Count.ShouldBe(3));
+        widget.FindAll("li .fl-truncate[dir=auto]").Select(item => item.TextContent).ShouldBe(["The harbour", "notes.pdf", "contract.png"]);
+        widget.FindAll("li .fl-table__meta").Select(item => item.TextContent).ShouldBe(["JPEG · 2 KB", "PDF · 2 KB", "PNG · 2 KB · Private"]);
+        widget.FindAll("li img").Select(item => item.GetAttribute("src")).ShouldBe([$"https://cms.example.com/media/{image:D}/thumbnail/harbour.jpg"]);
         widget.Find("h2").TextContent.ShouldBe("Latest uploads");
         widget.Find("a[href='media']").TextContent.ShouldBe("Open the media library");
-        api.Requests.ShouldBe([(HttpMethod.Get, "media?pageSize=5")]);
+        widget.FindAll("button").ShouldBeEmpty();
+        Library.Requests.Select(request => (request.Method, request.Path)).ShouldBe([(HttpMethod.Get, "media?pageSize=5")]);
     }
 
     [Fact]
-    public void WithNoAssetItSaysNothingHasBeenUploaded()
+    public void WithNoAssetItSaysNothingHasBeenUploadedAndOffersNoUpload()
     {
-        api.Answer = """{ "items": [], "total": 0, "page": 1, "pageSize": 5 }""";
+        Admin.Grant(MediaPermissions.Upload);
 
         var widget = Render<LatestUploadsWidget>();
 
-        widget.WaitForAssertion(() => widget.Find("p").TextContent.ShouldBe("Nothing has been uploaded yet."));
+        widget.WaitForAssertion(() => widget.Find(".fl-empty-state__title").TextContent.ShouldBe("Nothing has been uploaded yet."));
         widget.FindAll("li").ShouldBeEmpty();
+        widget.FindAll("button").ShouldBeEmpty();
     }
 
     [Fact]
-    public void WhileItReadsItSaysSoAndARefusedReadIsAnAlert()
+    public void WhileItReadsItSaysSoAndAFailedReadIsAnAlertWithTryAgain()
     {
-        api.Hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        api.Refuse = true;
+        var hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Library.BeforeAnswer = _ => hold.Task;
+        Library.ListProblem = new ApiProblem { Status = 403, Title = "Forbidden" };
 
         var widget = Render<LatestUploadsWidget>();
-        widget.Find("p[role=status]").TextContent.ShouldBe("Loading the latest uploads…");
-        api.Hold.SetResult();
+        widget.Find("[role=status]").TextContent.ShouldBe("Loading the latest uploads…");
+        widget.FindAll("a[href='media']").ShouldBeEmpty();
+        hold.SetResult();
 
-        widget.WaitForAssertion(() => widget.Find("p[role=alert]").TextContent.ShouldBe("The latest uploads could not be read."));
-        widget.FindAll("p[role=status]").ShouldBeEmpty();
-    }
+        widget.WaitForAssertion(() => widget.Find("[role=alert] .fl-empty-state__title").TextContent.ShouldBe("The latest uploads could not be read."));
+        Library.AddAsset("harbour.jpg");
+        widget.Find("[role=alert] button").Click();
 
-    private sealed class FakeApi : IManagementApi
-    {
-        public List<(HttpMethod Method, string Path)> Requests { get; } = [];
-
-        public string Answer { get; set; } = "{}";
-
-        public bool Refuse { get; set; }
-
-        public TaskCompletionSource? Hold { get; set; }
-
-        public async Task<ApiResponse<T>> SendAsync<T>(ApiRequest request, JsonTypeInfo<T> answer, CancellationToken cancellationToken)
-        {
-            Requests.Add((request.Method, request.Path));
-            await (Hold?.Task ?? Task.CompletedTask);
-            if (Refuse)
-            {
-                throw new ApiProblemException(new ApiProblem { Status = 403, Title = "Forbidden" });
-            }
-
-            return new ApiResponse<T>(HttpStatusCode.OK, null, JsonSerializer.Deserialize(Answer, answer)!);
-        }
-
-        public Task<ApiResponse> SendAsync(ApiRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+        widget.WaitForAssertion(() => widget.FindAll("li").Count.ShouldBe(1));
+        widget.FindAll("[role=alert]").ShouldBeEmpty();
     }
 }

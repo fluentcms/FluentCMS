@@ -1,512 +1,294 @@
 using Bunit;
 using FluentCMS.Admin.Api;
-using FluentCMS.Admin.Components;
+using FluentCMS.Components;
 using FluentCMS.Plugins.Media.Admin.Api;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Forms;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
 
 namespace FluentCMS.Plugins.Media.Admin.Tests;
 
+// What each part of the panel saves, the conflict with a change made elsewhere, and what the panel offers a user who may
+// only read.
 public sealed class MediaAssetPanelTests : MediaTestContext
 {
-    private int changes;
-    private bool closed;
-
-    public MediaAssetPanelTests() =>
-        Admin.Site = new MySiteInfo
-        {
-            Id = Guid.NewGuid(),
-            Name = "Blog",
-            Slug = "blog",
-            DefaultLocale = "en",
-            IsDefault = true,
-            Locales = [new MySiteLocale { Code = "en", Position = 0, Enabled = true }, new MySiteLocale { Code = "fr", Position = 1, Enabled = true }],
-        };
+    public MediaAssetPanelTests() => UseComponents();
 
     [Fact]
-    public void TheCaptionAndAltTextOfEachLocaleAreKeptApart()
+    public async Task TheFormSendsOnlyWhatChanged()
     {
-        Admin.Grant(MediaPermissions.Update);
-        var id = Library.AddAsset("cat.png");
-        var cut = Open(id);
+        var id = Library.AddAsset("hero.png", title: "Hero");
+        var form = Render<MediaAssetForm>(parameters => parameters.Add(part => part.Asset, Read(id)));
+        form.Instance.HasChanges.ShouldBeFalse();
 
-        Field(cut, "Caption").Input("A cat on a mat");
-        cut.Find("form.media-asset-form").Submit();
-        cut.WaitForAssertion(() => Library.Text(id, "en", "caption").ShouldBe("A cat on a mat"));
-        Field(cut, "Alt text").Input("A cat");
-        Field(cut, "Alt text").Blur();
-        cut.WaitForAssertion(() => Library.Text(id, "en", "alt").ShouldBe("A cat"));
+        form.FindAll("input")[1].Input("Photo: Ada");
+        await form.InvokeAsync(form.Instance.SaveChangesAsync);
 
-        Field(cut, "Locale").Change("fr");
-        cut.WaitForAssertion(() => Field(cut, "Caption").GetAttribute("value").ShouldBeNull());
-        Field(cut, "Alt text").GetAttribute("value").ShouldBeNull();
-        Field(cut, "Caption").Input("Un chat sur un tapis");
-        cut.Find("form.media-asset-form").Submit();
-        cut.WaitForAssertion(() => Library.Text(id, "fr", "caption").ShouldBe("Un chat sur un tapis"));
-        Field(cut, "Alt text").Input("Un chat");
-        Field(cut, "Alt text").Blur();
-        cut.WaitForAssertion(() => Library.Text(id, "fr", "alt").ShouldBe("Un chat"));
-
-        Library.Text(id, "en", "caption").ShouldBe("A cat on a mat");
-        Library.Text(id, "en", "alt").ShouldBe("A cat");
-        Field(cut, "Locale").Change("en");
-        cut.WaitForAssertion(() => Field(cut, "Alt text").GetAttribute("value").ShouldBe("A cat"));
+        var patch = Library.Requests.Single(request => request.Method == HttpMethod.Patch);
+        patch.Body!.ToJsonString().ShouldBe("""{"credit":"Photo: Ada"}""");
+        patch.IfMatch.ShouldBe("\"1\"");
     }
 
     [Fact]
-    public void TheTitleCreditTagsAndPrivateFlagAreSavedTogether()
+    public void TheAltTextIsSavedInTheLocaleItWasReadInWhenTheFieldLosesFocus()
     {
-        Admin.Grant(MediaPermissions.Update);
-        var id = Library.AddAsset("cat.png", tags: "pets");
-        var cut = Open(id);
+        var id = Library.AddAsset("hero.png");
+        var alt = Render<MediaAltText>(parameters => parameters.Add(part => part.Asset, Read(id, "fr")));
 
-        Field(cut, "Title").Input("Our cat");
-        Field(cut, "Credit").Input("Jo");
-        Field(cut, "Tags").Input("pets, cats ,  , cats");
-        cut.Find("form.media-asset-form").Submit();
+        alt.Find("input").Change("Des collines");
+        alt.Find("div").TriggerEvent("onfocusout", new Microsoft.AspNetCore.Components.Web.FocusEventArgs());
 
-        cut.WaitForAssertion(() => changes.ShouldBe(1));
-        var patch = Library.Requests.Single(request => request.Method == HttpMethod.Patch).Body!.ToJsonString();
-        patch.ShouldBe("""{"title":"Our cat","credit":"Jo","tags":["pets","cats"]}""");
-        Announcer.Messages.ShouldContain("Our cat saved.");
-        cut.Find("h2, [slot=title], .cms-drawer").TextContent.ShouldContain("Our cat");
+        alt.WaitForAssertion(() => Library.Text(id, "fr", "alt").ShouldBe("Des collines"));
+        Library.Requests.Single(request => request.Method == HttpMethod.Patch).Locale.ShouldBe("fr");
     }
 
     [Fact]
-    public void ASaveAfterAnotherTabChangedTheAssetShowsTheConflict()
+    public void TheFocalPointIsSavedAMomentAfterTheSliderMoves()
     {
-        Admin.Grant(MediaPermissions.Update);
-        var id = Library.AddAsset("cat.png");
-        var cut = Open(id);
-        var opened = Library.Requests.Count;
-        Library.ChangeElsewhere(id, "Their title");
+        var id = Library.AddAsset("hero.png");
+        var focal = Render<MediaFocalPoint>(parameters => parameters.Add(part => part.Asset, Read(id)));
 
-        Field(cut, "Credit").Input("Jo");
-        cut.Find("form.media-asset-form").Submit();
+        focal.FindAll("input[type=range]")[0].Input("30");
 
-        cut.WaitForAssertion(() => cut.Find(".media-asset-form [role=alert]").TextContent.ShouldContain("changed elsewhere"));
+        focal.WaitForAssertion(() => Library.Requests.Single(request => request.Method == HttpMethod.Patch).Body!.ToJsonString()
+            .ShouldBe("""{"focalPoint":{"x":0.3,"y":0.5}}"""), TimeSpan.FromSeconds(5));
+    }
 
-        // The save went with the version the panel read, and nothing read the asset before it.
-        var refused = Library.Requests.Single(request => request.Method == HttpMethod.Patch);
-        refused.IfMatch.ShouldBe("\"1\"");
-        Library.Requests.Skip(opened).TakeWhile(request => request != refused).ShouldBeEmpty();
-        Library.Asset(id)["credit"].ShouldBeNull();
-        Button(cut, "Use the other change").Click();
-        cut.WaitForAssertion(() => Field(cut, "Title").GetAttribute("value").ShouldBe("Their title"));
+    // The answer of a save that started while the user held still does not take back the point the user moved to after it.
+    [Fact]
+    public async Task AMoveAfterASaveStartedIsKeptAndSavedWhenThatSaveAnswers()
+    {
+        var id = Library.AddAsset("hero.png");
+        var release = new TaskCompletionSource();
+        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Library.BeforeAnswer = request => request.Method == HttpMethod.Patch && held.TrySetResult() ? release.Task : Task.CompletedTask;
+        IRenderedComponent<MediaFocalPoint>? focal = null;
+        focal = Render<MediaFocalPoint>(parameters => parameters
+            .Add(part => part.Asset, Read(id))
+            .Add(part => part.OnChanged, (MediaAssetInfo changed) => focal!.Render(again => again.Add(part => part.Asset, changed))));
 
-        // The other change is what shows, and nothing is left to save over it.
-        Field(cut, "Credit").GetAttribute("value").ShouldBeNull();
-        cut.Find(".media-asset-form fluent-button").HasAttribute("disabled").ShouldBeTrue();
+        focal.FindAll("input[type=range]")[0].Input("30");
+        await held.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        focal.FindAll("input[type=range]")[0].Input("60");
+        await focal.InvokeAsync(release.SetResult);
+
+        focal.WaitForAssertion(() => Library.Requests.Where(request => request.Method == HttpMethod.Patch).Select(request => request.Body!.ToJsonString())
+            .ShouldBe(["""{"focalPoint":{"x":0.3,"y":0.5}}""", """{"focalPoint":{"x":0.6,"y":0.5}}"""]), TimeSpan.FromSeconds(5));
+        focal.FindAll("input[type=range]")[0].GetAttribute("value").ShouldBe("60");
     }
 
     [Fact]
-    public void ASaveAfterAMoveIsBasedOnTheMove()
+    public void AConflictCanTakeTheOtherChange()
     {
         Admin.Grant(MediaPermissions.Update);
-        var photos = Library.AddFolder("Photos");
-        var id = Library.AddAsset("cat.png");
-        var cut = Open(id, [new MediaFolderInfo { Id = photos, Name = "Photos" }]);
+        var id = Library.AddAsset("guide.pdf", mimeType: "application/pdf", title: "Hero");
+        var panel = RenderPanel(id);
+        panel.WaitForAssertion(() => panel.Find(".fl-card input"));
+        Library.ChangeElsewhere(id, "Theirs");
 
-        Button(cut, "Move").Click();
-        Field(cut, "Move to").Change(photos.ToString("D"));
-        cut.Find(".media-panel-step fluent-button").Click();
-        cut.WaitForAssertion(() => Library.FolderOf(id).ShouldBe(photos));
-        Field(cut, "Alt text").Input("A cat");
-        Field(cut, "Alt text").Blur();
+        panel.Find(".fl-card input").Input("Mine");
+        Click(panel, "Save");
+        panel.WaitForAssertion(() => panel.Markup.ShouldContain("changed elsewhere"));
+        Click(panel, "Use the other change");
 
-        cut.WaitForAssertion(() => Library.Text(id, "en", "alt").ShouldBe("A cat"));
-        Library.Requests.Single(request => request.Method == HttpMethod.Patch).IfMatch.ShouldBe("\"2\"");
-        cut.FindAll("[role=alert]").ShouldBeEmpty();
+        panel.WaitForAssertion(() => panel.Find(".fl-card input").GetAttribute("value").ShouldBe("Theirs"));
+        panel.Markup.ShouldNotContain("changed elsewhere");
+        Library.Requests.Count(request => request.Method == HttpMethod.Patch).ShouldBe(1);
     }
 
     [Fact]
-    public void SavesOfDifferentPartsInARowAreNoConflict()
+    public void AConflictCanSaveMineOverIt()
     {
         Admin.Grant(MediaPermissions.Update);
-        var id = Library.AddAsset("cat.png");
-        var cut = Open(id);
+        var id = Library.AddAsset("guide.pdf", mimeType: "application/pdf", title: "Hero");
+        var panel = RenderPanel(id);
+        panel.WaitForAssertion(() => panel.Find(".fl-card input"));
+        Library.ChangeElsewhere(id, "Theirs");
 
-        Field(cut, "Alt text").Input("A cat");
-        Field(cut, "Alt text").Blur();
-        cut.WaitForAssertion(() => Library.Text(id, "en", "alt").ShouldBe("A cat"));
-        Field(cut, "Title").Input("Our cat");
-        cut.Find("form.media-asset-form").Submit();
+        panel.Find(".fl-card input").Input("Mine");
+        Click(panel, "Save");
+        panel.WaitForAssertion(() => panel.Markup.ShouldContain("changed elsewhere"));
+        Click(panel, "Save mine over it");
 
-        cut.WaitForAssertion(() => Library.Asset(id)["title"]!.GetValue<string>().ShouldBe("Our cat"));
+        panel.WaitForAssertion(() => Library.Asset(id)["title"]!.GetValue<string>().ShouldBe("Mine"));
         Library.Requests.Where(request => request.Method == HttpMethod.Patch).Select(request => request.IfMatch).ShouldBe(["\"1\"", "\"2\""]);
-        cut.FindAll("[role=alert]").ShouldBeEmpty();
     }
 
     [Fact]
-    public async Task ASaveQueuedBeforeALocaleSwitchIsWrittenInItsOwnLocale()
+    public void AUserWhoMayOnlyReadSeesNoChangeAndIsToldSo()
+    {
+        var id = Library.AddAsset("hero.png", title: "Hero");
+        var panel = RenderPanel(id);
+
+        panel.WaitForAssertion(() => panel.Markup.ShouldContain("You may read this file, and not change it."));
+        Buttons(panel).ShouldNotContain("Move");
+        Buttons(panel).ShouldNotContain("Replace the file");
+        Buttons(panel).ShouldNotContain("Delete");
+        Buttons(panel).ShouldNotContain("Save");
+        Buttons(panel).ShouldContain("Download");
+    }
+
+    [Fact]
+    public void EachChangeShowsForItsPermission()
     {
         Admin.Grant(MediaPermissions.Update);
-        var id = Library.AddAsset("cat.png");
-        var cut = Open(id);
-        var release = new TaskCompletionSource();
-        Library.BeforeAnswer = request => request.Method == HttpMethod.Patch ? release.Task : Task.CompletedTask;
+        var id = Library.AddAsset("hero.png", title: "Hero");
+        var panel = RenderPanel(id);
 
-        // A focal point save is under way; the alt text left meanwhile waits for it.
-        var click = cut.Find(".media-focal-image img").ClickAsync(new MouseEventArgs { OffsetX = 32, OffsetY = 24 });
-        Field(cut, "Alt text").Input("A cat");
-        var blur = Field(cut, "Alt text").BlurAsync(new FocusEventArgs());
-
-        // A save that has not ended counts as not saved, so the switch asks; once answered it waits for the saves.
-        Field(cut, "Locale").Change("fr");
-        cut.WaitForAssertion(() => cut.FindComponent<CmsDialog>().Instance.Open.ShouldBeTrue());
-        var switched = Button(cut, "Switch without saving").ClickAsync(new MouseEventArgs());
-        Library.Requests.ShouldNotContain(request => request.Method == HttpMethod.Get && request.Locale == "fr");
-        release.SetResult();
-        await Task.WhenAll(click, blur, switched);
-
-        cut.WaitForAssertion(() => Field(cut, "Locale").GetAttribute("value").ShouldBe("fr"));
-        Library.Text(id, "en", "alt").ShouldBe("A cat");
-        Library.Text(id, "fr", "alt").ShouldBeNull();
-        Library.Requests.Where(request => request.Method == HttpMethod.Patch).Select(request => (request.Locale, request.IfMatch)).ShouldBe([("en", "\"1\""), ("en", "\"2\"")]);
-        Field(cut, "Alt text").GetAttribute("value").ShouldBeNull();
-        cut.FindAll("[role=alert]").ShouldBeEmpty();
+        panel.WaitForAssertion(() => Buttons(panel).ShouldContain("Move"));
+        Buttons(panel).ShouldContain("Replace the file");
+        Buttons(panel).ShouldNotContain("Delete");
+        panel.Markup.ShouldNotContain("You may read this file");
     }
 
     [Fact]
-    public void AMoveWhoseReadAfterFailsIsStillDoneAndTheNextSaveIsNoConflict()
+    public void DeleteNamesTheEntriesThatUseTheFileAndForcesIt()
     {
-        Admin.Grant(MediaPermissions.Update);
-        var photos = Library.AddFolder("Photos");
-        var id = Library.AddAsset("cat.png");
-        var cut = Open(id, [new MediaFolderInfo { Id = photos, Name = "Photos" }]);
-        var moved = false;
-        Library.BeforeAnswer = request =>
-        {
-            if (request.Path.EndsWith("/move", StringComparison.Ordinal))
-            {
-                moved = true;
-            }
-            else if (moved && request.Method == HttpMethod.Get && request.Path == $"media/{id:D}")
-            {
-                moved = false;
-                throw new HttpRequestException("The network is down.");
-            }
-
-            return Task.CompletedTask;
-        };
-
-        Button(cut, "Move").Click();
-        Field(cut, "Move to").Change(photos.ToString("D"));
-        cut.Find(".media-panel-step fluent-button").Click();
-
-        cut.WaitForAssertion(() => Announcer.Messages.ShouldContain("cat.png moved to Photos."));
-        Library.FolderOf(id).ShouldBe(photos);
-        changes.ShouldBe(1);
-        cut.FindAll(".media-panel-error").ShouldBeEmpty();
-        Field(cut, "Alt text").Input("A cat");
-        Field(cut, "Alt text").Blur();
-        cut.WaitForAssertion(() => Library.Text(id, "en", "alt").ShouldBe("A cat"));
-        Library.Requests.Single(request => request.Method == HttpMethod.Patch).IfMatch.ShouldBe("\"2\"");
-        cut.FindAll("[role=alert]").ShouldBeEmpty();
-    }
-
-    [Fact]
-    public async Task SavesThatOverlapGoOneAfterAnotherAndTheLatestPointWins()
-    {
-        Admin.Grant(MediaPermissions.Update);
-        var id = Library.AddAsset("cat.png");
-        var cut = Open(id);
-        var release = new TaskCompletionSource();
-        Library.BeforeAnswer = request => request.Method == HttpMethod.Patch ? release.Task : Task.CompletedTask;
-
-        // The alt text is saved as the field loses focus to a click on the image; two more clicks follow while it saves. A
-        // click waits while the renderer is busy, so each is seen to reach the image before the save is let go.
-        Field(cut, "Alt text").Input("A cat");
-        var altSaved = Field(cut, "Alt text").BlurAsync(new FocusEventArgs());
-        var firstClick = cut.Find(".media-focal-image img").ClickAsync(new MouseEventArgs { OffsetX = 32, OffsetY = 24 });
-        cut.WaitForAssertion(() => cut.Find(".media-focal-marker").GetAttribute("style").ShouldBe("left:10%;top:10%"));
-        var secondClick = cut.Find(".media-focal-image img").ClickAsync(new MouseEventArgs { OffsetX = 288, OffsetY = 216 });
-        cut.WaitForAssertion(() => cut.Find(".media-focal-marker").GetAttribute("style").ShouldBe("left:90%;top:90%"));
-        Library.Requests.Count(request => request.Method == HttpMethod.Patch).ShouldBe(0);
-        release.SetResult();
-        await Task.WhenAll(altSaved, firstClick, secondClick);
-
-        cut.WaitForAssertion(() => Library.Requests.Count(request => request.Method == HttpMethod.Patch).ShouldBe(2));
-        cut.WaitForAssertion(() => cut.Find(".media-focal-marker").GetAttribute("style").ShouldBe("left:90%;top:90%"));
-        Library.Text(id, "en", "alt").ShouldBe("A cat");
-        Library.Asset(id)["focalPoint"]!.ToJsonString().ShouldBe("""{"x":0.9,"y":0.9}""");
-        Library.Requests.Where(request => request.Method == HttpMethod.Patch).Select(request => request.IfMatch).ShouldBe(["\"1\"", "\"2\""]);
-        cut.FindAll("[role=alert]").ShouldBeEmpty();
-    }
-
-    [Fact]
-    public async Task ALocaleChosenWhileTheUsageIsReadKeepsTheUsage()
-    {
-        var id = Library.AddAsset("cat.png");
-        Library.AddUsage(id, "article", Guid.NewGuid(), "Cats at home");
-        var release = new TaskCompletionSource();
-        Library.BeforeAnswer = request => request.Path.EndsWith("/usage", StringComparison.Ordinal) ? release.Task : Task.CompletedTask;
-        var asset = await new MediaApi(Library).GetAsync(id, null, CancellationToken.None);
         Admin.Grant(MediaPermissions.Delete);
-        var cut = Render<MediaAssetPanel>(parameters => parameters.Add(panel => panel.Asset, asset).Add(panel => panel.Open, true));
-        cut.WaitForAssertion(() => cut.FindAll(".media-asset-form").Count.ShouldBe(1));
+        var id = Library.AddAsset("hero.png", title: "Hero");
+        Library.AddUsage(id, "article", Guid.NewGuid(), "Spring release");
+        var closed = false;
+        var panel = RenderPanel(id, () => closed = true);
+        panel.WaitForAssertion(() => panel.Markup.ShouldContain("Spring release"));
 
-        Field(cut, "Locale").Change("fr");
-        cut.WaitForAssertion(() => Library.Requests.ShouldContain(request => request.Method == HttpMethod.Get && request.Locale == "fr"));
-        release.SetResult();
+        panel.FindAll("button").Single(button => button.TextContent.Trim() == "Delete").Click();
+        panel.Markup.ShouldContain("These 1 entries use this file.");
+        panel.FindAll("button").Single(button => button.TextContent.Trim() == "Delete the file").Click();
 
-        cut.WaitForAssertion(() => cut.Find(".media-panel-usage").TextContent.ShouldContain("Cats at home"));
-        Button(cut, "Delete").Click();
-        cut.WaitForAssertion(() => cut.FindAll(".media-panel-step fluent-button")[0].HasAttribute("disabled").ShouldBeFalse());
+        panel.WaitForAssertion(() => closed.ShouldBeTrue());
+        Library.Requests.Single(request => request.Method == HttpMethod.Delete).Path.ShouldContain("force=true");
+        Library.Assets.ShouldBeEmpty();
     }
 
     [Fact]
-    public async Task AReplaceThatEndsAfterTheUserOpenedAnotherAssetChangesNothingInIt()
+    public void AnUnusedFileIsDeletedWithoutForce()
+    {
+        Admin.Grant(MediaPermissions.Delete);
+        var id = Library.AddAsset("hero.png");
+        var closed = false;
+        var panel = RenderPanel(id, () => closed = true);
+        panel.WaitForAssertion(() => panel.Markup.ShouldContain("No entry uses this file."));
+
+        Click(panel, "Delete");
+        panel.Markup.ShouldContain("No entry uses this file. It cannot be brought back from here.");
+        Click(panel, "Delete the file");
+
+        panel.WaitForAssertion(() => closed.ShouldBeTrue());
+        Library.Requests.Single(request => request.Method == HttpMethod.Delete).Path.ShouldNotContain("force");
+    }
+
+    // Entries the user cannot see that use the file make the server refuse; the dialog says so and the panel stays.
+    [Fact]
+    public void ARefusalForEntriesTheUserCannotSeeShowsInTheDialog()
+    {
+        Admin.Grant(MediaPermissions.Delete);
+        var id = Library.AddAsset("hero.png");
+        Library.DeleteProblem = new ApiProblem { Status = 409, Code = "FCMS1594" };
+        var closed = false;
+        var panel = RenderPanel(id, () => closed = true);
+        panel.WaitForAssertion(() => panel.Markup.ShouldContain("No entry uses this file."));
+
+        Click(panel, "Delete");
+        Click(panel, "Delete the file");
+
+        panel.WaitForAssertion(() => panel.Find("dialog[id$='-delete'] .fl-alert").TextContent.ShouldContain("Entries you cannot see use this file, so it was not deleted."));
+        panel.Find("dialog[id$='-delete'] .fl-alert").TextContent.ShouldContain("The file was not deleted");
+        closed.ShouldBeFalse();
+        Library.Assets.ShouldHaveSingleItem();
+    }
+
+    // Delete and Replace wait for "Used in", so the user knows which entries the change reaches; when it cannot be read,
+    // they stay off and say so.
+    [Fact]
+    public void DeleteAndReplaceStayOffWhenWhereTheFileIsUsedCannotBeRead()
     {
         Admin.Grant(MediaPermissions.Update, MediaPermissions.Delete);
-        var first = Library.AddAsset("cat.png");
-        var second = Library.AddAsset("dog.png");
-        var cut = Open(first);
-        var release = new TaskCompletionSource();
-        var reached = new TaskCompletionSource();
-        Library.BeforeAnswer = request =>
-        {
-            if (!request.Path.EndsWith("/replace", StringComparison.Ordinal))
-            {
-                return Task.CompletedTask;
-            }
+        var id = Library.AddAsset("hero.png");
+        Library.UsageProblem = new ApiProblem { Status = 503 };
+        var panel = RenderPanel(id);
+        panel.WaitForAssertion(() => panel.Find(".admin-media-panel .fl-alert").TextContent.ShouldContain("Where this file is used could not be read."));
 
-            reached.TrySetResult();
-            return release.Task;
-        };
+        Click(panel, "Delete");
+        panel.Find("dialog[id$='-delete']").TextContent.ShouldContain("Where this file is used could not be read.");
+        DialogButton(panel, "delete", "Delete the file").HasAttribute("disabled").ShouldBeTrue();
+        DialogButton(panel, "delete", "Cancel").Click();
 
-        // The upload waits for its handler, which waits for the replace this test holds back.
-        var input = cut.FindComponent<InputFile>();
-        var upload = Task.Run(() => input.UploadFiles(InputFileContent.CreateFromText("png", "big.png")), Xunit.TestContext.Current.CancellationToken);
-        await reached.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
-        cut.Render(parameters => parameters.Add(panel => panel.Open, false));
-        var dog = await new MediaApi(Library).GetAsync(second, null, CancellationToken.None);
-        cut.Render(parameters => parameters.Add(panel => panel.Asset, dog).Add(panel => panel.Open, true));
-        cut.WaitForAssertion(() => cut.Find(".media-panel-facts").TextContent.ShouldContain("dog.png"));
-        release.SetResult();
-        await upload;
-
-        cut.WaitForAssertion(() => changes.ShouldBe(1));
-        cut.Find(".media-panel-facts").TextContent.ShouldContain("dog.png");
-        cut.Find(".media-panel-facts").TextContent.ShouldNotContain("big.png");
-        Announcer.Messages.ShouldNotContain(message => message.Contains("replaced", StringComparison.Ordinal));
-        Library.Asset(first)["fileName"]!.GetValue<string>().ShouldBe("big.png");
+        panel.FindAll(".admin-media-panel [role=group] button").Single(button => button.TextContent.Trim() == "Replace the file").Click();
+        panel.Find("dialog[id$='-replace']").TextContent.ShouldContain("Where this file is used could not be read.");
+        DialogButton(panel, "replace", "Replace the file").HasAttribute("disabled").ShouldBeTrue();
+        Library.Requests.ShouldNotContain(request => request.Method == HttpMethod.Delete || request.Path.EndsWith("/replace", StringComparison.Ordinal));
     }
 
+    // The drop zone refuses a file over the limit of a request, and Replace takes no refused file.
     [Fact]
-    public void ASwitchOfLocaleWithAnUnsavedCaptionAsksAndKeepsTheValuesThatAreNotPerLocale()
+    public async Task ReplaceSendsNoFileOverTheLimit()
     {
         Admin.Grant(MediaPermissions.Update);
-        var id = Library.AddAsset("cat.png");
-        var cut = Open(id);
-        Field(cut, "Title").Input("Our cat");
-        Field(cut, "Caption").Input("On a mat");
+        var id = Library.AddAsset("hero.png");
+        var panel = RenderPanel(id);
+        panel.WaitForAssertion(() => panel.Markup.ShouldContain("No entry uses this file."));
+        panel.FindAll(".admin-media-panel [role=group] button").Single(button => button.TextContent.Trim() == "Replace the file").Click();
+        var zone = panel.FindComponent<FlFileDropZone>();
+        zone.Instance.MaxSize.ShouldBe(MediaUploadQueue.MaxFileBytes);
 
-        Field(cut, "Locale").Change("fr");
-        cut.WaitForAssertion(() => cut.FindComponent<CmsDialog>().Instance.Open.ShouldBeTrue());
-        Library.Requests.ShouldNotContain(request => request.Locale == "fr");
-        Button(cut, "Keep editing").Click();
-        cut.WaitForAssertion(() => cut.FindComponent<CmsDialog>().Instance.Open.ShouldBeFalse());
-        Field(cut, "Locale").GetAttribute("value").ShouldBe("en");
-        Field(cut, "Caption").GetAttribute("value").ShouldBe("On a mat");
-        Library.Requests.ShouldNotContain(request => request.Locale == "fr");
+        var huge = new FlFile("huge", "huge.png", MediaUploadQueue.MaxFileBytes + 1) { Status = FlFileStatus.Rejected };
+        await panel.InvokeAsync(() => zone.Instance.ValueChanged.InvokeAsync([huge]));
 
-        Field(cut, "Locale").Change("fr");
-        cut.WaitForAssertion(() => cut.FindComponent<CmsDialog>().Instance.Open.ShouldBeTrue());
-        Button(cut, "Switch without saving").Click();
-
-        cut.WaitForAssertion(() => Field(cut, "Caption").GetAttribute("value").ShouldBeNull());
-        Field(cut, "Title").GetAttribute("value").ShouldBe("Our cat");
+        DialogButton(panel, "replace", "Replace the file").HasAttribute("disabled").ShouldBeTrue();
+        Library.Requests.ShouldNotContain(request => request.Path.EndsWith("/replace", StringComparison.Ordinal));
     }
 
+    // Closing with a change that is not saved asks first; Keep editing keeps the panel and the change.
     [Fact]
-    public void UsageListsTheEntriesWithTheirLabelsReadOncePerTypeAndLinksToTheirForms()
-    {
-        var id = Library.AddAsset("cat.png");
-        var first = Guid.NewGuid();
-        var second = Guid.NewGuid();
-        var page = Guid.NewGuid();
-        Library.AddUsage(id, "article", first, "Cats at home");
-        Library.AddUsage(id, "article", second, "Cats abroad", locale: "fr", field: "cover");
-        Library.AddUsage(id, "page", page, "About", locale: null);
-
-        var cut = Open(id);
-
-        cut.WaitForAssertion(() => cut.FindAll(".media-panel-usage li").Count.ShouldBe(3));
-        var links = cut.FindAll(".media-panel-usage a");
-        links.Select(link => link.TextContent).ShouldBe(["Cats at home", "Cats abroad", "About"]);
-        links[1].GetAttribute("href").ShouldBe($"content/article/{second:D}?locale=fr");
-        links[2].GetAttribute("href").ShouldBe($"content/page/{page:D}");
-        Library.Requests.Count(request => request.Path.StartsWith("content/article?", StringComparison.Ordinal)).ShouldBe(1);
-        Library.Requests.Count(request => request.Path.StartsWith("content/page?", StringComparison.Ordinal)).ShouldBe(1);
-    }
-
-    [Fact]
-    public void DeleteShowsTheEntriesThatUseTheAssetBeforeItAsksAndTakesItOutOfThem()
-    {
-        Admin.Grant(MediaPermissions.Delete);
-        var id = Library.AddAsset("cat.png");
-        Library.AddUsage(id, "article", Guid.NewGuid(), "Cats at home");
-        var cut = Open(id);
-        cut.WaitForAssertion(() => cut.FindAll(".media-panel-usage li").Count.ShouldBe(1));
-
-        Button(cut, "Delete").Click();
-
-        cut.WaitForAssertion(() => cut.FindAll(".media-panel-step").Count.ShouldBe(1));
-        var step = cut.Find(".media-panel-step");
-        step.TextContent.ShouldContain("These 1 entries use this file");
-        step.TextContent.ShouldContain("Cats at home");
-        Library.Requests.ShouldNotContain(request => request.Method == HttpMethod.Delete);
-        Button(cut, "Delete the file").Click();
-
-        cut.WaitForAssertion(() => closed.ShouldBeTrue());
-        Library.Requests.Single(request => request.Method == HttpMethod.Delete).Path.ShouldBe($"media/{id:D}?force=true");
-        Library.Assets.ShouldBeEmpty();
-        changes.ShouldBe(1);
-        Announcer.Messages.ShouldContain("cat.png deleted.");
-    }
-
-    [Fact]
-    public void AnUnusedAssetIsDeletedWithoutForce()
-    {
-        Admin.Grant(MediaPermissions.Delete);
-        var id = Library.AddAsset("cat.png");
-        var cut = Open(id);
-        cut.WaitForAssertion(() => cut.Find(".media-panel-usage").TextContent.ShouldContain("No entry uses this file."));
-
-        Button(cut, "Delete").Click();
-        Button(cut, "Delete the file").Click();
-
-        cut.WaitForAssertion(() => closed.ShouldBeTrue());
-        Library.Requests.Single(request => request.Method == HttpMethod.Delete).Path.ShouldBe($"media/{id:D}");
-    }
-
-    [Fact]
-    public void AReplacedAssetShowsItsNewThumbnailWithoutAReload()
+    public void ClosingWithUnsavedChangesAsksFirst()
     {
         Admin.Grant(MediaPermissions.Update);
-        var id = Library.AddAsset("cat.png");
-        var cut = Open(id);
-        cut.Find(".media-focal-image img").GetAttribute("src").ShouldBe($"https://cms.example.com/media/{id:D}/thumbnail/cat.png");
+        var id = Library.AddAsset("guide.pdf", mimeType: "application/pdf", title: "Hero");
+        var closed = false;
+        var panel = RenderPanel(id, () => closed = true);
+        panel.WaitForAssertion(() => panel.Find(".fl-card input"));
+        panel.Find(".fl-card input").Input("Mine");
 
-        cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText("png", "dog.png"));
+        Click(panel, "Close");
 
-        cut.WaitForAssertion(() => cut.Find(".media-focal-image img").GetAttribute("src").ShouldBe($"https://cms.example.com/media/{id:D}/thumbnail/dog.png?v=2"));
-        cut.Find(".media-panel-facts").TextContent.ShouldContain("dog.png");
-        changes.ShouldBe(1);
-        Announcer.Messages.ShouldContain("The file of dog.png was replaced.");
+        panel.Find("dialog[id$='-leave']").TextContent.ShouldContain("Close with unsaved changes?");
+        closed.ShouldBeFalse();
+        DialogButton(panel, "leave", "Keep editing").Click();
+        closed.ShouldBeFalse();
+        panel.Find(".fl-card input").GetAttribute("value").ShouldBe("Mine");
+
+        Click(panel, "Close");
+        DialogButton(panel, "leave", "Close without saving").Click();
+        closed.ShouldBeTrue();
+        Library.Requests.ShouldNotContain(request => request.Method == HttpMethod.Patch);
     }
 
+    // An image the server makes no thumbnail of, as an SVG, has no focal point, and still its alt text.
     [Fact]
-    public void AReplaceWhoseReadAfterFailsIsStillDoneAndTheNextSaveIsNoConflict()
+    public void AnyImageIsOfferedItsAltText()
     {
         Admin.Grant(MediaPermissions.Update);
-        var id = Library.AddAsset("cat.png");
-        var cut = Open(id);
-        var replaced = false;
-        Library.BeforeAnswer = request =>
-        {
-            if (request.Path.EndsWith("/replace", StringComparison.Ordinal))
-            {
-                replaced = true;
-            }
-            else if (replaced && request.Method == HttpMethod.Get && request.Path == $"media/{id:D}")
-            {
-                replaced = false;
-                throw new HttpRequestException("The network is down.");
-            }
+        var id = Library.AddAsset("logo.svg", mimeType: "image/svg+xml");
+        Library.Asset(id)["urls"]!["thumbnail"] = null;
+        var panel = RenderPanel(id);
 
-            return Task.CompletedTask;
-        };
-
-        cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText("png", "dog.png"));
-        cut.WaitForAssertion(() => cut.Find(".media-panel-facts").TextContent.ShouldContain("dog.png"));
-        Library.Asset(id)["fileName"]!.GetValue<string>().ShouldBe("dog.png");
-        Field(cut, "Alt text").Input("A dog");
-        Field(cut, "Alt text").Blur();
-
-        cut.WaitForAssertion(() => Library.Text(id, "en", "alt").ShouldBe("A dog"));
-        Library.Requests.Single(request => request.Method == HttpMethod.Patch).IfMatch.ShouldBe("\"2\"");
-        cut.FindAll("[role=alert]").ShouldBeEmpty();
+        panel.WaitForAssertion(() => panel.Find(".admin-media-panel__image label").TextContent.ShouldStartWith("Alt text"));
+        panel.FindAll(".admin-focal").ShouldBeEmpty();
     }
 
-    [Fact]
-    public void APrivateAssetDownloadsThroughASignedUrl()
-    {
-        var id = Library.AddAsset("contract.pdf", mimeType: "application/pdf");
-        Library.Asset(id)["isPrivate"] = true;
-        var cut = Open(id);
-        cut.FindAll(".media-panel-link").ShouldBeEmpty();
+    private IRenderedComponent<MediaAssetPanel> RenderPanel(Guid id, Action? closed = null) => Render<MediaAssetPanel>(parameters => parameters
+        .Add(panel => panel.Asset, Read(id))
+        .Add(panel => panel.Open, true)
+        .Add(panel => panel.OnClose, () => closed?.Invoke()));
 
-        Button(cut, "Download").Click();
+    private static void Click(IRenderedComponent<MediaAssetPanel> panel, string text) =>
+        panel.FindAll("button").Single(button => button.TextContent.Trim() == text).Click();
 
-        var navigation = Services.GetRequiredService<NavigationManager>();
-        cut.WaitForAssertion(() => navigation.Uri.ShouldBe($"https://cms.example.com/media/{id:D}/original/file?exp=1&sig=abc"));
-        Library.Requests.ShouldContain(request => request.Method == HttpMethod.Post && request.Path == $"media/{id:D}/download-url");
-    }
+    private static AngleSharp.Dom.IElement DialogButton(IRenderedComponent<MediaAssetPanel> panel, string dialog, string text) =>
+        panel.FindAll($"dialog[id$='-{dialog}'] button").Single(button => button.TextContent.Trim() == text);
 
-    [Fact]
-    public void APublicAssetDownloadsFromItsOriginal()
-    {
-        var id = Library.AddAsset("cat.png");
+    private static IReadOnlyList<string> Buttons(IRenderedComponent<MediaAssetPanel> panel) =>
+        [.. panel.FindAll(".admin-media-panel button, .admin-media-panel a.fl-button").Select(button => button.TextContent.Trim())];
 
-        var cut = Open(id);
-
-        cut.Find(".media-panel-link").GetAttribute("href").ShouldBe($"https://cms.example.com/media/{id:D}/original/cat.png");
-    }
-
-    [Fact]
-    public async Task AnAssetMovesToAnotherFolder()
-    {
-        Admin.Grant(MediaPermissions.Update);
-        var photos = Library.AddFolder("Photos");
-        var id = Library.AddAsset("cat.png");
-        var folders = await new MediaApi(Library).FoldersAsync(CancellationToken.None);
-        var cut = Open(id, folders);
-
-        Button(cut, "Move").Click();
-        Field(cut, "Move to").Change(photos.ToString("D"));
-        cut.Find(".media-panel-step fluent-button").Click();
-
-        cut.WaitForAssertion(() => Library.FolderOf(id).ShouldBe(photos));
-        changes.ShouldBe(1);
-        Announcer.Messages.ShouldContain("cat.png moved to Photos.");
-    }
-
-    [Fact]
-    public void AReaderSeesTheDetailButChangesNothing()
-    {
-        var id = Library.AddAsset("cat.png");
-
-        var cut = Open(id);
-
-        Field(cut, "Title").HasAttribute("readonly").ShouldBeTrue();
-        Field(cut, "Alt text").HasAttribute("readonly").ShouldBeTrue();
-        cut.Find(".media-focal-sliders").HasAttribute("disabled").ShouldBeTrue();
-        HasButton(cut, "Save").ShouldBeFalse();
-        HasButton(cut, "Move").ShouldBeFalse();
-        HasButton(cut, "Delete").ShouldBeFalse();
-        cut.FindComponents<InputFile>().ShouldBeEmpty();
-        HasButton(cut, "Download").ShouldBeFalse();
-        cut.FindAll(".media-panel-link").Count.ShouldBe(1);
-    }
-
-    private IRenderedComponent<MediaAssetPanel> Open(Guid id, IReadOnlyList<MediaFolderInfo>? folders = null)
-    {
-        var asset = new MediaApi(Library).GetAsync(id, null, CancellationToken.None).GetAwaiter().GetResult();
-        Library.Requests.Clear();
-        var cut = Render<MediaAssetPanel>(parameters => parameters
-            .Add(panel => panel.Asset, asset)
-            .Add(panel => panel.Open, true)
-            .Add(panel => panel.Folders, folders ?? [])
-            .Add(panel => panel.OnChanged, () => changes++)
-            .Add(panel => panel.OnClose, () => closed = true));
-        // The usage is read after the asset; a click while that read renders could reach a handler it replaced.
-        cut.WaitForAssertion(() => cut.Find(".media-panel-usage").TextContent.ShouldNotContain("Reading"));
-        return cut;
-    }
+    private MediaAssetInfo Read(Guid id, string locale = "en") =>
+        new MediaApi(Library).GetAsync(id, locale, CancellationToken.None).GetAwaiter().GetResult();
 }

@@ -1,4 +1,5 @@
 using Bunit;
+using FluentCMS.Admin.Api;
 using Shouldly;
 using Xunit;
 
@@ -7,97 +8,158 @@ namespace FluentCMS.Plugins.Mcp.Admin.Tests;
 public sealed class McpPromptsPageTests : McpTestContext
 {
     [Fact]
-    public void APromptIsStoredWithAnArgumentAndChanged()
+    public void ANameAndATemplateAreRequiredAndTheSummaryLinksToThem()
     {
-        var cut = Render<McpPromptsPage>();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("The site has no stored prompt yet."));
+        var cut = Shown();
 
-        Field(cut, "Name").Input("summarize");
-        Field(cut, "Title").Input("Summarize an entry");
-        Button(cut, "Add an argument").Click();
-        cut.WaitForAssertion(() => cut.FindAll("label").Any(label => label.TextContent.Trim().TrimEnd('*').TrimEnd() == "Name of argument 1").ShouldBeTrue());
-        Field(cut, "Name of argument 1").Input("id");
-        Field(cut, "Template").Input("Summarize the entry {{id}}.");
-        cut.Find("form").Submit();
+        Button(cut, "New prompt").Click();
+        var drawer = Dialog(cut, "mcp-prompt-drawer");
+        Button(drawer, "Create the prompt").HasAttribute("disabled").ShouldBeTrue();
+        Field(drawer, "Title").Input("Summary");
+        cut.Find("#mcp-prompt-form").Submit();
 
-        cut.WaitForAssertion(() => cut.FindAll(".mcp-prompts tbody tr").Count.ShouldBe(1));
-        Server.Requests.Single(request => request.Method == HttpMethod.Post).Body!.ToJsonString().ShouldBe(
-            """{"name":"summarize","title":"Summarize an entry","description":null,"arguments":[{"name":"id","description":null,"required":false}],"template":"Summarize the entry {{id}}."}""");
-        cut.Find(".mcp-list-message").TextContent.ShouldBe("The prompt summarize is created.");
-        Field(cut, "Name").GetAttribute("value").ShouldBeNullOrEmpty();
-
-        Button(cut, "Change the prompt summarize").Click();
-        cut.WaitForAssertion(() => cut.Find(".cms-card-title").TextContent.ShouldBe("Change the prompt summarize"));
-        Field(cut, "Name").GetAttribute("value").ShouldBe("summarize");
-        HasButton(cut, "Save the prompt").ShouldBeTrue();
-        Field(cut, "Name of argument 1").GetAttribute("value").ShouldBe("id");
-        Field(cut, "Template").Input("Summarize {{id}} in one line.");
-        cut.Find("form").Submit();
-
-        cut.WaitForAssertion(() => cut.Find(".mcp-list-message").TextContent.ShouldBe("The prompt summarize is saved."));
-        var put = Server.Requests.Single(request => request.Method == HttpMethod.Put);
-        put.Path.ShouldBe($"mcp/prompts/{Server.Prompts.Single()["id"]!.GetValue<Guid>():D}");
-        Server.Prompts.Single()["template"]!.GetValue<string>().ShouldBe("Summarize {{id}} in one line.");
-        Announcer.Messages.ShouldBe(["The prompt summarize is created.", "The prompt summarize is saved."]);
+        drawer = Dialog(cut, "mcp-prompt-drawer");
+        drawer.TextContent.ShouldContain("Enter a name.");
+        drawer.TextContent.ShouldContain("Enter a template.");
+        drawer.QuerySelectorAll(".fl-alert a").Select(link => link.GetAttribute("href")!.Split('#')[1]).ShouldBe(["mcp-prompt-name", "mcp-prompt-template"]);
+        Server.Writes.ShouldBeEmpty();
     }
 
     [Fact]
-    public void TheRefusalsOfThePromptArePutOnTheirFields()
+    public void ANewPromptIsCreatedWithItsArguments()
     {
-        Server.AddPrompt("summarize", "Summarize.");
-        Server.Refuse = request => request.Method == HttpMethod.Post && request.Body!["template"]!.GetValue<string>().Contains("{{", StringComparison.Ordinal)
-            ? new FluentCMS.Admin.Api.ApiProblemException(new FluentCMS.Admin.Api.ApiProblem
+        var cut = Shown();
+
+        Button(cut, "New prompt").Click();
+        Field(Dialog(cut, "mcp-prompt-drawer"), "Name").Input("summarize");
+        Button(Dialog(cut, "mcp-prompt-drawer"), "Add an argument").Click();
+        cut.Find("#mcp-prompt-arguments-0-name").Input("text");
+        Field(Dialog(cut, "mcp-prompt-drawer"), "Template").Input("Summarize {{text}}.");
+        cut.Find("#mcp-prompt-form").Submit();
+
+        cut.WaitForAssertion(() => Toasts.Titles.ShouldBe(["The prompt summarize is created."]));
+        Server.Writes.ShouldBe(["POST mcp/prompts"]);
+        Server.Prompts.Single()["arguments"]![0]!["name"]!.GetValue<string>().ShouldBe("text");
+    }
+
+    [Fact]
+    public void TheServersRefusalsArePutOnTheMembersTheyName()
+    {
+        var id = Server.AddPrompt("summarize", "Summarize {{text}}.", "text");
+        var cut = Shown();
+        Server.Refuse = request => request.Method == HttpMethod.Put
+            ? new ApiProblemException(new ApiProblem
             {
-                Status = 422,
-                Code = "FCMS1001",
+                Status = 400,
+                Code = "FCMS1623",
                 Errors =
                 [
-                    new FluentCMS.Admin.Api.ApiProblemError { Path = "arguments[0].name", Code = "FCMS1623" },
-                    new FluentCMS.Admin.Api.ApiProblemError { Path = "template", Code = "FCMS1627" },
+                    new ApiProblemError { Path = "arguments[0].name", Code = "FCMS1623", Message = "Refused." },
+                    new ApiProblemError { Path = "template", Code = "FCMS1627", Message = "Refused." },
                 ],
             })
             : null;
-        var cut = Render<McpPromptsPage>();
-        cut.WaitForAssertion(() => cut.FindAll(".mcp-prompts tbody tr").Count.ShouldBe(1));
 
-        Field(cut, "Name").Input("summarize");
-        Field(cut, "Template").Input("Again.");
-        cut.Find("form").Submit();
-        cut.WaitForAssertion(() => Field(cut, "Name").GetAttribute("aria-invalid").ShouldBe("true"));
-        cut.Markup.ShouldContain("Another prompt of the site has this name.");
+        MenuItem(cut, $"mcp-prompt-menu-{id:N}", "Change…").Click();
+        cut.Find("#mcp-prompt-arguments-0-name").Input("9text");
+        cut.Find("#mcp-prompt-form").Submit();
 
-        Field(cut, "Name").Input("translate");
-        Button(cut, "Add an argument").Click();
-        cut.WaitForAssertion(() => cut.FindAll("label").Any(label => label.TextContent.Trim().TrimEnd('*').TrimEnd() == "Name of argument 1").ShouldBeTrue());
-        Field(cut, "Name of argument 1").Input("9 bad");
-        Field(cut, "Template").Input("Translate {{text}}.");
-        cut.Find("form").Submit();
-
-        cut.WaitForAssertion(() => Field(cut, "Template").GetAttribute("aria-invalid").ShouldBe("true"));
-        Field(cut, "Name of argument 1").GetAttribute("aria-invalid").ShouldBe("true");
-        Field(cut, "Name").GetAttribute("aria-invalid").ShouldNotBe("true");
-        cut.Markup.ShouldContain("The template names an argument that the prompt does not declare.");
-        cut.Find(".mcp-form-message").TextContent.ShouldBe("The prompt was not saved.");
+        cut.WaitForAssertion(() => Dialog(cut, "mcp-prompt-drawer").QuerySelectorAll(".fl-alert a").Select(link => link.GetAttribute("href")!.Split('#')[1])
+            .ShouldBe(["mcp-prompt-arguments-0-name", "mcp-prompt-template"]));
+        var drawer = Dialog(cut, "mcp-prompt-drawer");
+        drawer.TextContent.ShouldContain("An argument has a name of 1 to 64 letters");
+        drawer.TextContent.ShouldContain("The template names an argument that the prompt does not declare.");
+        Toasts.Shown.ShouldBeEmpty();
     }
 
     [Fact]
-    public void APromptIsDeletedAfterAQuestionAndOneDeletedMeanwhileIsReadAgain()
+    public void ANameAnotherPromptHasIsSaidAtTheName()
+    {
+        Server.AddPrompt("summarize", "Summarize.");
+        var cut = Shown();
+
+        Button(cut, "New prompt").Click();
+        Field(Dialog(cut, "mcp-prompt-drawer"), "Name").Input("summarize");
+        Field(Dialog(cut, "mcp-prompt-drawer"), "Template").Input("Again.");
+        cut.Find("#mcp-prompt-form").Submit();
+
+        cut.WaitForAssertion(() => Dialog(cut, "mcp-prompt-drawer").TextContent.ShouldContain("Another prompt of the site has this name."));
+    }
+
+    [Fact]
+    public void TooManyPromptsIsSaidInAnAlert()
+    {
+        var cut = Shown();
+        Server.Refuse = request => request.Method == HttpMethod.Post ? Problem(400, "FCMS1623", path: "") : null;
+
+        Button(cut, "New prompt").Click();
+        Field(Dialog(cut, "mcp-prompt-drawer"), "Name").Input("summarize");
+        Field(Dialog(cut, "mcp-prompt-drawer"), "Template").Input("Summarize.");
+        cut.Find("#mcp-prompt-form").Submit();
+
+        cut.WaitForAssertion(() => Dialog(cut, "mcp-prompt-drawer").QuerySelector(".fl-alert")!.TextContent
+            .ShouldContain("The site has as many stored prompts as it may, or the prompt has too many arguments."));
+    }
+
+    [Fact]
+    public void ClosingWithChangesAsksFirst()
+    {
+        var cut = Shown();
+
+        Button(cut, "New prompt").Click();
+        Field(Dialog(cut, "mcp-prompt-drawer"), "Name").Input("summarize");
+        Button(Dialog(cut, "mcp-prompt-drawer"), "Cancel").Click();
+        Dialog(cut, "mcp-prompt-discard-dialog").TextContent.ShouldContain("The new prompt is not saved, and is lost.");
+        Button(Dialog(cut, "mcp-prompt-discard-dialog"), "Discard the changes").Click();
+
+        Button(cut, "New prompt").Click();
+        Field(Dialog(cut, "mcp-prompt-drawer"), "Name").GetAttribute("value").ShouldBeNullOrEmpty();
+        Server.Writes.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void DeletingAsksFirstAndAPromptGoneMeanwhileIsSaid()
     {
         var kept = Server.AddPrompt("summarize", "Summarize.");
-        Server.AddPrompt("translate", "Translate.");
-        Server.Refuse = request => request.Method == HttpMethod.Delete && request.Path.EndsWith(kept.ToString("D"), StringComparison.Ordinal) ? Problem(404, "FCMS1624") : null;
+        var gone = Server.AddPrompt("translate", "Translate.");
+        var cut = Shown();
+
+        MenuItem(cut, $"mcp-prompt-menu-{kept:N}", "Delete…").Click();
+        Server.Writes.ShouldBeEmpty();
+        Button(Dialog(cut, "mcp-prompt-delete-dialog"), "Delete the prompt").Click();
+        cut.WaitForAssertion(() => Toasts.Titles.ShouldBe(["The prompt summarize is deleted."]));
+
+        Server.Prompts.Clear();
+        MenuItem(cut, $"mcp-prompt-menu-{gone:N}", "Delete…").Click();
+        Button(Dialog(cut, "mcp-prompt-delete-dialog"), "Delete the prompt").Click();
+        cut.WaitForAssertion(() => cut.Find(".fl-app-shell__page .fl-alert").TextContent.ShouldBe("The prompt translate no longer exists. The list is read again."));
+    }
+
+    [Fact]
+    public void APromptDeletedWhileItIsChangedKeepsTheValuesAsANewPrompt()
+    {
+        var id = Server.AddPrompt("summarize", "Summarize.");
+        var cut = Shown();
+
+        MenuItem(cut, $"mcp-prompt-menu-{id:N}", "Change…").Click();
+        Field(Dialog(cut, "mcp-prompt-drawer"), "Template").Input("Summarize briefly.");
+        Server.Prompts.Clear();
+        cut.Find("#mcp-prompt-form").Submit();
+
+        cut.WaitForAssertion(() => Dialog(cut, "mcp-prompt-drawer").QuerySelector(".fl-alert")!.TextContent.ShouldContain("The prompt summarize no longer exists."));
+        var drawer = Dialog(cut, "mcp-prompt-drawer");
+        Field(drawer, "Template").GetAttribute("value").ShouldBe("Summarize briefly.");
+        Button(drawer, "Create the prompt").HasAttribute("disabled").ShouldBeFalse();
+        cut.Find("#mcp-prompt-form").Submit();
+
+        cut.WaitForAssertion(() => Toasts.Titles.ShouldBe(["The prompt summarize is created."]));
+        Server.Writes.ShouldBe([$"PUT mcp/prompts/{id:D}", "POST mcp/prompts"]);
+    }
+
+    private IRenderedComponent<McpPromptsPage> Shown()
+    {
         var cut = Render<McpPromptsPage>();
-        cut.WaitForAssertion(() => cut.FindAll(".mcp-prompts tbody tr").Count.ShouldBe(2));
-
-        Button(cut, "Delete the prompt translate").Click();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Delete the prompt translate? Agents are no longer offered it."));
-        Button(cut, "Delete the prompt").Click();
-        cut.WaitForAssertion(() => cut.FindAll(".mcp-prompts tbody tr").Count.ShouldBe(1));
-
-        Button(cut, "Delete the prompt summarize").Click();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Delete the prompt summarize?"));
-        Button(cut, "Delete the prompt").Click();
-        cut.WaitForAssertion(() => cut.Find(".mcp-list-message").TextContent.ShouldBe("The prompt summarize no longer exists. The list is read again."));
-        Announcer.Messages.ShouldBe(["The prompt translate is deleted.", "The prompt summarize no longer exists. The list is read again."]);
+        cut.WaitForAssertion(() => (Server.Prompts.Count == 0 ? cut.FindAll(".fl-empty-state") : cut.FindAll("tbody tr")).ShouldNotBeEmpty());
+        return cut;
     }
 }

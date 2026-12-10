@@ -1,132 +1,137 @@
-@* The generated settings page of an area, for the site or for the instance defaults (spec 4.16): a form from the JSON schema
-   of the read, with the field editors of 4.6. A secret is never read, so it shows as set or not set and holds only what the
-   user types, which a save sends and then forgets; a secret the user did not type is left out of the request, since naming
-   it would replace it. Nothing of the form goes to the draft store or to browser storage; while it differs from the read,
-   leaving it asks first. Save and reset name the version read; a save over a change made elsewhere opens the conflict, as
-   the content form does. *@
-@implements IDisposable
+@* The generated settings page of an area, for the site or for the instance defaults (spec 4.16; admin/design/settings-area.html,
+   settings-defaults.html, settings-area-states.html): a form from the JSON schema of the read, with the field editors of
+   4.6. Where the values come from is a badge beside the title, Save stays in the header and is off until something changes,
+   and the reset is the one item of "More actions" (decided in slice S4, points 1, 15 and 16). A secret is never read, so it
+   shows as set or not set and holds only what the user types, which a save sends and then forgets; a secret the user did
+   not type is left out of the request, since naming it would replace it. Nothing of the form goes to the draft store or to
+   browser storage; while it differs from the read, leaving it asks first. Save and reset name the version read; a save over
+   a change made elsewhere opens the conflict. Results are toasts, and what went wrong is an alert in the card until the
+   next action (point 2). *@
+@implements IAsyncDisposable
 @using System.Diagnostics.CodeAnalysis
 @using System.Net
+@using FluentCMS.Admin.Interop
 @inject IManagementApi Api
 @inject ICurrentSite CurrentSite
 @inject FieldEditorRegistry Editors
-@inject IAnnouncer Announcer
+@inject NavigationManager Navigation
+@inject DocumentInterop Document
+@inject FormDrafts Drafts
+@inject IFlToastService Toasts
 @inject IStringLocalizer<SettingsResources> L
+@inject IStringLocalizer<CommonResources> CommonL
 
-<UnsavedGuard Unsaved="@(() => Changed)" />
-
-@if (read is null && failure is null)
+@if (read is null)
 {
-    <p role="status">@L["Settings.Form.Loading"]</p>
-}
-else if (read is null)
-{
-    <div class="settings-problem" role="alert">
-        <p>@ProblemText(failure!, L["Settings.Form.ReadFailed"])</p>
-        <CmsButton OnClick="ReadAsync">@L["Settings.Form.TryAgain"]</CmsButton>
+    <SettingsHeader Heading="@Heading" Tabs="@AreaTabs" />
+    <div class="fl-stack fl-app-shell__page fl-app-shell__page--form">
+        @if (failure is null)
+        {
+            <SettingsLoading Label="@L["Settings.Area.Label", Heading]" />
+        }
+        else
+        {
+            <FlCard aria-label="@L["Settings.Area.Label", Heading]" role="alert">
+                <FlEmptyState Icon="FlIcons.TriangleAlert" Title="@ProblemText(failure, L["Settings.Form.ReadFailed"])">
+                    <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="ReadAsync">@L["Settings.Form.TryAgain"]</FlButton></Actions>
+                </FlEmptyState>
+            </FlCard>
+        }
     </div>
 }
 else
 {
-    <p class="settings-source" data-source="@read.Source">@SourceText(read)</p>
+    <SettingsHeader Heading="@Heading" Badge="@SourceBadge(read)" Meta="@([Registrar, Changed ? L["Settings.Form.Unsaved"].Value : null])" Tabs="@AreaTabs">
+        <Actions>
+            <FlButton class="fl-app-shell__repeated" Variant="FlButtonVariant.Primary" Disabled="@(!Changed)" Busy="@busy" aria-keyshortcuts="Control+S" OnClick="SaveAsync">@L["Settings.Form.Save"]</FlButton>
+            @if (read.Version > 0)
+            {
+                <FlButton IconOnly Icon="FlIcons.EllipsisVertical" Label="@L["Settings.Form.More"]" popovertarget="settings-more-menu" aria-haspopup="menu" />
+                <FlMenu id="settings-more-menu" Label="@L["Settings.Form.More"]" Align="FlAlign.End">
+                    <FlMenuItem Icon="FlIcons.Undo2" Danger aria-haspopup="dialog" Disabled="@busy" OnClick="@(() => resetting = true)">@(Scope.Defaults ? L["Settings.Reset.Defaults"] : L["Settings.Reset.Site"])</FlMenuItem>
+                </FlMenu>
+            }
+        </Actions>
+    </SettingsHeader>
 
-    @if (formErrors.Count > 0)
-    {
-        <div class="settings-problem" role="alert">
-            <ul>
-                @foreach (var error in formErrors)
+    <div class="fl-stack fl-app-shell__page fl-app-shell__page--form">
+        <FlCard aria-label="@(Scope.Defaults ? L["Settings.Form.DefaultsLabel", Heading] : L["Settings.Form.SiteLabel", Heading])">
+            <div class="fl-stack fl-stack--gap-4">
+                @if (Scopes)
                 {
-                    <li>@(error.Message ?? L["Settings.Form.SaveFailed"])</li>
+                    <LinkTabs Label="@L["Settings.Area.Scopes"]" Current="@(Defaults ? DefaultsTab : SiteTab)" Tabs="@([
+                        new LinkTab(SiteTab, L["Settings.Area.Site"], Address(defaults: false)),
+                        new LinkTab(DefaultsTab, L["Settings.Area.Defaults"], Address(defaults: true)),
+                    ])" />
                 }
-            </ul>
-        </div>
-    }
-
-    <div class="settings-fields">
-        @foreach (var property in properties)
-        {
-            <div @key="property.Field.Name" class="settings-field">
-                @if (property.Secret)
+                @if (problem is { Kind: ProblemKind.Invalid } refused)
                 {
-                    <CmsTextInput Type="CmsTextInputType.Password"
-                                  Label="@FieldEditorBase.LabelOf(property.Field)"
-                                  Help="@SecretHelp(property.Field)"
-                                  Error="@ErrorText(property.Field.Name)"
-                                  ReadOnly="@busy"
-                                  Autocomplete="new-password"
-                                  MaxLength="@property.Field.Validation.MaxLength"
-                                  Value="@typed.GetValueOrDefault(property.Field.Name)"
-                                  ValueChanged="@(text => TypeSecret(property.Field.Name, text))" />
+                    <FlProblemSummary @ref="summary" Title="@refused.Text" Problems="@Problems" />
                 }
-                else
+                else if (problem is { } shown)
                 {
-                    @Editor(property.Field)
+                    <div tabindex="-1" @ref="problemElement">@Problem(shown)</div>
                 }
+                <div data-source="@read.Source">@SourceText(read)</div>
+                <div class="admin-fields">@Fields</div>
             </div>
-        }
+        </FlCard>
     </div>
 
-    <div class="settings-actions">
-        <CmsButton Appearance="CmsButtonAppearance.Primary" Disabled="@(busy || !Changed)" OnClick="SaveAsync">@L["Settings.Form.Save"]</CmsButton>
-        @if (read.Version > 0)
-        {
-            <CmsButton Disabled="@busy" OnClick="@(() => confirmingReset = true)">@(Scope.Defaults ? L["Settings.Reset.Defaults"] : L["Settings.Reset.Site"])</CmsButton>
-        }
+    <div class="fl-app-shell__bar">
+        <FlButton Variant="FlButtonVariant.Primary" Disabled="@(!Changed)" Busy="@busy" aria-keyshortcuts="Control+S" OnClick="SaveAsync">@L["Settings.Form.Save"]</FlButton>
+        <span>@(Changed ? L["Settings.Form.Unsaved"] : L["Settings.Form.NoChanges"])</span>
     </div>
+
+    <ConfirmDialog Id="settings-reset-dialog" Open="@resetting" Busy="@busy"
+                   Title="@(Scope.Defaults ? L["Settings.Reset.DefaultsTitle", Heading] : L["Settings.Reset.SiteTitle", Heading])"
+                   Text="@(Scope.Defaults ? L["Settings.Reset.DefaultsText"] : L["Settings.Reset.SiteText"])"
+                   Confirm="@L["Settings.Reset.Confirm"]" Icon="FlIcons.Undo2" OnCancel="@(() => resetting = false)" OnConfirm="ResetAsync" />
+
+    <FlDialog id="settings-conflict-dialog" Size="FlSize.Large" Title="@L["Settings.Conflict.Title"]" Description="@L["Settings.Conflict.Text"]"
+              Open="@(conflict is not null)" OpenChanged="@(open => { if (!open) { conflict = null; } })">
+        <ChildContent>
+            @if (conflict is { } open)
+            {
+                @for (var index = 0; index < open.Rows.Count; index++)
+                {
+                    var row = open.Rows[index];
+                    if (index > 0)
+                    {
+                        <hr class="fl-divider">
+                    }
+                    <div @key="row.Name" class="fl-stack fl-stack--gap-2" data-conflict="@row.Name">
+                        <div><strong>@FieldEditorBase.LabelOf(row)</strong></div>
+                        <dl class="fl-description-list fl-description-list--columns">
+                            <div class="fl-description-list__item"><dt>@L["Settings.Conflict.Mine"]</dt><dd>@ValueText(values[row.Name])</dd></div>
+                            <div class="fl-description-list__item"><dt>@L["Settings.Conflict.Theirs"]</dt><dd>@ValueText(open.Theirs.Value[row.Name])</dd></div>
+                        </dl>
+                    </div>
+                }
+                @if (typed.Count > 0)
+                {
+                    <FlAlert Icon="FlIcons.KeyRound">@L["Settings.Conflict.Secrets"]</FlAlert>
+                }
+            }
+        </ChildContent>
+        <Footer>
+            <FlButton Disabled="@busy" OnClick="TakeTheirs">@L["Settings.Conflict.TakeTheirs"]</FlButton>
+            <FlButton autofocus Variant="FlButtonVariant.Primary" Busy="@busy" OnClick="KeepMineAsync">@L["Settings.Conflict.KeepMine"]</FlButton>
+        </Footer>
+    </FlDialog>
 }
-
-<p class="settings-message" tabindex="-1" @ref="messageElement">@message</p>
-
-<CmsDialog Title="@L["Settings.Reset.Title"]" Open="@confirmingReset" OpenChanged="@(open => confirmingReset = open)">
-    <ChildContent>
-        <p>@(Scope.Defaults ? L["Settings.Reset.DefaultsText"] : L["Settings.Reset.SiteText"])</p>
-    </ChildContent>
-    <Actions>
-        <CmsButton Appearance="CmsButtonAppearance.Primary" Disabled="@busy" OnClick="ResetAsync">@L["Settings.Reset.Confirm"]</CmsButton>
-        <CmsButton OnClick="@(() => confirmingReset = false)">@L["Settings.Reset.Cancel"]</CmsButton>
-    </Actions>
-</CmsDialog>
-
-<CmsDialog Title="@L["Settings.Conflict.Title"]" Open="@(conflict is not null)" OpenChanged="@(open => { if (!open) { conflict = null; } })">
-    <ChildContent>
-        @if (conflict is { } open)
-        {
-            <p>@L["Settings.Conflict.Text"]</p>
-            @if (open.Rows.Count > 0)
-            {
-                <table class="settings-conflict">
-                    <thead>
-                        <tr>
-                            <th scope="col">@L["Settings.Conflict.Field"]</th>
-                            <th scope="col">@L["Settings.Conflict.Mine"]</th>
-                            <th scope="col">@L["Settings.Conflict.Theirs"]</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var row in open.Rows)
-                        {
-                            <tr @key="row.Name">
-                                <th scope="row">@FieldEditorBase.LabelOf(row)</th>
-                                <td>@ValueText(values[row.Name])</td>
-                                <td>@ValueText(open.Theirs.Value[row.Name])</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            }
-            @if (typed.Count > 0)
-            {
-                <p>@L["Settings.Conflict.Secrets"]</p>
-            }
-        }
-    </ChildContent>
-    <Actions>
-        <CmsButton Appearance="CmsButtonAppearance.Primary" Disabled="@busy" OnClick="KeepMineAsync">@L["Settings.Conflict.KeepMine"]</CmsButton>
-        <CmsButton Disabled="@busy" OnClick="TakeTheirs">@L["Settings.Conflict.TakeTheirs"]</CmsButton>
-    </Actions>
-</CmsDialog>
+<FlDialog id="settings-leave-dialog" Alert Size="FlSize.Small" Title="@CommonL["Common.Leave.Title"]" Description="@L["Settings.Leave.Text"]"
+          Open="@(leaveAnswer is not null)" OpenChanged="@(open => { if (!open) AnswerLeave(false); })">
+    <Footer>
+        <FlButton autofocus OnClick="@(() => AnswerLeave(false))">@CommonL["Common.Leave.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" OnClick="@(() => AnswerLeave(true))">@CommonL["Common.Leave.Confirm"]</FlButton>
+    </Footer>
+</FlDialog>
 
 @code {
+    private const string SiteTab = "site";
+    private const string DefaultsTab = "defaults";
+
     private readonly CancellationTokenSource cancellation = new();
 
     // The secrets the user typed, by key, until a save sends them or the user takes theirs or resets.
@@ -138,12 +143,18 @@ else
     private Dictionary<string, List<ApiProblemError>> fieldErrors = new(StringComparer.Ordinal);
     private List<ApiProblemError> formErrors = [];
     private ApiProblem? failure;
-    private string? message;
+    private (ProblemKind Kind, string Text)? problem;
     private bool busy;
-    private bool confirmingReset;
-    private bool focusMessage;
+    private bool resetting;
+    private bool focusProblem;
     private Conflict? conflict;
-    private ElementReference messageElement;
+    private ElementReference problemElement;
+    private FlProblemSummary? summary;
+    private IDisposable? tracking;
+    private IDisposable? leaveGuard;
+    private TaskCompletionSource<bool>? leaveAnswer;
+    private IAsyncDisposable? shortcuts;
+    private bool disposed;
 
     [Parameter, EditorRequired]
     public string Area { get; set; } = string.Empty;
@@ -152,13 +163,42 @@ else
     [Parameter]
     public bool Defaults { get; set; }
 
+    [Parameter, EditorRequired]
+    public string Heading { get; set; } = string.Empty;
+
+    // "Core" or "Plugin {0}", who registered the area.
+    [Parameter]
+    public string? Registrar { get; set; }
+
+    // Whether the caller manages both the site's values and the defaults, which are then tabs of the card.
+    [Parameter]
+    public bool Scopes { get; set; }
+
+    [Parameter]
+    public RenderFragment? AreaTabs { get; set; }
+
     // Taken once, with the site of the session when the form first reads: every read and write of the form names it.
     private SettingsScope Scope { get; set; } = null!;
+
+    private enum ProblemKind
+    {
+        Invalid,
+        Failed,
+        Changed,
+    }
 
     // The area read again over a save, with the fields the user changed whose value the newer one does not have.
     private sealed record Conflict(SettingsRead Theirs, IReadOnlyList<SchemaFieldDescription> Rows);
 
     private bool Changed => typed.Count > 0 || (read is not null && !JsonNode.DeepEquals(values, read.Value));
+
+    // What a save refused: the problems of no field first, then each field with its messages in the order of the form, a
+    // link to its control.
+    private IReadOnlyList<FlProblem> Problems =>
+    [
+        .. formErrors.Select(error => new FlProblem(string.IsNullOrWhiteSpace(error.Message) ? L["Settings.Form.SaveFailed"] : error.Message)),
+        .. properties.Where(property => fieldErrors.ContainsKey(property.Field.Name)).Select(property => new FlProblem(FieldProblem(property.Field)) { For = FieldId(property.Field.Name) }),
+    ];
 
     protected override Task OnInitializedAsync()
     {
@@ -168,18 +208,76 @@ else
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (focusMessage)
+        Track();
+        if (firstRender)
         {
-            focusMessage = false;
-            await messageElement.FocusAsync();
+            await ListenForShortcutsAsync();
+        }
+
+        if (focusProblem && problem is { } shown)
+        {
+            focusProblem = false;
+            if (shown.Kind == ProblemKind.Invalid)
+            {
+                if (summary is not null)
+                {
+                    await summary.FocusAsync();
+                }
+            }
+            else
+            {
+                await problemElement.FocusAsync();
+            }
         }
     }
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
+        disposed = true;
         cancellation.Cancel();
         cancellation.Dispose();
+        Release();
+        leaveAnswer?.TrySetResult(false);
+        leaveGuard?.Dispose();
+        if (shortcuts is not null)
+        {
+            await shortcuts.DisposeAsync();
+        }
     }
+
+    // Ctrl or Cmd with S saves, as the Save button says; the form works without it when the document's script cannot be reached.
+    private async Task ListenForShortcutsAsync()
+    {
+        IAsyncDisposable listening;
+        try
+        {
+            listening = await Document.ListenForShortcutsAsync(RunShortcutAsync);
+        }
+        catch (Microsoft.JSInterop.JSException)
+        {
+            return;
+        }
+
+        if (disposed)
+        {
+            await listening.DisposeAsync();
+        }
+        else
+        {
+            shortcuts = listening;
+        }
+    }
+
+    private Task RunShortcutAsync(FormShortcut shortcut) => InvokeAsync(async () =>
+    {
+        if (shortcut != FormShortcut.Save || resetting || conflict is not null || leaveAnswer is not null)
+        {
+            return;
+        }
+
+        await SaveAsync();
+        StateHasChanged();
+    });
 
     private async Task ReadAsync()
     {
@@ -235,7 +333,7 @@ else
         }
 
         busy = true;
-        message = null;
+        problem = null;
         try
         {
             // A read never holds a secret; one it held anyway is not sent back, so only what the user typed is named.
@@ -251,7 +349,7 @@ else
             }
 
             Show(await Api.PutSettingsAsync(Scope, document, before.Version, cancellation.Token));
-            Say(L["Settings.Form.Saved"]);
+            Tell(L["Settings.Form.Saved"]);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
@@ -264,9 +362,9 @@ else
         {
             ShowErrors(exception.Problem);
         }
-        catch (Exception exception) when (Failed(exception) is { } problem)
+        catch (Exception exception) when (Failed(exception) is { } refused)
         {
-            Say(ProblemText(problem, L["Settings.Form.SaveFailed"]), assertive: true);
+            Say(ProblemKind.Failed, ProblemText(refused, L["Settings.Form.SaveFailed"]));
         }
         finally
         {
@@ -277,16 +375,15 @@ else
     // The newer document is read for the dialog, which offers to keep the user's changes over it or to take it.
     private async Task OpenConflictAsync(SettingsRead before)
     {
-        Announcer.Announce(L["Settings.Conflict.Title"], AnnouncementPoliteness.Assertive);
         try
         {
             var theirs = await Api.GetSettingsAsync(Scope, cancellation.Token);
             var changed = properties.Where(property => !property.Secret && !JsonNode.DeepEquals(values[property.Field.Name], before.Value[property.Field.Name]));
             conflict = new Conflict(theirs, [.. changed.Where(property => !JsonNode.DeepEquals(values[property.Field.Name], theirs.Value[property.Field.Name])).Select(property => property.Field)]);
         }
-        catch (Exception exception) when (Failed(exception) is { } problem)
+        catch (Exception exception) when (Failed(exception) is { } refused)
         {
-            Say(ProblemText(problem, L["Settings.Form.SaveFailed"]), assertive: true);
+            Say(ProblemKind.Failed, ProblemText(refused, L["Settings.Form.SaveFailed"]));
         }
     }
 
@@ -304,10 +401,10 @@ else
             merged[property.Field.Name] = values[property.Field.Name]?.DeepClone();
         }
 
-        var secrets = new Dictionary<string, string>(typed, StringComparer.Ordinal);
+        var kept = new Dictionary<string, string>(typed, StringComparer.Ordinal);
         Show(open.Theirs);
         values = merged;
-        foreach (var (name, secret) in secrets)
+        foreach (var (name, secret) in kept)
         {
             typed[name] = secret;
         }
@@ -322,7 +419,7 @@ else
         {
             Show(open.Theirs);
             conflict = null;
-            Say(L["Settings.Conflict.TookTheirs"]);
+            Toasts.Show(new FlToastMessage { Title = L["Settings.Conflict.TookTheirs"], Tone = FlTone.Info });
         }
     }
 
@@ -334,13 +431,12 @@ else
         }
 
         busy = true;
-        confirmingReset = false;
-        message = null;
+        problem = null;
         try
         {
             await Api.ResetSettingsAsync(Scope, before.Version, cancellation.Token);
             Show(await Api.GetSettingsAsync(Scope, cancellation.Token));
-            Say(L["Settings.Reset.Done"]);
+            Tell(L["Settings.Reset.Done"]);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
@@ -348,25 +444,25 @@ else
         catch (ApiProblemException exception) when (exception.Problem.Status == (int)HttpStatusCode.PreconditionFailed)
         {
             await ReadAsync();
-            Say(L["Settings.Reset.Conflict"], assertive: true);
+            Say(ProblemKind.Changed, L["Settings.Reset.Conflict"]);
         }
-        catch (Exception exception) when (Failed(exception) is { } problem)
+        catch (Exception exception) when (Failed(exception) is { } refused)
         {
-            Say(ProblemText(problem, L["Settings.Reset.Failed"]), assertive: true);
+            Say(ProblemKind.Failed, ProblemText(refused, L["Settings.Reset.Failed"]));
         }
         finally
         {
-            busy = false;
+            (busy, resetting) = (false, false);
         }
     }
 
-    // An error is put on the property its path starts with, such as limits for limits.port, and one in no property above
-    // the form.
-    private void ShowErrors(ApiProblem problem)
+    // An error is put on the property its path starts with, such as limits for limits.port, and one in no property in the
+    // alert alone.
+    private void ShowErrors(ApiProblem refused)
     {
         ClearErrors();
         var names = properties.Select(property => property.Field.Name).ToHashSet(StringComparer.Ordinal);
-        foreach (var error in problem.Errors)
+        foreach (var error in refused.Errors)
         {
             var name = error.Path is { } path ? path.Split('.', '[')[0] : null;
             if (name is not null && names.Contains(name))
@@ -379,7 +475,7 @@ else
             }
         }
 
-        Say(L["Settings.Form.NotSaved"], assertive: true);
+        Say(ProblemKind.Invalid, L["Settings.Form.NotSaved"]);
     }
 
     private void ClearErrors()
@@ -388,26 +484,67 @@ else
         formErrors = [];
     }
 
-    private void Say(string text, bool assertive = false)
+    private void Say(ProblemKind kind, string text)
     {
-        message = text;
-        focusMessage = true;
-        Announcer.Announce(text, assertive ? AnnouncementPoliteness.Assertive : AnnouncementPoliteness.Polite);
+        problem = (kind, text);
+        focusProblem = true;
     }
+
+    private void Tell(string text) => Toasts.Show(new FlToastMessage { Title = text, Tone = FlTone.Success });
+
+    // A save that failed, or a reset over a newer version; a refused save is the summary of its problems.
+    private static RenderFragment Problem((ProblemKind Kind, string Text) shown) => __builder =>
+    {
+        if (shown.Kind == ProblemKind.Changed)
+        {
+            <FlAlert Tone="FlTone.Warning">@shown.Text</FlAlert>
+        }
+        else
+        {
+            <FlAlert Tone="FlTone.Danger" Assertive>@shown.Text</FlAlert>
+        }
+    };
+
+    // The field's label leads its message, which beside the field leans on the label.
+    private string FieldProblem(SchemaFieldDescription field) =>
+        ErrorText(field.Name) is { Length: > 0 } message ? $"{FieldEditorBase.LabelOf(field)}: {message}" : FieldEditorBase.LabelOf(field);
+
+    private static string FieldId(string name) => $"settings-field-{name}";
+
+    private string Address(bool defaults) => $"settings/{Uri.EscapeDataString(Area)}" + (defaults ? "/defaults" : "");
 
     private string? ErrorText(string name) =>
         fieldErrors.TryGetValue(name, out var errors) ? string.Join(" ", errors.Select(error => error.Message).Where(text => !string.IsNullOrWhiteSpace(text)).Distinct()) : null;
 
-    // The source of the area as a whole, as the read gives it.
-    private string SourceText(SettingsRead current) => (Scope.Defaults, current.Source) switch
+    // Where the values of the scope come from, beside the title: the site's own or the defaults it follows; the instance's
+    // own or the code's.
+    private RenderFragment SourceBadge(SettingsRead current) => __builder =>
     {
-        (false, SettingsCalls.SourceSite) => L["Settings.Source.Site"],
-        (false, SettingsCalls.SourceDefault) => L["Settings.Source.Default"],
-        (false, SettingsCalls.SourceCode) => L["Settings.Source.Code"],
-        (true, SettingsCalls.SourceDefault) => L["Settings.Source.Instance"],
-        (true, SettingsCalls.SourceCode) => L["Settings.Source.InstanceCode"],
-        _ => L["Settings.Source.Other", current.Source],
+        var own = current.Source == (Scope.Defaults ? SettingsCalls.SourceDefault : SettingsCalls.SourceSite);
+        var text = (Scope.Defaults, own) switch
+        {
+            (false, true) => L["Settings.Badge.Own"],
+            (false, false) => L["Settings.Badge.Follows"],
+            (true, true) => L["Settings.Badge.Instance"],
+            (true, false) => L["Settings.Badge.Code"],
+        };
+        <FlBadge Tone="@(own ? FlTone.Accent : FlTone.Neutral)">@text</FlBadge>
     };
+
+    // The source of the area as a whole, as the read gives it; the defaults of an area offered alone say so first.
+    private string SourceText(SettingsRead current)
+    {
+        string source = (Scope.Defaults, current.Source) switch
+        {
+            (false, SettingsCalls.SourceSite) => L["Settings.Source.Site"],
+            (false, SettingsCalls.SourceDefault) => L["Settings.Source.Default"],
+            (false, SettingsCalls.SourceCode) => L["Settings.Source.Code"],
+            (true, SettingsCalls.SourceDefault) => L["Settings.Source.Instance"],
+            (true, SettingsCalls.SourceCode) => L["Settings.Source.InstanceCode"],
+            _ => L["Settings.Source.Other", current.Source],
+        };
+        return Scope.Defaults && !Scopes ? $"{L["Settings.Area.DefaultsOnly"]} {source}" : source;
+    }
 
     // Whether a secret holds a value and whether the site inherits it, as the read gives both. A value the key ring cannot
     // read is in neither list (#3379), so a secret that is not set says that it may be one.
@@ -443,6 +580,25 @@ else
         _ => null,
     };
 
+    // Each setting takes a whole row, since the schema of an area gives no width.
+    private RenderFragment Fields => __builder =>
+    {
+        foreach (var property in properties)
+        {
+            var setting = property.Field;
+            if (property.Secret)
+            {
+                <SettingsSecret @key="setting.Name" Id="@FieldId(setting.Name)" Label="@FieldEditorBase.LabelOf(setting)" Help="@SecretHelp(setting)"
+                                Error="@ErrorText(setting.Name)" ReadOnly="@busy" MaxLength="@setting.Validation.MaxLength"
+                                Value="@typed.GetValueOrDefault(setting.Name)" ValueChanged="@(text => TypeSecret(setting.Name, text))" />
+            }
+            else
+            {
+                <CascadingValue @key="setting.Name" TValue="FieldParts" Value="@(new FieldParts { Id = FieldId(setting.Name) })">@Editor(setting)</CascadingValue>
+            }
+        }
+    };
+
     [return: DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)]
     private Type EditorOf(SchemaFieldDescription field) => Editors.Find(field.Type)?.Editor ?? typeof(JsonFieldEditor);
 
@@ -459,4 +615,73 @@ else
         builder.AddComponentParameter(8, nameof(FieldEditorBase.Document), new System.Collections.ObjectModel.ReadOnlyDictionary<string, JsonNode?>(values));
         builder.CloseComponent();
     };
+
+    // The question before unsaved changes are left (#3511), as the editors of administration ask it: tracked from the first
+    // change, so the site switch, sign-out and a closed tab ask first, and registered then, not as the page starts, since
+    // while a handler is registered Blazor takes each Back back, asks and goes again (#3395). It keeps no draft: a secret
+    // may be typed, and no form would restore it.
+    private void Track()
+    {
+        if (!Changed)
+        {
+            Release();
+        }
+        else if (tracking is null)
+        {
+            tracking = Drafts.TrackUnsaved();
+            leaveGuard ??= Navigation.RegisterLocationChangingHandler(OnLocationChanging);
+        }
+    }
+
+    private void Release()
+    {
+        tracking?.Dispose();
+        tracking = null;
+    }
+
+    // A confirmed site switch or sign-out gives the tracking up, which then stays given up until the form is saved or
+    // changed back.
+    private bool Asks => tracking is not null && Drafts.HasTracked && Changed;
+
+    private async ValueTask OnLocationChanging(LocationChangingContext context)
+    {
+        if (!Asks || SamePage(context.TargetLocation))
+        {
+            return;
+        }
+
+        leaveAnswer?.TrySetResult(false);
+        var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        leaveAnswer = answer;
+        await InvokeAsync(StateHasChanged);
+        bool leave;
+        using (context.CancellationToken.Register(() => answer.TrySetResult(false)))
+        {
+            leave = await answer.Task;
+        }
+
+        if (leaveAnswer == answer)
+        {
+            leaveAnswer = null;
+            await InvokeAsync(StateHasChanged);
+        }
+
+        if (context.CancellationToken.IsCancellationRequested)
+        {
+            return;
+        }
+
+        if (!leave)
+        {
+            context.PreventNavigation();
+            return;
+        }
+
+        Release();
+    }
+
+    private void AnswerLeave(bool leave) => leaveAnswer?.TrySetResult(leave);
+
+    private bool SamePage(string target) =>
+        string.Equals(Navigation.ToAbsoluteUri(target).GetLeftPart(UriPartial.Path), new Uri(Navigation.Uri).GetLeftPart(UriPartial.Path), StringComparison.Ordinal);
 }

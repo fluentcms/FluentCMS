@@ -1,102 +1,144 @@
-@* The panel of one suggestion (spec 5.5). Alt text asks for the image first when the entry has several, and translate for
-   the locale it writes into. The suggestion streams in as the server sends it; the text is not a live region, and the start, the end
-   and a failure are announced once each, politely. Accept is offered only once the stream has ended with its suggestion: a
-   refusal, an error within the stream, a stop or a close leave the draft as it was. An alt text for the asset is saved on
-   the asset when it is accepted, over the version of the asset it last read: one changed since is read again and shown. *@
+@* The panel of one suggestion (spec 5.5; admin/design/ai-suggestion.html, B24 and B25), titled "{action}: {field}". Alt text
+   asks for the image first when the entry has several, and translate for the locale it writes into. The suggestion streams
+   in under the field's text as it is now; the start, the end and a failure are announced once each. Accept is offered only
+   once the stream has ended with its suggestion: a refusal, an error within the stream, a stop or a close leave the draft as
+   it was, and say so. An alt text for the asset is saved on the asset when it is accepted, over the version of the asset it
+   last read: one changed since is read again and shown. *@
 @using System.Text
 @using System.Text.Json.Nodes
-@using FluentCMS.Plugins.AiAssist.Admin.Api
 @implements IDisposable
 @inject IManagementApi Api
 @inject IManagementEvents Events
+@inject IAdminContext Context
+@inject FluentCMS.Admin.Configuration.AdminConfiguration Configuration
 @inject IAnnouncer Announcer
+@inject IFlToastService Toasts
 @inject IStringLocalizer<AiAssistResources> L
 
-<CmsDialog Title="@Request.Label" Open="@open" OpenChanged="@(value => { if (!value) Close(null); })" OnClosed="Closed" CloseButton="false">
+<FlDialog id="@id" Title="@Title" Size="@(Wide ? FlSize.Large : FlSize.Small)" Open="@open" OpenChanged="OpenChanged" OnClose="ReportClosed">
     <ChildContent>
-        @if (step == Step.Choose && AsksForLocale)
-        {
-            <CmsSelect Label="@L["Ai.Panel.TargetLocale"]" Options="@([.. Request.Targets.Select(locale => new CmsOption(locale.Code, locale.Name))])" Value="@target" ValueChanged="@(value => target = Request.Targets.FirstOrDefault(locale => locale.Code == value)?.Code)" />
-        }
-        else if (step == Step.Choose)
-        {
-            @if (images is null)
+        <div class="fl-stack fl-stack--gap-4">
+            @switch (step)
             {
-                <p role="status">@L["Ai.Panel.ReadingImages"]</p>
+                case Step.Choose when AsksForLocale:
+                    <FlField Label="@L["Ai.Panel.TargetLocale"]">
+                        <FlRadioGroup Options="@([.. Request.Targets.Select(locale => new FlRadioOption(locale.Code, locale.Name))])" @bind-Value="target" />
+                    </FlField>
+                    break;
+                case Step.Choose when images is null:
+                    <p class="fl-dialog__description" role="status">@L["Ai.Panel.ReadingImages"]</p>
+                    break;
+                case Step.Choose when images.Count == 0:
+                    <p class="fl-dialog__description">@L["Ai.Panel.NoImage"]</p>
+                    break;
+                case Step.Choose:
+                    @* Each choice shows the image beside its name, which the library's radio group, of text labels, cannot hold. *@
+                    <div class="fl-stack fl-stack--gap-2" role="radiogroup" aria-labelledby="@($"{id}-images")">
+                        <p class="fl-label" id="@($"{id}-images")">@L["Ai.Panel.Image"]</p>
+                        <div class="fl-radio-group">
+                            @foreach (var asset in images)
+                            {
+                                var value = asset.Id.ToString("D");
+                                <div class="fl-radio-group__item" @key="value">
+                                    <input class="fl-radio-group__control" type="radio" name="@($"{id}-image")" id="@($"{id}-{value}")" value="@value" checked="@(imageChoice == value)"
+                                           @onchange="@(() => imageChoice = value)" />
+                                    <label class="fl-radio-group__label" for="@($"{id}-{value}")">
+                                        <span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2">
+                                            @if (Thumbnail(asset) is { } source)
+                                            {
+                                                <img class="admin-thumb admin-thumb--s" src="@source" alt="" loading="lazy" />
+                                            }
+                                            else
+                                            {
+                                                <span class="admin-thumb admin-thumb--s"><FlIcon Icon="@(asset.IsPrivate ? FlIcons.Lock : FlIcons.Image)" Size="FlSize.Small" /></span>
+                                            }
+                                            @asset.Name
+                                        </span>
+                                    </label>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                    break;
+                case Step.Failed when problem is { } failed:
+                    @Problem(failed)
+                    @if (failed.Said)
+                    {
+                        <p class="fl-dialog__description">@L["Ai.Panel.Unchanged"]</p>
+                    }
+                    break;
+                default:
+                    @if (problem is { } shown)
+                    {
+                        @Problem(shown)
+                    }
+                    @if (Now is { } now)
+                    {
+                        @Block(L["Ai.Panel.Now"], now, Request.Locale, now: true)
+                    }
+                    @if (seo is { } meta)
+                    {
+                        <div class="fl-stack fl-stack--gap-2">
+                            @Block(L["Ai.Panel.MetaTitle"], meta.Title, Request.Locale)
+                            <div><FlButton Icon="FlIcons.Check" OnClick="@(() => AcceptAsync(meta.Title))">@L["Ai.Panel.UseMetaTitle"]</FlButton></div>
+                        </div>
+                        <div class="fl-stack fl-stack--gap-2">
+                            @Block(L["Ai.Panel.MetaDescription"], meta.Description, Request.Locale)
+                            <div><FlButton Icon="FlIcons.Check" OnClick="@(() => AcceptAsync(meta.Description))">@L["Ai.Panel.UseMetaDescription"]</FlButton></div>
+                        </div>
+                    }
+                    else
+                    {
+                        @Block(TargetName is { } into ? L["Ai.Panel.In", into] : L["Ai.Panel.Suggested"], suggestion ?? streamed.ToString(), target ?? Request.Locale)
+                    }
+                    @if (step == Step.Streaming)
+                    {
+                        <p class="fl-dialog__description" role="status">@L["Ai.Panel.Writing"]</p>
+                    }
+                    else if (TargetName is { } locale)
+                    {
+                        <FlAlert Tone="FlTone.Info">@L["Ai.Panel.IntoLocale", locale]</FlAlert>
+                    }
+                    else if (Request.ForAsset)
+                    {
+                        <p class="fl-dialog__description">@L["Ai.Panel.AssetNote"]</p>
+                    }
+                    break;
             }
-            else if (images.Count == 0)
-            {
-                <p>@L["Ai.Panel.NoImage"]</p>
-            }
-            else
-            {
-                <CmsSelect Label="@L["Ai.Panel.Image"]" Options="@([.. images.Select(asset => new CmsOption(asset.Id.ToString("D"), asset.Name))])" Value="@image?.ToString("D")" ValueChanged="@(value => image = Guid.TryParse(value, out var chosen) ? chosen : null)" />
-            }
-        }
-        else
-        {
-            <div class="ai-suggestion" aria-busy="@(step == Step.Streaming ? "true" : "false")" lang="@(target ?? Request.Locale)" dir="auto">
-                @if (seo is { } meta)
-                {
-                    <dl>
-                        <dt>@L["Ai.Panel.MetaTitle"]</dt>
-                        <dd>@meta.Title</dd>
-                        <dt>@L["Ai.Panel.MetaDescription"]</dt>
-                        <dd>@meta.Description</dd>
-                    </dl>
-                }
-                else if (suggestion is not null || streamed.Length > 0)
-                {
-                    <p>@(suggestion ?? streamed.ToString())</p>
-                }
-            </div>
-            @if (step == Step.Streaming)
-            {
-                <p class="ai-panel-note">@L["Ai.Panel.Writing"]</p>
-            }
-            else if (step == Step.Done && TargetName is { } into)
-            {
-                <p class="ai-panel-note">@L["Ai.Panel.IntoLocale", into]</p>
-            }
-        }
-        @if (problem is { } shown)
-        {
-            <div class="ai-panel-problem">
-                <p><strong>@shown.Title</strong></p>
-                @if (shown.Detail is { Length: > 0 } detail)
-                {
-                    <p>@detail</p>
-                }
-            </div>
-        }
+        </div>
     </ChildContent>
-    <Actions>
+    <Footer>
         @switch (step)
         {
+            case Step.Choose when !AsksForLocale && images is { Count: 0 }:
+                <FlButton OnClick="@(() => Close(null))">@L["Ai.Panel.Close"]</FlButton>
+                break;
             case Step.Choose:
-                <CmsButton Appearance="CmsButtonAppearance.Primary" Disabled="@(!Chosen)" OnClick="StartAsync">@L["Ai.Panel.Suggest"]</CmsButton>
-                <CmsButton OnClick="@(() => Close(null))">@L["Ai.Panel.Cancel"]</CmsButton>
+                <FlButton OnClick="@(() => Close(null))">@L["Ai.Panel.Cancel"]</FlButton>
+                <FlButton Variant="FlButtonVariant.Primary" Disabled="@(!Chosen)" OnClick="StartAsync">@L[AsksForLocale ? "Ai.Panel.Translate" : "Ai.Panel.Suggest"]</FlButton>
                 break;
             case Step.Streaming:
-                <CmsButton OnClick="@(() => Close(null))">@L["Ai.Panel.Stop"]</CmsButton>
+                <FlButton OnClick="@(() => Close(null))">@L["Ai.Panel.Stop"]</FlButton>
+                <FlButton Variant="FlButtonVariant.Primary" Disabled>@L["Ai.Panel.Accept"]</FlButton>
                 break;
-            case Step.Done when seo is { } meta:
-                <CmsButton Appearance="CmsButtonAppearance.Primary" OnClick="@(() => AcceptAsync(meta.Title))">@L["Ai.Panel.UseMetaTitle"]</CmsButton>
-                <CmsButton OnClick="@(() => AcceptAsync(meta.Description))">@L["Ai.Panel.UseMetaDescription"]</CmsButton>
-                <CmsButton OnClick="@(() => Close(null))">@L["Ai.Panel.Decline"]</CmsButton>
+            case Step.Done when seo is not null:
+                <FlButton OnClick="@(() => Close(null))">@L["Ai.Panel.Decline"]</FlButton>
                 break;
             case Step.Done:
-                <CmsButton Appearance="CmsButtonAppearance.Primary" Disabled="@saving" OnClick="@(() => AcceptAsync(suggestion!))">@L["Ai.Panel.Accept"]</CmsButton>
-                <CmsButton OnClick="@(() => Close(null))">@L["Ai.Panel.Decline"]</CmsButton>
+                <FlButton OnClick="@(() => Close(null))">@L["Ai.Panel.Decline"]</FlButton>
+                <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Check" Busy="@saving" OnClick="@(() => AcceptAsync(suggestion!))">@L["Ai.Panel.Accept"]</FlButton>
                 break;
             default:
-                <CmsButton OnClick="@(() => Close(null))">@L["Ai.Panel.Close"]</CmsButton>
+                <FlButton OnClick="@(() => Close(null))">@L["Ai.Panel.Close"]</FlButton>
                 break;
         }
-    </Actions>
-</CmsDialog>
+    </Footer>
+</FlDialog>
 
 @code {
+    // The problem code of the site's daily token budget, a 429 that points to the usage.
+    private const string BudgetUsed = "FCMS1693";
+
     private enum Step
     {
         Choose,
@@ -105,21 +147,23 @@
         Failed,
     }
 
-    private sealed record Shown(string Title, string? Detail);
+    // Said is whether the title is the server's; the panel's own text says already that the field is unchanged.
+    private sealed record Shown(string Title, string? Detail, FlTone Tone, bool Budget = false, bool Said = false);
 
+    private readonly string id = "ai-suggestion-" + Guid.NewGuid().ToString("N");
     private readonly CancellationTokenSource stopping = new();
     private CancellationToken token;
     private readonly StringBuilder streamed = new();
     private Step step;
     private IReadOnlyList<AiMediaAsset>? images;
-    private Guid? image;
+    private string? imageChoice;
     private string? suggestion;
     private (string Title, string Description)? seo;
     private Shown? problem;
     private bool saving;
     private bool open = true;
+    private bool answered;
     private bool closed;
-    private AiAccepted? answer;
 
     // The locale translate writes into, once chosen.
     private string? target;
@@ -131,21 +175,59 @@
     [Parameter, EditorRequired]
     public Action<AiAccepted?> OnDone { get; set; } = null!;
 
+    // Raised once the browser has closed the dialog.
+    [Parameter]
+    public Action? OnClosed { get; set; }
+
     private AiApi Ai => new(Api, Events);
 
     private bool AsksForImage => Request.Action == AiActionNames.AltText;
 
     private bool AsksForLocale => Request.Action == AiActionNames.Translate;
 
-    private bool Chosen => AsksForLocale ? target is not null : image is not null;
+    private Guid? Image => Guid.TryParse(imageChoice, out var chosen) ? chosen : null;
 
-    private string? TargetName => Request.Targets.FirstOrDefault(locale => locale.Code == target)?.Name;
+    private AiMediaAsset? ChosenAsset => images?.FirstOrDefault(asset => asset.Id == Image);
+
+    private bool Chosen => AsksForLocale ? Request.Targets.Any(locale => locale.Code == target) : ChosenAsset is not null;
+
+    private string? TargetName => step == Step.Choose ? null : Request.Targets.FirstOrDefault(locale => locale.Code == target)?.Name;
+
+    private bool Wide => step is Step.Streaming or Step.Done;
+
+    private string Title => (Request.ForAsset ? ChosenAsset?.Name : Request.FieldLabel) is { Length: > 0 } subject
+        ? L["Ai.Panel.Title", Request.Label, subject]
+        : Request.Label;
+
+    // A private file shows the lock in place of its picture, as the media library's widget does.
+    private string? Thumbnail(AiMediaAsset asset)
+    {
+        if (asset.IsPrivate || asset.Urls?.Thumbnail is not { Length: > 0 } url)
+        {
+            return null;
+        }
+
+        if (Uri.TryCreate(url, UriKind.Absolute, out var absolute) && absolute.Scheme is "http" or "https")
+        {
+            return absolute.AbsoluteUri;
+        }
+
+        var root = Configuration.ApiBaseUrl.AbsoluteUri.EndsWith('/') ? Configuration.ApiBaseUrl : new Uri(Configuration.ApiBaseUrl.AbsoluteUri + "/");
+        return new Uri(root, url.TrimStart('/')).AbsoluteUri;
+    }
+
+    // The text the suggestion replaces: the field's, or the asset's alt text.
+    private string? Now => (Request.ForAsset ? ChosenAsset?.Alt : Request.Text) is { } text && !string.IsNullOrWhiteSpace(text) ? text : null;
 
     public void Dispose()
     {
-        open = false;
         stopping.Cancel();
         stopping.Dispose();
+        if (!answered)
+        {
+            answered = true;
+            OnDone(null);
+        }
     }
 
     // Taken once, so that a call after the panel went reads a cancelled token and not a disposed source.
@@ -170,23 +252,36 @@
                 return;
             }
 
-            image = images[0].Id;
+            imageChoice = images[0].Id.ToString("D");
         }
 
-        await StartAsync();
+        // A cancel while the images were read has answered already.
+        if (!answered)
+        {
+            await StartAsync();
+        }
+    }
+
+    // A close made by .NET raises no OnClose from the library, so the dialog reports it once it has rendered closed.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (answered && !open)
+        {
+            ReportClosed();
+        }
     }
 
     // The images among the ids, read in the form's locale; one that cannot be read, or is not an image, is left out.
     private async Task<IReadOnlyList<AiMediaAsset>> ImagesAsync()
     {
         List<AiMediaAsset> found = [];
-        foreach (var id in Request.Images.Distinct())
+        foreach (var asset in Request.Images.Distinct())
         {
             try
             {
-                if (await Ai.AssetAsync(id, Request.Locale, token) is { IsImage: true } asset)
+                if (await Ai.AssetAsync(asset, Request.Locale, token) is { IsImage: true } read)
                 {
-                    found.Add(asset);
+                    found.Add(read);
                 }
             }
             catch (Exception failure) when (failure is ApiProblemException or HttpRequestException or System.Text.Json.JsonException || (failure is TaskCanceledException && !token.IsCancellationRequested))
@@ -203,6 +298,11 @@
 
     private async Task StartAsync()
     {
+        if (AsksForLocale && !Chosen)
+        {
+            return;
+        }
+
         (step, problem, suggestion, seo) = (Step.Streaming, null, null, null);
         streamed.Clear();
         Announcer.Announce(L["Ai.Panel.Started"]);
@@ -216,7 +316,7 @@
             }, token);
             if (outcome.Problem is { } refused)
             {
-                Fail(refused.Title, refused.Detail);
+                Fail(refused.Title, refused.Detail, refused.Code);
             }
             else if (Read(outcome.Suggestion))
             {
@@ -225,7 +325,7 @@
             }
             else
             {
-                Fail(null, null);
+                Fail(null, null, null);
             }
         }
         catch (Exception failure) when (Stopped(failure))
@@ -233,11 +333,11 @@
         }
         catch (ApiProblemException refused)
         {
-            Fail(refused.Problem.Title, refused.Problem.Detail);
+            Fail(refused.Problem.Title, refused.Problem.Detail, refused.Problem.Code);
         }
         catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
-            Fail(null, null);
+            Fail(null, null, null);
         }
     }
 
@@ -250,7 +350,7 @@
         DocumentId = Request.ForAsset ? null : Request.DocumentId,
         Options = Request.Action switch
         {
-            AiActionNames.AltText => new AiActionOptions { MediaId = image },
+            AiActionNames.AltText => new AiActionOptions { MediaId = Image },
             AiActionNames.Translate => new AiActionOptions { TargetLocale = target },
             _ => null,
         },
@@ -275,12 +375,14 @@
         return false;
     }
 
-    // What was streamed before a failure is not a suggestion, so it is taken away with the step.
-    private void Fail(string? title, string? detail)
+    // What was streamed before a failure is not a suggestion, so it goes with the step. The budget is a warning that points
+    // to the usage; anything else is an error.
+    private void Fail(string? title, string? detail, string? code)
     {
         streamed.Clear();
         step = Step.Failed;
-        problem = new Shown(title ?? L["Ai.Panel.Failed"], detail);
+        var budget = code == BudgetUsed;
+        problem = new Shown(title ?? L["Ai.Panel.Failed"], detail, budget ? FlTone.Warning : FlTone.Danger, budget, title is not null);
         Announcer.Announce(problem.Title);
     }
 
@@ -292,7 +394,7 @@
             return;
         }
 
-        if (saving || images?.FirstOrDefault(asset => asset.Id == image) is not { } asset)
+        if (saving || ChosenAsset is not { } asset)
         {
             return;
         }
@@ -301,7 +403,7 @@
         try
         {
             await Ai.SetAltAsync(asset, text, token);
-            Announcer.Announce(L["Ai.Panel.AltSaved", asset.Name]);
+            Toasts.Show(new FlToastMessage { Title = L["Ai.Panel.AltSaved", asset.Name], Tone = FlTone.Success });
             Close(new AiAccepted(text, null));
         }
         catch (Exception failure) when (Stopped(failure))
@@ -313,11 +415,11 @@
         }
         catch (ApiProblemException refused)
         {
-            problem = new Shown(refused.Problem.Title ?? L["Ai.Panel.NotSaved"], refused.Problem.Detail);
+            problem = new Shown(refused.Problem.Title ?? L["Ai.Panel.NotSaved"], refused.Problem.Detail, FlTone.Danger);
         }
         catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException)
         {
-            problem = new Shown(L["Ai.Panel.NotSaved"], null);
+            problem = new Shown(L["Ai.Panel.NotSaved"], null, FlTone.Danger);
         }
         finally
         {
@@ -334,7 +436,7 @@
         {
             var current = await Ai.AssetAsync(stale.Id, Request.Locale, token);
             images = [.. images!.Select(asset => asset.Id == current.Id ? current : asset)];
-            shown = new Shown(L["Ai.Panel.AltChanged", current.Name], string.IsNullOrWhiteSpace(current.Alt) ? null : L["Ai.Panel.AltNow", current.Alt].Value);
+            shown = new Shown(L["Ai.Panel.AltChanged", current.Name], string.IsNullOrWhiteSpace(current.Alt) ? null : L["Ai.Panel.AltNow", current.Alt].Value, FlTone.Warning);
         }
         catch (Exception failure) when (Stopped(failure))
         {
@@ -342,7 +444,7 @@
         }
         catch (Exception failure) when (failure is ApiProblemException or HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
-            shown = new Shown(L["Ai.Panel.NotSaved"], null);
+            shown = new Shown(L["Ai.Panel.NotSaved"], null, FlTone.Danger);
         }
 
         problem = shown;
@@ -352,25 +454,58 @@
     private bool Stopped(Exception failure) =>
         token.IsCancellationRequested && failure is OperationCanceledException or ObjectDisposedException;
 
-    // A close stops a stream that runs, which the server then ends as cancelled. The answer goes once the dialog has closed
-    // and given focus back to the control that opened it.
+    // Escape, the close button and the backdrop close it as Decline does.
+    private void OpenChanged(bool value)
+    {
+        if (!value)
+        {
+            Close(null);
+        }
+    }
+
+    // A close stops a stream that runs, which the server then ends as cancelled.
     private void Close(AiAccepted? accepted)
     {
-        if (!open)
+        open = false;
+        if (answered)
         {
             return;
         }
 
-        (answer, open) = (accepted, false);
+        answered = true;
         stopping.Cancel();
+        OnDone(accepted);
     }
 
-    private void Closed()
+    private void ReportClosed()
     {
         if (!closed)
         {
             closed = true;
-            OnDone(answer);
+            OnClosed?.Invoke();
         }
     }
+
+    // The budget points to the usage for a caller who may read it, and leaves the panel as it goes there.
+    private RenderFragment Problem(Shown shown) => __builder =>
+    {
+        <FlAlert Tone="@shown.Tone" Assertive Title="@shown.Title">
+            @if (shown.Detail is { Length: > 0 } detail)
+            {
+                <p class="fl-alert__text">@detail</p>
+            }
+            @if (shown.Budget && Context.Access.Allows(AiActionNames.ReadUsage))
+            {
+                <p class="fl-alert__text"><a class="fl-link" href="ai/usage" @onclick="@(() => Close(null))">@L["Ai.Panel.SeeUsage"]</a></p>
+            }
+        </FlAlert>
+    };
+
+    private static RenderFragment Block(string label, string text, string? locale, bool now = false) => __builder =>
+    {
+        <div class="fl-stack fl-stack--gap-2">
+            <span class="fl-label">@label</span>
+            <div class="@(now ? "admin-suggestion admin-suggestion--now" : "admin-suggestion")" lang="@locale" dir="auto">@text</div>
+        </div>
+    };
 }

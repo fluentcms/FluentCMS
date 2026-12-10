@@ -1,27 +1,44 @@
-@* A field the schema marks readOnly, which the server sets: its value as text. *@
+@* A field the schema marks readOnly, which the server sets: its value in a read-only input, as code, or "No value"; a value
+   that is an object or a list is its JSON in a read-only text area. *@
 @inherits FieldEditorBase
 @inject IStringLocalizer<AdminResources> L
 
-@* The group is what an error focuses, so that its label and message are read with it. *@
-<div @ref="element" class="cms-field" role="group" tabindex="-1" aria-labelledby="@labelId" aria-describedby="@DescribedBy">
-    <span id="@labelId" class="cms-field-label">@Label</span>
-    <span class="content-text" lang="@ContentLocale" dir="@TextDirection">@(Text ?? L["Content.Form.NoValue"])</span>
-    @if (ErrorText is not null)
+<FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@ErrorText" Help="@Help">
+    @if (Value is JsonObject or JsonArray)
     {
-        <span id="@messageId" class="cms-field-message cms-field-message-error">@ErrorText</span>
+        <FlTextArea @ref="area"
+                    id="@id"
+                    Rows="4"
+                    Mono="true"
+                    ReadOnly="true"
+                    Value="@Value.ToJsonString(Indented)"
+                    ValueExpression="@(() => none)"
+                    spellcheck="false"
+                    dir="@LeftToRight"
+                    aria-invalid="@(ErrorText is null ? null : "true")" />
     }
-    else if (Help is not null)
+    else
     {
-        <span id="@messageId" class="cms-field-message">@Help</span>
+        <FlTextInput @ref="input"
+                     id="@id"
+                     ReadOnly="true"
+                     Mono="@(Text is not null)"
+                     Value="@(Text ?? L["Content.Form.NoValue"])"
+                     ValueExpression="@(() => none)"
+                     lang="@(Text is null ? null : ContentLocale)"
+                     dir="@(Text is null ? null : TextDirection)"
+                     aria-invalid="@(ErrorText is null ? null : "true")" />
     }
-</div>
+</FieldFrame>
 
 @code {
-    private readonly string labelId = ElementIds.Next("field-label");
-    private readonly string messageId = ElementIds.Next("field-message");
-    private ElementReference element;
+    private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true, NewLine = "\n" };
 
-    private string? DescribedBy => ErrorText is null && Help is null ? null : messageId;
+    private readonly string ownId = ElementIds.Next("field");
+    private string id => Parts?.Id ?? ownId;
+    private readonly string? none = null;
+    private FlTextInput? input;
+    private FlTextArea? area;
 
     private string? Text => Value switch
     {
@@ -30,5 +47,15 @@
         _ => Value.ToJsonString(),
     };
 
-    public override ValueTask FocusAsync() => element.Context is null ? ValueTask.CompletedTask : element.FocusAsync();
+    public override async ValueTask FocusAsync()
+    {
+        if (input is not null)
+        {
+            await input.FocusAsync();
+        }
+        else if (area is not null)
+        {
+            await area.FocusAsync();
+        }
+    }
 }

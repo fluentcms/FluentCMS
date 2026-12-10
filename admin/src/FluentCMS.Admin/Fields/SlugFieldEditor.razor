@@ -1,82 +1,160 @@
-@* The editor of a slug field: while it follows, the slug is made from its source field (settings.source) as the user types
-   there. It stops following when the user types into it or turns on "Keep this slug", and follows again when that is
-   turned off. An entry that has a slug keeps it, so that a new title does not move a published URL; and the first render
-   raises nothing, so that a source with a default value does not make a new form dirty. *@
+@* The editor of a slug field. Locked to its source field (settings.source), the slug is made from that field as the user types
+   there and cannot be typed into; the lock inside the input opens it to be written by hand, and closing the lock makes it
+   from the source again. A new entry and a new locale, where the slug is empty, start locked; an entry that has a slug keeps
+   it, unlocked, so that a new title does not move a published URL. The first render raises nothing, so that a source with a
+   default value does not make a new form dirty. Its maxLength is counted, not enforced, as in a text field. The texts of the
+   lock name the source by its label, read from the schema, and by its name made readable until then. *@
+@using System.Globalization
 @inherits FieldEditorBase
+@inject SiteMetadata Metadata
 @inject IStringLocalizer<AdminResources> L
 
-<div class="field-slug">
-    <CmsTextInput @ref="input"
-                  Label="@Label"
-                  Help="@Help"
-                  Error="@ErrorText"
-                  Required="@Required"
-                  ReadOnly="@ReadOnly"
-                  Placeholder="@Placeholder"
-                  Autocomplete="off"
-                  MaxLength="@Field.Validation.MaxLength"
-                  Lang="@ContentLocale"
-                  Dir="@TextDirection"
-                  Value="@FieldValues.Text(Value)"
-                  ValueChanged="@TypeAsync"
-                  OnBlur="@OnBlur" />
-    @if (Source is not null && !ReadOnly)
+<FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@ErrorText" Help="@Help" Note="@Note">
+    @if (ReadOnly && string.IsNullOrEmpty(Text))
     {
-        <CmsSwitch Label="@L["Content.Field.SlugKeep"]" Value="@(!follows)" ValueChanged="@KeepAsync" />
+        <FlTextInput id="@id" ReadOnly="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => shownEmpty)" />
     }
-</div>
+    else
+    {
+        <FlTextInput @ref="input"
+                     id="@id"
+                     Mono="true"
+                     ReadOnly="@(ReadOnly || locked)"
+                     UpdateOnInput="true"
+                     AdvisoryMaxLength="@FieldValues.Counted(Field, Text, ReadOnly)"
+                     Value="@Text"
+                     ValueChanged="@TypeAsync"
+                     ValueExpression="@(() => shownEmpty)"
+                     placeholder="@Placeholder"
+                     autocomplete="off"
+                     lang="@ContentLocale"
+                     dir="@TextDirection"
+                     @onblur="OnBlur">
+            <Actions>
+                @if (Lockable)
+                {
+                    <FlTooltip Text="@L[locked ? "Content.Field.SlugLocked" : "Content.Field.SlugLockTip", SourceName]" RepeatsName="true" Context="tip">
+                        <button class="fl-input__action"
+                                type="button"
+                                aria-pressed="@(locked ? "true" : "false")"
+                                aria-label="@L["Content.Field.SlugLock", SourceName]"
+                                @attributes="tip.Attributes"
+                                @onclick="ToggleAsync">
+                            <FlIcon Icon="@(locked ? FlIcons.Lock : FlIcons.LockOpen)" />
+                        </button>
+                    </FlTooltip>
+                }
+            </Actions>
+        </FlTextInput>
+    }
+</FieldFrame>
 
 @code {
-    private CmsTextInput? input;
-    private bool follows;
+    private readonly string ownId = ElementIds.Next("field");
+    private string id => Parts?.Id ?? ownId;
+    private readonly string? shownEmpty = null;
+    private FlTextInput? input;
+    private bool locked;
     private bool started;
+    private string? sourceLabel;
 
     // The source text the slug was last made from: a slug is made once per change of the source, so that a parent that does
     // not take the value cannot make the editor raise it again and again.
     private string? followed;
 
+    private string? Text => FieldValues.Text(Value);
+
     private string? Source => FieldValues.Text(Field.Settings["source"]);
+
+    private bool Lockable => Source is not null && !ReadOnly;
+
+    private string? Note => Lockable ? L[locked ? "Content.Field.SlugFollows" : "Content.Field.SlugUnlocked", SourceName].Value : null;
+
+    // The source by its label as the texts of the lock name it, "the headline" for a source labelled Headline; a label that
+    // starts with an abbreviation, such as "SEO title", keeps it.
+    private string SourceName
+    {
+        get
+        {
+            var label = sourceLabel ?? (Source is { } source ? LabelOf(new SchemaFieldDescription { Name = source, Type = "text", Validation = new FieldValidationDescription() }) : "");
+            return label.Length == 0 || (label.Length > 1 && char.IsUpper(label[1])) ? label : char.ToLower(label[0], CultureInfo.CurrentCulture) + label[1..];
+        }
+    }
 
     private string? SourceText => Source is { } source ? FieldValues.Text(Document?.GetValueOrDefault(source)) : null;
 
     private string FromSource => Slugs.Slugify(SourceText ?? "", Field.Validation.MaxLength);
 
-    public override ValueTask FocusAsync() => input?.FocusAsync() ?? ValueTask.CompletedTask;
+    public override async ValueTask FocusAsync()
+    {
+        if (input is not null)
+        {
+            await input.FocusAsync();
+        }
+    }
 
     protected override async Task OnParametersSetAsync()
     {
         if (!started)
         {
             started = true;
-            var slug = FieldValues.Text(Value);
-            follows = Source is not null && string.IsNullOrEmpty(slug);
+            locked = Source is not null && string.IsNullOrEmpty(Text);
             followed = SourceText;
         }
 
         await FollowAsync();
     }
 
+    // The label is read after the first render, so that reading the schema never holds back the slug.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && Lockable && await SourceLabelAsync() is { } label)
+        {
+            sourceLabel = label;
+            StateHasChanged();
+        }
+    }
+
+    // The type of the field is the one that holds this field, or else the only one with a slug of this name from this source.
+    private async Task<string?> SourceLabelAsync()
+    {
+        SchemaDescription schema;
+        try
+        {
+            schema = await Metadata.GetSchemaAsync(CancellationToken.None);
+        }
+        catch (Exception exception) when (exception is ApiProblemException or HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException)
+        {
+            return null;
+        }
+
+        var types = schema.Types.Where(type => type.Fields.Any(field => ReferenceEquals(field, Field))).ToList();
+        if (types.Count == 0)
+        {
+            types = [.. schema.Types.Where(type => type.Fields.Any(field => field.Name == Field.Name && field.Type == Field.Type && FieldValues.Text(field.Settings["source"]) == Source))];
+        }
+
+        var labels = types.Select(type => type.Fields.FirstOrDefault(field => field.Name == Source)).OfType<SchemaFieldDescription>().Select(LabelOf).Distinct().ToList();
+        return labels.Count == 1 ? labels[0] : null;
+    }
+
     private Task FollowAsync(bool again = false)
     {
-        if (!follows || ReadOnly || Source is null || (!again && SourceText == followed))
+        if (!locked || ReadOnly || Source is null || (!again && SourceText == followed))
         {
             return Task.CompletedTask;
         }
 
         followed = SourceText;
         var slug = FromSource;
-        return slug == (FieldValues.Text(Value) ?? "") ? Task.CompletedTask : ChangeAsync(FieldValues.FromText(slug));
+        return slug == (Text ?? "") ? Task.CompletedTask : ChangeAsync(FieldValues.FromText(slug));
     }
 
-    private Task TypeAsync(string? text)
-    {
-        follows = false;
-        return ChangeAsync(FieldValues.FromText(text));
-    }
+    private Task TypeAsync(string? typed) => ChangeAsync(FieldValues.FromText(typed));
 
-    private Task KeepAsync(bool keep)
+    private Task ToggleAsync()
     {
-        follows = !keep;
+        locked = !locked;
         return FollowAsync(again: true);
     }
 }

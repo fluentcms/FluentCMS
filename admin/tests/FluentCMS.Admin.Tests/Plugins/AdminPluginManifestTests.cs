@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.Json;
+using FluentCMS.Admin.Administration.Common;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Plugins.Careless;
 using FluentCMS.Admin.Plugins.Sample;
@@ -50,14 +51,13 @@ public sealed class AdminPluginManifestTests
             Label = "Reviews.Menu",
             Route = "/reviews",
             Section = AdminSection.Content,
-            Icon = "comment",
+            Icon = "message-square",
             Order = 10,
             Permission = "reviews.notes.manage",
         });
         manifest.SettingsPages.ShouldHaveSingleItem().Area.ShouldBe("reviews");
         manifest.FieldEditors.ShouldHaveSingleItem().ShouldBe(new AdminManifestFieldComponent { Type = Sample + "RatingEditor", FieldType = "rating" });
         manifest.ListCells.ShouldHaveSingleItem().ShouldBe(new AdminManifestFieldComponent { Type = Sample + "RatingCell", FieldType = "rating" });
-        manifest.EntryActions.ShouldHaveSingleItem().ContentTypes.ShouldBe(["review"]);
         manifest.BulkActions.ShouldHaveSingleItem().Name.ShouldBe("approveAll");
         manifest.FieldActions.ShouldHaveSingleItem().FieldTypes.ShouldBe(["text", "longText"]);
         manifest.Widgets.ShouldHaveSingleItem().ShouldBe(new AdminManifestWidget
@@ -201,14 +201,14 @@ public sealed class AdminPluginManifestTests
                 _ => page,
             })],
             FieldEditors = [File.FieldEditors[0] with { FieldType = "stars" }],
-            EntryActions = [File.EntryActions[0] with { Permission = "reviews.approve", ContentTypes = ["review", "note"] }],
+            BulkActions = [File.BulkActions[0] with { Permission = "reviews.approve", ContentTypes = ["review"] }],
         };
 
         AdminPluginManifestCheck.Compare(file, Declared).ShouldBe(
         [
             $"page '/reviews/new' of {Sample}ReviewPage: permission is 'reviews.notes.create' in the assembly and not set in the manifest",
-            $"entry action 'approve' of {Sample}ApproveAction: contentTypes is 'review' in the assembly and 'note, review' in the manifest",
-            $"entry action 'approve' of {Sample}ApproveAction: permission is 'reviews.notes.manage' in the assembly and 'reviews.approve' in the manifest",
+            $"bulk action 'approveAll' of {Sample}ApproveAllAction: contentTypes is 'note, review' in the assembly and 'review' in the manifest",
+            $"bulk action 'approveAll' of {Sample}ApproveAllAction: permission is 'reviews.notes.manage' in the assembly and 'reviews.approve' in the manifest",
             $"page of {Sample}ReviewsPage: route is '/reviews' in the assembly and '/review' in the manifest",
             $"field editor of {Sample}RatingEditor: fieldType is 'rating' in the assembly and 'stars' in the manifest",
         ]);
@@ -245,7 +245,7 @@ public sealed class AdminPluginManifestTests
             "name is 'reviews' in the assembly and 'review' in the manifest",
             "adminRange is '[1.0.0,2.0.0)' in the assembly and not set in the manifest",
             $"menu item 'Reviews.Menu' of {Sample}ReviewsPage: section is 'content' in the assembly and 'settings' in the manifest",
-            $"menu item 'Reviews.Menu' of {Sample}ReviewsPage: icon is 'comment' in the assembly and not set in the manifest",
+            $"menu item 'Reviews.Menu' of {Sample}ReviewsPage: icon is 'message-square' in the assembly and not set in the manifest",
             $"menu item 'Reviews.Menu' of {Sample}ReviewsPage: order is '10' in the assembly and '0' in the manifest",
             $"widget 'Reviews.Widget.Title' of {Sample}LatestReviewsWidget: size is 'small' in the assembly and 'wide' in the manifest",
             $"widget 'Reviews.Widget.Title' of {Sample}LatestReviewsWidget: role is 'editor' in the assembly and 'author' in the manifest",
@@ -294,6 +294,21 @@ public sealed class AdminPluginManifestTests
         Should.Throw<InvalidOperationException>(() => AdminPluginManifestCheck.FromAssembly(assembly));
     }
 
+    // The host serves the app for a last segment without a dot only, so a route of the admin's own is held to what a half's is.
+    [Fact]
+    public void NoRouteOfTheAdminHasADotInItsLastSegment()
+    {
+        var routes = new[] { typeof(AdminApp).Assembly, typeof(CommonResources).Assembly }
+            .SelectMany(assembly => assembly.GetTypes())
+            .SelectMany(type => type.GetCustomAttributes<Microsoft.AspNetCore.Components.RouteAttribute>())
+            .Select(route => route.Template)
+            .ToList();
+
+        routes.ShouldNotBeEmpty();
+        routes.Where(route => route.Split('/', StringSplitOptions.RemoveEmptyEntries) is [.., var last] && last is not ['{', .., '}'] && last.Contains('.', StringComparison.Ordinal))
+            .ShouldBeEmpty();
+    }
+
     // The careless half of the tests (FluentCMS.Admin.Plugins.Careless) declares what the admin could not use.
     [Fact]
     public void ADeclarationTheAdminCouldNotUseIsNamed()
@@ -307,11 +322,11 @@ public sealed class AdminPluginManifestTests
             "the plugin's name 'system' is a reserved first segment of the admin's routes",
             $"AdminRange 'soon' of {Types}CarelessPlugin is not a range of versions, such as [1.0.0,2.0.0)",
             $"{Types}CarelessPlugin does not implement IAdminPlugin",
-            $"entry action 'careless' of {Types}CarelessAction: the class does not derive from EntryActionBase",
             $"bulk action 'careless' of {Types}CarelessAction: the class does not derive from BulkActionBase",
             $"field action 'careless' of {Types}CarelessAction: the class does not derive from FieldActionBase",
             $"field action 'careless' of {Types}CarelessAction: FieldsFrom '../ai/fields#fields' is not a read of the Management API and a member of its answer, such as ai/fields#fields",
             $"service 'System.IDisposable' of {Types}CarelessAction: the class does not implement it",
+            $"page '/system/export.csv' of {Types}CarelessFile: its last segment has a dot, which a host takes for a file, so the page cannot be opened by its address",
             $"menu item 'Careless.Menu' of {Types}CarelessMenuItem: the component declares no [AdminPage] for it to link to",
             $"field editor 'careless' of {Types}CarelessMenuItem: the class does not derive from FieldEditorBase",
             $"list cell 'careless' of {Types}CarelessMenuItem: the class does not derive from ListCellBase",
@@ -319,6 +334,7 @@ public sealed class AdminPluginManifestTests
             $"page '/system/careless' of {Types}CarelessPage: the component has no @page of that route, so the router cannot find it",
             $"page '/system/careless/other' of {Types}CarelessPage: the component has no @page of that route, so the router cannot find it",
             $"page '/system/careless/other' of {Types}CarelessPage: InstanceOnly needs a Permission for the user to hold for the instance, and without one the shell shows the page to no one",
+            $"page '/system/careless/other' of {Types}CarelessPage: AllResources needs a Permission for the user to hold with no limit to resources, and without one it does nothing",
             $"pages '/system/careless' and '/system/careless/other' of {Types}CarelessPage: the router gives both routes the same parameters, so the shell asks for what each needs on either, and a caller who may open only one opens neither; give them one permission, or put them in two classes",
             $"menu item 'Careless.Pages' of {Types}CarelessPage: the component has several pages, so the item must name its Route",
             $"settings page 'careless' of {Types}CarelessPage: the class does not derive from IComponent",
@@ -381,6 +397,27 @@ public sealed class AdminPluginManifestTests
         var differences = AdminPluginManifestCheck.Compare(manifest, declared, [resources]);
 
         differences.Any(difference => difference.EndsWith($"labels has no text for '{resources}', a culture the half has resources in", StringComparison.Ordinal)).ShouldBe(!covered);
+    }
+
+    // A page's title and group are named in the breadcrumbs before the half loads, so the file holds their texts, as a menu
+    // item's.
+    [Fact]
+    public void APageTitleOrGroupWithoutItsTextsIsNamed()
+    {
+        var declared = Labelled(AdminPluginManifestCheck.FromAssembly(Half));
+        declared = declared with { Pages = [.. declared.Pages.Select(page => page.Route == "/reviews" ? page with { Title = "Reviews.Title", Group = "Reviews.Group" } : page)] };
+        var manifest = declared with
+        {
+            Pages = [.. declared.Pages.Select(page => page.Title is null ? page : page with { GroupLabels = new Dictionary<string, string> { ["en"] = "Reviews", ["fr"] = "" } })],
+        };
+
+        AdminPluginManifestCheck.Compare(manifest, declared, ["fr"]).Where(difference => difference.StartsWith("page ", StringComparison.Ordinal)).ShouldBe(
+        [
+            $"page '/reviews' of {typeof(ReviewsPage).FullName}: titleLabels has no text for 'en', which the breadcrumbs show when it has none of the interface culture",
+            $"page '/reviews' of {typeof(ReviewsPage).FullName}: the group for 'fr' is empty",
+            $"page '/reviews' of {typeof(ReviewsPage).FullName}: titleLabels has no text for 'fr', a culture the half has resources in",
+            $"page '/reviews' of {typeof(ReviewsPage).FullName}: groupLabels has no text for 'fr', a culture the half has resources in",
+        ]);
     }
 
     // The texts of the menu items, which only the file has.

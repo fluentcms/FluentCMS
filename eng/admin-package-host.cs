@@ -4,18 +4,16 @@
 // - package: no app project; it serves the package's first-party build at /admin: the page with its base, config.json from
 //   configuration, a fingerprinted file of the framework cached for good and in Brotli, a client route and a first-party half.
 // - app <project> <half>: the host references an admin app's project and serves that app, which holds the half.
-// - icons <project> <half>: as app, with a package reference of the host's own to the component library's icons, which then
-//   stay in its publish.
-// - client: the host references a WebAssembly project that is no admin app, which the package's build does not take for one:
-//   both claim _framework/, so the build stops on conflicting assets, where taking it for an admin app would leave the host
-//   with no admin to serve.
+// - client: the host references a WebAssembly project that is no admin app and has an index.html and a config.json of its own
+//   in wwwroot, served by UseStaticFiles() before UseFluentCms(). The package's build is under a base path of its own,
+//   _content/FluentCMS.Admin.Hosting/ (#3459), so none of them conflicts with it, and the host serves the package's build at
+//   /admin, not the project's files nor the build's raw index.html: the package does not take the project for an admin app.
 //
-// In every mode but icons and client the publish root holds no icon assembly of the component library and deps.json names none. It names each
-// check that fails and exits with 1. The work folder is outside the repository, whose Directory.Packages.props would pin the
+// It names each check that fails and exits with 1. The work folder is outside the repository, whose Directory.Packages.props would pin the
 // packages. Packages restore into admin-host-packages beside it, shared by the runs, with every FluentCMS package removed first,
 // so that one is never taken from an earlier pack of the same version.
 //
-//   dotnet run eng/admin-package-host.cs -- <folder feed> <version> <work folder> [package | app|icons <project> <half> | client]
+//   dotnet run eng/admin-package-host.cs -- <folder feed> <version> <work folder> [package | app <project> <half> | client]
 
 // A file-based app publishes with Native AOT by default, which would restore the ILCompiler package for nothing.
 #:property PublishAot=false
@@ -26,14 +24,13 @@ using System.Net.Sockets;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-const string Icons = "Microsoft.FluentUI.AspNetCore.Components.Icons";
 const string FirstPartyHalf = "FluentCMS.Plugins.Media.Admin";
 const string Branding = "Packaged admin";
 
 var mode = args.Length > 3 ? args[3] : "package";
-if (!((args.Length == 3 || (args.Length == 4 && mode is "package" or "client") || (args.Length == 6 && mode is "app" or "icons")) && Directory.Exists(args[0])))
+if (!((args.Length == 3 || (args.Length == 4 && mode is "package" or "client") || (args.Length == 6 && mode == "app")) && Directory.Exists(args[0])))
 {
-    Console.Error.WriteLine("usage: dotnet run eng/admin-package-host.cs -- <folder feed> <version> <work folder> [package | app|icons <project> <half> | client]");
+    Console.Error.WriteLine("usage: dotnet run eng/admin-package-host.cs -- <folder feed> <version> <work folder> [package | app <project> <half> | client]");
     return 2;
 }
 
@@ -56,7 +53,8 @@ foreach (var cached in Directory.Exists(packages) ? Directory.GetDirectories(pac
 }
 
 Directory.CreateDirectory(host);
-File.WriteAllText(Path.Combine(host, "nuget.config"), $"""
+// In the work folder above the projects: a Web project would publish a nuget.config of its own folder.
+File.WriteAllText(Path.Combine(work, "nuget.config"), $"""
     <?xml version="1.0" encoding="utf-8"?>
     <configuration>
       <packageSources>
@@ -71,11 +69,6 @@ var references = new List<string>();
 if (app is not null)
 {
     references.Add($"<ProjectReference Include=\"{app}\" />");
-}
-
-if (mode == "icons")
-{
-    references.Add($"<PackageReference Include=\"{Icons}\" Version=\"{Pinned(Icons)}\" />");
 }
 
 if (mode == "client")
@@ -94,8 +87,10 @@ if (mode == "client")
         </Project>
         """);
     File.WriteAllText(Path.Combine(client, "Program.cs"), "await Microsoft.AspNetCore.Components.WebAssembly.Hosting.WebAssemblyHostBuilder.CreateDefault(args).Build().RunAsync();\n");
-    File.Copy(Path.Combine(host, "nuget.config"), Path.Combine(client, "nuget.config"));
     references.Add($"<ProjectReference Include=\"{Path.Combine(client, "Client.csproj")}\" />");
+    Directory.CreateDirectory(Path.Combine(host, "wwwroot"));
+    File.WriteAllText(Path.Combine(host, "wwwroot", "index.html"), "<!DOCTYPE html><title>The host's own page</title>\n");
+    File.WriteAllText(Path.Combine(host, "wwwroot", "config.json"), "{ \"host\": true }\n");
 }
 
 File.WriteAllText(Path.Combine(host, "Host.csproj"), $"""
@@ -112,7 +107,7 @@ File.WriteAllText(Path.Combine(host, "Host.csproj"), $"""
       </ItemGroup>
     </Project>
     """);
-File.WriteAllText(Path.Combine(host, "Program.cs"), """
+File.WriteAllText(Path.Combine(host, "Program.cs"), $"""
     using FluentCMS.Admin.Hosting;
     using FluentCMS.Core.DependencyInjection;
     using FluentCMS.Data.Sqlite;
@@ -121,6 +116,7 @@ File.WriteAllText(Path.Combine(host, "Program.cs"), """
     builder.Services.AddFluentCms(cms => cms.UseSqlite(builder.Configuration.GetConnectionString("cms")).AddAdmin());
 
     var app = builder.Build();
+    {(mode == "client" ? "app.UseStaticFiles();" : "")}
     app.UseFluentCms();
     app.MapFluentCms();
     app.MapFluentCmsAdmin();
@@ -131,40 +127,15 @@ var problems = new List<string>();
 var what = mode switch
 {
     "app" => $"the app {Path.GetFileNameWithoutExtension(app)}",
-    "icons" => $"the app {Path.GetFileNameWithoutExtension(app)} beside a reference of the host's own to the icons",
-    "client" => "the package's build beside a WebAssembly project that is no admin app",
+    "client" => "the package's build beside a WebAssembly project that is no admin app and the host's own index.html and config.json",
     _ => "the package's build",
 };
 
 var (exitCode, output) = Run("dotnet", "publish", host, "-c", "Release", "-o", publish, "-nologo", $"-p:RestorePackagesPath={packages}");
-if (mode == "client")
-{
-    Expect(exitCode != 0 && output.Contains("Conflicting assets with the same target path '_framework/", StringComparison.Ordinal),
-        "the publish stops on the conflicting _framework/ files and does not take the project for an admin app");
-    if (problems.Count > 0)
-    {
-        Console.WriteLine(output);
-    }
-
-    return Report(problems);
-}
-
 if (exitCode != 0)
 {
     Console.WriteLine(output);
     return Report([$"The host of {what} did not publish."]);
-}
-
-var iconFiles = Directory.EnumerateFiles(publish).Select(Path.GetFileName).Where(name => name!.StartsWith(Icons, StringComparison.Ordinal)).ToList();
-var namesIcons = File.ReadAllText(Path.Combine(publish, "Host.deps.json")).Contains(Icons, StringComparison.Ordinal);
-if (mode == "icons")
-{
-    Expect(iconFiles.Count > 0 && namesIcons, "the publish root and deps.json keep the icon assemblies the host references itself");
-}
-else
-{
-    Expect(iconFiles.Count == 0, $"the publish root holds no {Icons} assembly");
-    Expect(!namesIcons, $"deps.json names no {Icons}");
 }
 
 var fingerprinted = FingerprintedFile(Path.Combine(publish, "Host.staticwebassets.endpoints.json"));
@@ -223,6 +194,16 @@ try
         using var file = await http.SendAsync(request);
         Expect(file.StatusCode == HttpStatusCode.OK && file.Content.Headers.ContentEncoding.Contains("br"), $"/admin/{fingerprinted} answers its Brotli copy");
         Expect(file.Headers.CacheControl?.ToString().Contains("immutable", StringComparison.Ordinal) == true, $"/admin/{fingerprinted} is cached for good");
+    }
+
+    if (mode == "client")
+    {
+        using var script = await http.GetAsync("/admin/_framework/blazor.webassembly.js");
+        Expect(script.StatusCode == HttpStatusCode.OK && !html.Contains("The host's own page", StringComparison.Ordinal), "/admin serves the package's build, not the project's or the host's files");
+        using var raw = await http.GetAsync("/admin/index.html");
+        Expect(await raw.Content.ReadAsStringAsync() == html, "/admin/index.html is the page with its base set, not the raw file, behind the host's UseStaticFiles()");
+        using var own = await http.GetAsync("/index.html");
+        Expect((await own.Content.ReadAsStringAsync()).Contains("The host's own page", StringComparison.Ordinal), "the host's UseStaticFiles() serves its own index.html");
     }
 
     using var plugins = await http.GetAsync("/admin/fluentcms-admin.plugins.json");
@@ -315,16 +296,20 @@ static int FreePort()
     return ((IPEndPoint)listener.LocalEndpoint).Port;
 }
 
-// A route of the publish's endpoints under _framework/ with a fingerprint, cached for good, that has a Brotli copy.
+// A route of the publish's endpoints under _framework/ with a fingerprint, cached for good, that has a Brotli copy, from the
+// admin's base: the package's build is under _content/FluentCMS.Admin.Hosting/, an app's project at the root.
 static string? FingerprintedFile(string manifest)
 {
     using var document = JsonDocument.Parse(File.ReadAllText(manifest));
-    return document.RootElement.GetProperty("Endpoints").EnumerateArray()
-        .Where(endpoint => endpoint.GetProperty("Route").GetString()!.StartsWith("_framework/", StringComparison.Ordinal)
+    var endpoints = document.RootElement.GetProperty("Endpoints").EnumerateArray().ToList();
+    const string PackageBase = "_content/FluentCMS.Admin.Hosting/";
+    var prefix = endpoints.Any(endpoint => endpoint.GetProperty("Route").GetString() == PackageBase + "index.html") ? PackageBase : "";
+    return endpoints
+        .Where(endpoint => endpoint.GetProperty("Route").GetString()!.StartsWith(prefix + "_framework/", StringComparison.Ordinal)
             && endpoint.GetProperty("Route").GetString()!.EndsWith(".wasm", StringComparison.Ordinal)
             && endpoint.GetProperty("EndpointProperties").EnumerateArray().Any(property => property.GetProperty("Name").GetString() == "fingerprint")
             && endpoint.GetProperty("Selectors").EnumerateArray().Any(selector => selector.GetProperty("Value").GetString() == "br")
             && endpoint.GetProperty("ResponseHeaders").EnumerateArray().Any(header => header.GetProperty("Value").GetString()!.Contains("immutable", StringComparison.Ordinal)))
-        .Select(endpoint => endpoint.GetProperty("Route").GetString())
+        .Select(endpoint => endpoint.GetProperty("Route").GetString()![prefix.Length..])
         .FirstOrDefault();
 }

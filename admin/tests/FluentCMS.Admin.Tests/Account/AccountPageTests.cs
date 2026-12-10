@@ -1,15 +1,10 @@
-using System.Globalization;
 using System.Net;
 using System.Text.Json.Nodes;
-using AngleSharp.Dom;
 using Bunit;
 using FluentCMS.Admin.Administration.Account;
-using FluentCMS.Admin.Components;
-using FluentCMS.Admin.Interop;
-using FluentCMS.Admin.Localization;
-using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Shell;
-using FluentCMS.Admin.Tests.Authentication;
+using FluentCMS.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
@@ -17,20 +12,132 @@ using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
 
 namespace FluentCMS.Admin.Tests.Account;
 
-// The sessions, external logins, password link, theme, language, time zone and formats of the account page.
+// The tabs of the account page, the preferences, the password, the sessions, the external logins and the consents to MCP
+// clients, with the refusals of each.
 public sealed class AccountPageTests : AccountTestContext
 {
     private static readonly Guid Admin = new("0193a1b2-0000-7000-8000-0000000000c1");
     private static readonly Guid Phone = new("0193a1b2-0000-7000-8000-0000000000c2");
+    private static readonly Guid Desktop = new("0193a1b2-0000-7000-8000-0000000000d1");
     private const string Morning = "2026-11-16T09:30:00+00:00";
-    private const string Evening = "2026-11-15T18:05:00+00:00";
-    private const string Card = "Preferences";
 
-    // As the page writes a sign-in's time, in the culture and time zone of the test.
-    private string When(string moment) => Services.GetRequiredService<FormatService>().DateTime(DateTimeOffset.Parse(moment, System.Globalization.CultureInfo.InvariantCulture));
+    [Theory]
+    [InlineData("account", "Preferences", "Appearance")]
+    [InlineData("account?tab=sign-in", "Sign-in", "Password")]
+    [InlineData("account?tab=SESSIONS", "Sessions", "Sessions")]
+    [InlineData("account?tab=nothing", "Preferences", "Appearance")]
+    [InlineData("account?tab=mcp", "Preferences", "Appearance")]
+    public void TheTabIsChosenFromTheQuery(string route, string tab, string firstCard)
+    {
+        var app = Load(route);
+
+        app.Find("main .fl-tabs__tab[aria-current=page]").TextContent.ShouldStartWith(tab);
+        Shown(app).QuerySelector("section.fl-card h2")!.TextContent.ShouldBe(firstCard);
+        app.FindAll("main .fl-tabs__tab").Select(link => link.GetAttribute("href")).ShouldBe(["account", "account?tab=sign-in", "account?tab=sessions"]);
+    }
 
     [Fact]
-    public void TheSessionsAreListedAndTheOneEndedGoesWithFocusOnTheResult()
+    public void TheTabsCountTheSessionsAndTheClientsAndMarkARequiredSecondFactor()
+    {
+        AddSession(Admin, "FluentCMS admin");
+        AddSession(Phone, "Phone app");
+        Management.TwoFactor = Status(enabled: false, left: 0, required: true);
+        Management.Plugins[MainSite].Add(Plugin(AccountConsentsApi.Plugin, enabled: true));
+        Management.Answer = (method, path) => path == "mcp/consents" ? Json(new JsonObject { ["items"] = new JsonArray(Consent(Desktop, "Desktop agent", active: true)) }) : null;
+
+        var app = Load();
+
+        app.WaitForAssertion(() => app.FindAll("main .fl-tabs__tab").Select(link => link.TextContent.Trim())
+            .ShouldBe(["Preferences", "Sign-in", "Sessions 2", "MCP clients 1"]));
+        app.FindAll("main .fl-tabs__tab")[1].GetAttribute("aria-label").ShouldBe("Sign-in, a role of yours requires two-factor sign-in");
+    }
+
+    [Fact]
+    public void SaveIsOffUntilAPreferenceChangesAndSendsOnlyWhatChanged()
+    {
+        var app = Load();
+        var save = Button(Card(app, "Language and formats"), "Save preferences");
+        save.HasAttribute("disabled").ShouldBeTrue();
+
+        Choose(app, "account-zone", "Europe/Berlin");
+
+        app.WaitForAssertion(() => Button(Card(app, "Language and formats"), "Save preferences").HasAttribute("disabled").ShouldBeFalse());
+        Button(Card(app, "Language and formats"), "Save preferences").Click();
+
+        app.WaitForAssertion(() => Toasts(app).ShouldContain("The preferences are saved."));
+        Management.Calls.Single(call => call.Method == HttpMethod.Patch).Body.ShouldBe("""{"timeZone":"Europe/Berlin"}""");
+        Button(Card(app, "Language and formats"), "Save preferences").HasAttribute("disabled").ShouldBeTrue();
+    }
+
+    [Fact]
+    public void AValueTheServerRefusesIsNamedOnItsFieldAndInTheCard()
+    {
+        Management.Answer = (method, path) => method == HttpMethod.Patch ? Problem(HttpStatusCode.BadRequest, "FCMS1001", "timeZone") : null;
+        var app = Load();
+
+        Choose(app, "account-zone", "Europe/Berlin");
+        Button(Card(app, "Language and formats"), "Save preferences").Click();
+
+        app.WaitForAssertion(() => Alert(Card(app, "Language and formats")).ShouldBe("The preferences are not saved: the server does not know a value."));
+        Card(app, "Language and formats").TextContent.ShouldContain("The server does not know this value. Choose another.");
+        Toasts(app).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void AKeyOrAServiceAccountHasNoPreferencesTwoFactorOrLogins()
+    {
+        Management.Answer = (method, path) => path is "me/preferences" or "me/two-factor" or "me/logins" ? Problem(HttpStatusCode.Forbidden, "FCMS2001") : null;
+
+        var app = Load();
+
+        Card(app, "Language and formats").TextContent.ShouldContain("Only a user has this.");
+        Card(app, "Two-factor sign-in").TextContent.ShouldContain("Only a user has this.");
+        app.WaitForAssertion(() => Card(app, "External logins").TextContent.ShouldContain("Only a user has this."));
+    }
+
+    [Fact]
+    public void TheThemeIsChosenInTheTabAndNotSavedWithThePreferences()
+    {
+        var app = Load();
+        var appearance = Card(app, "Appearance");
+        appearance.QuerySelector(".fl-segmented__item input:checked")!.ParentElement!.TextContent.Trim().ShouldBe("System");
+
+        appearance.QuerySelectorAll(".fl-segmented__item").Single(item => item.TextContent.Trim() == "Dark").QuerySelector("input")!.Change("dark");
+
+        app.WaitForAssertion(() => Services.GetRequiredService<ShellTheme>().Mode.ShouldBe(FlTheme.Dark));
+        Card(app, "Appearance").QuerySelector(".fl-segmented__item input:checked")!.ParentElement!.TextContent.Trim().ShouldBe("Dark");
+        Management.Calls.ShouldNotContain(call => call.Path == "me/preferences" && call.Method != HttpMethod.Get);
+    }
+
+    [Fact]
+    public void ThePasswordIsChangedOnTheHostedPageThroughTheSession()
+    {
+        var app = Load("account?tab=sign-in");
+
+        Button(Card(app, "Password"), "Change your password").Click();
+
+        PasswordChanges.ShouldBe(["https://cms.example.com/account/change-password"]);
+    }
+
+    // The link keeps the browser's own action, so that a modified click opens or saves the page elsewhere; only a plain click
+    // marks the tab and leaves through the session.
+    [Fact]
+    public void AClickWithAModifierLeavesThePasswordLinkToTheBrowser()
+    {
+        var app = Load("account?tab=sign-in");
+        var link = Button(Card(app, "Password"), "Change your password");
+        link.Attributes.Select(attribute => attribute.Name).ShouldNotContain(name => name.Contains("preventdefault", StringComparison.OrdinalIgnoreCase));
+
+        link.Click(new MouseEventArgs { CtrlKey = true });
+        link.Click(new MouseEventArgs { MetaKey = true });
+        link.Click(new MouseEventArgs { ShiftKey = true });
+        link.Click(new MouseEventArgs { AltKey = true });
+
+        PasswordChanges.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void ASessionIsEndedAfterTheQuestionWithAToast()
     {
         AddSession(Admin, "FluentCMS admin");
         AddSession(Phone, "Phone app");
@@ -44,34 +151,35 @@ public sealed class AccountPageTests : AccountTestContext
 
             return null;
         };
-        var app = Load();
-        var sessions = Section(app, "Sessions");
-        sessions.TextContent.ShouldContain("It does not sign the browser out of the sign-in server");
-        Names(sessions).ShouldBe(["FluentCMS admin", "Phone app"]);
+        var app = Load("account?tab=sessions");
 
-        Button(sessions, $"End, the sign-in of Phone app at {When(Morning)}").Click();
+        var buttons = Card(app, "Sessions").QuerySelectorAll("button");
+        buttons[^1].Click();
+        app.WaitForAssertion(() => Dialog(app, "account-end-session-dialog").TextContent.ShouldContain("Phone app"));
+        Management.Calls.ShouldNotContain(call => call.Method == HttpMethod.Delete);
+        Button(Dialog(app, "account-end-session-dialog"), "End the session").Click();
 
-        app.WaitForAssertion(() => Names(Section(app, "Sessions")).ShouldBe(["FluentCMS admin"]));
-        Message(app, "Sessions").ShouldBe("The sign-in of Phone app is ended.");
+        app.WaitForAssertion(() => Toasts(app).ShouldContain("The session of Phone app is ended."));
         Management.Calls.ShouldContain(call => call.Method == HttpMethod.Delete && call.Path == $"me/sessions/{Phone:D}");
-        Management.Count("me/sessions").ShouldBe(2);
-        app.WaitForAssertion(() => ShouldBeFocused<AccountSessions>(app, "messageElement"));
+        app.WaitForAssertion(() => app.Find("main .fl-tabs__tab[href='account?tab=sessions']").TextContent.Trim().ShouldBe("Sessions 1"));
     }
 
     [Fact]
-    public void TwoSignInsOfOneAppAreToldApartByTheirTime()
+    public void ASessionEndedMeanwhileIsSaidInTheCardAndTheListReadAgain()
     {
-        AddSession(Admin, "FluentCMS admin", Morning);
-        AddSession(Phone, "FluentCMS admin", Evening);
+        AddSession(Admin, "FluentCMS admin");
+        Management.Answer = (method, path) => method == HttpMethod.Delete ? Problem(HttpStatusCode.NotFound, "FCMS3047") : null;
+        var app = Load("account?tab=sessions");
 
-        var app = Load();
+        EndFirstSession(app);
 
-        Section(app, "Sessions").QuerySelectorAll("fluent-button").Select(button => button.TextContent.Trim()).ShouldBe(
-            [$"End, the sign-in of FluentCMS admin at {When(Morning)}", $"End, the sign-in of FluentCMS admin at {When(Evening)}"]);
+        app.WaitForAssertion(() => Alert(Card(app, "Sessions")).ShouldBe("That session had ended already."));
+        Management.Count("me/sessions").ShouldBe(2);
+        Toasts(app).ShouldBeEmpty();
     }
 
     [Fact]
-    public void EndingTheSessionOfThisTabLeavesTheSignInToTheSession()
+    public void EndingTheSessionOfThisTabSaysSoInPlaceOfTheRows()
     {
         AddSession(Admin, "FluentCMS admin");
         var ended = false;
@@ -81,12 +189,13 @@ public sealed class AccountPageTests : AccountTestContext
             ("GET", "me/sessions", true) => Problem(HttpStatusCode.Unauthorized, "FCMS3102"),
             _ => null,
         };
-        var app = Load();
+        var app = Load("account?tab=sessions");
 
-        Button(Section(app, "Sessions"), $"End, the sign-in of FluentCMS admin at {When(Morning)}").Click();
+        EndFirstSession(app);
 
-        app.WaitForAssertion(() => Section(app, "Sessions").TextContent.ShouldContain("The sign-in of this tab has ended. The admin signs in again."));
-        Section(app, "Sessions").QuerySelectorAll("fluent-button").ShouldBeEmpty();
+        app.WaitForAssertion(() => Card(app, "Sessions").TextContent.ShouldContain("The sign-in of this tab has ended. The admin signs in again."));
+        Card(app, "Sessions").QuerySelectorAll("button").ShouldBeEmpty();
+        app.Find("main .fl-tabs__tab[href='account?tab=sessions']").TextContent.Trim().ShouldBe("Sessions");
 
         HttpResponseMessage Ended()
         {
@@ -95,411 +204,149 @@ public sealed class AccountPageTests : AccountTestContext
         }
     }
 
+    // A blank name falls back as a missing one does: the library's list refuses an item without a label.
     [Fact]
-    public void ASessionEndedMeanwhileIsSaidAndTheListReadAgain()
+    public void ASessionWithABlankClientNameIsNamedByItsClientOrAsAnApp()
     {
-        AddSession(Admin, "FluentCMS admin");
-        Management.Answer = (method, path) => method == HttpMethod.Delete ? Problem(HttpStatusCode.NotFound, "FCMS3047") : null;
-        var app = Load();
+        Management.Sessions.Add(new JsonObject { ["id"] = Guid.NewGuid(), ["clientId"] = "cli", ["clientName"] = "", ["createdAt"] = Morning, ["scopes"] = new JsonArray() });
+        Management.Sessions.Add(new JsonObject { ["id"] = Guid.NewGuid(), ["clientId"] = " ", ["clientName"] = " ", ["createdAt"] = Morning, ["scopes"] = new JsonArray() });
 
-        Button(Section(app, "Sessions"), $"End, the sign-in of FluentCMS admin at {When(Morning)}").Click();
+        var app = Load("account?tab=sessions");
 
-        app.WaitForAssertion(() => Message(app, "Sessions").ShouldBe("That session had ended already."));
-        Management.Count("me/sessions").ShouldBe(2);
+        app.WaitForAssertion(() => Card(app, "Sessions").QuerySelectorAll(".fl-sortable-list__item .fl-avatar__text > span")
+            .Select(name => name.TextContent.Trim()).ShouldContain("cli"));
+        Card(app, "Sessions").QuerySelectorAll(".fl-sortable-list__item .fl-avatar__text > span").Select(name => name.TextContent.Trim()).ShouldContain("An app");
     }
 
     [Fact]
-    public void AnEndTheServerDoesNotAnswerKeepsTheRowAndTheButtons()
+    public void ALoginIsRemovedAfterTheQuestionAndTheTabSignsInAgain()
     {
-        AddSession(Admin, "FluentCMS admin");
-        Management.Answer = (method, path) => method == HttpMethod.Delete ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) : null;
-        var app = Load();
+        Management.Logins.Add(new JsonObject { ["provider"] = "GitHub", ["providerKey"] = "1", ["displayName"] = "GitHub" });
+        Management.Answer = (method, path) => method == HttpMethod.Delete ? NoContent() : null;
+        var app = Load("account?tab=sign-in");
+        var reads = Management.Count("me/logins");
 
-        Button(Section(app, "Sessions"), $"End, the sign-in of FluentCMS admin at {When(Morning)}").Click();
-
-        app.WaitForAssertion(() => Message(app, "Sessions").ShouldBe("The session could not be ended. Try again."));
-        Names(Section(app, "Sessions")).ShouldBe(["FluentCMS admin"]);
-        Section(app, "Sessions").QuerySelector("fluent-button")!.HasAttribute("disabled").ShouldBeFalse();
-    }
-
-    [Fact]
-    public void AKeyOrAServiceAccountGetsTheRefusalOfTheTwoFactorAndLoginsRoutes()
-    {
-        Management.Answer = (method, path) => path is "me/two-factor" or "me/logins" ? Problem(HttpStatusCode.Forbidden, "FCMS2001") : null;
-
-        var app = Load();
-
-        Section(app, "Two-factor sign-in").TextContent.ShouldContain("Only a user has this.");
-        Section(app, "External logins").TextContent.ShouldContain("Only a user has this.");
-        Section(app, "Sessions").TextContent.ShouldContain("You have no session.");
-    }
-
-    [Fact]
-    public void ASectionTheServerDoesNotAnswerOffersToTryAgain()
-    {
-        var failing = true;
-        Management.Answer = (method, path) => failing && path == "me/logins" ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) : null;
-        var app = Load();
-        Section(app, "External logins").TextContent.ShouldContain("This could not be read.");
-
-        failing = false;
-        Button(Section(app, "External logins"), "Try again").Click();
-
-        app.WaitForAssertion(() => Section(app, "External logins").TextContent.ShouldContain("No external login is linked to your account."));
-    }
-
-    [Fact]
-    public void AnExternalLoginIsListedAndRemovedAndTheTabSignsInAgain()
-    {
-        Management.Logins.Add(Login("corp", "Corporate sign-in"));
-        Management.Logins.Add(Login("github", null));
-        Management.Answer = (method, path) => method == HttpMethod.Delete && path == "me/logins/github" ? NoContent() : null;
-        var app = Load();
-        Names(Section(app, "External logins")).ShouldBe(["Corporate sign-in", "github"]);
-        Section(app, "External logins").TextContent.ShouldContain("Removing one ends your sessions, so you sign in again at once.");
-
-        Button(Section(app, "External logins"), "Remove, the login of github").Click();
+        Button(Card(app, "External logins"), "Remove…, the login of GitHub").Click();
+        app.WaitForAssertion(() => Dialog(app, "account-remove-login-dialog").TextContent.ShouldContain("You can no longer sign in with GitHub."));
+        Button(Dialog(app, "account-remove-login-dialog"), "Remove the login").Click();
 
         app.WaitForAssertion(() => SignIns.ShouldBe([AccountPage.Route]));
-        Message(app, "External logins").ShouldBe("The login of github is removed.");
+        Management.Calls.ShouldContain(call => call.Method == HttpMethod.Delete && call.Path == "me/logins/GitHub");
+        Toasts(app).ShouldContain("The login of GitHub is removed.");
+
+        // The removal revoked the token a read would use.
+        Management.Count("me/logins").ShouldBe(reads);
     }
 
-    [Fact]
-    public void ASignInThatCannotStartAfterARemovalIsSaid()
+    // The sign-in after a removal fails: the card says so, and the removed login is no longer listed, the last one included.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void AFailedSignInAfterARemovalIsShownWhateverIsLeft(int logins)
     {
-        Management.Logins.Add(Login("github", null));
-        Management.Answer = (method, path) => method == HttpMethod.Delete ? NoContent() : null;
-        var app = Load();
-        FailSignIn();
-
-        Button(Section(app, "External logins"), "Remove, the login of github").Click();
-
-        app.WaitForAssertion(() => Message(app, "External logins").ShouldBe("The sign-in server could not be reached to sign you in again. Reload the page to sign in."));
-        Section(app, "External logins").QuerySelector("fluent-button")!.HasAttribute("disabled").ShouldBeFalse();
-    }
-
-    [Fact]
-    public void TheLastWayToSignInStays()
-    {
-        Management.Logins.Add(Login("corp", "Corporate sign-in"));
-        Management.Answer = (method, path) => method == HttpMethod.Delete ? Problem(HttpStatusCode.Conflict, "FCMS3090", "provider") : null;
-        var app = Load();
-
-        Button(Section(app, "External logins"), "Remove, the login of Corporate sign-in").Click();
-
-        app.WaitForAssertion(() => Message(app, "External logins")
-            .ShouldBe("This login is your last way to sign in, so it stays. Link another provider or set a password first."));
-        Names(Section(app, "External logins")).ShouldBe(["Corporate sign-in"]);
-        SignIns.ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void ALoginRemovedMeanwhileIsSaidAndTheListReadAgain()
-    {
-        Management.Logins.Add(Login("corp", "Corporate sign-in"));
-        Management.Answer = (method, path) =>
+        Management.Logins.Add(new JsonObject { ["provider"] = "GitHub", ["providerKey"] = "1", ["displayName"] = "GitHub" });
+        if (logins == 2)
         {
-            if (method == HttpMethod.Delete)
-            {
-                Management.Logins.Clear();
-                return Problem(HttpStatusCode.UnprocessableEntity, "FCMS3091", "provider");
-            }
-
-            return null;
-        };
-        var app = Load();
-
-        Button(Section(app, "External logins"), "Remove, the login of Corporate sign-in").Click();
-
-        app.WaitForAssertion(() => Message(app, "External logins").ShouldBe("That login was removed already."));
-        Section(app, "External logins").TextContent.ShouldContain("No external login is linked to your account.");
-        SignIns.ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void ARemovalTheServerDoesNotAnswerIsSaid()
-    {
-        Management.Logins.Add(Login("corp", "Corporate sign-in"));
-        Management.Answer = (method, path) => method == HttpMethod.Delete ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) : null;
-        var app = Load();
-
-        Button(Section(app, "External logins"), "Remove, the login of Corporate sign-in").Click();
-
-        app.WaitForAssertion(() => Message(app, "External logins").ShouldBe("The login could not be removed. Try again."));
-        Section(app, "External logins").QuerySelector("fluent-button")!.HasAttribute("disabled").ShouldBeFalse();
-    }
-
-    [Fact]
-    public void ThePasswordIsChangedOnTheHostedPageInTheSameTabWhichReturnsHereOnTheSameOrigin()
-    {
-        var app = Load(configuration: """{ "apiBaseUrl": "http://localhost" }""");
-
-        var password = Section(app, "Password");
-        var link = password.QuerySelector("a")!;
-        link.GetAttribute("href").ShouldBe("http://localhost/account/change-password?ReturnUrl=%2Faccount");
-        link.HasAttribute("target").ShouldBeFalse();
-        password.TextContent.ShouldContain("brings you back here");
-
-        link.Click();
-
-        PasswordChanges.ShouldBe(["http://localhost/account/change-password?ReturnUrl=%2Faccount"]);
-        SignIns.ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void OnAnotherOriginThePasswordLinkIsUnderTheAuthoritysPathBaseAndSaysItDoesNotComeBack()
-    {
-        var app = Load(configuration: """{ "apiBaseUrl": "https://cms.example.com", "authority": "https://cms.example.com/cms" }""");
-
-        var password = Section(app, "Password");
-        password.QuerySelector("a")!.GetAttribute("href").ShouldBe("https://cms.example.com/cms/account/change-password");
-        password.TextContent.ShouldContain("It does not bring you back here");
-        password.TextContent.ShouldNotContain("brings you back here");
-    }
-
-    [Fact]
-    public void TheThemeChosenHereIsTheShellsAndIsKeptInTheBrowser()
-    {
-        var app = Load();
-
-        Select(app, "Theme").Change("Dark");
-
-        app.WaitForAssertion(() => app.Find(".cms-root").GetAttribute("data-cms-theme").ShouldBe("dark"));
-        JSInterop.VerifyInvoke("localStorage.setItem").Arguments.ShouldBe([ThemeStorageInterop.Key, "dark"]);
-        Services.GetRequiredService<ShellTheme>().Mode.ShouldBe(CmsThemeMode.Dark);
-        Management.Calls.ShouldNotContain(call => call.Method == HttpMethod.Patch);
-    }
-
-    // In the order the keyboard reaches them, each with its label and, but for the theme and the language, its example; the
-    // language only when more than one culture is offered.
-    [Fact]
-    public void WithOneCultureTheCardOffersTheThemeTheTimeZoneAndTheFormatsInTheirOrder()
-    {
-        var app = Load();
-
-        var card = Section(app, Card);
-        card.QuerySelectorAll("label").Select(label => label.TextContent).ShouldBe(["Theme", "Time zone", "Format of dates and times", "Format of numbers"]);
-        card.QuerySelectorAll("select, fluent-button").Select(control => control.LocalName).ShouldBe(["select", "select", "select", "select", "fluent-button"]);
-        card.QuerySelectorAll("[tabindex='-1'], [disabled]").ShouldBeEmpty();
-        foreach (var label in new[] { "Time zone", "Format of dates and times", "Format of numbers" })
-        {
-            var select = Select(app, label);
-            select.QuerySelector("option[value='']")!.TextContent.ShouldBe("As the browser");
-            card.QuerySelector($"#{select.GetAttribute("aria-describedby")}")!.TextContent.ShouldNotBeNullOrWhiteSpace();
+            Management.Logins.Add(new JsonObject { ["provider"] = "Microsoft", ["providerKey"] = "2", ["displayName"] = "Microsoft" });
         }
 
-        Management.Count("me/preferences").ShouldBe(2);
+        Management.Answer = (method, path) => method == HttpMethod.Delete ? NoContent() : null;
+        var app = Load("account?tab=sign-in");
+        FailSignIn();
+
+        Button(Card(app, "External logins"), "Remove…, the login of GitHub").Click();
+        Button(Dialog(app, "account-remove-login-dialog"), "Remove the login").Click();
+
+        app.WaitForAssertion(() => Alert(Card(app, "External logins"))
+            .ShouldBe("The sign-in server could not be reached to sign you in again. Reload the page to sign in."));
+        var card = Card(app, "External logins");
+        card.TextContent.ShouldNotContain("Remove…, the login of GitHub");
+        if (logins == 2)
+        {
+            card.TextContent.ShouldContain("Remove…, the login of Microsoft");
+        }
+        else
+        {
+            card.TextContent.ShouldContain("No external login is linked to your account.");
+        }
     }
 
     [Fact]
-    public void TheTimeZoneAndTheFormatsShowTheirExampleAsChosenAndApplyAfterTheSaveWithoutAReload()
+    public void TheLastWayToSignInStaysAndTheCardSaysWhy()
     {
-        var now = new DateTimeOffset(2026, 11, 16, 23, 45, 0, TimeSpan.Zero);
-        Services.AddSingleton<TimeProvider>(new MovableTime { Now = now });
-        AddSession(Admin, "FluentCMS admin");
-        var app = Load();
-        var before = When(Morning);
-        var (german, french) = (CultureInfo.GetCultureInfo("de-DE"), CultureInfo.GetCultureInfo("fr-FR"));
-        var tokyo = TimeZoneInfo.ConvertTime(now, TimeZoneInfo.FindSystemTimeZoneById("Asia/Tokyo")).DateTime;
+        Management.Logins.Add(new JsonObject { ["provider"] = "GitHub", ["providerKey"] = "1", ["displayName"] = null });
+        Management.Answer = (method, path) => method == HttpMethod.Delete ? Problem(HttpStatusCode.Conflict, "FCMS3090") : null;
+        var app = Load("account?tab=sign-in");
 
-        Select(app, "Time zone").Change("Asia/Tokyo");
-        Select(app, "Format of dates and times").Change("de-DE");
-        Select(app, "Format of numbers").Change("fr-FR");
+        Button(Card(app, "External logins"), "Remove…, the login of GitHub").Click();
+        Button(Dialog(app, "account-remove-login-dialog"), "Remove the login").Click();
 
-        Example(app, "Time zone").ShouldBe($"It is now {tokyo.ToString("t", german)} in this time zone.");
-        Example(app, "Format of dates and times").ShouldBe($"Today shows as {tokyo.ToString("d", german)}, and this time as {tokyo.ToString("t", german)}.");
-        Example(app, "Format of numbers").ShouldBe($"A number shows as {1234567.89m.ToString("#,0.##", french)}.");
-        Management.Calls.ShouldNotContain(call => call.Method == HttpMethod.Patch);
-
-        Button(Section(app, Card), "Save preferences").Click();
-
-        app.WaitForAssertion(() => Message(app, Card).ShouldBe("The preferences are saved."));
-        Saves().ShouldBe([new JsonObject { ["timeZone"] = "Asia/Tokyo", ["dateFormat"] = "de-DE", ["numberFormat"] = "fr-FR" }.ToJsonString()]);
-        var formats = Services.GetRequiredService<FormatService>();
-        (formats.ZoneId, formats.Culture.Name, formats.NumberCulture.Name).ShouldBe(("Asia/Tokyo", "de-DE", "fr-FR"));
-        When(Morning).ShouldNotBe(before);
-        app.WaitForAssertion(() => Names(Section(app, "Sessions")).ShouldBe(["FluentCMS admin"]));
-        Section(app, "Sessions").TextContent.ShouldContain(When(Morning));
-        app.Find("[role=status][aria-live=polite]").TextContent.ShouldContain("The preferences are saved.");
-        Reloads().ShouldBeEmpty();
+        app.WaitForAssertion(() => Alert(Card(app, "External logins"))
+            .ShouldBe("This login is your last way to sign in, so it stays. Link another provider or set a password first."));
+        SignIns.ShouldBeEmpty();
     }
 
     [Fact]
-    public void AListShowsTheFormatsSavedHereWithoutAReload()
+    public void AConsentIsEndedAfterTheQuestionInTheSiteShown()
     {
-        var starts = new DateTimeOffset(2026, 11, 15, 21, 30, 0, TimeSpan.Zero);
-        Management.SetTypes(MainSite, Type("article", fields: [Field("title"), Field("startsAt", "dateTime")]));
-        Management.Entries["article"] = [new JsonObject { ["id"] = "0193a1b2-0000-7000-8000-000000000001", ["status"] = "draft", ["locale"] = "en", ["version"] = 1, ["title"] = "Hello", ["startsAt"] = "2026-11-15T21:30:00Z" }];
-        var app = Load();
+        var consents = new JsonArray(Consent(Desktop, "Desktop agent", active: true));
+        Management.Plugins[MainSite].Add(Plugin(AccountConsentsApi.Plugin, enabled: true));
+        Management.Answer = (method, path) =>
+        {
+            if (method == HttpMethod.Delete && path == $"mcp/consents/{Desktop:D}")
+            {
+                consents.Clear();
+                return NoContent();
+            }
 
-        Select(app, "Time zone").Change("Pacific/Kiritimati");
-        Select(app, "Format of dates and times").Change("de-DE");
-        Button(Section(app, Card), "Save preferences").Click();
-        app.WaitForAssertion(() => Message(app, Card).ShouldBe("The preferences are saved."));
-        Navigation.NavigateTo("content/article?columns=title,startsAt");
+            return path == "mcp/consents" ? Json(new JsonObject { ["items"] = consents.DeepClone() }) : null;
+        };
+        var app = Load("account?tab=mcp");
+        var card = Card(app, "MCP clients you allow");
+        card.TextContent.ShouldContain("Holds");
 
-        var expected = TimeZoneInfo.ConvertTime(starts, TimeZoneInfo.FindSystemTimeZoneById("Pacific/Kiritimati")).DateTime.ToString("g", CultureInfo.GetCultureInfo("de-DE"));
-        app.WaitForAssertion(() => app.Find("main tbody time").TextContent.ShouldBe(expected));
-        Reloads().ShouldBeEmpty();
-    }
+        Button(card, card.QuerySelector("tbody button")!.TextContent.Trim()).Click();
+        app.WaitForAssertion(() => Dialog(app, "end-consent-dialog").TextContent.ShouldContain("End your consent to Desktop agent?"));
+        Button(Dialog(app, "end-consent-dialog"), "End consent").Click();
 
-    // Only the members that changed are sent, so the time zone another tab saved meanwhile stays; the app then reloads in the
-    // new language, and the browser keeps it for the next start.
-    [Fact]
-    public void TheLanguageIsSavedAloneAndTheAppReloadsInIt()
-    {
-        OfferCultures();
-        var app = Load();
-        Select(app, "Interface language").GetAttribute("value").ShouldBe("en");
-
-        Management.Preferences = new JsonObject { ["culture"] = null, ["timeZone"] = "Europe/Berlin", ["dateFormat"] = "de-DE", ["numberFormat"] = null };
-        Select(app, "Interface language").Change("fr");
-        Button(Section(app, Card), "Save preferences").Click();
-
-        app.WaitForAssertion(() => Reloads().ShouldHaveSingleItem().ShouldEndWith(AccountPage.Route));
-        Saves().ShouldBe(["""{"culture":"fr"}"""]);
-        Management.Preferences.ToJsonString().ShouldBe("""{"culture":"fr","timeZone":"Europe/Berlin","dateFormat":"de-DE","numberFormat":null}""");
-        JSInterop.Invocations.Where(call => call.Identifier == "localStorage.setItem").Select(call => call.Arguments.ToArray())
-            .ShouldContain(arguments => arguments.SequenceEqual(new object?[] { CultureStorageInterop.Key, "fr" }));
-        Services.GetRequiredService<FormatService>().ZoneId.ShouldBe("Europe/Berlin");
+        app.WaitForAssertion(() => Toasts(app).ShouldContain("Your consent to Desktop agent is ended."));
+        Management.Requests.ShouldContain(("mcp/consents", MainSite.ToString("D")));
+        app.WaitForAssertion(() => Card(app, "MCP clients you allow").TextContent.ShouldContain("You allow no MCP client."));
     }
 
     [Fact]
-    public void AFailedSaveKeepsTheChoiceAndSaysSo()
+    public void AConsentHeldBackByOtherChangesIsSaidInTheCard()
     {
-        OfferCultures();
-        Management.Answer = (method, path) => method == HttpMethod.Patch ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) : null;
-        var app = Load();
+        Management.Plugins[MainSite].Add(Plugin(AccountConsentsApi.Plugin, enabled: true));
+        Management.Answer = (method, path) => method == HttpMethod.Delete ? Problem(HttpStatusCode.Conflict, "FCMS3106")
+            : path == "mcp/consents" ? Json(new JsonObject { ["items"] = new JsonArray(Consent(Desktop, "Desktop agent", active: false)) }) : null;
+        var app = Load("account?tab=mcp");
+        var card = Card(app, "MCP clients you allow");
 
-        Select(app, "Interface language").Change("fr");
-        Button(Section(app, Card), "Save preferences").Click();
+        Button(card, card.QuerySelector("tbody button")!.TextContent.Trim()).Click();
+        Button(Dialog(app, "end-consent-dialog"), "End consent").Click();
 
-        app.WaitForAssertion(() => Message(app, Card).ShouldBe("The preferences could not be saved. Try again."));
-        app.Find("[role=alert]").TextContent.ShouldContain("The preferences could not be saved. Try again.");
-        var language = Select(app, "Interface language");
-        language.HasAttribute("disabled").ShouldBeFalse();
-        language.GetAttribute("value").ShouldBe("fr");
-        Reloads().ShouldBeEmpty();
+        app.WaitForAssertion(() => Alert(Card(app, "MCP clients you allow")).ShouldBe("Other consents are being changed, so nothing was ended. Try again in a moment."));
+        Toasts(app).ShouldBeEmpty();
     }
 
-    [Fact]
-    public void AValueTheServerRefusesIsNamedOnItsField()
+    private static void EndFirstSession(IRenderedComponent<AdminApp> app)
     {
-        Management.Answer = (method, path) => method == HttpMethod.Patch ? Problem(HttpStatusCode.BadRequest, "FCMS1001", "timeZone") : null;
-        var app = Load();
-
-        Select(app, "Time zone").Change("Asia/Tokyo");
-        Select(app, "Format of numbers").Change("fr-FR");
-        Button(Section(app, Card), "Save preferences").Click();
-
-        app.WaitForAssertion(() => Message(app, Card).ShouldBe("The preferences are not saved: the server does not know a value."));
-        var zone = Select(app, "Time zone");
-        zone.GetAttribute("aria-invalid").ShouldBe("true");
-        Section(app, Card).QuerySelector($"#{zone.GetAttribute("aria-describedby")}")!.TextContent.ShouldBe("The server does not know this value. Choose another.");
-        Select(app, "Format of numbers").HasAttribute("aria-invalid").ShouldBeFalse();
-        Select(app, "Format of numbers").GetAttribute("value").ShouldBe("fr-FR");
-        Services.GetRequiredService<FormatService>().NumberCulture.Name.ShouldNotBe("fr-FR");
+        Card(app, "Sessions").QuerySelector("button")!.Click();
+        app.WaitForAssertion(() => Dialog(app, "account-end-session-dialog").TextContent.ShouldContain("FluentCMS admin"));
+        Button(Dialog(app, "account-end-session-dialog"), "End the session").Click();
     }
 
-    // A zone or a culture saved elsewhere that the browser does not list, as a neutral culture, shows as it is saved rather
-    // than as the browser's.
-    [Fact]
-    public void ASavedValueTheBrowserDoesNotListIsShownAsSaved()
+    // Picks the option of a combobox by its text, as typed and chosen from the list.
+    private static void Choose(IRenderedComponent<AdminApp> app, string id, string option)
     {
-        Management.Preferences["timeZone"] = "Mars/Olympus";
-        Management.Preferences["numberFormat"] = "de";
-
-        var app = Load();
-
-        var zone = Select(app, "Time zone");
-        zone.GetAttribute("value").ShouldBe("Mars/Olympus");
-        zone.QuerySelector("option[selected]")!.GetAttribute("value").ShouldBe("Mars/Olympus");
-        Select(app, "Format of numbers").QuerySelector("option[selected]")!.GetAttribute("value").ShouldBe("de");
+        app.Find($"#{id}").Input(option);
+        app.WaitForAssertion(() => app.FindAll("[role=option]").First(item => item.TextContent.Trim() == option).Click());
     }
 
-    [Fact]
-    public void TheLanguageOfThePreferencesIsShownByItsName()
-    {
-        OfferCultures();
-        Management.Preferences["culture"] = "fr-CA";
-        UseCultureCopy("fr-CA");
+    private void AddSession(Guid id, string client) =>
+        Management.Sessions.Add(new JsonObject { ["id"] = id, ["clientId"] = client, ["clientName"] = client, ["createdAt"] = Morning, ["scopes"] = new JsonArray() });
 
-        var app = Load();
-
-        var language = Select(app, "Interface language");
-        language.QuerySelectorAll("option").Select(option => option.TextContent).ShouldBe(["English", "français"]);
-        language.QuerySelector("option[selected]")!.GetAttribute("value").ShouldBe("fr");
-    }
-
-    [Fact]
-    public void AKeyOrAServiceAccountGetsTheRefusalOfThePreferences()
-    {
-        OfferCultures();
-        Management.Answer = (method, path) => path == "me/preferences" ? Problem(HttpStatusCode.Forbidden, "FCMS2001") : null;
-
-        var app = Load();
-
-        Section(app, Card).TextContent.ShouldContain("Only a user has this.");
-        Section(app, Card).QuerySelectorAll("select").Length.ShouldBe(1);
-    }
-
-    // The page is in the administration assembly, which its first visit fetches with the shell's loading state (A-41), and
-    // the user menu's link reaches it.
-    [Fact]
-    public void TheFirstVisitLoadsThePageWithTheAdministrationAssemblyAndShowsTheLoadingStateMeanwhile()
-    {
-        var hold = Loader.Hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        Services.AddScoped<IAdminAssemblyLoader>(_ => Loader);
-        Start();
-        Navigation.NavigateTo(AccountPage.Route);
-        var app = Render<AdminApp>();
-
-        app.WaitForAssertion(() => app.Find("main .shell-notice[role=status]").TextContent.ShouldBe("Loading the page…"));
-        hold.SetResult();
-
-        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("Your account"));
-        app.FindAll("main .shell-notice[role=status]").ShouldBeEmpty();
-        Loader.Loads.ShouldBe(1);
-    }
-
-    [Fact]
-    public void TheBreadcrumbNamesThePage()
-    {
-        var app = Load();
-
-        app.Find("nav[aria-label='Breadcrumb']").TextContent.ShouldContain("Account");
-        app.Find("main h1").TextContent.ShouldBe("Your account");
-    }
-
-    private static JsonObject Login(string provider, string? displayName) => new()
-    {
-        ["provider"] = provider,
-        ["providerKey"] = $"key-of-{provider}",
-        ["displayName"] = displayName,
-    };
-
-    // A second culture, as config.json may offer once one ships.
-    private void OfferCultures() => Services.AddSingleton(new InterfaceCultureOptions { Offered = ["en", "fr"], Default = "en" });
-
-    private static IElement Select(IRenderedComponent<AdminApp> app, string label) =>
-        Section(app, Card).QuerySelectorAll(".cms-field").Single(field => field.QuerySelector("label")!.TextContent == label).QuerySelector("select")!;
-
-    // The text the select is described by: its example, or its error.
-    private static string Example(IRenderedComponent<AdminApp> app, string label) =>
-        Section(app, Card).QuerySelector($"#{Select(app, label).GetAttribute("aria-describedby")}")!.TextContent;
-
-    // The bodies of the changes of the preferences the card sent.
-    private List<string?> Saves() => [.. Management.Calls.Where(call => call.Method == HttpMethod.Patch && call.Path == "me/preferences").Select(call => call.Body)];
-
-    // The addresses the whole page was loaded again at.
-    private List<string> Reloads() => [.. Services.GetRequiredService<Bunit.TestDoubles.BunitNavigationManager>().History.Where(entry => entry.Options.ForceLoad).Select(entry => entry.Uri)];
-
-    private void AddSession(Guid id, string clientName, string createdAt = Morning) => Management.Sessions.Add(new JsonObject
-    {
-        ["id"] = id,
-        ["clientId"] = "fluentcms-admin",
-        ["clientName"] = clientName,
-        ["createdAt"] = createdAt,
-        ["scopes"] = new JsonArray("openid", "management"),
-    });
+    private static JsonObject Consent(Guid id, string name, bool active) =>
+        new() { ["id"] = id, ["clientId"] = name, ["name"] = name, ["consentedAt"] = Morning, ["active"] = active };
 }

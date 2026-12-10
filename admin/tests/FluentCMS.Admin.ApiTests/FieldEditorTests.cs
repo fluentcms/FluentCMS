@@ -10,11 +10,11 @@ using Xunit;
 namespace FluentCMS.Admin.ApiTests;
 
 // The field editors and cells of A-14 on the Blog sample: the settings they read are in the schema as they read them, every
-// field of an article outside the types of later issues has an editor, and the values they write are taken and read back.
+// field of its types, components and blocks has an editor, and the values they write are taken and read back.
 public sealed class FieldEditorTests
 {
-    // Relation (A-15), media (A-20), rich text (A-24), component and blocks (A-25, A-26).
-    private static readonly HashSet<string> Later = ["relation", "media", "richText", "component", "blocks"];
+    // Rich text loads with FluentCMS.Admin.RichText and media with its admin half, so their editors are not the core's.
+    private static readonly HashSet<string> Loaded = ["richText", "media"];
 
     private static CancellationToken Token => AdminHost.Token;
 
@@ -25,10 +25,12 @@ public sealed class FieldEditorTests
     {
         await using var admin = new AdminHost();
         using var client = await admin.SignInAsync(role);
-        var article = (await client.Metadata.GetSchemaAsync(Token)).Types.Single(type => type.Name == "article");
+        var schema = await client.Metadata.GetSchemaAsync(Token);
+        var article = schema.Types.Single(type => type.Name == "article");
         var editors = new ServiceCollection().AddFieldEditors().BuildServiceProvider().GetRequiredService<FieldEditorRegistry>();
 
-        article.Fields.Where(field => !Later.Contains(field.Type) && editors.Find(field.Type) is null).ShouldBeEmpty();
+        schema.Types.Concat(schema.Components).Concat(schema.Blocks).SelectMany(type => type.Fields)
+            .Where(field => !Loaded.Contains(field.Type) && editors.Find(field.Type) is null).Select(field => field.Type).Distinct().ShouldBeEmpty();
         var category = article.Fields.Single(field => field.Name == "category");
         FieldValues.Options(category).ShouldBe(["news", "opinion", "video"]);
         FieldValues.Text(article.Fields.Single(field => field.Name == "slug").Settings["source"]).ShouldBe("title");

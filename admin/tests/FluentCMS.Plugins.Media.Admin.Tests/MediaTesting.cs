@@ -3,19 +3,18 @@ using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
-using AngleSharp.Dom;
 using Bunit;
 using FluentCMS.Admin;
+using FluentCMS.Admin.Actions;
 using FluentCMS.Admin.Api;
-using FluentCMS.Admin.Components;
 using FluentCMS.Admin.Configuration;
-using FluentCMS.Admin.Plugins;
+using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FluentCMS.Plugins.Media.Admin.Tests;
 
-// The half's components with the admin's services they inject: a media library in memory behind IManagementApi, the
+// The half's classes with the admin's services they use: a media library in memory behind IManagementApi, the
 // caller's permissions, and an announcer that keeps what it was given.
 public abstract class MediaTestContext : BunitContext
 {
@@ -23,14 +22,22 @@ public abstract class MediaTestContext : BunitContext
     {
         CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en");
         JSInterop.Mode = JSRuntimeMode.Loose;
-        Services.AddCmsComponents();
         Services.AddLocalization();
         Services.AddSingleton<IManagementApi>(Library);
         Services.AddSingleton<IAdminContext>(Admin);
         Services.AddSingleton<IAnnouncer>(Announcer);
         Services.AddSingleton(new AdminConfiguration { ApiBaseUrl = new Uri("https://cms.example.com/") });
         Services.AddSingleton<IAdminOverlays>(Overlays);
-        Services.AddSingleton<IAdminPluginServices>(provider => new FakePluginServices(provider));
+        Services.AddSingleton<IBulkProgressService>(Progress);
+    }
+
+    internal FakeBulkProgress Progress { get; } = new();
+
+    // The components of the library in an interactive mode, for a test that renders the half's views.
+    protected void UseComponents()
+    {
+        Services.AddFluentCmsComponents();
+        SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
     }
 
     internal FakeOverlays Overlays { get; } = new();
@@ -40,20 +47,40 @@ public abstract class MediaTestContext : BunitContext
     internal FakeAdminContext Admin { get; } = new();
 
     internal FakeAnnouncer Announcer { get; } = new();
+}
 
-    protected static IElement Button<T>(IRenderedComponent<T> cut, string text)
-        where T : IComponent =>
-        cut.FindAll("fluent-button").First(button => button.TextContent.Trim() == text);
+// The runs the half starts, each with the results it reported.
+internal sealed class FakeBulkProgress : IBulkProgressService
+{
+    public List<Run> Runs { get; } = [];
 
-    protected static bool HasButton<T>(IRenderedComponent<T> cut, string text)
-        where T : IComponent =>
-        cut.FindAll("fluent-button").Any(button => button.TextContent.Trim() == text);
-
-    protected static IElement Field<T>(IRenderedComponent<T> cut, string label)
-        where T : IComponent
+    public IBulkProgress Start(string title, int total)
     {
-        var found = cut.FindAll("label").First(element => element.TextContent.Trim().TrimEnd('*').TrimEnd() == label);
-        return cut.Find("#" + found.GetAttribute("for"));
+        var run = new Run(title, total);
+        Runs.Add(run);
+        return run;
+    }
+
+    internal sealed class Run(string title, int total) : IBulkProgress
+    {
+        private readonly CancellationTokenSource stop = new();
+
+        public string Title => title;
+
+        public int Total => total;
+
+        public List<BulkItemResult> Results { get; } = [];
+
+        public bool Disposed { get; private set; }
+
+        public CancellationToken Cancelled => stop.Token;
+
+        // As the user's Stop in the progress the shell shows.
+        public void Stop() => stop.Cancel();
+
+        public void Report(BulkItemResult result) => Results.Add(result);
+
+        public void Dispose() => Disposed = true;
     }
 }
 
@@ -80,18 +107,6 @@ internal sealed class FakeOverlays : IAdminOverlays
     {
         public void Dispose() => remove();
     }
-}
-
-// The half's services as the admin finds them once it has loaded the half: the picker over the test's overlays.
-internal sealed class FakePluginServices(IServiceProvider provider) : IAdminPluginServices
-{
-    public IServiceProvider ProviderOf(Type type) => provider;
-
-    public ValueTask<TService?> FindAsync<TService>(CancellationToken cancellationToken = default)
-        where TService : class =>
-        ValueTask.FromResult(typeof(TService) == typeof(FluentCMS.Admin.Pickers.IMediaPicker)
-            ? (TService)(object)new MediaPicker(provider.GetRequiredService<IAdminOverlays>())
-            : null);
 }
 
 internal sealed class FakeAnnouncer : IAnnouncer
@@ -163,6 +178,12 @@ internal sealed class FakeMediaLibrary : IManagementApi
 
     // Answers the next GET /media with this problem instead.
     public ApiProblem? ListProblem { get; set; }
+
+    // Answers each GET /media/{id}/usage with this problem instead.
+    public ApiProblem? UsageProblem { get; set; }
+
+    // Answers each DELETE /media/{id} with this problem instead.
+    public ApiProblem? DeleteProblem { get; set; }
 
     public Guid AddFolder(string name, Guid? parent = null)
     {
@@ -268,7 +289,8 @@ internal sealed class FakeMediaLibrary : IManagementApi
         await Task.Yield();
         if (BeforeAnswer is { } before)
         {
-            await before(request);
+            // A request the caller stops while the server holds it is not answered, and the server keeps nothing of it.
+            await before(request).WaitAsync(cancellationToken);
         }
 
         var node = Answer(request);
@@ -280,7 +302,8 @@ internal sealed class FakeMediaLibrary : IManagementApi
         await Task.Yield();
         if (BeforeAnswer is { } before)
         {
-            await before(request);
+            // A request the caller stops while the server holds it is not answered, and the server keeps nothing of it.
+            await before(request).WaitAsync(cancellationToken);
         }
 
         Answer(request);
@@ -302,8 +325,9 @@ internal sealed class FakeMediaLibrary : IManagementApi
             ("DELETE", ["media", "presets", var name]) => DeletePreset(Uri.UnescapeDataString(name)),
             ("GET", ["media", var id]) => View(Guid.Parse(id), request.Locale),
             ("PATCH", ["media", var id]) => Patch(Guid.Parse(id), request),
-            ("DELETE", ["media", var id]) => DeleteAsset(Guid.Parse(id)),
-            ("GET", ["media", var id, "usage"]) => new JsonObject { ["items"] = new JsonArray([.. Usage.GetValueOrDefault(Guid.Parse(id), []).Select(item => item.DeepClone())]) },
+            ("DELETE", ["media", var id]) => DeleteProblem is { } refused ? throw new ApiProblemException(refused) : DeleteAsset(Guid.Parse(id)),
+            ("GET", ["media", var id, "usage"]) => UsageProblem is { } failed ? throw new ApiProblemException(failed)
+                : new JsonObject { ["items"] = new JsonArray([.. Usage.GetValueOrDefault(Guid.Parse(id), []).Select(item => item.DeepClone())]) },
             ("POST", ["media", var id, "download-url"]) => new JsonObject { ["url"] = $"/media/{id}/original/file?exp=1&sig=abc", ["expiresAt"] = clock.AddMinutes(5) },
             ("POST", ["media", var id, "replace"]) => Replace(Guid.Parse(id), request.Content!),
             ("GET", ["schema"]) => new JsonObject { ["types"] = new JsonArray([.. Types.Select(type => type.DeepClone())]) },
@@ -357,7 +381,7 @@ internal sealed class FakeMediaLibrary : IManagementApi
         }
 
         var all = found.ToList();
-        var page = int.Parse(query["page"], CultureInfo.InvariantCulture);
+        var page = query.TryGetValue("page", out var number) ? int.Parse(number, CultureInfo.InvariantCulture) : 1;
         var size = int.Parse(query["pageSize"], CultureInfo.InvariantCulture);
         return new JsonObject
         {

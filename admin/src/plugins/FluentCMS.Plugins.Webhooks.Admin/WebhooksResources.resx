@@ -33,9 +33,6 @@
   <data name="Webhooks.List.None" xml:space="preserve">
     <value>The site has no webhooks yet.</value>
   </data>
-  <data name="Webhooks.List.Name" xml:space="preserve">
-    <value>Name</value>
-  </data>
   <data name="Webhooks.List.Url" xml:space="preserve">
     <value>Address</value>
   </data>
@@ -57,23 +54,14 @@
   <data name="Webhooks.List.PreviousSecret" xml:space="preserve">
     <value>The previous secret signs too until {0}.</value>
   </data>
-  <data name="Webhooks.List.Which" xml:space="preserve">
-    <value> the webhook {0}</value>
-  </data>
-  <data name="Webhooks.List.Edit" xml:space="preserve">
-    <value>Edit</value>
-  </data>
-  <data name="Webhooks.List.Enable" xml:space="preserve">
-    <value>Enable</value>
-  </data>
-  <data name="Webhooks.List.Disable" xml:space="preserve">
-    <value>Disable</value>
-  </data>
   <data name="Webhooks.List.Delete" xml:space="preserve">
-    <value>Delete</value>
+    <value>Delete…</value>
   </data>
   <data name="Webhooks.List.Created" xml:space="preserve">
     <value>The webhook {0} was created.</value>
+  </data>
+  <data name="Webhooks.List.CreatedSecretLost" xml:space="preserve">
+    <value>The webhook {0} was created, but its secret can no longer be shown. Rotate the secret to get a new one.</value>
   </data>
   <data name="Webhooks.List.Saved" xml:space="preserve">
     <value>The webhook {0} was saved.</value>
@@ -94,7 +82,7 @@
     <value>New webhook</value>
   </data>
   <data name="Webhooks.Form.EditHeading" xml:space="preserve">
-    <value>Edit {0}</value>
+    <value>Change the webhook {0}</value>
   </data>
   <data name="Webhooks.Form.Name" xml:space="preserve">
     <value>Name</value>
@@ -116,9 +104,6 @@
   </data>
   <data name="Webhooks.Form.Group.Cache" xml:space="preserve">
     <value>Cache</value>
-  </data>
-  <data name="Webhooks.Form.Event" xml:space="preserve">
-    <value>{0} ({1})</value>
   </data>
   <data name="Webhooks.Form.Types" xml:space="preserve">
     <value>Content types</value>
@@ -174,6 +159,9 @@
   <data name="Webhooks.Form.HeadersTooMany" xml:space="preserve">
     <value>A webhook has at most 20 headers.</value>
   </data>
+  <data name="Webhooks.Form.HeadersUnreadable" xml:space="preserve">
+    <value>Add the headers again: the stored ones could not be read, and are kept only while the address keeps its scheme, host and port.</value>
+  </data>
   <data name="Webhooks.Form.Enabled" xml:space="preserve">
     <value>Enabled</value>
   </data>
@@ -183,14 +171,8 @@
   <data name="Webhooks.Form.SecretMade" xml:space="preserve">
     <value>The server makes the signing secret, which is shown once after the webhook is created.</value>
   </data>
-  <data name="Webhooks.Form.Rotate" xml:space="preserve">
-    <value>Make a new secret</value>
-  </data>
-  <data name="Webhooks.Form.RotateHelp" xml:space="preserve">
-    <value>The new secret is shown once. The current one signs beside it for a while, so that the receiver can change over.</value>
-  </data>
   <data name="Webhooks.Form.Create" xml:space="preserve">
-    <value>Create</value>
+    <value>Create the webhook</value>
   </data>
   <data name="Webhooks.Form.Save" xml:space="preserve">
     <value>Save</value>
@@ -241,19 +223,16 @@
     <value>The webhook could not be saved. Try again.</value>
   </data>
   <data name="Webhooks.Delete.Title" xml:space="preserve">
-    <value>Delete the webhook?</value>
+    <value>Delete the webhook {0}?</value>
   </data>
   <data name="Webhooks.Delete.Text" xml:space="preserve">
-    <value>The webhook {0} and its delivery log are deleted, and no delivery is sent to it again.</value>
+    <value>The webhook {0} and its delivery log are deleted, and no delivery is sent to it again. This cannot be undone.</value>
   </data>
   <data name="Webhooks.Delete.Confirm" xml:space="preserve">
-    <value>Delete</value>
+    <value>Delete the webhook</value>
   </data>
   <data name="Webhooks.Delete.Cancel" xml:space="preserve">
-    <value>Keep</value>
-  </data>
-  <data name="Webhooks.Delete.Kept" xml:space="preserve">
-    <value>The webhook was kept.</value>
+    <value>Cancel</value>
   </data>
   <data name="Webhooks.Delete.Deleted" xml:space="preserve">
     <value>The webhook {0} was deleted.</value>
@@ -297,6 +276,12 @@
   <data name="Webhooks.Webhook.NoHeaders" xml:space="preserve">
     <value>None</value>
   </data>
+  <data name="Webhooks.Webhook.HeadersNotRead" xml:space="preserve">
+    <value>Could not be read</value>
+  </data>
+  <data name="Webhooks.Webhook.HeadersUnreadable" xml:space="preserve">
+    <value>The stored headers could not be read, so each delivery fails. Enter them again with “Change…”.</value>
+  </data>
   <data name="Webhooks.Webhook.PreviousSecret" xml:space="preserve">
     <value>Previous secret</value>
   </data>
@@ -316,7 +301,7 @@
     <value>Nothing was delivered yet.</value>
   </data>
   <data name="Webhooks.Log.Ping" xml:space="preserve">
-    <value>Ping</value>
+    <value>Send a ping</value>
   </data>
   <data name="Webhooks.Log.Refresh" xml:space="preserve">
     <value>Refresh</value>
@@ -326,9 +311,6 @@
   </data>
   <data name="Webhooks.Log.Event" xml:space="preserve">
     <value>Event</value>
-  </data>
-  <data name="Webhooks.Log.Attempt" xml:space="preserve">
-    <value>Attempt</value>
   </data>
   <data name="Webhooks.Log.State" xml:space="preserve">
     <value>State</value>
@@ -344,9 +326,6 @@
   </data>
   <data name="Webhooks.Log.Milliseconds" xml:space="preserve">
     <value>{0} ms</value>
-  </data>
-  <data name="Webhooks.Log.Details" xml:space="preserve">
-    <value>Details</value>
   </data>
   <data name="Webhooks.Log.Redeliver" xml:space="preserve">
     <value>Send again</value>
@@ -371,15 +350,6 @@
   </data>
   <data name="Webhooks.Log.NoAnswer" xml:space="preserve">
     <value>No answer</value>
-  </data>
-  <data name="Webhooks.Log.Previous" xml:space="preserve">
-    <value>Previous</value>
-  </data>
-  <data name="Webhooks.Log.Next" xml:space="preserve">
-    <value>Next</value>
-  </data>
-  <data name="Webhooks.Log.Page" xml:space="preserve">
-    <value>Page {0} of {1}</value>
   </data>
   <data name="Webhooks.Log.PingQueued" xml:space="preserve">
     <value>The ping is queued. Its result follows here.</value>
@@ -412,7 +382,7 @@
     <value>the receiver answered {0}.</value>
   </data>
   <data name="Webhooks.State.queued" xml:space="preserve">
-    <value>Queued</value>
+    <value>Not sent yet</value>
   </data>
   <data name="Webhooks.State.pending" xml:space="preserve">
     <value>Sending</value>
@@ -421,7 +391,7 @@
     <value>Delivered</value>
   </data>
   <data name="Webhooks.State.failed" xml:space="preserve">
-    <value>Failed, to be tried again</value>
+    <value>Will be tried again</value>
   </data>
   <data name="Webhooks.State.dead" xml:space="preserve">
     <value>Failed</value>
@@ -473,5 +443,125 @@
   </data>
   <data name="Webhooks.Event.cache.invalidated" xml:space="preserve">
     <value>Cache invalidated</value>
+  </data>
+  <data name="Webhooks.Page.Intro" xml:space="preserve">
+    <value>The addresses this site posts to when its content, its media or its cache change.</value>
+  </data>
+  <data name="Webhooks.List.Count" xml:space="preserve">
+    <value> webhooks</value>
+  </data>
+  <data name="Webhooks.List.NoneText" xml:space="preserve">
+    <value>A webhook posts to an address of yours when content, media or the cache of the site change.</value>
+  </data>
+  <data name="Webhooks.List.ForbiddenText" xml:space="preserve">
+    <value>A role that grants webhooks.manage in this site gives it.</value>
+  </data>
+  <data name="Webhooks.List.EventGroup" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Webhooks.List.TypesOnly" xml:space="preserve">
+    <value>{0} only</value>
+  </data>
+  <data name="Webhooks.List.EveryType" xml:space="preserve">
+    <value>Every type</value>
+  </data>
+  <data name="Webhooks.List.EnabledOf" xml:space="preserve">
+    <value>Enabled: {0}</value>
+  </data>
+  <data name="Webhooks.List.ActionsFor" xml:space="preserve">
+    <value>Actions for {0}</value>
+  </data>
+  <data name="Webhooks.List.Change" xml:space="preserve">
+    <value>Change…</value>
+  </data>
+  <data name="Webhooks.Form.Value" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="Webhooks.Form.Stored" xml:space="preserve">
+    <value>Stored</value>
+  </data>
+  <data name="Webhooks.Webhook.NotFoundText" xml:space="preserve">
+    <value>It may have been deleted.</value>
+  </data>
+  <data name="Webhooks.Webhook.More" xml:space="preserve">
+    <value>More webhook actions</value>
+  </data>
+  <data name="Webhooks.Webhook.Back" xml:space="preserve">
+    <value>Back to the webhooks</value>
+  </data>
+  <data name="Webhooks.Rotate.Action" xml:space="preserve">
+    <value>Rotate the secret…</value>
+  </data>
+  <data name="Webhooks.Rotate.Title" xml:space="preserve">
+    <value>Rotate the signing secret?</value>
+  </data>
+  <data name="Webhooks.Rotate.Text" xml:space="preserve">
+    <value>A new secret signs the deliveries of {0} from now on. The current one signs beside it for a while, so that the receiver can change over. The new secret is shown once, on this page.</value>
+  </data>
+  <data name="Webhooks.Rotate.Confirm" xml:space="preserve">
+    <value>Rotate the secret</value>
+  </data>
+  <data name="Webhooks.Secret.Warning" xml:space="preserve">
+    <value>Copy the secret now and keep it safe. It is not shown again.</value>
+  </data>
+  <data name="Webhooks.Secret.Hidden" xml:space="preserve">
+    <value>It is hidden until you show it.</value>
+  </data>
+  <data name="Webhooks.Secret.Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Webhooks.Leave.Title" xml:space="preserve">
+    <value>Leave this page?</value>
+  </data>
+  <data name="Webhooks.Leave.Text" xml:space="preserve">
+    <value>The secret goes with it and cannot be shown again.</value>
+  </data>
+  <data name="Webhooks.Leave.Stay" xml:space="preserve">
+    <value>Stay</value>
+  </data>
+  <data name="Webhooks.Leave.Leave" xml:space="preserve">
+    <value>Leave</value>
+  </data>
+  <data name="Webhooks.Log.NoneText" xml:space="preserve">
+    <value>Send a ping to try the address.</value>
+  </data>
+  <data name="Webhooks.Log.AnswerIn" xml:space="preserve">
+    <value>{0} in {1}</value>
+  </data>
+  <data name="Webhooks.Log.AttemptN" xml:space="preserve">
+    <value>Attempt {0}</value>
+  </data>
+  <data name="Webhooks.Log.DetailsOf" xml:space="preserve">
+    <value>, details of {0}, attempt {1}</value>
+  </data>
+  <data name="Webhooks.Log.AttemptTitle" xml:space="preserve">
+    <value>{0}, attempt {1}</value>
+  </data>
+  <data name="Webhooks.Log.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Webhooks.Log.Pages" xml:space="preserve">
+    <value>Pages of the deliveries</value>
+  </data>
+  <data name="Webhooks.Log.PingQueuedToast" xml:space="preserve">
+    <value>The ping is queued.</value>
+  </data>
+  <data name="Webhooks.Log.RedeliverQueuedToast" xml:space="preserve">
+    <value>The delivery is queued again.</value>
+  </data>
+  <data name="Webhooks.Log.QueuedText" xml:space="preserve">
+    <value>Its result follows in the deliveries.</value>
+  </data>
+  <data name="Webhooks.Form.TypeUnread" xml:space="preserve">
+    <value>Not among the content types you can read. It is kept unless you clear it.</value>
+  </data>
+  <data name="Webhooks.Form.TypeGone" xml:space="preserve">
+    <value>No longer in the schema. Clear it to save.</value>
+  </data>
+  <data name="Webhooks.Form.HeadersNotRead" xml:space="preserve">
+    <value>The stored headers could not be read, so each delivery fails. Add them again here. A save without them keeps the stored ones only while the address keeps its scheme, host and port.</value>
+  </data>
+  <data name="Webhooks.List.HeadersUnreadable" xml:space="preserve">
+    <value>Headers not read</value>
   </data>
 </root>

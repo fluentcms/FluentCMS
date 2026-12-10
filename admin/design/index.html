@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FluentCMS admin mockups · Slices S1 to S5</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/fluentcms-components.css">
+<link rel="stylesheet" href="design.css">
+<link rel="stylesheet" href="assets/mockups.css">
+<script src="assets/mockups.js"></script>
+</head>
+<body class="fl-root" data-mock-index>
+<main class="mock-page">
+  <header>
+    <h1>FluentCMS admin: mockups of slices S1 to S5</h1>
+    <p>The shell, the dashboard, the lists, the entry editor, and the settings, the sites, the account, administration and media of the rebuilt admin, drawn on the stylesheet of FluentCMS.Components 0.1.0-preview.7 before any of it is coded. The screens of slice S4 (settings, sites, account, administration, media) await approval; what was decided for them is in the README. The bar at the end of each page sets the theme, the density and the direction, and the state where a page holds several. <a class="fl-link" href="README.md">README.md</a> has the sample data, what feeds each part, and what was decided for S1 and S2.</p>
+  </header>
+  <section class="fl-card" aria-labelledby="group-0">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-0">The shell</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="shell.html">shell.html</a><span><code>users</code></span><span>The frame with every entry of the navigation an administrator has, both groups open. The page waits for its part of the admin: “Loading the page…”.</span></li>
+        <li><a class="fl-link" href="shell.html#site-menu">shell.html#site-menu</a><span><code>users</code></span><span>The site switcher, open.</span></li>
+        <li><a class="fl-link" href="shell.html#locale-menu">shell.html#locale-menu</a><span><code>users</code></span><span>The content locale, open.</span></li>
+        <li><a class="fl-link" href="shell.html#user-menu">shell.html#user-menu</a><span><code>users</code></span><span>The user menu, open: account, theme, interface language, sign out.</span></li>
+        <li><a class="fl-link" href="shell.html#palette">shell.html#palette</a><span><code>users</code></span><span>The command palette, open (Ctrl+K): the destinations of the navigation and a new entry of each type.</span></li>
+        <li><a class="fl-link" href="shell.html#sign-out-dialog">shell.html#sign-out-dialog</a><span><code>users</code></span><span>Signing out with an unsaved form asks first.</span></li>
+        <li><a class="fl-link" href="shell.html#switch-site-dialog">shell.html#switch-site-dialog</a><span><code>users</code></span><span>Switching the site with an unsaved form asks first.</span></li>
+        <li><a class="fl-link" href="shell-entry.html">shell-entry.html</a><span><code>content/article/{id}</code></span><span>The frame on an entry: the trail of three levels, and the type current in the sidebar.</span></li>
+        <li><a class="fl-link" href="shell-narrow.html">shell-narrow.html</a><span></span><span>The shell at 320 and at 768 CSS pixels: the drawer, the folded header.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-1">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-1">States of the shell</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="state-loading.html">state-loading.html</a><span><code>any</code></span><span>The first load, while /me, the sites, the access, the schema and the plugins are read.</span></li>
+        <li><a class="fl-link" href="state-load-failed.html">state-load-failed.html</a><span><code>any</code></span><span>The first reads failed: “The admin could not load”.</span></li>
+        <li><a class="fl-link" href="state-no-site.html">state-no-site.html</a><span><code>any</code></span><span>A user with no role in any site.</span></li>
+        <li><a class="fl-link" href="state-no-schema.html">state-no-schema.html</a><span><code>(home)</code></span><span>A user without schema.read: no content types in the sidebar, and a notice. With nothing else to show, the home page says so. The site has one locale, so the header has no content locale.</span></li>
+        <li><a class="fl-link" href="shell-no-content-in-locale.html">shell-no-content-in-locale.html</a><span><code>(home)</code></span><span>A user who reads no content in the content locale and some in another: the navigation says so and offers the others.</span></li>
+        <li><a class="fl-link" href="state-no-access.html">state-no-access.html</a><span><code>users</code></span><span>A route the user may not open.</span></li>
+        <li><a class="fl-link" href="state-not-found.html">state-not-found.html</a><span><code>no-such-page</code></span><span>An address with no page.</span></li>
+        <li><a class="fl-link" href="state-plugin-problems.html">state-plugin-problems.html</a><span><code>system/plugins</code></span><span>The plugin admin parts that could not be loaded.</span></li>
+        <li><a class="fl-link" href="state-config-error.html">state-config-error.html</a><span><code>any</code></span><span>config.json has a problem. No shell: nothing else has run yet.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-2">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-2">Sign-in</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="sign-in.html">sign-in.html</a><span><code>any</code></span><span>Signing in, before the page goes to the sign-in server and while a session is restored. “Signing out…” is the same page.</span></li>
+        <li><a class="fl-link" href="sign-in-callback.html">sign-in-callback.html</a><span><code>authentication/login-callback</code></span><span>Back from the sign-in server, while the code is redeemed.</span></li>
+        <li><a class="fl-link" href="sign-in-ended.html">sign-in-ended.html</a><span><code>any</code></span><span>The server ended the session right after the sign-in. The other failures of the sign-in (the server cannot be reached, the sign-in is not set up correctly, the browser blocks the storage) are this page with their own title and text.</span></li>
+        <li><a class="fl-link" href="sign-in-error.html">sign-in-error.html</a><span><code>authentication/login-callback</code></span><span>The sign-in server answered with an error.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-3">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-3">Dashboard</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="dashboard.html">dashboard.html</a><span><code>(home)</code></span><span>The home page of an administrator: every tile and card, and the widget of the media half.</span></li>
+        <li><a class="fl-link" href="dashboard-limited.html">dashboard-limited.html</a><span><code>(home)</code></span><span>The home page and the navigation of an editor of one site: what the access hides is absent.</span></li>
+        <li><a class="fl-link" href="dashboard-states.html">dashboard-states.html</a><span><code>(home)</code></span><span>The states of the parts: loading, empty, a read that failed, a widget that loads and one that failed, and the notice of plugin admin parts.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-4">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-4">Content list</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="list.html">list.html</a><span><code>content/article</code></span><span>The list of a localized type for an administrator: search, the Status filter, the columns, the status in the content locale and in the other locales, a schedule, paging, “New”.</span></li>
+        <li><a class="fl-link" href="list.html#status-menu">list.html#status-menu</a><span><code>content/article</code></span><span>The Status filter, open.</span></li>
+        <li><a class="fl-link" href="list.html#filter-dialog">list.html#filter-dialog</a><span><code>content/article</code></span><span>“Add a filter”: a date field with two operands.</span></li>
+        <li><a class="fl-link" href="list.html#columns-menu">list.html#columns-menu</a><span><code>content/article</code></span><span>The choice of columns, open.</span></li>
+        <li><a class="fl-link" href="list.html#columns-dialog">list.html#columns-dialog</a><span><code>content/article</code></span><span>The order of the columns.</span></li>
+        <li><a class="fl-link" href="list.html#entry-panel">list.html#entry-panel</a><span><code>content/article</code></span><span>The side panel of an entry. Its form is in entry-panel.html.</span></li>
+        <li><a class="fl-link" href="list.html#panel-leave-dialog">list.html#panel-leave-dialog</a><span><code>content/article</code></span><span>Closing the panel with an unsaved form asks first.</span></li>
+        <li><a class="fl-link" href="list-fields.html">list-fields.html</a><span><code>content/event</code></span><span>The cell of each field type and of the system columns, in a type with one locale, sorted by two keys. The table is wider than its card and scrolls inside it.</span></li>
+        <li><a class="fl-link" href="list-limited.html">list-limited.html</a><span><code>content/tag</code></span><span>The list for an editor who may only read the type: no “New”, no selection. The type has no search.</span></li>
+        <li><a class="fl-link" href="list-limited.html#empty">list-limited.html#empty</a><span><code>content/tag</code></span><span>Empty, without the right to create.</span></li>
+        <li><a class="fl-link" href="list-singleton.html">list-singleton.html</a><span><code>content/homepage</code></span><span>A singleton has no list: its route is the form of its entry, in entry-singleton.html.</span></li>
+        <li><a class="fl-link" href="list-not-found.html">list-not-found.html</a><span><code>content/event</code></span><span>A type that does not exist, or that the user may not read.</span></li>
+        <li><a class="fl-link" href="lists-narrow.html">lists-narrow.html</a><span></span><span>The lists at 320 and at 768 CSS pixels.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-5">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-5">Selection and bulk actions</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="list-selection.html">list-selection.html</a><span><code>content/article</code></span><span>A filtered list with three rows selected: the filter as a button, “Clear filters”, the selection bar with the bulk actions. The checkboxes and “Select all 64 that match” work.</span></li>
+        <li><a class="fl-link" href="list-selection.html#filter-dialog">list-selection.html#filter-dialog</a><span><code>content/article</code></span><span>“Change the filter”: a select field with a set of values, and “Remove filter”.</span></li>
+        <li><a class="fl-link" href="list-selection.html#confirm-publish">list-selection.html#confirm-publish</a><span><code>content/article</code></span><span>Confirming an action on the selected entries, in one locale.</span></li>
+        <li><a class="fl-link" href="list-selection.html#confirm-trash">list-selection.html#confirm-trash</a><span><code>content/article</code></span><span>Confirming an action that reaches every locale.</span></li>
+        <li><a class="fl-link" href="list-selection.html#confirm-publish-all">list-selection.html#confirm-publish-all</a><span><code>content/article</code></span><span>Confirming an action on all the entries that match, with the filters it is bound to.</span></li>
+        <li><a class="fl-link" href="list-selection.html#progress">list-selection.html#progress</a><span><code>content/article</code></span><span>The run: the progress and the results so far.</span></li>
+        <li><a class="fl-link" href="list-selection.html#progress-question">list-selection.html#progress-question</a><span><code>content/article</code></span><span>A part of the run could not be sent: try again, or stop.</span></li>
+        <li><a class="fl-link" href="list-selection.html#progress-stop">list-selection.html#progress-stop</a><span><code>content/article</code></span><span>"Cancel" during the run asks "Stop the run?".</span></li>
+        <li><a class="fl-link" href="list-selection.html#progress-done">list-selection.html#progress-done</a><span><code>content/article</code></span><span>The result, with the entries that failed.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-6">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-6">States of the content list</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="list-states.html#loading">list-states.html#loading</a><span><code>content/article</code></span><span>The rows are being read.</span></li>
+        <li><a class="fl-link" href="list-states.html#empty">list-states.html#empty</a><span><code>content/article</code></span><span>No entry yet, with the right to create one.</span></li>
+        <li><a class="fl-link" href="list-states.html#no-match">list-states.html#no-match</a><span><code>content/article</code></span><span>Nothing matches the search and the filters.</span></li>
+        <li><a class="fl-link" href="list-states.html#failed">list-states.html#failed</a><span><code>content/article</code></span><span>The read failed: the table keeps its header, and the alert with “Try again” is its empty row.</span></li>
+        <li><a class="fl-link" href="list-states.html#refused">list-states.html#refused</a><span><code>content/article</code></span><span>The API refuses the read of a type that is in the navigation.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-7">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-7">Record lists of administration</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="records-users.html">records-users.html</a><span><code>users</code></span><span>The shared record list with a search: Users. In S4 it is the tab “Users”, with “Invite a user”.</span></li>
+        <li><a class="fl-link" href="records-api-keys.html">records-api-keys.html</a><span><code>api-keys</code></span><span>With an introduction, “New key” and a wide table: API keys.</span></li>
+        <li><a class="fl-link" href="records-jobs.html">records-jobs.html</a><span><code>jobs</code></span><span>With filters of the page and no search, and many pages: Jobs. In S4 it is the tab “Jobs”.</span></li>
+        <li><a class="fl-link" href="records-states.html#loading">records-states.html#loading</a><span><code>users</code></span><span>The rows are being read.</span></li>
+        <li><a class="fl-link" href="records-states.html#empty">records-states.html#empty</a><span><code>users</code></span><span>Nothing yet.</span></li>
+        <li><a class="fl-link" href="records-states.html#no-match">records-states.html#no-match</a><span><code>users</code></span><span>Nothing matches the search.</span></li>
+        <li><a class="fl-link" href="records-states.html#failed">records-states.html#failed</a><span><code>users</code></span><span>The read failed, as in the content list.</span></li>
+        <li><a class="fl-link" href="records-states.html#refused">records-states.html#refused</a><span><code>users</code></span><span>The API refuses the read.</span></li>
+      </ul>
+    </div>
+  </section>
+  <!-- slice S3 -->
+  <section class="fl-card" aria-labelledby="group-s3-0">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s3-0">The entry</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="entry.html">entry.html</a><span><code>content/article/{id}</code></span><span>An entry of a localized type for an administrator: the header with its status and its actions, the fields in their groups and tabs, and the details of the entry beside them: status per locale, schedule, versions, facts.</span></li>
+        <li><a class="fl-link" href="entry.html#tab-details">entry.html#tab-details</a><span><code>content/article/{id}</code></span><span>The second tab: a relation to one entry, a select, a relation to several in their order, a file of the media half, and a group with a number, a date and time and a switch.</span></li>
+        <li><a class="fl-link" href="entry.html#publish-menu">entry.html#publish-menu</a><span><code>content/article/{id}</code></span><span>What goes with “Publish”: unpublish, discard the changes.</span></li>
+        <li><a class="fl-link" href="entry.html#entry-menu">entry.html#entry-menu</a><span><code>content/article/{id}</code></span><span>The other actions of the entry: the versions, the keyboard shortcuts, the trash.</span></li>
+        <li><a class="fl-link" href="entry.html#title-actions">entry.html#title-actions</a><span><code>content/article/{id}</code></span><span>The actions the halves add to a field, here the ones of AI assist on a text.</span></li>
+        <li><a class="fl-link" href="entry.html#action-toast">entry.html#action-toast</a><span><code>content/article/{id}</code></span><span>What a field action says when it changed the field.</span></li>
+        <li><a class="fl-link" href="entry.html#unpublish-dialog">entry.html#unpublish-dialog</a><span><code>content/article/{id}</code></span><span>Unpublishing asks first.</span></li>
+        <li><a class="fl-link" href="entry.html#discard-dialog">entry.html#discard-dialog</a><span><code>content/article/{id}</code></span><span>Discarding the changes asks first.</span></li>
+        <li><a class="fl-link" href="entry.html#trash-dialog">entry.html#trash-dialog</a><span><code>content/article/{id}</code></span><span>Moving the entry to the trash asks first.</span></li>
+        <li><a class="fl-link" href="entry.html#shortcuts-dialog">entry.html#shortcuts-dialog</a><span><code>content/article/{id}</code></span><span>The keyboard shortcuts of the form.</span></li>
+        <li><a class="fl-link" href="entry.html#related-panel">entry.html#related-panel</a><span><code>content/article/{id}</code></span><span>An entry a relation holds opens in a side panel.</span></li>
+        <li><a class="fl-link" href="entry-new.html">entry-new.html</a><span><code>content/article/new</code></span><span>A new entry: each field starts from its default, the slug follows the title, “Save” and “Publish”.</span></li>
+        <li><a class="fl-link" href="entry-new-locale.html">entry-new-locale.html</a><span><code>content/article/{id}</code></span><span>An entry in a locale it does not exist in yet: the notice with “Copy from”, the fields of the locale at their defaults, the fields shared by all locales filled and read-only, “Save” and “Publish”.</span></li>
+        <li><a class="fl-link" href="entry-new-locale.html#copy-dialog">entry-new-locale.html#copy-dialog</a><span><code>content/article/{id}</code></span><span>Copying another locale over typed values asks first.</span></li>
+        <li><a class="fl-link" href="entry-side-by-side.html">entry-side-by-side.html</a><span><code>content/article/{id}</code></span><span>Two locales side by side: each field with a value per locale beside its read-only value in the other locale.</span></li>
+        <li><a class="fl-link" href="entry-singleton.html">entry-singleton.html</a><span><code>content/homepage</code></span><span>A singleton: no list to go back to and no trash. It is the home of a list of blocks, a component inside a block, a list of components, an empty list and a single component.</span></li>
+        <li><a class="fl-link" href="entry-singleton.html#sections-1-menu">entry-singleton.html#sections-1-menu</a><span><code>content/homepage</code></span><span>The actions of a block: duplicate, move, remove.</span></li>
+        <li><a class="fl-link" href="entry-singleton.html#sections-add-menu">entry-singleton.html#sections-add-menu</a><span><code>content/homepage</code></span><span>“Add a block”: the types the field takes.</span></li>
+        <li><a class="fl-link" href="entry-panel.html#entry-panel">entry-panel.html#entry-panel</a><span><code>content/article</code></span><span>The form in the side panel of the list: the same form at the width of the panel, with Save and Publish at its foot.</span></li>
+        <li><a class="fl-link" href="entry-panel.html#panel-leave-dialog">entry-panel.html#panel-leave-dialog</a><span><code>content/article</code></span><span>Closing the panel with unsaved changes asks first.</span></li>
+        <li><a class="fl-link" href="entry-read-only.html">entry-read-only.html</a><span><code>content/tag/{id}</code></span><span>An entry the user may read and not change, of a type that is the same in every locale: the notice, read-only fields, no Save.</span></li>
+        <li><a class="fl-link" href="entry-limited.html">entry-limited.html</a><span><code>content/article/{id}</code></span><span>An editor who may change the entry and not publish, unpublish or delete it: “Save” alone, no schedule to set, a pending publish they cannot move, “Discard changes”, no “New Tag”.</span></li>
+        <li><a class="fl-link" href="entry-limited.html#read-only-locale">entry-limited.html#read-only-locale</a><span><code>content/article/{id}</code></span><span>The same entry in a locale that editor may read and not write: the notice, read-only fields, no Save, the versions without “Restore”.</span></li>
+        <li><a class="fl-link" href="entry-narrow.html">entry-narrow.html</a><span></span><span>The entry editor at 320 and at 768 CSS pixels.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s3-1">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s3-1">Field editors</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="entry-fields.html">entry-fields.html</a><span><code>content/event/{id}</code></span><span>One field of every other type, in groups: text, slug, date and time, date, select, switch, whole number, decimal, a choice of several, relations, a file, email, address, long text, JSON, a type without an editor, a read-only field.</span></li>
+        <li><a class="fl-link" href="entry-fields.html#invalid">entry-fields.html#invalid</a><span><code>content/event/{id}</code></span><span>A publish that was refused: the summary with a link to each problem, and each field with its message.</span></li>
+        <li><a class="fl-link" href="entry-fields.html#read-only">entry-fields.html#read-only</a><span><code>content/event/{id}</code></span><span>Every editor read-only.</span></li>
+        <li><a class="fl-link" href="entry-rich-text.html">entry-rich-text.html</a><span><code>content/article/{id}</code></span><span>The rich text: the toolbar, a link, a link to an entry, a list, a quote, an embedded media, a code block, a block, a media that is gone.</span></li>
+        <li><a class="fl-link" href="entry-rich-text.html#body-style-menu">entry-rich-text.html#body-style-menu</a><span><code>content/article/{id}</code></span><span>The text styles, in one menu.</span></li>
+        <li><a class="fl-link" href="entry-rich-text.html#body-link-popover">entry-rich-text.html#body-link-popover</a><span><code>content/article/{id}</code></span><span>A link.</span></li>
+        <li><a class="fl-link" href="entry-rich-text.html#body-link-invalid-popover">entry-rich-text.html#body-link-invalid-popover</a><span><code>content/article/{id}</code></span><span>A link address the editor does not take.</span></li>
+        <li><a class="fl-link" href="entry-rich-text.html#body-entry-popover">entry-rich-text.html#body-entry-popover</a><span><code>content/article/{id}</code></span><span>A link to an entry.</span></li>
+        <li><a class="fl-link" href="entry-rich-text.html#media-dialog">entry-rich-text.html#media-dialog</a><span><code>content/article/{id}</code></span><span>An embedded media: its alternative text, replace, remove.</span></li>
+        <li><a class="fl-link" href="entry-rich-text.html#block-dialog">entry-rich-text.html#block-dialog</a><span><code>content/article/{id}</code></span><span>“Insert a block”: its type.</span></li>
+        <li><a class="fl-link" href="entry-rich-text.html#block-form-dialog">entry-rich-text.html#block-form-dialog</a><span><code>content/article/{id}</code></span><span>The form of a block inside the text.</span></li>
+        <li><a class="fl-link" href="entry-rich-text.html#read-only">entry-rich-text.html#read-only</a><span><code>content/article/{id}</code></span><span>Read-only: the text without the toolbar.</span></li>
+        <li><a class="fl-link" href="entry-rich-text.html#not-loaded">entry-rich-text.html#not-loaded</a><span><code>content/article/{id}</code></span><span>The editor could not be loaded: the text as it is stored.</span></li>
+        <li><a class="fl-link" href="entry-rich-text.html#not-editable">entry-rich-text.html#not-editable</a><span><code>content/article/{id}</code></span><span>Content the editor cannot change: the text as it is stored, read-only.</span></li>
+        <li><a class="fl-link" href="entry-relation.html#author-picker">entry-relation.html#author-picker</a><span><code>content/article/{id}</code></span><span>Choosing one entry: search, filters, one row.</span></li>
+        <li><a class="fl-link" href="entry-relation.html#tags-picker">entry-relation.html#tags-picker</a><span><code>content/article/{id}</code></span><span>Choosing several: checkboxes, the count, “Load more”.</span></li>
+        <li><a class="fl-link" href="entry-relation.html#picker-loading">entry-relation.html#picker-loading</a><span><code>content/article/{id}</code></span><span>The picker while its entries are read.</span></li>
+        <li><a class="fl-link" href="entry-relation.html#picker-empty">entry-relation.html#picker-empty</a><span><code>content/article/{id}</code></span><span>A type with no entry yet: “New Author”, for a user who may create one.</span></li>
+        <li><a class="fl-link" href="entry-relation.html#picker-no-match">entry-relation.html#picker-no-match</a><span><code>content/article/{id}</code></span><span>Nothing matches the search and the filters.</span></li>
+        <li><a class="fl-link" href="entry-relation.html#picker-failed">entry-relation.html#picker-failed</a><span><code>content/article/{id}</code></span><span>The read failed.</span></li>
+        <li><a class="fl-link" href="entry-relation.html#created-toast">entry-relation.html#created-toast</a><span><code>content/article/{id}</code></span><span>“New Author” saved in its panel: the entry is chosen.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s3-2">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s3-2">Details of an entry</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="entry-inspector.html">entry-inspector.html</a><span><code>content/article/{id}</code></span><span>A scheduled publish: in the header, in the row of the locale, and with “Move” and “Cancel”.</span></li>
+        <li><a class="fl-link" href="entry-inspector.html#both-scheduled">entry-inspector.html#both-scheduled</a><span><code>content/article/{id}</code></span><span>A publish and an unpublish scheduled.</span></li>
+        <li><a class="fl-link" href="entry-inspector.html#never-published">entry-inspector.html#never-published</a><span><code>content/article/{id}</code></span><span>An entry that was never published: nothing to unpublish or to discard.</span></li>
+        <li><a class="fl-link" href="entry.html#schedule-popover">entry.html#schedule-popover</a><span><code>content/article/{id}</code></span><span>Scheduling: the action, the date and time, the time zone, what happens to later saves.</span></li>
+        <li><a class="fl-link" href="entry-inspector.html#schedule-popover">entry-inspector.html#schedule-popover</a><span><code>content/article/{id}</code></span><span>Scheduling an unpublish beside the pending publish.</span></li>
+        <li><a class="fl-link" href="entry-inspector.html#move-publish-popover">entry-inspector.html#move-publish-popover</a><span><code>content/article/{id}</code></span><span>Moving a schedule.</span></li>
+        <li><a class="fl-link" href="entry-inspector.html#versions-panel">entry-inspector.html#versions-panel</a><span><code>content/article/{id}</code></span><span>The versions: who saved each and where from, “Restore”, and the two versions to compare.</span></li>
+        <li><a class="fl-link" href="entry-inspector.html#compare-panel">entry-inspector.html#compare-panel</a><span><code>content/article/{id}</code></span><span>Two versions compared: each field that changed, each change with both values.</span></li>
+        <li><a class="fl-link" href="entry-inspector.html#restore-dialog">entry-inspector.html#restore-dialog</a><span><code>content/article/{id}</code></span><span>Restoring a version asks first.</span></li>
+        <li><a class="fl-link" href="entry-inspector.html#versions-loading-panel">entry-inspector.html#versions-loading-panel</a><span><code>content/article/{id}</code></span><span>The versions while they are read.</span></li>
+        <li><a class="fl-link" href="entry-inspector.html#versions-failed-panel">entry-inspector.html#versions-failed-panel</a><span><code>content/article/{id}</code></span><span>The versions could not be read.</span></li>
+        <li><a class="fl-link" href="entry-inspector.html#versions-empty-panel">entry-inspector.html#versions-empty-panel</a><span><code>content/article/{id}</code></span><span>No version yet.</span></li>
+        <li><a class="fl-link" href="entry-preview.html">entry-preview.html</a><span><code>content/article/{id}</code></span><span>The preview of the page beside the form, at the width of a phone. The details of the entry go under the form.</span></li>
+        <li><a class="fl-link" href="entry-preview.html#tablet">entry-preview.html#tablet</a><span><code>content/article/{id}</code></span><span>A wider preview goes under the form. The page of the site does not answer the preview.</span></li>
+        <li><a class="fl-link" href="entry-preview.html#loading">entry-preview.html#loading</a><span><code>content/article/{id}</code></span><span>The preview while it loads.</span></li>
+        <li><a class="fl-link" href="entry-preview.html#failed">entry-preview.html#failed</a><span><code>content/article/{id}</code></span><span>The preview could not be loaded.</span></li>
+        <li><a class="fl-link" href="entry-preview.html#no-page">entry-preview.html#no-page</a><span><code>content/article/{id}</code></span><span>The site has no preview page for the type.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s3-3">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s3-3">Unsaved work</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="entry-unsaved.html">entry-unsaved.html</a><span><code>content/article/{id}</code></span><span>Changes that are not saved: the header and the bar say so.</span></li>
+        <li><a class="fl-link" href="entry-unsaved.html#leave-dialog">entry-unsaved.html#leave-dialog</a><span><code>content/article/{id}</code></span><span>Leaving the page, or switching the content locale, with unsaved changes asks first.</span></li>
+        <li><a class="fl-link" href="entry-unsaved.html#sign-out-dialog">entry-unsaved.html#sign-out-dialog</a><span><code>content/article/{id}</code></span><span>Signing out with unsaved changes asks first, as in the shell.</span></li>
+        <li><a class="fl-link" href="entry-unsaved.html#switch-site-dialog">entry-unsaved.html#switch-site-dialog</a><span><code>content/article/{id}</code></span><span>Switching the site with unsaved changes asks first, as in the shell.</span></li>
+        <li><a class="fl-link" href="entry-unsaved.html#restored">entry-unsaved.html#restored</a><span><code>content/article/{id}</code></span><span>The changes of the last session were restored.</span></li>
+        <li><a class="fl-link" href="entry-unsaved.html#save-failed">entry-unsaved.html#save-failed</a><span><code>content/article/{id}</code></span><span>The save failed: the server could not be reached.</span></li>
+        <li><a class="fl-link" href="entry-unsaved.html#refused">entry-unsaved.html#refused</a><span><code>content/article/{id}</code></span><span>A publish that was refused: the summary, the fields, and the mark on each tab that holds a problem.</span></li>
+        <li><a class="fl-link" href="entry-unsaved.html#conflict">entry-unsaved.html#conflict</a><span><code>content/article/{id}</code></span><span>Someone saved the entry first.</span></li>
+        <li><a class="fl-link" href="entry-unsaved.html#conflict-dialog">entry-unsaved.html#conflict-dialog</a><span><code>content/article/{id}</code></span><span>The conflict: your values beside the saved ones.</span></li>
+        <li><a class="fl-link" href="entry-unsaved.html#conflict-compare-dialog">entry-unsaved.html#conflict-compare-dialog</a><span><code>content/article/{id}</code></span><span>The conflict, field by field.</span></li>
+        <li><a class="fl-link" href="entry-unsaved.html#warnings">entry-unsaved.html#warnings</a><span><code>content/article/{id}</code></span><span>Published, with warnings about its references.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s3-4">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s3-4">States of an entry</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="entry-states.html#loading">entry-states.html#loading</a><span><code>content/article/{id}</code></span><span>The entry is being read.</span></li>
+        <li><a class="fl-link" href="entry-states.html#not-found">entry-states.html#not-found</a><span><code>content/article/{id}</code></span><span>No entry at this address.</span></li>
+        <li><a class="fl-link" href="entry-states.html#read-failed">entry-states.html#read-failed</a><span><code>content/article/{id}</code></span><span>The read failed.</span></li>
+        <li><a class="fl-link" href="entry-states.html#in-the-trash">entry-states.html#in-the-trash</a><span><code>content/article/{id}</code></span><span>The entry is in the trash: “Restore”.</span></li>
+      </ul>
+    </div>
+  </section>
+  <!-- /slice S3 -->
+  <!-- slice S4 -->
+  <section class="fl-card" aria-labelledby="group-s4-0">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s4-0">Site settings</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="settings.html">settings.html</a><span><code>settings</code></span><span>The settings areas the user may manage, as tiles under “Core” and “Plugins”.</span></li>
+        <li><a class="fl-link" href="settings-states.html#loading">settings-states.html#loading</a><span><code>settings</code></span><span>The areas are being read.</span></li>
+        <li><a class="fl-link" href="settings-states.html#none">settings-states.html#none</a><span><code>settings</code></span><span>No area the user may manage in this site.</span></li>
+        <li><a class="fl-link" href="settings-states.html#failed">settings-states.html#failed</a><span><code>settings</code></span><span>The read failed.</span></li>
+        <li><a class="fl-link" href="settings-states.html#part">settings-states.html#part</a><span><code>settings</code></span><span>A user who manages part of the areas: “This site”, “The defaults of the instance”.</span></li>
+        <li><a class="fl-link" href="settings-states.html#refused">settings-states.html#refused</a><span><code>settings</code></span><span>The roles of the user manage no settings here.</span></li>
+        <li><a class="fl-link" href="settings-area.html">settings-area.html</a><span><code>settings/{area}</code></span><span>AI assist in the site, following the defaults: the areas as tabs, the scopes as tabs of the card, the generated form.</span></li>
+        <li><a class="fl-link" href="settings-area.html#own">settings-area.html#own</a><span><code>settings/{area}</code></span><span>The site’s own values, one changed: Save, and “More actions” beside it.</span></li>
+        <li><a class="fl-link" href="settings-area.html#more-menu">settings-area.html#more-menu</a><span><code>settings/{area}</code></span><span>“More actions”: “Reset to the defaults…”.</span></li>
+        <li><a class="fl-link" href="settings-area.html#site-only">settings-area.html#site-only</a><span><code>settings/{area}</code></span><span>The area for a user who manages it in the site only: no tabs of the scopes.</span></li>
+        <li><a class="fl-link" href="settings-area.html#reset-dialog">settings-area.html#reset-dialog</a><span><code>settings/{area}</code></span><span>The confirmation of a reset.</span></li>
+        <li><a class="fl-link" href="settings-area.html#conflict-dialog">settings-area.html#conflict-dialog</a><span><code>settings/{area}</code></span><span>Saved elsewhere meanwhile: “Yours” and “Theirs”.</span></li>
+        <li><a class="fl-link" href="settings-area.html#leave-dialog">settings-area.html#leave-dialog</a><span><code>settings/{area}</code></span><span>Leaving with unsaved changes.</span></li>
+        <li><a class="fl-link" href="settings-area.html#saved-toast">settings-area.html#saved-toast</a><span><code>settings/{area}</code></span><span>The settings are saved.</span></li>
+        <li><a class="fl-link" href="settings-defaults.html">settings-defaults.html</a><span><code>settings/{area}/defaults</code></span><span>The defaults of the instance of AI assist.</span></li>
+        <li><a class="fl-link" href="settings-defaults.html#only">settings-defaults.html#only</a><span><code>settings/{area}/defaults</code></span><span>Branding, an area every site reads from the defaults.</span></li>
+        <li><a class="fl-link" href="settings-defaults.html#granted">settings-defaults.html#granted</a><span><code>settings/{area}/defaults</code></span><span>Media for a user who manages it in the defaults only.</span></li>
+        <li><a class="fl-link" href="settings-defaults.html#reset-dialog">settings-defaults.html#reset-dialog</a><span><code>settings/{area}/defaults</code></span><span>The confirmation of a reset of the defaults.</span></li>
+        <li><a class="fl-link" href="settings-area-states.html#loading">settings-area-states.html#loading</a><span><code>settings/{area}</code></span><span>The settings are being read.</span></li>
+        <li><a class="fl-link" href="settings-area-states.html#missing">settings-area-states.html#missing</a><span><code>settings/{area}</code></span><span>No such area, or one the user may not manage here.</span></li>
+        <li><a class="fl-link" href="settings-area-states.html#read-failed">settings-area-states.html#read-failed</a><span><code>settings/{area}</code></span><span>The read failed.</span></li>
+        <li><a class="fl-link" href="settings-area-states.html#not-valid">settings-area-states.html#not-valid</a><span><code>settings/{area}</code></span><span>A save the server refused: the summary, and the message at each field.</span></li>
+        <li><a class="fl-link" href="settings-area-states.html#save-failed">settings-area-states.html#save-failed</a><span><code>settings/{area}</code></span><span>The save failed.</span></li>
+        <li><a class="fl-link" href="settings-area-states.html#reset-conflict">settings-area-states.html#reset-conflict</a><span><code>settings/{area}</code></span><span>A reset over an older version.</span></li>
+        <li><a class="fl-link" href="settings-area-states.html#reset-failed">settings-area-states.html#reset-failed</a><span><code>settings/{area}</code></span><span>The reset failed.</span></li>
+        <li><a class="fl-link" href="settings-area-states.html#plugin-page-failed">settings-area-states.html#plugin-page-failed</a><span><code>settings/{area}</code></span><span>The settings page of a plugin could not be shown.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s4-1">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s4-1">Sites and locales</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="sites.html">sites.html</a><span><code>sites</code></span><span>The locales in their order, each dragged by its handle, and the site beside them.</span></li>
+        <li><a class="fl-link" href="sites.html#de-menu">sites.html#de-menu</a><span><code>sites</code></span><span>The menu of a locale: the moves, “Make it the default locale”, the fallbacks, “Remove…”.</span></li>
+        <li><a class="fl-link" href="sites.html#en-menu">sites.html#en-menu</a><span><code>sites</code></span><span>The menu of the default locale.</span></li>
+        <li><a class="fl-link" href="sites.html#add-dialog">sites.html#add-dialog</a><span><code>sites</code></span><span>“Add a locale”.</span></li>
+        <li><a class="fl-link" href="sites.html#fallbacks-dialog">sites.html#fallbacks-dialog</a><span><code>sites</code></span><span>The fallbacks of a locale, as tags in their order.</span></li>
+        <li><a class="fl-link" href="sites.html#fallbacks-choosing">sites.html#fallbacks-choosing</a><span><code>sites</code></span><span>The fallbacks with the list of the locales open.</span></li>
+        <li><a class="fl-link" href="sites.html#rename-dialog">sites.html#rename-dialog</a><span><code>sites</code></span><span>“Rename the site”.</span></li>
+        <li><a class="fl-link" href="sites.html#remove-dialog">sites.html#remove-dialog</a><span><code>sites</code></span><span>The confirmation of a removal.</span></li>
+        <li><a class="fl-link" href="sites.html#default-toast">sites.html#default-toast</a><span><code>sites</code></span><span>A locale was made the default.</span></li>
+        <li><a class="fl-link" href="sites-states.html#loading">sites-states.html#loading</a><span><code>sites</code></span><span>The site is being read.</span></li>
+        <li><a class="fl-link" href="sites-states.html#failed">sites-states.html#failed</a><span><code>sites</code></span><span>The read failed.</span></li>
+        <li><a class="fl-link" href="sites-states.html#dragging">sites-states.html#dragging</a><span><code>sites</code></span><span>A locale lifted, and the place it would drop.</span></li>
+        <li><a class="fl-link" href="sites-states.html#one-locale">sites-states.html#one-locale</a><span><code>sites</code></span><span>A site with its default locale alone.</span></li>
+        <li><a class="fl-link" href="sites-states.html#default-not-enabled">sites-states.html#default-not-enabled</a><span><code>sites</code></span><span>A default locale the site has not enabled.</span></li>
+        <li><a class="fl-link" href="sites-states.html#default-not-a-tag">sites-states.html#default-not-a-tag</a><span><code>sites</code></span><span>A default locale that is no language tag.</span></li>
+        <li><a class="fl-link" href="sites-states.html#default-failed">sites-states.html#default-failed</a><span><code>sites</code></span><span>The default locale was not saved.</span></li>
+        <li><a class="fl-link" href="sites-states.html#default-in-use">sites-states.html#default-in-use</a><span><code>sites</code></span><span>Disabling refused: the locale is the default.</span></li>
+        <li><a class="fl-link" href="sites-states.html#named">sites-states.html#named</a><span><code>sites</code></span><span>A removal refused: another locale names the locale as a fallback.</span></li>
+        <li><a class="fl-link" href="sites-states.html#named-by-many">sites-states.html#named-by-many</a><span><code>sites</code></span><span>A removal refused: several locales name it.</span></li>
+        <li><a class="fl-link" href="sites-states.html#has-entries">sites-states.html#has-entries</a><span><code>sites</code></span><span>A removal refused: the site has entries in the locale.</span></li>
+        <li><a class="fl-link" href="sites-states.html#locale-gone">sites-states.html#locale-gone</a><span><code>sites</code></span><span>The locale was removed elsewhere.</span></li>
+        <li><a class="fl-link" href="sites-states.html#change-failed">sites-states.html#change-failed</a><span><code>sites</code></span><span>A change of a locale failed.</span></li>
+        <li><a class="fl-link" href="sites-states.html#gone">sites-states.html#gone</a><span><code>sites</code></span><span>The site no longer exists.</span></li>
+        <li><a class="fl-link" href="sites-states.html#add-no-tag">sites-states.html#add-no-tag</a><span><code>sites</code></span><span>“Add a locale” with no tag.</span></li>
+        <li><a class="fl-link" href="sites-states.html#add-refused">sites-states.html#add-refused</a><span><code>sites</code></span><span>A locale the site has already.</span></li>
+        <li><a class="fl-link" href="sites-states.html#add-not-a-tag">sites-states.html#add-not-a-tag</a><span><code>sites</code></span><span>A tag that is no language tag.</span></li>
+        <li><a class="fl-link" href="sites-states.html#add-fallbacks-refused">sites-states.html#add-fallbacks-refused</a><span><code>sites</code></span><span>Fallbacks of a new locale the server refused.</span></li>
+        <li><a class="fl-link" href="sites-states.html#add-failed">sites-states.html#add-failed</a><span><code>sites</code></span><span>The locale could not be added.</span></li>
+        <li><a class="fl-link" href="sites-states.html#fallbacks-refused">sites-states.html#fallbacks-refused</a><span><code>sites</code></span><span>Fallbacks the server refused.</span></li>
+        <li><a class="fl-link" href="sites-states.html#fallbacks-failed">sites-states.html#fallbacks-failed</a><span><code>sites</code></span><span>The fallbacks could not be saved.</span></li>
+        <li><a class="fl-link" href="sites-states.html#rename-no-name">sites-states.html#rename-no-name</a><span><code>sites</code></span><span>A site without a name.</span></li>
+        <li><a class="fl-link" href="sites-states.html#rename-refused">sites-states.html#rename-refused</a><span><code>sites</code></span><span>A name the server refused.</span></li>
+        <li><a class="fl-link" href="sites-states.html#rename-failed">sites-states.html#rename-failed</a><span><code>sites</code></span><span>The name could not be saved.</span></li>
+        <li><a class="fl-link" href="sites-states.html#rename-gone">sites-states.html#rename-gone</a><span><code>sites</code></span><span>The site no longer exists, in the dialog.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s4-2">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s4-2">Account</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="account.html">account.html</a><span><code>account</code></span><span>The tabs of the account; “Preferences”: the theme, and the language and formats.</span></li>
+        <li><a class="fl-link" href="account.html#changed">account.html#changed</a><span><code>account</code></span><span>A preference changed: “Save preferences” on.</span></li>
+        <li><a class="fl-link" href="account.html#zone-popover">account.html#zone-popover</a><span><code>account</code></span><span>The time zones, open.</span></li>
+        <li><a class="fl-link" href="account.html#loading">account.html#loading</a><span><code>account</code></span><span>The preferences are being read.</span></li>
+        <li><a class="fl-link" href="account.html#failed">account.html#failed</a><span><code>account</code></span><span>The read failed.</span></li>
+        <li><a class="fl-link" href="account.html#one-language">account.html#one-language</a><span><code>account</code></span><span>One interface language.</span></li>
+        <li><a class="fl-link" href="account.html#not-a-user">account.html#not-a-user</a><span><code>account</code></span><span>Signed in with a key or a service account.</span></li>
+        <li><a class="fl-link" href="account.html#refused">account.html#refused</a><span><code>account</code></span><span>A value the server does not know.</span></li>
+        <li><a class="fl-link" href="account.html#not-saved">account.html#not-saved</a><span><code>account</code></span><span>The save failed.</span></li>
+        <li><a class="fl-link" href="account.html#no-mcp">account.html#no-mcp</a><span><code>account</code></span><span>The MCP plugin is not enabled: no tab for its clients.</span></li>
+        <li><a class="fl-link" href="account.html#preferences-saved-toast">account.html#preferences-saved-toast</a><span><code>account</code></span><span>The preferences are saved.</span></li>
+        <li><a class="fl-link" href="account-sign-in.html">account-sign-in.html</a><span><code>account?tab=sign-in</code></span><span>“Sign-in”: the password, two-factor sign-in and the external logins.</span></li>
+        <li><a class="fl-link" href="account-sign-in.html#loading">account-sign-in.html#loading</a><span><code>account?tab=sign-in</code></span><span>Each card is being read.</span></li>
+        <li><a class="fl-link" href="account-sign-in.html#failed">account-sign-in.html#failed</a><span><code>account?tab=sign-in</code></span><span>Each read failed.</span></li>
+        <li><a class="fl-link" href="account-sign-in.html#not-a-user">account-sign-in.html#not-a-user</a><span><code>account?tab=sign-in</code></span><span>Signed in with a key or a service account.</span></li>
+        <li><a class="fl-link" href="account-sign-in.html#no-login">account-sign-in.html#no-login</a><span><code>account?tab=sign-in</code></span><span>No external login; a password page that does not come back.</span></li>
+        <li><a class="fl-link" href="account-sign-in.html#last-way-in">account-sign-in.html#last-way-in</a><span><code>account?tab=sign-in</code></span><span>A login that stays as the last way to sign in.</span></li>
+        <li><a class="fl-link" href="account-sign-in.html#already-removed">account-sign-in.html#already-removed</a><span><code>account?tab=sign-in</code></span><span>A login removed already.</span></li>
+        <li><a class="fl-link" href="account-sign-in.html#remove-failed">account-sign-in.html#remove-failed</a><span><code>account?tab=sign-in</code></span><span>The removal failed.</span></li>
+        <li><a class="fl-link" href="account-sign-in.html#sign-in-failed">account-sign-in.html#sign-in-failed</a><span><code>account?tab=sign-in</code></span><span>The admin could not sign in again.</span></li>
+        <li><a class="fl-link" href="account-sign-in.html#remove-login-dialog">account-sign-in.html#remove-login-dialog</a><span><code>account?tab=sign-in</code></span><span>The confirmation of removing an external login.</span></li>
+        <li><a class="fl-link" href="account-sign-in.html#new-codes-dialog">account-sign-in.html#new-codes-dialog</a><span><code>account?tab=sign-in</code></span><span>New recovery codes: what is lost, and the code from the app.</span></li>
+        <li><a class="fl-link" href="account-sign-in.html#turn-off-dialog">account-sign-in.html#turn-off-dialog</a><span><code>account?tab=sign-in</code></span><span>Turning two-factor sign-in off.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#off">account-two-factor.html#off</a><span><code>account?tab=sign-in</code></span><span>Two-factor sign-in off.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#required">account-two-factor.html#required</a><span><code>account?tab=sign-in</code></span><span>A role requires it: the dot on the tab.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#pending">account-two-factor.html#pending</a><span><code>account?tab=sign-in</code></span><span>A setup was started and not finished.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#recent">account-two-factor.html#recent</a><span><code>account?tab=sign-in</code></span><span>The setup needs a recent sign-in.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#unreachable">account-two-factor.html#unreachable</a><span><code>account?tab=sign-in</code></span><span>The sign-in server was not reached.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#changed">account-two-factor.html#changed</a><span><code>account?tab=sign-in</code></span><span>Changed meanwhile, so nothing was done.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#already-on">account-two-factor.html#already-on</a><span><code>account?tab=sign-in</code></span><span>On already.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#action-failed">account-two-factor.html#action-failed</a><span><code>account?tab=sign-in</code></span><span>A step failed.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#turned-on">account-two-factor.html#turned-on</a><span><code>account?tab=sign-in</code></span><span>Two-factor sign-in on, after the setup.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#sign-in-failed">account-two-factor.html#sign-in-failed</a><span><code>account?tab=sign-in</code></span><span>The admin could not sign in again.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#set-up-dialog">account-two-factor.html#set-up-dialog</a><span><code>account?tab=sign-in</code></span><span>Step 1 of 2: the QR code, the key, the code from the app.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#set-up-key-only">account-two-factor.html#set-up-key-only</a><span><code>account?tab=sign-in</code></span><span>The setup with the key alone.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#set-up-wrong-code">account-two-factor.html#set-up-wrong-code</a><span><code>account?tab=sign-in</code></span><span>A code that is not right.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#set-up-failed">account-two-factor.html#set-up-failed</a><span><code>account?tab=sign-in</code></span><span>A step that failed: the alert in its dialog.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#codes-dialog">account-two-factor.html#codes-dialog</a><span><code>account?tab=sign-in</code></span><span>Step 2 of 2: the recovery codes, shown once, with “Copy the codes”.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#new-codes-shown">account-two-factor.html#new-codes-shown</a><span><code>account?tab=sign-in</code></span><span>The recovery codes after “New recovery codes”.</span></li>
+        <li><a class="fl-link" href="account-two-factor.html#turn-off-dialog">account-two-factor.html#turn-off-dialog</a><span><code>account?tab=sign-in</code></span><span>Turning it off when a role requires it.</span></li>
+        <li><a class="fl-link" href="account-sessions.html">account-sessions.html</a><span><code>account?tab=sessions</code></span><span>“Sessions”, with their number on the tab.</span></li>
+        <li><a class="fl-link" href="account-sessions.html#loading">account-sessions.html#loading</a><span><code>account?tab=sessions</code></span><span>The sessions are being read.</span></li>
+        <li><a class="fl-link" href="account-sessions.html#failed">account-sessions.html#failed</a><span><code>account?tab=sessions</code></span><span>The read failed.</span></li>
+        <li><a class="fl-link" href="account-sessions.html#none">account-sessions.html#none</a><span><code>account?tab=sessions</code></span><span>No session.</span></li>
+        <li><a class="fl-link" href="account-sessions.html#already-ended">account-sessions.html#already-ended</a><span><code>account?tab=sessions</code></span><span>A session that had ended already.</span></li>
+        <li><a class="fl-link" href="account-sessions.html#end-failed">account-sessions.html#end-failed</a><span><code>account?tab=sessions</code></span><span>The session could not be ended.</span></li>
+        <li><a class="fl-link" href="account-sessions.html#tab-ended">account-sessions.html#tab-ended</a><span><code>account?tab=sessions</code></span><span>The sign-in of this tab was ended.</span></li>
+        <li><a class="fl-link" href="account-sessions.html#end-session-dialog">account-sessions.html#end-session-dialog</a><span><code>account?tab=sessions</code></span><span>The confirmation of ending a session.</span></li>
+        <li><a class="fl-link" href="account-mcp.html">account-mcp.html</a><span><code>account?tab=mcp</code></span><span>“MCP clients”, with their number on the tab.</span></li>
+        <li><a class="fl-link" href="account-mcp.html#loading">account-mcp.html#loading</a><span><code>account?tab=mcp</code></span><span>The clients are being read.</span></li>
+        <li><a class="fl-link" href="account-mcp.html#failed">account-mcp.html#failed</a><span><code>account?tab=mcp</code></span><span>The read failed.</span></li>
+        <li><a class="fl-link" href="account-mcp.html#none">account-mcp.html#none</a><span><code>account?tab=mcp</code></span><span>No client.</span></li>
+        <li><a class="fl-link" href="account-mcp.html#gone">account-mcp.html#gone</a><span><code>account?tab=mcp</code></span><span>A client that no longer counts.</span></li>
+        <li><a class="fl-link" href="account-mcp.html#changed">account-mcp.html#changed</a><span><code>account?tab=mcp</code></span><span>A client changed at the same moment.</span></li>
+        <li><a class="fl-link" href="account-mcp.html#busy">account-mcp.html#busy</a><span><code>account?tab=mcp</code></span><span>Other consents are being changed.</span></li>
+        <li><a class="fl-link" href="account-mcp.html#end-failed">account-mcp.html#end-failed</a><span><code>account?tab=mcp</code></span><span>The consent could not be ended.</span></li>
+        <li><a class="fl-link" href="account-mcp.html#end-consent-dialog">account-mcp.html#end-consent-dialog</a><span><code>account?tab=mcp</code></span><span>The confirmation of ending the consent to an MCP client.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s4-3">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s4-3">Settings, sites and the account, narrow</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="settings-narrow.html">settings-narrow.html</a><span></span><span>The screens above framed at 320 and at 768 CSS pixels.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s4-5">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s4-5">Administration</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="users-invitations.html#invitations">users-invitations.html</a><span><code>users?tab=invitations</code></span><span>The tab “Invitations” and the invitation dialog, with their refusals and states.</span></li>
+        <li><a class="fl-link" href="users-user.html">users-user.html</a><span><code>users/{id}</code></span><span>A user: account, roles, sessions, external logins.</span></li>
+        <li><a class="fl-link" href="users-states.html#above-reach">users-states.html</a><span><code>users/{id}</code></span><span>Refusals, a deactivated and a locked-out user, the own user, parts and page states.</span></li>
+        <li><a class="fl-link" href="roles-list.html">roles-list.html</a><span><code>roles</code></span><span>The roles the user manages.</span></li>
+        <li><a class="fl-link" href="roles-role.html#role">roles-role.html</a><span><code>roles/{id}</code></span><span>A role: the grid of grants, all grants as a list, the limits in a drawer, invalid, refused, changed by another, in use.</span></li>
+        <li><a class="fl-link" href="roles-new.html#new">roles-new.html</a><span><code>roles/new</code></span><span>A new role: empty, a role of every site, invalid, refused.</span></li>
+        <li><a class="fl-link" href="roles-states.html#super-admin">roles-states.html</a><span><code>roles/{id}</code></span><span>Super Admin, a built-in role, the Public roles and the page states.</span></li>
+        <li><a class="fl-link" href="api-keys-new.html#new">api-keys-new.html</a><span><code>api-keys/new</code></span><span>A new key: empty, filled, invalid, the roles not read, refused.</span></li>
+        <li><a class="fl-link" href="api-keys-key.html#key">api-keys-key.html</a><span><code>api-keys/{id}</code></span><span>A key: the secret shown once, rotate, expire, revoke, its states.</span></li>
+        <li><a class="fl-link" href="api-keys-states.html#loading">api-keys-states.html</a><span><code>api-keys/{id}</code></span><span>The page states of a key.</span></li>
+        <li><a class="fl-link" href="members-list.html#members">members-list.html</a><span><code>members</code></span><span>The tab “Members”, its filters and the dialog “Add a member”.</span></li>
+        <li><a class="fl-link" href="members-groups.html#groups">members-groups.html</a><span><code>members/groups</code></span><span>The tab “Groups” and the dialog of a group, with their states.</span></li>
+        <li><a class="fl-link" href="members-member.html">members-member.html</a><span><code>members/{id}</code></span><span>A member: account, groups, sessions, external logins.</span></li>
+        <li><a class="fl-link" href="members-states.html#added">members-states.html</a><span><code>members/{id}</code></span><span>A member just added, and the states of a member.</span></li>
+        <li><a class="fl-link" href="plugins.html#plugins">plugins.html</a><span><code>plugins</code></span><span>The plugins and their switch for each site, with their states.</span></li>
+        <li><a class="fl-link" href="jobs-dead-letters.html#dead-letters">jobs-dead-letters.html</a><span><code>jobs?tab=dead-letters</code></span><span>The tab “Dead-lettered”, with its states.</span></li>
+        <li><a class="fl-link" href="jobs-deliveries.html#deliveries">jobs-deliveries.html</a><span><code>jobs?tab=deliveries</code></span><span>The tab “Failed deliveries” and the purge of a handler, with their states.</span></li>
+        <li><a class="fl-link" href="jobs-job.html#dead-lettered">jobs-job.html</a><span><code>jobs/{id}</code></span><span>A job and its attempts, in each status, with its refusals.</span></li>
+        <li><a class="fl-link" href="diagnostics.html#well">diagnostics.html</a><span><code>system/diagnostics</code></span><span>The four tiles, health and the startup report: all well, problems, the states.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s4-6">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s4-6">Media</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="media.html">media.html</a><span><code>media</code></span><span>The library: the folders, the open folder, search, Type, Tag, the files as tiles.</span></li>
+        <li><a class="fl-link" href="media.html#delete-folder-dialog">media.html#delete-folder-dialog</a><span><code>media</code></span><span>Deleting a folder, and the refusal of one that is not empty.</span></li>
+        <li><a class="fl-link" href="media.html#new-folder-taken-dialog">media.html#new-folder-taken-dialog</a><span><code>media</code></span><span>A new folder whose name is taken.</span></li>
+        <li><a class="fl-link" href="media.html#move-folder-dialog">media.html#move-folder-dialog</a><span><code>media</code></span><span>Moving a folder.</span></li>
+        <li><a class="fl-link" href="media.html#rename-folder-taken-dialog">media.html#rename-folder-taken-dialog</a><span><code>media</code></span><span>A rename to a name that is taken.</span></li>
+        <li><a class="fl-link" href="media.html#rename-folder-gone-dialog">media.html#rename-folder-gone-dialog</a><span><code>media</code></span><span>A rename of a folder that is gone.</span></li>
+        <li><a class="fl-link" href="media.html#move-folder-cycle-dialog">media.html#move-folder-cycle-dialog</a><span><code>media</code></span><span>A folder moved into itself.</span></li>
+        <li><a class="fl-link" href="media.html#move-folder-forbidden-dialog">media.html#move-folder-forbidden-dialog</a><span><code>media</code></span><span>A folder change the user may not make.</span></li>
+        <li><a class="fl-link" href="media.html#new-folder-failed-dialog">media.html#new-folder-failed-dialog</a><span><code>media</code></span><span>A folder change that failed.</span></li>
+        <li><a class="fl-link" href="media-list.html">media-list.html</a><span><code>media</code></span><span>The files as a table, with a search and two filters applied.</span></li>
+        <li><a class="fl-link" href="media-selection.html">media-selection.html</a><span><code>media</code></span><span>Files selected: the bar and “Move”.</span></li>
+        <li><a class="fl-link" href="media-selection.html#move-choose-dialog">media-selection.html#move-choose-dialog</a><span><code>media</code></span><span>The move of the selected files, no folder chosen yet: “Move” is off.</span></li>
+        <li><a class="fl-link" href="media-selection.html#move-dialog">media-selection.html#move-dialog</a><span><code>media</code></span><span>The move of the selected files, the folder chosen.</span></li>
+        <li><a class="fl-link" href="media-selection.html#move-progress">media-selection.html#move-progress</a><span><code>media</code></span><span>The move running.</span></li>
+        <li><a class="fl-link" href="media-selection.html#move-done">media-selection.html#move-done</a><span><code>media</code></span><span>The result of a move, file by file, two failed.</span></li>
+        <li><a class="fl-link" href="media-upload.html#queue">media-upload.html#queue</a><span><code>media</code></span><span>An upload: each file waiting, uploading, done, refused or failed, with its reason.</span></li>
+        <li><a class="fl-link" href="media-upload.html#finished">media-upload.html#finished</a><span><code>media</code></span><span>The upload finished: “Clear finished”.</span></li>
+        <li><a class="fl-link" href="media-upload.html#drop">media-upload.html#drop</a><span><code>media</code></span><span>Files held over the page.</span></li>
+        <li><a class="fl-link" href="media-upload.html#pasted">media-upload.html#pasted</a><span><code>media</code></span><span>A pasted image.</span></li>
+        <li><a class="fl-link" href="media-states.html#loading">media-states.html#loading</a><span><code>media</code></span><span>The files are being read.</span></li>
+        <li><a class="fl-link" href="media-states.html#empty-library">media-states.html#empty-library</a><span><code>media</code></span><span>A library with no file and no folder.</span></li>
+        <li><a class="fl-link" href="media-states.html#empty-folder">media-states.html#empty-folder</a><span><code>media</code></span><span>An empty folder.</span></li>
+        <li><a class="fl-link" href="media-states.html#no-match">media-states.html#no-match</a><span><code>media</code></span><span>No file matches the search and the filters.</span></li>
+        <li><a class="fl-link" href="media-states.html#failed">media-states.html#failed</a><span><code>media</code></span><span>The read failed.</span></li>
+        <li><a class="fl-link" href="media-states.html#folder-gone">media-states.html#folder-gone</a><span><code>media</code></span><span>The folder of the address no longer exists.</span></li>
+        <li><a class="fl-link" href="media-states.html#no-access">media-states.html#no-access</a><span><code>media</code></span><span>A folder the user may not see.</span></li>
+        <li><a class="fl-link" href="media-states.html#folders-failed">media-states.html#folders-failed</a><span><code>media</code></span><span>The folders could not be read; the files could.</span></li>
+        <li><a class="fl-link" href="media-read-only.html">media-read-only.html</a><span><code>media</code></span><span>The library for a user who may only read.</span></li>
+        <li><a class="fl-link" href="media-read-only.html#asset-panel">media-read-only.html#asset-panel</a><span><code>media</code></span><span>The panel of a file, read-only.</span></li>
+        <li><a class="fl-link" href="media-access.html#upload-only">media-access.html#upload-only</a><span><code>media</code></span><span>A user who may upload and not change: no check boxes.</span></li>
+        <li><a class="fl-link" href="media-access.html#upload-only-panel">media-access.html#upload-only-panel</a><span><code>media</code></span><span>The panel for that user: Download alone.</span></li>
+        <li><a class="fl-link" href="media-access.html#no-delete">media-access.html#no-delete</a><span><code>media</code></span><span>A user who may change and not delete.</span></li>
+        <li><a class="fl-link" href="media-access.html#no-delete-panel">media-access.html#no-delete-panel</a><span><code>media</code></span><span>The panel for that user: Move and Replace, no Delete.</span></li>
+        <li><a class="fl-link" href="media-asset.html#asset-panel">media-asset.html#asset-panel</a><span><code>media</code></span><span>The panel of an image: focal point, alt text, details, facts, “Used in”, actions.</span></li>
+        <li><a class="fl-link" href="media-asset.html#asset-panel-move-dialog">media-asset.html#asset-panel-move-dialog</a><span><code>media</code></span><span>Moving a file.</span></li>
+        <li><a class="fl-link" href="media-asset.html#asset-panel-replace-dialog">media-asset.html#asset-panel-replace-dialog</a><span><code>media</code></span><span>Replacing the file: the entries that use it, and the new file to choose.</span></li>
+        <li><a class="fl-link" href="media-asset.html#asset-panel-replace-chosen-dialog">media-asset.html#asset-panel-replace-chosen-dialog</a><span><code>media</code></span><span>Replacing the file, the new one chosen.</span></li>
+        <li><a class="fl-link" href="media-asset.html#asset-panel-delete-dialog">media-asset.html#asset-panel-delete-dialog</a><span><code>media</code></span><span>Deleting a file that entries use.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#loading-panel">media-asset-states.html#loading-panel</a><span><code>media</code></span><span>The panel loading.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#failed-panel">media-asset-states.html#failed-panel</a><span><code>media</code></span><span>The file could not be read.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#gone-panel">media-asset-states.html#gone-panel</a><span><code>media</code></span><span>The file was deleted elsewhere.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#unsaved-panel">media-asset-states.html#unsaved-panel</a><span><code>media</code></span><span>Details changed and not saved.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#unsaved-panel-leave-dialog">media-asset-states.html#unsaved-panel-leave-dialog</a><span><code>media</code></span><span>Closing the panel with unsaved changes.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#unsaved-panel-locale-dialog">media-asset-states.html#unsaved-panel-locale-dialog</a><span><code>media</code></span><span>Switching the locale with unsaved changes.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#conflict-panel">media-asset-states.html#conflict-panel</a><span><code>media</code></span><span>Changed elsewhere: the notice at the image part and at the form.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#refused-panel">media-asset-states.html#refused-panel</a><span><code>media</code></span><span>A save the server refused.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#french-panel">media-asset-states.html#french-panel</a><span><code>media</code></span><span>Another locale with no alt text or caption yet; “Used in” being read.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#french-panel-delete-reading-dialog">media-asset-states.html#french-panel-delete-reading-dialog</a><span><code>media</code></span><span>Deleting while “Used in” is read.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#document-panel">media-asset-states.html#document-panel</a><span><code>media</code></span><span>A private PDF that no entry uses.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#document-panel-delete-dialog">media-asset-states.html#document-panel-delete-dialog</a><span><code>media</code></span><span>Deleting a file no entry uses.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#video-panel">media-asset-states.html#video-panel</a><span><code>media</code></span><span>A video.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#video-panel-replace-refused-dialog">media-asset-states.html#video-panel-replace-refused-dialog</a><span><code>media</code></span><span>A new file the server refused.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#video-panel-move-refused-dialog">media-asset-states.html#video-panel-move-refused-dialog</a><span><code>media</code></span><span>A move the server refused.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#document-panel-delete-refused-dialog">media-asset-states.html#document-panel-delete-refused-dialog</a><span><code>media</code></span><span>A delete refused: entries the user cannot see use the file.</span></li>
+        <li><a class="fl-link" href="media-asset-states.html#usage-failed-panel">media-asset-states.html#usage-failed-panel</a><span><code>media</code></span><span>“Used in” could not be read.</span></li>
+        <li><a class="fl-link" href="media-presets.html">media-presets.html</a><span><code>media/presets</code></span><span>The image presets.</span></li>
+        <li><a class="fl-link" href="media-presets.html#new-preset-dialog">media-presets.html#new-preset-dialog</a><span><code>media/presets</code></span><span>A new preset.</span></li>
+        <li><a class="fl-link" href="media-presets.html#taken-preset-dialog">media-presets.html#taken-preset-dialog</a><span><code>media/presets</code></span><span>A new preset whose name is taken.</span></li>
+        <li><a class="fl-link" href="media-presets.html#change-preset-dialog">media-presets.html#change-preset-dialog</a><span><code>media/presets</code></span><span>Changing a preset.</span></li>
+        <li><a class="fl-link" href="media-presets.html#refused-preset-dialog">media-presets.html#refused-preset-dialog</a><span><code>media/presets</code></span><span>A value the server refused, at its field.</span></li>
+        <li><a class="fl-link" href="media-presets.html#forbidden-preset-dialog">media-presets.html#forbidden-preset-dialog</a><span><code>media/presets</code></span><span>A save the user may not make.</span></li>
+        <li><a class="fl-link" href="media-presets.html#delete-preset-refused-dialog">media-presets.html#delete-preset-refused-dialog</a><span><code>media/presets</code></span><span>A delete the server refused.</span></li>
+        <li><a class="fl-link" href="media-presets.html#delete-preset-dialog">media-presets.html#delete-preset-dialog</a><span><code>media/presets</code></span><span>Deleting a preset.</span></li>
+        <li><a class="fl-link" href="media-presets.html#loading">media-presets.html#loading</a><span><code>media/presets</code></span><span>The presets are being read.</span></li>
+        <li><a class="fl-link" href="media-presets.html#empty">media-presets.html#empty</a><span><code>media/presets</code></span><span>No preset yet.</span></li>
+        <li><a class="fl-link" href="media-presets.html#failed">media-presets.html#failed</a><span><code>media/presets</code></span><span>The read failed.</span></li>
+        <li><a class="fl-link" href="media-presets.html#no-access">media-presets.html#no-access</a><span><code>media/presets</code></span><span>A user who may not manage the presets: the shell’s “No access”.</span></li>
+        <li><a class="fl-link" href="media-picker.html#picker-one">media-picker.html#picker-one</a><span><code>content/{type}/{id}</code></span><span>The picker for one image.</span></li>
+        <li><a class="fl-link" href="media-picker.html#picker-many">media-picker.html#picker-many</a><span><code>content/{type}/{id}</code></span><span>The picker for several images or videos.</span></li>
+        <li><a class="fl-link" href="media-picker.html#picker-upload">media-picker.html#picker-upload</a><span><code>content/{type}/{id}</code></span><span>An upload inside the picker, with a file the field does not take.</span></li>
+        <li><a class="fl-link" href="media-picker.html#picker-uploaded">media-picker.html#picker-uploaded</a><span><code>content/{type}/{id}</code></span><span>After the upload: the new files first.</span></li>
+        <li><a class="fl-link" href="media-picker-states.html#picker-loading">media-picker-states.html#picker-loading</a><span><code>content/{type}/{id}</code></span><span>The picker loading.</span></li>
+        <li><a class="fl-link" href="media-picker-states.html#picker-empty">media-picker-states.html#picker-empty</a><span><code>content/{type}/{id}</code></span><span>A folder with no file of the accepted type.</span></li>
+        <li><a class="fl-link" href="media-picker-states.html#picker-no-match">media-picker-states.html#picker-no-match</a><span><code>content/{type}/{id}</code></span><span>No match in the picker.</span></li>
+        <li><a class="fl-link" href="media-picker-states.html#picker-failed">media-picker-states.html#picker-failed</a><span><code>content/{type}/{id}</code></span><span>The read failed in the picker.</span></li>
+        <li><a class="fl-link" href="media-picker-states.html#picker-folders-failed">media-picker-states.html#picker-folders-failed</a><span><code>content/{type}/{id}</code></span><span>The folders could not be read in the picker.</span></li>
+        <li><a class="fl-link" href="media-picker-states.html#picker-choose-failed">media-picker-states.html#picker-choose-failed</a><span><code>content/{type}/{id}</code></span><span>The chosen assets could not be read; the dialog stays open.</span></li>
+        <li><a class="fl-link" href="media-field.html#closed">media-field.html#closed</a><span><code>content/{type}/{id}</code></span><span>The media fields of an entry, “Details” on each image.</span></li>
+        <li><a class="fl-link" href="media-field.html#open">media-field.html#open</a><span><code>content/{type}/{id}</code></span><span>The details of a chosen image: alt text and focal point at the field.</span></li>
+        <li><a class="fl-link" href="media-field.html#conflict">media-field.html#conflict</a><span><code>content/{type}/{id}</code></span><span>The details changed elsewhere.</span></li>
+        <li><a class="fl-link" href="media-field.html#read-only">media-field.html#read-only</a><span><code>content/{type}/{id}</code></span><span>The details for a user who may not change the file.</span></li>
+        <li><a class="fl-link" href="media-field.html#none">media-field.html#none</a><span><code>content/{type}/{id}</code></span><span>No asset chosen, the picker that could not be opened, and a chosen file that cannot be read.</span></li>
+        <li><a class="fl-link" href="media-narrow.html">media-narrow.html</a><span></span><span>The media screens at 320 and at 768.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s4-4">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s4-4">Changed in the earlier slices</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="shell.html">shell.html</a><span><code>users</code></span><span>The key caps of the palette’s button on an Apple platform: add <code>#apple</code> to the address, which <code>mockups.js</code> reads; no element has that id.</span></li>
+        <li><a class="fl-link" href="dashboard.html">dashboard.html</a><span></span><span>“Database” is the provider’s name alone.</span></li>
+        <li><a class="fl-link" href="records-jobs.html">records-jobs.html</a><span><code>jobs</code></span><span>“Apply” of the filters stays on the row of Type and Queue.</span></li>
+        <li><a class="fl-link" href="entry.html">entry.html</a><span><code>content/article/{id}</code></span><span>“Details” on the chosen image of “Cover”, and “Choose an asset” opens the media picker.</span></li>
+        <li><a class="fl-link" href="list-selection.html">list-selection.html</a><span><code>content/article</code></span><span>The checkbox of the header shows the mixed state while some rows are selected.</span></li>
+        <li><a class="fl-link" href="entry-inspector.html#compare-panel">entry-inspector.html#compare-panel</a><span><code>content/article/{id}</code></span><span>“Back to versions”, and no values for a change that only moved an item or changed formatting.</span></li>
+        <li><a class="fl-link" href="entry-inspector.html#both-scheduled">entry-inspector.html#both-scheduled</a><span><code>content/article/{id}</code></span><span>A locale with a publish and an unpublish scheduled.</span></li>
+        <li><a class="fl-link" href="entry-side-by-side.html">entry-side-by-side.html</a><span><code>content/article/{id}</code></span><span>“No translation in DE” as the help of “Side by side with”: add <code>#no-translation</code> to the address, which <code>mockups.js</code> reads; no element has that id.</span></li>
+        <li><a class="fl-link" href="entry-panel.html#entry-panel">entry-panel.html#entry-panel</a><span><code>content/article</code></span><span>The status line of the side panel without “by {name}”.</span></li>
+        <li><a class="fl-link" href="entry-relation.html#picker-filter">entry-relation.html#picker-filter</a><span><code>content/article/{id}</code></span><span>A filter on a relation inside the relation picker.</span></li>
+        <li><a class="fl-link" href="entry-rich-text.html#body-entry-popover">entry-rich-text.html#body-entry-popover</a><span><code>content/article/{id}</code></span><span>The popover of a link to an entry, with lines for its text.</span></li>
+      </ul>
+    </div>
+  </section>
+  <!-- /slice S4 -->
+  <!-- slice S5: webhooks, multi-site, search -->
+  <h2 id="slice-s5-plugins">Slice S5: webhooks, multi-site, search</h2>
+  <section class="fl-card" aria-labelledby="group-s5p-0">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s5p-0">Webhooks</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="webhooks.html">webhooks.html</a><span><code>webhooks</code></span><span>The webhooks of the site, their switch, the drawers “New webhook” and “Change…”, the delete dialog and the toasts.</span></li>
+        <li><a class="fl-link" href="webhooks-form.html#new-filled">webhooks-form.html</a><span><code>webhooks</code></span><span>The form of a webhook: filled, required, refused, not valid, types not read, headers moved and refused, forbidden, gone, failed.</span></li>
+        <li><a class="fl-link" href="webhooks-states.html#loading">webhooks-states.html</a><span><code>webhooks</code></span><span>Loading, none, failed, no access, the switch refused or failed, a webhook gone, the delete refused or failed.</span></li>
+        <li><a class="fl-link" href="webhooks-webhook.html">webhooks-webhook.html</a><span><code>webhooks/{id}</code></span><span>A webhook: deliveries, facts, ping, send again, rotate the secret, delete, the details of a delivery in a drawer.</span></li>
+        <li><a class="fl-link" href="webhooks-webhook.html#created">webhooks-webhook.html#created</a><span><code>webhooks/{id}</code></span><span>The signing secret, shown once after a create or a rotation.</span></li>
+        <li><a class="fl-link" href="webhooks-webhook-states.html#following">webhooks-webhook-states.html</a><span><code>webhooks/{id}</code></span><span>The result of a ping or a redelivery, the queue refused, the log and the page states, rotate and delete refused or failed.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s5p-1">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s5p-1">Multi-site</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="multisite-sites.html">multisite-sites.html</a><span><code>multi-site/sites</code></span><span>All sites of the instance, the dialogs “Create a site” and delete, the toasts.</span></li>
+        <li><a class="fl-link" href="multisite-sites-states.html#loading">multisite-sites-states.html</a><span><code>multi-site/sites</code></span><span>Loading, failed, a site gone, the create and delete refusals and failures.</span></li>
+        <li><a class="fl-link" href="multisite-hosts.html">multisite-hosts.html</a><span><code>multi-site/sites/{id}/hosts</code></span><span>The host names of a site, make primary, the dialogs “Add a host name” and remove.</span></li>
+        <li><a class="fl-link" href="multisite-hosts-states.html#none">multisite-hosts-states.html</a><span><code>multi-site/sites/{id}/hosts</code></span><span>No host, one host, the add refusals, busy, the site gone and the page states.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s5p-2">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s5p-2">Search</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="search.html">search.html</a><span><code>search</code></span><span>The searchable types, a rebuild per type or of every type, the toasts with the job link.</span></li>
+        <li><a class="fl-link" href="search-states.html#starting">search-states.html</a><span><code>search</code></span><span>Starting, types loading or not read, no searchable type, the refusals and the failure.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s5p-3">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s5p-3">Webhooks, multi-site and search, narrow</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="webhooks-sites-search-narrow.html">webhooks-sites-search-narrow.html</a><span></span><span>The screens above framed at 320 and at 768 CSS pixels.</span></li>
+      </ul>
+    </div>
+  </section>
+  <!-- /slice S5: webhooks, multi-site, search -->
+  <!-- slice S5: MCP, AI assist, plugin template -->
+  <section class="fl-card" aria-labelledby="group-s5-ai-0">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s5-ai-0">Slice S5: MCP, AI assist, plugin template · MCP</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="mcp-clients.html">mcp-clients.html</a><span><code>mcp/clients</code></span><span>The clients under the MCP tabs: two wait for approval, one lost its role; Approve… on a waiting row, a menu on each.</span></li>
+        <li><a class="fl-link" href="mcp-clients.html#register-dialog">mcp-clients.html#register-dialog</a><span><code>mcp/clients</code></span><span>Register a client: an optional name, the redirect URIs and a role.</span></li>
+        <li><a class="fl-link" href="mcp-clients.html#register-empty">mcp-clients.html#register-empty</a><span><code>mcp/clients</code></span><span>No redirect URI entered.</span></li>
+        <li><a class="fl-link" href="mcp-clients.html#register-refused">mcp-clients.html#register-refused</a><span><code>mcp/clients</code></span><span>A registration the server refused.</span></li>
+        <li><a class="fl-link" href="mcp-clients.html#register-failed">mcp-clients.html#register-failed</a><span><code>mcp/clients</code></span><span>A registration that failed.</span></li>
+        <li><a class="fl-link" href="mcp-clients.html#registered-dialog">mcp-clients.html#registered-dialog</a><span><code>mcp/clients</code></span><span>After registering: the client id to copy.</span></li>
+        <li><a class="fl-link" href="mcp-clients.html#approve-dialog">mcp-clients.html#approve-dialog</a><span><code>mcp/clients</code></span><span>Approve the client: Approve is off until a role is chosen.</span></li>
+        <li><a class="fl-link" href="mcp-clients.html#approve-roles-loading">mcp-clients.html#approve-roles-loading</a><span><code>mcp/clients</code></span><span>Approve while the roles are read.</span></li>
+        <li><a class="fl-link" href="mcp-clients.html#approve-roles-failed">mcp-clients.html#approve-roles-failed</a><span><code>mcp/clients</code></span><span>The roles could not be read.</span></li>
+        <li><a class="fl-link" href="mcp-clients.html#approve-role-gone">mcp-clients.html#approve-role-gone</a><span><code>mcp/clients</code></span><span>The chosen role no longer exists.</span></li>
+        <li><a class="fl-link" href="mcp-clients.html#approve-failed">mcp-clients.html#approve-failed</a><span><code>mcp/clients</code></span><span>Approving failed.</span></li>
+        <li><a class="fl-link" href="mcp-clients.html#role-dialog">mcp-clients.html#role-dialog</a><span><code>mcp/clients</code></span><span>Change the role…: a danger dialog, every token and consent of the client ends.</span></li>
+        <li><a class="fl-link" href="mcp-clients.html#reject-dialog">mcp-clients.html#reject-dialog</a><span><code>mcp/clients</code></span><span>Reject…</span></li>
+        <li><a class="fl-link" href="mcp-clients.html#revoke-dialog">mcp-clients.html#revoke-dialog</a><span><code>mcp/clients</code></span><span>Revoke…</span></li>
+        <li><a class="fl-link" href="mcp-clients.html#remove-dialog">mcp-clients.html#remove-dialog</a><span><code>mcp/clients</code></span><span>Remove… a rejected client.</span></li>
+        <li><a class="fl-link" href="mcp-clients.html#approved-toast">mcp-clients.html#approved-toast</a><span><code>mcp/clients</code></span><span>The toast of a result.</span></li>
+        <li><a class="fl-link" href="mcp-instructions.html">mcp-instructions.html</a><span><code>mcp/instructions</code></span><span>What agents are told: the guidelines and each type, one of them no longer in the schema.</span></li>
+        <li><a class="fl-link" href="mcp-instructions.html#write-dialog">mcp-instructions.html#write-dialog</a><span><code>mcp/instructions</code></span><span>Write instructions for a content type.</span></li>
+        <li><a class="fl-link" href="mcp-instructions.html#guide-new-dialog">mcp-instructions.html#guide-new-dialog</a><span><code>mcp/instructions</code></span><span>Writing the guidelines the first time.</span></li>
+        <li><a class="fl-link" href="mcp-instructions.html#edit-dialog">mcp-instructions.html#edit-dialog</a><span><code>mcp/instructions</code></span><span>Change… the instructions of a type; Save is off until the text changes.</span></li>
+        <li><a class="fl-link" href="mcp-instructions.html#edit-changed">mcp-instructions.html#edit-changed</a><span><code>mcp/instructions</code></span><span>Changed: Save is on.</span></li>
+        <li><a class="fl-link" href="mcp-instructions.html#guide-dialog">mcp-instructions.html#guide-dialog</a><span><code>mcp/instructions</code></span><span>The guidelines of the site.</span></li>
+        <li><a class="fl-link" href="mcp-instructions.html#write-types-loading">mcp-instructions.html#write-types-loading</a><span><code>mcp/instructions</code></span><span>The content types being read.</span></li>
+        <li><a class="fl-link" href="mcp-instructions.html#write-types-failed">mcp-instructions.html#write-types-failed</a><span><code>mcp/instructions</code></span><span>The content types could not be read.</span></li>
+        <li><a class="fl-link" href="mcp-instructions.html#write-all-written">mcp-instructions.html#write-all-written</a><span><code>mcp/instructions</code></span><span>Every content type has instructions.</span></li>
+        <li><a class="fl-link" href="mcp-instructions.html#edit-empty">mcp-instructions.html#edit-empty</a><span><code>mcp/instructions</code></span><span>An empty text.</span></li>
+        <li><a class="fl-link" href="mcp-instructions.html#edit-invalid">mcp-instructions.html#edit-invalid</a><span><code>mcp/instructions</code></span><span>A text the server refused: too long, or a control character.</span></li>
+        <li><a class="fl-link" href="mcp-instructions.html#edit-type-gone">mcp-instructions.html#edit-type-gone</a><span><code>mcp/instructions</code></span><span>The type left the schema meanwhile.</span></li>
+        <li><a class="fl-link" href="mcp-instructions.html#edit-failed">mcp-instructions.html#edit-failed</a><span><code>mcp/instructions</code></span><span>Saving failed.</span></li>
+        <li><a class="fl-link" href="mcp-instructions.html#remove-type-dialog">mcp-instructions.html#remove-type-dialog</a><span><code>mcp/instructions</code></span><span>Remove… the instructions of a type.</span></li>
+        <li><a class="fl-link" href="mcp-instructions.html#remove-guide-dialog">mcp-instructions.html#remove-guide-dialog</a><span><code>mcp/instructions</code></span><span>Remove… the guidelines.</span></li>
+        <li><a class="fl-link" href="mcp-instructions.html#remove-failed">mcp-instructions.html#remove-failed</a><span><code>mcp/instructions</code></span><span>Removing failed.</span></li>
+        <li><a class="fl-link" href="mcp-prompts.html">mcp-prompts.html</a><span><code>mcp/prompts</code></span><span>The prompts of the site.</span></li>
+        <li><a class="fl-link" href="mcp-prompts.html#prompt-new">mcp-prompts.html#prompt-new</a><span><code>mcp/prompts</code></span><span>New prompt, in a drawer.</span></li>
+        <li><a class="fl-link" href="mcp-prompts.html#prompt-edit">mcp-prompts.html#prompt-edit</a><span><code>mcp/prompts</code></span><span>Change… a prompt; Save is off until something changes.</span></li>
+        <li><a class="fl-link" href="mcp-prompts.html#prompt-changed">mcp-prompts.html#prompt-changed</a><span><code>mcp/prompts</code></span><span>Changed: Save is on.</span></li>
+        <li><a class="fl-link" href="mcp-prompts.html#discard-dialog">mcp-prompts.html#discard-dialog</a><span><code>mcp/prompts</code></span><span>Closing with unsaved changes asks.</span></li>
+        <li><a class="fl-link" href="mcp-prompts.html#prompt-refused">mcp-prompts.html#prompt-refused</a><span><code>mcp/prompts</code></span><span>A refused prompt: the summary and each field.</span></li>
+        <li><a class="fl-link" href="mcp-prompts.html#prompt-taken">mcp-prompts.html#prompt-taken</a><span><code>mcp/prompts</code></span><span>A name another prompt has.</span></li>
+        <li><a class="fl-link" href="mcp-prompts.html#prompt-reserved">mcp-prompts.html#prompt-reserved</a><span><code>mcp/prompts</code></span><span>A name a plugin’s prompt has (FCMS1626).</span></li>
+        <li><a class="fl-link" href="mcp-prompts.html#prompt-line">mcp-prompts.html#prompt-line</a><span><code>mcp/prompts</code></span><span>A description of more than one line.</span></li>
+        <li><a class="fl-link" href="mcp-prompts.html#prompt-too-many">mcp-prompts.html#prompt-too-many</a><span><code>mcp/prompts</code></span><span>Too many prompts, or too many arguments.</span></li>
+        <li><a class="fl-link" href="mcp-prompts.html#prompt-failed">mcp-prompts.html#prompt-failed</a><span><code>mcp/prompts</code></span><span>Saving failed.</span></li>
+        <li><a class="fl-link" href="mcp-prompts.html#prompt-gone">mcp-prompts.html#prompt-gone</a><span><code>mcp/prompts</code></span><span>Saving a prompt deleted meanwhile.</span></li>
+        <li><a class="fl-link" href="mcp-prompts.html#delete-dialog">mcp-prompts.html#delete-dialog</a><span><code>mcp/prompts</code></span><span>Delete… a prompt.</span></li>
+        <li><a class="fl-link" href="mcp-prompts.html#delete-failed">mcp-prompts.html#delete-failed</a><span><code>mcp/prompts</code></span><span>Deleting failed.</span></li>
+        <li><a class="fl-link" href="mcp-activity.html">mcp-activity.html</a><span><code>mcp/activity</code></span><span>Agent writes, 50 a page.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#clients-loading">mcp-states.html#clients-loading</a><span><code>mcp/clients</code></span><span>Clients loading.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#clients-none">mcp-states.html#clients-none</a><span><code>mcp/clients</code></span><span>No client registered.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#clients-failed">mcp-states.html#clients-failed</a><span><code>mcp/clients</code></span><span>The clients could not be read.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#clients-gone">mcp-states.html#clients-gone</a><span><code>mcp/clients</code></span><span>A client the server removed meanwhile.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#clients-changed">mcp-states.html#clients-changed</a><span><code>mcp/clients</code></span><span>A client changed meanwhile.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#clients-site">mcp-states.html#clients-site</a><span><code>mcp/clients</code></span><span>Without the registration policy’s access.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#instr-none">mcp-states.html#instr-none</a><span><code>mcp/instructions</code></span><span>Nothing written yet.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#instr-loading">mcp-states.html#instr-loading</a><span><code>mcp/instructions</code></span><span>Instructions loading.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#instr-failed">mcp-states.html#instr-failed</a><span><code>mcp/instructions</code></span><span>The instructions could not be read.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#prompts-none">mcp-states.html#prompts-none</a><span><code>mcp/prompts</code></span><span>No prompt.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#prompts-loading">mcp-states.html#prompts-loading</a><span><code>mcp/prompts</code></span><span>Prompts loading.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#prompts-failed">mcp-states.html#prompts-failed</a><span><code>mcp/prompts</code></span><span>The prompts could not be read.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#prompts-gone">mcp-states.html#prompts-gone</a><span><code>mcp/prompts</code></span><span>Deleting a prompt deleted meanwhile.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#writes-loading">mcp-states.html#writes-loading</a><span><code>mcp/activity</code></span><span>Agent writes loading.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#writes-none">mcp-states.html#writes-none</a><span><code>mcp/activity</code></span><span>No agent wrote anything.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#writes-failed">mcp-states.html#writes-failed</a><span><code>mcp/activity</code></span><span>The agent writes could not be read.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#writes-only">mcp-states.html#writes-only</a><span><code>mcp/activity</code></span><span>A user who reaches only the agent writes: no tabs.</span></li>
+        <li><a class="fl-link" href="mcp-states.html#site-manager">mcp-states.html#site-manager</a><span><code>mcp/instructions</code></span><span>mcp.manage in the site only: no Clients tab.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s5-ai-1">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s5-ai-1">AI assist</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="ai-usage.html">ai-usage.html</a><span><code>ai/usage</code></span><span>The usage: filters, totals, by principal and action, and the calls.</span></li>
+        <li><a class="fl-link" href="ai-usage-states.html#loading">ai-usage-states.html#loading</a><span><code>ai/usage</code></span><span>Reading the usage.</span></li>
+        <li><a class="fl-link" href="ai-usage-states.html#none">ai-usage-states.html#none</a><span><code>ai/usage</code></span><span>No AI call matches.</span></li>
+        <li><a class="fl-link" href="ai-usage-states.html#failed">ai-usage-states.html#failed</a><span><code>ai/usage</code></span><span>The usage could not be read.</span></li>
+        <li><a class="fl-link" href="ai-usage-states.html#refused">ai-usage-states.html#refused</a><span><code>ai/usage</code></span><span>The server’s problem title, as on a 403.</span></li>
+        <li><a class="fl-link" href="ai-usage-states.html#truncated">ai-usage-states.html#truncated</a><span><code>ai/usage</code></span><span>The table holds the 100 largest rows.</span></li>
+        <li><a class="fl-link" href="ai-usage-states.html#filtered">ai-usage-states.html#filtered</a><span><code>ai/usage</code></span><span>Filtered by a principal.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#summary-actions">ai-suggestion.html#summary-actions</a><span><code>content/{type}/{id}</code></span><span>The AI actions of a field.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#writing">ai-suggestion.html#writing</a><span><code>content/{type}/{id}</code></span><span>Waiting: the suggestion is written, with Stop.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#ready">ai-suggestion.html#ready</a><span><code>content/{type}/{id}</code></span><span>A suggestion to accept or decline, beside the text now.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#seo">ai-suggestion.html#seo</a><span><code>content/{type}/{id}</code></span><span>SEO texts: each one taken on its own.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#translate-choose">ai-suggestion.html#translate-choose</a><span><code>content/{type}/{id}</code></span><span>Translate: the locale to translate into.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#translate-ready">ai-suggestion.html#translate-ready</a><span><code>content/{type}/{id}</code></span><span>Translate: accepting moves the form to that locale.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#alt-choose">ai-suggestion.html#alt-choose</a><span><code>content/{type}/{id}</code></span><span>Alt text of an image: the image to describe.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#alt-reading">ai-suggestion.html#alt-reading</a><span><code>content/{type}/{id}</code></span><span>Reading the images.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#alt-none">ai-suggestion.html#alt-none</a><span><code>content/{type}/{id}</code></span><span>No image can be read.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#refused">ai-suggestion.html#refused</a><span><code>content/{type}/{id}</code></span><span>Refused: too many AI calls.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#budget">ai-suggestion.html#budget</a><span><code>content/{type}/{id}</code></span><span>Over the daily token budget.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#failed">ai-suggestion.html#failed</a><span><code>content/{type}/{id}</code></span><span>The provider failed.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#asset-alt">ai-suggestion.html#asset-alt</a><span><code>content/{type}/{id}</code></span><span>The alt text of an asset, saved on the asset.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#asset-alt-changed">ai-suggestion.html#asset-alt-changed</a><span><code>content/{type}/{id}</code></span><span>The alt text changed since it was read.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#asset-alt-not-saved">ai-suggestion.html#asset-alt-not-saved</a><span><code>content/{type}/{id}</code></span><span>The alt text could not be saved.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#accepted-toast">ai-suggestion.html#accepted-toast</a><span><code>content/{type}/{id}</code></span><span>Accepted: the field changed, not saved yet.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#translated-toast">ai-suggestion.html#translated-toast</a><span><code>content/{type}/{id}</code></span><span>Translated into another locale.</span></li>
+        <li><a class="fl-link" href="ai-suggestion.html#alt-saved-toast">ai-suggestion.html#alt-saved-toast</a><span><code>content/{type}/{id}</code></span><span>The alt text of an asset saved.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s5-ai-2">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s5-ai-2">Latest uploads and the media cell</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="media-widget-cell.html#widget">media-widget-cell.html#widget</a><span></span><span>The widget of the dashboard: a thumbnail or an icon, the name, the type and the size.</span></li>
+        <li><a class="fl-link" href="media-widget-cell.html#loading">media-widget-cell.html#loading</a><span></span><span>The widget loading.</span></li>
+        <li><a class="fl-link" href="media-widget-cell.html#empty">media-widget-cell.html#empty</a><span></span><span>Nothing uploaded yet.</span></li>
+        <li><a class="fl-link" href="media-widget-cell.html#failed">media-widget-cell.html#failed</a><span></span><span>The latest uploads could not be read.</span></li>
+        <li><a class="fl-link" href="media-widget-cell.html#cell">media-widget-cell.html#cell</a><span><code>content/article</code></span><span>The cell of a media field in a list, with “+2 more”.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s5-ai-3">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s5-ai-3">The plugin template</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="plugin-starter.html#notes">plugin-starter.html#notes</a><span><code>starter-plugin</code></span><span>The starter template’s notes, and “Add a note”.</span></li>
+        <li><a class="fl-link" href="plugin-starter.html#loading">plugin-starter.html#loading</a><span><code>starter-plugin</code></span><span>The notes loading.</span></li>
+        <li><a class="fl-link" href="plugin-starter.html#empty">plugin-starter.html#empty</a><span><code>starter-plugin</code></span><span>No note yet.</span></li>
+        <li><a class="fl-link" href="plugin-starter.html#failed">plugin-starter.html#failed</a><span><code>starter-plugin</code></span><span>The notes could not be read.</span></li>
+        <li><a class="fl-link" href="plugin-starter.html#add-dialog">plugin-starter.html#add-dialog</a><span><code>starter-plugin</code></span><span>Add a note.</span></li>
+        <li><a class="fl-link" href="plugin-starter.html#add-typed">plugin-starter.html#add-typed</a><span><code>starter-plugin</code></span><span>A note typed: Add is on.</span></li>
+        <li><a class="fl-link" href="plugin-starter.html#add-too-many">plugin-starter.html#add-too-many</a><span><code>starter-plugin</code></span><span>The 409 “Too many notes”.</span></li>
+        <li><a class="fl-link" href="plugin-starter.html#add-invalid">plugin-starter.html#add-invalid</a><span><code>starter-plugin</code></span><span>A note of no text or over 500 characters.</span></li>
+        <li><a class="fl-link" href="plugin-starter.html#add-busy">plugin-starter.html#add-busy</a><span><code>starter-plugin</code></span><span>The 503 “Notes busy”.</span></li>
+        <li><a class="fl-link" href="plugin-starter.html#widget">plugin-starter.html#widget</a><span></span><span>The starter’s widget: the count, a link to the notes.</span></li>
+        <li><a class="fl-link" href="plugin-starter.html#widget-failed">plugin-starter.html#widget-failed</a><span></span><span>Its failure, inside the tile.</span></li>
+        <li><a class="fl-link" href="plugin-starter-settings.html#saved">plugin-starter-settings.html#saved</a><span><code>settings/starter-plugin</code></span><span>The starter’s settings page.</span></li>
+        <li><a class="fl-link" href="plugin-starter-settings.html#changed">plugin-starter-settings.html#changed</a><span><code>settings/starter-plugin</code></span><span>Changed: Save is on.</span></li>
+        <li><a class="fl-link" href="plugin-starter-settings.html#range">plugin-starter-settings.html#range</a><span><code>settings/starter-plugin</code></span><span>A value out of range.</span></li>
+        <li><a class="fl-link" href="plugin-starter-settings.html#not-saved">plugin-starter-settings.html#not-saved</a><span><code>settings/starter-plugin</code></span><span>Not saved.</span></li>
+        <li><a class="fl-link" href="plugin-starter-settings.html#loading">plugin-starter-settings.html#loading</a><span><code>settings/starter-plugin</code></span><span>The settings loading.</span></li>
+        <li><a class="fl-link" href="plugin-starter-settings.html#failed">plugin-starter-settings.html#failed</a><span><code>settings/starter-plugin</code></span><span>The settings could not be read.</span></li>
+        <li><a class="fl-link" href="plugin-list.html#create">plugin-list.html#create</a><span><code>reviews</code></span><span>The sample plugin’s page, with “New review”.</span></li>
+        <li><a class="fl-link" href="plugin-list.html#manage">plugin-list.html#manage</a><span><code>reviews</code></span><span>Without reviews.notes.create.</span></li>
+        <li><a class="fl-link" href="plugin-record.html#record">plugin-record.html#record</a><span><code>reviews/{id}</code></span><span>A review of the sample: its id and when it was written.</span></li>
+        <li><a class="fl-link" href="plugin-record.html#new">plugin-record.html#new</a><span><code>reviews/new</code></span><span>The sample’s new review.</span></li>
+        <li><a class="fl-link" href="plugin-settings.html">plugin-settings.html</a><span><code>settings/reviews</code></span><span>The sample’s settings page.</span></li>
+        <li><a class="fl-link" href="plugin-parts.html#widget">plugin-parts.html#widget</a><span></span><span>The sample’s dashboard widget.</span></li>
+        <li><a class="fl-link" href="plugin-parts.html#widget-failed">plugin-parts.html#widget-failed</a><span></span><span>A widget that could not be shown.</span></li>
+        <li><a class="fl-link" href="plugin-parts.html#cell">plugin-parts.html#cell</a><span><code>content/article</code></span><span>The sample’s list cell of a rating.</span></li>
+        <li><a class="fl-link" href="plugin-parts.html#editor">plugin-parts.html#editor</a><span><code>content/article/{id}</code></span><span>The sample’s field editor of a rating.</span></li>
+        <li><a class="fl-link" href="plugin-parts.html#actions">plugin-parts.html#actions</a><span><code>content/review/{id}</code></span><span>The sample’s entry, bulk and field actions.</span></li>
+        <li><a class="fl-link" href="plugin-parts.html#approve-dialog">plugin-parts.html#approve-dialog</a><span><code>content/review/{id}</code></span><span>Its entry action asks first.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="group-s5-ai-4">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="group-s5-ai-4">MCP, AI assist and the plugin template, narrow</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <ul class="mock-list">
+        <li><a class="fl-link" href="mcp-ai-plugin-narrow.html">mcp-ai-plugin-narrow.html</a><span></span><span>The screens of slice S5 at 320 and at 768.</span></li>
+      </ul>
+    </div>
+  </section>
+  <!-- /slice S5: MCP, AI assist, plugin template -->
+</main>
+</body>
+</html>

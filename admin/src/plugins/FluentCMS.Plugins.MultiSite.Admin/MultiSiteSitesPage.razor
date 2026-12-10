@@ -1,171 +1,255 @@
-@* The sites of the instance (spec 5.6), for a caller who holds sites.manage for the instance: each with its slug, its default
-   locale and a link to its host names. A site is created with a name, a slug and a default locale, and deleted after a
-   question that names it; the server keeps the default site and a site with content. After a create or a delete the shell
-   reads the user's sites again, so that the site switcher follows, and a delete of the site the shell shows moves the shell
-   to the default site, which the question says beforehand. *@
-@page "/multi-site/sites"
-@attribute [AdminPage("/multi-site/sites", Permission = "sites.manage", InstanceOnly = true)]
-@attribute [AdminMenuItem("MultiSite.Sites.Menu", Section = AdminSection.Settings, Order = 21)]
+@* The sites of the instance (spec 5.6; admin/design/multisite-sites.html, multisite-sites-states.html), for a caller who holds
+   sites.manage for the instance: each with its slug, its default locale and a link to its host names. A site is created in a
+   dialog from the page header (P18) and deleted after the danger question (P19); the server keeps the default site and a
+   site with content. After a create or a delete the shell reads the user's sites again, so that the site switcher follows,
+   and a delete of the site the shell shows moves the shell to the default site, which the question says beforehand. *@
+@attribute [Route(PageRoute)]
+@attribute [AdminPage(PageRoute, Permission = "sites.manage", InstanceOnly = true)]
+@attribute [AdminMenuItem("MultiSite.Sites.Menu", Section = AdminSection.Settings, Icon = "globe", Order = 21)]
 @implements IDisposable
 @inject IManagementApi Api
 @inject IAdminContext Admin
-@inject IAnnouncer Announcer
+@inject IFlToastService Toasts
+@inject NavigationManager Navigation
 @inject IStringLocalizer<MultiSiteResources> L
 
-<h1 tabindex="-1">@L["MultiSite.Sites.Page.Heading"]</h1>
+<div class="fl-stack fl-app-shell__page">
+    <header class="fl-page-header">
+        <div class="fl-page-header__main">
+            <div class="fl-page-header__heading">
+                <h1 class="fl-page-header__title" tabindex="-1" @ref="heading">@L["MultiSite.Sites.Page.Heading"]</h1>
+                @if (sites is { Count: > 0 } shown)
+                {
+                    <span class="fl-page-header__count">@shown.Count</span>
+                }
+            </div>
+            <p class="fl-page-header__subtitle">@L["MultiSite.Sites.Page.Intro"]</p>
+        </div>
+        <div class="fl-page-header__actions">
+            <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" aria-haspopup="dialog" OnClick="AskCreate">@L["MultiSite.Create.Heading"]</FlButton>
+        </div>
+    </header>
 
-@if (sites is null)
-{
-    @if (failed)
+    @if (sites is null && !failed)
     {
-        <p role="alert">@L["MultiSite.Sites.Failed"] <CmsButton OnClick="ReadAsync">@L["MultiSite.Sites.TryAgain"]</CmsButton></p>
+        <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["MultiSite.Sites.Loading"]</p>
+        <div class="fl-stack" aria-hidden="true">
+            <div class="fl-card"><div class="fl-card__body"><div class="fl-stack fl-stack--gap-4"><span class="fl-skeleton fl-skeleton--l fl-skeleton--short"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span></div></div></div>
+        </div>
     }
     else
     {
-        <p role="status">@L["MultiSite.Sites.Loading"]</p>
-    }
-}
-else
-{
-    <table class="multi-site-table">
-        <caption class="cms-visually-hidden">@L["MultiSite.Sites.Page.Heading"]</caption>
-        <thead>
-            <tr>
-                <th scope="col">@L["MultiSite.Sites.Name"]</th>
-                <th scope="col">@L["MultiSite.Sites.Slug"]</th>
-                <th scope="col">@L["MultiSite.Sites.DefaultLocale"]</th>
-                <th scope="col"><span class="cms-visually-hidden">@L["MultiSite.Sites.Actions"]</span></th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var site in sites)
-            {
-                <tr @key="site.Id">
-                    <th scope="row">
-                        @site.Name
-                        @if (site.IsDefault)
-                        {
-                            <span class="multi-site-mark">@L["MultiSite.Sites.Default"]</span>
-                        }
-                        @if (site.Id == Admin.Site?.Id)
-                        {
-                            <span class="multi-site-mark">@L["MultiSite.Sites.Current"]</span>
-                        }
-                    </th>
-                    <td>@site.Slug</td>
-                    <td>@site.DefaultLocale</td>
-                    <td>
-                        <CmsStack Orientation="CmsStackOrientation.Horizontal" Wrap="true">
-                            <a href="@HostsRoute(site)">@L["MultiSite.Sites.Hosts"]<span class="cms-visually-hidden">@L["MultiSite.Sites.OfWhich", site.Name]</span></a>
-                            @if (!site.IsDefault)
-                            {
-                                <CmsButton Disabled="@busy" OnClick="@(() => AskDelete(site))">
-                                    @L["MultiSite.Sites.Delete"]<span class="cms-visually-hidden">@L["MultiSite.Sites.Which", site.Name]</span>
-                                </CmsButton>
-                            }
-                        </CmsStack>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
-}
-<p class="multi-site-message" tabindex="-1" @ref="listElement">@listMessage</p>
-
-<CmsCard Title="@L["MultiSite.Create.Heading"]">
-    <form @onsubmit="CreateAsync">
-        <CmsStack>
-            <CmsTextInput Label="@L["MultiSite.Create.Name"]"
-                          Required="true"
-                          MaxLength="128"
-                          Autocomplete="off"
-                          Value="@name"
-                          ValueChanged="@(value => name = value)"
-                          Error="@nameError" />
-            <CmsTextInput Label="@L["MultiSite.Create.Slug"]"
-                          Help="@L["MultiSite.Create.SlugHelp"]"
-                          Required="true"
-                          MaxLength="64"
-                          Autocomplete="off"
-                          Value="@slug"
-                          ValueChanged="@(value => slug = value)"
-                          Error="@slugError" />
-            <CmsTextInput Label="@L["MultiSite.Create.DefaultLocale"]"
-                          Help="@L["MultiSite.Create.DefaultLocaleHelp"]"
-                          Required="true"
-                          Autocomplete="off"
-                          Value="@defaultLocale"
-                          ValueChanged="@(value => defaultLocale = value)"
-                          Error="@localeError" />
-            <div>
-                <CmsButton Submit="true" Appearance="CmsButtonAppearance.Primary" Disabled="@busy">@L["MultiSite.Create.Create"]</CmsButton>
-            </div>
-        </CmsStack>
-    </form>
-    <p class="multi-site-message" tabindex="-1" @ref="createElement">@createMessage</p>
-</CmsCard>
-
-<CmsDialog Title="@L["MultiSite.Delete.Title"]" Open="@(deleting is not null)" OpenChanged="@(open => { if (!open) CancelDelete(); })">
-    <ChildContent>
-        @if (deleting is { } site)
+        @if (goneAlert is { } gone)
         {
-            <p>@L["MultiSite.Delete.Text", site.Name, site.Slug]</p>
-            @if (site.Id == Admin.Site?.Id)
-            {
-                <p>@L["MultiSite.Delete.Current"]</p>
-            }
-            @if (dialogError is { } error)
-            {
-                <p role="alert">@error</p>
-            }
+            <FlAlert Tone="FlTone.Warning" Assertive>@gone</FlAlert>
         }
+
+        <section class="fl-card" aria-label="@L["MultiSite.Sites.Label"]">
+            <div class="fl-card__body fl-card__body--flush">
+                <FlTable TRow="SiteSummary" Label="@L["MultiSite.Sites.Label"]" Rows="@(sites ?? [])" RowId="@(site => site.Id.ToString("D"))" Columns="@Columns" Flush>
+                    <Empty>
+                        @if (failed)
+                        {
+                            <div role="alert">
+                                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@L["MultiSite.Sites.Failed"]">
+                                    <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="ReadAsync">@L["MultiSite.Sites.TryAgain"]</FlButton></Actions>
+                                </FlEmptyState>
+                            </div>
+                        }
+                    </Empty>
+                </FlTable>
+            </div>
+        </section>
+    }
+</div>
+
+<FlDialog id="multisite-create-dialog" Size="FlSize.Small" Title="@L["MultiSite.Create.Heading"]" Open="@creating" OpenChanged="@(open => { if (!open) { CloseCreate(); } })">
+    <ChildContent>
+        <form id="multisite-create-form" class="fl-stack fl-stack--gap-4" novalidate @onsubmit="CreateAsync">
+            @if (createRefused)
+            {
+                @* The library's summary, whose links move focus to their fields. *@
+                <FlProblemSummary @ref="summary" id="multisite-create-summary" Title="@L["MultiSite.Create.Refused"]" Problems="@CreateProblems()" />
+            }
+            else if (createFailed)
+            {
+                <FlAlert Tone="FlTone.Danger" Assertive>@L["MultiSite.Create.Failed"]</FlAlert>
+            }
+            <FlField Label="@L["MultiSite.Create.Name"]" Required Error="@nameError" For="multisite-create-name">
+                <FlTextInput id="multisite-create-name" MaxLength="128" autocomplete="off" autofocus UpdateOnInput
+                             Value="@name" ValueChanged="@((string? value) => name = value)" ValueExpression="@(() => name)" />
+            </FlField>
+            <FlField Label="@L["MultiSite.Create.Slug"]" Required Help="@L["MultiSite.Create.SlugHelp"]" Error="@slugError" For="multisite-create-slug">
+                <FlTextInput id="multisite-create-slug" Mono MaxLength="64" dir="ltr" autocomplete="off" spellcheck="false" UpdateOnInput
+                             Value="@slug" ValueChanged="@((string? value) => slug = value)" ValueExpression="@(() => slug)" />
+            </FlField>
+            <FlField Label="@L["MultiSite.Create.DefaultLocale"]" Required Help="@L["MultiSite.Create.DefaultLocaleHelp"]" Error="@localeError" For="multisite-create-locale">
+                <FlTextInput id="multisite-create-locale" class="fl-input--short" Mono dir="ltr" autocomplete="off" spellcheck="false" UpdateOnInput
+                             Value="@defaultLocale" ValueChanged="@((string? value) => defaultLocale = value)" ValueExpression="@(() => defaultLocale)" />
+            </FlField>
+        </form>
     </ChildContent>
-    <Actions>
-        <CmsButton Appearance="CmsButtonAppearance.Primary" Disabled="@busy" OnClick="DeleteAsync">@L["MultiSite.Delete.Confirm"]</CmsButton>
-        <CmsButton Disabled="@busy" OnClick="CancelDelete">@L["MultiSite.Delete.Cancel"]</CmsButton>
-    </Actions>
-</CmsDialog>
+    <Footer>
+        <FlButton OnClick="CloseCreate">@L["MultiSite.Dialog.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="multisite-create-form" Busy="@busy">@L["MultiSite.Create.Create"]</FlButton>
+    </Footer>
+</FlDialog>
+
+@if (deleting is { } doomed)
+{
+    <FlDialog id="multisite-delete-dialog" Alert Size="FlSize.Small" Title="@L["MultiSite.Delete.Title", doomed.Name]" aria-describedby="multisite-delete-dialog-text"
+              Open="true" OpenChanged="@(open => { if (!open) { CancelDelete(); } })">
+        <ChildContent>
+            @if (deleteProblem is { } problem)
+            {
+                <FlAlert Tone="FlTone.Danger" Assertive>@problem</FlAlert>
+            }
+            <div id="multisite-delete-dialog-text" class="fl-stack fl-stack--gap-3">
+                <p class="fl-dialog__description">@L["MultiSite.Delete.Text", doomed.Name, doomed.Slug]</p>
+                <p class="fl-dialog__description">@L["MultiSite.Delete.ContentKept"]</p>
+            </div>
+            @if (doomed.Id == Admin.Site?.Id)
+            {
+                <FlAlert Tone="FlTone.Warning">@L["MultiSite.Delete.Current"]</FlAlert>
+            }
+        </ChildContent>
+        <Footer>
+            <FlButton autofocus OnClick="CancelDelete">@L["MultiSite.Dialog.Cancel"]</FlButton>
+            <FlButton Variant="FlButtonVariant.Primary" Danger Icon="FlIcons.Trash2" Busy="@busy" OnClick="DeleteAsync">@L["MultiSite.Delete.Confirm"]</FlButton>
+        </Footer>
+    </FlDialog>
+}
 
 @code {
+    public const string PageRoute = "/multi-site/sites";
+
     private IReadOnlyList<SiteSummary>? sites;
     private bool failed;
     private bool busy;
-    private string? listMessage;
+    private string? goneAlert;
+    private bool creating;
     private string? name;
     private string? slug;
     private string? defaultLocale;
     private string? nameError;
     private string? slugError;
     private string? localeError;
-    private string? createMessage;
+
+    // The server refused the values, which the summary lists by field; a failure of the call is its own alert.
+    private bool createRefused;
+    private bool createFailed;
     private SiteSummary? deleting;
-    private string? dialogError;
-    private ElementReference listElement;
-    private ElementReference createElement;
-    private ElementReference? focusAfterRender;
+    private string? deleteProblem;
+    private FlProblemSummary? summary;
+    private ElementReference heading;
+    private bool focusSummary;
+    private bool focusHeading;
     private readonly CancellationTokenSource closing = new();
 
     // A call made once the page is gone, as the read after a delete that moved the shell, is cancelled before it starts.
     private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
 
-    protected override Task OnInitializedAsync() => ReadAsync();
+    private IReadOnlyList<FlColumn<SiteSummary>> Columns =>
+    [
+        new("site", L["MultiSite.Sites.Site"], NameCell) { RowHeader = true },
+        new("slug", L["MultiSite.Sites.Slug"], site => @<code dir="ltr">@site.Slug</code>),
+        new("locale", L["MultiSite.Sites.DefaultLocale"], site => @<text>@MultiSiteFormat.LocaleName(site.DefaultLocale, L)</text>),
+        new("actions", L["MultiSite.Sites.Actions"], ActionsCell) { ActionsColumn = true },
+    ];
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    private RenderFragment NameCell(SiteSummary site) => __builder =>
     {
-        if (focusAfterRender is { } element)
-        {
-            focusAfterRender = null;
-            await element.FocusAsync();
-        }
+        <span class="fl-cluster fl-cluster--gap-2">
+            <span class="fl-table__title"><a class="fl-link fl-link--quiet" href="@HostsRoute(site)">@site.Name</a></span>
+            @if (site.IsDefault || site.Id == Admin.Site?.Id)
+            {
+                <span class="fl-cluster fl-cluster--gap-1">
+                    @if (site.IsDefault)
+                    {
+                        <FlBadge Tone="FlTone.Accent">@L["MultiSite.Sites.Default"]</FlBadge>
+                    }
+                    @if (site.Id == Admin.Site?.Id)
+                    {
+                        <FlBadge>@L["MultiSite.Sites.Current"]</FlBadge>
+                    }
+                </span>
+            }
+        </span>
+    };
+
+    private RenderFragment ActionsCell(SiteSummary site) => __builder =>
+    {
+        <span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1">
+            <FlButton Size="FlSize.Small" Icon="FlIcons.Globe" Href="@HostsRoute(site)">@L["MultiSite.Sites.Hosts"]<span class="fl-visually-hidden">@L["MultiSite.Sites.OfWhich", site.Name]</span></FlButton>
+            @if (!site.IsDefault)
+            {
+                <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" aria-haspopup="dialog" Disabled="@busy" OnClick="@(() => AskDelete(site))">
+                    @L["MultiSite.Sites.Delete"]<span class="fl-visually-hidden">@L["MultiSite.Sites.Which", site.Name]</span>
+                </FlButton>
+            }
+        </span>
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        Admin.Changed += OnContextChanged;
+        await ReadAsync();
     }
 
+    // The shell makes and disposes a page of a half once without its services, to check that it can be created.
     public void Dispose()
     {
+        if (Admin is not null)
+        {
+            Admin.Changed -= OnContextChanged;
+        }
+
         closing.Cancel();
         closing.Dispose();
     }
 
-    private static string HostsRoute(SiteSummary site) => $"multi-site/sites/{site.Id:D}/hosts";
+    // The summary takes focus after each refused create; once a delete closes its question, focus goes to the heading, since
+    // the row and its button are gone.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusSummary && summary is not null)
+        {
+            focusSummary = false;
+            await summary.FocusAsync();
+        }
+
+        if (focusHeading)
+        {
+            focusHeading = false;
+            await heading.FocusAsync();
+        }
+    }
+
+    private List<FlProblem> CreateProblems()
+    {
+        List<FlProblem> problems = [];
+        if (nameError is { } nameText)
+        {
+            problems.Add(new FlProblem($"{L["MultiSite.Create.Name"]}: {nameText}") { For = "multisite-create-name" });
+        }
+
+        if (slugError is { } slugText)
+        {
+            problems.Add(new FlProblem($"{L["MultiSite.Create.Slug"]}: {slugText}") { For = "multisite-create-slug" });
+        }
+
+        if (localeError is { } localeText)
+        {
+            problems.Add(new FlProblem($"{L["MultiSite.Create.DefaultLocale"]}: {localeText}") { For = "multisite-create-locale" });
+        }
+
+        return problems;
+    }
+
+    // The list is the instance's whatever site the shell shows; only the mark "You are here" follows a switch.
+    private void OnContextChanged() => _ = InvokeAsync(StateHasChanged);
+
+    internal static string HostsRoute(SiteSummary site) => $"multi-site/sites/{site.Id:D}/hosts";
 
     private async Task ReadAsync()
     {
@@ -189,15 +273,39 @@ else
     }
 
     // The server refused the site the shell shows (X-Cms-Site), as one deleted in another tab, which the shell then leaves.
-    private Task ShellSiteGoneAsync() => Admin.Site is { } shown ? Admin.ReadSitesAsync(shown.Id) : Task.CompletedTask;
+    private async Task ShellSiteGoneAsync()
+    {
+        Toasts.Show(MultiSiteFormat.ShellSiteGone(L));
+        if (Admin.Site is { } shown)
+        {
+            await Admin.ReadSitesAsync(shown.Id);
+        }
+    }
 
-    private async Task CreateAsync()
+    private void AskCreate()
+    {
+        (creating, name, slug, defaultLocale, goneAlert) = (true, null, null, null, null);
+        ClearCreateProblems();
+    }
+
+    private void CloseCreate()
+    {
+        if (!busy)
+        {
+            creating = false;
+        }
+    }
+
+    private void ClearCreateProblems() => (nameError, slugError, localeError, createRefused, createFailed) = (null, null, null, false, false);
+
+    internal async Task CreateAsync()
     {
         if (busy)
         {
             return;
         }
 
+        ClearCreateProblems();
         (nameError, slugError, localeError) = (
             string.IsNullOrWhiteSpace(name) ? L["MultiSite.Create.NameRequired"].Value : null,
             string.IsNullOrWhiteSpace(slug) ? L["MultiSite.Create.SlugRequired"].Value : null,
@@ -207,12 +315,12 @@ else
             return;
         }
 
-        var (created, shellGone) = (false, false);
+        SiteSummary? created = null;
+        var shellGone = false;
         busy = true;
         try
         {
-            var site = await Api.CreateSiteAsync(name!.Trim(), slug!.Trim(), defaultLocale!.Trim(), Closing);
-            (createMessage, name, slug, defaultLocale, created) = (L["MultiSite.Create.Created", site.Name], null, null, null, true);
+            created = await Api.CreateSiteAsync(name!.Trim(), slug!.Trim(), defaultLocale!.Trim(), Closing);
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {
@@ -223,49 +331,57 @@ else
             nameError = MultiSiteProblems.Has(exception, MultiSiteProblems.InvalidSite, "name") ? L["MultiSite.Create.NameInvalid"].Value : null;
             slugError = MultiSiteProblems.Has(exception, MultiSiteProblems.InvalidSite, "slug") ? L["MultiSite.Create.SlugInvalid"].Value : null;
             localeError = MultiSiteProblems.Has(exception, MultiSiteProblems.InvalidLocale, "defaultLocale") ? L["MultiSite.Create.DefaultLocaleInvalid"].Value : null;
-            createMessage = L["MultiSite.Create.Refused"];
+            (createRefused, createFailed) = (nameError is not null || slugError is not null || localeError is not null, nameError is null && slugError is null && localeError is null);
+            focusSummary = createRefused;
         }
         catch (Exception exception) when (MultiSiteProblems.ShellSiteGone(exception))
         {
-            (createMessage, shellGone) = (L["MultiSite.ShellSiteGone"], true);
+            shellGone = true;
         }
         catch (Exception exception) when (MultiSiteProblems.IsFailure(exception))
         {
-            createMessage = L["MultiSite.Create.Failed"];
+            createFailed = true;
         }
         finally
         {
             busy = false;
         }
 
-        if (created)
+        if (created is { } site)
         {
-            Announcer.Announce(createMessage!);
+            creating = false;
+            Toasts.Show(new FlToastMessage
+            {
+                Title = L["MultiSite.Create.Created", site.Name],
+                Text = L["MultiSite.Create.CreatedText"],
+                Tone = FlTone.Success,
+                ActionLabel = L["MultiSite.Sites.Hosts"],
+                OnAction = EventCallback.Factory.Create(this, () => Navigation.NavigateTo(HostsRoute(site))),
+            });
             await ReadAsync();
             await Admin.ReadSitesAsync();
         }
         else if (shellGone)
         {
+            // The dialog stays with the values typed, which can be sent again once the shell has moved.
             await ShellSiteGoneAsync();
         }
-
-        focusAfterRender = createElement;
     }
 
-    private void AskDelete(SiteSummary site) => (deleting, dialogError) = (site, null);
+    private void AskDelete(SiteSummary site) => (deleting, deleteProblem, goneAlert) = (site, null, null);
 
+    // A cancelled question says nothing (P19).
     private void CancelDelete()
     {
-        if (deleting is not null && !busy)
+        if (!busy)
         {
-            (deleting, dialogError, listMessage) = (null, null, L["MultiSite.Delete.Kept"]);
-            focusAfterRender = listElement;
+            (deleting, deleteProblem) = (null, null);
         }
     }
 
     // The shell reads its sites before the list is read again: when the site deleted is the one it shows, it moves to the
     // default site, and this page, which the layout hides meanwhile, is drawn anew.
-    private async Task DeleteAsync()
+    internal async Task DeleteAsync()
     {
         if (busy || deleting is not { } site)
         {
@@ -273,12 +389,12 @@ else
         }
 
         var current = site.Id == Admin.Site?.Id;
-        var (deleted, shellGone) = (false, false);
-        (busy, dialogError) = (true, null);
+        var (deleted, gone, shellGone) = (false, false, false);
+        (busy, deleteProblem) = (true, null);
         try
         {
             await Api.DeleteSiteAsync(site.Id, Closing);
-            (deleting, listMessage, deleted) = (null, L["MultiSite.Delete.Deleted", site.Name], true);
+            deleted = true;
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {
@@ -286,49 +402,57 @@ else
         }
         catch (Exception exception) when (MultiSiteProblems.Has(exception, MultiSiteProblems.SiteHasContent))
         {
-            dialogError = L["MultiSite.Delete.HasContent", site.Name];
+            deleteProblem = L["MultiSite.Delete.HasContent", site.Name];
         }
         catch (Exception exception) when (MultiSiteProblems.Has(exception, MultiSiteProblems.DefaultSiteProtected))
         {
-            dialogError = L["MultiSite.Delete.DefaultSite", site.Name];
+            deleteProblem = L["MultiSite.Delete.DefaultSite", site.Name];
         }
         catch (Exception exception) when (MultiSiteProblems.TargetGone(exception))
         {
-            (deleting, listMessage, deleted) = (null, L["MultiSite.Delete.Gone", site.Name], true);
+            gone = true;
         }
         catch (Exception exception) when (MultiSiteProblems.ShellSiteGone(exception))
         {
-            (deleting, listMessage, shellGone) = (null, L["MultiSite.ShellSiteGone"], true);
+            shellGone = true;
         }
         catch (Exception exception) when (MultiSiteProblems.IsFailure(exception))
         {
-            dialogError = L["MultiSite.Delete.Failed"];
+            deleteProblem = L["MultiSite.Delete.Failed"];
         }
         finally
         {
             busy = false;
         }
 
+        if (!deleted && !gone && !shellGone)
+        {
+            return;
+        }
+
+        (deleting, focusHeading) = (null, true);
         if (shellGone)
         {
-            Announcer.Announce(listMessage!);
             await ShellSiteGoneAsync();
             return;
         }
 
-        if (!deleted)
+        if (gone)
         {
-            return;
+            goneAlert = L["MultiSite.Delete.Gone", site.Name];
         }
 
-        Announcer.Announce(listMessage!);
         await Admin.ReadSitesAsync(site.Id);
-        if (current && Admin.Site is { } shown && shown.Id != site.Id)
+        if (deleted)
         {
-            Announcer.Announce(L["MultiSite.Delete.Moved", shown.Name]);
+            Toasts.Show(new FlToastMessage
+            {
+                Title = L["MultiSite.Delete.Deleted", site.Name],
+                Text = current && Admin.Site is { } shown && shown.Id != site.Id ? L["MultiSite.Delete.Moved", shown.Name].Value : null,
+                Tone = FlTone.Success,
+            });
         }
 
         await ReadAsync();
-        focusAfterRender = listElement;
     }
 }

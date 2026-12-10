@@ -29,8 +29,10 @@ public sealed partial class EndToEndHost : IAsyncLifetime
     // The front end of PreviewTests, which no server holds: the case's browser answers its requests itself.
     public const string PreviewOrigin = "https://preview.test";
 
-    // Where StaticBuildTests serves the static build, on an origin of its own.
+    // Where StaticBuildTests serves the static build, on an origin of its own, and the client its config.json names.
     public const string StaticPath = "/team/admin/";
+
+    public const string StaticClientId = "fluentcms-admin-static";
 
     // A run left by a test process that was killed outright is swept by a later one once it has been idle this long, which no
     // run in progress is, since its host writes to its database and every run is bounded far below it.
@@ -57,6 +59,9 @@ public sealed partial class EndToEndHost : IAsyncLifetime
     private readonly CancellationTokenSource _stopping = new();
     private readonly Lock _staticBuildGate = new();
     private Task<string>? _staticBuild;
+
+    // The port of the static build's origin, which the host's settings name from the start, held until its server binds it.
+    private TcpListener? _staticPort;
 
     public Uri Origin { get; private set; } = null!;
 
@@ -113,12 +118,6 @@ public sealed partial class EndToEndHost : IAsyncLifetime
         SweepStaleRuns();
         _host = HostProcess.Create(_root);
 
-        // Beside the publish of the host, where the case of the static build can run; it asks for it itself otherwise.
-        if (_host is PublishedHost && Engine.LooksInstalled())
-        {
-            _ = StaticBuildAsync();
-        }
-
         HostMissing = await _host.PrepareAsync(Token);
         if (HostMissing is not null)
         {
@@ -129,7 +128,8 @@ public sealed partial class EndToEndHost : IAsyncLifetime
         _ai = new AiProviderStub(_host.ServerAddress, _host.ServerHost);
         _certificates = TestCertificates.Create(_host.CertificateDirectory);
         Origin = new Uri($"https://{IPAddress.Loopback}:{FreePort()}/");
-        StaticOrigin = new Uri($"https://localhost:{FreePort()}/");
+        _staticPort = Reserve();
+        StaticOrigin = new Uri($"https://localhost:{((IPEndPoint)_staticPort.LocalEndpoint).Port}/");
         Configure();
 
         MigrateOutput = await CommandAsync(null, "migrate");
@@ -161,6 +161,7 @@ public sealed partial class EndToEndHost : IAsyncLifetime
         finally
         {
             _playwright?.Dispose();
+            _staticPort?.Dispose();
             _host?.Dispose();
             _smtp?.Dispose();
             _ai?.Dispose();
@@ -239,6 +240,13 @@ public sealed partial class EndToEndHost : IAsyncLifetime
                     : _root.CreateSubdirectory("static-build"),
                 _stopping.Token);
         }
+    }
+
+    // The port of StaticOrigin, let go for the static build's server to bind right away.
+    internal int TakeStaticPort()
+    {
+        Interlocked.Exchange(ref _staticPort, null)?.Dispose();
+        return StaticOrigin.Port;
     }
 
     // A directory of a test's own, deleted with the host's.
@@ -357,9 +365,15 @@ public sealed partial class EndToEndHost : IAsyncLifetime
 
     private static int FreePort()
     {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
+        using var listener = Reserve();
         return ((IPEndPoint)listener.LocalEndpoint).Port;
+    }
+
+    private static TcpListener Reserve()
+    {
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        return listener;
     }
 
     // The culture of the run, FluentCms:Admin:Cultures:Default: FLUENTCMS_E2E_CULTURE, else ar-XB when the host is published
@@ -379,16 +393,16 @@ public sealed partial class EndToEndHost : IAsyncLifetime
     // test's action; the preview origin of PreviewTests, which no server holds; a mail server of the run's own (SmtpSink),
     // which takes the invitations the users page sends and keeps none; an AI provider of the run's own (AiProviderStub),
     // the one endpoint a site may name in its AI settings; and webhooks that may deliver to private networks, so that the
-    // receiver of WebhooksTests is reached. The admin's client is configured whole, as for an admin on another origin (spec
-    // 6.4): what the hosting package would register (AdminClientRegistration: its display name, a public client of the admin
-    // pool with no consent, the host's own addresses and the five scopes), and the addresses of the static build of
-    // StaticBuildTests, whose origin the Management API's CORS lists. The paths and the address Kestrel listens on are where the host finds them, and
+    // receiver of WebhooksTests is reached. The admin at /admin signs in with the client the hosting package registers
+    // (AdminClientRegistration), as a host's does. The static build of StaticBuildTests has a client of its own, configured
+    // as for an admin on another origin (spec 6.4): a public client of the admin pool with no consent, the static build's
+    // addresses and the five scopes, and its origin is in the Management API's CORS list. The paths and the address Kestrel listens on are where the host finds them, and
     // the run's own servers are reached by the name the host knows this machine by (HostProcess).
     private void Configure()
     {
         var certificates = _certificates!;
         var origin = Origin.GetLeftPart(UriPartial.Authority);
-        const string Client = "FluentCms__Clients__Applications__fluentcms-admin__";
+        const string Client = $"FluentCms__Clients__Applications__{StaticClientId}__";
         string[] scopes = ["openid", "profile", "email", "offline_access", "management"];
         foreach (var (name, value) in new Dictionary<string, string?>
         {
@@ -422,11 +436,9 @@ public sealed partial class EndToEndHost : IAsyncLifetime
             ["FluentCms__Ai__AllowedEndpoints__0"] = _ai!.Endpoint,
             ["FluentCms__Webhooks__AllowPrivateNetworks"] = "true",
             ["FluentCms__Security__Cors__Management__AllowedOrigins__0"] = StaticOrigin.GetLeftPart(UriPartial.Authority),
-            [Client + "DisplayName"] = "FluentCMS admin",
-            [Client + "RedirectUris__0"] = new Uri(Admin, "authentication/login-callback").AbsoluteUri,
-            [Client + "RedirectUris__1"] = new Uri(StaticAdmin, "authentication/login-callback").AbsoluteUri,
-            [Client + "PostLogoutRedirectUris__0"] = Admin.AbsoluteUri,
-            [Client + "PostLogoutRedirectUris__1"] = StaticAdmin.AbsoluteUri,
+            [Client + "DisplayName"] = "FluentCMS admin, static build",
+            [Client + "RedirectUris__0"] = new Uri(StaticAdmin, "authentication/login-callback").AbsoluteUri,
+            [Client + "PostLogoutRedirectUris__0"] = StaticAdmin.AbsoluteUri,
             ["Kestrel__Endpoints__Https__Url"] = _host.ListenUrl(Origin),
             ["Kestrel__Endpoints__Https__Certificate__Path"] = _host.CertificatePath(certificates.ServerPath),
             ["Kestrel__Endpoints__Https__Certificate__Password"] = certificates.Password,

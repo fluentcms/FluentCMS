@@ -12,7 +12,8 @@ namespace FluentCMS.Admin.Fields;
 internal static class FieldServiceCollectionExtensions
 {
     // The editors and list cells of the core field types (spec 4.6), and those of the app's admin halves, which load on first
-    // use, and rich text, whose editor loads on first use too (A-24). Scoped, as the halves' are gated by the shell's site.
+    // use. Scoped, as the halves' are gated by the shell's site. Rich text's loads with its assembly, the first time a form
+    // has a rich text field, and draws the form of a block it holds through BlockFormRegistration.
     public static IServiceCollection AddFieldEditors(this IServiceCollection services)
     {
         services.TryAddScoped(provider =>
@@ -42,10 +43,11 @@ internal static class FieldServiceCollectionExtensions
             return editors;
         });
         services.TryAddSingleton(new BlockFormRegistration(typeof(BlockForm)));
-        services.TryAddScoped<IRelationPicker, RelationPickerService>();
+        services.TryAddScoped<RelationPickerService>();
+        services.TryAddScoped<IRelationPicker>(provider => provider.GetRequiredService<RelationPickerService>());
+        services.TryAddScoped<PreviewInterop>();
         services.TryAddScoped<BulkProgressService>();
         services.TryAddScoped<IBulkProgressService>(provider => provider.GetRequiredService<BulkProgressService>());
-        services.TryAddScoped<PreviewInterop>();
         services.TryAddScoped<BulkRunner>();
         services.TryAddScoped<FieldActionOffers>();
         services.TryAddScoped(provider =>

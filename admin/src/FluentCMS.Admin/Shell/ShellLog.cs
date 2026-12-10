@@ -17,6 +17,9 @@ internal static partial class ShellLog
     [LoggerMessage(EventId = 23, EventName = "AdministrationNotLoaded", Level = LogLevel.Error, Message = "The assembly of the administration pages could not be loaded.")]
     public static partial void AdministrationNotLoaded(ILogger logger, Exception exception);
 
+    [LoggerMessage(EventId = 19, EventName = "EditorNotLoaded", Level = LogLevel.Error, Message = "The assembly of the entry form could not be loaded.")]
+    public static partial void EditorNotLoaded(ILogger logger, Exception exception);
+
     [LoggerMessage(EventId = 24, EventName = "SitesNotRead", Level = LogLevel.Warning, Message = "The sites of the user could not be read again; the site switcher shows them as they were.")]
     public static partial void SitesNotRead(ILogger logger, Exception exception);
 
@@ -31,4 +34,7 @@ internal static partial class ShellLog
 
     [LoggerMessage(EventId = 28, EventName = "AccessNotRead", Level = LogLevel.Warning, Message = "What the user may do in the site could not be read again after a change of its roles; the admin shows it as it was.")]
     public static partial void AccessNotRead(ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 29, EventName = "LanguageNotSaved", Level = LogLevel.Warning, Message = "The interface language chosen in the user menu could not be saved to the preferences; the admin stays in this one.")]
+    public static partial void LanguageNotSaved(ILogger logger, Exception exception);
 }

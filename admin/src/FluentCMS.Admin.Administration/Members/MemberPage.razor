@@ -1,198 +1,224 @@
-@* A member of the instance (spec 4.15): its account, with its display name changed, deactivate and reactivate, and delete
-   after a question that names it; its groups, each taken out and one added; its sessions and its external logins. Putting
-   a member in a group, or taking it out, needs every grant of the group's role (FCMS3103), which the server decides; the
-   page offers it and names the refusal. A display name typed and not saved asks before the page is left. *@
+@* A member of the instance (spec 4.15; admin/design/members-member.html, members-states.html): the account with each action
+   beside the fact it changes (decided in slice S4, A6), the display name changed in a dialog (A3), "Delete…" in the page
+   header (A29) after the danger question; its groups with "Add to a group" (A7), each taken out at once; its sessions and
+   its external logins. Putting a member in a group, or taking it out, needs every grant of the group's role (FCMS3103),
+   which the server decides; the page offers it and names the refusal in the groups card. Results are toasts. *@
 @page "/members/{Id:guid}"
 @implements IDisposable
+@using System.Globalization
 @inject IManagementApi Api
+@inject AdminContext Context
 @inject NavigationManager Navigation
-@inject IAnnouncer Announcer
 @inject FormatService Formats
 @inject TimeProvider Time
+@inject IFlToastService Toasts
 @inject IStringLocalizer<MembersResources> L
+@inject IStringLocalizer<CommonResources> Common
+@inject IStringLocalizer<AdminResources> Admin
 
-<UnsavedGuard Unsaved="@(() => member is not null && (displayName?.Trim() ?? "") != (member.DisplayName ?? ""))" />
-
-@if (member is null)
+@if (state != RecordState.Ready || member is null)
 {
-    <h1 tabindex="-1">@(state == State.NotFound ? L["Members.Detail.NotFound"] : L["Members.Detail.Heading"])</h1>
-    @if (state == State.Loading)
-    {
-        <p role="status">@L["Members.Detail.Loading"]</p>
-    }
-    else if (state == State.NotFound)
-    {
-        <p><a href="members">@L["Members.Detail.BackToList"]</a></p>
-    }
-    else
-    {
-        <p role="alert">@L["Members.Detail.Failed"] <CmsButton OnClick="ReadAsync">@L["Members.Detail.TryAgain"]</CmsButton></p>
-    }
+    <RecordPageState State="@state" Heading="@L["Members.Detail.Heading"]" LoadingText="@L["Members.Detail.Loading"]" BackHref="members"
+                     BackText="@L["Members.Detail.BackToList"]" NotFoundHeading="@L["Members.Detail.NotFound"]" NotFoundText="@L["Members.Detail.NotFoundText"]"
+                     FailedHeading="@L["Members.Detail.Failed"]" TryAgainText="@L["Members.Detail.TryAgain"]" OnRetry="@(() => ReadAsync())" />
 }
 else
 {
     <PageCrumb Text="@MemberTexts.Name(member)" />
-    <h1 tabindex="-1">@MemberTexts.Name(member)</h1>
-
-    <CmsCard Title="@L["Members.Detail.Account"]">
-        <dl>
-            <dt>@L["Members.Detail.Email"]</dt>
-            <dd>@member.Email</dd>
-            <dt>@L["Members.Detail.Address"]</dt>
-            <dd>@(member.EmailVerified ? L["Members.Detail.Verified"] : L["Members.Detail.NotVerified"])</dd>
-            <dt>@L["Members.Detail.Created"]</dt>
-            <dd>@Formats.DateTime(member.CreatedAt)</dd>
-            <dt>@L["Members.Detail.LastSignIn"]</dt>
-            <dd>@(member.LastLoginAt is { } last ? Formats.DateTime(last) : L["Members.Detail.NeverSignedIn"])</dd>
-            <dt>@L["Members.Detail.State"]</dt>
-            <dd>@(member.DeactivatedAt is { } deactivated ? L["Members.Detail.DeactivatedOn", Formats.DateTime(deactivated)] : L["Members.State.Active"])</dd>
-            @if (MemberTexts.LockedOut(member, Time.GetUtcNow()) is { } lockout)
-            {
-                <dt>@L["Members.Detail.Lockout"]</dt>
-                <dd>@L["Members.Detail.LockedOutUntil", Formats.DateTime(lockout)]</dd>
-            }
-        </dl>
-
-        <form @onsubmit="RenameAsync">
-            <CmsStack Orientation="CmsStackOrientation.Horizontal" Wrap="true">
-                <CmsTextInput Label="@L["Members.Detail.DisplayName"]"
-                              Autocomplete="off"
-                              Value="@displayName"
-                              ValueChanged="@(value => displayName = value)"
-                              Disabled="@busy"
-                              Error="@displayNameError"
-                              Help="@L["Members.Detail.DisplayNameHelp"]" />
-                <CmsButton Submit="true" Disabled="@busy">@L["Members.Detail.Rename"]</CmsButton>
-            </CmsStack>
-        </form>
-
-        @if (asking is { } question)
-        {
-            <div role="group" aria-labelledby="@QuestionId">
-                <p id="@QuestionId" tabindex="-1" @ref="questionElement">
-                    @(question == Question.Delete ? L["Members.Detail.DeleteQuestion", MemberTexts.Named(member, L)] : L["Members.Detail.DeactivateQuestion", MemberTexts.Named(member, L)])
-                </p>
-                <CmsStack Orientation="CmsStackOrientation.Horizontal" Wrap="true">
-                    <CmsButton Appearance="CmsButtonAppearance.Primary" Disabled="@busy" OnClick="@(() => ConfirmAsync(question))">
-                        @(question == Question.Delete ? L["Members.Detail.DeleteConfirm"] : L["Members.Detail.DeactivateConfirm"])
-                    </CmsButton>
-                    <CmsButton Disabled="@busy" OnClick="Cancel">@L["Members.Detail.Cancel"]</CmsButton>
-                </CmsStack>
+    <div class="fl-stack fl-app-shell__page">
+        <header class="fl-page-header">
+            <FlButton class="fl-page-header__back" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.ArrowLeft" DirectionalIcon Label="@L["Members.Detail.BackToList"]" Href="members" />
+            <div class="fl-page-header__main">
+                <div class="fl-page-header__heading">
+                    <h1 class="fl-page-header__title" tabindex="-1">@MemberTexts.Name(member)</h1>
+                    <span class="fl-page-header__state">
+                        <span class="fl-cluster fl-cluster--gap-1">
+                            @if (member.DeactivatedAt is null)
+                            {
+                                <FlBadge Tone="FlTone.Success" Dot>@L["Members.State.Active"]</FlBadge>
+                            }
+                            else
+                            {
+                                <FlBadge Dot>@L["Members.State.Deactivated"]</FlBadge>
+                            }
+                            @if (LockedOut is not null)
+                            {
+                                <FlBadge Tone="FlTone.Danger" Dot>@L["Members.State.LockedOutShort"]</FlBadge>
+                            }
+                        </span>
+                    </span>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(member.DisplayName))
+                {
+                    <ul class="fl-page-header__meta"><li><span dir="ltr">@member.Email</span></li></ul>
+                }
             </div>
-        }
-        else
+            <div class="fl-page-header__actions">
+                <FlButton Danger Icon="FlIcons.Trash2" aria-haspopup="dialog" Disabled="@busy" OnClick="AskDelete">@L["Members.Detail.Delete"]</FlButton>
+            </div>
+        </header>
+        @if (pageProblem is not null)
         {
-            <CmsStack Orientation="CmsStackOrientation.Horizontal" Wrap="true">
-                @if (member.DeactivatedAt is not null)
-                {
-                    <CmsButton Disabled="@busy" OnClick="ReactivateAsync">@L["Members.Detail.Reactivate"]</CmsButton>
-                }
-                else
-                {
-                    <CmsButton Disabled="@busy" OnClick="@(() => Ask(Question.Deactivate))">@L["Members.Detail.Deactivate"]</CmsButton>
-                }
-                <CmsButton Disabled="@busy" OnClick="@(() => Ask(Question.Delete))">@L["Members.Detail.Delete"]</CmsButton>
-            </CmsStack>
+            <FlAlert Tone="FlTone.Danger" Assertive>@pageProblem</FlAlert>
         }
+        else if (changedMeanwhile)
+        {
+            <FlAlert Tone="FlTone.Info">@L["Members.Detail.Changed"]</FlAlert>
+        }
+        <div class="fl-columns">
+            <div class="fl-stack fl-columns__main">
+                <FlCard Title="@L["Members.Detail.Account"]">
+                    <dl class="fl-description-list">
+                        <FactRow Term="@L["Members.Detail.DisplayName"]" Action="@ChangeName">
+                            @(string.IsNullOrWhiteSpace(member.DisplayName) ? L["Members.Detail.NoName"] : member.DisplayName)
+                        </FactRow>
+                        <FactRow Term="@L["Members.Detail.Email"]">
+                            <span class="fl-cluster fl-cluster--between fl-cluster--gap-2">
+                                <span><span dir="ltr">@member.Email</span></span>
+                                @if (member.EmailVerified)
+                                {
+                                    <FlBadge Tone="FlTone.Success">@L["Members.Detail.Verified"]</FlBadge>
+                                }
+                                else
+                                {
+                                    <FlBadge Tone="FlTone.Warning">@L["Members.Detail.NotVerified"]</FlBadge>
+                                }
+                            </span>
+                        </FactRow>
+                        <FactRow Term="@L["Members.Detail.Created"]">@Moment(member.CreatedAt)</FactRow>
+                        <FactRow Term="@L["Members.Detail.LastSignIn"]">
+                            @if (member.LastLoginAt is { } last)
+                            {
+                                @Moment(last)
+                            }
+                            else
+                            {
+                                @L["Members.Detail.NeverSignedIn"]
+                            }
+                        </FactRow>
+                        <FactRow Term="@L["Members.Detail.State"]" Action="@StateAction">
+                            @if (member.DeactivatedAt is { } deactivated)
+                            {
+                                @L["Members.Detail.DeactivatedOn", FullMoment(deactivated)]
+                            }
+                            else
+                            {
+                                @L["Members.State.Active"]
+                            }
+                        </FactRow>
+                        @if (LockedOut is { } lockout)
+                        {
+                            <FactRow Term="@L["Members.Detail.Lockout"]">@L["Members.Detail.LockedOutUntil", FullMoment(lockout)]</FactRow>
+                        }
+                    </dl>
+                </FlCard>
+                <FlCard Title="@L["Members.Groups.Heading"]" Actions="@AddToGroup">
+                    <div class="fl-stack fl-stack--gap-4">
+                        @if (groupsProblem is not null)
+                        {
+                            <FlAlert Tone="FlTone.Danger" Assertive>@groupsProblem</FlAlert>
+                        }
+                        @if (member.Groups.Count == 0)
+                        {
+                            <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Users" Title="@L["Members.Groups.None"]" Text="@L["Members.Groups.NoneText"]" />
+                        }
+                        else
+                        {
+                            <FlSortableList TItem="MemberGroupRef" Label="@L["Members.Groups.Heading"]" ReadOnly Items="@member.Groups"
+                                            ItemId="@(group => group.Id.ToString("D"))" ItemLabel="@(group => ItemLabels.Of(group.Name, group.Id))">
+                                <ItemTemplate>
+                                    <span class="fl-avatar__text">
+                                        <span>@context.Name</span>
+                                        @if (RoleOf(context) is { } role)
+                                        {
+                                            <small>@role</small>
+                                        }
+                                    </span>
+                                </ItemTemplate>
+                                <ItemActions>
+                                    <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.X" Label="@L["Members.Groups.RemoveLabel", context.Name]"
+                                              Disabled="@busy" OnClick="@(() => RemoveFromGroupAsync(context))" />
+                                </ItemActions>
+                            </FlSortableList>
+                        }
+                    </div>
+                </FlCard>
+            </div>
+            <div class="fl-stack fl-columns__side">
+                @* A deactivate and a removed login end every session of the member on the server, so the card reads them again
+                   after one. *@
+                <SessionsCard @key="@($"sessions-{Id}")" @ref="sessions" Texts="@L" Prefix="Members.Sessions" Owner="@L["Members.Detail.Owner"]"
+                              Read="@ReadSessionsAsync" End="@((session, token) => Api.RevokeMemberSessionAsync(Id, session, token))"
+                              Refusal="@SessionRefusal" ReadsAgain="@(failure => MemberProblems.Has(failure, MemberProblems.SessionNotFound))" />
+                <LoginsCard @key="@($"logins-{Id}")" Texts="@L" Prefix="Members.Logins" Owner="@L["Members.Detail.Owner"]"
+                            Read="@ReadLoginsAsync" Remove="@((provider, token) => Api.RemoveMemberLoginAsync(Id, provider, token))"
+                            Refusal="@LoginRefusal" ReadsAgain="@(failure => MemberProblems.Has(failure, MemberProblems.LoginNotFound))" OnRemoved="ReadSessionsAgainAsync" />
+            </div>
+        </div>
+    </div>
 
-        <p class="members-message" tabindex="-1" @ref="accountElement">@accountMessage</p>
-    </CmsCard>
+    <FlDialog id="name-dialog" Size="FlSize.Small" Title="@L["Members.Detail.NameTitle"]" Open="@naming" OpenChanged="@(open => { if (!open) { CloseName(); } })">
+        <ChildContent>
+            @if (nameProblem is not null)
+            {
+                <FlAlert Tone="FlTone.Danger" Assertive>@nameProblem</FlAlert>
+            }
+            <form id="name-form" novalidate @onsubmit="RenameAsync">
+                <FlField Label="@L["Members.Detail.DisplayName"]" Help="@L["Members.Detail.DisplayNameHelp"]" Error="@nameError" For="name-dialog-name">
+                    <FlTextInput id="name-dialog-name" autocomplete="off" autofocus MaxLength="128"
+                                 Value="@displayName" ValueChanged="@((string? value) => displayName = value)" ValueExpression="@(() => displayName)" />
+                </FlField>
+            </form>
+        </ChildContent>
+        <Footer>
+            <FlButton OnClick="CloseName">@Common["Common.Dialog.Cancel"]</FlButton>
+            <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="name-form" Busy="@busy">@L["Members.Detail.Rename"]</FlButton>
+        </Footer>
+    </FlDialog>
 
-    <CmsCard Title="@L["Members.Groups.Heading"]">
-        @if (member.Groups.Count == 0)
-        {
-            <p>@L["Members.Groups.None"]</p>
-        }
-        else
-        {
-            <ul>
-                @foreach (var group in member.Groups)
-                {
-                    <li @key="group.Id">
-                        @group.Name
-                        <CmsButton Disabled="@busy" OnClick="@(() => RemoveFromGroupAsync(group))">
-                            @L["Members.Groups.Remove"]<span class="cms-visually-hidden">@L["Members.Groups.RemoveWhich", group.Name]</span>
-                        </CmsButton>
-                    </li>
-                }
-            </ul>
-        }
-        @if (groups is null)
-        {
-            <p role="@(groupsFailed ? "alert" : "status")">
-                @(groupsFailed ? L["Members.Groups.ReadFailed"] : L["Members.Groups.Loading"])
-                @if (groupsFailed)
-                {
-                    <CmsButton OnClick="ReadGroupsAsync">@L["Members.Groups.TryAgain"]</CmsButton>
-                }
-            </p>
-        }
-        else
-        {
-            <CmsStack Orientation="CmsStackOrientation.Horizontal" Wrap="true">
-                <CmsSelect Label="@L["Members.Groups.Add"]"
-                           Options="@GroupOptions"
-                           Value="@groupToAdd?.ToString("D")"
-                           ValueChanged="@(value => groupToAdd = Guid.TryParse(value, out var id) ? id : null)"
-                           Placeholder="@L["Members.Groups.Placeholder"]"
-                           Disabled="@busy" />
-                <CmsButton Disabled="@(busy || groupToAdd is null)" OnClick="AddToGroupAsync">@L["Members.Groups.AddButton"]</CmsButton>
-            </CmsStack>
-        }
-        <p class="members-message" tabindex="-1" @ref="groupsElement">@groupsMessage</p>
-    </CmsCard>
-
-    @* A deactivate and a removed login end every session of the member on the server, so the card is drawn afresh, and
-       reads them again, after one. *@
-    <MemberSessions @key="sessionsRead" MemberId="@Id" />
-    <MemberLogins MemberId="@Id" OnRemoved="@ReadSessions" />
+    <ConfirmDialog Id="delete-dialog" Open="@deleting" Title="@L["Members.Detail.DeleteTitle"]" Text="@L["Members.Detail.DeleteText", MemberTexts.Named(member, L)]"
+                   Confirm="@L["Members.Detail.DeleteConfirm"]" Busy="@busy" OnCancel="@(() => deleting = false)" OnConfirm="DeleteAsync" />
 }
 
 @code {
-    private const string QuestionId = "members-detail-question";
-
     private MemberRecord? member;
     private Guid? shownId;
-    private State state = State.Loading;
-    private Question? asking;
+    private RecordState state = RecordState.Loading;
     private IReadOnlyList<MemberGroupRecord>? groups;
     private bool groupsFailed;
-    private Guid? groupToAdd;
-    private string? displayName;
-    private string? displayNameError;
     private bool busy;
-    private string? accountMessage;
-    private string? groupsMessage;
-    private ElementReference accountElement;
-    private ElementReference groupsElement;
-    private ElementReference questionElement;
-    private Func<ElementReference>? focusAfterRender;
+    private bool naming;
+    private bool deleting;
+    private bool changedMeanwhile;
+    private string? displayName;
+    private string? nameError;
+    private string? nameProblem;
+    private string? pageProblem;
+    private string? groupsProblem;
+    private SessionsCard? sessions;
     private CancellationTokenSource? reading;
     private readonly CancellationTokenSource closing = new();
-    private int sessionsRead;
-
-    private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
 
     [Parameter]
     public Guid Id { get; set; }
 
-    private enum State
-    {
-        Loading,
-        Ready,
-        NotFound,
-        Failed,
-    }
+    private DateTimeOffset? LockedOut => member is null ? null : MemberTexts.LockedOut(member, Time.GetUtcNow());
 
-    private enum Question
-    {
-        Deactivate,
-        Delete,
-    }
+    private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
 
-    // The groups the member is not in yet.
-    private IReadOnlyList<CmsOption> GroupOptions =>
-        [.. (groups ?? []).Where(group => member!.Groups.All(held => held.Id != group.Id)).Select(group => new CmsOption(group.Id.ToString("D"), group.Name))];
+    private RenderFragment ChangeName =>
+        @<FlButton Size="FlSize.Small" aria-haspopup="dialog" Disabled="@busy" OnClick="AskName">@L["Members.Detail.Change"]<span class="fl-visually-hidden">@L["Members.Detail.ChangeWhich"]</span></FlButton>;
+
+    private RenderFragment StateAction => member is { DeactivatedAt: not null }
+        ? @<FlButton Size="FlSize.Small" Disabled="@busy" OnClick="ReactivateAsync">@L["Members.Detail.Reactivate"]</FlButton>
+        : @<FlButton Size="FlSize.Small" Disabled="@busy" OnClick="DeactivateAsync">@L["Members.Detail.Deactivate"]</FlButton>;
+
+    private RenderFragment AddToGroup => @<AddMenu TItem="MemberGroupRecord" Id="add-group-menu" Text="@L["Members.Groups.AddMenu"]" MenuLabel="@L["Members.Groups.Add"]"
+                                                   Items="@Offered" ItemText="@(group => group.Name)" ItemNote="@(group => MemberTexts.Role(group, Common, Context))"
+                                                   Disabled="@busy" Failed="@groupsFailed" FailedText="@L["Members.Groups.ReadFailed"]" OnRetry="ReadGroupsAsync" OnPick="AddToGroupAsync" />;
+
+    // The groups the member is not in; null while they are read.
+    private IReadOnlyList<MemberGroupRecord>? Offered => groups is null || member is null ? null : [.. groups.Where(group => member.Groups.All(held => held.Id != group.Id))];
 
     // The page is one instance for every id, so another id reads its member afresh.
     protected override async Task OnParametersSetAsync()
@@ -200,17 +226,8 @@ else
         if (shownId != Id)
         {
             shownId = Id;
-            (member, asking, groupToAdd, accountMessage, groupsMessage, displayNameError) = (null, null, null, null, null, null);
+            (member, pageProblem, groupsProblem, changedMeanwhile, naming, deleting, busy) = (null, null, null, false, false, false, false);
             await Task.WhenAll(ReadAsync(), groups is null ? ReadGroupsAsync() : Task.CompletedTask);
-        }
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (focusAfterRender?.Invoke() is { Id: not null } element)
-        {
-            focusAfterRender = null;
-            await element.FocusAsync();
         }
     }
 
@@ -222,27 +239,32 @@ else
         closing.Dispose();
     }
 
-    private async Task ReadAsync()
+    // A read after a change keeps the page drawn while it reads; the member gone shows the page's state.
+    private async Task ReadAsync(bool quiet = false)
     {
         reading?.Cancel();
         reading?.Dispose();
-        var current = reading = new CancellationTokenSource();
-        state = State.Loading;
+        var current = reading = CancellationTokenSource.CreateLinkedTokenSource(Closing);
+        if (!quiet)
+        {
+            state = RecordState.Loading;
+        }
+
         try
         {
-            Show(await Api.GetMemberAsync(Id, current.Token));
-            state = State.Ready;
+            member = await Api.GetMemberAsync(Id, current.Token);
+            state = RecordState.Ready;
         }
         catch (OperationCanceledException) when (current.IsCancellationRequested)
         {
         }
-        catch (Exception exception) when (MemberProblems.Has(exception, MemberProblems.MemberNotFound))
+        catch (Exception failure) when (MemberProblems.Has(failure, MemberProblems.MemberNotFound))
         {
-            (member, state) = (null, State.NotFound);
+            (member, state) = (null, RecordState.NotFound);
         }
-        catch (Exception exception) when (MemberProblems.IsFailure(exception))
+        catch (Exception failure) when (MemberProblems.IsFailure(failure))
         {
-            (member, state) = (null, State.Failed);
+            (member, state) = (null, RecordState.Failed);
         }
     }
 
@@ -256,101 +278,115 @@ else
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {
         }
-        catch (Exception exception) when (MemberProblems.IsFailure(exception))
+        catch (Exception failure) when (MemberProblems.IsFailure(failure))
         {
             groupsFailed = true;
         }
     }
 
-    // The member as the server answered it. The name's input takes its name when the member is first shown, when the save
-    // of the name answered, and while it still holds the name shown before, so that a save does not send a stale name back;
-    // a name the user typed and has not saved is kept.
-    private void Show(MemberRecord shown, bool takeName = false)
+    private void AskName() => (naming, displayName, nameError, nameProblem) = (true, member?.DisplayName, null, null);
+
+    private void CloseName() => (naming, displayName, nameError, nameProblem) = (false, null, null, null);
+
+    private void AskDelete() => (deleting, pageProblem) = (true, null);
+
+    private Task DeactivateAsync() => ChangeAsync(Api.DeactivateMemberAsync,
+        new FlToastMessage { Title = L["Members.Detail.Deactivated"], Text = L["Members.Detail.DeactivatedText"], Tone = FlTone.Success }, endsSessions: true);
+
+    private Task ReactivateAsync() => ChangeAsync(Api.ReactivateMemberAsync, new FlToastMessage { Title = L["Members.Detail.Reactivated"], Tone = FlTone.Success });
+
+    // An empty name clears it. A refusal of the name stays in the dialog.
+    private Task RenameAsync()
     {
-        if (takeName || member is null || displayName == member.DisplayName)
-        {
-            displayName = shown.DisplayName;
-        }
-
-        member = shown;
-    }
-
-    private void Ask(Question question)
-    {
-        (asking, accountMessage) = (question, null);
-        focusAfterRender = () => questionElement;
-    }
-
-    private void Cancel()
-    {
-        asking = null;
-        accountMessage = L["Members.Detail.NothingChanged"];
-        focusAfterRender = () => accountElement;
-    }
-
-    private Task ConfirmAsync(Question question) => question == Question.Delete
-        ? DeleteAsync()
-        : ChangeAsync(Api.DeactivateMemberAsync, L["Members.Detail.Deactivated"], endsSessions: true);
-
-    private Task ReactivateAsync() => ChangeAsync(Api.ReactivateMemberAsync, L["Members.Detail.Reactivated"]);
-
-    // An empty name clears it.
-    private async Task RenameAsync()
-    {
-        displayNameError = null;
         var name = displayName?.Trim() ?? "";
-        await ChangeAsync((id, token) => Api.RenameMemberAsync(id, name, token), name.Length == 0 ? L["Members.Detail.NameCleared"] : L["Members.Detail.Renamed"], renames: true);
+        return ChangeAsync((id, token) => Api.RenameMemberAsync(id, name, token),
+            new FlToastMessage { Title = name.Length == 0 ? L["Members.Detail.NameCleared"] : L["Members.Detail.Renamed"], Tone = FlTone.Success }, renames: true);
     }
 
-    // A change of the account card, whose answer is the member as it now stands.
-    private async Task ChangeAsync(Func<Guid, CancellationToken, Task<MemberRecord>> change, string done, bool endsSessions = false, bool renames = false)
+    // A change of the account, whose answer is the member as it now stands.
+    private async Task ChangeAsync(Func<Guid, CancellationToken, Task<MemberRecord>> change, FlToastMessage done, bool endsSessions = false, bool renames = false)
     {
         if (busy)
         {
             return;
         }
 
-        (busy, asking) = (true, null);
+        (busy, pageProblem, changedMeanwhile, nameError, nameProblem) = (true, null, false, null, null);
+        var id = Id;
+        var (succeeded, readAgain) = (false, false);
         try
         {
-            Show(await change(Id, Closing), takeName: renames);
-            accountMessage = done;
-            if (endsSessions)
+            var changed = await change(id, Closing);
+            if (id != Id)
             {
-                ReadSessions();
+                return;
             }
-        }
-        catch (Exception exception) when (MemberProblems.Has(exception, MemberProblems.InvalidMember, "displayName"))
-        {
-            (displayNameError, accountMessage) = (L["Members.Detail.DisplayNameInvalid"], null);
-        }
-        catch (Exception exception) when (MemberProblems.Has(exception, MemberProblems.MemberChanged))
-        {
-            accountMessage = L["Members.Detail.Changed"];
-            await ReadAsync();
-        }
-        catch (Exception exception) when (MemberProblems.Has(exception, MemberProblems.MemberNotFound))
-        {
-            await ReadAsync();
+
+            member = changed;
+            Toasts.Show(done);
+            succeeded = true;
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {
             return;
         }
-        catch (Exception exception) when (MemberProblems.IsFailure(exception))
+        catch (Exception) when (id != Id)
         {
-            accountMessage = L["Members.Detail.ChangeFailed"];
+            return;
+        }
+        catch (Exception failure) when (renames && MemberProblems.Has(failure, MemberProblems.InvalidMember, "displayName"))
+        {
+            nameError = L["Members.Detail.DisplayNameInvalid"];
+        }
+        catch (Exception failure) when (renames && MemberProblems.Has(failure, MemberProblems.MemberChanged))
+        {
+            // The dialog keeps the typed name over the member read again.
+            (nameProblem, readAgain) = (L["Members.Detail.Changed"], true);
+        }
+        catch (Exception failure) when (MemberProblems.Has(failure, MemberProblems.MemberChanged))
+        {
+            (changedMeanwhile, naming, readAgain) = (true, false, true);
+        }
+        catch (Exception failure) when (MemberProblems.Has(failure, MemberProblems.MemberNotFound))
+        {
+            (naming, readAgain) = (false, true);
+        }
+        catch (Exception failure) when (MemberProblems.IsFailure(failure))
+        {
+            if (renames)
+            {
+                nameProblem = L["Members.Detail.ChangeFailed"];
+            }
+            else
+            {
+                pageProblem = L["Members.Detail.ChangeFailed"];
+            }
         }
         finally
         {
-            busy = false;
+            if (id == Id)
+            {
+                busy = false;
+            }
         }
 
-        focusAfterRender = () => accountElement;
+        if (succeeded && renames)
+        {
+            CloseName();
+        }
+
+        if (readAgain)
+        {
+            await ReadAsync(quiet: true);
+        }
+        else if (succeeded && endsSessions)
+        {
+            await ReadSessionsAgainAsync();
+        }
     }
 
-    // The member's sessions end with it, and the list is shown as it was when the member was opened from it, in place of the
-    // member's entry of the history, so that Back does not land on an address that finds nothing.
+    // The member's sessions end with it; the list shows afterwards in place of the member's entry of the history, so that
+    // Back does not land on an address that finds nothing.
     private async Task DeleteAsync()
     {
         if (busy || member is not { } deleted)
@@ -358,52 +394,55 @@ else
             return;
         }
 
-        (busy, asking) = (true, null);
+        (busy, pageProblem, changedMeanwhile) = (true, null, false);
+        var id = Id;
+        var readAgain = false;
         try
         {
-            await Api.DeleteMemberAsync(Id, Closing);
-            Announcer.Announce(L["Members.Detail.Deleted", MemberTexts.Named(deleted, L)]);
-            Navigation.NavigateTo(MembersPage.ListAddress(Navigation.HistoryEntryState), replace: true);
+            await Api.DeleteMemberAsync(id, Closing);
+            Toasts.Show(new FlToastMessage { Title = L["Members.Detail.Deleted", MemberTexts.Named(deleted, L)], Tone = FlTone.Success });
+            Navigation.NavigateTo("members", replace: true);
             return;
-        }
-        catch (Exception exception) when (MemberProblems.Has(exception, MemberProblems.MemberNotFound))
-        {
-            await ReadAsync();
-        }
-        catch (Exception exception) when (MemberProblems.Has(exception, MemberProblems.MemberChanged))
-        {
-            accountMessage = L["Members.Detail.Changed"];
-            await ReadAsync();
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {
             return;
         }
-        catch (Exception exception) when (MemberProblems.IsFailure(exception))
+        catch (Exception) when (id != Id)
         {
-            accountMessage = L["Members.Detail.DeleteFailed"];
+            return;
+        }
+        catch (Exception failure) when (MemberProblems.Has(failure, MemberProblems.MemberNotFound))
+        {
+            readAgain = true;
+        }
+        catch (Exception failure) when (MemberProblems.Has(failure, MemberProblems.MemberChanged))
+        {
+            (changedMeanwhile, readAgain) = (true, true);
+        }
+        catch (Exception failure) when (MemberProblems.IsFailure(failure))
+        {
+            pageProblem = L["Members.Detail.DeleteFailed"];
         }
         finally
         {
-            busy = false;
+            if (id == Id)
+            {
+                (busy, deleting) = (false, false);
+            }
         }
 
-        focusAfterRender = () => accountElement;
-    }
-
-    private Task AddToGroupAsync()
-    {
-        if (groupToAdd is not { } id)
+        if (readAgain)
         {
-            return Task.CompletedTask;
+            await ReadAsync(quiet: true);
         }
-
-        var name = groups?.FirstOrDefault(group => group.Id == id)?.Name ?? id.ToString("D");
-        return GroupChangeAsync((memberId, token) => Api.AddToGroupAsync(memberId, id, token), L["Members.Groups.Added", name]);
     }
+
+    private Task AddToGroupAsync(MemberGroupRecord group) =>
+        GroupChangeAsync((id, token) => Api.AddToGroupAsync(id, group.Id, token), L["Members.Groups.Added", group.Name]);
 
     private Task RemoveFromGroupAsync(MemberGroupRef group) =>
-        GroupChangeAsync((memberId, token) => Api.RemoveFromGroupAsync(memberId, group.Id, token), L["Members.Groups.Removed", group.Name]);
+        GroupChangeAsync((id, token) => Api.RemoveFromGroupAsync(id, group.Id, token), L["Members.Groups.Removed", group.Name]);
 
     private async Task GroupChangeAsync(Func<Guid, CancellationToken, Task<MemberRecord>> change, string done)
     {
@@ -412,46 +451,80 @@ else
             return;
         }
 
-        busy = true;
+        (busy, groupsProblem) = (true, null);
+        var id = Id;
+        var (readAgain, groupsAgain) = (false, false);
         try
         {
-            Show(await change(Id, Closing));
-            (groupsMessage, groupToAdd) = (done, null);
-        }
-        catch (Exception exception) when (MemberProblems.IsAboveReach(exception))
-        {
-            groupsMessage = L["Members.Groups.AboveReach"];
-        }
-        catch (Exception exception) when (MemberProblems.Has(exception, MemberProblems.AlreadyInGroup) || MemberProblems.Has(exception, MemberProblems.NotInGroup))
-        {
-            (groupsMessage, groupToAdd) = (L["Members.Groups.Changed"], null);
-            await ReadAsync();
-        }
-        catch (Exception exception) when (MemberProblems.Has(exception, MemberProblems.GroupNotFound))
-        {
-            (groupsMessage, groupToAdd) = (L["Members.Groups.GroupGone"], null);
-            await Task.WhenAll(ReadAsync(), ReadGroupsAsync());
-        }
-        catch (Exception exception) when (MemberProblems.Has(exception, MemberProblems.MemberNotFound))
-        {
-            await ReadAsync();
+            var changed = await change(id, Closing);
+            if (id != Id)
+            {
+                return;
+            }
+
+            member = changed;
+            Toasts.Show(new FlToastMessage { Title = done, Tone = FlTone.Success });
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {
             return;
         }
-        catch (Exception exception) when (MemberProblems.IsFailure(exception))
+        catch (Exception) when (id != Id)
         {
-            groupsMessage = L["Members.Groups.Failed"];
+            return;
+        }
+        catch (Exception failure) when (MemberProblems.IsAboveReach(failure))
+        {
+            groupsProblem = L["Members.Groups.AboveReach"];
+        }
+        catch (Exception failure) when (MemberProblems.Has(failure, MemberProblems.AlreadyInGroup) || MemberProblems.Has(failure, MemberProblems.NotInGroup))
+        {
+            (groupsProblem, readAgain) = (L["Members.Groups.Changed"], true);
+        }
+        catch (Exception failure) when (MemberProblems.Has(failure, MemberProblems.GroupNotFound))
+        {
+            (groupsProblem, readAgain, groupsAgain) = (L["Members.Groups.GroupGone"], true, true);
+        }
+        catch (Exception failure) when (MemberProblems.Has(failure, MemberProblems.MemberNotFound))
+        {
+            readAgain = true;
+        }
+        catch (Exception failure) when (MemberProblems.IsFailure(failure))
+        {
+            groupsProblem = L["Members.Groups.Failed"];
         }
         finally
         {
-            busy = false;
+            if (id == Id)
+            {
+                busy = false;
+            }
         }
 
-        // A group taken out takes its button with it, so focus goes to the result.
-        focusAfterRender = () => groupsElement;
+        await Task.WhenAll(readAgain ? ReadAsync(quiet: true) : Task.CompletedTask, groupsAgain ? ReadGroupsAsync() : Task.CompletedTask);
     }
 
-    private void ReadSessions() => sessionsRead++;
+    private async Task<IReadOnlyList<SessionItem>> ReadSessionsAsync(CancellationToken token) =>
+        [.. (await Api.GetMemberSessionsAsync(Id, token)).Select(session => new SessionItem(session.Id, session.ClientId, session.ClientName, session.CreatedAt))];
+
+    private async Task<IReadOnlyList<LoginItem>> ReadLoginsAsync(CancellationToken token) =>
+        [.. (await Api.GetMemberLoginsAsync(Id, token)).Select(login => new LoginItem(login.Provider, login.DisplayName))];
+
+    private Task ReadSessionsAgainAsync() => sessions?.ReloadAsync() ?? Task.CompletedTask;
+
+    private string? SessionRefusal(Exception failure) =>
+        MemberProblems.Has(failure, MemberProblems.SessionNotFound) ? L["Members.Sessions.AlreadyEnded"].Value : null;
+
+    private string? LoginRefusal(Exception failure, LoginItem login) =>
+        MemberProblems.Has(failure, MemberProblems.LastWayIn) ? L["Members.Logins.LastWayIn", string.IsNullOrWhiteSpace(login.DisplayName) ? login.Provider : login.DisplayName].Value
+        : MemberProblems.Has(failure, MemberProblems.LoginNotFound) ? L["Members.Logins.AlreadyRemoved"].Value
+        : null;
+
+    // The role of a group of the member, as the groups read name it; none while they are read.
+    private string? RoleOf(MemberGroupRef group) =>
+        groups?.FirstOrDefault(item => item.Id == group.Id) is { } found ? MemberTexts.Role(found, Common, Context) : null;
+
+    private string FullMoment(DateTimeOffset at) => FluentCMS.Admin.Dashboard.DashboardTime.FullDayAndTime(Formats, Admin, at);
+
+    private RenderFragment Moment(DateTimeOffset at) => @<time datetime="@at.ToString("O", CultureInfo.InvariantCulture)">@FullMoment(at)</time>;
 }

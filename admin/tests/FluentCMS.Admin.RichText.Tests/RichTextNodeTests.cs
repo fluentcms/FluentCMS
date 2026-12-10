@@ -3,15 +3,18 @@ using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
+using AngleSharp.Dom;
 using Bunit;
 using FluentCMS.Admin.Api;
-using FluentCMS.Admin.Components;
 using FluentCMS.Admin.Configuration;
+using FluentCMS.Admin.Content;
 using FluentCMS.Admin.Fields;
 using FluentCMS.Admin.Pickers;
 using FluentCMS.Admin.Plugins;
+using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using Shouldly;
@@ -34,21 +37,28 @@ public sealed class RichTextNodeTests : BunitContext
     private readonly FakeMediaPicker media = new();
     private readonly FakePlugins plugins;
     private readonly FakeApi api = new();
+    private readonly FakeToasts toasts = new();
     private readonly List<JsonNode?> changes = [];
+    private readonly FieldEditorRegistry editors = new();
+    private Type blockForm = typeof(FakeBlockForm);
+    private IRelationPicker? relationPicker;
 
     public RichTextNodeTests()
     {
         CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en");
         plugins = new FakePlugins(media);
-        Services.AddCmsComponents();
+        Services.AddFluentCmsComponents();
         Services.AddLocalization();
         Services.AddSingleton<IJSRuntime>(runtime);
+        Services.AddSingleton<IFlToastService>(toasts);
         Services.AddSingleton<IAdminSchema>(schema);
-        Services.AddSingleton<IRelationPicker>(relations);
+        Services.AddSingleton<IRelationPicker>(_ => relationPicker ?? relations);
         Services.AddSingleton<IAdminPluginServices>(plugins);
         Services.AddSingleton<IManagementApi>(api);
         Services.AddSingleton(new AdminConfiguration { ApiBaseUrl = new Uri("https://api.example.com/") });
-        Services.AddSingleton(new BlockFormRegistration(typeof(FakeBlockForm)));
+        Services.AddSingleton(_ => new BlockFormRegistration(blockForm));
+        Services.AddSingleton(_ => editors);
+        SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
     }
 
     private FakeEditor Editor => runtime.Editor;
@@ -58,12 +68,14 @@ public sealed class RichTextNodeTests : BunitContext
     {
         var cut = Edit(blocks: ["note"]);
 
-        var buttons = cut.FindAll("[role=toolbar] button");
-        buttons.Count.ShouldBe(RichTextFieldEditor.Buttons.Length);
-        cut.Find("button[data-command=entryLink]").GetAttribute("aria-label").ShouldBe("Link to an entry");
-        cut.Find("button[data-command=entryLink]").GetAttribute("aria-keyshortcuts").ShouldBe("Control+Alt+K");
-        cut.Find("button[data-command=entryLink]").GetAttribute("aria-pressed").ShouldBe("false");
-        cut.Find("button[data-command=media]").GetAttribute("title").ShouldBe("Embed media (Ctrl+Alt+M)");
+        cut.FindAll("[role=toolbar] button[data-command]").Count.ShouldBe(RichTextFieldEditor.Buttons.Length);
+        var entryLink = cut.Find("button[data-command=entryLink]");
+        entryLink.GetAttribute("aria-label").ShouldBe("Link to an entry");
+        entryLink.GetAttribute("aria-keyshortcuts").ShouldBe("Control+Alt+K");
+        entryLink.GetAttribute("aria-pressed").ShouldBe("false");
+        entryLink.GetAttribute("popovertarget").ShouldBe(Popover(cut, "Link to an entry").Id);
+        cut.Find("button[data-command=media]").GetAttribute("aria-haspopup").ShouldBe("dialog");
+        cut.FindAll(".fl-tooltip").Select(tip => tip.TextContent).ShouldContain("Embed mediaCtrl Alt M");
         cut.Find("button[data-command=inlineBlock]").GetAttribute("aria-keyshortcuts").ShouldBe("Control+Alt+B");
     }
 
@@ -73,7 +85,7 @@ public sealed class RichTextNodeTests : BunitContext
         var cut = Edit();
 
         cut.FindAll("button[data-command=inlineBlock]").ShouldBeEmpty();
-        cut.FindAll("[role=toolbar] button").Count.ShouldBe(RichTextFieldEditor.Buttons.Length - 1);
+        cut.FindAll("[role=toolbar] button[data-command]").Count.ShouldBe(RichTextFieldEditor.Buttons.Length - 1);
     }
 
     [Fact]
@@ -96,15 +108,42 @@ public sealed class RichTextNodeTests : BunitContext
         relations.Answer = [new ContentEntry { Id = Article, Fields = new JsonObject { ["title"] = "Spring" } }];
 
         await cut.InvokeAsync(() => cut.Instance.OnCommandRequestedAsync("entryLink"));
-        cut.Find("[role=group][aria-label='Link to an entry'] select").ShouldNotBeNull();
-        cut.Find("select").Change("article");
-        await cut.InvokeAsync(() => cut.FindAll("fluent-button").Single(button => button.TextContent.Trim() == "Choose an entry").Click());
+        Popover(cut, "Link to an entry").GetAttribute("data-fl-overlay-open").ShouldStartWith("1:");
+        Popover(cut, "Link to an entry").QuerySelector("select")!.Change("article");
+        await cut.InvokeAsync(() => ButtonOf(Popover(cut, "Link to an entry"), "Choose an entry").Click());
 
         cut.WaitForAssertion(() => Editor.CallsOf("setEntryLink").Single().ShouldBe([Article.ToString("D"), "article", "Spring"]));
         relations.Requests.Single().Type.ShouldBe("article");
         relations.Requests.Single().Locale.ShouldBe("en");
         Editor.CallsOf("setEntryTitle").Single().ShouldBe(["article", Article.ToString("D"), "Article: Spring"]);
-        cut.FindAll("[role=group][aria-label='Link to an entry']").ShouldBeEmpty();
+        Popover(cut, "Link to an entry").GetAttribute("data-fl-overlay-open").ShouldStartWith("0:");
+    }
+
+    // The admin's relation picker (#3793): the editor asks its service for an entry of the type chosen in the popover, and the
+    // answer, given as the picker's dialog gives it, becomes the link.
+    [Fact]
+    public async Task AnEntryLinkIsChosenWithTheAdminsRelationPicker()
+    {
+        var site = new FixedSite();
+        api.Answers["schema"] = JsonSerializer.Serialize(await schema.GetSchemaAsync(Xunit.TestContext.Current.CancellationToken), ManagementJsonContext.Default.SchemaDescription);
+        var pickers = new RelationPickerService(new SiteMetadata(new ManagementClient(api, site, site), site, site));
+        pickers.Attach();
+        relationPicker = pickers;
+        var cut = Edit();
+
+        await cut.InvokeAsync(() => cut.Instance.OnCommandRequestedAsync("entryLink"));
+        Popover(cut, "Link to an entry").QuerySelector("select")!.Change("article");
+        var choosing = ButtonOf(Popover(cut, "Link to an entry"), "Choose an entry").ClickAsync(new MouseEventArgs());
+
+        cut.WaitForAssertion(() => pickers.Current.ShouldNotBeNull());
+        pickers.Current!.Target.Name.ShouldBe("article");
+        pickers.Current.Request.Locale.ShouldBe("en");
+        pickers.Current.Request.Multiple.ShouldBeFalse();
+        pickers.Current.Answer([new ContentEntry { Id = Article, Fields = new JsonObject { ["title"] = "Spring" } }]);
+        await choosing;
+
+        cut.WaitForAssertion(() => Editor.CallsOf("setEntryLink").Single().ShouldBe([Article.ToString("D"), "article", "Spring"]));
+        Popover(cut, "Link to an entry").GetAttribute("data-fl-overlay-open").ShouldStartWith("0:");
     }
 
     [Fact]
@@ -117,9 +156,9 @@ public sealed class RichTextNodeTests : BunitContext
 
         await cut.InvokeAsync(() => cut.Instance.OnCommandRequestedAsync("entryLink"));
 
-        cut.Find(".rich-text-entry-current").TextContent.ShouldBe("Links to Article: Spring");
+        Popover(cut, "Link to an entry").QuerySelector(".fl-popover__body .fl-stack > :first-child")!.TextContent.ShouldBe("Links to Article: Spring");
         api.Requests.Single().ShouldStartWith($"content/article?filter[id][in]={Article:D}&fields=id,title");
-        await cut.InvokeAsync(() => cut.FindAll("fluent-button").Single(button => button.TextContent.Trim() == "Remove entry link").Click());
+        await cut.InvokeAsync(() => ButtonOf(Popover(cut, "Link to an entry"), "Remove entry link").Click());
         Editor.CallsOf("unsetEntryLink").Count().ShouldBe(1);
     }
 
@@ -139,15 +178,55 @@ public sealed class RichTextNodeTests : BunitContext
     public async Task MediaIsChosenWithTheMediaHalfsPickerAndShownFromItsUrl()
     {
         var cut = Edit();
-        media.Answer = [new MediaPickerItem { Id = Asset, FileName = "sun.png", MimeType = "image/png", ThumbnailUrl = "/media/sun-thumb.png", Alt = "The sun" }];
+        media.Answer = [new MediaPickerItem { Id = Asset, FileName = "sun.png", MimeType = "image/png", ThumbnailUrl = "/media/sun-thumb.png", Alt = "The sun", Width = 640, Height = 480 }];
 
         await cut.InvokeAsync(() => cut.Instance.OnCommandRequestedAsync("media"));
 
         cut.WaitForAssertion(() => Editor.CallsOf("insertMedia").Single().ShouldBe([Asset.ToString("D")]));
         plugins.Loads.ShouldBe(1);
         var shown = (MediaPreview)Editor.CallsOf("setMedia").Single()[1]!;
-        shown.ShouldBe(new MediaPreview(MediaPreview.Ready, "https://api.example.com/media/sun-thumb.png", "sun.png", "The sun"));
+        shown.ShouldBe(new MediaPreview(MediaPreview.Ready, "https://api.example.com/media/sun-thumb.png", "sun.png", "The sun", "image/png", 640, 480));
         Editor.CallsOf("focus").ShouldNotBeEmpty();
+    }
+
+    [Fact]
+    public async Task TheSizeOfAMediaJustChosenIsShownInItsDialog()
+    {
+        var cut = Edit();
+        var other = Guid.NewGuid();
+        api.Answers[$"media/{Asset:D}"] = """{"fileName":"sun.jpg","mimeType":"image/jpeg","size":421888,"width":2400,"height":1350,"urls":{"thumbnail":"/sun-thumb.jpg"}}""";
+        api.Refused.Add($"media/{other:D}");
+        var sun = new MediaPickerItem { Id = Asset, FileName = "sun.jpg", MimeType = "image/jpeg", ThumbnailUrl = "/sun-thumb.jpg", Width = 2400, Height = 1350 };
+        var moon = new MediaPickerItem { Id = other, FileName = "moon.png", MimeType = "image/png", Width = 640, Height = 480 };
+
+        // Chosen: the reference the module reports next is read for the size the picker does not give.
+        media.Answer = [sun];
+        await cut.InvokeAsync(() => cut.Instance.OnCommandRequestedAsync("media"));
+        await cut.InvokeAsync(() => cut.Instance.OnReferencesAsync([Asset.ToString("D")], []));
+        (await FactsOfAsync(cut, Asset)).ShouldBe("JPEG · 2400 × 1350 · 412 KB");
+
+        // Chosen again, once read: the size of the read stays.
+        media.Answer = [sun];
+        Editor.Kept = null;
+        await cut.InvokeAsync(() => cut.Instance.OnCommandRequestedAsync("media"));
+        (await FactsOfAsync(cut, Asset)).ShouldBe("JPEG · 2400 × 1350 · 412 KB");
+        api.Requests.Count(path => path == $"media/{Asset:D}").ShouldBe(1);
+
+        // A read that fails leaves what the picker gave.
+        media.Answer = [moon];
+        Editor.Kept = null;
+        await cut.InvokeAsync(() => cut.Instance.OnCommandRequestedAsync("media"));
+        await cut.InvokeAsync(() => cut.Instance.OnReferencesAsync([Asset.ToString("D"), other.ToString("D")], []));
+        (await FactsOfAsync(cut, other)).ShouldBe("PNG · 640 × 480");
+    }
+
+    private async Task<string> FactsOfAsync(IRenderedComponent<RichTextFieldEditor> cut, Guid asset)
+    {
+        Editor.Kept = new RichTextFieldEditor.KeptNode("media", $$"""{"mediaId":"{{asset}}"}""", ".content[1]");
+        await cut.InvokeAsync(() => cut.Instance.OnKeptRequestedAsync());
+        var facts = Dialog(cut, "Media").QuerySelector(".fl-avatar__text small")!.TextContent;
+        await cut.InvokeAsync(() => ButtonOf(Dialog(cut, "Media"), "Cancel").Click());
+        return facts;
     }
 
     [Fact]
@@ -160,7 +239,7 @@ public sealed class RichTextNodeTests : BunitContext
         await cut.InvokeAsync(() => cut.Instance.OnCommandRequestedAsync("media"));
         await cut.InvokeAsync(() => cut.Instance.OnReferencesAsync([Asset.ToString("D")], []));
 
-        cut.Find("[role=status]").TextContent.ShouldBe("Media is not enabled in this site, so nothing can be embedded.");
+        toasts.Shown.Single().Title.ShouldBe("Media is not enabled in this site, so nothing can be embedded.");
         Editor.CallsOf("insertMedia").ShouldBeEmpty();
         ((MediaPreview)Editor.CallsOf("setMedia").Single()[1]!).State.ShouldBe(MediaPreview.Unavailable);
     }
@@ -198,7 +277,7 @@ public sealed class RichTextNodeTests : BunitContext
     {
         var gone = Guid.NewGuid();
         var cut = Edit();
-        api.Answers[$"media/{Asset:D}"] = """{"id":"x","fileName":"sun.png","mimeType":"image/png","urls":{"original":"https://cdn.example.com/sun.png","thumbnail":"javascript:alert(1)"}}""";
+        api.Answers[$"media/{Asset:D}"] = """{"id":"x","fileName":"sun.png","mimeType":"image/png","size":421888,"width":2400,"height":1350,"urls":{"original":"https://cdn.example.com/sun.png","thumbnail":"javascript:alert(1)"}}""";
 
         await cut.InvokeAsync(() => cut.Instance.OnReferencesAsync([Asset.ToString("D"), gone.ToString("D")], []));
         await cut.InvokeAsync(() => cut.Instance.OnReferencesAsync([Asset.ToString("D")], []));
@@ -206,6 +285,7 @@ public sealed class RichTextNodeTests : BunitContext
         var shown = Editor.CallsOf("setMedia").ToDictionary(call => (string)call[0]!, call => (MediaPreview)call[1]!);
         shown[Asset.ToString("D")].State.ShouldBe(MediaPreview.Ready);
         shown[Asset.ToString("D")].Preview.ShouldBeNull();
+        shown[Asset.ToString("D")].Size.ShouldBe(421888);
         shown[gone.ToString("D")].ShouldBe(MediaPreview.Gone);
         api.Requests.Count.ShouldBe(2);
     }
@@ -214,24 +294,30 @@ public sealed class RichTextNodeTests : BunitContext
     public async Task ASelectedMediaOpensItsDialogWhereItsAltTextIsSetOrItIsRemoved()
     {
         var cut = Edit();
+        api.Answers[$"media/{Asset:D}"] = """{"fileName":"sun.jpg","mimeType":"image/jpeg","size":421888,"width":2400,"height":1350,"alt":"Own","urls":{"thumbnail":"/sun-thumb.jpg"}}""";
+        await cut.InvokeAsync(() => cut.Instance.OnReferencesAsync([Asset.ToString("D")], []));
         Editor.Kept = new RichTextFieldEditor.KeptNode("media", $$"""{"mediaId":"{{Asset}}","alt":"Old"}""", ".content[1]");
 
         await cut.InvokeAsync(() => cut.Instance.OnKeptRequestedAsync());
 
-        var input = cut.Find(".rich-text-media-dialog input");
+        var dialog = Dialog(cut, "Media");
+        dialog.QuerySelector("img.admin-thumb")!.GetAttribute("src").ShouldBe("https://api.example.com/sun-thumb.jpg");
+        dialog.QuerySelector(".fl-avatar__text small")!.TextContent.ShouldBe("JPEG · 2400 × 1350 · 412 KB");
+        dialog.QuerySelector(".fl-field__help")!.TextContent.ShouldBe("Leave it empty to use the asset's own: Own");
+        dialog.QuerySelectorAll(".fl-dialog__footer button").Select(button => button.TextContent.Trim()).ShouldBe(["Remove", "Replace", "Cancel", "Done"]);
+        var input = dialog.QuerySelector("input")!;
         input.GetAttribute("value").ShouldBe("Old");
-        input.Input("A bright sun");
-        await cut.InvokeAsync(() => cut.FindAll("fluent-button").Single(button => button.TextContent.Trim() == "Done").Click());
+        input.Change("A bright sun");
+        await cut.InvokeAsync(() => ButtonOf(Dialog(cut, "Media"), "Done").Click());
         JsonNode.DeepEquals(JsonNode.Parse((string)Editor.CallsOf("updateKept").Single()[0]!), JsonNode.Parse($$"""{"mediaId":"{{Asset}}","alt":"A bright sun"}""")).ShouldBeTrue();
 
         await cut.InvokeAsync(() => cut.Instance.OnKeptRequestedAsync());
-        cut.Find(".rich-text-media-dialog input").Input("  ");
-        await cut.InvokeAsync(() => cut.FindAll("fluent-button").Single(button => button.TextContent.Trim() == "Done").Click());
-        JsonNode.DeepEquals(JsonNode.Parse((string)Editor.CallsOf("updateKept").Last()[0]!), JsonNode.Parse($$"""{"mediaId":"{{Asset}}","alt":"Old"}""")).ShouldBeFalse();
+        Dialog(cut, "Media").QuerySelector("input")!.Change("  ");
+        await cut.InvokeAsync(() => ButtonOf(Dialog(cut, "Media"), "Done").Click());
         JsonNode.Parse((string)Editor.CallsOf("updateKept").Last()[0]!)!.AsObject().ContainsKey("alt").ShouldBeFalse();
 
         await cut.InvokeAsync(() => cut.Instance.OnKeptRequestedAsync());
-        await cut.InvokeAsync(() => cut.FindAll("fluent-button").Single(button => button.TextContent.Trim() == "Remove").Click());
+        await cut.InvokeAsync(() => ButtonOf(Dialog(cut, "Media"), "Remove").Click());
         Editor.CallsOf("removeKept").Count().ShouldBe(1);
     }
 
@@ -244,14 +330,14 @@ public sealed class RichTextNodeTests : BunitContext
         media.Answer = [new MediaPickerItem { Id = other, FileName = "moon.png", MimeType = "image/png" }];
 
         await cut.InvokeAsync(() => cut.Instance.OnKeptRequestedAsync());
-        await cut.InvokeAsync(() => cut.FindAll("fluent-button").Single(button => button.TextContent.Trim() == "Replace").Click());
+        await cut.InvokeAsync(() => ButtonOf(Dialog(cut, "Media"), "Replace").Click());
 
         cut.WaitForAssertion(() => Editor.CallsOf("updateKept").Single()[0].ShouldBe($$"""{"mediaId":"{{other:D}}"}"""));
         media.Requests.Single().Selected.ShouldBe([Asset]);
 
         // The old asset's alternative text is not written on the new one.
-        cut.Find(".rich-text-media-dialog input").GetAttribute("value").ShouldBeNullOrEmpty();
-        await cut.InvokeAsync(() => cut.FindAll("fluent-button").Single(button => button.TextContent.Trim() == "Done").Click());
+        Dialog(cut, "Media").QuerySelector("input")!.GetAttribute("value").ShouldBeNullOrEmpty();
+        await cut.InvokeAsync(() => ButtonOf(Dialog(cut, "Media"), "Done").Click());
         Editor.CallsOf("updateKept").Last()[0].ShouldBe($$"""{"mediaId":"{{other:D}}"}""");
     }
 
@@ -268,6 +354,7 @@ public sealed class RichTextNodeTests : BunitContext
         form.BlockType.Name.ShouldBe("note");
         form.Path.ShouldBe("body.content[0].content[1].attrs.data");
         form.Value!["level"]!.GetValue<string>().ShouldBe("info");
+        Dialog(cut, "Block: Note").ClassList.ShouldNotContain("fl-dialog--s");
 
         await cut.InvokeAsync(() => form.ValueChanged.InvokeAsync(new JsonObject { ["level"] = "info", ["text"] = "Typed" }));
 
@@ -282,8 +369,10 @@ public sealed class RichTextNodeTests : BunitContext
         Editor.Inserted = new RichTextFieldEditor.KeptNode("inlineBlock", """{"blockType":"quote","id":"abc","data":{}}""", ".content[1]");
 
         await cut.InvokeAsync(() => cut.Instance.OnCommandRequestedAsync("inlineBlock"));
-        cut.Find(".rich-text-block-dialog select").Change("quote");
-        await cut.InvokeAsync(() => cut.FindAll("fluent-button").Single(button => button.TextContent.Trim() == "Insert").Click());
+        var chooser = Dialog(cut, "Insert a block");
+        chooser.ClassList.ShouldContain("fl-dialog--s");
+        chooser.QuerySelector("select")!.Change("quote");
+        await cut.InvokeAsync(() => ButtonOf(Dialog(cut, "Insert a block"), "Insert").Click());
 
         Editor.CallsOf("insertBlock").Single().ShouldBe(["quote", "{}"]);
         cut.FindComponent<FakeBlockForm>().Instance.BlockType.Name.ShouldBe("quote");
@@ -298,13 +387,14 @@ public sealed class RichTextNodeTests : BunitContext
 
         await cut.InvokeAsync(() => cut.Instance.OnKeptRequestedAsync());
         cut.FindComponent<FakeBlockForm>().Instance.Value!["text"]!.GetValue<string>().ShouldBe("One");
-        await cut.InvokeAsync(() => cut.FindAll("fluent-button").Single(button => button.TextContent.Trim() == "Duplicate").Click());
+        Dialog(cut, "Block: Note").QuerySelectorAll(".fl-dialog__footer button").Select(button => button.TextContent.Trim()).ShouldBe(["Remove", "Duplicate", "Done"]);
+        await cut.InvokeAsync(() => ButtonOf(Dialog(cut, "Block: Note"), "Duplicate").Click());
 
         Editor.CallsOf("duplicateKept").Count().ShouldBe(1);
         cut.FindComponent<FakeBlockForm>().Instance.Path.ShouldBe("body.content[3].attrs.data");
-        cut.Find("[role=status]").TextContent.ShouldBe("The block was duplicated, and the copy is open.");
+        toasts.Shown.Single().Title.ShouldBe("The block was duplicated, and the copy is open.");
 
-        await cut.InvokeAsync(() => cut.FindAll("fluent-button").Single(button => button.TextContent.Trim() == "Remove").Click());
+        await cut.InvokeAsync(() => ButtonOf(Dialog(cut, "Block: Note"), "Remove").Click());
         Editor.CallsOf("removeKept").Count().ShouldBe(1);
         Editor.CallsOf("insertBlock").ShouldBeEmpty();
     }
@@ -332,10 +422,27 @@ public sealed class RichTextNodeTests : BunitContext
         cut.FindComponent<FakeBlockForm>().Instance.Held = new JsonObject { ["text"] = "Held back" };
 
         // What the dialog raises when Escape or a click outside closes it.
-        var dialog = cut.FindComponents<CmsDialog>().Single(found => found.Instance.Title == "Block: Note").Instance;
+        var dialog = cut.FindComponents<FlDialog>().Single(found => found.Instance.Title == "Block: Note").Instance;
         await cut.InvokeAsync(() => dialog.OpenChanged.InvokeAsync(false));
 
         JsonNode.Parse((string)Editor.CallsOf("updateKept").Single()[0]!)!["data"]!["text"]!.GetValue<string>().ShouldBe("Held back");
+    }
+
+    [Fact]
+    public async Task TheAdminsBlockFormDrawsTheFieldsOfABlockAndItsChangeGoesBackIntoTheDocument()
+    {
+        editors.Add<TextFieldEditor>("text");
+        blockForm = typeof(BlockForm);
+        var cut = Edit(blocks: ["note"]);
+        Editor.Kept = new RichTextFieldEditor.KeptNode("inlineBlock", """{"blockType":"note","id":"first","data":{"level":"info","text":"One"}}""", ".content[2]");
+
+        await cut.InvokeAsync(() => cut.Instance.OnKeptRequestedAsync());
+        var fields = Dialog(cut, "Block: Note").QuerySelector(".admin-fields")!;
+        fields.QuerySelectorAll("label").Select(label => label.TextContent.Trim()).ShouldBe(["Level", "Text"]);
+        fields.QuerySelectorAll("input")[1].Input("Two");
+
+        cut.WaitForAssertion(() => JsonNode.DeepEquals(JsonNode.Parse((string)Editor.CallsOf("updateKept").Last()[0]!),
+            JsonNode.Parse("""{"blockType":"note","id":"first","data":{"level":"info","text":"Two"}}""")).ShouldBeTrue());
     }
 
     [Fact]
@@ -347,9 +454,18 @@ public sealed class RichTextNodeTests : BunitContext
         await cut.InvokeAsync(() => cut.Instance.OnKeptRequestedAsync());
         await cut.InvokeAsync(() => cut.Instance.OnCommandRequestedAsync("media"));
 
-        cut.FindAll(".rich-text-media-dialog").ShouldBeEmpty();
+        cut.FindAll("dialog").ShouldBeEmpty();
         media.Requests.ShouldBeEmpty();
     }
+
+    private static IElement Popover(IRenderedComponent<RichTextFieldEditor> cut, string title) =>
+        cut.FindAll(".fl-popover").Single(popover => popover.QuerySelector(".fl-popover__title")?.TextContent == title);
+
+    private static IElement Dialog(IRenderedComponent<RichTextFieldEditor> cut, string title) =>
+        cut.FindAll("dialog").Single(dialog => dialog.QuerySelector(".fl-dialog__title")?.TextContent == title);
+
+    private static IElement ButtonOf(IElement parent, string text) =>
+        parent.QuerySelectorAll("button").Single(button => button.TextContent.Trim() == text);
 
     private IRenderedComponent<RichTextFieldEditor> Edit(string[]? blocks = null, bool readOnly = false)
     {
@@ -370,8 +486,32 @@ public sealed class RichTextNodeTests : BunitContext
         return cut;
     }
 
+    private sealed class FixedSite : ICurrentSite, IContentLocale
+    {
+        public string? Site => null;
+
+        public string? Locale => "en";
+    }
+
+    private sealed class FakeToasts : IFlToastService
+    {
+        public List<FlToastMessage> Shown { get; } = [];
+
+        public long Show(FlToastMessage message)
+        {
+            Shown.Add(message);
+            return Shown.Count;
+        }
+
+        public bool Dismiss(long id) => false;
+
+        public bool Announce(string message, bool assertive = false) => false;
+    }
+
     private sealed class FakeSchema : IAdminSchema
     {
+        public string TypeLabel(SchemaTypeDescription type) => type.DisplayName ?? type.Name;
+
         private static SchemaFieldDescription Text(string name, JsonNode? defaultValue = null) =>
             new() { Name = name, Type = "text", Validation = new FieldValidationDescription(), DefaultValue = defaultValue };
 

@@ -1,0 +1,51 @@
+@* A page that is only a state: one card whose empty state carries the page's heading, in the shell's main region or, for a
+   page outside the shell, in the library's standalone page. The heading takes focus on a route change (HeadingFocus). It
+   uses no service, so the configuration error can draw it before any is registered. *@
+@if (Standalone)
+{
+    <main class="fl-standalone" id="main" tabindex="-1">@Card</main>
+}
+else
+{
+    <div class="fl-stack fl-app-shell__page">@Card</div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public string Heading { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? Text { get; set; }
+
+    [Parameter, EditorRequired]
+    public FlIconDefinition Icon { get; set; }
+
+    // A waiting state: the library's spinner stands in the place of the icon.
+    [Parameter]
+    public bool Spin { get; set; }
+
+    // A state on its way to the next, as "Signing in…": the title is a status, not a heading.
+    [Parameter]
+    public bool Announce { get; set; }
+
+    // The card's own name, for a state whose title is a status: a status names no region, so without it the card is named by
+    // the status's text.
+    [Parameter]
+    public string? Label { get; set; }
+
+    // Outside the shell: the page's main region, which centres the card.
+    [Parameter]
+    public bool Standalone { get; set; }
+
+    [Parameter]
+    public RenderFragment? Actions { get; set; }
+
+    // What follows the empty state in the card, as the problems of the configuration.
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    private RenderFragment Card => @<FlCard aria-label="@(Label ?? (Announce ? Heading : null))" aria-labelledby="@(Label is null && !Announce ? "state-title" : null)">
+        <FlEmptyState id="state" HeadingLevel="@(Announce ? null : 1)" Busy="Spin" Announce="Announce" Icon="Icon" Title="@Heading" Text="@Text" Actions="@Actions" />
+        @ChildContent
+    </FlCard>;
+}

@@ -1,0 +1,27 @@
+@* The cell of a text, long text, slug, email or URL field (admin/design/list-fields.html): the text, in the entry's language
+   and direction; an email or URL left to right. A long text and a URL show one line and cut the rest, which their title
+   holds. It is not a link, since the row's own link opens the entry. *@
+@inherits ListCellBase
+
+@if (FieldValues.Text(Value) is { Length: > 0 } text)
+{
+    @switch (Field.Type)
+    {
+        case "email":
+            <span dir="ltr">@text</span>
+            break;
+        case "url":
+            <span dir="ltr" class="fl-table__truncate" title="@text">@text</span>
+            break;
+        case "longText":
+            <span class="fl-table__truncate" title="@text" lang="@Entry.Locale" dir="@Direction">@text</span>
+            break;
+        default:
+            <span lang="@Entry.Locale" dir="@Direction">@text</span>
+            break;
+    }
+}
+
+@code {
+    private string? Direction => Entry.Locale is { } locale ? TextDirection.Of(locale) : null;
+}

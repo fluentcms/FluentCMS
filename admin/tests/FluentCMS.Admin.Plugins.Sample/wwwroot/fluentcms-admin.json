@@ -17,7 +17,7 @@
       "labels": { "en": "Reviews", "fr": "Avis" },
       "route": "/reviews",
       "section": "content",
-      "icon": "comment",
+      "icon": "message-square",
       "order": 10,
       "permission": "reviews.notes.manage"
     }
@@ -30,9 +30,6 @@
   ],
   "listCells": [
     { "type": "FluentCMS.Admin.Plugins.Sample.RatingCell", "fieldType": "rating" }
-  ],
-  "entryActions": [
-    { "type": "FluentCMS.Admin.Plugins.Sample.ApproveAction", "name": "approve", "contentTypes": ["review"], "permission": "reviews.notes.manage" }
   ],
   "bulkActions": [
     { "type": "FluentCMS.Admin.Plugins.Sample.ApproveAllAction", "name": "approveAll", "contentTypes": ["note", "review"], "permission": "reviews.notes.manage" }

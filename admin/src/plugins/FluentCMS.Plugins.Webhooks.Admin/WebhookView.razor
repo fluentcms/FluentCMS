@@ -1,0 +1,697 @@
+@* One webhook and its delivery log (spec 5.3; admin/design/webhooks-webhook.html, webhooks-webhook-states.html): the
+   deliveries, newest first, in pages, with the facts beside them, which move under them below two columns (decided in
+   slice S5, P34). The page holds what is done to a webhook (P6): "Send a ping" (P12), "Change…" in a drawer, the switch
+   (P4), "Rotate the secret…" (P3) and "Delete…" (P5). An attempt opens in a drawer from its time (P9) and is sent again as a
+   new delivery; a ping or a redelivery is queued, so the page reads the log again until the new delivery has its result,
+   for a while: the queue is a toast, the wait a line in the card, a success a toast, anything else an alert in the card
+   (P11). Headers the server cannot read are a warning in the facts until a save sends them again. *@
+@implements IDisposable
+@inject IManagementApi Api
+@inject IAdminFormats Formats
+@inject IAdminSchema Schema
+@inject IAnnouncer Announcer
+@inject IFlToastService Toasts
+@inject NavigationManager Navigation
+@inject TimeProvider Clock
+@inject IStringLocalizer<WebhooksResources> L
+
+@switch (state)
+{
+    case State.Loading:
+        <div class="fl-stack fl-app-shell__page">
+            <header class="fl-page-header">
+                @Back
+                <div class="fl-page-header__main">
+                    <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">@L["Webhooks.Webhook.Heading"]</h1></div>
+                </div>
+            </header>
+            @SecretCard
+            <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Webhooks.Webhook.Loading"]</p>
+            <div class="fl-stack" aria-hidden="true">
+                <div class="fl-card"><div class="fl-card__body"><div class="fl-stack fl-stack--gap-4">
+                    <span class="fl-skeleton fl-skeleton--l fl-skeleton--short"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span>
+                    <span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span>
+                </div></div></div>
+            </div>
+        </div>
+        break;
+    case State.NotFound:
+        <div class="fl-stack fl-app-shell__page">
+            @SecretCard
+            <FlCard aria-labelledby="webhook-state-title">
+                <FlEmptyState id="webhook-state" HeadingLevel="1" Icon="FlIcons.Search" Title="@L["Webhooks.Webhook.NotFound"]" Text="@L["Webhooks.Webhook.NotFoundText"]">
+                    <Actions>@AllWebhooks</Actions>
+                </FlEmptyState>
+            </FlCard>
+        </div>
+        break;
+    case State.Forbidden:
+        <div class="fl-stack fl-app-shell__page">
+            @SecretCard
+            <FlCard aria-labelledby="webhook-state-title">
+                <FlEmptyState id="webhook-state" HeadingLevel="1" Icon="FlIcons.Lock" Title="@L["Webhooks.List.Forbidden"]" Text="@L["Webhooks.List.ForbiddenText"]">
+                    <Actions>@AllWebhooks</Actions>
+                </FlEmptyState>
+            </FlCard>
+        </div>
+        break;
+    case State.Failed:
+        <div class="fl-stack fl-app-shell__page">
+            @SecretCard
+            <FlCard aria-labelledby="webhook-state-title">
+                <div role="alert">
+                    <FlEmptyState id="webhook-state" HeadingLevel="1" Icon="FlIcons.TriangleAlert" Title="@L["Webhooks.Webhook.Failed"]">
+                        <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="ReadAsync">@L["Webhooks.Webhook.TryAgain"]</FlButton></Actions>
+                    </FlEmptyState>
+                </div>
+            </FlCard>
+        </div>
+        break;
+    default:
+        var shown = webhook!;
+        <div class="fl-stack fl-app-shell__page">
+            <header class="fl-page-header">
+                @Back
+                <div class="fl-page-header__main">
+                    <div class="fl-page-header__heading">
+                        <h1 class="fl-page-header__title" tabindex="-1">@shown.Name</h1>
+                        <span class="fl-page-header__state">
+                            <FlBadge Tone="@(shown.Enabled ? FlTone.Success : FlTone.Neutral)" Dot>@L[shown.Enabled ? "Webhooks.List.Enabled" : "Webhooks.List.Disabled"]</FlBadge>
+                        </span>
+                    </div>
+                </div>
+                <div class="fl-page-header__actions">
+                    <FlButton Icon="FlIcons.Send" Disabled="@busy" OnClick="PingAsync">@L["Webhooks.Log.Ping"]</FlButton>
+                    <FlButton Icon="FlIcons.Pencil" aria-haspopup="dialog" Disabled="@Held" OnClick="@(() => (changing, changedGone) = (true, false))">@L["Webhooks.List.Change"]</FlButton>
+                    <FlButton Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.EllipsisVertical" Label="@L["Webhooks.Webhook.More"]" popovertarget="webhook-menu" aria-haspopup="menu" />
+                    <FlMenu id="webhook-menu" Label="@L["Webhooks.Webhook.More"]" Align="FlAlign.End">
+                        <FlMenuItem Icon="FlIcons.KeyRound" aria-haspopup="dialog" Disabled="@Held" OnClick="@(() => Ask(Change.Rotate))">@L["Webhooks.Rotate.Action"]</FlMenuItem>
+                        <FlMenuSeparator />
+                        <FlMenuItem Icon="FlIcons.Trash2" Danger aria-haspopup="dialog" Disabled="@Held" OnClick="@(() => Ask(Change.Delete))">@L["Webhooks.List.Delete"]</FlMenuItem>
+                    </FlMenu>
+                </div>
+            </header>
+
+            @SecretCard
+
+            <div class="fl-columns">
+                <div class="fl-stack fl-columns__main">
+                    <FlCard Title="@L["Webhooks.Log.Heading"]" Flush Actions="@Refresh" Footer="@Pager">
+                        @if (following is { } line)
+                        {
+                            <p class="fl-card__intro fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@line</p>
+                        }
+                        else if (logAlert is { } said)
+                        {
+                            <div class="fl-card__intro"><FlAlert Tone="@logAlertTone" Assertive="@(logAlertTone == FlTone.Danger)">@said</FlAlert></div>
+                        }
+                        @if (logFailed)
+                        {
+                            <div role="alert">
+                                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@L["Webhooks.Log.Failed"]">
+                                    <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="RefreshAsync">@L["Webhooks.Webhook.TryAgain"]</FlButton></Actions>
+                                </FlEmptyState>
+                            </div>
+                        }
+                        else
+                        {
+                            @if (log is null)
+                            {
+                                <p class="fl-visually-hidden" role="status">@L["Webhooks.Log.Loading"]</p>
+                            }
+                            <FlTable TRow="WebhookDeliveryRecord" Label="@L["Webhooks.Log.Heading"]" Rows="@(log?.Items ?? [])" RowId="@(attempt => attempt.Id.ToString("D"))"
+                                     Columns="@columns" Flush Busy="@(log is null)">
+                                <Empty>
+                                    <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Send" Title="@L["Webhooks.Log.None"]" Text="@L["Webhooks.Log.NoneText"]" />
+                                </Empty>
+                            </FlTable>
+                        }
+                    </FlCard>
+                </div>
+                <div class="fl-stack fl-columns__side">
+                    <FlCard Title="@L["Webhooks.Webhook.Heading"]">
+                        <div class="fl-stack fl-stack--gap-4">
+                            @if (factsAlert is { } refusal)
+                            {
+                                <FlAlert Tone="@(factsGone ? FlTone.Warning : FlTone.Danger)" Assertive>
+                                    <span>@refusal</span>
+                                    @if (factsGone)
+                                    {
+                                        <span> <a class="fl-link" href="@WebhookRoutes.List">@L["Webhooks.Webhook.BackToList"]</a></span>
+                                    }
+                                </FlAlert>
+                            }
+                            @if (shown.HeadersUnreadable)
+                            {
+                                <FlAlert Tone="FlTone.Warning" Announce="false">@L["Webhooks.Webhook.HeadersUnreadable"]</FlAlert>
+                            }
+                            <dl class="fl-description-list">
+                                <div class="fl-description-list__item"><dt>@L["Webhooks.List.Url"]</dt><dd><code class="admin-wrap" dir="ltr">@shown.Url</code></dd></div>
+                                <div class="fl-description-list__item">
+                                    <dt>@L["Webhooks.List.State"]</dt>
+                                    <dd>
+                                        <FlSwitch id="webhook-enabled" Label="@L["Webhooks.List.Enabled"]" Description="@L["Webhooks.Form.EnabledHelp"]" Disabled="@Held"
+                                                  Value="@shown.Enabled" ValueExpression="@(() => shown.Enabled)" ValueChanged="@((bool on) => ToggleAsync(on))" />
+                                    </dd>
+                                </div>
+                                <div class="fl-description-list__item">
+                                    <dt>@L["Webhooks.List.Events"]</dt>
+                                    <dd><span class="fl-stack fl-stack--gap-1">@foreach (var item in WebhookTexts.Events(shown.Events, L)) { <span>@item</span> }</span></dd>
+                                </div>
+                                <div class="fl-description-list__item"><dt>@L["Webhooks.Form.Types"]</dt><dd>@(WebhookTexts.Types(shown.Types, schemaTypes, Schema) ?? L["Webhooks.List.EveryType"])</dd></div>
+                                <div class="fl-description-list__item">
+                                    <dt>@L["Webhooks.Webhook.Headers"]</dt>
+                                    <dd>
+                                        @if (shown.HeadersUnreadable)
+                                        {
+                                            @L["Webhooks.Webhook.HeadersNotRead"]
+                                        }
+                                        else if (shown.Headers.Count == 0)
+                                        {
+                                            @L["Webhooks.Webhook.NoHeaders"]
+                                        }
+                                        else
+                                        {
+                                            <span class="fl-cluster fl-cluster--gap-2">@foreach (var header in shown.Headers.Keys) { <code dir="ltr">@header</code> }</span>
+                                        }
+                                    </dd>
+                                </div>
+                                @if (shown.PreviousSecretExpiresAt is { } until)
+                                {
+                                    <div class="fl-description-list__item"><dt>@L["Webhooks.Webhook.PreviousSecret"]</dt><dd>@L["Webhooks.Webhook.PreviousSecretUntil", Formats.FormatDateTime(until)]</dd></div>
+                                }
+                            </dl>
+                        </div>
+                    </FlCard>
+                </div>
+            </div>
+        </div>
+
+        <WebhookForm Open="@changing" Webhook="@shown" OnSaved="Saved" OnClose="CloseChangeAsync" OnGone="@(() => changedGone = true)" BusyChanged="@(value => saving = value)" />
+
+        <FlDrawer id="webhook-attempt-drawer" Size="FlSize.Large" Title="@(opened is { } title ? L["Webhooks.Log.AttemptTitle", title.Event, WebhookTexts.Number(title.Attempt)].Value : L["Webhooks.Log.Heading"].Value)"
+                  Open="@(opened is not null)" OpenChanged="@(open => { if (!open) opened = null; })" Footer="@AttemptButtons">
+            @if (opened is { } attempt)
+            {
+                <div class="fl-stack fl-stack--gap-6">
+                    <dl class="fl-description-list">
+                        <div class="fl-description-list__item"><dt>@L["Webhooks.Log.Time"]</dt><dd><time>@Formats.FormatDateTime(attempt.CreatedAt)</time></dd></div>
+                        <div class="fl-description-list__item"><dt>@L["Webhooks.Log.State"]</dt><dd><FlBadge Tone="@WebhookTexts.Tone(attempt.State)" Dot>@WebhookTexts.State(attempt.State, L)</FlBadge></dd></div>
+                        <div class="fl-description-list__item"><dt>@L["Webhooks.Log.Status"]</dt><dd>@(attempt.StatusCode is { } status ? WebhookTexts.Number(status) : L["Webhooks.Log.NoStatus"])</dd></div>
+                        <div class="fl-description-list__item"><dt>@L["Webhooks.Log.Duration"]</dt><dd>@WebhookTexts.Milliseconds(attempt.DurationMs, L)</dd></div>
+                        <div class="fl-description-list__item"><dt>@L["Webhooks.Log.Delivery"]</dt><dd><code class="admin-wrap" dir="ltr">@attempt.DeliveryId.ToString("D")</code></dd></div>
+                        @if (attempt.Error is { } error)
+                        {
+                            <div class="fl-description-list__item"><dt>@L["Webhooks.Log.Error"]</dt><dd>@error</dd></div>
+                        }
+                        @if (attempt.NextRetryAt is { } next)
+                        {
+                            <div class="fl-description-list__item"><dt>@L["Webhooks.Log.NextRetry"]</dt><dd><time>@Formats.FormatDateTime(next)</time></dd></div>
+                        }
+                    </dl>
+                    <FlField Label="@L["Webhooks.Log.Body"]" For="webhook-attempt-body">
+                        <FlTextArea id="webhook-attempt-body" Value="@WebhookTexts.Indented(attempt.Request)" ValueExpression="@(() => attempt.Request)" Rows="12" Mono ReadOnly spellcheck="false" dir="ltr" />
+                    </FlField>
+                    @if (string.IsNullOrEmpty(attempt.Response))
+                    {
+                        <div class="fl-stack fl-stack--gap-2"><span class="fl-label">@L["Webhooks.Log.Answer"]</span><span>@L["Webhooks.Log.NoAnswer"]</span></div>
+                    }
+                    else
+                    {
+                        <FlField Label="@L["Webhooks.Log.Answer"]" For="webhook-attempt-answer">
+                            <FlTextArea id="webhook-attempt-answer" Value="@attempt.Response" ValueExpression="@(() => attempt.Response)" Rows="3" Mono ReadOnly spellcheck="false" dir="ltr" />
+                        </FlField>
+                    }
+                </div>
+            }
+        </FlDrawer>
+
+        <FlDialog id="webhook-rotate-dialog" Alert Size="FlSize.Small" Title="@L["Webhooks.Rotate.Title"]" aria-describedby="webhook-rotate-dialog-text"
+                  Open="@(asked == Change.Rotate)" OpenChanged="@(open => { if (!open) Cancel(); })">
+            <ChildContent>
+                <div class="fl-stack fl-stack--gap-4">
+                    @if (dialogError is { } error)
+                    {
+                        <FlAlert Tone="@(dialogGone ? FlTone.Warning : FlTone.Danger)" Assertive>@error</FlAlert>
+                    }
+                    <p class="fl-dialog__description" id="webhook-rotate-dialog-text">@L["Webhooks.Rotate.Text", shown.Name]</p>
+                </div>
+            </ChildContent>
+            <Footer>
+                <FlButton autofocus OnClick="Cancel">@L["Webhooks.Delete.Cancel"]</FlButton>
+                <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.KeyRound" Busy="@busy" OnClick="RotateAsync">@L["Webhooks.Rotate.Confirm"]</FlButton>
+            </Footer>
+        </FlDialog>
+
+        <FlDialog id="webhook-delete-dialog" Alert Size="FlSize.Small" Title="@L["Webhooks.Delete.Title", shown.Name]" aria-describedby="webhook-delete-dialog-text"
+                  Open="@(asked == Change.Delete)" OpenChanged="@(open => { if (!open) Cancel(); })">
+            <ChildContent>
+                <div class="fl-stack fl-stack--gap-4">
+                    @if (dialogError is { } error)
+                    {
+                        <FlAlert Tone="FlTone.Danger" Assertive>@error</FlAlert>
+                    }
+                    <p class="fl-dialog__description" id="webhook-delete-dialog-text">@L["Webhooks.Delete.Text", shown.Name]</p>
+                </div>
+            </ChildContent>
+            <Footer>
+                <FlButton autofocus OnClick="Cancel">@L["Webhooks.Delete.Cancel"]</FlButton>
+                <FlButton Variant="FlButtonVariant.Primary" Danger Icon="FlIcons.Trash2" Busy="@busy" OnClick="DeleteAsync">@L["Webhooks.Delete.Confirm"]</FlButton>
+            </Footer>
+        </FlDialog>
+        break;
+}
+
+@code {
+    // How often and how long the page reads the log again for the result of a ping or a redelivery.
+    internal static readonly TimeSpan FollowEvery = TimeSpan.FromSeconds(2);
+    internal const int FollowReads = 15;
+
+    private enum State
+    {
+        Loading,
+        Ready,
+        NotFound,
+        Forbidden,
+        Failed,
+    }
+
+    private enum Change
+    {
+        Rotate,
+        Delete,
+    }
+
+    private State state = State.Loading;
+    private WebhookRecord? webhook;
+    private IReadOnlyList<SchemaTypeDescription> schemaTypes = [];
+    private WebhookDeliveryPage? log;
+    private bool logFailed;
+    private int page = 1;
+    private bool busy;
+    private bool saving;
+    private string? following;
+    private string? logAlert;
+    private FlTone logAlertTone = FlTone.Danger;
+    private string? factsAlert;
+    private bool factsGone;
+    private bool changing;
+    private bool changedGone;
+    private WebhookDeliveryRecord? opened;
+    private Change? asked;
+    private string? dialogError;
+    private bool dialogGone;
+    private IReadOnlyList<FlColumn<WebhookDeliveryRecord>> columns = [];
+    private CancellationTokenSource? reading;
+    private readonly CancellationTokenSource closing = new();
+
+    [Parameter, EditorRequired]
+    public Guid Id { get; set; }
+
+    // The secret to show once, which the page holds; null when there is none.
+    [Parameter]
+    public string? Secret { get; set; }
+
+    [Parameter]
+    public bool SecretRotated { get; set; }
+
+    // Counts the secrets shown, so that the card of a new one starts hidden.
+    [Parameter]
+    public int SecretNumber { get; set; }
+
+    [Parameter]
+    public EventCallback OnSecretDone { get; set; }
+
+    // Raised with the secret a rotation sent, once the server took it.
+    [Parameter]
+    public EventCallback<string> OnSecret { get; set; }
+
+    // Raised as a rotation starts and ends, since its secret would be lost with the page.
+    [Parameter]
+    public EventCallback<bool> RotatingChanged { get; set; }
+
+    private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
+
+    // While the drawer saves, no other change of the webhook is sent, as it would send the webhook from before the save.
+    private bool Held => busy || saving;
+
+    private RenderFragment Back => @<FlButton class="fl-page-header__back" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.ArrowLeft" DirectionalIcon
+                                              Label="@L["Webhooks.Webhook.Back"]" Href="@WebhookRoutes.List" />;
+
+    private RenderFragment AllWebhooks => @<FlButton Icon="FlIcons.ArrowLeft" DirectionalIcon Href="@WebhookRoutes.List">@L["Webhooks.Webhook.BackToList"]</FlButton>;
+
+    private RenderFragment? SecretCard => Secret is { } secret
+        ? @<WebhookSecretCard @key="SecretNumber" Title="@L[SecretRotated ? "Webhooks.Secret.RotatedTitle" : "Webhooks.Secret.CreatedTitle"]" Secret="@secret" OnDone="OnSecretDone" />
+        : null;
+
+    private RenderFragment Refresh => @<FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.RefreshCw" Disabled="@busy" OnClick="RefreshAsync">@L["Webhooks.Log.Refresh"]</FlButton>;
+
+    // Off while a ping or a redelivery is followed, which reads the first page.
+    private RenderFragment? Pager => log is { Total: > 0 } shown && following is null
+        ? @<FlPagination Label="@L["Webhooks.Log.Pages"]" Page="@shown.Page" PageSize="@Math.Max(1, shown.PageSize)" TotalItems="@shown.Total" PageChanged="@((long number) => GoToAsync((int)number))" />
+        : null;
+
+    private RenderFragment AttemptButtons => @<text>
+        <FlButton OnClick="@(() => opened = null)">@L["Webhooks.Log.Close"]</FlButton>
+        @if (opened is { } attempt && WebhookTexts.IsDone(attempt.State))
+        {
+            <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Send" Disabled="@busy" OnClick="@(() => RedeliverAsync(attempt))">@L["Webhooks.Log.Redeliver"]</FlButton>
+        }
+    </text>;
+
+    protected override async Task OnInitializedAsync()
+    {
+        columns =
+        [
+            new("time", L["Webhooks.Log.Time"], TimeCell) { RowHeader = true },
+            new("event", L["Webhooks.Log.Event"], attempt => @<text><code dir="ltr">@attempt.Event</code><span class="fl-table__meta">@L["Webhooks.Log.AttemptN", WebhookTexts.Number(attempt.Attempt)]</span></text>),
+            new("state", L["Webhooks.Log.State"], attempt => @<FlBadge Tone="@WebhookTexts.Tone(attempt.State)" Dot>@WebhookTexts.State(attempt.State, L)</FlBadge>),
+            new("answer", L["Webhooks.Log.Answer"], attempt => @<text>@WebhookTexts.Answer(attempt, L)</text>) { Numeric = true },
+            new("actions", L["Webhooks.List.Actions"], ActionsCell) { ActionsColumn = true },
+        ];
+        await ReadAsync();
+        try
+        {
+            schemaTypes = (await Schema.GetSchemaAsync(Closing)).Types;
+        }
+        catch (Exception exception) when (WebhookProblems.IsFailure(exception) || exception is OperationCanceledException)
+        {
+            // Without the schema a type shows its own name.
+        }
+    }
+
+    public void Dispose()
+    {
+        reading?.Cancel();
+        reading?.Dispose();
+        closing.Cancel();
+        closing.Dispose();
+    }
+
+    private RenderFragment TimeCell(WebhookDeliveryRecord attempt) => __builder =>
+    {
+        <button class="fl-link fl-link--standalone" type="button" aria-haspopup="dialog" @onclick="@(() => opened = attempt)">
+            <time>@Formats.FormatDateTime(attempt.CreatedAt)</time><span class="fl-visually-hidden">@L["Webhooks.Log.DetailsOf", attempt.Event, WebhookTexts.Number(attempt.Attempt)]</span>
+        </button>
+    };
+
+    private RenderFragment ActionsCell(WebhookDeliveryRecord attempt) => __builder =>
+    {
+        @if (WebhookTexts.IsDone(attempt.State))
+        {
+            <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Disabled="@busy" OnClick="@(() => RedeliverAsync(attempt))">
+                @L["Webhooks.Log.Redeliver"]<span class="fl-visually-hidden">@L["Webhooks.Log.OfAttempt", attempt.Event, WebhookTexts.Number(attempt.Attempt)]</span>
+            </FlButton>
+        }
+    };
+
+    private async Task ReadAsync()
+    {
+        reading?.Cancel();
+        reading?.Dispose();
+        reading = CancellationTokenSource.CreateLinkedTokenSource(Closing);
+        var token = reading.Token;
+        state = State.Loading;
+        try
+        {
+            webhook = await Api.GetWebhookAsync(Id, token);
+            state = State.Ready;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception exception) when (WebhookProblems.IsGone(exception))
+        {
+            (webhook, state) = (null, State.NotFound);
+            return;
+        }
+        catch (Exception exception) when (WebhookProblems.IsFailure(exception))
+        {
+            (webhook, state) = (null, WebhookProblems.IsForbidden(exception) ? State.Forbidden : State.Failed);
+            return;
+        }
+
+        await ReadLogAsync(token);
+    }
+
+    private async Task<bool> ReadLogAsync(CancellationToken token)
+    {
+        logFailed = false;
+        try
+        {
+            log = await Api.GetDeliveriesAsync(Id, page, token);
+            return true;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            return false;
+        }
+        catch (Exception exception) when (WebhookProblems.IsFailure(exception))
+        {
+            (log, logFailed) = (null, true);
+            return false;
+        }
+    }
+
+    private Task RefreshAsync()
+    {
+        logAlert = null;
+        return ReadLogAsync(Closing);
+    }
+
+    private async Task GoToAsync(int number)
+    {
+        if (following is not null)
+        {
+            return;
+        }
+
+        page = Math.Max(1, number);
+        await ReadLogAsync(Closing);
+    }
+
+    private Task PingAsync() => QueueAsync(token => Api.PingAsync(Id, token), ping: true);
+
+    private Task RedeliverAsync(WebhookDeliveryRecord attempt)
+    {
+        opened = null;
+        return QueueAsync(token => Api.RedeliverAsync(Id, attempt.DeliveryId, token), ping: false);
+    }
+
+    // Queues the delivery, then reads the first page of the log until the delivery is in it with a result.
+    private async Task QueueAsync(Func<CancellationToken, Task<Guid>> queue, bool ping)
+    {
+        if (busy)
+        {
+            return;
+        }
+
+        (busy, logAlert) = (true, null);
+        try
+        {
+            Guid queued;
+            try
+            {
+                queued = await queue(Closing);
+            }
+            catch (OperationCanceledException) when (closing.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception exception) when (WebhookProblems.IsGone(exception) && !WebhookProblems.Has(exception, WebhookProblems.DeliveryNotFound))
+            {
+                (webhook, state) = (null, State.NotFound);
+                return;
+            }
+            catch (Exception exception) when (WebhookProblems.IsFailure(exception))
+            {
+                Alert(L[WebhookProblems.IsForbidden(exception) ? "Webhooks.List.Forbidden" : ping ? "Webhooks.Log.PingFailedToQueue" : "Webhooks.Log.RedeliverFailedToQueue"], FlTone.Danger);
+                return;
+            }
+
+            Toasts.Show(new FlToastMessage { Title = L[ping ? "Webhooks.Log.PingQueuedToast" : "Webhooks.Log.RedeliverQueuedToast"], Text = L["Webhooks.Log.QueuedText"], Tone = FlTone.Success });
+            following = L[ping ? "Webhooks.Log.PingQueued" : "Webhooks.Log.RedeliverQueued"];
+            await InvokeAsync(StateHasChanged);
+            page = 1;
+            for (var read = 0; read < FollowReads; read++)
+            {
+                if (read > 0)
+                {
+                    await Task.Delay(FollowEvery, Clock, Closing);
+                }
+
+                if (await ReadLogAsync(Closing) && log!.Items.Where(item => item.DeliveryId == queued).MaxBy(item => item.Attempt) is { } result && WebhookTexts.IsDone(result.State))
+                {
+                    following = null;
+                    Result(result, ping);
+                    return;
+                }
+
+                await InvokeAsync(StateHasChanged);
+            }
+
+            following = null;
+            Alert(L["Webhooks.Log.StillQueued"], FlTone.Info);
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            (busy, following) = (false, null);
+        }
+    }
+
+    // A success is a toast; a failure an alert in the card (P11).
+    private void Result(WebhookDeliveryRecord result, bool ping)
+    {
+        var what = L[ping ? "Webhooks.Log.ThePing" : "Webhooks.Log.TheRedelivery"];
+        if (result.State == "succeeded")
+        {
+            var text = L["Webhooks.Log.ResultSucceeded", what, result.StatusCode is { } code ? WebhookTexts.Number(code) : "", WebhookTexts.Number(result.DurationMs)];
+            Toasts.Show(new FlToastMessage { Title = text, Tone = FlTone.Success });
+            return;
+        }
+
+        Alert(L["Webhooks.Log.ResultFailed", what, result.StatusCode is { } status ? L["Webhooks.Log.ResultStatus", WebhookTexts.Number(status)] : result.Error ?? WebhookTexts.State(result.State, L)], FlTone.Danger);
+    }
+
+    private void Alert(string text, FlTone tone)
+    {
+        (logAlert, logAlertTone) = (text, tone);
+        Announcer.Announce(text, tone == FlTone.Danger ? AnnouncementPoliteness.Assertive : AnnouncementPoliteness.Polite);
+    }
+
+    // The whole webhook, as read again, is sent with Enabled changed; its headers keep their values, since the address is the same.
+    private async Task ToggleAsync(bool on)
+    {
+        if (Held || webhook is not { } current)
+        {
+            return;
+        }
+
+        (busy, factsAlert, factsGone) = (true, null, false);
+        try
+        {
+            webhook = await Api.ToggleWebhookAsync(current.Id, on, Closing);
+            Toasts.Show(new FlToastMessage { Title = L[on ? "Webhooks.List.TurnedOn" : "Webhooks.List.TurnedOff", current.Name], Tone = FlTone.Success });
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (WebhookProblems.IsGone(exception))
+        {
+            (factsAlert, factsGone) = (L["Webhooks.List.Gone", current.Name], true);
+        }
+        catch (Exception exception) when (WebhookProblems.IsFailure(exception))
+        {
+            factsAlert = L[WebhookProblems.IsForbidden(exception) ? "Webhooks.List.Forbidden" : "Webhooks.List.ToggleFailed", current.Name];
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private void Saved(WebhookSaved saved)
+    {
+        (webhook, changing) = (saved.Webhook, false);
+        Toasts.Show(new FlToastMessage { Title = L["Webhooks.List.Saved", saved.Webhook.Name], Tone = FlTone.Success });
+    }
+
+    // A webhook deleted while its drawer was open is read again once the drawer closes, and shows as not found.
+    private async Task CloseChangeAsync()
+    {
+        changing = false;
+        if (changedGone)
+        {
+            changedGone = false;
+            await ReadAsync();
+        }
+    }
+
+    private void Ask(Change change) => (asked, dialogError, dialogGone) = (change, null, false);
+
+    // A cancelled dialog says nothing.
+    private void Cancel()
+    {
+        if (!busy)
+        {
+            (asked, dialogError, dialogGone) = (null, null, false);
+        }
+    }
+
+    // The webhook as it is, with a new secret made here, which the server keeps beside the current one for a while (P3).
+    private async Task RotateAsync()
+    {
+        if (Held || webhook is not { } current)
+        {
+            return;
+        }
+
+        var secret = "whsec_" + Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+        (busy, dialogError, dialogGone) = (true, null, false);
+        await RotatingChanged.InvokeAsync(true);
+        try
+        {
+            webhook = await Api.UpdateWebhookAsync(current.Id, WebhooksApi.Toggled(current, current.Enabled) with { Secret = secret }, CancellationToken.None);
+            asked = null;
+
+            // A page left meanwhile shows the secret nowhere, and it is not kept for a later visit.
+            if (!closing.IsCancellationRequested)
+            {
+                await OnSecret.InvokeAsync(secret);
+                Announcer.Announce(L["Webhooks.Secret.RotatedTitle"]);
+            }
+        }
+        catch (Exception exception) when (WebhookProblems.IsGone(exception))
+        {
+            (dialogError, dialogGone) = (L["Webhooks.List.Gone", current.Name], true);
+        }
+        catch (Exception exception) when (WebhookProblems.IsFailure(exception))
+        {
+            dialogError = WebhookProblems.IsForbidden(exception) ? L["Webhooks.List.Forbidden"]
+                : WebhookProblems.FieldError((exception as ApiProblemException)?.Problem, "secret") is not null ? L["Webhooks.Form.SecretInvalid"]
+                : L["Webhooks.Form.Failed"];
+        }
+        finally
+        {
+            busy = false;
+            await RotatingChanged.InvokeAsync(false);
+        }
+    }
+
+    // After a delete the list opens with the toast (P6).
+    private async Task DeleteAsync()
+    {
+        if (Held || webhook is not { } current)
+        {
+            return;
+        }
+
+        (busy, dialogError) = (true, null);
+        try
+        {
+            await Api.DeleteWebhookAsync(current.Id, CancellationToken.None);
+            Toasts.Show(new FlToastMessage { Title = L["Webhooks.Delete.Deleted", current.Name], Tone = FlTone.Success });
+        }
+        catch (Exception exception) when (WebhookProblems.IsGone(exception))
+        {
+            Toasts.Show(new FlToastMessage { Title = L["Webhooks.List.Gone", current.Name], Tone = FlTone.Warning });
+        }
+        catch (Exception exception) when (WebhookProblems.IsFailure(exception))
+        {
+            dialogError = L[WebhookProblems.IsForbidden(exception) ? "Webhooks.List.Forbidden" : "Webhooks.Delete.Failed"];
+            return;
+        }
+        finally
+        {
+            busy = false;
+        }
+
+        asked = null;
+        await OnSecretDone.InvokeAsync();
+        Navigation.NavigateTo(WebhookRoutes.List);
+    }
+}

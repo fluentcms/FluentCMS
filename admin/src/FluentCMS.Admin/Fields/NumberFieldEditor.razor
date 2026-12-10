@@ -1,32 +1,93 @@
-@* The editor of an integer or decimal field, in the user's number format; the value sent is a JSON number. A range that
-   starts at zero or above asks a touch device for its numeric keyboard. *@
+@* The editor of an integer or decimal field: the browser's number input, in the browser's format, with the field's minimum and
+   maximum. An integer steps by one, a decimal by its scale (settings.scale) and shows that many decimals; a decimal without a
+   scale takes any value and has no steps. The value sent is a JSON number. A fraction in an integer field is refused here,
+   as before the rebuild, and stays shown to be corrected; the form keeps the last whole number meanwhile. *@
+@using System.Globalization
 @inherits FieldEditorBase
-@inject FormatService Formats
+@inject IStringLocalizer<AdminResources> L
 
-<CmsNumberInput @ref="input"
-                Label="@Label"
-                Help="@Help"
-                Error="@ErrorText"
-                Required="@Required"
-                ReadOnly="@ReadOnly"
-                Placeholder="@Placeholder"
-                Culture="@Formats.NumberCulture"
-                WholeNumbers="@IsInteger"
-                AllowNegative="@(Field.Validation.Minimum is not >= 0)"
-                Autocomplete="off"
-                Value="@FieldValues.Number(Value)"
-                ValueChanged="@(number => ChangeAsync(ToJson(number)))"
-                OnBlur="@OnBlur" />
+<FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@Error" Help="@Help">
+    @if (ReadOnly && number is null)
+    {
+        <FlTextInput id="@id" ReadOnly="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => empty)" class="fl-input--short" />
+    }
+    else
+    {
+        <FlNumberInput TValue="decimal?"
+                       @ref="input"
+                       id="@id"
+                       class="fl-input--short"
+                       Min="@Field.Validation.Minimum"
+                       Max="@Field.Validation.Maximum"
+                       Step="@Step"
+                       ShowSteps="@(!ReadOnly)"
+                       ReadOnly="@ReadOnly"
+                       Value="@number"
+                       ValueChanged="@ChangeNumberAsync"
+                       ValueExpression="@(() => number)"
+                       placeholder="@Placeholder"
+                       @onblur="OnBlur" />
+    }
+</FieldFrame>
 
 @code {
-    private CmsNumberInput? input;
+    private readonly string ownId = ElementIds.Next("field");
+    private string id => Parts?.Id ?? ownId;
+    private readonly string? empty = null;
+    private FlNumberInput<decimal?>? input;
+    private decimal? number;
+    private string? notWhole;
+
+    // The value the number stands for, so that a value from outside, such as a restored draft, replaces a fraction still shown.
+    private JsonNode? shown;
+    private bool started;
+
+    private string? Error => FieldValues.Errors(notWhole, ErrorText);
 
     private bool IsInteger => Field.Type == "integer";
 
-    public override ValueTask FocusAsync() => input?.FocusAsync() ?? ValueTask.CompletedTask;
+    private int? Scale => !IsInteger && Field.Settings["scale"] is JsonValue scale && scale.TryGetValue<int>(out var places) && places is >= 0 and <= 28 ? places : null;
+
+    private decimal? Step => IsInteger ? 1m : Scale is { } places ? new decimal(1, 0, 0, false, (byte)places) : null;
+
+    protected override void OnParametersSet()
+    {
+        if (!started || !JsonNode.DeepEquals(Value, shown))
+        {
+            started = true;
+            (shown, notWhole) = (Value?.DeepClone(), null);
+            number = Padded(FieldValues.Number(Value));
+        }
+    }
+
+    public override async ValueTask FocusAsync()
+    {
+        if (input is not null)
+        {
+            await input.FocusAsync();
+        }
+    }
+
+    // Adding a zero of the scale writes that many decimals, so 0 with a scale of 2 shows as 0.00.
+    private decimal? Padded(decimal? value) => value is { } shown && Scale is { } places ? shown + new decimal(0, 0, 0, false, (byte)places) : value;
+
+    private Task ChangeNumberAsync(decimal? changed)
+    {
+        number = changed;
+        if (IsInteger && changed is { } typed && typed != decimal.Truncate(typed))
+        {
+            notWhole = L["Content.Field.WholeNumber", 1234.ToString(CultureInfo.CurrentCulture)];
+            return Task.CompletedTask;
+        }
+
+        notWhole = null;
+        var value = ToJson(changed);
+        shown = value?.DeepClone();
+        return ChangeAsync(value);
+    }
 
     // A whole number beyond 64 bits is sent as it is, for the server to refuse.
-    private JsonNode? ToJson(decimal? number) => number switch
+    private JsonNode? ToJson(decimal? changed) => changed switch
     {
         null => null,
         { } whole when IsInteger && whole >= long.MinValue && whole <= long.MaxValue => JsonValue.Create((long)whole),

@@ -59,7 +59,7 @@ internal sealed class ContainerHost(DirectoryInfo root, string image) : HostProc
         {
             (exitCode, _, tail) = await DockerAsync(["version", "--format", "{{.Server.Version}}"], cancellationToken);
         }
-        catch (Win32Exception exception)
+        catch (Exception exception) when (exception is Win32Exception or TimeoutException)
         {
             (exitCode, tail) = (-1, exception.Message);
         }

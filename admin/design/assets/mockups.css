@@ -1,0 +1,288 @@
+/* The chrome of the mockup pages: the bar with the switches, the index, the
+   frames of the narrow views, the states of a page and the note that stands
+   for a part another slice draws. It is no part of the admin and draws
+   nothing of a screen. What a screen needs and the library lacks is in
+   ../design.css. */
+
+/* The icons of a page, inlined once and used by reference. */
+.mock-sprite {
+  position: absolute;
+}
+
+/* The bar at the end of a mockup: it floats over the screen. */
+.mock-bar {
+  position: fixed;
+  inset-block-end: var(--fl-space-3);
+  inset-inline: var(--fl-space-3);
+  z-index: 100;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--fl-space-1) var(--fl-space-3);
+  inline-size: fit-content;
+  max-inline-size: calc(100% - 2 * var(--fl-space-3));
+  margin-inline: auto;
+  padding: var(--fl-space-1) var(--fl-space-2);
+  border: 1px solid var(--fl-color-border-strong);
+  border-radius: var(--fl-radius-xl);
+  background-color: var(--fl-color-surface-raised);
+  box-shadow: var(--fl-shadow-l);
+  font-family: var(--fl-font-family);
+  opacity: 0.94;
+}
+
+.mock-bar:hover,
+.mock-bar:focus-within {
+  opacity: 1;
+}
+
+.mock-bar > a {
+  display: inline-flex;
+  align-items: center;
+  block-size: 1.75rem;
+  padding-inline: var(--fl-space-2);
+  border-radius: var(--fl-radius-m);
+  color: var(--fl-color-text-muted);
+  font-size: var(--fl-font-size-xs);
+  font-weight: var(--fl-font-weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.mock-bar > a:hover {
+  background-color: var(--fl-color-hover);
+  color: var(--fl-color-text);
+}
+
+.mock-switch {
+  display: inline-flex;
+  flex: none;
+  padding: 2px;
+  border: 1px solid var(--fl-color-border-strong);
+  border-radius: var(--fl-radius-m);
+  background-color: var(--fl-color-surface);
+}
+
+.mock-switch button {
+  min-inline-size: 1.75rem;
+  block-size: 1.5rem;
+  padding-inline: var(--fl-space-2);
+  border: 0;
+  border-radius: var(--fl-radius-s);
+  background: transparent;
+  color: var(--fl-color-text-muted);
+  font: inherit;
+  font-size: var(--fl-font-size-xs);
+  font-weight: var(--fl-font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mock-switch button:hover {
+  color: var(--fl-color-text);
+}
+
+.mock-switch button[aria-pressed="true"] {
+  background-color: var(--fl-color-accent-soft);
+  color: var(--fl-color-accent-text);
+}
+
+.mock-bar > a:focus-visible,
+.mock-switch button:focus-visible {
+  outline: var(--fl-focus-ring);
+  outline-offset: var(--fl-focus-ring-offset);
+}
+
+/* A screen keeps room at its end, so that the bar covers nothing. */
+body:has(> .mock-bar) .fl-app-shell__page,
+body:has(> .mock-bar) .mock-page {
+  padding-block-end: var(--fl-space-24);
+}
+
+/* A page that holds several states of one screen shows the one the address
+   names, and the first one when it names none. */
+:has(> .mock-state:target) > .mock-state:not(:target),
+:not(:has(> .mock-state:target)) > .mock-state:not(:nth-child(1 of .mock-state)) {
+  display: none;
+}
+
+/* A part beside the states of a page that belongs to some of them, such as
+   the header of an entry in its band: mock-with-2 shows it with the second
+   state only. */
+:not(:has(> .mock-state:target)):has(> .mock-state) .mock-with:not(.mock-with-1),
+:has(> .mock-state:nth-child(1 of .mock-state):target) .mock-with:not(.mock-with-1),
+:has(> .mock-state:nth-child(2 of .mock-state):target) .mock-with:not(.mock-with-2),
+:has(> .mock-state:nth-child(3 of .mock-state):target) .mock-with:not(.mock-with-3),
+:has(> .mock-state:nth-child(4 of .mock-state):target) .mock-with:not(.mock-with-4),
+:has(> .mock-state:nth-child(5 of .mock-state):target) .mock-with:not(.mock-with-5),
+:has(> .mock-state:nth-child(6 of .mock-state):target) .mock-with:not(.mock-with-6),
+:has(> .mock-state:nth-child(7 of .mock-state):target) .mock-with:not(.mock-with-7),
+:has(> .mock-state:nth-child(8 of .mock-state):target) .mock-with:not(.mock-with-8) {
+  display: none;
+}
+
+/* A part of the frame that follows the state of the page, such as the content
+   locale of the header: mock-frame-2 stands in for mock-frame-1 with the
+   second state. */
+body:not(:has(.mock-state:nth-child(2 of .mock-state):target)) .mock-frame-2,
+body:has(.mock-state:nth-child(2 of .mock-state):target) .mock-frame-1 {
+  display: none;
+}
+
+/* A part that one address shows or hides (data-mock-at, data-mock-not-at),
+   such as the key caps of an Apple platform at shell.html#apple. */
+[data-mock-off] {
+  display: none !important;
+}
+
+/* The page stays at its start when the address names a state. */
+.mock-state {
+  scroll-margin-block-start: 100vh;
+}
+
+/* A note of the mockup inside a screen: what another slice draws there. */
+.mock-note {
+  margin: 0;
+  padding: var(--fl-inset-m);
+  border: 1px dashed var(--fl-color-border-strong);
+  border-radius: var(--fl-radius-l);
+  color: var(--fl-color-text-muted);
+  font-size: var(--fl-font-size-s);
+}
+
+/* The stand-in of a page of the site in the frame of the preview. */
+.mock-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+}
+
+.mock-preview > .mock-note {
+  margin: var(--fl-inset-m);
+}
+
+/* In a narrow view the bar is one row that scrolls. */
+@media (max-width: 48rem) {
+  .mock-bar {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+  }
+
+  .mock-bar > a {
+    flex: none;
+  }
+
+  /* The bar of a form with Save keeps the foot of a narrow screen. */
+  body:has(.fl-app-shell__bar) > .mock-bar {
+    inset-block-end: var(--fl-space-16);
+  }
+
+  /* A toast there stands over both bars: design.css lifts it over the bar of
+     the form, and this over the bar of the mockup. */
+  body:has(.fl-app-shell__bar):has(> .mock-bar) .fl-toast-region {
+    --fl-toast-region-block-end: calc(var(--fl-space-16) + var(--fl-space-14));
+  }
+}
+
+/* The index, and a page that frames other mockups. */
+.mock-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--fl-gap-l);
+  max-inline-size: var(--fl-size-2xl);
+  margin-inline: auto;
+  padding: var(--fl-inset-l) var(--fl-inset-m);
+}
+
+.mock-page h1,
+.mock-page h2,
+.mock-page p {
+  margin: 0;
+}
+
+.mock-page h1 {
+  font-size: var(--fl-font-size-2xl);
+  line-height: var(--fl-line-height-tight);
+}
+
+.mock-page > header {
+  display: grid;
+  gap: var(--fl-space-2);
+}
+
+.mock-page > header > p {
+  max-inline-size: var(--fl-measure);
+  color: var(--fl-color-text-muted);
+}
+
+/* The list of the index: the file, its route, what it shows. */
+.mock-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mock-list > li {
+  display: grid;
+  grid-template-columns: minmax(0, 15rem) minmax(0, 14rem) minmax(0, 1fr);
+  gap: var(--fl-space-1) var(--fl-space-4);
+  align-items: baseline;
+  padding: var(--fl-space-3) var(--fl-inset-m);
+  font-size: var(--fl-font-size-s);
+  overflow-wrap: anywhere;
+}
+
+.mock-list > li + li {
+  border-block-start: 1px solid var(--fl-color-border);
+}
+
+.mock-list code {
+  color: var(--fl-color-text-muted);
+  font-family: var(--fl-font-family-mono);
+  font-size: var(--fl-font-size-xs);
+}
+
+@media (max-width: 48rem) {
+  .mock-list > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Narrow views of a mockup, side by side at the width of a phone. */
+.mock-frames {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fl-gap-l);
+}
+
+.mock-frames > figure {
+  display: grid;
+  gap: var(--fl-space-2);
+  align-content: start;
+  inline-size: 20rem;
+  max-inline-size: 100%;
+  margin: 0;
+}
+
+.mock-frames > figure.mock-frame--tablet {
+  inline-size: 48rem;
+}
+
+.mock-frames figcaption {
+  color: var(--fl-color-text-muted);
+  font-size: var(--fl-font-size-s);
+}
+
+.mock-frames iframe {
+  display: block;
+  box-sizing: content-box;
+  inline-size: 100%;
+  block-size: 40rem;
+  margin: -1px;
+  border: 1px solid var(--fl-color-border-strong);
+  border-radius: var(--fl-radius-l);
+  background-color: var(--fl-color-canvas);
+}

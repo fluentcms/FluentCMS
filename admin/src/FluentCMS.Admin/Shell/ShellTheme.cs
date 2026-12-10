@@ -1,15 +1,15 @@
-using FluentCMS.Admin.Components;
+using FluentCMS.Components;
 using FluentCMS.Admin.Interop;
 
 namespace FluentCMS.Admin.Shell;
 
-// The theme the user chose for the one CmsThemeRoot of AdminApp, which re-renders when it changes. It follows the system until
-// the user chooses, and the choice is kept in the browser.
+// The theme the user chose, which AdminApp sets on the document for the component library when it changes. Without a choice
+// it is null and the library follows the system; the choice is kept in the browser.
 internal sealed class ShellTheme(IThemeStorage storage)
 {
     private bool _chosen;
 
-    public CmsThemeMode Mode { get; private set; }
+    public FlTheme? Mode { get; private set; }
 
     public event Action? Changed;
 
@@ -23,14 +23,14 @@ internal sealed class ShellTheme(IThemeStorage storage)
         }
     }
 
-    public async Task ChooseAsync(CmsThemeMode mode)
+    public async Task ChooseAsync(FlTheme? mode)
     {
         _chosen = true;
         Apply(mode);
         await storage.WriteAsync(mode);
     }
 
-    private void Apply(CmsThemeMode mode)
+    private void Apply(FlTheme? mode)
     {
         if (Mode == mode)
         {

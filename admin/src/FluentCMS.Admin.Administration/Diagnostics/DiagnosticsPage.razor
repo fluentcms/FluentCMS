@@ -1,212 +1,238 @@
-@* The diagnostics of the instance (spec 4.15, row 10.14): the startup report of GET /system/diagnostics, with the providers,
-   the plugins, the pending migrations, the schema drift and the insecure defaults, and the detailed health of every check of
-   GET /system/health, which is read again on request. Both need system.read for the instance, which the shell's gate asks
-   for before the page shows. *@
+@* The diagnostics of the instance (spec 4.15, row 10.14; admin/design/diagnostics.html, A33): four tiles worked out from the
+   two answers, each a link to its card; the detailed health of every check of GET /system/health, which is read again on
+   request; and the startup report of GET /system/diagnostics, with the pending migrations, the schema drift, the providers, the
+   assemblies, the insecure defaults and the plugins. The tiles are left out while the report or the checks are not there, or
+   the report is not complete, where the cards say why. Both reads need system.read for the instance, which the shell's gate
+   asks for before the page shows. *@
 @page "/system/diagnostics"
 @implements IDisposable
 @inject IManagementApi Api
 @inject FormatService Formats
+@inject IFlToastService Toasts
 @inject IStringLocalizer<DiagnosticsResources> L
 
-<h1 tabindex="-1">@L["Diagnostics.Page.Heading"]</h1>
-<p>@L["Diagnostics.Page.Intro"]</p>
+<div class="fl-stack fl-app-shell__page">
+    <header class="fl-page-header">
+        <div class="fl-page-header__main">
+            <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">@L["Diagnostics.Page.Heading"]</h1></div>
+            <p class="fl-page-header__subtitle">@L["Diagnostics.Page.Intro"]</p>
+        </div>
+    </header>
 
-<CmsCard Title="@L["Diagnostics.Report.Heading"]">
-    @if (reportState == Section.Loading)
+    @if (TilesShown && report is { } complete && health is not null)
     {
-        <p role="status">@L["Diagnostics.Report.Loading"]</p>
+        @* A stat tile that is a link to its card is written on the library's classes; it has no part of its own. *@
+        <div class="fl-stat-tile-group">
+            <a href="@Card(HealthCard)" class="fl-stat-tile">
+                <p class="fl-stat-tile__label">@L["Diagnostics.Health.Heading"]</p>
+                <FlIcon Icon="FlIcons.Activity" />
+                <p class="@TileValue(HealthTone(health.Status))">@HealthStatus(health.Status)</p>
+                <p class="fl-stat-tile__note">@HealthNote(health)</p>
+            </a>
+            <a href="@Card(MigrationsCard)" class="fl-stat-tile">
+                <p class="fl-stat-tile__label">@L["Diagnostics.Migrations.Heading"]</p>
+                <FlIcon Icon="FlIcons.History" />
+                <p class="@TileValue(complete.PendingMigrations.Count == 0 ? "good" : "warning")">@Formats.Number(complete.PendingMigrations.Count)</p>
+                <p class="fl-stat-tile__note">@(complete.PendingMigrations.Count == 0 ? L["Diagnostics.Migrations.UpToDate"]
+                    : L["Diagnostics.Migrations.Streams", Formats.Number(complete.PendingMigrations.Select(migration => migration.Stream).Distinct(StringComparer.Ordinal).Count())])</p>
+            </a>
+            <a href="@Card(SchemaCard)" class="fl-stat-tile">
+                <p class="fl-stat-tile__label">@L["Diagnostics.Schema.Heading"]</p>
+                <FlIcon Icon="FlIcons.Layers" />
+                <p class="@TileValue(complete.Schema.Drifted ? "warning" : "good")">@L[complete.Schema.Drifted ? "Diagnostics.Schema.Differs" : "Diagnostics.Schema.InStep"]</p>
+                <p class="fl-stat-tile__note">@L[complete.Schema.Drifted ? "Diagnostics.Schema.DiffersNote" : "Diagnostics.Schema.InStepNote"]</p>
+            </a>
+            <a href="@Card(InsecureCard)" class="fl-stat-tile">
+                <p class="fl-stat-tile__label">@L["Diagnostics.Insecure.Heading"]</p>
+                <FlIcon Icon="FlIcons.Shield" />
+                <p class="@TileValue(complete.InsecureDefaults.Count == 0 ? "good" : "bad")">@Formats.Number(complete.InsecureDefaults.Count)</p>
+                <p class="fl-stat-tile__note">@L[complete.InsecureDefaults.Count == 0 ? "Diagnostics.Insecure.NoneNote" : "Diagnostics.Insecure.SomeNote"]</p>
+            </a>
+        </div>
     }
-    else if (report is null)
-    {
-        <p role="alert">@L[reportState == Section.NotReady ? "Diagnostics.Report.NotReady" : "Diagnostics.Report.Failed"] <CmsButton OnClick="ReadReportAsync">@L["Diagnostics.Page.TryAgain"]</CmsButton></p>
-    }
-    else
-    {
-        @if (report.Failure is { } failure)
-        {
-            <p role="alert">@L["Diagnostics.Report.Incomplete", failure]</p>
-        }
-        <dl class="diagnostics-facts">
-            <dt>@L["Diagnostics.Report.Version"]</dt>
-            <dd>@report.Version</dd>
-            <dt>@L["Diagnostics.Report.Environment"]</dt>
-            <dd>@report.Environment</dd>
-            <dt>@L["Diagnostics.Report.Started"]</dt>
-            <dd>@Formats.DateTime(report.StartedAt)</dd>
-            <dt>@L["Diagnostics.Report.Database"]</dt>
-            <dd>@L["Diagnostics.Report.ProviderVersion", report.DataProvider.Provider, report.DataProvider.ProviderVersion]</dd>
-            <dt>@L["Diagnostics.Report.MigrateOnStartup"]</dt>
-            <dd>@YesNo(report.DataProvider.MigrateOnStartup)</dd>
-            <dt>@L["Diagnostics.Report.SchemaSync"]</dt>
-            <dd><code>@report.DataProvider.SchemaSync</code></dd>
-        </dl>
 
-        <h3>@L["Diagnostics.Insecure.Heading"]</h3>
-        @if (report.InsecureDefaults.Count == 0)
-        {
-            <p>@L["Diagnostics.Insecure.None"]</p>
-        }
-        else
-        {
-            <ul class="diagnostics-insecure">
-                @foreach (var item in report.InsecureDefaults)
+    <div class="fl-columns">
+        <div class="fl-stack fl-columns__main">
+            <FlCard id="@HealthCard" Title="@L["Diagnostics.Health.Checks"]" Flush aria-busy="@(HealthLoading ? "true" : null)"
+                    Actions="@(HealthLoading ? null : CheckAgain)">
+                @if (healthMessage is not null)
                 {
-                    <li @key="item.Id"><code>@item.Id</code>: @item.Message</li>
+                    <div class="fl-card__body">
+                        <FlAlert Tone="FlTone.Danger" Assertive>@healthMessage</FlAlert>
+                    </div>
                 }
-            </ul>
-        }
+                @if (health is { } overall && !TilesShown)
+                {
+                    @* The tiles carry the overall status while they show; without them the card does. *@
+                    <div class="fl-card__body">
+                        <p>@L["Diagnostics.Health.Overall", HealthStatus(overall.Status), Milliseconds(overall.TotalDurationMs)]</p>
+                    </div>
+                }
+                <FlTable TRow="HealthCheckRecord" Label="@L["Diagnostics.Health.Heading"]" Rows="@(health?.Checks ?? [])" RowId="@(check => check.Name)"
+                         Columns="@healthColumns" Busy="@HealthLoading" Flush>
+                    <Empty>
+                        @if (health is null && healthState == Section.Failed)
+                        {
+                            <div role="alert">
+                                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@L["Diagnostics.Health.Failed"]">
+                                    <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="ReadHealthAsync">@L["Diagnostics.Page.TryAgain"]</FlButton></Actions>
+                                </FlEmptyState>
+                            </div>
+                        }
+                    </Empty>
+                </FlTable>
+                @if (HealthLoading)
+                {
+                    <span role="status" class="fl-visually-hidden">@L["Diagnostics.Health.Loading"]</span>
+                }
+            </FlCard>
 
-        <h3>@L["Diagnostics.Migrations.Heading"]</h3>
-        @if (report.PendingMigrations.Count == 0)
-        {
-            <p>@L["Diagnostics.Migrations.None"]</p>
-        }
-        else
-        {
-            <table class="diagnostics-table">
-                <thead>
-                    <tr>
-                        <th scope="col">@L["Diagnostics.Migrations.Stream"]</th>
-                        <th scope="col">@L["Diagnostics.Migrations.Id"]</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var migration in report.PendingMigrations)
+            @if (report is { } shown)
+            {
+                <FlCard id="@MigrationsCard" Title="@L["Diagnostics.Migrations.Heading"]" Flush="@(shown.PendingMigrations.Count > 0)">
+                    @if (shown.PendingMigrations.Count == 0)
                     {
-                        <tr>
-                            <td>@migration.Stream</td>
-                            <td><code>@migration.Id</code></td>
-                        </tr>
+                        <div>@L["Diagnostics.Migrations.None"]</div>
                     }
-                </tbody>
-            </table>
-        }
+                    else
+                    {
+                        <FlTable TRow="StartupMigrationRecord" Label="@L["Diagnostics.Migrations.Heading"]" Rows="@shown.PendingMigrations"
+                                 RowId="@(migration => $"{migration.Stream}/{migration.Id}")" Columns="@migrationColumns" Flush />
+                    }
+                </FlCard>
 
-        <h3>@L["Diagnostics.Schema.Heading"]</h3>
-        <p>@L[report.Schema.Drifted ? "Diagnostics.Schema.Drifted" : "Diagnostics.Schema.NotDrifted"]</p>
-        <dl class="diagnostics-facts">
-            <dt>@L["Diagnostics.Schema.Hash"]</dt>
-            <dd><code>@report.Schema.Hash</code></dd>
-            <dt>@L["Diagnostics.Schema.AppliedHash"]</dt>
-            <dd>@if (report.Schema.AppliedHash is { } applied) { <code>@applied</code> } else { @L["Diagnostics.Schema.NeverApplied"] }</dd>
-            @if (report.Schema.AppliedAt is { } at)
-            {
-                <dt>@L["Diagnostics.Schema.AppliedAt"]</dt>
-                <dd>@Formats.DateTime(at)</dd>
-            }
-            @if (report.Schema.AppliedVersion is { } version)
-            {
-                <dt>@L["Diagnostics.Schema.AppliedVersion"]</dt>
-                <dd>@version</dd>
-            }
-        </dl>
-        @if (report.Schema.Changes is { Length: > 0 } changes)
-        {
-            <pre class="diagnostics-changes">@changes</pre>
-        }
-
-        <h3>@L["Diagnostics.Plugins.Heading"]</h3>
-        @if (report.Plugins.Count == 0)
-        {
-            <p>@L["Diagnostics.Plugins.None"]</p>
-        }
-        else
-        {
-            <ul>
-                @foreach (var plugin in report.Plugins)
-                {
-                    <li @key="plugin.Name">@L["Diagnostics.Report.NameVersion", plugin.Name, plugin.Version]</li>
-                }
-            </ul>
-        }
-
-        <h3>@L["Diagnostics.Providers.Heading"]</h3>
-        <table class="diagnostics-table">
-            <thead>
-                <tr>
-                    <th scope="col">@L["Diagnostics.Providers.Slot"]</th>
-                    <th scope="col">@L["Diagnostics.Providers.Implementation"]</th>
-                    <th scope="col">@L["Diagnostics.Providers.Source"]</th>
-                    <th scope="col">@L["Diagnostics.Providers.Plugin"]</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var slot in report.ProviderSlots)
-                {
-                    <tr @key="slot.Slot">
-                        <th scope="row"><code>@slot.Slot</code></th>
-                        <td>@(slot.Implementation is { } implementation ? implementation : L["Diagnostics.Providers.None"])</td>
-                        <td>@slot.Source</td>
-                        <td>@slot.Plugin</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-
-        <details>
-            <summary>@L["Diagnostics.Assemblies.Heading", report.Assemblies.Count]</summary>
-            <ul>
-                @foreach (var assembly in report.Assemblies)
-                {
-                    <li @key="assembly.Name">@L["Diagnostics.Report.NameVersion", assembly.Name, assembly.Version]</li>
-                }
-            </ul>
-        </details>
-    }
-</CmsCard>
-
-<CmsCard Title="@L["Diagnostics.Health.Heading"]">
-    @if (healthState == Section.Loading && health is null)
-    {
-        <p role="status">@L["Diagnostics.Health.Loading"]</p>
-    }
-    else if (health is null)
-    {
-        <p role="alert">@L["Diagnostics.Health.Failed"]</p>
-    }
-    else
-    {
-        <p>@L["Diagnostics.Health.Overall", HealthStatus(health.Status), Milliseconds(health.TotalDurationMs)]</p>
-        <table class="diagnostics-table">
-            <thead>
-                <tr>
-                    <th scope="col">@L["Diagnostics.Health.Check"]</th>
-                    <th scope="col">@L["Diagnostics.Health.Status"]</th>
-                    <th scope="col">@L["Diagnostics.Health.Duration"]</th>
-                    <th scope="col">@L["Diagnostics.Health.Tags"]</th>
-                    <th scope="col">@L["Diagnostics.Health.Description"]</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var check in health.Checks)
-                {
-                    <tr @key="check.Name">
-                        <th scope="row">@check.Name</th>
-                        <td>@HealthStatus(check.Status)</td>
-                        <td>@Milliseconds(check.DurationMs)</td>
-                        <td>@string.Join(", ", check.Tags)</td>
-                        <td>
-                            @check.Description
-                            @if (check.Error is { } error)
+                <FlCard id="@SchemaCard" Title="@L["Diagnostics.Schema.Heading"]">
+                    <div class="fl-stack fl-stack--gap-4">
+                        @if (shown.Schema.Drifted)
+                        {
+                            <FlAlert Tone="FlTone.Warning">@L["Diagnostics.Schema.Drifted"]</FlAlert>
+                        }
+                        else
+                        {
+                            <div>@L["Diagnostics.Schema.NotDrifted"]</div>
+                        }
+                        <dl class="fl-description-list fl-description-list--columns">
+                            <div class="fl-description-list__item"><dt>@L["Diagnostics.Schema.Hash"]</dt><dd><code dir="ltr">@shown.Schema.Hash</code></dd></div>
+                            <div class="fl-description-list__item">
+                                <dt>@L["Diagnostics.Schema.AppliedHash"]</dt>
+                                <dd>@if (shown.Schema.AppliedHash is { } applied) { <code dir="ltr">@applied</code> } else { @L["Diagnostics.Schema.NeverApplied"] }</dd>
+                            </div>
+                            @if (shown.Schema.AppliedAt is { } at)
                             {
-                                <span class="diagnostics-error">@L["Diagnostics.Health.Error", error]</span>
+                                <div class="fl-description-list__item"><dt>@L["Diagnostics.Schema.AppliedAt"]</dt><dd><time>@Formats.DateTime(at)</time></dd></div>
                             }
-                        </td>
-                    </tr>
+                            @if (shown.Schema.AppliedVersion is { } version)
+                            {
+                                <div class="fl-description-list__item"><dt>@L["Diagnostics.Schema.AppliedVersion"]</dt><dd><span dir="ltr">@version</span></dd></div>
+                            }
+                        </dl>
+                        @if (shown.Schema.Changes is { Length: > 0 } changes)
+                        {
+                            <FlField Label="@L["Diagnostics.Schema.Changes"]">
+                                <FlTextArea id="diagnostics-changes" Value="@changes" ValueExpression="@(() => changes)" Rows="4" Mono ReadOnly spellcheck="false" dir="ltr" />
+                            </FlField>
+                        }
+                    </div>
+                </FlCard>
+
+                <FlCard Title="@L["Diagnostics.Providers.Heading"]" Flush>
+                    <FlTable TRow="StartupSlotRecord" Label="@L["Diagnostics.Providers.Heading"]" Rows="@shown.ProviderSlots" RowId="@(slot => slot.Slot)"
+                             Columns="@slotColumns" Flush />
+                </FlCard>
+
+                <FlCard aria-label="@L["Diagnostics.Assemblies.Heading", Formats.Number(shown.Assemblies.Count)]">
+                    <FlDisclosure>
+                        <Summary>@L["Diagnostics.Assemblies.Heading", Formats.Number(shown.Assemblies.Count)]</Summary>
+                        <ChildContent>@NamedVersions(shown.Assemblies)</ChildContent>
+                    </FlDisclosure>
+                </FlCard>
+            }
+        </div>
+        <div class="fl-stack fl-columns__side">
+            <FlCard Title="@L["Diagnostics.Report.Heading"]">
+                @if (reportState == Section.Loading)
+                {
+                    <div class="fl-stack fl-stack--gap-4">
+                        <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Diagnostics.Report.Loading"]</p>
+                        <span class="fl-skeleton" aria-hidden="true"></span><span class="fl-skeleton fl-skeleton--short" aria-hidden="true"></span>
+                    </div>
                 }
-            </tbody>
-        </table>
-    }
-    <CmsButton Disabled="@(healthState == Section.Loading)" OnClick="ReadHealthAsync">@L["Diagnostics.Health.Again"]</CmsButton>
-    <p class="diagnostics-message" role="status">@healthMessage</p>
-</CmsCard>
+                else if (report is null && reportState == Section.NotReady)
+                {
+                    <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Clock" Title="@L["Diagnostics.Report.NotReady"]" Actions="@TryReportAgain" />
+                }
+                else if (report is null)
+                {
+                    <div role="alert">
+                        <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@L["Diagnostics.Report.Failed"]" Actions="@TryReportAgain" />
+                    </div>
+                }
+                else
+                {
+                    <div class="fl-stack fl-stack--gap-4">
+                        @if (report.Failure is { } failure)
+                        {
+                            <FlAlert Tone="FlTone.Warning">@L["Diagnostics.Report.Incomplete", failure]</FlAlert>
+                        }
+                        <dl class="fl-description-list admin-facts">
+                            <div class="fl-description-list__item"><dt>@L["Diagnostics.Report.Version"]</dt><dd><span dir="ltr">@report.Version</span></dd></div>
+                            <div class="fl-description-list__item"><dt>@L["Diagnostics.Report.Environment"]</dt><dd>@report.Environment</dd></div>
+                            <div class="fl-description-list__item"><dt>@L["Diagnostics.Report.Started"]</dt><dd><time>@Formats.DateTime(report.StartedAt)</time></dd></div>
+                            <div class="fl-description-list__item"><dt>@L["Diagnostics.Report.Database"]</dt><dd>@L["Diagnostics.Report.ProviderVersion", report.DataProvider.Provider, report.DataProvider.ProviderVersion]</dd></div>
+                            <div class="fl-description-list__item"><dt>@L["Diagnostics.Report.MigrateOnStartup"]</dt><dd>@L[report.DataProvider.MigrateOnStartup ? "Diagnostics.Report.Yes" : "Diagnostics.Report.No"]</dd></div>
+                            <div class="fl-description-list__item"><dt>@L["Diagnostics.Report.SchemaSync"]</dt><dd><code dir="ltr">@report.DataProvider.SchemaSync</code></dd></div>
+                        </dl>
+                    </div>
+                }
+            </FlCard>
+
+            @if (report is { } side)
+            {
+                <FlCard id="@InsecureCard" Title="@L["Diagnostics.Insecure.Heading"]">
+                    @if (side.InsecureDefaults.Count == 0)
+                    {
+                        <div>@L["Diagnostics.Insecure.None"]</div>
+                    }
+                    else
+                    {
+                        <ul class="fl-stack fl-stack--gap-2" role="list">
+                            @foreach (var item in side.InsecureDefaults)
+                            {
+                                <li @key="item.Id"><code dir="ltr">@item.Id</code>: @item.Message</li>
+                            }
+                        </ul>
+                    }
+                </FlCard>
+
+                <FlCard Title="@L["Diagnostics.Plugins.Heading"]">
+                    @if (side.Plugins.Count == 0)
+                    {
+                        <div>@L["Diagnostics.Plugins.None"]</div>
+                    }
+                    else
+                    {
+                        @NamedVersions(side.Plugins)
+                    }
+                </FlCard>
+            }
+        </div>
+    </div>
+</div>
 
 @code {
+    private const string HealthCard = "diagnostics-health";
+    private const string MigrationsCard = "diagnostics-migrations";
+    private const string SchemaCard = "diagnostics-schema";
+    private const string InsecureCard = "diagnostics-insecure";
+
     private StartupReportRecord? report;
     private HealthRecord? health;
     private Section reportState = Section.Loading;
     private Section healthState = Section.Loading;
     private string? healthMessage;
+    private IReadOnlyList<FlColumn<HealthCheckRecord>> healthColumns = [];
+    private IReadOnlyList<FlColumn<StartupMigrationRecord>> migrationColumns = [];
+    private IReadOnlyList<FlColumn<StartupSlotRecord>> slotColumns = [];
     private readonly CancellationTokenSource closing = new();
 
     private enum Section
@@ -217,7 +243,37 @@
         Failed,
     }
 
+    private bool HealthLoading => healthState == Section.Loading && health is null;
+
     private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
+
+    private RenderFragment CheckAgain => @<FlButton Size="FlSize.Small" Icon="FlIcons.RefreshCw" Busy="@(healthState == Section.Loading)" OnClick="ReadHealthAsync">@L["Diagnostics.Health.Again"]</FlButton>;
+
+    private RenderFragment TryReportAgain => @<FlButton Icon="FlIcons.RefreshCw" OnClick="ReadReportAsync">@L["Diagnostics.Page.TryAgain"]</FlButton>;
+
+    protected override void OnInitialized()
+    {
+        healthColumns =
+        [
+            new("check", L["Diagnostics.Health.Check"], check => @<code dir="ltr">@check.Name</code>) { RowHeader = true },
+            new("status", L["Diagnostics.Health.Status"], check => @<FlBadge Tone="@Tone(check.Status)" Dot>@HealthStatus(check.Status)</FlBadge>),
+            new("duration", L["Diagnostics.Health.Duration"], check => @<text>@Milliseconds(check.DurationMs)</text>) { Numeric = true },
+            new("tags", L["Diagnostics.Health.Tags"], check => @<text>@string.Join(", ", check.Tags)</text>),
+            new("description", L["Diagnostics.Health.Description"], check => @<span class="admin-wrap">@check.Description @if (check.Error is { } error) { <br />@L["Diagnostics.Health.Error", error] }</span>),
+        ];
+        migrationColumns =
+        [
+            new("stream", L["Diagnostics.Migrations.Stream"], migration => @<text>@migration.Stream</text>) { RowHeader = true },
+            new("id", L["Diagnostics.Migrations.Id"], migration => @<code dir="ltr">@migration.Id</code>),
+        ];
+        slotColumns =
+        [
+            new("slot", L["Diagnostics.Providers.Slot"], slot => @<code dir="ltr">@slot.Slot</code>) { RowHeader = true },
+            new("implementation", L["Diagnostics.Providers.Implementation"], slot => @<text>@if (slot.Implementation is { } implementation) { <code dir="ltr">@implementation</code> } else { @L["Diagnostics.Providers.None"] }</text>),
+            new("source", L["Diagnostics.Providers.Source"], slot => @<text>@slot.Source</text>),
+            new("plugin", L["Diagnostics.Providers.Plugin"], slot => @<text>@(slot.Plugin ?? L["Diagnostics.Providers.None"])</text>),
+        ];
+    }
 
     protected override Task OnInitializedAsync() => Task.WhenAll(ReadReportAsync(), ReadHealthAsync());
 
@@ -247,7 +303,8 @@
         }
     }
 
-    // The checks shown stay while they are read again, and a read that fails keeps them, with a message that says so.
+    // The checks shown stay while they are read again: a new answer says so in a toast, and a read that fails keeps them under
+    // an alert that says so.
     private async Task ReadHealthAsync()
     {
         var again = health is not null;
@@ -255,7 +312,10 @@
         try
         {
             (health, healthState) = (await Api.GetHealthAsync(Closing), Section.Ready);
-            healthMessage = again ? L["Diagnostics.Health.Read"].Value : null;
+            if (again)
+            {
+                Toasts.Show(new FlToastMessage { Title = L["Diagnostics.Health.Read"], Tone = FlTone.Success });
+            }
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {
@@ -267,7 +327,46 @@
         }
     }
 
-    private string YesNo(bool value) => L[value ? "Diagnostics.Report.Yes" : "Diagnostics.Report.No"];
+    // The address of a card of this page: a link of the fragment alone would lead to the base of the app.
+    private static string Card(string id) => $"system/diagnostics#{id}";
+
+    private bool TilesShown => report is { Failure: null } && health is not null;
+
+    private string HealthNote(HealthRecord read)
+    {
+        var unhealthy = read.Checks.Count(check => check.Status == "Unhealthy");
+        var degraded = read.Checks.Count(check => check.Status == "Degraded");
+        return unhealthy == 0 && degraded == 0
+            ? L["Diagnostics.Health.Note", Formats.Number(read.Checks.Count), Formats.Number(Math.Round((decimal)read.TotalDurationMs))]
+            : L["Diagnostics.Health.ProblemsNote", Formats.Number(unhealthy), Formats.Number(degraded), Formats.Number(read.Checks.Count)];
+    }
+
+    private RenderFragment NamedVersions(IReadOnlyList<StartupNamedVersion> items) =>
+        @<dl class="fl-description-list admin-facts">
+            @foreach (var item in items)
+            {
+                <div class="fl-description-list__item" @key="item.Name"><dt>@item.Name</dt><dd><span dir="ltr">@item.Version</span></dd></div>
+            }
+        </dl>;
+
+    private static FlTone Tone(string status) => status switch
+    {
+        "Healthy" => FlTone.Success,
+        "Degraded" => FlTone.Warning,
+        "Unhealthy" => FlTone.Danger,
+        _ => FlTone.Neutral,
+    };
+
+    private static string? HealthTone(string status) => status switch
+    {
+        "Healthy" => "good",
+        "Degraded" => "warning",
+        "Unhealthy" => "bad",
+        _ => null,
+    };
+
+    // The tone colours the value only; its text still says the state.
+    private static string TileValue(string? tone) => tone is null ? "fl-stat-tile__value" : $"fl-stat-tile__value fl-stat-tile__value--{tone}";
 
     private string HealthStatus(string status) => status is "Healthy" or "Degraded" or "Unhealthy" ? L[$"Diagnostics.Health.{status}"] : status;
 

@@ -48,6 +48,9 @@
   <data name="Ai.Action.assetAltText" xml:space="preserve">
     <value>Suggest the image's alt text</value>
   </data>
+  <data name="Ai.Action.Asks" xml:space="preserve">
+    <value>{0}…</value>
+  </data>
   <data name="Ai.Panel.ReadingImages" xml:space="preserve">
     <value>Reading the images…</value>
   </data>
@@ -123,6 +126,30 @@
   <data name="Ai.Panel.NotSaved" xml:space="preserve">
     <value>The alt text could not be saved.</value>
   </data>
+  <data name="Ai.Panel.Title" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Ai.Panel.Now" xml:space="preserve">
+    <value>Now</value>
+  </data>
+  <data name="Ai.Panel.Suggested" xml:space="preserve">
+    <value>Suggested</value>
+  </data>
+  <data name="Ai.Panel.In" xml:space="preserve">
+    <value>In {0}</value>
+  </data>
+  <data name="Ai.Panel.Unchanged" xml:space="preserve">
+    <value>The field is unchanged.</value>
+  </data>
+  <data name="Ai.Panel.SeeUsage" xml:space="preserve">
+    <value>See the AI usage</value>
+  </data>
+  <data name="Ai.Panel.AssetNote" xml:space="preserve">
+    <value>Accept saves the alt text on the asset, in every entry that uses it.</value>
+  </data>
+  <data name="Ai.Panel.Translate" xml:space="preserve">
+    <value>Translate</value>
+  </data>
   <data name="Ai.Usage.Principal" xml:space="preserve">
     <value>Principal</value>
   </data>
@@ -142,7 +169,31 @@
     <value>To</value>
   </data>
   <data name="Ai.Usage.DaysInUtc" xml:space="preserve">
-    <value>A day in UTC, as the daily budget counts it.</value>
+    <value>From and To are days in UTC, as the daily budget counts them.</value>
+  </data>
+  <data name="Ai.Usage.Days" xml:space="preserve">
+    <value>{0} to {1}</value>
+  </data>
+  <data name="Ai.Usage.DaysFrom" xml:space="preserve">
+    <value>From {0}</value>
+  </data>
+  <data name="Ai.Usage.DaysTo" xml:space="preserve">
+    <value>Up to {0}</value>
+  </data>
+  <data name="Ai.Usage.DaysAll" xml:space="preserve">
+    <value>All days</value>
+  </data>
+  <data name="Ai.Usage.Intro" xml:space="preserve">
+    <value>The calls to the AI provider in this site, and the tokens they used.</value>
+  </data>
+  <data name="Ai.Usage.Filters" xml:space="preserve">
+    <value>Filters</value>
+  </data>
+  <data name="Ai.Usage.ClearFilters" xml:space="preserve">
+    <value>Clear filters</value>
+  </data>
+  <data name="Ai.Usage.NoneText" xml:space="preserve">
+    <value>Change the filters, or pick other days.</value>
   </data>
   <data name="Ai.Usage.TryAgain" xml:space="preserve">
     <value>Try again</value>
@@ -156,8 +207,11 @@
   <data name="Ai.Usage.ReadFailed" xml:space="preserve">
     <value>The usage could not be read.</value>
   </data>
-  <data name="Ai.Usage.Totals" xml:space="preserve">
-    <value>{0} calls, {1} prompt tokens and {2} completion tokens.</value>
+  <data name="Ai.Usage.TraceId" xml:space="preserve">
+    <value>Trace id: {0}</value>
+  </data>
+  <data name="Ai.Usage.TotalsLabel" xml:space="preserve">
+    <value>Totals</value>
   </data>
   <data name="Ai.Usage.ByPrincipal" xml:space="preserve">
     <value>By principal and action</value>
@@ -204,14 +258,8 @@
   <data name="Ai.Usage.Failed" xml:space="preserve">
     <value>Failed</value>
   </data>
-  <data name="Ai.Usage.Previous" xml:space="preserve">
-    <value>Previous page</value>
-  </data>
-  <data name="Ai.Usage.Next" xml:space="preserve">
-    <value>Next page</value>
-  </data>
-  <data name="Ai.Usage.Page" xml:space="preserve">
-    <value>Page {0} of {1}</value>
+  <data name="Ai.Usage.Pages" xml:space="preserve">
+    <value>Pages of calls</value>
   </data>
   <data name="Ai.Usage.PrincipalOf" xml:space="preserve">
     <value>{0} {1}</value>

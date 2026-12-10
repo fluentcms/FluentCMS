@@ -1,0 +1,51 @@
+@* The header of an area's page, which stays in view (admin/design/settings-area.html): the way back to the areas, the
+   area's name with where its values come from, who registered it, and Save with "More actions" once the form is read. The
+   tabs of the areas are the last row of the sticky band, so they stay under the header. *@
+@inject IStringLocalizer<SettingsResources> L
+
+<div class="fl-app-shell__band fl-app-shell__band--sticky">
+    <header class="fl-page-header">
+        <FlButton class="fl-page-header__back" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.ArrowLeft" DirectionalIcon Label="@L["Settings.Area.BackTo"]" Href="settings" />
+        <div class="fl-page-header__main">
+            <div class="fl-page-header__heading">
+                <h1 class="fl-page-header__title" tabindex="-1">@Heading</h1>
+                @if (Badge is not null)
+                {
+                    <span class="fl-page-header__state">@Badge</span>
+                }
+            </div>
+            @if (Meta.Any(item => !string.IsNullOrEmpty(item)))
+            {
+                <ul class="fl-page-header__meta">
+                    @foreach (var item in Meta.Where(item => !string.IsNullOrEmpty(item)))
+                    {
+                        <li>@item</li>
+                    }
+                </ul>
+            }
+        </div>
+        @if (Actions is not null)
+        {
+            <div class="fl-page-header__actions">@Actions</div>
+        }
+    </header>
+    @Tabs
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Heading { get; set; } = string.Empty;
+
+    [Parameter]
+    public RenderFragment? Badge { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<string?> Meta { get; set; } = [];
+
+    [Parameter]
+    public RenderFragment? Actions { get; set; }
+
+    // One row of link tabs, rendered last in the band.
+    [Parameter]
+    public RenderFragment? Tabs { get; set; }
+}

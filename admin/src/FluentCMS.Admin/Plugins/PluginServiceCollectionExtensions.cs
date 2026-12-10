@@ -15,6 +15,7 @@ internal static class PluginServiceCollectionExtensions
         services.TryAddSingleton<LazyAssemblyLoader>();
         services.TryAddScoped<IAdminAssemblyLoader, LazyAdminAssemblyLoader>();
         services.TryAddScoped<AdministrationAssembly>();
+        services.TryAddScoped<Content.EditorAssembly>();
         services.AddSingleton(new AdminServiceDescriptors(services));
         services.AddScoped<AdminPlugins>();
         services.AddScoped<IAdminPluginServices>(provider => provider.GetRequiredService<AdminPlugins>());

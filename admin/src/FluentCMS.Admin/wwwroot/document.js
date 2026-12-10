@@ -1,6 +1,7 @@
-// The admin's interop with the document: its language and direction, the branding's accent as a custom property, the
-// return of focus to a dialog's opener, focus on the page's heading, the question before a tab with unsaved forms closes,
-// the keyboard shortcuts of a form, and the drag of an item that orders by drag.
+// The admin's interop with the document: its language and direction, its theme, the branding's accent as a custom
+// property and its favicon, the return of focus to a dialog's opener, the close of a dialog, focus inside a dialog, focus on an element by its id, focus on the page's heading, the question
+// before a tab with unsaved forms closes, the keyboard shortcuts of a form, a text put on the clipboard, and the drag of an
+// item that orders by drag.
 
 // Firefox starts a drag only when its data is set, which Blazor's drag events cannot do; the item's order is the page's.
 document.addEventListener("dragstart", event => {
@@ -14,8 +15,30 @@ export function setLanguage(lang, dir) {
     document.documentElement.dir = dir;
 }
 
+export function setTheme(theme) {
+    if (theme) {
+        document.documentElement.dataset.flTheme = theme;
+    } else {
+        delete document.documentElement.dataset.flTheme;
+    }
+}
+
 export function setProperty(name, value) {
     document.documentElement.style.setProperty(name, value);
+}
+
+// The branding's favicon in the place of the built-in one, which index.html links: beside it, it would win by its order only.
+export function setIcon(href) {
+    const [link, ...others] = document.querySelectorAll("link[rel~='icon']");
+    const icon = link ?? document.head.appendChild(Object.assign(document.createElement("link"), { rel: "icon" }));
+    icon.removeAttribute("type");
+    icon.setAttribute("href", href);
+    others.forEach(other => other.remove());
+}
+
+export function isApplePlatform() {
+    const platform = navigator.userAgentData?.platform || navigator.platform || "";
+    return /mac|iphone|ipad|ipod/i.test(platform);
 }
 
 // Wrapped, since no element may have focus.
@@ -28,6 +51,19 @@ export function returnFocus(opener) {
     if (element instanceof HTMLElement && element.isConnected) {
         element.focus();
     }
+}
+
+// Closed as the library closes the shell's drawer on a followed link, which gives focus back as it does then. From the
+// breakpoint the drawer is the sidebar, a dialog that is not open, so nothing changes.
+export function closeDialog(id) {
+    const dialog = document.getElementById(id);
+    if (dialog instanceof HTMLDialogElement && dialog.open) {
+        dialog.close();
+    }
+}
+
+export function focusElement(id) {
+    document.getElementById(id)?.focus();
 }
 
 // A delay lets a timer that gives focus back to a dialog's opener run first; timers of the page run in the order they expire.
@@ -51,6 +87,16 @@ function focusShownHeading(left, until) {
     }
 }
 
+// An element of an open dialog, unless focus is inside the dialog already, as where it was lost with an element the dialog
+// removed.
+export function focusInDialog(dialogId, elementId) {
+    const dialog = document.getElementById(dialogId);
+    const element = document.getElementById(elementId);
+    if (dialog instanceof HTMLDialogElement && dialog.open && element instanceof HTMLElement && !dialog.contains(document.activeElement)) {
+        element.focus();
+    }
+}
+
 // The browser asks before the tab closes or reloads while a form has unsaved changes; the admin's own redirects turn it off
 // first, once the forms are kept or given up.
 let unloadGuarded = false;
@@ -70,6 +116,16 @@ export function guardUnload(on) {
         window.addEventListener("beforeunload", askBeforeUnload);
     } else {
         window.removeEventListener("beforeunload", askBeforeUnload);
+    }
+}
+
+// The browser refuses a write it does not allow, as outside a secure context or without the page's focus.
+export async function copyText(text) {
+    try {
+        await navigator.clipboard.writeText(text);
+        return true;
+    } catch {
+        return false;
     }
 }
 

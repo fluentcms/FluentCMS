@@ -78,8 +78,8 @@ public static class AdminPluginManifestCheck
 
     /// <summary>
     /// The differences between a manifest file and the manifest the attributes of its assembly declare, and each menu item
-    /// whose <c>labels</c> has no text for a culture the half has resources in, since the sidebar shows the item before the
-    /// half loads.
+    /// whose <c>labels</c>, or page whose <c>titleLabels</c> or <c>groupLabels</c>, has no text for a culture the half has
+    /// resources in, since the shell shows them before the half loads.
     /// </summary>
     /// <param name="manifest">The manifest of the file.</param>
     /// <param name="declared">The manifest of the assembly, from <see cref="FromAssembly"/>.</param>
@@ -106,12 +106,11 @@ public static class AdminPluginManifestCheck
         CompareMember(differences, "assembly", declared.Assembly, manifest.Assembly);
         NullEntries(differences, "pages", manifest.Pages);
         NullEntries(differences, "menuItems", manifest.MenuItems);
-        LabelTexts(differences, manifest.MenuItems);
-        LabelCultures(differences, manifest.MenuItems, resourceCultures);
+        LabelTexts(differences, manifest);
+        LabelCultures(differences, manifest, resourceCultures);
         NullEntries(differences, "settingsPages", manifest.SettingsPages);
         NullEntries(differences, "fieldEditors", manifest.FieldEditors);
         NullEntries(differences, "listCells", manifest.ListCells);
-        NullEntries(differences, "entryActions", manifest.EntryActions);
         NullEntries(differences, "bulkActions", manifest.BulkActions);
         NullEntries(differences, "fieldActions", manifest.FieldActions);
         NullEntries(differences, "widgets", manifest.Widgets);
@@ -185,7 +184,6 @@ public static class AdminPluginManifestCheck
         var settingsPages = new List<AdminManifestSettingsPage>();
         var fieldEditors = new List<AdminManifestFieldComponent>();
         var listCells = new List<AdminManifestFieldComponent>();
-        var entryActions = new List<AdminManifestAction>();
         var bulkActions = new List<AdminManifestAction>();
         var fieldActions = new List<AdminManifestFieldAction>();
         var widgets = new List<AdminManifestWidget>();
@@ -208,12 +206,22 @@ public static class AdminPluginManifestCheck
                     problems.Add($"page '{page.Route}' of {name}: the route is not {root} or below it");
                 }
 
+                if (DottedLastSegment(page.Route))
+                {
+                    problems.Add($"page '{page.Route}' of {name}: its last segment has a dot, which a host takes for a file, so the page cannot be opened by its address");
+                }
+
                 if (page.InstanceOnly && page.Permission is null)
                 {
                     problems.Add($"page '{page.Route}' of {name}: InstanceOnly needs a Permission for the user to hold for the instance, and without one the shell shows the page to no one");
                 }
 
-                pages.Add(new AdminManifestPage { Type = name, Route = page.Route, Permission = page.Permission, InstanceOnly = page.InstanceOnly });
+                if (page.AllResources && page.Permission is null)
+                {
+                    problems.Add($"page '{page.Route}' of {name}: AllResources needs a Permission for the user to hold with no limit to resources, and without one it does nothing");
+                }
+
+                pages.Add(new AdminManifestPage { Type = name, Route = page.Route, Permission = page.Permission, InstanceOnly = page.InstanceOnly, AllResources = page.AllResources, Title = page.Title, Group = page.Group });
             }
 
             // The router hands a page its route values and not the route it matched, so the shell gates a page by every route
@@ -224,7 +232,7 @@ public static class AdminPluginManifestCheck
                 foreach (var second in byRoute.Skip(first + 1))
                 {
                     var one = byRoute[first];
-                    if ((one.Permission != second.Permission || one.InstanceOnly != second.InstanceOnly) && SameParameters(one.Route, second.Route))
+                    if ((one.Permission != second.Permission || one.InstanceOnly != second.InstanceOnly || one.AllResources != second.AllResources) && SameParameters(one.Route, second.Route))
                     {
                         problems.Add($"pages '{one.Route}' and '{second.Route}' of {name}: the router gives both routes the same parameters, so the shell asks for what each needs on either, and a caller who may open only one opens neither; give them one permission, or put them in two classes");
                     }
@@ -267,6 +275,7 @@ public static class AdminPluginManifestCheck
                         Order = item.Order,
                         Permission = page.Permission,
                         InstanceOnly = page.InstanceOnly,
+                        AllResources = page.AllResources,
                     });
                 }
             }
@@ -287,12 +296,6 @@ public static class AdminPluginManifestCheck
             {
                 Require<ListCellBase>(type, $"list cell '{cell.FieldType}'", problems);
                 listCells.Add(new AdminManifestFieldComponent { Type = name, FieldType = cell.FieldType, Populate = cell.Populate });
-            }
-
-            if (type.GetCustomAttribute<EntryActionAttribute>() is { } entryAction)
-            {
-                Require<EntryActionBase>(type, $"entry action '{entryAction.Name}'", problems);
-                entryActions.Add(new AdminManifestAction { Type = name, Name = entryAction.Name, ContentTypes = entryAction.ContentTypes, Permission = entryAction.Permission });
             }
 
             if (type.GetCustomAttribute<BulkActionAttribute>() is { } bulkAction)
@@ -341,7 +344,6 @@ public static class AdminPluginManifestCheck
             SettingsPages = settingsPages,
             FieldEditors = fieldEditors,
             ListCells = listCells,
-            EntryActions = entryActions,
             BulkActions = bulkActions,
             FieldActions = fieldActions,
             Widgets = widgets,
@@ -366,6 +368,10 @@ public static class AdminPluginManifestCheck
         return first.All(parameter => parameter.Value || second.ContainsKey(parameter.Key))
             && second.All(parameter => parameter.Value || first.ContainsKey(parameter.Key));
     }
+
+    // The admin's host serves the app for a last segment without a dot only (the nonfile constraint), as a static host does.
+    private static bool DottedLastSegment(string route) =>
+        route.Split('/', StringSplitOptions.RemoveEmptyEntries) is [.., var last] && last is not ['{', .., '}'] && last.Contains('.', StringComparison.Ordinal);
 
     // The parameters of a route by name, true for one that may be absent: optional, or a catch-all.
     private static Dictionary<string, bool> Parameters(string route)
@@ -406,35 +412,42 @@ public static class AdminPluginManifestCheck
         }
     }
 
-    // The sidebar shows a menu item before its half is loaded, so the item's texts are in the manifest and not only in the
-    // half's resources.
-    private static void LabelTexts(List<string> differences, IReadOnlyList<AdminManifestMenuItem> items)
+    // The sidebar shows a menu item, and the breadcrumbs a page's title and group, before the half is loaded, so their texts
+    // are in the manifest and not only in the half's resources.
+    private static List<(string Owner, string Member, string Text, string Shows, IReadOnlyDictionary<string, string> Texts)> Texts(AdminPluginManifest manifest) =>
+    [
+        .. Present(manifest.MenuItems).Select(item => ($"menu item '{item.Label}' of {item.Type}", "labels", "label", "the sidebar shows", item.Labels)),
+        .. Present(manifest.Pages).Where(page => page.Title is not null).Select(page => ($"page '{page.Route}' of {page.Type}", "titleLabels", "title", "the breadcrumbs show", page.TitleLabels)),
+        .. Present(manifest.Pages).Where(page => page.Group is not null).Select(page => ($"page '{page.Route}' of {page.Type}", "groupLabels", "group", "the breadcrumbs show", page.GroupLabels)),
+    ];
+
+    private static void LabelTexts(List<string> differences, AdminPluginManifest manifest)
     {
-        foreach (var item in Present(items))
+        foreach (var (owner, member, name, shows, texts) in Texts(manifest))
         {
-            if (!item.Labels.TryGetValue(AdminManifestMenuItem.NeutralCulture, out var neutral) || string.IsNullOrWhiteSpace(neutral))
+            if (!texts.TryGetValue(AdminManifestMenuItem.NeutralCulture, out var neutral) || string.IsNullOrWhiteSpace(neutral))
             {
-                differences.Add($"menu item '{item.Label}' of {item.Type}: labels has no text for '{AdminManifestMenuItem.NeutralCulture}', which the sidebar shows when it has none of the interface culture");
+                differences.Add($"{owner}: {member} has no text for '{AdminManifestMenuItem.NeutralCulture}', which {shows} when it has none of the interface culture");
             }
 
-            foreach (var (culture, text) in item.Labels)
+            foreach (var (culture, text) in texts)
             {
                 if (!IsCulture(culture))
                 {
-                    differences.Add($"menu item '{item.Label}' of {item.Type}: labels names '{culture}', which is not a culture");
+                    differences.Add($"{owner}: {member} names '{culture}', which is not a culture");
                 }
                 else if (string.IsNullOrWhiteSpace(text) && culture != AdminManifestMenuItem.NeutralCulture)
                 {
-                    differences.Add($"menu item '{item.Label}' of {item.Type}: the label for '{culture}' is empty");
+                    differences.Add($"{owner}: the {name} for '{culture}' is empty");
                 }
             }
         }
     }
 
-    // A text of the culture or of a parent of it other than the neutral culture, which the sidebar would show in its place.
-    private static void LabelCultures(List<string> differences, IReadOnlyList<AdminManifestMenuItem> items, IReadOnlyCollection<string> cultures)
+    // A text of the culture or of a parent of it other than the neutral culture, which the shell would show in its place.
+    private static void LabelCultures(List<string> differences, AdminPluginManifest manifest, IReadOnlyCollection<string> cultures)
     {
-        foreach (var item in Present(items))
+        foreach (var (owner, member, _, _, texts) in Texts(manifest))
         {
             foreach (var culture in cultures.Where(IsCulture).Order(StringComparer.Ordinal))
             {
@@ -442,12 +455,12 @@ public static class AdminPluginManifestCheck
                 for (var current = System.Globalization.CultureInfo.GetCultureInfo(culture); !covered && current.Name.Length > 0; current = current.Parent)
                 {
                     covered = current.Name != AdminManifestMenuItem.NeutralCulture
-                        && item.Labels.Any(label => string.Equals(label.Key, current.Name, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(label.Value));
+                        && texts.Any(label => string.Equals(label.Key, current.Name, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(label.Value));
                 }
 
                 if (!covered)
                 {
-                    differences.Add($"menu item '{item.Label}' of {item.Type}: labels has no text for '{culture}', a culture the half has resources in");
+                    differences.Add($"{owner}: {member} has no text for '{culture}', a culture the half has resources in");
                 }
             }
         }
@@ -500,17 +513,18 @@ public static class AdminPluginManifestCheck
     // Every contribution of a manifest in one shape: its kind, its class, the member that names it, and its other members.
     private static List<Item> Items(AdminPluginManifest manifest) =>
     [
-        .. Present(manifest.Pages).Select(page => new Item("page", page.Type, "route", page.Route, [("permission", page.Permission), ("instanceOnly", Flag(page.InstanceOnly))])),
+        .. Present(manifest.Pages).Select(page => new Item("page", page.Type, "route", page.Route, 
+        [
+            ("permission", page.Permission), ("instanceOnly", Flag(page.InstanceOnly)), ("allResources", Flag(page.AllResources)), ("title", page.Title), ("group", page.Group),
+        ])),
         .. Present(manifest.MenuItems).Select(item => new Item("menu item", item.Type, "label", item.Label,
         [
             ("route", item.Route), ("section", ManifestNames.Of(item.Section)), ("icon", item.Icon), ("order", Text(item.Order)), ("permission", item.Permission),
-            ("instanceOnly", Flag(item.InstanceOnly)),
+            ("instanceOnly", Flag(item.InstanceOnly)), ("allResources", Flag(item.AllResources)),
         ])),
         .. Present(manifest.SettingsPages).Select(page => new Item("settings page", page.Type, "area", page.Area, [])),
         .. Present(manifest.FieldEditors).Select(editor => new Item("field editor", editor.Type, "fieldType", editor.FieldType, [])),
         .. Present(manifest.ListCells).Select(cell => new Item("list cell", cell.Type, "fieldType", cell.FieldType, [("populate", Flag(cell.Populate))])),
-        .. Present(manifest.EntryActions).Select(action => new Item("entry action", action.Type, "name", action.Name,
-            [("contentTypes", Text(action.ContentTypes)), ("permission", action.Permission)])),
         .. Present(manifest.BulkActions).Select(action => new Item("bulk action", action.Type, "name", action.Name,
             [("contentTypes", Text(action.ContentTypes)), ("permission", action.Permission)])),
         .. Present(manifest.FieldActions).Select(action => new Item("field action", action.Type, "name", action.Name,

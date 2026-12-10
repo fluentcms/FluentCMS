@@ -1,0 +1,147 @@
+@* The notice of a locale the entry has no translation in (spec 4.5; admin/design/entry-new-locale.html): fill it in or copy
+   another locale the entry has, and save to add it. A copy replaces what the user typed, so it asks first when the form
+   holds unsaved changes. A user who may not add the locale is told only that there is no translation. *@
+@inject ManagementClient Client
+@inject AdminContext Context
+@inject IFlToastService Toasts
+@inject IStringLocalizer<AdminResources> L
+@implements IDisposable
+
+<FlAlert Tone="FlTone.Info" Icon="FlIcons.Languages" Actions="@(MaySave && Sources.Any() ? CopyButtons : null)">
+    @L[MaySave ? "Content.Form.NewLocale" : "Content.Form.NoLocale", ShellNavigation.LocaleName(LocaleCode)]
+</FlAlert>
+<FlDialog id="@EntryPanel.IdIn(Panel, "copy-dialog")" Alert Size="FlSize.Small" Title="@L["Content.Form.Copy.Title"]" aria-describedby="@EntryPanel.IdIn(Panel, "copy-dialog-text")"
+          Open="@(asked is not null)" OpenChanged="@(open => { if (!open) asked = null; })">
+    <ChildContent>
+        <p id="@EntryPanel.IdIn(Panel, "copy-dialog-text")">@L["Content.Form.Copy.Text", ShellNavigation.LocaleName(asked ?? "")]</p>
+    </ChildContent>
+    <Footer>
+        <FlButton autofocus OnClick="@(() => asked = null)">@L["Content.Form.Copy.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" OnClick="ConfirmAsync">@L["Content.Form.Copy.Confirm", ShellNavigation.LocaleName(asked ?? "")]</FlButton>
+    </Footer>
+</FlDialog>
+
+@code {
+    private IReadOnlyList<string> readable = [];
+    private string? readableFor;
+    private string? asked;
+    private bool copying;
+
+    // A read that ends after the notice has gone tells nothing.
+    private bool gone;
+
+    [CascadingParameter]
+    private EntryPanel? Panel { get; set; }
+
+    [Parameter, EditorRequired]
+    public string Type { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public Guid Id { get; set; }
+
+    // The language tag of the locale the entry has no translation in.
+    [Parameter, EditorRequired]
+    public string LocaleCode { get; set; } = "";
+
+    // The entry in every locale it has; null while unknown, which offers no copy.
+    [Parameter]
+    public IReadOnlyDictionary<string, ContentEntry>? Locales { get; set; }
+
+    // Whether the user may add the locale.
+    [Parameter]
+    public bool MaySave { get; set; }
+
+    [Parameter]
+    public bool Unsaved { get; set; }
+
+    // Given the entry in the locale to copy from, read as it is now; the form takes the values it may change, and says whether
+    // it took them, as it does not during a save or once it shows another locale.
+    [Parameter]
+    public Func<ContentEntry, bool>? OnCopy { get; set; }
+
+    // The locales the user may read that the entry has, in the site's order.
+    private IEnumerable<string> Sources =>
+        Locales is null
+            ? []
+            : readable.Where(code => !string.Equals(code, LocaleCode, StringComparison.OrdinalIgnoreCase)
+                                     && Locales.Keys.Contains(code, StringComparer.OrdinalIgnoreCase));
+
+    private RenderFragment CopyButtons => __builder =>
+    {
+        foreach (var source in Sources)
+        {
+            <FlButton @key="source" Size="FlSize.Small" Icon="FlIcons.Copy" aria-haspopup="@(Unsaved ? "dialog" : null)" OnClick="@(() => AskAsync(source))">@L["Content.Form.CopyFrom", ShellNavigation.LocaleName(source)]</FlButton>
+        }
+    };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (readableFor != Type)
+        {
+            readableFor = Type;
+            readable = await Context.ReadableLocalesAsync(Type);
+        }
+    }
+
+    private Task AskAsync(string source)
+    {
+        if (Unsaved)
+        {
+            asked = source;
+            return Task.CompletedTask;
+        }
+
+        return CopyAsync(source);
+    }
+
+    private Task ConfirmAsync()
+    {
+        var source = asked;
+        asked = null;
+        return source is null ? Task.CompletedTask : CopyAsync(source);
+    }
+
+    private async Task CopyAsync(string source)
+    {
+        if (copying)
+        {
+            return;
+        }
+
+        copying = true;
+        var name = ShellNavigation.LocaleName(source);
+        var take = OnCopy;
+        try
+        {
+            var entry = (await Client.GetEntryAsync(Type, Id, source, CancellationToken.None)).Entry;
+            if (gone)
+            {
+                return;
+            }
+
+            if (entry is null)
+            {
+                Tell(L["Content.Form.NotCopied", name], FlTone.Danger);
+            }
+            else if (take?.Invoke(entry) == true)
+            {
+                Tell(L["Content.Form.Copied", name], FlTone.Success, L["Content.Form.CopiedText"]);
+            }
+        }
+        catch (Exception exception) when (exception is ApiProblemException or HttpRequestException or TaskCanceledException or JsonException)
+        {
+            if (!gone)
+            {
+                Tell(L["Content.Form.NotCopied", name], FlTone.Danger);
+            }
+        }
+        finally
+        {
+            copying = false;
+        }
+    }
+
+    private void Tell(string title, FlTone tone, string? text = null) => Toasts.Show(new FlToastMessage { Title = title, Text = text, Tone = tone });
+
+    public void Dispose() => gone = true;
+}

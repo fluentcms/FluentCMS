@@ -1,130 +1,151 @@
-@* One job of the instance (spec 4.15): its state and its attempts, the last error of each, where an attempt abandoned past
-   its timeout is failed with FCMS2508; cancel of a pending job, which puts it among the dead letters, and retry of a
-   dead-lettered one. A running job, and a pending one that is due, is read again every five seconds at most while the page
-   shows (spec 2.7), and a change of its status is announced. A job the 30-day retention removed answers 404 and shows as
-   not found. *@
+@* One job of the instance (spec 4.15; admin/design/jobs-job.html, A32): its last error as an alert on top, its facts and its
+   attempts, where an attempt abandoned past its timeout is failed with FCMS2508; cancel of a pending job, which asks first and
+   puts it among the dead letters, and retry of a dead-lettered one, both in the page header. A running job, and a pending one
+   that is due, is read again every five seconds at most while the page shows (spec 2.7), and a change of its status is a
+   toast. A job the 30-day retention removed answers 404 and shows as not found. *@
 @page "/jobs/{Id:guid}"
 @implements IDisposable
 @inject IManagementApi Api
 @inject AdminContext Context
 @inject FormatService Formats
 @inject TimeProvider Time
-@inject IAnnouncer Announcer
+@inject IFlToastService Toasts
 @inject IStringLocalizer<JobsResources> L
 
-<PageCrumb Text="@job?.Type" />
-<h1 tabindex="-1">@(job?.Type ?? L["Jobs.Job.Heading"])</h1>
-
-@if (state == State.Loading)
+@if (state == State.NotFound || state == State.Gone)
 {
-    <p role="status">@L["Jobs.Job.Loading"]</p>
+    var gone = state == State.Gone;
+    <div class="fl-stack fl-app-shell__page">
+        <FlCard aria-labelledby="job-state-title">
+            <FlEmptyState id="job-state" HeadingLevel="1" Icon="FlIcons.Search"
+                          Title="@L[gone ? "Jobs.Job.GoneHeading" : "Jobs.Job.NotFoundHeading"]" Text="@L[gone ? "Jobs.Job.GoneText" : "Jobs.Job.NotFound"]">
+                <Actions><FlButton Href="jobs" Icon="FlIcons.ArrowLeft" DirectionalIcon>@L["Jobs.Job.BackToList"]</FlButton></Actions>
+            </FlEmptyState>
+        </FlCard>
+    </div>
 }
-else if (state == State.NotFound)
+else if (state == State.Failed || (state == State.Ready && job is null))
 {
-    <p>@L["Jobs.Job.NotFound"]</p>
-}
-else if (state == State.Failed || job is null)
-{
-    <p role="alert">@L["Jobs.Job.Failed"] <CmsButton OnClick="ReadAsync">@L["Jobs.Job.TryAgain"]</CmsButton></p>
+    <div class="fl-stack fl-app-shell__page">
+        @* A change refused on the job's state reads it again; when that read fails, the refusal still says why. *@
+        @if (refusal is not null)
+        {
+            <div tabindex="-1" @ref="refusalElement">
+                <FlAlert Tone="FlTone.Danger" Assertive>@refusal</FlAlert>
+            </div>
+        }
+        <FlCard aria-labelledby="job-state-title">
+            <div role="alert">
+                <FlEmptyState id="job-state" HeadingLevel="1" Icon="FlIcons.TriangleAlert" Title="@L["Jobs.Job.Failed"]">
+                    <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="ReadAsync">@L["Jobs.Job.TryAgain"]</FlButton></Actions>
+                </FlEmptyState>
+            </div>
+        </FlCard>
+    </div>
 }
 else
 {
-    <dl class="jobs-facts">
-        <dt>@L["Jobs.List.Status"]</dt>
-        <dd>@JobTexts.Status(job.Status, L)</dd>
-        <dt>@L["Jobs.List.Queue"]</dt>
-        <dd>@job.Queue</dd>
-        <dt>@L["Jobs.Job.Site"]</dt>
-        <dd>@JobTexts.Site(job.SiteId, Context.Sites, L)</dd>
-        <dt>@L["Jobs.List.Attempts"]</dt>
-        <dd>@JobTexts.Attempts(job, L)</dd>
-        <dt>@L["Jobs.Job.Priority"]</dt>
-        <dd>@Formats.Number(job.Priority)</dd>
-        <dt>@L["Jobs.List.RunAt"]</dt>
-        <dd>@Formats.DateTime(job.RunAt)</dd>
-        <dt>@L["Jobs.List.Created"]</dt>
-        <dd>@Formats.DateTime(job.CreatedAt)</dd>
-        <dt>@L["Jobs.Job.Origin"]</dt>
-        <dd><code>@job.Origin</code></dd>
-        <dt>@L["Jobs.Job.Completed"]</dt>
-        <dd>@(job.CompletedAt is { } completed ? Formats.DateTime(completed) : L["Jobs.Job.NotCompleted"])</dd>
-        @if (job.LastError is { } error)
+    <PageCrumb Text="@job?.Type" />
+    <div class="fl-stack fl-app-shell__page">
+        <header class="fl-page-header">
+            <FlButton class="fl-page-header__back" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.ArrowLeft" DirectionalIcon Label="@L["Jobs.Job.BackToList"]" Href="jobs" />
+            <div class="fl-page-header__main">
+                <div class="fl-page-header__heading">
+                    <h1 class="fl-page-header__title" tabindex="-1">@(job?.Type ?? L["Jobs.Job.Heading"])</h1>
+                    @if (job is not null)
+                    {
+                        <span class="fl-page-header__state"><FlBadge Tone="@JobTexts.Tone(job.Status)" Dot>@JobTexts.Status(job.Status, L)</FlBadge></span>
+                    }
+                </div>
+            </div>
+            @if (job?.Status == "pending")
+            {
+                <div class="fl-page-header__actions">
+                    <FlButton aria-haspopup="dialog" Busy="@busy" OnClick="@(() => asking = true)">@L["Jobs.Job.CancelAsk"]</FlButton>
+                </div>
+            }
+            else if (job?.Status == "dead_lettered")
+            {
+                <div class="fl-page-header__actions">
+                    <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.RefreshCw" Busy="@busy" OnClick="RetryAsync">@L["Jobs.Job.Retry"]</FlButton>
+                </div>
+            }
+        </header>
+
+        @if (refusal is not null)
         {
-            <dt>@L["Jobs.DeadJobs.LastError"]</dt>
-            <dd class="jobs-error">@JobTexts.Error(error, L)</dd>
+            <div tabindex="-1" @ref="refusalElement">
+                <FlAlert Tone="FlTone.Danger" Assertive>@refusal</FlAlert>
+            </div>
         }
-    </dl>
 
-    @if (following is not null)
-    {
-        <p>@L["Jobs.Job.Following"]</p>
-    }
-
-    @if (job.Status == "pending")
-    {
-        <CmsButton Disabled="@busy" OnClick="@(() => asking = true)">@L["Jobs.Job.Cancel"]</CmsButton>
-    }
-    else if (job.Status == "dead_lettered")
-    {
-        <CmsButton Disabled="@busy" OnClick="RetryAsync">@L["Jobs.Job.Retry"]</CmsButton>
-    }
-
-    <section aria-labelledby="job-history">
-        <h2 id="job-history">@L["Jobs.Job.History"]</h2>
-        @if (job.History.Count == 0)
+        @if (job is null)
         {
-            <p>@L["Jobs.Job.NoAttempts"]</p>
+            <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Jobs.Job.Loading"]</p>
+            <div class="fl-stack" aria-hidden="true">
+                <div class="fl-card"><div class="fl-card__body"><div class="fl-stack fl-stack--gap-4">
+                    <span class="fl-skeleton fl-skeleton--l fl-skeleton--short"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span>
+                    <span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span>
+                </div></div></div>
+            </div>
         }
         else
         {
-            <table class="jobs-history">
-                <thead>
-                    <tr>
-                        <th scope="col">@L["Jobs.Job.Attempt"]</th>
-                        <th scope="col">@L["Jobs.Job.Started"]</th>
-                        <th scope="col">@L["Jobs.Job.Finished"]</th>
-                        <th scope="col">@L["Jobs.Job.Outcome"]</th>
-                        <th scope="col">@L["Jobs.Job.Error"]</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var attempt in job.History)
-                    {
-                        <tr @key="attempt.Attempt">
-                            <th scope="row">@Formats.Number(attempt.Attempt)</th>
-                            <td>@Formats.DateTime(attempt.StartedAt)</td>
-                            <td>@(attempt.FinishedAt is { } finished ? Formats.DateTime(finished) : "")</td>
-                            <td>@JobTexts.Outcome(attempt.Outcome, L)</td>
-                            <td class="jobs-error">@JobTexts.Error(attempt.Error, L)</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        }
-    </section>
-}
-<p class="jobs-message" tabindex="-1" @ref="messageElement">@message</p>
-<p><a href="jobs">@L["Jobs.Job.BackToList"]</a></p>
+            @if (job.LastError is { } error)
+            {
+                <FlAlert Tone="FlTone.Danger" Title="@L["Jobs.DeadJobs.LastError"]" Announce="false">@JobTexts.Error(error, L)</FlAlert>
+            }
 
-<CmsDialog Title="@L["Jobs.Confirm.CancelTitle"]" Open="@asking" OpenChanged="@(open => asking = open)">
-    <ChildContent>
-        <p>@L["Jobs.Confirm.CancelText", job?.Type ?? ""]</p>
-    </ChildContent>
-    <Actions>
-        <CmsButton Appearance="CmsButtonAppearance.Primary" Disabled="@busy" OnClick="CancelAsync">@L["Jobs.Confirm.CancelJob"]</CmsButton>
-        <CmsButton OnClick="@(() => asking = false)">@L["Jobs.Confirm.Keep"]</CmsButton>
-    </Actions>
-</CmsDialog>
+            <FlCard Title="@L["Jobs.Job.Heading"]" Footer="@FollowingNote">
+                <dl class="fl-description-list fl-description-list--columns">
+                    <div class="fl-description-list__item"><dt>@L["Jobs.List.Status"]</dt><dd>@JobTexts.Status(job.Status, L)</dd></div>
+                    <div class="fl-description-list__item"><dt>@L["Jobs.List.Queue"]</dt><dd>@job.Queue</dd></div>
+                    <div class="fl-description-list__item"><dt>@L["Jobs.Job.Site"]</dt><dd>@JobTexts.Site(job.SiteId, Context.Sites, L)</dd></div>
+                    <div class="fl-description-list__item"><dt>@L["Jobs.List.Attempts"]</dt><dd>@JobTexts.Attempts(job, L)</dd></div>
+                    <div class="fl-description-list__item"><dt>@L["Jobs.Job.Priority"]</dt><dd>@Formats.Number(job.Priority)</dd></div>
+                    <div class="fl-description-list__item"><dt>@L["Jobs.List.RunAt"]</dt><dd><time>@Formats.DateTime(job.RunAt)</time></dd></div>
+                    <div class="fl-description-list__item"><dt>@L["Jobs.List.Created"]</dt><dd><time>@Formats.DateTime(job.CreatedAt)</time></dd></div>
+                    <div class="fl-description-list__item"><dt>@L["Jobs.Job.Origin"]</dt><dd><code dir="ltr">@job.Origin</code></dd></div>
+                    <div class="fl-description-list__item">
+                        <dt>@L["Jobs.Job.Completed"]</dt>
+                        <dd>@if (job.CompletedAt is { } completed) { <time>@Formats.DateTime(completed)</time> } else { @L["Jobs.Job.NotCompleted"] }</dd>
+                    </div>
+                </dl>
+            </FlCard>
+
+            <FlCard Title="@L["Jobs.Job.History"]" Flush>
+                <FlTable TRow="JobAttemptRecord" Label="@L["Jobs.Job.History"]" Rows="@job.History" RowId="@(attempt => attempt.Attempt.ToString(System.Globalization.CultureInfo.InvariantCulture))"
+                         Columns="@columns" Flush>
+                    <Empty>
+                        <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Clock" Title="@L["Jobs.Job.NoAttempts"]" />
+                    </Empty>
+                </FlTable>
+            </FlCard>
+        }
+    </div>
+
+    <FlDialog id="cancel-dialog" Alert Size="FlSize.Small" Title="@L["Jobs.Confirm.CancelTitle"]" aria-describedby="cancel-dialog-text"
+              Open="@asking" OpenChanged="@(open => asking = open)">
+        <ChildContent>
+            <p id="cancel-dialog-text">@L["Jobs.Confirm.CancelText", job?.Type ?? ""] @L["Jobs.Confirm.CancelLater"]</p>
+        </ChildContent>
+        <Footer>
+            <FlButton autofocus OnClick="@(() => asking = false)">@L["Jobs.Confirm.Keep"]</FlButton>
+            <FlButton Variant="FlButtonVariant.Primary" OnClick="CancelAsync">@L["Jobs.Confirm.CancelJob"]</FlButton>
+        </Footer>
+    </FlDialog>
+}
 
 @code {
     private Guid? read;
     private State state = State.Loading;
     private JobDetailRecord? job;
+    private IReadOnlyList<FlColumn<JobAttemptRecord>> columns = [];
     private bool busy;
     private bool asking;
-    private string? message;
-    private bool focusMessage;
-    private ElementReference messageElement;
+    private string? refusal;
+    private bool focusRefusal;
+    private ElementReference refusalElement;
     private CancellationTokenSource? reading;
     private CancellationTokenSource? following;
 
@@ -133,11 +154,25 @@ else
         Loading,
         Ready,
         NotFound,
+        Gone,
         Failed,
     }
 
     [Parameter]
     public Guid Id { get; set; }
+
+    // The note that the status is followed, the footer of the facts while it is (A32).
+    private RenderFragment? FollowingNote => following is null ? null :
+        @<span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.RefreshCw" />@L["Jobs.Job.Following"]</span>;
+
+    protected override void OnInitialized() => columns =
+    [
+        new("attempt", L["Jobs.Job.Attempt"], attempt => @<text>@Formats.Number(attempt.Attempt)</text>) { RowHeader = true, Numeric = true },
+        new("started", L["Jobs.Job.Started"], attempt => @<time>@Formats.DateTime(attempt.StartedAt)</time>),
+        new("finished", L["Jobs.Job.Finished"], attempt => @<text>@if (attempt.FinishedAt is { } finished) { <time>@Formats.DateTime(finished)</time> }</text>),
+        new("outcome", L["Jobs.Job.Outcome"], attempt => @<text>@JobTexts.Outcome(attempt.Outcome, L)</text>),
+        new("error", L["Jobs.Job.Error"], attempt => @<span class="admin-wrap">@JobTexts.Error(attempt.Error, L)</span>),
+    ];
 
     // The page is one instance for every id, so another id reads its job afresh.
     protected override async Task OnParametersSetAsync()
@@ -145,17 +180,17 @@ else
         if (read != Id)
         {
             read = Id;
-            (job, message, asking) = (null, null, false);
+            (job, refusal, asking) = (null, null, false);
             await ReadAsync();
         }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (focusMessage)
+        if (focusRefusal && refusal is not null)
         {
-            focusMessage = false;
-            await messageElement.FocusAsync();
+            focusRefusal = false;
+            await refusalElement.FocusAsync();
         }
     }
 
@@ -172,7 +207,7 @@ else
         reading?.Cancel();
         reading?.Dispose();
         var current = reading = new CancellationTokenSource();
-        state = State.Loading;
+        (state, job) = (State.Loading, null);
         try
         {
             Show(await Api.GetJobAsync(Id, current.Token));
@@ -220,11 +255,11 @@ else
                 cancellationToken.ThrowIfCancellationRequested();
                 if (found.Status != shown.Status)
                 {
-                    Announcer.Announce(L["Jobs.Job.StatusChanged", JobTexts.Status(found.Status, L)]);
+                    Toasts.Show(new FlToastMessage { Title = L["Jobs.Job.StatusChanged", JobTexts.Status(found.Status, L)], Tone = FlTone.Info });
                 }
 
                 job = found;
-                StateHasChanged();
+                await InvokeAsync(StateHasChanged);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -233,7 +268,6 @@ else
             catch (Exception exception) when (JobProblems.Has(exception, JobProblems.JobNotFound))
             {
                 (job, state) = (null, State.NotFound);
-                StateHasChanged();
                 break;
             }
             catch (Exception exception) when (JobProblems.IsFailure(exception))
@@ -244,7 +278,7 @@ else
         if (!cancellationToken.IsCancellationRequested)
         {
             StopFollowing();
-            StateHasChanged();
+            await InvokeAsync(StateHasChanged);
         }
     }
 
@@ -257,23 +291,23 @@ else
     private Task RetryAsync() =>
         ChangeAsync(token => Api.RetryJobAsync(Id, token), "Jobs.Job.Retried", JobProblems.NotDeadLettered, "Jobs.Job.NotDead");
 
-    // A change answers the job as it is after it. One the job's state no longer allows, as a job that started meanwhile, reads
-    // the job again; a job that is gone shows as not found.
-    private async Task ChangeAsync(Func<CancellationToken, Task<JobDetailRecord>> change, string done, string refusal, string refused)
+    // A change answers the job as it is after it, and says so in a toast. One the job's state no longer allows, as a job that
+    // started meanwhile, reads the job again under an alert that says why; a job that is gone shows as gone.
+    private async Task ChangeAsync(Func<CancellationToken, Task<JobDetailRecord>> change, string done, string refusalCode, string refused)
     {
         if (busy)
         {
             return;
         }
 
-        busy = true;
+        (busy, refusal) = (true, null);
         var token = reading?.Token ?? CancellationToken.None;
         try
         {
             var changed = await change(token);
-            message = L[done];
             StopFollowing();
             Show(changed);
+            Toasts.Show(new FlToastMessage { Title = L[done], Tone = FlTone.Success });
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -282,23 +316,22 @@ else
         catch (Exception exception) when (JobProblems.Has(exception, JobProblems.JobNotFound))
         {
             StopFollowing();
-            (job, state, message) = (null, State.NotFound, L["Jobs.Job.Gone"]);
+            (job, state) = (null, State.Gone);
         }
-        catch (Exception exception) when (JobProblems.Has(exception, refusal))
+        catch (Exception exception) when (JobProblems.Has(exception, refusalCode))
         {
-            message = L[refused];
+            refusal = L[refused];
             await ReadAsync();
         }
         catch (Exception exception) when (JobProblems.IsFailure(exception))
         {
-            message = L["Jobs.Job.ChangeFailed"];
+            refusal = L["Jobs.Job.ChangeFailed"];
         }
         finally
         {
             busy = false;
         }
 
-        // The button of the change goes with the status it was for, so focus goes to the result.
-        focusMessage = true;
+        focusRefusal = refusal is not null;
     }
 }

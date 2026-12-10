@@ -1,9 +1,11 @@
 using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using AngleSharp.Dom;
 using Bunit;
 using FluentCMS.Admin.Api;
-using FluentCMS.Admin.Components;
 using FluentCMS.Admin.Fields;
+using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -23,9 +25,10 @@ public sealed class RichTextFieldEditorTests : BunitContext
     public RichTextFieldEditorTests()
     {
         CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en");
-        Services.AddCmsComponents();
+        Services.AddFluentCmsComponents();
         Services.AddLocalization();
         Services.AddSingleton<IJSRuntime>(runtime);
+        SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
     }
 
     private FakeEditor Editor => runtime.Editor;
@@ -37,15 +40,15 @@ public sealed class RichTextFieldEditorTests : BunitContext
 
         var toolbar = cut.Find("[role=toolbar]");
         toolbar.GetAttribute("aria-label").ShouldBe("Formatting of Body");
-        var buttons = toolbar.QuerySelectorAll("button");
-        buttons.Length.ShouldBe(RichTextFieldEditor.Buttons.Length - 1);
+        var buttons = toolbar.QuerySelectorAll("button[data-command]");
         buttons.Select(button => button.GetAttribute("aria-label")).ShouldBe(
-            ["Bold, B", "Italic, I", "Underline, U", "Strikethrough, S", "Code", "Paragraph", "Heading 1, H1", "Heading 2, H2",
-                "Heading 3, H3", "Bulleted list", "Numbered list", "Quote", "Code block", "Horizontal line", "Link", "Link to an entry", "Embed media", "Undo", "Redo"]);
+            ["Bold", "Italic", "Underline", "Strikethrough", "Code", "Bulleted list", "Numbered list", "Quote", "Horizontal line", "Link",
+                "Link to an entry", "Embed media", "Undo", "Redo"]);
         buttons.ShouldAllBe(button => !string.IsNullOrEmpty(button.GetAttribute("aria-keyshortcuts")));
-        buttons[0].GetAttribute("title").ShouldBe("Bold (Ctrl+B)");
         buttons[0].GetAttribute("aria-pressed").ShouldBe("false");
         buttons[^1].HasAttribute("aria-pressed").ShouldBeFalse();
+        toolbar.QuerySelectorAll(".fl-tooltip").Select(tip => tip.TextContent).ShouldContain("BoldCtrl B");
+        toolbar.QuerySelectorAll(".fl-divider").Length.ShouldBe(4);
     }
 
     [Fact]
@@ -53,15 +56,17 @@ public sealed class RichTextFieldEditorTests : BunitContext
     {
         var localizer = Services.GetRequiredService<IStringLocalizer<RichTextResources>>();
 
-        foreach (var name in RichTextFieldEditor.Buttons.Select(button => button.Resource).Concat(
-            ["RichText.Toolbar.Label", "RichText.Toolbar.Shortcut", "RichText.Toolbar.Lettered", "RichText.Toolbar.Hint", "RichText.Link.Address", "RichText.Link.Help", "RichText.Link.Apply",
-                "RichText.Link.Remove", "RichText.Link.Cancel", "RichText.Link.Unsafe", "RichText.Kept.Media", "RichText.Kept.InlineBlock", "RichText.Editor.Unavailable",
-                "RichText.EntryLink.Label", "RichText.EntryLink.Type", "RichText.EntryLink.Choose", "RichText.EntryLink.Remove", "RichText.EntryLink.NoTypes",
-                "RichText.EntryLink.Current", "RichText.EntryLink.Title", "RichText.EntryLink.Missing", "RichText.EntryLink.Unreadable", "RichText.EntryLink.Unknown",
-                "RichText.Media.Title", "RichText.Media.Alt", "RichText.Media.AltHelp", "RichText.Media.AltHelpOwn", "RichText.Media.Done", "RichText.Media.Replace",
-                "RichText.Media.Remove", "RichText.Media.Cancel", "RichText.Media.Missing", "RichText.Media.Failed", "RichText.Media.Unavailable", "RichText.Media.Disabled",
-                "RichText.Block.Type", "RichText.Block.Insert", "RichText.Block.Cancel", "RichText.Block.Done", "RichText.Block.Duplicate", "RichText.Block.Remove",
-                "RichText.Block.InsertTitle", "RichText.Block.Title", "RichText.Block.Unknown", "RichText.Block.NoForm", "RichText.Block.NoTypes", "RichText.Block.Duplicated"]))
+        foreach (var name in RichTextFieldEditor.Buttons.Concat(RichTextFieldEditor.Styles).Select(button => button.Resource).Concat(
+            ["RichText.Toolbar.Label", "RichText.Toolbar.Style", "RichText.Toolbar.StyleCurrent", "RichText.Toolbar.Hint", "RichText.Link.Address", "RichText.Link.Help",
+                "RichText.Link.Apply", "RichText.Link.Remove", "RichText.Link.Cancel", "RichText.Link.Unsafe", "RichText.Kept.Media", "RichText.Kept.InlineBlock",
+                "RichText.Kept.Alt", "RichText.Editor.Unavailable", "RichText.Editor.Unsupported", "RichText.EntryLink.Label", "RichText.EntryLink.Type",
+                "RichText.EntryLink.Choose", "RichText.EntryLink.Remove", "RichText.EntryLink.NoTypes", "RichText.EntryLink.Current", "RichText.EntryLink.Title",
+                "RichText.EntryLink.Missing", "RichText.EntryLink.Unreadable", "RichText.EntryLink.Unknown", "RichText.Media.Title", "RichText.Media.Alt",
+                "RichText.Media.AltHelp", "RichText.Media.AltHelpOwn", "RichText.Media.Done", "RichText.Media.Replace", "RichText.Media.Remove", "RichText.Media.Cancel",
+                "RichText.Media.Missing", "RichText.Media.Failed", "RichText.Media.Unavailable", "RichText.Media.Disabled", "RichText.Media.Dimensions",
+                "RichText.Media.Kilobytes", "RichText.Media.Megabytes", "RichText.Block.Type", "RichText.Block.Insert", "RichText.Block.Cancel", "RichText.Block.Done",
+                "RichText.Block.Duplicate", "RichText.Block.Remove", "RichText.Block.InsertTitle", "RichText.Block.Title", "RichText.Block.Unknown",
+                "RichText.Block.NoForm", "RichText.Block.NoTypes", "RichText.Block.Duplicated"]))
         {
             localizer[name].ResourceNotFound.ShouldBeFalse(name);
         }
@@ -80,10 +85,14 @@ public sealed class RichTextFieldEditorTests : BunitContext
         options.Lang.ShouldBe("ar");
         options.Dir.ShouldBe("rtl");
         cut.Find($"#{options.LabelledBy}").TextContent.Trim().ShouldBe("Body");
+        cut.Find(".fl-field").GetAttribute("aria-labelledby").ShouldBe(options.LabelledBy);
+        cut.Find($"#{options.TextboxId}").ClassList.ShouldContain("admin-editor__body");
         cut.Find("[role=toolbar]").GetAttribute("aria-controls").ShouldBe(options.TextboxId);
         cut.Find("button[data-command=bold]").GetAttribute("aria-keyshortcuts").ShouldBe("Control+B");
         options.DescribedBy!.Split(' ').Select(id => cut.Find($"#{id}").TextContent).ShouldContain("The article's text");
         options.Labels.Media.ShouldBe("Media");
+        options.Labels.Alt.ShouldBe("Alternative text: {0}");
+        options.Icons.Pencil.ShouldBe(FlIcons.Pencil.Content);
     }
 
     [Fact]
@@ -145,6 +154,7 @@ public sealed class RichTextFieldEditorTests : BunitContext
         cut.WaitForAssertion(() => runtime.Module.Created.ShouldNotBeNull());
 
         cut.FindAll("[role=toolbar]").ShouldBeEmpty();
+        cut.FindAll(".fl-popover").ShouldBeEmpty();
         runtime.Module.Created![1].ShouldBeNull();
         ((RichTextFieldEditor.EditorOptions)runtime.Module.Created[4]!).Editable.ShouldBeFalse();
 
@@ -155,16 +165,19 @@ public sealed class RichTextFieldEditorTests : BunitContext
     }
 
     [Fact]
-    public async Task TheButtonsOfTheActiveMarksAndNodesArePressed()
+    public async Task TheButtonsOfTheActiveMarksArePressedAndTheStyleButtonNamesTheTextStyle()
     {
         var cut = Edit(JsonNode.Parse(Document));
         cut.WaitForAssertion(() => runtime.Module.Created.ShouldNotBeNull());
+        StyleButton(cut).GetAttribute("aria-label").ShouldBe("Text style");
 
         await cut.InvokeAsync(() => cut.Instance.OnStateAsync(["bold", "heading2"]));
 
         cut.Find("button[data-command=bold]").GetAttribute("aria-pressed").ShouldBe("true");
-        cut.Find("button[data-command=heading2]").GetAttribute("aria-pressed").ShouldBe("true");
         cut.Find("button[data-command=italic]").GetAttribute("aria-pressed").ShouldBe("false");
+        StyleButton(cut).GetAttribute("aria-label").ShouldBe("Text style: Heading 2");
+        StyleButton(cut).TextContent.Trim().ShouldBe("Heading 2");
+        cut.FindAll("[role=menuitemradio]").Single(item => item.GetAttribute("aria-checked") == "true").TextContent.ShouldContain("Heading 2");
     }
 
     [Fact]
@@ -179,42 +192,71 @@ public sealed class RichTextFieldEditorTests : BunitContext
     }
 
     [Fact]
-    public void ALinkTheServerWouldRefuseIsNotSetAndSaysWhy()
+    public async Task ATextStyleOfTheMenuRunsItsCommandAndTheStyleAlreadyThereDoesNothing()
+    {
+        var cut = Edit(JsonNode.Parse(Document));
+        cut.WaitForAssertion(() => runtime.Module.Created.ShouldNotBeNull());
+        await cut.InvokeAsync(() => cut.Instance.OnStateAsync(["paragraph"]));
+
+        var items = cut.FindAll("[role=menuitemradio]");
+        items.Select(item => item.QuerySelector(".fl-menu__shortcut")!.TextContent).ShouldBe(["Ctrl Alt 0", "Ctrl Alt 1", "Ctrl Alt 2", "Ctrl Alt 3", "Ctrl Alt C"]);
+        items[0].Click();
+        cut.FindAll("[role=menuitemradio]")[1].Click();
+
+        cut.WaitForAssertion(() => Editor.CallsOf("run").Single().ShouldBe(["heading1"]));
+    }
+
+    [Fact]
+    public async Task ALinkTheServerWouldRefuseIsNotSetAndSaysWhy()
     {
         var cut = Edit(JsonNode.Parse(Document));
         cut.WaitForAssertion(() => runtime.Module.Created.ShouldNotBeNull());
 
-        cut.Find("button[data-command=link]").Click();
-        var address = cut.WaitForElement(".rich-text-link input");
-        address.Input("javascript:alert(1)");
-        cut.Find(".rich-text-link input").KeyDown("Enter");
+        await cut.InvokeAsync(() => cut.Instance.OnLinkRequestedAsync());
+        LinkPopover(cut).GetAttribute("data-fl-overlay-open").ShouldStartWith("1:");
+        LinkPopover(cut).QuerySelector("input")!.Input("javascript:alert(1)");
+        LinkPopover(cut).QuerySelector("input")!.KeyDown("Enter");
 
-        cut.WaitForAssertion(() => cut.Find(".rich-text-link").TextContent.ShouldContain("Use an http, https, mailto or tel address, or a relative link."));
+        cut.WaitForAssertion(() => LinkPopover(cut).QuerySelector(".fl-field__error")!.TextContent.ShouldContain("Use an http, https, mailto or tel address, or a relative link."));
         Editor.CallsOf("setLink").Single().ShouldBe(["javascript:alert(1)"]);
 
-        cut.Find(".rich-text-link input").Input("https://example.com/");
-        cut.Find(".rich-text-link input").KeyDown("Enter");
+        LinkPopover(cut).QuerySelector("input")!.Input("https://example.com/");
+        LinkPopover(cut).QuerySelector("input")!.KeyDown("Enter");
 
-        cut.WaitForAssertion(() => cut.FindAll(".rich-text-link").ShouldBeEmpty());
+        cut.WaitForAssertion(() => LinkPopover(cut).GetAttribute("data-fl-overlay-open").ShouldStartWith("0:"));
         Editor.CallsOf("setLink").Last().ShouldBe(["https://example.com/"]);
     }
 
     [Fact]
-    public void ALinkAtTheSelectionCanBeRemovedAndEscapeReturnsToTheText()
+    public async Task ALinkAtTheSelectionCanBeRemovedAndCancelReturnsToTheText()
     {
         Editor.Link = "https://example.com/old";
         var cut = Edit(JsonNode.Parse(Document));
         cut.WaitForAssertion(() => runtime.Module.Created.ShouldNotBeNull());
 
-        cut.InvokeAsync(() => cut.Instance.OnLinkRequestedAsync());
-        cut.WaitForAssertion(() => cut.Find(".rich-text-link input").GetAttribute("value").ShouldBe("https://example.com/old"));
-        cut.FindAll(".rich-text-link fluent-button").Select(button => button.TextContent.Trim()).ShouldBe(["Apply", "Remove link", "Cancel"]);
+        await cut.InvokeAsync(() => cut.Instance.OnLinkRequestedAsync());
+        cut.WaitForAssertion(() => LinkPopover(cut).QuerySelector("input")!.GetAttribute("value").ShouldBe("https://example.com/old"));
+        LinkPopover(cut).QuerySelectorAll(".fl-popover__footer button").Select(button => button.TextContent.Trim()).ShouldBe(["Remove link", "Cancel", "Apply"]);
 
-        cut.Find(".rich-text-link").KeyDown("Escape");
+        LinkPopover(cut).QuerySelectorAll(".fl-popover__footer button").Single(button => button.TextContent.Trim() == "Cancel").Click();
 
-        cut.WaitForAssertion(() => cut.FindAll(".rich-text-link").ShouldBeEmpty());
+        cut.WaitForAssertion(() => LinkPopover(cut).GetAttribute("data-fl-overlay-open").ShouldStartWith("0:"));
         Editor.CallsOf("focus").ShouldNotBeEmpty();
         Editor.CallsOf("setLink").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task APopoverTheBrowserOpensBeforeTheEditorExistsIsRefused()
+    {
+        var import = runtime.ImportWaits = new TaskCompletionSource();
+        var cut = Edit(JsonNode.Parse(Document));
+
+        await LinkPopover(cut).TriggerEventAsync("onfloverlaytoggle", Toggle(1, open: true));
+
+        LinkPopover(cut).GetAttribute("data-fl-overlay-open").ShouldBe("0:1");
+        Editor.CallsOf("link").ShouldBeEmpty();
+        import.SetResult();
+        cut.WaitForAssertion(() => runtime.Module.Created.ShouldNotBeNull());
     }
 
     [Fact]
@@ -232,7 +274,25 @@ public sealed class RichTextFieldEditorTests : BunitContext
         var described = Editor.CallsOf("describe").Last();
         described[1].ShouldBe(true);
         ((string)described[0]!).Split(' ').Select(id => cut.Find($"#{id}").TextContent).ShouldContain("The href must be a safe URL.");
-        cut.Find(".rich-text-frame").ClassList.ShouldContain("rich-text-frame-invalid");
+        cut.Find(".admin-editor").GetAttribute("aria-invalid").ShouldBe("true");
+
+        // The text carries the error and the help, its group neither, so that they are read once.
+        cut.Find(".fl-field[role=group]").HasAttribute("aria-describedby").ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task APopoverOpenAsTheFieldBecomesReadOnlyIsClosedWhenItCanBeChangedAgain()
+    {
+        var cut = Edit(JsonNode.Parse(Document));
+        cut.WaitForAssertion(() => runtime.Module.Created.ShouldNotBeNull());
+        await cut.InvokeAsync(() => cut.Instance.OnLinkRequestedAsync());
+        LinkPopover(cut).GetAttribute("data-fl-overlay-open").ShouldStartWith("1:");
+
+        cut.Render(parameters => parameters.Add(editor => editor.ReadOnly, true));
+        cut.FindAll(".fl-popover").ShouldBeEmpty();
+        cut.Render(parameters => parameters.Add(editor => editor.ReadOnly, false));
+
+        cut.WaitForAssertion(() => LinkPopover(cut).GetAttribute("data-fl-overlay-open").ShouldStartWith("0:"));
     }
 
     [Fact]
@@ -240,10 +300,14 @@ public sealed class RichTextFieldEditorTests : BunitContext
     {
         runtime.ImportFails = new JSException("Failed to fetch the module.");
 
-        var cut = Edit(JsonNode.Parse(Document));
+        var cut = Edit(JsonNode.Parse(Document), parts: new FieldParts { Class = "admin-span-6" });
 
-        cut.WaitForAssertion(() => cut.Find("[role=alert]").TextContent.ShouldContain("could not be loaded"));
-        JsonNode.DeepEquals(JsonNode.Parse(cut.Find("pre.rich-text-json").TextContent), JsonNode.Parse(Document)).ShouldBeTrue();
+        cut.WaitForAssertion(() => cut.Find(".fl-alert[role=status]").TextContent.ShouldContain("could not be loaded"));
+        var json = cut.Find("textarea");
+        json.HasAttribute("readonly").ShouldBeTrue();
+        JsonNode.DeepEquals(JsonNode.Parse(json.GetAttribute("value") ?? json.TextContent), JsonNode.Parse(Document)).ShouldBeTrue();
+        cut.Find("label.fl-field__label").TextContent.Trim().ShouldBe("Body");
+        cut.Find(".fl-field").ClassList.ShouldContain("admin-span-6");
         cut.FindAll("[role=toolbar]").ShouldBeEmpty();
         changes.ShouldBeEmpty();
     }
@@ -256,10 +320,10 @@ public sealed class RichTextFieldEditorTests : BunitContext
 
         var cut = Edit(JsonNode.Parse(Aligned));
 
-        cut.WaitForAssertion(() => cut.Find("pre.rich-text-json").TextContent.ShouldContain("textAlign"));
-        cut.Find(".cms-field-message").TextContent.ShouldContain("cannot change without losing");
+        cut.WaitForAssertion(() => (cut.Find("textarea").GetAttribute("value") ?? "").ShouldContain("textAlign"));
+        cut.Find(".fl-alert").TextContent.ShouldContain("cannot change without losing");
         cut.FindAll("[role=toolbar]").ShouldBeEmpty();
-        cut.Find(".rich-text-frame").HasAttribute("hidden").ShouldBeTrue();
+        cut.FindAll(".admin-editor").ShouldBeEmpty();
         changes.ShouldBeEmpty();
     }
 
@@ -272,7 +336,7 @@ public sealed class RichTextFieldEditorTests : BunitContext
 
         cut.Render(parameters => parameters.Add(editor => editor.Value, JsonNode.Parse("""{"type":"doc","content":[{"type":"table"}]}""")));
 
-        cut.WaitForAssertion(() => cut.Find("pre.rich-text-json").TextContent.ShouldContain("table"));
+        cut.WaitForAssertion(() => (cut.Find("textarea").GetAttribute("value") ?? "").ShouldContain("table"));
         Editor.CallsOf("dispose").ShouldHaveSingleItem();
         changes.ShouldBeEmpty();
     }
@@ -325,8 +389,8 @@ public sealed class RichTextFieldEditorTests : BunitContext
         var cut = Edit(JsonNode.Parse(Document));
 
         cut.WaitForAssertion(() => cut.Find("button[data-command=bold]").GetAttribute("aria-keyshortcuts").ShouldBe("Meta+B"));
-        cut.Find("button[data-command=bold]").GetAttribute("title").ShouldBe("Bold (Cmd+B)");
-        cut.Find("button[data-command=heading1]").GetAttribute("aria-keyshortcuts").ShouldBe("Meta+Alt+1");
+        cut.FindAll(".fl-tooltip__shortcut").Select(key => key.TextContent).ShouldContain("Cmd B");
+        cut.FindAll("[role=menuitemradio]")[1].GetAttribute("aria-keyshortcuts").ShouldBe("Meta+Alt+1");
     }
 
     [Fact]
@@ -342,8 +406,30 @@ public sealed class RichTextFieldEditorTests : BunitContext
         runtime.Module.Disposed.ShouldBeTrue();
     }
 
-    private IRenderedComponent<RichTextFieldEditor> Edit(JsonNode? value, bool readOnly = false, string locale = "en", string direction = FieldEditorBase.LeftToRight, string? help = null) =>
+    [Fact]
+    public void TheFormsPartsAreDrawnInTheField()
+    {
+        RenderFragment mark = builder => builder.AddMarkupContent(0, "<span class=\"mark\">Mark</span>");
+        RenderFragment actions = builder => builder.AddMarkupContent(0, "<div class=\"actions\">Actions</div>");
+        var cut = Edit(JsonNode.Parse(Document), help: "Shown on the page.", parts: new FieldParts { Class = "admin-span-6", Mark = mark, Actions = actions });
+
+        var field = cut.Find(".fl-field");
+        field.ClassList.ShouldBe(["fl-field", "admin-span-6"]);
+        field.QuerySelector(":scope > .fl-field__label > .mark").ShouldNotBeNull();
+        field.QuerySelector(":scope > .fl-field__help + .fl-cluster > .actions").ShouldNotBeNull();
+    }
+
+    private static IElement StyleButton(IRenderedComponent<RichTextFieldEditor> cut) => cut.Find("[role=toolbar] > button[aria-haspopup=menu]");
+
+    // The page opened or closed a popover, which the library's script reports.
+    private static ChangeEventArgs Toggle(long sequence, bool open) => new() { Value = JsonSerializer.SerializeToElement(new { sequence, open }) };
+
+    private static IElement LinkPopover(IRenderedComponent<RichTextFieldEditor> cut) =>
+        cut.FindAll(".fl-popover").Single(popover => popover.QuerySelector(".fl-popover__title")?.TextContent == "Link");
+
+    private IRenderedComponent<RichTextFieldEditor> Edit(JsonNode? value, bool readOnly = false, string locale = "en", string direction = FieldEditorBase.LeftToRight, string? help = null, FieldParts? parts = null) =>
         Render<RichTextFieldEditor>(parameters => parameters
+            .AddCascadingValue(parts ?? new FieldParts())
             .Add(editor => editor.Field, new SchemaFieldDescription
             {
                 Name = "body",

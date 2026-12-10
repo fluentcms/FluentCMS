@@ -1,0 +1,47 @@
+@* The command palette of the header (Ctrl+K): the destinations of the navigation, as the access shows them there, and the
+   account, then a new entry in each collection the user may create in. It searches no content. *@
+@implements IDisposable
+@inject AdminContext Context
+@inject AdminMenu Menu
+@inject NavigationManager Navigation
+@inject IStringLocalizer<AdminResources> L
+
+<FlCommandPalette id="palette" Items="@Items()" Label="@L["Shell.Palette.Label"]" InputLabel="@L["Shell.Palette.Label"]"
+                  Placeholder="@L["Shell.Palette.Placeholder"]" EmptyHint="@L["Shell.Palette.EmptyHint"]" />
+
+@code {
+    protected override void OnInitialized() => Context.Changed += OnChanged;
+
+    public void Dispose() => Context.Changed -= OnChanged;
+
+    private List<FlCommandPaletteItem> Items()
+    {
+        var (goTo, create) = (L["Shell.Palette.GoTo"].Value, L["Shell.Palette.NewEntry"].Value);
+        List<FlCommandPaletteItem> items = [new("go-home", L["Shell.Sidebar.Home"]) { Group = goTo, Icon = FlIcons.House, Href = Navigation.BaseUri }];
+        foreach (var section in ShellNavigation.Build(Context, Menu))
+        {
+            var heading = L[$"Shell.Sidebar.{section.Kind}"].Value;
+            foreach (var link in section.Links)
+            {
+                var label = ShellNavigation.Label(link, L);
+                var meta = section.Kind switch
+                {
+                    ShellSectionKind.Collections => link.Global ? L["Shell.Palette.GlobalCollection"].Value : L["Shell.Palette.Collection"].Value,
+                    ShellSectionKind.Singletons => L["Shell.Palette.Singleton"].Value,
+                    _ => heading == label ? null : heading,
+                };
+                items.Add(new($"go-{items.Count}", label) { Group = goTo, Icon = ShellNavigation.IconOf(section.Kind, link), Note = meta, Href = link.Href });
+            }
+        }
+
+        items.Add(new("go-account", L["Shell.UserMenu.Account"]) { Group = goTo, Icon = FlIcons.User, Href = AdministrationAreas.AccountRoute });
+        foreach (var type in ShellNavigation.CreatableCollections(Context))
+        {
+            items.Add(new($"new-{type.Name}", L["Shell.Palette.NewEntryIn", AdminLabels.Type(type, L)]) { Group = create, Icon = FlIcons.Plus, Href = ContentRoutes.New(type.Name) });
+        }
+
+        return items;
+    }
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+}

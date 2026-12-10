@@ -7,107 +7,120 @@ namespace FluentCMS.Plugins.Mcp.Admin.Tests;
 public sealed class McpInstructionsPageTests : McpTestContext
 {
     [Fact]
-    public void TheGuidelinesOfTheSiteAreWrittenChangedAndRemoved()
+    public void UnwrittenGuidelinesAreWrittenInTheDialog()
     {
-        var cut = Render<McpInstructionsPage>();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("No content type has instructions yet."));
-        HasButton(cut, "Remove the guidelines").ShouldBeFalse();
+        var cut = Shown();
 
-        Field(cut, "Guidelines").Input("Write in plain English.");
-        Button(cut, "Save the guidelines").Click();
+        cut.Find("tbody button").TextContent.ShouldContain("Guidelines of the site");
+        cut.Find("tbody button").Click();
+        var dialog = Dialog(cut, "mcp-instruction-dialog");
+        Button(dialog, "Save").HasAttribute("disabled").ShouldBeTrue();
+        Field(dialog, "Guidelines").Input("Write plainly.");
+        cut.Find("#mcp-instruction-form").Submit();
 
-        cut.WaitForAssertion(() => HasButton(cut, "Remove the guidelines").ShouldBeTrue());
-        Server.Requests.Single(request => request.Method == HttpMethod.Put).Path.ShouldBe("mcp/instructions");
-        Server.Instructions.Single()["text"]!.GetValue<string>().ShouldBe("Write in plain English.");
-
-        Field(cut, "Guidelines").Input("Write in plain English. Never publish.");
-        Button(cut, "Save the guidelines").Click();
-        cut.WaitForAssertion(() => Server.Instructions.Single()["text"]!.GetValue<string>().ShouldBe("Write in plain English. Never publish."));
-
-        Button(cut, "Remove the guidelines").Click();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Remove the guidelines of the site? Agents are no longer told them."));
-        Button(cut, "Remove").Click();
-        cut.WaitForAssertion(() => HasButton(cut, "Remove the guidelines").ShouldBeFalse());
-        Server.Instructions.ShouldBeEmpty();
-        Field(cut, "Guidelines").GetAttribute("value").ShouldBeNullOrEmpty();
-        Announcer.Messages.ShouldBe(["Saved.", "Saved.", "The guidelines of the site are removed."]);
+        cut.WaitForAssertion(() => Toasts.Titles.ShouldBe(["The guidelines of the site are saved."]));
+        Server.Writes.ShouldBe(["PUT mcp/instructions"]);
+        cut.WaitForAssertion(() => cut.Find("tbody").TextContent.ShouldContain("Write plainly."));
     }
 
     [Fact]
-    public void TheInstructionsOfOneTypeAreWrittenChangedAndRemoved()
+    public void InstructionsForATypeAreWrittenForOneNotYetWritten()
     {
-        var cut = Render<McpInstructionsPage>();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Choose a content type"));
-        Field(cut, "Content type").QuerySelectorAll("option").Select(option => option.TextContent).ShouldBe(["Choose a content type", "Article", "product"]);
+        Server.AddInstruction("article", "Cite a source.");
+        var cut = Shown();
 
-        Field(cut, "Content type").Change("article");
-        cut.WaitForAssertion(() => cut.FindAll("label").Any(label => label.TextContent.Trim() == "Article").ShouldBeTrue());
-        Field(cut, "Article").Input("Keep a title under 60 characters.");
-        Button(cut, "Save the instructions of Article").Click();
+        Button(cut, "Write instructions").Click();
+        var select = Dialog(cut, "mcp-instruction-dialog").QuerySelector("select")!;
+        select.QuerySelectorAll("option").Select(option => option.TextContent.Trim()).ShouldNotContain("Article");
+        select.Change("product");
+        Field(Dialog(cut, "mcp-instruction-dialog"), "Instructions").Input("Give the price.");
+        cut.Find("#mcp-instruction-form").Submit();
 
-        cut.WaitForAssertion(() => cut.FindAll("section.mcp-instruction h3").Select(heading => heading.TextContent).ShouldBe(["Article"]));
-        Server.Requests.Single(request => request.Method == HttpMethod.Put).Path.ShouldBe("mcp/instructions/article");
-        Field(cut, "Content type").QuerySelectorAll("option").Select(option => option.TextContent).ShouldBe(["Choose a content type", "product"]);
+        cut.WaitForAssertion(() => Toasts.Titles.ShouldBe(["The instructions of Product are saved."]));
+        Server.Writes.ShouldBe(["PUT mcp/instructions/product"]);
+    }
 
-        Field(cut, "Article").Input("Keep a title under 50 characters.");
-        Button(cut, "Save the instructions of Article").Click();
-        cut.WaitForAssertion(() => Server.Instructions.Single()["text"]!.GetValue<string>().ShouldBe("Keep a title under 50 characters."));
+    // The app's own text for a type reaches the page through the schema, as the sidebar names the type.
+    [Fact]
+    public void ATypeIsNamedByTheAppsText()
+    {
+        Schema.AppTexts["product"] = "Goods";
+        Server.AddInstruction("product", "Give the price.");
 
-        Button(cut, "Remove the instructions of Article").Click();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Remove the instructions of Article? Agents are no longer told them."));
-        Button(cut, "Remove").Click();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("No content type has instructions yet."));
-        Server.Requests.ShouldContain(request => request.Method == HttpMethod.Delete && request.Path == "mcp/instructions/article");
-        Announcer.Messages[^1].ShouldBe("The instructions of Article are removed.");
+        var cut = Shown();
+
+        cut.Find("tbody").TextContent.ShouldContain("Goods");
+        cut.Find("tbody").TextContent.ShouldNotContain("Product");
     }
 
     [Fact]
-    public void ARemovalAsksFirstAndACancelKeepsTheText()
+    public void WithEveryTypeWrittenTheDialogSaysSoForTheTypesTheCallerReads()
     {
-        Server.AddInstruction(null, "Write in plain English.");
-        var cut = Render<McpInstructionsPage>();
-        cut.WaitForAssertion(() => HasButton(cut, "Remove the guidelines").ShouldBeTrue());
+        Server.AddInstruction("article", "Cite a source.");
+        Server.AddInstruction("product", "Give the price.");
+        var cut = Shown();
+        // The moment is the user's, as the shell formats it.
+        cut.Find("tbody").TextContent.ShouldContain("2026-11-21");
 
-        Button(cut, "Remove the guidelines").Click();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Remove the guidelines of the site?"));
-        Button(cut, "Cancel").Click();
+        Button(cut, "Write instructions").Click();
 
-        cut.WaitForAssertion(() => cut.Markup.ShouldNotContain("Remove the guidelines of the site?"));
-        Server.Requests.ShouldNotContain(request => request.Method == HttpMethod.Delete);
-        Server.Instructions.Count.ShouldBe(1);
-        Field(cut, "Guidelines").GetAttribute("value").ShouldBe("Write in plain English.");
+        Dialog(cut, "mcp-instruction-dialog").TextContent.ShouldContain("Every content type you may read has instructions.");
     }
 
     [Fact]
-    public void TheInstructionsOfATypeNoLongerInTheSchemaSaySoAndATextTheServerRefusesIsMarked()
+    public void AnEmptyTextOrARefusedOneIsSaidAtTheField()
     {
-        Server.AddInstruction("gone", "Old text.", orphaned: true);
-        Server.Refuse = request => request.Method == HttpMethod.Put ? Problem(422, "FCMS1620", "text") : null;
-        var cut = Render<McpInstructionsPage>();
+        Server.AddInstruction(null, "Write plainly.");
+        var cut = Shown();
 
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("This type is no longer in the schema"));
-        Field(cut, "gone").Input("New text.");
-        Button(cut, "Save the instructions of gone").Click();
+        MenuItem(cut, "mcp-instruction-menu-guidelines", "Change…").Click();
+        Field(Dialog(cut, "mcp-instruction-dialog"), "Guidelines").Input("   ");
+        cut.Find("#mcp-instruction-form").Submit();
+        Dialog(cut, "mcp-instruction-dialog").TextContent.ShouldContain("Enter a text, or remove the instructions to have none.");
+        Server.Writes.ShouldBeEmpty();
 
-        cut.WaitForAssertion(() => Field(cut, "gone").GetAttribute("aria-invalid").ShouldBe("true"));
-        cut.Markup.ShouldContain("A text is up to 4,000 characters");
+        Server.Refuse = request => request.Method == HttpMethod.Put ? Problem(400, "FCMS1620") : null;
+        Field(Dialog(cut, "mcp-instruction-dialog"), "Guidelines").Input("Write\u0001plainly.");
+        cut.Find("#mcp-instruction-form").Submit();
+
+        cut.WaitForAssertion(() => Dialog(cut, "mcp-instruction-dialog").TextContent.ShouldContain("A text is up to 4,000 characters"));
+        Toasts.Shown.ShouldBeEmpty();
     }
 
     [Fact]
-    public void ACallerWhoHoldsMcpManageInTheSiteOnlyIsNotLinkedToTheClients()
+    public void InstructionsOfATypeOutOfTheSchemaCanOnlyBeRemoved()
     {
-        Admin.SiteOnly.Add("mcp.manage");
-        var cut = Render<McpInstructionsPage>();
+        Server.AddInstruction("event", "Say the date.", orphaned: true);
+        var cut = Shown();
+        var menu = "mcp-instruction-menu-" + Convert.ToHexString("event"u8);
 
-        cut.WaitForAssertion(() => cut.FindAll("nav a").Select(link => link.GetAttribute("href")).ShouldBe(["mcp/prompts", "mcp/activity"]));
+        cut.Find("tbody").TextContent.ShouldContain("Not in the schema");
+        cut.Find($"#{menu}").QuerySelectorAll("[role=menuitem]").Select(item => item.TextContent.Trim()).ShouldBe(["Remove…"]);
+        MenuItem(cut, menu, "Remove…").Click();
+        Dialog(cut, "mcp-instruction-remove-dialog").TextContent.ShouldContain("Remove the instructions of event?");
+        Button(Dialog(cut, "mcp-instruction-remove-dialog"), "Remove").Click();
+
+        cut.WaitForAssertion(() => Toasts.Titles.ShouldBe(["The instructions of event are removed."]));
+        Server.Writes.ShouldBe(["DELETE mcp/instructions/event"]);
     }
 
     [Fact]
-    public void ACallerWhoMayNotReadTheActivityIsNotLinkedToTheAgentWrites()
+    public void InstructionsRemovedMeanwhileCountAsRemoved()
     {
-        Admin.Denied.Add("activity.read");
-        var cut = Render<McpPromptsPage>();
+        Server.AddInstruction(null, "Write plainly.");
+        var cut = Shown();
+        Server.Refuse = request => request.Method == HttpMethod.Delete ? Problem(404, "FCMS1622") : null;
 
-        cut.WaitForAssertion(() => cut.FindAll("nav a").Select(link => link.GetAttribute("href")).ShouldBe(["mcp/clients", "mcp/instructions"]));
+        MenuItem(cut, "mcp-instruction-menu-guidelines", "Remove…").Click();
+        Button(Dialog(cut, "mcp-instruction-remove-dialog"), "Remove").Click();
+
+        cut.WaitForAssertion(() => Toasts.Titles.ShouldBe(["The guidelines of the site are removed."]));
+    }
+
+    private IRenderedComponent<McpInstructionsPage> Shown()
+    {
+        var cut = Render<McpInstructionsPage>();
+        cut.WaitForAssertion(() => cut.FindAll("tbody tr").ShouldNotBeEmpty());
+        return cut;
     }
 }

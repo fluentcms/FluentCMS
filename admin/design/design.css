@@ -1,0 +1,667 @@
+/* What the mockups of the admin need and FluentCMS.Components 0.1.0-preview.7
+   lacks. It is the list of gaps, not a second look: every rule reads the
+   tokens of the library and names the screens that need it. A rule that waits
+   for the library names the issue there that would make it unnecessary; every
+   other rule is the admin's own. */
+
+/* Content list (list-fields.html): the cell of a long text, of a JSON value
+   and of a URL shows one line of at most 40 characters and cuts the rest; the
+   whole value is in its title. A cell of the library's table neither wraps
+   nor cuts, so one long value would set the width of its column. Unnecessary
+   with a truncating cell in the table, which the library declined until a
+   second screen needs it (its plan, section 5); this list is that screen.
+   Waits for fluentcms/FluentCMS.Components#223. */
+.admin-clip {
+  display: block;
+  max-inline-size: 40ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Dashboard (System): the term and its value on one line in a card of the
+   side column. The description list puts them side by side only from 30rem of
+   its own width. It is the rule screen-facts of the library's reference
+   dashboard, which the library decided to leave to the host (CSS patterns
+   guide, open design points). */
+.admin-facts > .fl-description-list__item {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+
+  & > dd {
+    text-align: end;
+  }
+
+  /* A value of more than one badge that would wrap, as a locale with a
+     publish and an unpublish scheduled: one under the other, at the end. */
+  & > dd > .admin-facts__lines {
+    display: grid;
+    justify-items: end;
+    gap: var(--fl-space-1);
+  }
+}
+
+/* Entry editor (entry*.html): the fields of a form in a grid of twelve
+   columns. A field takes the whole row, or the span its schema gives it
+   (display.width) where the form itself is 30rem wide or more, so a form in
+   the side panel or in a block follows its own width; two locales side by
+   side are two spans of six. Below 48rem of the window the grid is one
+   column, since twelve columns and their gaps do not fit a narrow screen. The
+   library lays out a stack, a cluster and two columns of two to one, and a
+   page layout system is out of its scope (its plan, section 3), so the grid
+   of a form stays the admin's. */
+.admin-fields {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--fl-gap-m);
+  align-items: start;
+  min-inline-size: 0;
+
+  & > * {
+    grid-column: 1 / -1;
+    min-inline-size: 0;
+  }
+
+  @media (min-width: 48rem) {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  @container (min-width: 30rem) {
+    & > .admin-span-1 { grid-column: span 1; }
+    & > .admin-span-2 { grid-column: span 2; }
+    & > .admin-span-3 { grid-column: span 3; }
+    & > .admin-span-4 { grid-column: span 4; }
+    & > .admin-span-5 { grid-column: span 5; }
+    & > .admin-span-6 { grid-column: span 6; }
+    & > .admin-span-7 { grid-column: span 7; }
+    & > .admin-span-8 { grid-column: span 8; }
+    & > .admin-span-9 { grid-column: span 9; }
+    & > .admin-span-10 { grid-column: span 10; }
+    & > .admin-span-11 { grid-column: span 11; }
+  }
+}
+
+/* Entry editor (entry.html, entry-rich-text.html and every page with a Body):
+   the frame of the rich text editor: a bordered region as a text control
+   draws it, with a row of the library's buttons over the text. It is the rule
+   screen-editor of the library's reference entry editor, without its footer.
+   A rich text editor is out of the scope of the library (its plan, section
+   3), which leaves this rule to the host (section 5). The text inside is what
+   the Tiptap bundle writes: paragraphs, headings, lists, a quote, code, a
+   line, and the two kinds of node the admin draws itself, an embedded media
+   and a block. */
+.admin-editor {
+  --admin-editor-radius: calc(var(--fl-control-radius) - var(--fl-border-width));
+
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  border: var(--fl-border-width) solid var(--fl-color-border-control);
+  border-radius: var(--fl-control-radius);
+  background-color: var(--fl-color-surface);
+
+  &:has(> .admin-editor__body:focus-visible) {
+    outline: var(--fl-focus-ring);
+    outline-offset: calc(-1 * var(--fl-border-width));
+  }
+
+  &[aria-invalid="true"] {
+    border-color: var(--fl-color-danger-border);
+  }
+
+  & > .admin-editor__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--fl-space-1);
+    padding: var(--fl-space-1-5);
+    border-block-end: var(--fl-border-width) solid var(--fl-color-border);
+    border-start-start-radius: var(--admin-editor-radius);
+    border-start-end-radius: var(--admin-editor-radius);
+    background-color: var(--fl-color-surface-subtle);
+  }
+
+  & > .admin-editor__body {
+    min-block-size: var(--fl-size-2xs);
+    padding: var(--fl-inset-m);
+    outline: 0;
+    font-size: var(--fl-font-size-l);
+    line-height: var(--fl-line-height-relaxed);
+    overflow-wrap: anywhere;
+
+    &[aria-readonly="true"] {
+      border-radius: var(--admin-editor-radius);
+      background-color: var(--fl-color-surface-subtle);
+    }
+
+    & > * {
+      margin: 0;
+    }
+
+    & > * + * {
+      margin-block-start: var(--fl-space-3);
+    }
+
+    & > :is(h1, h2, h3) {
+      font-size: var(--fl-font-size-xl);
+      font-weight: var(--fl-font-weight-semibold);
+      line-height: var(--fl-line-height-tight);
+    }
+
+    & > * + :is(h1, h2, h3) {
+      margin-block-start: var(--fl-space-5);
+    }
+
+    & > blockquote {
+      padding-inline-start: var(--fl-inset-m);
+      border-inline-start: var(--fl-border-width-strong) solid var(--fl-color-border-strong);
+      color: var(--fl-color-text-muted);
+    }
+
+    & :is(code, pre) {
+      font-family: var(--fl-font-family-mono);
+      font-size: var(--fl-font-size-m);
+    }
+
+    & > pre {
+      white-space: pre-wrap;
+    }
+
+    & > hr {
+      border: 0;
+      border-block-start: var(--fl-border-width) solid var(--fl-color-border-strong);
+    }
+
+    /* A node the admin draws: an embedded media or a block. The node the
+       caret is on carries the focus ring of a control. */
+    & .admin-editor__node {
+      display: flex;
+      align-items: center;
+      gap: var(--fl-space-3);
+      padding: var(--fl-inset-s);
+      border: var(--fl-border-width) solid var(--fl-color-border-strong);
+      border-radius: var(--fl-radius-m);
+      background-color: var(--fl-color-surface-subtle);
+      font-size: var(--fl-font-size-s);
+      line-height: var(--fl-line-height-normal);
+
+      &[aria-selected="true"] {
+        outline: var(--fl-focus-ring);
+        outline-offset: var(--fl-focus-ring-offset);
+      }
+    }
+
+    /* A media or a block inside a paragraph stays in its line; the mockup
+       draws only those between paragraphs. */
+    & span.admin-editor__node {
+      display: inline-flex;
+      max-inline-size: 100%;
+      vertical-align: middle;
+    }
+
+    /* A link of the text flows with its words: the library's link is a box
+       of the size of a target, which breaks the line before the words that
+       follow a long one. A link in a sentence needs no such size (WCAG
+       2.5.8, inline). Until the library has a link for running text (its
+       issue 261). */
+    & .fl-link {
+      display: inline;
+    }
+  }
+}
+
+/* Entry editor (the media field, an embedded media of the rich text): the
+   small picture of a file beside its name, or the box of an icon when the
+   file has no picture. The library draws a round avatar, and it leaves a
+   media thumbnail to the host (its plan, section 5: the rule screen-media of
+   the reference entry editor). */
+.admin-thumb {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--fl-space-12);
+  block-size: var(--fl-space-12);
+  border: var(--fl-border-width) solid var(--fl-color-border);
+  border-radius: var(--fl-radius-m);
+  background-color: var(--fl-color-surface-muted);
+  color: var(--fl-color-text-subtle);
+  object-fit: cover;
+}
+
+/* Entry editor (entry-preview.html): the preview of the page beside the form.
+   From 68rem the pane of a phone stands beside the form and stays in view
+   while the form scrolls; a wider pane, and any pane in a narrower window,
+   goes under the form, as today. The frame has the width that was chosen and
+   scrolls inside the pane when the pane is narrower. A layout of two panes is
+   a page layout, which is out of the scope of the library. */
+.admin-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--fl-gap-m);
+  align-items: start;
+
+  @media (min-width: 68rem) {
+    &.admin-preview--phone {
+      grid-template-columns: minmax(0, 1fr) calc(390px + 2 * var(--fl-inset-m) + 4 * var(--fl-border-width));
+
+      & > .admin-preview__pane {
+        position: sticky;
+        inset-block-start: var(--fl-space-20);
+      }
+    }
+  }
+
+  & .admin-preview__scroll {
+    overflow-x: auto;
+  }
+
+  & .admin-preview__frame {
+    display: block;
+    box-sizing: content-box;
+    inline-size: calc(100% - 2 * var(--fl-border-width));
+    max-inline-size: calc(100% - 2 * var(--fl-border-width));
+    block-size: 36rem;
+    margin-inline: auto;
+    border: var(--fl-border-width) solid var(--fl-color-border-strong);
+    border-radius: var(--fl-radius-m);
+    background-color: var(--fl-color-canvas);
+
+    &.admin-preview__frame--phone { inline-size: 390px; }
+    &.admin-preview__frame--tablet { inline-size: 820px; }
+  }
+}
+
+/* Entry editor: below 48rem the form keeps a bar with Save at the foot of the
+   screen (the bar of the shell), and a toast would cover it. The library puts
+   the toasts in the corner at the end and knows nothing of that bar, so the
+   admin lifts the region over it with the property the region is placed by.
+   A shell that lifted its own toasts would make this rule unnecessary. */
+@media (max-width: 48rem) {
+  body:has(.fl-app-shell__bar) .fl-toast-region {
+    --fl-toast-region-block-end: calc(var(--fl-space-16) + var(--fl-toast-region-margin));
+  }
+}
+
+/* Settings, sites and account (S4): a paragraph of plain text in a card, or
+   beside other parts in the body of a dialog. The library takes the margins
+   of the browser from a paragraph that is the child of a dialog's body, of an
+   alert or of a popover, and from none in the body of a card. A card body
+   that did the same would make this rule unnecessary. */
+.admin-text {
+  margin: 0;
+
+  & + .admin-text {
+    margin-block-start: var(--fl-space-3);
+  }
+}
+
+/* ---- Slice S4: the media screens ----
+   What the media library, its picker, the panel of a file and the media field need and the library lacks.
+   Every rule reads the tokens of the library and is the media half's own: a page layout, a thumbnail and the
+   focal point of a picture are out of the scope of the library. */
+
+/* The library and the picker (media*.html): the folders beside the files
+   where the part is 56rem wide or more, and in a region that opens above them
+   where it is narrower, as in a window of 320 CSS pixels and in a dialog. The
+   width is the part's own, not the window's, so the picker follows its
+   dialog. */
+.admin-media {
+  container-type: inline-size;
+  min-inline-size: 0;
+
+  & > .admin-media__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--fl-gap-m);
+    align-items: start;
+  }
+
+  & .admin-media__tree {
+    display: none;
+  }
+
+  & .admin-media__results {
+    min-inline-size: 0;
+  }
+
+  @container (min-width: 56rem) {
+    & > .admin-media__layout {
+      grid-template-columns: var(--fl-size-xs) minmax(0, 1fr);
+    }
+
+    & .admin-media__tree {
+      display: block;
+      position: sticky;
+      inset-block-start: var(--fl-space-20);
+    }
+
+    & .admin-media__fold {
+      display: none;
+    }
+  }
+
+  /* The tiles of a folder: smaller than the library's default, so that a
+     folder shows more of its files, and with the inset of the card around
+     them, since the toolbar above them is flush. */
+  & .admin-media__tiles {
+    --fl-tile-grid-min: 10rem;
+
+    padding: var(--fl-inset-m);
+  }
+
+  /* Two tiles side by side in a window of 320 CSS pixels. */
+  @container (max-width: 30rem) {
+    & .admin-media__tiles {
+      --fl-tile-grid-min: 6.5rem;
+
+      padding: var(--fl-space-3);
+    }
+  }
+
+  /* A line of status above the tiles, and the place files are dropped on. */
+  & :is(.admin-media__status, .admin-media__drop) {
+    padding: var(--fl-inset-m) var(--fl-inset-m) 0;
+  }
+}
+
+/* The picker (media-picker.html): a dialog as wide as the library's widest
+   size, since pictures are found by looking at many. The dialog's own
+   property sets it. */
+.admin-media-picker {
+  --fl-dialog-width: var(--fl-size-2xl);
+}
+
+/* The panel of a file (media-asset.html): the drawer covers the page where
+   the window is narrow, since the page behind it is of no use beside it. */
+@media (max-width: 40rem) {
+  .admin-media-panel {
+    max-inline-size: 100%;
+  }
+}
+
+/* A mark in the facts of a file: an icon and a word, as "Private". */
+.admin-media__mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fl-space-1);
+  vertical-align: bottom;
+}
+
+/* The folders of the picker stay at the top of its dialog as the files
+   scroll. */
+.admin-media-picker .admin-media__tree {
+  inset-block-start: 0;
+}
+
+/* The files of the picker scroll inside the dialog; what was chosen stays in
+   view in its footer. */
+.admin-media-picker__chosen {
+  margin-inline-end: auto;
+  color: var(--fl-color-text-muted);
+}
+
+/* A line of plain text in a card, in the muted colour. */
+.admin-media__quiet {
+  color: var(--fl-color-text-muted);
+}
+
+/* The entries a confirmation names: one line each, the entry and where it
+   uses the file. */
+.admin-media__entries {
+  display: grid;
+  gap: var(--fl-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fl-font-size-s);
+
+  & span {
+    display: block;
+    color: var(--fl-color-text-muted);
+  }
+}
+
+/* The picture of a file while its panel loads. */
+.admin-media__skeleton {
+  aspect-ratio: 16 / 9;
+}
+
+/* The thumbnail of design.css in a row of the table. */
+.admin-thumb--s {
+  inline-size: var(--fl-space-8);
+  block-size: var(--fl-space-8);
+  border-radius: var(--fl-radius-s);
+}
+
+/* The focal point of a picture (media-asset.html, media-field.html): the
+   picture with the point on it, three crops that show what the point keeps in
+   view, and two sliders for the keyboard. The picture and the sliders run
+   left to right in a right-to-left page too, since the point is counted from
+   the physical left of the picture. */
+.admin-focal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--fl-gap-m);
+  align-items: start;
+
+  & > .admin-focal__picker {
+    position: relative;
+    justify-self: start;
+    max-inline-size: 100%;
+    border: var(--fl-border-width) solid var(--fl-color-border);
+    border-radius: var(--fl-radius-m);
+    background-color: var(--fl-color-surface-muted);
+    overflow: hidden;
+    line-height: 0;
+
+    &.admin-focal__picker--active {
+      cursor: crosshair;
+    }
+
+    & > img {
+      display: block;
+      inline-size: 100%;
+      max-inline-size: 20rem;
+      max-block-size: 20rem;
+      object-fit: contain;
+    }
+  }
+
+  /* The point: a ring that reads on a light and on a dark picture. */
+  & .admin-focal__marker {
+    position: absolute;
+    inline-size: var(--fl-space-6);
+    block-size: var(--fl-space-6);
+    border: var(--fl-border-width-strong) solid #fff;
+    border-radius: var(--fl-radius-full);
+    background-color: color-mix(in srgb, var(--fl-color-accent) 40%, transparent);
+    box-shadow: 0 0 0 var(--fl-border-width-strong) var(--fl-color-accent);
+    translate: -50% -50%;
+    pointer-events: none;
+  }
+
+  & > .admin-focal__crops {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--fl-space-3);
+
+    & > figure {
+      display: grid;
+      gap: var(--fl-space-1);
+      margin: 0;
+      color: var(--fl-color-text-muted);
+      font-size: var(--fl-font-size-xs);
+    }
+  }
+
+  & .admin-focal__crop {
+    display: block;
+    block-size: var(--fl-space-12);
+    border: var(--fl-border-width) solid var(--fl-color-border);
+    border-radius: var(--fl-radius-s);
+    object-fit: cover;
+
+    &.admin-focal__crop--square { aspect-ratio: 1; }
+    &.admin-focal__crop--wide { aspect-ratio: 21 / 9; }
+    &.admin-focal__crop--tall { aspect-ratio: 2 / 3; }
+  }
+
+  /* Beside the picture where the part has the room. */
+  @container (min-width: 34rem) {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+}
+
+/* The sliders of the focal point: the name, the browser's range control and
+   the value, on one line each. The library has no slider. */
+.admin-focal__sliders {
+  display: grid;
+  gap: var(--fl-space-2);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  & > legend {
+    padding: 0;
+    margin-block-end: var(--fl-space-1);
+  }
+
+  & > .admin-focal__slider {
+    display: grid;
+    grid-template-columns: var(--fl-space-16) minmax(0, 1fr) var(--fl-space-12);
+    align-items: center;
+    gap: var(--fl-space-3);
+    font-size: var(--fl-font-size-s);
+
+    & > input {
+      inline-size: 100%;
+      min-inline-size: 0;
+      margin: 0;
+      accent-color: var(--fl-color-accent);
+    }
+
+    & > output {
+      color: var(--fl-color-text-muted);
+      font-variant-numeric: tabular-nums;
+      text-align: end;
+    }
+  }
+
+  & > .fl-field__help {
+    margin: 0;
+  }
+}
+
+/* The media field (media-field.html): the details of a chosen file open
+   under its row, inside the item of the list, and as wide as the item. */
+.admin-media-details {
+  container-type: inline-size;
+  display: grid;
+  flex: 0 0 100%;
+  gap: var(--fl-gap-m);
+  padding: var(--fl-space-2) var(--fl-space-1-5) var(--fl-space-3);
+}
+
+/* The row of a file whose details are open: the item wraps, so the details
+   take a row of their own under the name and the buttons. */
+.admin-media-row--open {
+  flex-wrap: wrap;
+}
+
+/* The files of the picker (media-picker.html) lie in its dialog, not in a
+   card, so they take no inset of their own. */
+.admin-media .admin-media__tiles.admin-media__tiles--plain {
+  padding: 0;
+}
+
+/* The form of a preset (media-presets.html): the width and the height side
+   by side. */
+.admin-preset__size {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--fl-gap-m);
+}
+
+.admin-media-details[hidden] {
+  display: none;
+}
+
+/* ---- Slice S5: webhooks, multi-site and search ----
+   Stand-ins for what the library lacks, listed in the README under "Stand-ins
+   of S5, webhooks, multi-site and search". */
+
+/* The events and the content types of a webhook (webhooks-form.html): many
+   checkboxes, each with its code under it, in as many columns as fit. The
+   library lays checkboxes in a cluster, which makes a ragged block of
+   sixteen. */
+.admin-checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  gap: var(--fl-space-2) var(--fl-gap-m);
+}
+
+/* A header of a webhook: its number and Remove over its name and its value,
+   side by side where they fit. The library has no repeated group of fields. */
+.admin-header {
+  display: grid;
+  gap: var(--fl-space-2);
+  padding: var(--fl-inset-s);
+  border: var(--fl-border-width) solid var(--fl-color-border);
+  border-radius: var(--fl-radius-m);
+
+  & > .admin-header__fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    gap: var(--fl-gap-m);
+
+    & > * {
+      flex: 1 1 12rem;
+      min-inline-size: 0;
+    }
+  }
+}
+
+/* An alert above a flush table in a card (the deliveries of a webhook, the
+   searchable types): the inset of the card around it, as the status line of
+   the media library has. */
+.admin-card-lead {
+  padding: var(--fl-inset-m) var(--fl-inset-m) 0;
+}
+
+/* A long value without spaces, such as an address or an id, wraps anywhere in
+   a description list instead of making the page wider than 320 pixels. */
+.admin-break {
+  overflow-wrap: anywhere;
+}
+
+/* A list item whose actions move under its text when both do not fit, as the
+   host names of a site do at 320 pixels. */
+.admin-wrap-list > .fl-sortable-list__item {
+  flex-wrap: wrap;
+
+  & > .fl-sortable-list__content {
+    flex: 1 1 12rem;
+
+/* ---- Slice S5: MCP, AI assist and the plugin template ---- */
+
+/* AI suggestion (ai-suggestion.html): the text of a field now, and the text
+   the provider suggests, one over the other in the dialog of an action. A
+   read-only text control would scroll a long suggestion inside itself and
+   reads as a field to type in; the library has no block of quoted text. The
+   text now is quieter, so the eye goes to the suggestion. */
+.admin-suggestion {
+  padding: var(--fl-inset-m);
+  border: var(--fl-border-width) solid var(--fl-color-border);
+  border-radius: var(--fl-radius-m);
+  background-color: var(--fl-color-surface-subtle);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+
+  &.admin-suggestion--now {
+    background-color: transparent;
+    color: var(--fl-color-text-subtle);
+  }
+}

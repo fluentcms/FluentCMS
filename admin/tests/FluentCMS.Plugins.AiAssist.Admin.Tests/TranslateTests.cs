@@ -29,72 +29,91 @@ public sealed class TranslateTests : AiTestContext
     public async Task TheUserChoosesTheLocaleAndAnAcceptedTranslationIsAValueForThatLocale()
     {
         var context = Context("title", new JsonObject { ["title"] = "Ships are big boats." });
-        Action.Label.ShouldBe("Translate");
+        Action.Label.ShouldBe("Translate…");
         (await Action.AppliesToAsync(context, Token)).ShouldBeTrue();
 
         var (result, panel) = Run(Action, context);
-        panel.WaitForAssertion(() => panel.FindAll("select option").Select(option => option.TextContent).ShouldBe(["", "français (fr)", "español (es)"]));
-        panel.Find("label").TextContent.ShouldContain("Translate into");
-        Button(panel, "Suggest").HasAttribute("disabled").ShouldBeTrue();
+        panel.WaitForAssertion(() => panel.FindAll(".fl-radio-group__label").Select(option => option.TextContent).ShouldBe(["français (fr)", "español (es)"]));
+        panel.Find(".fl-dialog__title").TextContent.ShouldBe("Translate: Title");
+        panel.Find(".fl-field__label").TextContent.ShouldContain("Translate into");
+        Buttons(panel).ShouldBe(["Cancel", "Translate"]);
+        Button(panel, "Translate").HasAttribute("disabled").ShouldBeTrue();
         Server.Requests.ShouldNotContain(request => request.Path.StartsWith("ai/actions/", StringComparison.Ordinal));
 
-        panel.Find("select").Change("es");
-        Button(panel, "Suggest").Click();
+        await panel.InvokeAsync(() => panel.Find("input[value='es']").Change("es"));
+        await ClickAsync(panel, "Translate");
         Server.Done("Los barcos son grandes.");
-        panel.WaitForAssertion(() => Buttons(panel).ShouldBe(["Accept", "Decline"]));
-        panel.Find(".ai-suggestion").GetAttribute("lang").ShouldBe("es");
-        panel.Find(".ai-panel-note").TextContent.ShouldBe("Accepting moves the form to español (es) with the translation in the field, not saved yet. The field in this locale keeps its text.");
-        Button(panel, "Accept").Click();
-        await ClosedAsync(panel);
+        panel.WaitForAssertion(() => Buttons(panel).ShouldBe(["Decline", "Accept"]));
+        Suggested(panel).GetAttribute("lang").ShouldBe("es");
+        panel.Find(".admin-suggestion--now").TextContent.ShouldBe("Ships are big boats.");
+        panel.Markup.ShouldContain("In español (es)");
+        panel.Find(".fl-alert--info").TextContent.ShouldContain("Accepting moves the form to español (es) with the translation in the field, not saved yet. The field in this locale keeps its text.");
+        await ClickAsync(panel, "Accept");
 
         var done = await result;
         (done.Replaces, done.Locale, done.Value!.GetValue<string>()).ShouldBe((true, "es", "Los barcos son grandes."));
         Announcer.Messages.ShouldBe(["Writing a suggestion.", "The translation is ready. Accept it to put it into the field in español (es), or decline it."]);
         var sent = Server.Requests.Single(request => request.Path == "ai/actions/translate");
         JsonNode.DeepEquals(sent.Body, new JsonObject { ["type"] = "article", ["field"] = "title", ["locale"] = "en", ["text"] = "Ships are big boats.", ["options"] = new JsonObject { ["targetLocale"] = "es" } }).ShouldBeTrue(sent.Body!.ToJsonString());
+        panel.WaitForAssertion(() => Overlays.Shown.ShouldBeEmpty());
     }
 
     // The locales are read for the caller's access in each: one where it may not change the field is not offered, and with
-    // one left it is chosen already. A decline gives nothing for any locale.
+    // one left it is chosen already. A cancel gives nothing for any locale.
     [Fact]
-    public async Task ALocaleWhereTheUserMayNotChangeTheFieldIsLeftOutAndADeclineGivesNothing()
+    public async Task ALocaleWhereTheUserMayNotChangeTheFieldIsLeftOutAndACancelGivesNothing()
     {
         Server.ReadOnlyIn.Add("es");
 
         var (result, panel) = Run(Action, Context("title", new JsonObject { ["title"] = "Ships" }));
 
-        panel.WaitForAssertion(() => panel.FindAll("select option").Select(option => option.TextContent).ShouldBe(["français (fr)"]));
+        panel.WaitForAssertion(() => panel.FindAll(".fl-radio-group__label").Select(option => option.TextContent).ShouldBe(["français (fr)"]));
         Server.Requests.Where(request => request.Path == "me/access").Select(request => request.Locale).ShouldBe(["fr", "es"]);
-        Button(panel, "Suggest").HasAttribute("disabled").ShouldBeFalse();
-        Button(panel, "Suggest").Click();
-        Server.Done("Navires");
-        panel.WaitForAssertion(() => Buttons(panel).ShouldContain("Decline"));
-        Button(panel, "Decline").Click();
-        await ClosedAsync(panel);
+        Button(panel, "Translate").HasAttribute("disabled").ShouldBeFalse();
+        await ClickAsync(panel, "Cancel");
 
         (await result).ShouldBeSameAs(FieldActionResult.Unchanged);
+        panel.WaitForAssertion(() => Overlays.Shown.ShouldBeEmpty());
     }
 
-    // From another locale, the site's default is a target as any other, and the locale shown never is.
-    [Fact]
-    public void TheLocaleTheFormShowsIsNeverATarget()
-    {
-        var (_, panel) = Run(Action, Context("summary", new JsonObject { ["summary"] = "Des navires." }, locale: "fr"));
-
-        panel.WaitForAssertion(() => panel.FindAll("select option").Select(option => option.TextContent).ShouldBe(["", "English (en)", "español (es)"]));
-    }
-
-    // A type that is not localized, an entry not created yet, an empty field and a site where the caller may change the field
-    // in no other locale offer no translation.
+    // A type that is not localized, an entry not created yet, a side panel, an empty field and a site where the caller may
+    // change the field in no other locale offer no translation; the first four read nothing.
     [Fact]
     public async Task TranslateIsNotOfferedWhereThereIsNoOtherLocaleToWriteIn()
     {
         (await Action.AppliesToAsync(Context("title", new JsonObject { ["title"] = "Ships" }, locale: null), Token)).ShouldBeFalse();
         (await Action.AppliesToAsync(Context("title", new JsonObject { ["title"] = "Ships" }, created: false), Token)).ShouldBeFalse();
+        (await Action.AppliesToAsync(Context("title", new JsonObject { ["title"] = "Ships" }, inSidePanel: true), Token)).ShouldBeFalse();
         (await Action.AppliesToAsync(Context("title", new JsonObject { ["title"] = " " }), Token)).ShouldBeFalse();
         Server.Requests.ShouldBeEmpty();
 
         Server.ReadOnlyIn.UnionWith(["fr", "es"]);
+        (await Action.AppliesToAsync(Context("title", new JsonObject { ["title"] = "Ships" }), Token)).ShouldBeFalse();
+    }
+
+    // The menu asks whether the action applies and then runs it: the access of each locale is read once for both.
+    [Fact]
+    public async Task TheAccessOfEachLocaleIsReadOnceForTheMenuAndTheRun()
+    {
+        var action = Action;
+        var context = Context("title", new JsonObject { ["title"] = "Ships" });
+        (await action.AppliesToAsync(context, Token)).ShouldBeTrue();
+
+        var (_, panel) = Run(action, context);
+
+        panel.WaitForAssertion(() => panel.FindAll(".fl-radio-group__label").Count.ShouldBe(2));
+        Server.Requests.Where(request => request.Path == "me/access").Select(request => request.Locale).ShouldBe(["fr", "es"]);
+    }
+
+    // A read of the access that times out offers no locale, as one that fails, and the menu goes on.
+    [Fact]
+    public async Task AnAccessReadThatTimesOutOffersNoTranslation()
+    {
+        Server.AccessFailure = new TaskCanceledException("The read timed out.");
+
+        (await Action.AppliesToAsync(Context("title", new JsonObject { ["title"] = "Ships" }), Token)).ShouldBeFalse();
+
+        Server.AccessFailure = new HttpRequestException("The network is down.");
         (await Action.AppliesToAsync(Context("title", new JsonObject { ["title"] = "Ships" }), Token)).ShouldBeFalse();
     }
 }

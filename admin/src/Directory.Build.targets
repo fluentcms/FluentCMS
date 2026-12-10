@@ -1,5 +1,8 @@
 <Project>
 
+  <!-- The targets of the repository, which a Directory.Build.targets nearer to a project hides. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.targets', '$(MSBuildThisFileDirectory)../'))" />
+
   <!-- The pseudo-cultures in the browser (spec 4.17, AQ14), for the end-to-end and accessibility checks only. With
        -p:FluentCmsAdminPseudoCultures=true on the build and the publish, each neutral resource file of an admin project gets
        an en-XA and an ar-XB file in obj, marked as admin/eng/PseudoCulture.cs marks them, which become satellite assemblies.
@@ -38,6 +41,16 @@
     <ItemGroup>
       <FileWrites Include="$(_FluentCmsPseudoResourcesRoot)**\*.resx" />
     </ItemGroup>
+  </Target>
+
+  <!-- A neutral file that the SDK names otherwise than by its folder, such as one whose class has another namespace, would stay
+       English in the pseudo-cultures without a word. -->
+  <Target Name="FluentCmsCheckPseudoNames" AfterTargets="CreateManifestResourceNames" Condition="'$(FluentCmsAdminPseudoCultures)' == 'true' And '@(_FluentCmsNeutralResource)' != ''">
+    <PropertyGroup>
+      <_FluentCmsManifestNames>;@(EmbeddedResource->WithMetadataValue('WithCulture', 'false')->'%(ManifestResourceName)');</_FluentCmsManifestNames>
+    </PropertyGroup>
+    <Error Condition="!$(_FluentCmsManifestNames.Contains(';%(_FluentCmsNeutralResource.PseudoName);'))"
+      Text="%(_FluentCmsNeutralResource.Identity) is not named %(_FluentCmsNeutralResource.PseudoName), the name its pseudo-cultures take from its folder, so it would stay English in them. Put it in the folder of its namespace." />
   </Target>
 
   <!-- The resolution of references finds a satellite assembly in a folder named for a culture of the runtime's list only, so

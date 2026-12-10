@@ -4,10 +4,30 @@
 @attribute [AdminPage("/reviews/new", Permission = "reviews.notes.create")]
 @inject IAdminFormats Formats
 
-<CmsCard Title="Review">
-    <p>@Id</p>
-    <p class="review-written"><time datetime="@Written.ToString("O", System.Globalization.CultureInfo.InvariantCulture)">@Formats.FormatDateTime(Written)</time> @Formats.TimeZoneId</p>
-</CmsCard>
+<div class="fl-stack fl-app-shell__page">
+    <header class="fl-page-header">
+        <FlButton class="fl-page-header__back" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.ArrowLeft" DirectionalIcon Label="Back to Reviews" Href="reviews" />
+        <div class="fl-page-header__main">
+            <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">@(Id is null ? "New review" : "Review")</h1></div>
+        </div>
+    </header>
+
+    <FlCard Title="Review">
+        <dl class="fl-description-list admin-facts">
+            @if (Id is { } id)
+            {
+                <div class="fl-description-list__item">
+                    <dt>Id</dt>
+                    <dd><code dir="ltr">@id</code></dd>
+                </div>
+            }
+            <div class="fl-description-list__item">
+                <dt>Written</dt>
+                <dd class="review-written"><time datetime="@Written.ToString("O", System.Globalization.CultureInfo.InvariantCulture)">@Formats.FormatDateTime(Written)</time> @Formats.TimeZoneId</dd>
+            </div>
+        </dl>
+    </FlCard>
+</div>
 
 @code {
     // When the review was written, as a half reads a moment from its API: shown in the user's time zone and formats.

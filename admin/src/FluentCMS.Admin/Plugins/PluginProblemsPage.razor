@@ -4,21 +4,29 @@
 @inject AdminPluginCatalog Catalog
 @inject IStringLocalizer<AdminResources> L
 
-<h1 tabindex="-1">@L["Plugins.Problems.Heading"]</h1>
-@if (Catalog.Problems.Count == 0)
-{
-    <p>@L["Plugins.Problems.None"]</p>
-}
-else
-{
-    <p>@L["Plugins.Problems.Intro"]</p>
-    <ul>
-        @foreach (var problem in Catalog.Problems)
-        {
-            <li>@Describe(problem)</li>
-        }
-    </ul>
-}
+<div class="fl-stack fl-app-shell__page">
+    <header class="fl-page-header">
+        <div class="fl-page-header__main">
+            <div class="fl-page-header__heading">
+                <h1 class="fl-page-header__title" tabindex="-1">@L["Plugins.Problems.Heading"]</h1>
+                @if (Catalog.Problems.Count > 0)
+                {
+                    <span class="fl-page-header__count">@Catalog.Problems.Count</span>
+                }
+            </div>
+            <p class="fl-page-header__subtitle">@L[Catalog.Problems.Count == 0 ? "Plugins.Problems.None" : "Plugins.Problems.Intro"]</p>
+        </div>
+    </header>
+    @if (Catalog.Problems.Count > 0)
+    {
+        <FlAlert Tone="FlTone.Warning" Announce="false">
+            @foreach (var problem in Catalog.Problems)
+            {
+                <p>@Describe(problem)</p>
+            }
+        </FlAlert>
+    }
+</div>
 
 @code {
     private string Describe(PluginProblem problem) => problem.Kind switch

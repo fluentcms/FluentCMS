@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using FluentCMS.Admin.Api;
 using FluentCMS.Admin.Content;
+using FluentCMS.Admin.Editor;
 using Shouldly;
 using Xunit;
 

@@ -17,6 +17,9 @@ public sealed class ListFilterRegistry
 
     private readonly Dictionary<string, (ListFilterDefinition One, ListFilterDefinition? List)> _filters = new(StringComparer.Ordinal);
 
+    // The core field types' filters, which a core type keeps where an admin half that names its own may not be used.
+    private readonly Dictionary<string, (ListFilterDefinition One, ListFilterDefinition? List)> _core;
+
     /// <summary>Initializes a registry that holds the filters of the core field types.</summary>
     public ListFilterRegistry()
     {
@@ -42,6 +45,7 @@ public sealed class ListFilterRegistry
         FilterOperator[] relation = [FilterOperator.Equal, FilterOperator.In, FilterOperator.IsNull, FilterOperator.IsNotNull];
         Add("relation", FilterOperand.Id, relation, relation);
         Add("blocks", FilterOperand.Option, FilterOperator.HasBlock, FilterOperator.IsNull, FilterOperator.IsNotNull);
+        _core = new(_filters, StringComparer.Ordinal);
     }
 
     /// <summary>
@@ -81,7 +85,7 @@ public sealed class ListFilterRegistry
     /// <summary>
     /// Declares a field type whose operators an admin half names with <c>Add</c> when it is loaded. While
     /// <paramref name="isAvailable"/> answers <see langword="false"/>, as when the half's plugin is disabled in the site,
-    /// the type is offered no filter.
+    /// the type is offered no filter, or the core one for a core field type.
     /// </summary>
     /// <param name="fieldType">The field type, as <see cref="SchemaFieldDescription.Type"/> names it.</param>
     /// <param name="isAvailable">Whether the half may be used now.</param>
@@ -104,7 +108,8 @@ public sealed class ListFilterRegistry
     public ListFilterDefinition? Find(SchemaFieldDescription field)
     {
         ArgumentNullException.ThrowIfNull(field);
-        if (field.Hidden || (_lazy.TryGetValue(field.Type, out var lazy) && !lazy.IsAvailable()) || !_filters.TryGetValue(field.Type, out var filter))
+        var named = _lazy.TryGetValue(field.Type, out var lazy) && !lazy.IsAvailable() ? _core : _filters;
+        if (field.Hidden || !named.TryGetValue(field.Type, out var filter))
         {
             return null;
         }

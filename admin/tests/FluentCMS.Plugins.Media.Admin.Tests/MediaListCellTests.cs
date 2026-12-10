@@ -8,6 +8,8 @@ namespace FluentCMS.Plugins.Media.Admin.Tests;
 
 public sealed class MediaListCellTests : MediaTestContext
 {
+    public MediaListCellTests() => UseComponents();
+
     [Fact]
     public void APopulatedImageShowsItsThumbnailAndTitle()
     {
@@ -23,7 +25,7 @@ public sealed class MediaListCellTests : MediaTestContext
     }
 
     [Fact]
-    public void SeveralAssetsShowTheFirstAndHowManyMore()
+    public void SeveralAssetsShowTheFirstAndHowManyMoreAsABadge()
     {
         var cut = Cell(new JsonArray(
             Populated(Guid.NewGuid(), "a.png", "image/png"),
@@ -31,18 +33,26 @@ public sealed class MediaListCellTests : MediaTestContext
             Populated(Guid.NewGuid(), "c.png", "image/png")));
 
         cut.Find(".media-cell-name").TextContent.ShouldBe("a.png");
-        cut.Find(".media-cell-more").TextContent.ShouldBe("+2 more");
+        cut.Find(".fl-badge.media-cell-more").TextContent.ShouldBe("+2 more");
     }
 
     [Fact]
-    public void AFileThatIsNotAnImageOrAnAssetTheReadDidNotPopulateShowsNoImage()
+    public void AFileThatIsNotAnImageAPrivateFileOrAnAssetTheReadDidNotPopulateShowsAnIcon()
     {
         Cell(Populated(Guid.NewGuid(), "guide.pdf", "application/pdf")).FindAll("img").ShouldBeEmpty();
+
+        var hidden = Populated(Guid.NewGuid(), "contract.png", "image/png");
+        hidden["urls"] = null;
+        var locked = Cell(hidden);
+        locked.FindAll("img").ShouldBeEmpty();
+        locked.Find(".media-cell-name").TextContent.ShouldBe("contract.png");
 
         var id = Guid.NewGuid();
         var reference = Cell(new JsonObject { ["id"] = id.ToString("D"), ["type"] = "media" });
         reference.FindAll("img").ShouldBeEmpty();
         reference.Find(".media-cell-name").TextContent.ShouldBe(id.ToString("D"));
+        // The lock of the private file is another drawing than the file icon.
+        locked.Find(".admin-thumb svg").InnerHtml.ShouldNotBe(reference.Find(".admin-thumb svg").InnerHtml);
     }
 
     [Fact]

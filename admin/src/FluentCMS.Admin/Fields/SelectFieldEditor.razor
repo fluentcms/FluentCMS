@@ -1,92 +1,101 @@
-@* The editor of a select field, from the options of its settings. One value: a dropdown, which an optional field can clear;
-   the wrapped set has no radio group. Several: a checkbox per option, in a box that scrolls from five options on; the
-   values are sent in the order of the options. A value the options no longer list, which the server refuses on every save,
-   is shown, marked so, and can be taken off. *@
+@* The editor of a select field, from the options of its settings. One value: a select, whose empty option, "None" unless the
+   field has a placeholder, an optional field keeps to clear it; read-only, the value in a read-only input. Several: a row of
+   checkboxes, one per option; the values are sent in the order of the options. A value the options no longer list, which the
+   server refuses on every save, is shown, marked so, and can be taken off. *@
 @inherits FieldEditorBase
 @inject IStringLocalizer<AdminResources> L
 
 @if (!Field.Multiple)
 {
-    <CmsSelect @ref="select"
-               Label="@Label"
-               Help="@Help"
-               Error="@ErrorText"
-               Required="@Required"
-               ReadOnly="@ReadOnly"
-               Placeholder="@Placeholder"
-               Clearable="@(!Required)"
-               Options="@Choices"
-               Value="@FieldValues.Text(Value)"
-               ValueChanged="@(value => ChangeAsync(FieldValues.FromText(value)))"
-               OnBlur="@OnBlur" />
+    <FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@ErrorText" Help="@Help">
+        @if (ReadOnly)
+        {
+            <FlTextInput id="@id"
+                         ReadOnly="true"
+                         Value="@(Single is { } value ? OptionLabel(value) : L["Content.Form.NoValue"])"
+                         ValueExpression="@(() => empty)" />
+        }
+        else
+        {
+            <FlSelect @ref="select"
+                      id="@id"
+                      Options="@Choices"
+                      Placeholder="@(Required ? Placeholder : Placeholder ?? L["Content.Field.None"])"
+                      Value="@Single"
+                      ValueChanged="@ChangeSingleAsync"
+                      ValueExpression="@(() => empty)"
+                      @onblur="OnBlur" />
+        }
+    </FieldFrame>
 }
 else
 {
-    <fieldset @ref="group"
-              class="@(Options.Count >= 5 ? "cms-field field-choices field-choices-many" : "cms-field field-choices")"
-              tabindex="-1"
-              aria-describedby="@DescribedBy"
-              @onfocusin="@focus.Entered"
-              @onfocusout="@(() => focus.LeftAsync(OnBlur))">
-        <legend class="cms-field-label">
-            @Label
-            @if (Required)
+    <FieldFrame Id="@id" Label="@Label" Group="true" Required="@Required" Error="@ErrorText" Help="@Help">
+        <div class="fl-cluster fl-cluster--gap-4" @onfocusin="@focus.Entered" @onfocusout="@(() => focus.LeftAsync(OnBlur))">
+            @for (var index = 0; index < boxes.Count; index++)
             {
-                <span class="cms-field-required" aria-hidden="true"> *</span>
-            }
-        </legend>
-        <div class="field-choices-list">
-            @foreach (var option in Choices)
-            {
-                <CmsCheckbox @key="option.Value"
-                             Label="@option.Text"
-                             ReadOnly="@ReadOnly"
-                             MarkedInvalid="@(ErrorText is not null)"
-                             DescribedBy="@DescribedBy"
-                             Value="@Chosen.Contains(option.Value)"
-                             ValueChanged="@(on => ToggleAsync(option.Value, on))" />
+                var box = boxes[index];
+                <FlCheckbox @key="box.Value"
+                            @ref="box.Input"
+                            id="@(index == 0 ? id : $"{id}-{index + 1}")"
+                            Label="@box.Text"
+                            Disabled="@ReadOnly"
+                            Value="@box.On"
+                            ValueChanged="@(on => ToggleAsync(box.Value, on))"
+                            ValueExpression="@(() => box.On)" />
             }
         </div>
-        @if (ErrorText is not null)
-        {
-            <span id="@messageId" class="cms-field-message cms-field-message-error">@ErrorText</span>
-        }
-        else if (Help is not null)
-        {
-            <span id="@messageId" class="cms-field-message">@Help</span>
-        }
-    </fieldset>
+    </FieldFrame>
 }
 
 @code {
-    private readonly string messageId = ElementIds.Next("field-message");
+    private readonly string ownId = ElementIds.Next("field");
+    private string id => Parts?.Id ?? ownId;
+    private readonly string? empty = null;
     private readonly GroupFocus focus = new();
-    private CmsSelect? select;
-    private ElementReference group;
+    private FlSelect? select;
     private SchemaFieldDescription? optionsOf;
+    private IReadOnlyList<string> options = [];
+    private List<Box> boxes = [];
 
-    private IReadOnlyList<CmsOption> Options { get; set; } = [];
+    private string? Single => FieldValues.Text(Value);
 
     private IReadOnlyList<string> Chosen => FieldValues.Strings(Value);
 
-    private IEnumerable<CmsOption> Unlisted =>
-        Chosen.Where(value => !Options.Any(option => option.Value == value)).Select(value => new CmsOption(value, L["Content.Field.NotAnOption", value]));
+    private IEnumerable<string> Unlisted => Chosen.Where(value => value.Length > 0 && !options.Contains(value)).Distinct(StringComparer.Ordinal);
 
-    private IReadOnlyList<CmsOption> Choices => [.. Options, .. Unlisted];
-
-    private string? DescribedBy => ErrorText is null && Help is null ? null : messageId;
+    private IReadOnlyList<FlSelectOption> Choices => [.. options.Concat(Unlisted).Select(value => new FlSelectOption(value, OptionLabel(value)))];
 
     protected override void OnParametersSet()
     {
         if (!ReferenceEquals(optionsOf, Field))
         {
             optionsOf = Field;
-            Options = [.. FieldValues.Options(Field).Select(option => new CmsOption(option, option))];
+            options = [.. FieldValues.Options(Field).Where(option => option.Length > 0).Distinct(StringComparer.Ordinal)];
+        }
+
+        if (Field.Multiple)
+        {
+            var chosen = Chosen;
+            boxes = [.. options.Concat(Unlisted).Select(value => new Box(value, OptionLabel(value), chosen.Contains(value)))];
         }
     }
 
-    public override ValueTask FocusAsync() =>
-        select?.FocusAsync() ?? (group.Context is null ? ValueTask.CompletedTask : group.FocusAsync());
+    public override async ValueTask FocusAsync()
+    {
+        if (select is not null)
+        {
+            await select.FocusAsync();
+        }
+        else if (boxes.FirstOrDefault()?.Input is { } first)
+        {
+            await first.FocusAsync();
+        }
+    }
+
+    private string OptionLabel(string value) => options.Contains(value) ? value : L["Content.Field.NotAnOption", value];
+
+    private Task ChangeSingleAsync(string? value) => ChangeAsync(FieldValues.FromText(value));
 
     private Task ToggleAsync(string option, bool on)
     {
@@ -100,8 +109,18 @@ else
             chosen.Remove(option);
         }
 
-        var listed = Options.Select(item => item.Value).ToList();
-        var ordered = listed.Where(chosen.Contains).Concat(Chosen.Where(value => !listed.Contains(value) && chosen.Contains(value)));
+        var ordered = options.Where(chosen.Contains).Concat(Chosen.Where(value => !options.Contains(value) && chosen.Contains(value)));
         return ChangeAsync(new JsonArray([.. ordered.Select(value => (JsonNode)JsonValue.Create(value))]));
+    }
+
+    private sealed class Box(string value, string text, bool on)
+    {
+        public string Value { get; } = value;
+
+        public string Text { get; } = text;
+
+        public bool On { get; } = on;
+
+        public FlCheckbox? Input { get; set; }
     }
 }

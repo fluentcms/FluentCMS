@@ -42,7 +42,7 @@ A Blazor WebAssembly app generated from the schema and driven only by the Manage
 
 ## Decisions this category forces
 
-- [ ] Component library: a commercial-free open source set (MudBlazor, Fluent UI Blazor, Radzen community) or an in-house minimal set over Tailwind. Recommendation: Fluent UI Blazor for accessibility and Microsoft alignment, wrapped behind FluentCMS components so it can be swapped.
+- [ ] Component library: a commercial-free open source set (MudBlazor, Fluent UI Blazor, Radzen community) or an in-house minimal set over Tailwind. Recommendation: Fluent UI Blazor for accessibility and Microsoft alignment, wrapped behind FluentCMS components so it can be swapped. Since replaced: [decision record 0010](../../decisions/0010-admin-on-fluentcms-components.md) puts the admin on `FluentCMS.Components`.
 - [ ] Rich text editor engine: Tiptap/ProseMirror via JS interop (mature, matches the JSON format decision) or a pure Blazor editor (no interop, far more work). Recommendation: Tiptap via interop, as Umbraco does.
 - [ ] Preview protocol: per-type preview URL template with a signed preview token, plus `postMessage` for live preview later. Recommendation: decide the message contract now so live preview is additive.
 - [ ] Lazy loading granularity: per plugin assembly, or per admin area. Recommendation: per plugin assembly using Blazor's `LazyAssemblyLoader`.

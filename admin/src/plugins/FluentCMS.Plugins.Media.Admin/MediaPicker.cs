@@ -6,7 +6,8 @@ using Microsoft.AspNetCore.Components;
 namespace FluentCMS.Plugins.Media.Admin;
 
 // The media picker other halves and the admin ask for (spec 5.2): MediaPickerDialog shown over the page through the shell's
-// overlays, answered when the dialog has closed and given focus back to the control that opened it.
+// overlays. It answers as soon as the user chooses or cancels, and the dialog leaves the page once it has rendered closed,
+// so that no closed picker keeps listening for drops and pastes.
 [AdminService(typeof(IMediaPicker))]
 public sealed class MediaPicker(IAdminOverlays overlays) : IMediaPicker
 {
@@ -15,24 +16,23 @@ public sealed class MediaPicker(IAdminOverlays overlays) : IMediaPicker
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
         var answer = new TaskCompletionSource<IReadOnlyList<MediaPickerItem>?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var shown = overlays.Show(builder =>
+        IDisposable? shown = null;
+        shown = overlays.Show(builder =>
         {
             builder.OpenComponent<MediaPickerDialog>(0);
             builder.AddComponentParameter(1, nameof(MediaPickerDialog.Request), request);
             builder.AddComponentParameter(2, nameof(MediaPickerDialog.OnDone), (Action<IReadOnlyList<MediaPickerItem>?>)(items => answer.TrySetResult(items)));
+            builder.AddComponentParameter(3, nameof(MediaPickerDialog.OnClosed), (Action)(() => shown?.Dispose()));
             builder.CloseComponent();
         });
 
-        try
+        using (cancellationToken.Register(() =>
         {
-            using (cancellationToken.Register(() => answer.TrySetResult(null)))
-            {
-                return await answer.Task;
-            }
-        }
-        finally
-        {
+            answer.TrySetResult(null);
             shown.Dispose();
+        }))
+        {
+            return await answer.Task;
         }
     }
 }

@@ -1,24 +1,23 @@
-@* The generated form of one block or component (spec 4.8): each field that is not hidden and that its condition shows, with
-   the registered editor of its type, the errors at its path with the path made relative to the field, and its lengths,
-   range and pattern checked as it is left. A change writes a copy of the block, so its type and id go with it. Errors at
-   the block itself, such as a repeated id, are shown above its fields. The forms around a field copy their values on every
-   change, so a form whose block and errors are equal to those it drew does not draw again. *@
+@* The generated form of one block or component (spec 4.8; admin/design/entry-singleton.html,
+   entry-rich-text.html#block-form-dialog): each field that is not hidden and that its condition shows, on the grid of the
+   form's fields at the width the schema gives it, with the registered editor of its type, the errors at its path with the
+   path made relative to the field, and its lengths, range and pattern checked as it is left. Each editor gets the parts of
+   its own field, never those of the field that holds the block. A change writes a copy of the block, so its type and id go
+   with it. Errors at the block itself, such as a repeated id, are shown above its fields. The forms around a field copy their
+   values on every change, so a form whose block and errors are equal to those it drew does not draw again. *@
 @inherits BlockFormBase
 @inject FieldEditorRegistry Editors
 @inject IStringLocalizer<AdminResources> L
 
 <CascadingValue Name="@NestedValues.Nesting" Value="@(Nesting + 1)" IsFixed="true">
-    <div class="block-form">
+    <div class="admin-fields">
         @foreach (var error in Errors.Where(error => !string.IsNullOrEmpty(error.Path) && NestedValues.Under(error.Path, Path) && !FieldErrorPaths(error.Path!)))
         {
-            <p class="cms-field-message cms-field-message-error">@error.Message</p>
+            <p class="fl-field__error"><FlIcon Icon="FlIcons.CircleAlert" Size="FlSize.Small" />@error.Message</p>
         }
         @if (loaded)
         {
-            @foreach (var field in Shown)
-            {
-                <div @key="field.Name">@Editor(field)</div>
-            }
+            @Fields
         }
     </div>
 </CascadingValue>
@@ -33,7 +32,7 @@
     private (JsonObject? Value, IReadOnlyList<ApiProblemError> Errors, string Path, bool ReadOnly, string? Locale, string Direction)? drawn;
 
     [CascadingParameter(Name = NestedValues.Nesting)]
-    public int Nesting { get; set; }
+    private int Nesting { get; set; }
 
     private JsonObject Values => Value ?? [];
 
@@ -54,7 +53,8 @@
         }
 
         (loadedFor, loaded) = (BlockType, false);
-        await PluginFieldTypes.LoadAsync(BlockType.Fields.Where(field => Editors.Find(field.Type) is null), async field => await Editors.FindAsync(field.Type));
+        // Every type, since a half may provide the editor of a core type, which has its core editor until the half loads.
+        await PluginFieldTypes.LoadAsync(BlockType.Fields, async field => await Editors.FindAsync(field.Type));
         loaded = loadedFor == BlockType;
     }
 
@@ -132,6 +132,21 @@
             findings.Remove(field.Name);
         }
     }
+
+    // Each field's own parts, its place in the grid and nothing else, so that those of the field holding the block, its mark
+    // and its actions, stop here.
+    private RenderFragment Fields => builder =>
+    {
+        foreach (var shown in Shown)
+        {
+            var span = ContentFormLayout.Span(shown);
+            builder.OpenComponent<CascadingValue<FieldParts?>>(0);
+            builder.SetKey(shown.Name);
+            builder.AddComponentParameter(1, nameof(CascadingValue<FieldParts?>.Value), span < ContentFormLayout.Columns ? new FieldParts { Class = $"admin-span-{span}" } : null);
+            builder.AddComponentParameter(2, nameof(CascadingValue<FieldParts?>.ChildContent), Editor(shown));
+            builder.CloseComponent();
+        }
+    };
 
     [return: DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)]
     private System.Type EditorOf(SchemaFieldDescription field) =>

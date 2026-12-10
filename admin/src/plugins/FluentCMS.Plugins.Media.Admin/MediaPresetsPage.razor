@@ -1,203 +1,245 @@
-@* The image presets of the site (spec 4.14), for a caller with media.presets.manage: each a named set of transform
-   parameters that a URL applies with preset=. A preset is added or changed with PUT /media/presets/{name}, which replaces
-   it whole, and deleted after a confirmation. *@
-@page "/media/presets"
-@attribute [AdminPage("/media/presets", Permission = "media.presets.manage")]
+@* The image presets of the site (spec 4.14; admin/design/media-presets.html), for a caller with media.presets.manage: each a
+   named size and format that an image URL asks for with preset=. A preset is added or changed in a dialog with
+   PUT /media/presets/{name}, which replaces it whole, and deleted after a confirmation. *@
+@attribute [Route(PageRoute)]
+@attribute [AdminPage(PageRoute, Permission = "media.presets.manage", AllResources = true, Group = "Media.Page.Heading")]
 @attribute [AdminMenuItem("Media.Presets.Menu", Section = AdminSection.Media, Icon = "settings", Order = 1)]
 @inject IManagementApi Api
-@inject IAnnouncer Announcer
+@inject IFlToastService Toasts
 @inject IStringLocalizer<MediaResources> L
 
-<div class="media-presets">
-    <h1 tabindex="-1">@L["Media.Presets.Heading"]</h1>
-    <p>@L["Media.Presets.Intro"]</p>
-
-    @if (problem is { } failure)
-    {
-        <p class="media-presets-error" role="alert">@failure</p>
-    }
-
-    @if (presets is null)
-    {
-        <p>@L["Media.Presets.Loading"]</p>
-    }
-    else if (presets.Count == 0)
-    {
-        <p>@L["Media.Presets.None"]</p>
-    }
-    else
-    {
-        <table class="media-presets-table">
-            <caption class="cms-visually-hidden">@L["Media.Presets.Heading"]</caption>
-            <thead>
-                <tr>
-                    <th scope="col">@L["Media.Presets.Name"]</th>
-                    <th scope="col">@L["Media.Presets.Parameters"]</th>
-                    <th scope="col"><span class="cms-visually-hidden">@L["Media.Presets.Actions"]</span></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var preset in presets)
+<div class="fl-stack fl-app-shell__page">
+    <header class="fl-page-header">
+        <div class="fl-page-header__main">
+            <div class="fl-page-header__heading">
+                <h1 class="fl-page-header__title" tabindex="-1">@L["Media.Presets.Heading"]</h1>
+                @if (presets is { Count: > 0 } shown)
                 {
-                    <tr>
-                        <th scope="row">@preset.Name</th>
-                        <td>@Describe(preset.Options)</td>
-                        <td>
-                            <CmsButton Icon="CmsIconName.Edit" Label="@L["Media.Presets.Edit", preset.Name]" OnClick="@(() => Edit(preset))" />
-                            <CmsButton Icon="CmsIconName.Delete" Label="@L["Media.Presets.Delete", preset.Name]" OnClick="@(() => StartDelete(preset.Name))" />
-                        </td>
-                    </tr>
+                    <span class="fl-page-header__count">@MediaFormat.Number(shown.Count)<span class="fl-visually-hidden">@L["Media.Presets.Count"]</span></span>
                 }
-            </tbody>
-        </table>
-    }
+            </div>
+            <p class="fl-page-header__subtitle">@L["Media.Presets.Intro"]</p>
+        </div>
+        <div class="fl-page-header__actions">
+            <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" OnClick="StartAdd" aria-haspopup="dialog">@L["Media.Presets.New"]</FlButton>
+        </div>
+    </header>
 
-    <form class="media-presets-form" @onsubmit="SaveAsync">
-        <h2>@L[editing ? "Media.Presets.ChangeHeading" : "Media.Presets.AddHeading"]</h2>
-        <CmsTextInput Label="@L["Media.Presets.Name"]" Help="@L["Media.Presets.NameHelp"]" Value="@name" ValueChanged="@(value => name = value)" ReadOnly="@editing" Required="true" Error="@ErrorOf("name")" />
-        <CmsNumberInput Label="@L["Media.Presets.Width"]" Value="@width" ValueChanged="@(value => width = value)" WholeNumbers="true" AllowNegative="false" Error="@ErrorOf("width")" />
-        <CmsNumberInput Label="@L["Media.Presets.Height"]" Value="@height" ValueChanged="@(value => height = value)" WholeNumbers="true" AllowNegative="false" Error="@ErrorOf("height")" />
-        <CmsSelect Label="@L["Media.Presets.Fit"]" Options="@Fits" Value="@fit" ValueChanged="@(value => fit = value)" Clearable="true" Error="@ErrorOf("fit")" />
-        <CmsNumberInput Label="@L["Media.Presets.Quality"]" Help="@L["Media.Presets.QualityHelp"]" Value="@quality" ValueChanged="@(value => quality = value)" WholeNumbers="true" AllowNegative="false" Error="@ErrorOf("quality")" />
-        <CmsSelect Label="@L["Media.Presets.Format"]" Options="@Formats" Value="@format" ValueChanged="@(value => format = value)" Clearable="true" Error="@ErrorOf("format")" />
-        @if (formError is { } error)
-        {
-            <p class="media-presets-error" role="alert">@error</p>
-        }
-        <div class="media-presets-buttons">
-            <CmsButton Appearance="CmsButtonAppearance.Primary" Submit="true" Disabled="@(busy || string.IsNullOrWhiteSpace(name))">@L[editing ? "Media.Presets.SaveChange" : "Media.Presets.Add"]</CmsButton>
-            @if (editing)
+    <section class="fl-card" aria-label="@L["Media.Presets.Heading"]">
+        <div class="fl-card__body fl-card__body--flush">
+            @if (problem is { } failed)
             {
-                <CmsButton OnClick="Reset">@L["Media.Dialog.Cancel"]</CmsButton>
+                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@L["Media.Presets.Failed"]" Text="@failed">
+                    <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="ReadAsync">@L["Media.Browser.TryAgain"]</FlButton></Actions>
+                </FlEmptyState>
+            }
+            else
+            {
+                <FlTable TRow="MediaPresetInfo" Label="@L["Media.Presets.Heading"]" Rows="@(presets ?? [])" RowId="@(preset => preset.Name)" Columns="@Columns" Flush Busy="@(presets is null)">
+                    <Empty>
+                        <FlEmptyState Size="FlSize.Small" Icon="FlIcons.SlidersHorizontal" Title="@L["Media.Presets.None"]" Text="@L["Media.Presets.NoneText"]">
+                            <Actions><FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" OnClick="StartAdd" aria-haspopup="dialog">@L["Media.Presets.New"]</FlButton></Actions>
+                        </FlEmptyState>
+                    </Empty>
+                </FlTable>
             }
         </div>
-    </form>
+    </section>
 </div>
 
-<CmsDialog Title="@L["Media.Presets.DeleteTitle"]" Open="@(deleting is not null)" OpenChanged="@(open => { if (!open) deleting = null; })">
+<FlDialog id="media-preset-dialog" Title="@(changing is { } name ? L["Media.Presets.ChangeTitle", name].Value : L["Media.Presets.New"].Value)" Open="@editing" OnClose="@(() => editing = false)">
     <ChildContent>
-        <p>@L["Media.Presets.DeleteText", deleting ?? ""]</p>
-        @if (dialogError is { } error)
+        <form id="media-preset-form" class="fl-stack fl-stack--gap-4" @onsubmit="SaveAsync">
+            @if (formError is { } error)
+            {
+                <FlAlert Tone="FlTone.Danger" Assertive Title="@L["Media.Presets.SaveFailed"]">@error</FlAlert>
+            }
+            <FlField Label="@L["Media.Presets.Name"]" Required="@(changing is null)" Error="@ErrorOf("name")" Help="@L[changing is null ? "Media.Presets.NameHelp" : "Media.Presets.NameFixed"]">
+                <FlTextInput @bind-Value="draft.Name" UpdateOnInput ReadOnly="@(changing is not null)" MaxLength="64" autocomplete="off" spellcheck="false" autofocus="@(changing is null)" />
+            </FlField>
+            <div class="admin-preset__size">
+                <FlField Label="@L["Media.Presets.Width"]" Help="@L["Media.Presets.Pixels"]" Error="@ErrorOf("width")">
+                    <FlNumberInput TValue="int?" @bind-Value="draft.Width" Min="1" Max="16384" />
+                </FlField>
+                <FlField Label="@L["Media.Presets.Height"]" Help="@L["Media.Presets.Pixels"]" Error="@ErrorOf("height")">
+                    <FlNumberInput TValue="int?" @bind-Value="draft.Height" Min="1" Max="16384" />
+                </FlField>
+            </div>
+            <p class="fl-field__help">@L["Media.Presets.SizeHelp"]</p>
+            <FlField Label="@L["Media.Presets.Fit"]" Help="@L["Media.Presets.FitHelp"]" Error="@ErrorOf("fit")">
+                <FlSelect Options="@Fits" Placeholder="@L["Media.Presets.Default"]" @bind-Value="draft.Fit" />
+            </FlField>
+            <FlField Label="@L["Media.Presets.Quality"]" Help="@L["Media.Presets.QualityHelp"]" Error="@ErrorOf("quality")">
+                <FlNumberInput TValue="int?" @bind-Value="draft.Quality" Min="1" Max="100" />
+            </FlField>
+            <FlField Label="@L["Media.Presets.Format"]" Help="@L["Media.Presets.FormatHelp"]" Error="@ErrorOf("format")">
+                <FlSelect Options="@Formats" Placeholder="@L["Media.Presets.Default"]" @bind-Value="draft.Format" />
+            </FlField>
+        </form>
+    </ChildContent>
+    <Footer>
+        <FlButton OnClick="@(() => editing = false)">@L["Media.Dialog.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="media-preset-form" Busy="@busy" Disabled="@(!CanSave)">
+            @L[changing is null ? "Media.Presets.Add" : "Media.Form.Save"]
+        </FlButton>
+    </Footer>
+</FlDialog>
+
+<FlDialog id="media-preset-delete-dialog" Title="@L["Media.Presets.DeleteTitle", deleting ?? ""]" Description="@L["Media.Presets.DeleteText"]" Alert Size="FlSize.Small"
+          Open="@(deleting is not null)" OnClose="@(() => deleting = null)">
+    <ChildContent>
+        @if (deleteError is { } error)
         {
-            <p class="media-presets-error" role="alert">@error</p>
+            <FlAlert Tone="FlTone.Danger" Assertive Title="@L["Media.Presets.DeleteFailed"]">@error</FlAlert>
         }
     </ChildContent>
-    <Actions>
-        <CmsButton Appearance="CmsButtonAppearance.Primary" Disabled="@busy" OnClick="DeleteAsync">@L["Media.Presets.DeleteConfirm"]</CmsButton>
-        <CmsButton OnClick="@(() => deleting = null)">@L["Media.Dialog.Cancel"]</CmsButton>
-    </Actions>
-</CmsDialog>
+    <Footer>
+        <FlButton OnClick="@(() => deleting = null)">@L["Media.Dialog.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Danger Icon="FlIcons.Trash2" Busy="@busy" OnClick="DeleteAsync">@L["Media.Presets.DeleteConfirm"]</FlButton>
+    </Footer>
+</FlDialog>
 
 @code {
+    public const string PageRoute = "/media/presets";
+
+    private static readonly string[] FitValues = ["contain", "cover", "fill"];
+    private static readonly string[] FormatValues = ["auto", "webp", "avif", "jpeg", "png"];
+    private static readonly string[] FieldPaths = ["name", "width", "height", "fit", "quality", "format"];
+
     private IReadOnlyList<MediaPresetInfo>? presets;
     private string? problem;
     private bool editing;
-    private string? name;
-    private decimal? width;
-    private decimal? height;
-    private string? fit;
-    private decimal? quality;
-    private string? format;
+    // The name of the preset being changed; null while one is added.
+    private string? changing;
+    private Draft draft = new();
+    private Draft original = new();
     private IReadOnlyList<ApiProblemError> errors = [];
     private string? formError;
     private string? deleting;
-    private string? dialogError;
+    private string? deleteError;
     private bool busy;
+
+    private sealed record Draft
+    {
+        public string? Name { get; set; }
+
+        public int? Width { get; set; }
+
+        public int? Height { get; set; }
+
+        public string? Fit { get; set; }
+
+        public int? Quality { get; set; }
+
+        public string? Format { get; set; }
+
+        public MediaPresetOptions Options => new() { Width = Width, Height = Height, Fit = Fit, Quality = Quality, Format = Format };
+    }
 
     private MediaApi Media => new(Api);
 
-    private IReadOnlyList<CmsOption> Fits =>
-        [.. new[] { "contain", "cover", "fill" }.Select(value => new CmsOption(value, L[$"Media.Presets.Fit.{value}"]))];
+    // Off until something changes, and while a new preset has no name.
+    private bool CanSave => !busy && draft != original && (changing is not null || MediaBrowseState.Text(draft.Name) is not null);
 
-    private IReadOnlyList<CmsOption> Formats =>
-        [.. new[] { "auto", "webp", "avif", "jpeg", "png" }.Select(value => new CmsOption(value, L[$"Media.Presets.Format.{value}"]))];
+    private IReadOnlyList<FlSelectOption> Fits => [.. FitValues.Select(value => new FlSelectOption(value, L[$"Media.Presets.Fit.{value}"]))];
+
+    private IReadOnlyList<FlSelectOption> Formats => [.. FormatValues.Select(value => new FlSelectOption(value, L[$"Media.Presets.Format.{value}"]))];
+
+    private IReadOnlyList<FlColumn<MediaPresetInfo>> Columns =>
+    [
+        new("name", L["Media.Presets.Name"], NameCell) { RowHeader = true },
+        new("size", L["Media.Presets.Size"], preset => @<text>@Size(preset.Options)</text>),
+        new("fit", L["Media.Presets.Fit"], preset => @<text>@Choice("Fit", preset.Options.Fit)</text>),
+        new("quality", L["Media.Presets.Quality"], preset => @<text>@(preset.Options.Quality is { } quality ? MediaFormat.Number(quality) : L["Media.Presets.Default"].Value)</text>) { Numeric = true },
+        new("format", L["Media.Presets.Format"], preset => @<text>@Choice("Format", preset.Options.Format)</text>),
+        new("actions", L["Media.Presets.Actions"], ActionsCell) { ActionsColumn = true },
+    ];
+
+    private RenderFragment NameCell(MediaPresetInfo preset) => __builder =>
+    {
+        <span class="fl-table__title"><button class="fl-link fl-link--quiet" type="button" aria-haspopup="dialog" @onclick="@(() => StartChange(preset))">@preset.Name</button></span>
+    };
+
+    private RenderFragment ActionsCell(MediaPresetInfo preset) => __builder =>
+    {
+        <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.Pencil" Label="@L["Media.Presets.Edit", preset.Name]" OnClick="@(() => StartChange(preset))" aria-haspopup="dialog" />
+        <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.Trash2" Label="@L["Media.Presets.Delete", preset.Name]" OnClick="@(() => StartDelete(preset.Name))" aria-haspopup="dialog" />
+    };
+
+    private string Size(MediaPresetOptions options) => (options.Width, options.Height) switch
+    {
+        ({ } width, { } height) => $"{MediaFormat.Number(width)} × {MediaFormat.Number(height)}",
+        ({ } width, null) => L["Media.Presets.SizeWide", MediaFormat.Number(width)],
+        (null, { } height) => L["Media.Presets.SizeHigh", MediaFormat.Number(height)],
+        _ => L["Media.Presets.SizeOriginal"],
+    };
+
+    private string Choice(string kind, string? value) => value is null ? L["Media.Presets.Default"] : L[$"Media.Presets.{kind}.{value}"];
 
     protected override Task OnInitializedAsync() => ReadAsync();
 
     private async Task ReadAsync()
     {
+        problem = null;
         try
         {
-            presets = await Media.PresetsAsync(CancellationToken.None);
-            problem = null;
+            presets = [.. (await Media.PresetsAsync(CancellationToken.None)).OrderBy(preset => preset.Name, StringComparer.Ordinal)];
         }
         catch (ApiProblemException failure)
         {
-            problem = MediaRefusal.Text(failure.Problem, L);
+            (presets, problem) = ([], MediaRefusal.Text(failure.Problem, L));
         }
         catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
-            problem = L["Media.Dialog.Failed"];
+            (presets, problem) = ([], L["Media.Dialog.Failed"]);
         }
-    }
-
-    private string Describe(MediaPresetOptions options)
-    {
-        List<string> parts = [];
-        if (options.Width is not null || options.Height is not null)
-        {
-            parts.Add($"{options.Width?.ToString(System.Globalization.CultureInfo.CurrentCulture) ?? "–"} × {options.Height?.ToString(System.Globalization.CultureInfo.CurrentCulture) ?? "–"}");
-        }
-
-        if (options.Fit is { } chosenFit)
-        {
-            parts.Add(L[$"Media.Presets.Fit.{chosenFit}"]);
-        }
-
-        if (options.Quality is { } chosenQuality)
-        {
-            parts.Add(L["Media.Presets.QualityValue", chosenQuality]);
-        }
-
-        if (options.Format is { } chosenFormat)
-        {
-            parts.Add(L[$"Media.Presets.Format.{chosenFormat}"]);
-        }
-
-        return string.Join(", ", parts);
     }
 
     private string? ErrorOf(string path) => errors.FirstOrDefault(error => string.Equals(error.Path, path, StringComparison.OrdinalIgnoreCase))?.Message;
 
-    private void Edit(MediaPresetInfo preset)
-    {
-        (editing, name, errors, formError) = (true, preset.Name, [], null);
-        (width, height, quality) = (preset.Options.Width, preset.Options.Height, preset.Options.Quality);
-        (fit, format) = (preset.Options.Fit, preset.Options.Format);
-    }
+    private void StartAdd() => Start(null, new Draft());
 
-    private void Reset()
+    private void StartChange(MediaPresetInfo preset) => Start(preset.Name, new Draft
     {
-        (editing, name, width, height, fit, quality, format, errors, formError) = (false, null, null, null, null, null, null, [], null);
-    }
+        Name = preset.Name,
+        Width = preset.Options.Width,
+        Height = preset.Options.Height,
+        Fit = preset.Options.Fit,
+        Quality = preset.Options.Quality,
+        Format = preset.Options.Format,
+    });
 
-    private async Task SaveAsync()
+    private void Start(string? name, Draft values) =>
+        (editing, changing, draft, original, errors, formError) = (true, name, values, values with { }, [], null);
+
+    internal async Task SaveAsync()
     {
-        if (busy || MediaBrowseState.Text(name) is not { } preset)
+        var name = changing ?? MediaBrowseState.Text(draft.Name);
+        if (!CanSave || name is null)
         {
             return;
         }
 
         // A PUT replaces a preset of the same name, so an add with a name taken is refused here.
-        if (!editing && presets?.Any(item => item.Name == preset) == true)
+        if (changing is null && presets?.Any(item => item.Name == name) == true)
         {
-            (errors, formError) = ([new ApiProblemError { Path = "name", Message = L["Media.Presets.NameTaken", preset] }], null);
+            (errors, formError) = ([new ApiProblemError { Path = "name", Message = L["Media.Presets.NameTaken", name] }], null);
             return;
         }
 
         (busy, errors, formError) = (true, [], null);
         try
         {
-            var options = new MediaPresetOptions { Width = Whole(width), Height = Whole(height), Fit = fit, Quality = Whole(quality), Format = format };
-            await Media.SetPresetAsync(preset, options, CancellationToken.None);
-            Announcer.Announce(L[editing ? "Media.Presets.Changed" : "Media.Presets.Added", preset]);
-            Reset();
+            await Media.SetPresetAsync(name, draft.Options, CancellationToken.None);
+            Toasts.Show(new FlToastMessage { Title = L[changing is null ? "Media.Presets.Added" : "Media.Presets.Changed", name], Tone = FlTone.Success });
+            editing = false;
             await ReadAsync();
         }
         catch (ApiProblemException failure)
         {
+            // A value the server refuses is shown at its field; any other refusal in the dialog.
             errors = failure.Problem.Errors ?? [];
-            formError = errors.Any(error => error.Path is "name" or "width" or "height" or "fit" or "quality" or "format") ? null : MediaRefusal.Text(failure.Problem, L);
+            formError = errors.Any(error => FieldPaths.Contains(error.Path, StringComparer.OrdinalIgnoreCase)) ? null : MediaRefusal.Text(failure.Problem, L);
         }
         catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
@@ -209,9 +251,7 @@
         }
     }
 
-    private static int? Whole(decimal? value) => value is { } number ? (int)Math.Clamp(number, 0, int.MaxValue) : null;
-
-    private void StartDelete(string preset) => (deleting, dialogError) = (preset, null);
+    private void StartDelete(string preset) => (deleting, deleteError) = (preset, null);
 
     private async Task DeleteAsync()
     {
@@ -220,21 +260,21 @@
             return;
         }
 
-        (busy, dialogError) = (true, null);
+        (busy, deleteError) = (true, null);
         try
         {
             await Media.DeletePresetAsync(preset, CancellationToken.None);
             deleting = null;
-            Announcer.Announce(L["Media.Presets.Deleted", preset]);
+            Toasts.Show(new FlToastMessage { Title = L["Media.Presets.Deleted", preset], Tone = FlTone.Success });
             await ReadAsync();
         }
         catch (ApiProblemException failure)
         {
-            dialogError = MediaRefusal.Text(failure.Problem, L);
+            deleteError = MediaRefusal.Text(failure.Problem, L);
         }
         catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
-            dialogError = L["Media.Dialog.Failed"];
+            deleteError = L["Media.Dialog.Failed"];
         }
         finally
         {

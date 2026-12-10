@@ -1,0 +1,145 @@
+@* The navigation of the shell (spec 4.1), which the shell's drawer holds below the library's breakpoint: the brand, the site
+   switcher, Home, the collections and the singletons the user may read, the items of the admin halves, then Manage with
+   the areas of administration and of settings as groups. An entry the access does not allow is absent. A grant may be
+   limited to locales: where the content locale shows no type the user may read and other locales show some, a section
+   in the place of the types offers those, and the palette does not. While the shell
+   reads, the switcher and the body are skeletons. Without a site to show, as when the first reads failed, the shell is drawn
+   without it and holds the brand in its header. *@
+@implements IDisposable
+@using FluentCMS.Admin.Configuration
+@inject AdminContext Context
+@inject AdminMenu Menu
+@inject AdminConfiguration Configuration
+@inject NavigationManager Navigation
+@inject IStringLocalizer<AdminResources> L
+
+<FlNavigation id="admin-nav" Label="@L["Shell.Sidebar.Label"]" BrandHref="" Switcher="@Switcher">
+    <Brand>
+        @Logo(Configuration, "fl-icon fl-icon--l fl-navigation__logo")
+        <span class="fl-navigation__name">@Configuration.Branding.Name</span>
+    </Brand>
+    <ChildContent>
+        @if (Context.Status == ShellStatus.Ready)
+        {
+            var sections = ShellNavigation.Build(Context, Menu);
+            <FlNavigationSection>
+                <FlNavigationLink Text="@L["Shell.Sidebar.Home"]" Href="@Navigation.BaseUri" Icon="FlIcons.House" />
+                @* The activity log goes here once it is built (#3743). *@
+            </FlNavigationSection>
+            @if (elsewhere.Codes.Count > 0 && ElsewhereCurrent && ShellNavigation.NoContentInLocale(Context))
+            {
+                <FlNavigationSection id="admin-nav-elsewhere" Title="@L["Shell.Sidebar.NoContentIn", elsewhere.Locale!.ToUpperInvariant()]">
+                    @foreach (var locale in elsewhere.Codes)
+                    {
+                        <FlNavigationLink @key="locale" Text="@L["Shell.Sidebar.SwitchTo", ShellNavigation.LocaleName(locale)]" Href="@ShellNavigation.LocaleHref(Navigation, locale)"
+                                          Match="FlNavigationMatch.None" Icon="FlIcons.Globe" Badge="@locale.ToUpperInvariant()" hreflang="@locale" />
+                    }
+                </FlNavigationSection>
+            }
+            @foreach (var section in sections.Where(found => !IsGroup(found.Kind)))
+            {
+                <FlNavigationSection @key="section.Kind" id="@($"admin-nav-{section.Kind.ToString().ToLowerInvariant()}")" Title="@L[$"Shell.Sidebar.{section.Kind}"]">
+                    @foreach (var link in section.Links)
+                    {
+                        <FlNavigationLink @key="link.Href" Text="@ShellNavigation.Label(link, L)" Href="@link.Href" Match="FlNavigationMatch.Prefix"
+                                          Icon="@ShellNavigation.IconOf(section.Kind, link)" Badge="@(link.Global ? L["Shell.Sidebar.Global"].Value : null)"
+                                          BadgeHiddenText="@(link.Global ? L["Shell.Sidebar.GlobalHidden"].Value : null)" />
+                    }
+                </FlNavigationSection>
+            }
+            var groups = sections.Where(found => IsGroup(found.Kind)).ToList();
+            @if (groups.Count > 0)
+            {
+                <FlNavigationSection id="admin-nav-manage" Title="@L["Shell.Sidebar.Manage"]">
+                    @* Trash, then Export and import, go here once they are built (#3743). *@
+                    @foreach (var group in groups)
+                    {
+                        <FlNavigationLink @key="group.Kind" Text="@L[$"Shell.Sidebar.{group.Kind}"]" Icon="@ShellNavigation.SectionIcon(group.Kind)">
+                            @foreach (var link in group.Links)
+                            {
+                                <FlNavigationLink @key="link.Href" Text="@ShellNavigation.Label(link, L)" Href="@link.Href" Match="FlNavigationMatch.Prefix" />
+                            }
+                        </FlNavigationLink>
+                    }
+                </FlNavigationSection>
+            }
+        }
+        else if (Context.Status == ShellStatus.Loading)
+        {
+            <div class="fl-stack fl-stack--gap-4" aria-hidden="true">
+                <span class="fl-skeleton fl-skeleton--short"></span>
+                <span class="fl-skeleton"></span>
+                <span class="fl-skeleton"></span>
+                <span class="fl-skeleton fl-skeleton--short"></span>
+                <span class="fl-skeleton"></span>
+                <span class="fl-skeleton fl-skeleton--short"></span>
+                <span class="fl-skeleton"></span>
+            </div>
+        }
+    </ChildContent>
+</FlNavigation>
+
+@code {
+    // The logo of the branding, or FluentCMS's own; the brand of the navigation and of a shell without it.
+    internal static RenderFragment Logo(AdminConfiguration configuration, string css) => configuration.Branding.LogoUrl is { } logo
+        ? @<img class="@css" src="@logo.OriginalString" alt="" />
+        : @<svg class="@css" viewBox="12 9 59 62" aria-hidden="true"><g fill="currentColor" stroke="none"><path d="M36.171 36.3545L24.5878 43.0105H24.5855L13 49.6689V62.9856L24.5855 69.644H24.5878V56.3273L36.171 49.6689H36.1733L47.7565 43.0105L36.171 36.3545Z" /><path d="M58.4132 36.3545V49.6689V49.6712L46.8277 56.3296L35.2422 62.9856V62.988L46.8277 69.644L58.4132 62.988H58.4155L69.9987 56.3296V43.0129L58.4132 36.3545Z" /><path d="M35.9381 23.1759H35.9404L47.4072 29.7651L58.8785 36.3542V23.1759L47.4072 16.5891V16.5868L35.9404 10H35.9381L24.4714 16.5868V16.5891L13 23.1759V36.3542L24.4714 29.7651L35.9381 23.1759Z" /></g></svg>;
+
+    private static readonly RenderFragment SwitcherReady = @<SiteSwitcher />;
+
+    private static readonly RenderFragment SwitcherLoading =
+        @<div class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2" aria-hidden="true"><span class="fl-skeleton fl-skeleton--circle fl-skeleton--s"></span><span class="fl-skeleton"></span></div>;
+
+    private RenderFragment? Switcher => Context.Status switch
+    {
+        ShellStatus.Ready when Context.Site is not null => SwitcherReady,
+        ShellStatus.Loading => SwitcherLoading,
+        _ => null,
+    };
+
+    // The other locales in which the user may read some type, while the content locale of the site, kept beside them, shows none.
+    private (Guid? Site, string? Locale, IReadOnlyList<string> Codes) elsewhere = (null, null, []);
+
+    private bool ElsewhereCurrent => elsewhere.Site == Context.Site?.Id && elsewhere.Locale == Context.ContentLocale;
+
+    private static bool IsGroup(ShellSectionKind kind) => kind is ShellSectionKind.Administration or ShellSectionKind.Settings;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Context.Changed += OnChanged;
+        Navigation.LocationChanged += OnLocationChanged;
+        await FindElsewhereAsync();
+    }
+
+    public void Dispose()
+    {
+        Context.Changed -= OnChanged;
+        Navigation.LocationChanged -= OnLocationChanged;
+    }
+
+    private async Task FindElsewhereAsync()
+    {
+        var (site, locale) = (Context.Site?.Id, Context.ContentLocale);
+        var found = ShellNavigation.NoContentInLocale(Context) ? await Context.LocalesWithContentAsync() : [];
+        if (site == Context.Site?.Id && locale == Context.ContentLocale)
+        {
+            elsewhere = (site, locale, found);
+        }
+    }
+
+    private void OnChanged() => _ = InvokeAsync(async () =>
+    {
+        StateHasChanged();
+        await FindElsewhereAsync();
+        StateHasChanged();
+    });
+
+    // The links of the other locales keep the page shown.
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        if (elsewhere.Codes.Count > 0)
+        {
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+}

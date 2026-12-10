@@ -1,0 +1,10 @@
+@* The cell of a date and time field, as 26 Nov 2026, 18:00 in the user's culture and time zone. *@
+@inherits ListCellBase
+@using System.Globalization
+@inject FormatService Formats
+@inject IStringLocalizer<AdminResources> L
+
+@if (FieldValues.Moment(Value) is { } moment)
+{
+    <time datetime="@moment.ToString("O", CultureInfo.InvariantCulture)">@DashboardTime.FullDayAndTime(Formats, L, moment)</time>
+}

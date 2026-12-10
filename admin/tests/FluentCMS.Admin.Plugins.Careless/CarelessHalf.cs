@@ -13,7 +13,7 @@ public sealed class CarelessRoute;
 public sealed class CarelessPlugin;
 
 [AdminPage("/system/careless")]
-[AdminPage("/system/careless/other", InstanceOnly = true)]
+[AdminPage("/system/careless/other", InstanceOnly = true, AllResources = true)]
 [AdminMenuItem("Careless.Pages")]
 [SettingsPage("careless")]
 [DashboardWidget("Careless.Widget")]
@@ -24,11 +24,15 @@ public sealed class CarelessPage;
 [ListCell("careless")]
 public sealed class CarelessMenuItem;
 
-[EntryAction("careless")]
 [BulkAction("careless")]
 [FieldAction("careless", FieldsFrom = "../ai/fields#fields")]
 [AdminService(typeof(IDisposable))]
 public sealed class CarelessAction;
+
+// A last segment a host takes for a file.
+[Microsoft.AspNetCore.Components.Route("/system/export.csv")]
+[AdminPage("/system/export.csv")]
+public sealed class CarelessFile;
 
 // Two routes the router gives the same parameters, under two permissions, and a third of other parameters.
 [Microsoft.AspNetCore.Components.Route("/system/notes/{Id:guid}")]

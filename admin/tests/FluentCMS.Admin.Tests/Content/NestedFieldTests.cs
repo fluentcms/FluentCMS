@@ -1,47 +1,34 @@
-using System.Reflection;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using AngleSharp.Dom;
 using Bunit;
-using FluentCMS.Admin.Components;
 using FluentCMS.Admin.Fields;
-using FluentCMS.Admin.Shell;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Rendering;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.DependencyInjection;
+using FluentCMS.Components;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
 
 namespace FluentCMS.Admin.Tests.Content;
 
-// The component and block editors of A-26. A page has blocks of a union (hero, quote, section, and a tower that nests four
-// deep), a component and a repeatable component. A section holds cards, and a card a link component, so a link is at depth 3;
-// a panel holds a repeatable link component.
-public sealed partial class NestedFieldTests : AdminTestContext
+// The editors of components and blocks (admin/design/entry-singleton.html). A page has blocks of a union (hero, quote, section,
+// and a tower that nests four deep), a component and a repeatable component. A section holds cards, and a card a link
+// component, so a link is at depth 3.
+public sealed partial class NestedFieldTests : ContentFormTestContext
 {
-    private readonly FakeContent _content;
-
     public NestedFieldTests()
     {
-        UseNeutralResources();
-        Document.SetupModule(invocation => invocation.Identifier == "rememberFocus");
-        Document.SetupVoid("returnFocus", _ => true).SetVoidResult();
-        _content = new FakeContent(Management);
-        Management.SetTypes(MainSite, Page(), Type("author", fields: [Field("name")]));
+        Management.SetTypes(MainSite, Page());
         Management.Schemas[MainSite]["components"] = new JsonArray(
-            Type("seo", "component", fields: [Field("metaTitle", settings: null)]),
+            Type("seo", "component", fields: [Field("metaTitle")]),
             Type("link", "component", fields: [Field("label"), Field("url", "url")]));
         Management.Schemas[MainSite]["blocks"] = new JsonArray(
-            Type("hero", "block", fields: [Field("heading"), Relation("author"), Field("score", "rating")]),
+            Type("hero", "block", fields: [Width(Field("heading"), 6), Field("subtitle")]),
             Type("quote", "block", fields: [Field("text", "longText")]),
             Type("section", "block", fields: [Field("title"), Blocks("cards", "card")]),
-            Type("card", "block", fields: [Field("title"), Component("link", "link"), Field("note", "lagging")]),
+            Type("card", "block", fields: [Field("title"), Component("link", "link")]),
             Type("tower", "block", fields: [Blocks("floors", "floor")]),
             Type("floor", "block", fields: [Blocks("rooms", "room")]),
-            Type("room", "block", fields: [Component("door", "link")]),
-            Type("panel", "block", fields: [Field("heading"), Component("links", "link", multiple: true)]));
+            Type("room", "block", fields: [Component("door", "link")]));
     }
 
     [Fact]
@@ -49,17 +36,15 @@ public sealed partial class NestedFieldTests : AdminTestContext
     {
         var id = Page(Hero("heroAAAAAAAA", "Welcome"));
         var app = Load($"content/page/{id:D}");
+        app.WaitForAssertion(() => Titles(app).ShouldBe(["Hero 1: Welcome"]));
 
-        ChooseType(app, "quote");
-        Click(Actions(app), "Add Quote");
-        app.WaitForAssertion(() => Titles(app).ShouldBe(["Hero 1", "Quote 2"]));
-        Announced(app).ShouldContain("Quote 2 added.");
-        app.WaitForAssertion(() => Focused().ShouldBe(Toggle(app, 1)));
+        AddMenuItem(app, "Quote").Click();
+        app.WaitForAssertion(() => Titles(app).ShouldBe(["Hero 1: Welcome", "Quote 2"]));
         Items(app)[1].QuerySelector("textarea")!.Input("Less is more");
         Save(app);
 
-        app.WaitForAssertion(() => _content.Writes.ShouldHaveSingleItem());
-        var sections = _content.Writes[0].Body["sections"]!.AsArray();
+        app.WaitForAssertion(() => Content.Writes.ShouldHaveSingleItem());
+        var sections = Content.Writes[0].Body["sections"]!.AsArray();
         sections[0]!["id"]!.GetValue<string>().ShouldBe("heroAAAAAAAA");
         sections[0]!["heading"]!.GetValue<string>().ShouldBe("Welcome");
         sections[1]!["type"]!.GetValue<string>().ShouldBe("quote");
@@ -67,202 +52,55 @@ public sealed partial class NestedFieldTests : AdminTestContext
         sections[1]!["text"]!.GetValue<string>().ShouldBe("Less is more");
     }
 
+    // Decision 20: a tower nests four deep and is never offered; a section nests three deep and is offered at the top only.
     [Fact]
-    public void BlocksAreOrderedByButtonsKeysAndDragAndFocusFollowsTheMovedBlock()
+    public void TheAddMenuOffersNoTypeThatWouldNestDeeperThanTheSchemaAllows()
+    {
+        var app = Load("content/page/new");
+        app.WaitForAssertion(() => AddMenu(app).ShouldBe(["Hero", "Quote", "Section"]));
+
+        AddMenuItem(app, "Section").Click();
+        app.WaitForAssertion(() => Titles(app).ShouldBe(["Section 1"]));
+        var cards = Cluster(FrameOf(Items(app)[0], "Cards"));
+        cards.QuerySelectorAll(".fl-menu").ShouldBeEmpty();
+        cards.QuerySelectorAll("button").Single(button => button.TextContent.Trim() == "Add Card").Click();
+
+        app.WaitForAssertion(() => Items(FrameOf(Items(app)[0], "Cards")).Count.ShouldBe(1));
+        Items(FrameOf(Items(app)[0], "Cards"))[0].QuerySelector(".fl-disclosure--bordered .fl-disclosure__label")!.TextContent.Trim().ShouldBe("Link");
+    }
+
+    [Fact]
+    public void BlocksAreMovedByTheArrowButtonsAndByTheMenuAndAChangeInsideOneIsWritten()
     {
         var id = Page(Hero("aaaaaaaaaaaa", "A"), Hero("bbbbbbbbbbbb", "B"), Hero("cccccccccccc", "C"));
         var app = Load($"content/page/{id:D}");
+        app.WaitForAssertion(() => Titles(app).Count.ShouldBe(3));
 
-        IconButton(app, "Move Hero 1 down").Click();
+        Sections(app).QuerySelector("button[aria-label='Move Hero 1 down']")!.Click();
         app.WaitForAssertion(() => Headings(app).ShouldBe(["B", "A", "C"]));
-        Announced(app).ShouldContain("Hero 2 moved to position 2 of 3.");
-        app.WaitForAssertion(() => Focused().ShouldBe(ButtonAt(app, "downButtons", 1)));
-
-        Heads(app)[1].KeyDown(new KeyboardEventArgs { Key = "ArrowDown", AltKey = true });
+        Press(Items(app)[2], "Move up");
         app.WaitForAssertion(() => Headings(app).ShouldBe(["B", "C", "A"]));
-        app.WaitForAssertion(() => Focused().ShouldBe(Toggle(app, 2)));
-
-        IconButton(app, "Move Hero 3 up").Click();
-        app.WaitForAssertion(() => Headings(app).ShouldBe(["B", "A", "C"]));
-        IconButton(app, "Move Hero 2 up").Click();
-        app.WaitForAssertion(() => Headings(app).ShouldBe(["A", "B", "C"]));
-        app.WaitForAssertion(() => Focused().ShouldBe(ButtonAt(app, "downButtons", 0)));
-
-        Heads(app)[2].DragStart();
-        Items(app)[0].DragOver();
-        Items(app)[0].Drop();
-        app.WaitForAssertion(() => Headings(app).ShouldBe(["C", "A", "B"]));
-
+        Items(app)[0].QuerySelector("input")!.Input("Bee");
         Save(app);
-        app.WaitForAssertion(() => _content.Writes.ShouldHaveSingleItem());
-        Ids(_content.Writes[0].Body["sections"]).ShouldBe(["cccccccccccc", "aaaaaaaaaaaa", "bbbbbbbbbbbb"]);
+
+        app.WaitForAssertion(() => Content.Writes.ShouldHaveSingleItem());
+        var sections = Content.Writes[0].Body["sections"];
+        Ids(sections).ShouldBe(["bbbbbbbbbbbb", "cccccccccccc", "aaaaaaaaaaaa"]);
+        sections![0]!["heading"]!.GetValue<string>().ShouldBe("Bee");
     }
 
-    // A move takes each item's editors, their state and the item's collapsed state with it.
     [Fact]
-    public void AMoveTakesTheEditorsAndTheCollapsedStateOfEachItemWithIt()
+    public void TheMenuOfABlockNamesItAndMovesNothingPastAnEnd()
     {
         var id = Page(Hero("aaaaaaaaaaaa", "A"), Quote("bbbbbbbbbbbb", "B"));
         var app = Load($"content/page/{id:D}");
-        var heading = app.FindComponents<TextFieldEditor>().Single(editor => editor.Instance.Field.Name == "heading").Instance;
-        var form = Forms(app)["aaaaaaaaaaaa"];
-        Items(app)[1].QuerySelector(".nested-toggle")!.Click();
-        app.WaitForAssertion(() => Items(app)[1].QuerySelector(".nested-preview")!.TextContent.ShouldBe("B"));
+        app.WaitForAssertion(() => Titles(app).Count.ShouldBe(2));
 
-        Heads(app)[1].KeyDown(new KeyboardEventArgs { Key = "ArrowUp", AltKey = true });
-
-        app.WaitForAssertion(() => Titles(app).ShouldBe(["Quote 1", "Hero 2"]));
-        app.FindComponents<TextFieldEditor>().Single(editor => editor.Instance.Field.Name == "heading").Instance.ShouldBeSameAs(heading);
-        Forms(app)["aaaaaaaaaaaa"].ShouldBeSameAs(form);
-        Items(app)[0].QuerySelector(".nested-toggle")!.GetAttribute("aria-expanded").ShouldBe("false");
-        Items(app)[1].QuerySelector(".nested-toggle")!.GetAttribute("aria-expanded").ShouldBe("true");
-        app.WaitForAssertion(() => Focused().ShouldBe(Toggle(app, 0)));
-    }
-
-    // Each change copies the values of the forms around it; the items beside the edited field keep their editors and state.
-    [Fact]
-    public void TypingInABlockKeepsTheStateOfTheComponentsBesideIt()
-    {
-        var panel = new JsonObject
-        {
-            ["type"] = "panel",
-            ["id"] = "panel0000001",
-            ["heading"] = "Links",
-            ["links"] = new JsonArray(new JsonObject { ["label"] = "One" }, new JsonObject { ["label"] = "Two" }),
-        };
-        var id = Page(panel);
-        var app = Load($"content/page/{id:D}");
-        var links = FieldOf(app, "sections").QuerySelector(".nested-body .nested-items")!;
-        links.Children[0].QuerySelector(".nested-toggle")!.Click();
-        app.WaitForAssertion(() => FieldOf(app, "sections").QuerySelector(".nested-body .nested-items")!.Children[0].QuerySelector(".nested-preview")!.TextContent.ShouldBe("One"));
-        var two = app.FindComponents<TextFieldEditor>().Single(editor => editor.Instance.Field.Name == "label").Instance;
-
-        Items(app)[0].QuerySelector("input")!.Input("Links and more");
-
-        app.WaitForAssertion(() => Sections(app).Value![0]!["heading"]!.GetValue<string>().ShouldBe("Links and more"));
-        var after = FieldOf(app, "sections").QuerySelector(".nested-body .nested-items")!.Children;
-        after[0].QuerySelector(".nested-toggle")!.GetAttribute("aria-expanded").ShouldBe("false");
-        app.FindComponents<TextFieldEditor>().Single(editor => editor.Instance.Field.Name == "label").Instance.ShouldBeSameAs(two);
-    }
-
-    // Errors name items by their position when the save was refused; they stay on their item when it moves, and go with it.
-    [Fact]
-    public void AnErrorStaysOnItsBlockWhenTheBlocksMoveAndGoesWhenItIsRemoved()
-    {
-        var id = Page(Hero("aaaaaaaaaaaa", "A"), Hero("bbbbbbbbbbbb", "B"));
-        var app = Load($"content/page/{id:D}");
-        _content.NextWrite = _ => FakeContent.Invalid(("sections[1].heading", "Too plain."));
-        Save(app);
-        app.WaitForAssertion(() => Items(app)[1].TextContent.ShouldContain("Too plain."));
-
-        IconButton(app, "Move Hero 2 up").Click();
-
-        app.WaitForAssertion(() => Headings(app).ShouldBe(["B", "A"]));
-        Items(app)[0].TextContent.ShouldContain("Too plain.");
-        Items(app)[1].TextContent.ShouldNotContain("Too plain.");
-        IconButton(app, "Remove Hero 1").Click();
-        app.WaitForAssertion(() => Headings(app).ShouldBe(["A"]));
-        Items(app)[0].TextContent.ShouldNotContain("Too plain.");
-    }
-
-    [Fact]
-    public void ABlockOfATypeTheSchemaDoesNotHaveShowsItsJsonAndIsSavedUnchanged()
-    {
-        var gone = new JsonObject { ["type"] = "gone", ["id"] = "gone00000001", ["text"] = "Kept" };
-        var id = Page(gone, Hero("aaaaaaaaaaaa", "A"));
-        var app = Load($"content/page/{id:D}");
-
-        JsonNode.Parse(Items(app)[0].QuerySelector("pre[role='textbox']")!.TextContent)!["text"]!.GetValue<string>().ShouldBe("Kept");
-        Save(app);
-
-        app.WaitForAssertion(() => _content.Writes.ShouldHaveSingleItem());
-        _content.Writes[0].Body["sections"]![0]!.ToJsonString().ShouldBe(gone.ToJsonString());
-    }
-
-    // A list read as null is written as null once what was added is removed, and focus goes to the add button.
-    [Fact]
-    public void AListReadWithoutAValueIsWrittenAsNullOnceEmptiedAgain()
-    {
-        var id = _content.Add("page", new JsonObject { ["title"] = "Empty" });
-        var app = Load($"content/page/{id:D}");
-
-        Click(Actions(app), "Add Hero");
-        app.WaitForAssertion(() => Titles(app).ShouldBe(["Hero 1"]));
-        IconButton(app, "Remove Hero 1").Click();
-        app.WaitForAssertion(() => FieldOf(app, "sections").QuerySelector("ul.nested-items").ShouldBeNull());
-        app.WaitForAssertion(() => Focused().ShouldBe(AddButton(app)));
-        Save(app);
-
-        app.WaitForAssertion(() => _content.Writes.ShouldHaveSingleItem());
-        _content.Writes[0].Body["sections"].ShouldBeNull();
-    }
-
-    [Fact]
-    public void DiscardShowsThePublishedBlocks()
-    {
-        var id = _content.Add(
-            "page",
-            new JsonObject { ["title"] = "Home", ["sections"] = new JsonArray(Hero("aaaaaaaaaaaa", "Draft")) },
-            status: "modified",
-            published: new JsonObject { ["title"] = "Home", ["sections"] = new JsonArray(Hero("bbbbbbbbbbbb", "Published"), Quote("cccccccccccc", "Q")) });
-        var app = Load($"content/page/{id:D}");
-        Items(app)[0].QuerySelector("input")!.Input("Unsaved");
-
-        app.FindAll(".content-form-toolbar fluent-button").First(button => button.TextContent.Trim() == "Discard changes").Click();
-        var dialog = app.FindComponents<CmsDialog>().Single(found => found.Instance.Title == "Discard the changes?");
-        app.WaitForAssertion(() => dialog.Instance.Open.ShouldBeTrue());
-        dialog.FindAll("fluent-button").Single(button => button.TextContent.Trim() == "Discard changes").Click();
-
-        app.WaitForAssertion(() => Titles(app).ShouldBe(["Hero 1", "Quote 2"]));
-        Headings(app)[0].ShouldBe("Published");
-    }
-
-    [Fact]
-    public void AnotherLocaleShowsItsOwnBlocks()
-    {
-        Management.AddLocale(MainSite, "fr", 1);
-        var page = Page();
-        page["localized"] = true;
-        foreach (var field in page["fields"]!.AsArray())
-        {
-            field!["localizable"] = true;
-        }
-
-        Management.SetTypes(MainSite, page, Type("author", fields: [Field("name")]));
-        var id = Page(Hero("aaaaaaaaaaaa", "Hello"));
-        _content.Add("page", new JsonObject { ["title"] = "Accueil", ["sections"] = new JsonArray(Quote("bbbbbbbbbbbb", "Bonjour"), Hero("cccccccccccc", "Salut")) }, id: id, locale: "fr");
-        var app = Load($"content/page/{id:D}");
-        app.WaitForAssertion(() => Titles(app).ShouldBe(["Hero 1"]));
-
-        Navigation.NavigateTo($"content/page/{id:D}?locale=fr");
-
-        app.WaitForAssertion(() => Titles(app).ShouldBe(["Quote 1", "Hero 2"]));
-        Items(app)[1].QuerySelector("input")!.Input("Salut !");
-        Save(app);
-        app.WaitForAssertion(() => _content.Writes.ShouldHaveSingleItem());
-        Ids(_content.Writes[0].Body["sections"]).ShouldBe(["bbbbbbbbbbbb", "cccccccccccc"]);
-        _content.Writes[0].Locale.ShouldBe("fr");
-    }
-
-    // The error opens a collapsed block whose plugin editor loads only then; focus goes to that editor once it has loaded.
-    [Fact]
-    public void FocusReachesAPluginEditorThatLoadsAsTheBlockWithTheErrorOpens()
-    {
-        var gate = new TaskCompletionSource<Type>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var id = Page(Hero("aaaaaaaaaaaa", "A"));
-        Start();
-        Services.GetRequiredService<FieldEditorRegistry>().AddLazy("rating", () => true, _ => gate.Task);
-        var app = Load($"content/page/{id:D}", started: true);
-        Items(app)[0].QuerySelector(".nested-toggle")!.Click();
-        app.WaitForAssertion(() => Items(app)[0].QuerySelector(".nested-body").ShouldBeNull());
-        _content.NextWrite = _ => FakeContent.Invalid(("sections[0].score", "Out of range."));
-
-        Save(app);
-        app.WaitForAssertion(() => Items(app)[0].QuerySelector(".nested-body").ShouldNotBeNull());
-        app.FindComponents<RatingStub>().ShouldBeEmpty();
-        gate.SetResult(typeof(RatingStub));
-
-        app.WaitForAssertion(() => Focused().ShouldBe(app.FindComponent<RatingStub>().Instance.Element.Id));
+        var menu = Items(app)[0].QuerySelector(".fl-disclosure__actions")!;
+        menu.QuerySelector("button")!.GetAttribute("aria-label").ShouldBe("Actions for Hero 1");
+        menu.QuerySelectorAll(".fl-menu__text").Select(text => text.TextContent).ShouldBe(["Duplicate Hero 1", "Move Hero 1 up", "Move Hero 1 down", "Remove Hero 1"]);
+        MenuItemOf(Items(app)[0], "Move up").GetAttribute("aria-disabled").ShouldBe("true");
+        MenuItemOf(Items(app)[1], "Move down").GetAttribute("aria-disabled").ShouldBe("true");
     }
 
     [Fact]
@@ -277,15 +115,14 @@ public sealed partial class NestedFieldTests : AdminTestContext
         };
         var id = Page(section);
         var app = Load($"content/page/{id:D}");
+        app.WaitForAssertion(() => Titles(app).ShouldBe(["Section 1: Team"]));
 
-        IconButton(app, "Duplicate Section 1").Click();
-        app.WaitForAssertion(() => Titles(app).ShouldBe(["Section 1", "Section 2"]));
-        Announced(app).ShouldContain("Section 1 duplicated.");
-        app.WaitForAssertion(() => Focused().ShouldBe(Toggle(app, 1)));
+        Press(Items(app)[0], "Duplicate");
+        app.WaitForAssertion(() => Titles(app).ShouldBe(["Section 1: Team", "Section 2: Team"]));
         Save(app);
 
-        app.WaitForAssertion(() => _content.Writes.ShouldHaveSingleItem());
-        var sections = _content.Writes[0].Body["sections"]!.AsArray();
+        app.WaitForAssertion(() => Content.Writes.ShouldHaveSingleItem());
+        var sections = Content.Writes[0].Body["sections"]!.AsArray();
         sections[0]!.ToJsonString().ShouldBe(section.ToJsonString());
         var copy = sections[1]!.AsObject();
         copy["id"]!.GetValue<string>().ShouldMatch(IdPattern().ToString());
@@ -294,53 +131,49 @@ public sealed partial class NestedFieldTests : AdminTestContext
         card["id"]!.GetValue<string>().ShouldMatch(IdPattern().ToString());
         card["id"]!.GetValue<string>().ShouldNotBe("card00000001");
         card["link"]!["label"]!.GetValue<string>().ShouldBe("Profile");
-        copy["title"]!.GetValue<string>().ShouldBe("Team");
     }
 
+    // A list read as null is written as null once what was added is removed again.
     [Fact]
-    public void RemoveGivesFocusToTheNextBlockAndCollapsedBlocksShowTheirFirstText()
+    public void ARemovedBlockIsLeftOutAndAListReadWithoutAValueIsWrittenAsNullOnceEmptiedAgain()
     {
-        var id = Page(Hero("aaaaaaaaaaaa", "A"), Quote("bbbbbbbbbbbb", "Line one\nline two"), Hero("cccccccccccc", "C"));
+        var id = Content.Add("page", new JsonObject { ["title"] = "Empty" });
         var app = Load($"content/page/{id:D}");
+        app.WaitForAssertion(() => Sections(app).QuerySelector(".fl-field__help")!.TextContent.ShouldBe(Text("Content.Nested.None")));
 
-        Click(Actions(app), "Collapse all");
-        app.WaitForAssertion(() => Items(app).ShouldAllBe(item => item.QuerySelector(".nested-body") == null));
-        Announced(app).ShouldContain("All items collapsed.");
-        Items(app)[1].QuerySelector(".nested-preview")!.TextContent.ShouldBe("Line one\nline two");
-        Items(app)[1].QuerySelector(".nested-toggle")!.GetAttribute("aria-expanded").ShouldBe("false");
-
-        IconButton(app, "Remove Hero 1").Click();
-        app.WaitForAssertion(() => Titles(app).ShouldBe(["Quote 1", "Hero 2"]));
-        Announced(app).ShouldContain("Hero 1 removed.");
-        app.WaitForAssertion(() => Focused().ShouldBe(Toggle(app, 0)));
-
-        Click(Actions(app), "Expand all");
-        app.WaitForAssertion(() => Items(app).ShouldAllBe(item => item.QuerySelector(".nested-body") != null));
-        Items(app)[0].QuerySelector(".nested-toggle")!.Click();
-        app.WaitForAssertion(() => Items(app)[0].QuerySelector(".nested-body").ShouldBeNull());
-
+        AddMenuItem(app, "Hero").Click();
+        app.WaitForAssertion(() => Titles(app).ShouldBe(["Hero 1"]));
+        Press(Items(app)[0], "Remove");
+        app.WaitForAssertion(() => Sections(app).QuerySelector("ol").ShouldBeNull());
         Save(app);
-        app.WaitForAssertion(() => _content.Writes.ShouldHaveSingleItem());
-        Ids(_content.Writes[0].Body["sections"]).ShouldBe(["bbbbbbbbbbbb", "cccccccccccc"]);
+
+        app.WaitForAssertion(() => Content.Writes.ShouldHaveSingleItem());
+        Content.Writes[0].Body["sections"].ShouldBeNull();
     }
 
-    // Decision 20: a tower nests four deep and is never offered; a section nests three deep and is offered at the top only.
     [Fact]
-    public void TheAddPickerOffersNoTypeThatWouldNestDeeperThanTheSchemaAllows()
+    public void ABlockOfATypeTheSchemaDoesNotHaveShowsItsJsonAndIsSavedUnchanged()
     {
-        var app = Load("content/page/new");
+        var gone = new JsonObject { ["type"] = "gone", ["id"] = "gone00000001", ["text"] = "Kept" };
+        var id = Page(gone, Hero("aaaaaaaaaaaa", "A"));
+        var app = Load($"content/page/{id:D}");
+        app.WaitForAssertion(() => Titles(app).ShouldBe(["gone 1", "Hero 2: A"]));
 
-        Options(app).ShouldBe(["hero", "quote", "section", "panel"]);
-        ChooseType(app, "section");
-        Click(Actions(app), "Add Section");
-        app.WaitForAssertion(() => Titles(app).ShouldBe(["Section 1"]));
-        Click(Items(app)[0], "Add Card");
-        app.WaitForAssertion(() => Items(app)[0].QuerySelectorAll(".nested-item").Length.ShouldBe(1));
-        Items(app)[0].QuerySelector("[aria-label='Remove Card 1']").ShouldNotBeNull();
+        var json = Items(app)[0].QuerySelector("textarea")!;
+        json.HasAttribute("readonly").ShouldBeTrue();
+        JsonNode.Parse(json.GetAttribute("value") ?? json.TextContent)!["text"]!.GetValue<string>().ShouldBe("Kept");
+        MenuItemsOf(Items(app)[0]).ShouldNotContain(text => text.StartsWith("Duplicate", StringComparison.Ordinal));
+        Input(app, "title").Input("Changed");
+        Save(app);
+
+        app.WaitForAssertion(() => Content.Writes.ShouldHaveSingleItem());
+        Content.Writes[0].Body["sections"]![0]!.ToJsonString().ShouldBe(gone.ToJsonString());
     }
 
+    // Errors name items by their position when the save was refused: they open their items, show at the field three blocks
+    // down, and an error at a block itself is shown above its fields.
     [Fact]
-    public void AnErrorAtDepthThreeOpensItsBlocksAndShowsOnItsField()
+    public void AnErrorAtDepthThreeOpensItsBlocksAndShowsAtItsField()
     {
         var section = new JsonObject
         {
@@ -350,116 +183,350 @@ public sealed partial class NestedFieldTests : AdminTestContext
         };
         var id = Page(Hero("aaaaaaaaaaaa", "A"), section);
         var app = Load($"content/page/{id:D}");
-        Click(Actions(app), "Collapse all");
-        app.WaitForAssertion(() => Items(app).ShouldAllBe(item => item.QuerySelector(".nested-body") == null));
-        _content.NextWrite = _ => FakeContent.Invalid(("sections[1].cards[0].link.label", "The label is too short."), ("sections[1].id", "The block id is used twice."));
+        app.WaitForAssertion(() => Titles(app).Count.ShouldBe(2));
+        Cluster(Sections(app)).QuerySelectorAll("button").Single(button => button.TextContent.Trim() == "Collapse all").Click();
+        app.WaitForAssertion(() => Items(app).ShouldAllBe(item => item.QuerySelector(".admin-fields") == null));
+        Content.NextWrite = _ => FakeContent.Invalid(("sections[1].cards[0].link.label", "The label is too short."), ("sections[1].id", "The block id is used twice."));
 
         Save(app);
 
-        app.WaitForAssertion(() => Items(app)[1].QuerySelector(".nested-body").ShouldNotBeNull());
-        Items(app)[0].QuerySelector(".nested-body").ShouldBeNull();
+        app.WaitForAssertion(() => Items(app)[1].QuerySelector(".admin-fields").ShouldNotBeNull());
+        Items(app)[0].QuerySelector(".admin-fields").ShouldBeNull();
         var label = app.FindComponents<TextFieldEditor>().Single(editor => editor.Instance.Field.Name == "label");
         label.Instance.Errors.ShouldHaveSingleItem().Path.ShouldBe("label");
-        label.Markup.ShouldContain("The label is too short.");
-        Items(app)[1].TextContent.ShouldContain("The block id is used twice.");
-        app.WaitForAssertion(() => Focused().ShouldBe(InputOf(label)));
+        label.Find(".fl-field__error").TextContent.ShouldContain("The label is too short.");
+        Items(app)[1].QuerySelector(".admin-fields > .fl-field__error")!.TextContent.ShouldContain("The block id is used twice.");
     }
 
     [Fact]
-    public void AComponentIsAGroupThatCollapsesAndARepeatableOneIsAListWhoseKeysAreNotSent()
+    public async Task AComponentIsASectionThatFoldsAndARepeatableOneIsAListWhoseKeysAreNotSent()
     {
         var app = Load("content/page/new");
-        var seo = FieldOf(app, "seo");
+        app.WaitForAssertion(() => app.Find(".fl-disclosure--bordered"));
+        var seo = app.Find(".fl-disclosure--bordered");
+        seo.QuerySelector(".fl-disclosure__label")!.TextContent.Trim().ShouldBe("Seo");
         seo.QuerySelector("input")!.Input("Home");
-        seo.QuerySelector(".nested-toggle")!.Click();
-        app.WaitForAssertion(() => FieldOf(app, "seo").QuerySelector("input").ShouldBeNull());
-        FieldOf(app, "seo").QuerySelector(".nested-toggle")!.GetAttribute("aria-expanded").ShouldBe("false");
+        var fold = app.FindComponents<FlDisclosure>().Single(found => found.Instance.Bordered);
+        await fold.InvokeAsync(() => fold.Instance.OpenChanged.InvokeAsync(false));
+        app.WaitForAssertion(() => app.Find(".fl-disclosure--bordered").QuerySelector("input").ShouldBeNull());
 
-        Click(FieldOf(app, "links"), "Add Link");
-        app.WaitForAssertion(() => FieldOf(app, "links").QuerySelectorAll(".nested-item").Length.ShouldBe(1));
-        FieldOf(app, "links").QuerySelector("input")!.Input("First");
-        Click(FieldOf(app, "links"), "Add Link");
-        app.WaitForAssertion(() => FieldOf(app, "links").QuerySelectorAll(".nested-item").Length.ShouldBe(2));
-        FieldOf(app, "links").QuerySelectorAll(".nested-item")[1].QuerySelector("input")!.Input("Second");
-        FieldOf(app, "links").QuerySelector("[aria-label='Move Link 2 up']")!.Click();
+        AddButton(Links(app), "Add Link").Click();
+        app.WaitForAssertion(() => Items(Links(app)).Count.ShouldBe(1));
+        Items(Links(app))[0].QuerySelector("input")!.Input("First");
+        AddButton(Links(app), "Add Link").Click();
+        app.WaitForAssertion(() => Items(Links(app)).Count.ShouldBe(2));
+        Items(Links(app))[1].QuerySelector("input")!.Input("Second");
+        MenuItemsOf(Items(Links(app))[1]).ShouldBe(["Move Link 2 up", "Move Link 2 down", "Remove Link 2"]);
+        Press(Items(Links(app))[1], "Move up");
+        app.WaitForAssertion(() => Items(Links(app))[0].QuerySelector(".fl-disclosure__label")!.TextContent.Trim().ShouldBe("Link 1: Second"));
         Input(app, "title").Input("Home");
         Save(app);
 
-        app.WaitForAssertion(() => _content.Writes.ShouldHaveSingleItem());
-        var body = _content.Writes[0].Body;
+        app.WaitForAssertion(() => Content.Writes.ShouldHaveSingleItem());
+        var body = Content.Writes[0].Body;
         body["seo"]!.ToJsonString().ShouldBe("""{"metaTitle":"Home"}""");
         body["links"]!.ToJsonString().ShouldBe("""[{"label":"Second"},{"label":"First"}]""");
     }
 
+    // The parts the form gives the blocks field, its mark of a value per locale, stop at it: a field inside a block has its own,
+    // its place in the grid.
     [Fact]
-    public void ARelationAndAPluginFieldInABlockUseTheirEditors()
+    public void TheFieldsOfABlockHaveTheirOwnPartsAndNotThoseOfTheField()
     {
-        var ada = _content.Add("author", new JsonObject { ["name"] = "Ada Lovelace" });
-        var hero = Hero("aaaaaaaaaaaa", "A");
-        hero["author"] = new JsonObject { ["id"] = ada.ToString("D"), ["type"] = "author" };
-        hero["score"] = 2;
-        var id = Page(hero);
-        Start();
-        Services.GetRequiredService<FieldEditorRegistry>().AddLazy("rating", () => true, _ => Task.FromResult(typeof(RatingStub)));
-        var app = Load($"content/page/{id:D}", started: true);
+        var page = Page();
+        page["localized"] = true;
+        page["fields"]![1]!["localizable"] = true;
+        Management.SetTypes(MainSite, page);
+        var id = Page(Hero("aaaaaaaaaaaa", "A"));
+        var app = Load($"content/page/{id:D}");
+        app.WaitForAssertion(() => Titles(app).Count.ShouldBe(1));
 
-        app.WaitForAssertion(() => Items(app)[0].QuerySelector(".relation-field-name")!.TextContent.ShouldBe("Ada Lovelace"));
-        Items(app)[0].QuerySelector("input.rating-stub")!.Change("5");
-        IconButton(app, "Remove Ada Lovelace").Click();
-        Save(app);
-
-        app.WaitForAssertion(() => _content.Writes.ShouldHaveSingleItem());
-        var saved = _content.Writes[0].Body["sections"]![0]!;
-        saved["score"]!.GetValue<int>().ShouldBe(5);
-        saved["author"].ShouldBeNull();
+        LabelOf(Sections(app))!.QuerySelector(".fl-visually-hidden")!.TextContent.ShouldBe(Text("Content.Field.PerLocale"));
+        var heading = Frame(app, "heading");
+        heading.ClassList.ShouldBe(["fl-field", "admin-span-6"]);
+        heading.QuerySelector(".fl-field__label")!.Children.ShouldBeEmpty();
+        Frame(app, "subtitle").ClassList.ShouldBe(["fl-field"]);
     }
 
-    // An editor that holds its change back, as rich text does, gives it up before the save at any depth.
     [Fact]
-    public void ASaveTakesTheChangesEditorsInBlocksHoldBack()
+    public void ACallerWhoMayNotChangeTheEntryReadsItsBlocks()
+    {
+        Management.Access[MainSite]["types"]!["page"]!["update"] = false;
+        var id = Page(Hero("aaaaaaaaaaaa", "A"), Quote("bbbbbbbbbbbb", "B"));
+        var app = Load($"content/page/{id:D}");
+        app.WaitForAssertion(() => Titles(app).Count.ShouldBe(2));
+
+        Sections(app).QuerySelectorAll(".fl-sortable-list__handle, .fl-sortable-list__actions, .fl-disclosure__actions button, .fl-menu").ShouldBeEmpty();
+        Cluster(Sections(app)).QuerySelectorAll("button").Select(button => button.TextContent.Trim()).ShouldBe(["Collapse all", "Expand all"]);
+        Items(app)[0].QuerySelector("input")!.HasAttribute("readonly").ShouldBeTrue();
+        Items(app)[1].QuerySelector("textarea")!.HasAttribute("readonly").ShouldBeTrue();
+    }
+
+    [Fact]
+    public void DiscardAfterAnAddAndAChangeShowsThePublishedBlocks()
+    {
+        var id = Content.Add(
+            "page",
+            new JsonObject { ["title"] = "Home", ["sections"] = new JsonArray(Hero("aaaaaaaaaaaa", "Draft")) },
+            status: "modified",
+            published: new JsonObject { ["title"] = "Home", ["sections"] = new JsonArray(Hero("bbbbbbbbbbbb", "Published"), Quote("cccccccccccc", "Q")) });
+        var app = Load($"content/page/{id:D}");
+        app.WaitForAssertion(() => Titles(app).Count.ShouldBe(1));
+        AddMenuItem(app, "Quote").Click();
+        app.WaitForAssertion(() => Titles(app).Count.ShouldBe(2));
+        Items(app)[0].QuerySelector("input")!.Input("Unsaved");
+
+        MenuItem(app, "Discard changes").Click();
+        Answer(app, "Discard the changes?", "Discard changes");
+
+        app.WaitForAssertion(() => Titles(app).ShouldBe(["Hero 1: Published", "Quote 2: Q"]));
+        Headings(app)[0].ShouldBe("Published");
+        Items(app)[0].QuerySelector("input")!.Input("P2");
+        Save(app);
+        app.WaitForAssertion(() => Content.Writes.Count.ShouldBe(2));
+        var sections = Content.Writes[1].Body["sections"]!.AsArray();
+        Ids(sections).ShouldBe(["bbbbbbbbbbbb", "cccccccccccc"]);
+    }
+
+    [Fact]
+    public void DiscardRightAfterAMoveShowsThePublishedBlocks()
+    {
+        var id = Content.Add(
+            "page",
+            new JsonObject { ["title"] = "Home", ["sections"] = new JsonArray(Hero("aaaaaaaaaaaa", "A"), Hero("bbbbbbbbbbbb", "B")) },
+            status: "modified",
+            published: new JsonObject { ["title"] = "Home", ["sections"] = new JsonArray(Hero("aaaaaaaaaaaa", "A"), Hero("bbbbbbbbbbbb", "B")) });
+        var app = Load($"content/page/{id:D}");
+        app.WaitForAssertion(() => Titles(app).Count.ShouldBe(2));
+        Press(Items(app)[1], "Move up");
+        app.WaitForAssertion(() => Headings(app).ShouldBe(["B", "A"]));
+
+        MenuItem(app, "Discard changes").Click();
+        Answer(app, "Discard the changes?", "Discard changes");
+
+        app.WaitForAssertion(() => Headings(app).ShouldBe(["A", "B"]));
+        Press(Items(app)[0], "Remove");
+        app.WaitForAssertion(() => Headings(app).ShouldBe(["B"]));
+        Save(app);
+        app.WaitForAssertion(() => Content.Writes.Count.ShouldBe(2));
+        Ids(Content.Writes[1].Body["sections"]).ShouldBe(["bbbbbbbbbbbb"]);
+    }
+
+    [Fact]
+    public void AnotherLocaleShowsItsOwnBlocks()
+    {
+        Management.AddLocale(MainSite, "fr", 1);
+        var page = Page();
+        page["localized"] = true;
+        foreach (var field in page["fields"]!.AsArray())
+        {
+            field!["localizable"] = true;
+        }
+
+        Management.SetTypes(MainSite, page);
+        var id = Page(Hero("aaaaaaaaaaaa", "Hello"));
+        Content.Add("page", new JsonObject { ["title"] = "Accueil", ["sections"] = new JsonArray(Quote("bbbbbbbbbbbb", "Bonjour"), Hero("cccccccccccc", "Salut")) }, id: id, locale: "fr");
+        var app = Load($"content/page/{id:D}");
+        app.WaitForAssertion(() => Titles(app).ShouldBe(["Hero 1: Hello"]));
+
+        Navigation.NavigateTo($"content/page/{id:D}?locale=fr");
+
+        app.WaitForAssertion(() => Titles(app).ShouldBe(["Quote 1: Bonjour", "Hero 2: Salut"]));
+        Items(app)[1].QuerySelector("input")!.Input("Salut !");
+        Save(app);
+        app.WaitForAssertion(() => Content.Writes.ShouldHaveSingleItem());
+        Ids(Content.Writes[0].Body["sections"]).ShouldBe(["bbbbbbbbbbbb", "cccccccccccc"]);
+        Content.Writes[0].Locale.ShouldBe("fr");
+    }
+
+    [Fact]
+    public void AnErrorStaysOnItsBlockWhenTheBlocksMoveAndGoesWhenItIsRemoved()
+    {
+        var id = Page(Hero("aaaaaaaaaaaa", "A"), Hero("bbbbbbbbbbbb", "B"));
+        var app = Load($"content/page/{id:D}");
+        app.WaitForAssertion(() => Titles(app).Count.ShouldBe(2));
+        Content.NextWrite = _ => FakeContent.Invalid(("sections[1].heading", "Too plain."));
+        Save(app);
+        app.WaitForAssertion(() => Items(app)[1].TextContent.ShouldContain("Too plain."));
+
+        Press(Items(app)[1], "Move up");
+
+        app.WaitForAssertion(() => Headings(app).ShouldBe(["B", "A"]));
+        Items(app)[0].TextContent.ShouldContain("Too plain.");
+        Items(app)[1].TextContent.ShouldNotContain("Too plain.");
+        Press(Items(app)[0], "Remove");
+        app.WaitForAssertion(() => Headings(app).ShouldBe(["A"]));
+        Items(app)[0].TextContent.ShouldNotContain("Too plain.");
+    }
+
+    [Fact]
+    public void TypingInABlockKeepsTheStateOfTheItemsBesideIt()
     {
         var section = new JsonObject
         {
             ["type"] = "section",
             ["id"] = "section00001",
-            ["cards"] = new JsonArray(new JsonObject { ["type"] = "card", ["id"] = "card00000001", ["note"] = "Before" }),
+            ["title"] = "Team",
+            ["cards"] = new JsonArray(
+                new JsonObject { ["type"] = "card", ["id"] = "card00000001", ["title"] = "One" },
+                new JsonObject { ["type"] = "card", ["id"] = "card00000002", ["title"] = "Two" }),
         };
         var id = Page(section);
-        Start();
-        Services.GetRequiredService<FieldEditorRegistry>().Add<LaggingStub>("lagging");
-        var app = Load($"content/page/{id:D}", started: true);
-        app.WaitForAssertion(() => app.Find("input.lagging-stub"));
+        var app = Load($"content/page/{id:D}");
+        app.WaitForAssertion(() => Titles(app).Count.ShouldBe(1));
+        var cards = app.FindComponents<FlDisclosure>().Where(found => !found.Instance.Bordered).ToList();
+        var first = cards.Single(found => found.Find(".fl-disclosure__label").TextContent.Trim().StartsWith("Card 1", StringComparison.Ordinal));
+        first.InvokeAsync(() => first.Instance.OpenChanged.InvokeAsync(false));
+        app.WaitForAssertion(() => Items(FrameOf(Items(app)[0], "Cards"))[0].QuerySelector(".fl-disclosure__content input").ShouldBeNull());
+        var two = app.FindComponents<TextFieldEditor>().Single(editor => editor.Instance.Value?.GetValue<string>() == "Two").Instance;
 
-        app.Find("input.lagging-stub").Input("After");
-        Sections(app).Value![0]!["cards"]![0]!["note"]!.GetValue<string>().ShouldBe("Before");
+        Items(app)[0].QuerySelector("input")!.Input("Team and friends");
+
+        app.WaitForAssertion(() => Titles(app).ShouldBe(["Section 1: Team and friends"]));
+        Items(FrameOf(Items(app)[0], "Cards"))[0].QuerySelector(".fl-disclosure__content input").ShouldBeNull();
+        app.FindComponents<TextFieldEditor>().Single(editor => editor.Instance.Value?.GetValue<string>() == "Two").Instance.ShouldBeSameAs(two);
+        Save(app);
+        app.WaitForAssertion(() => Content.Writes.ShouldHaveSingleItem());
+        Content.Writes[0].Body["sections"]![0]!["cards"]!.ToJsonString().ShouldBe(section["cards"]!.ToJsonString());
+    }
+
+    [Fact]
+    public void AnInnerListChangeAfterAnOuterMoveIsWrittenToTheRightBlock()
+    {
+        JsonObject Section(string id, string title, params string[] cards) => new()
+        {
+            ["type"] = "section",
+            ["id"] = id,
+            ["title"] = title,
+            ["cards"] = new JsonArray([.. cards.Select(card => (JsonNode)new JsonObject { ["type"] = "card", ["id"] = card, ["title"] = card })]),
+        };
+        var id = Page(Section("sectionAAAAA", "A", "cardA0000001", "cardA0000002"), Section("sectionBBBBB", "B", "cardB0000001"));
+        var app = Load($"content/page/{id:D}");
+        app.WaitForAssertion(() => Titles(app).Count.ShouldBe(2));
+        Press(Items(app)[1], "Move up");
+        app.WaitForAssertion(() => Titles(app).ShouldBe(["Section 1: B", "Section 2: A"]));
+        Press(Items(FrameOf(Items(app)[1], "Cards"))[1], "Move up");
+        app.WaitForAssertion(() => Items(FrameOf(Items(app)[1], "Cards"))[0].QuerySelector(".fl-disclosure__label")!.TextContent.Trim().ShouldBe("Card 1: cardA0000002"));
+        Press(Items(FrameOf(Items(app)[0], "Cards"))[0], "Duplicate");
+        app.WaitForAssertion(() => Items(FrameOf(Items(app)[0], "Cards")).Count.ShouldBe(2));
         Save(app);
 
-        app.WaitForAssertion(() => _content.Writes.ShouldHaveSingleItem());
-        _content.Writes[0].Body["sections"]![0]!["cards"]![0]!["note"]!.GetValue<string>().ShouldBe("After");
+        app.WaitForAssertion(() => Content.Writes.ShouldHaveSingleItem());
+        var sections = Content.Writes[0].Body["sections"]!.AsArray();
+        Ids(sections).ShouldBe(["sectionBBBBB", "sectionAAAAA"]);
+        Ids(sections[1]!["cards"]).ShouldBe(["cardA0000002", "cardA0000001"]);
+        var b = Ids(sections[0]!["cards"]);
+        b.Count.ShouldBe(2);
+        b[0].ShouldBe("cardB0000001");
+        b[1].ShouldNotBe("cardB0000001");
+    }
+
+    [Fact]
+    public void AHiddenAndAReadOnlyFieldOfABlockAndAnUnknownBlockAreKeptThroughAMove()
+    {
+        Management.Schemas[MainSite]["blocks"]!.AsArray().Add(Type("secretive", "block", fields: [Field("heading"), Hidden(Field("secret")), ReadOnly(Field("kept"))]));
+        var page = Page();
+        page["fields"]![1]!["settings"]!["blocks"]!.AsArray().Add("secretive");
+        Management.SetTypes(MainSite, page);
+        var gone = JsonNode.Parse("""{"type":"gone","id":"gone00000001","n":1.50,"t":"é \"q\"","nested":{"z":1,"a":[2,1]}}""")!.AsObject();
+        var secretive = new JsonObject { ["type"] = "secretive", ["id"] = "secret000001", ["heading"] = "H", ["secret"] = "S", ["kept"] = "K", ["extra"] = "X" };
+        var id = Page(gone, secretive);
+        var app = Load($"content/page/{id:D}");
+        app.WaitForAssertion(() => Titles(app).Count.ShouldBe(2));
+        Items(app)[1].QuerySelectorAll("label").Select(label => label.TextContent.Trim()).ShouldNotContain("Secret");
+        app.FindComponents<ReadOnlyFieldView>().ShouldNotBeEmpty();
+        Press(Items(app)[1], "Move up");
+        app.WaitForAssertion(() => Titles(app)[0].ShouldStartWith("Secretive 1"));
+        Items(app)[0].QuerySelector("input")!.Input("H2");
+        Save(app);
+
+        app.WaitForAssertion(() => Content.Writes.ShouldHaveSingleItem());
+        var sections = Content.Writes[0].Body["sections"]!.AsArray();
+        sections[1]!.ToJsonString().ShouldBe(gone.ToJsonString());
+        sections[0]!.ToJsonString().ShouldBe("""{"type":"secretive","id":"secret000001","heading":"H2","secret":"S","kept":"K","extra":"X"}""");
+    }
+
+    [Fact]
+    public void TheFieldsOfAnUnknownBlockAndOfANestedComponentHaveNoPartsOfTheField()
+    {
+        var page = Page();
+        page["localized"] = true;
+        page["fields"]![1]!["localizable"] = true;
+        Management.SetTypes(MainSite, page);
+        var section = new JsonObject
+        {
+            ["type"] = "section",
+            ["id"] = "section00001",
+            ["cards"] = new JsonArray(new JsonObject { ["type"] = "card", ["id"] = "card00000001", ["link"] = new JsonObject { ["label"] = "x" } }),
+        };
+        var id = Page(new JsonObject { ["type"] = "gone", ["id"] = "gone00000001" }, section);
+        var app = Load($"content/page/{id:D}");
+        app.WaitForAssertion(() => Titles(app).Count.ShouldBe(2));
+        app.Find("main").QuerySelectorAll(".fl-visually-hidden").Count(hidden => hidden.TextContent == Text("Content.Field.PerLocale")).ShouldBe(1);
+    }
+
+    [Fact]
+    public void ARestoreRightAfterAMoveShowsTheRestoredBlocks()
+    {
+        var id = Content.Add("page", new JsonObject { ["title"] = "Home", ["sections"] = new JsonArray(Hero("aaaaaaaaaaaa", "A"), Hero("bbbbbbbbbbbb", "B")) }, version: 2);
+        Content.AddVersion(id, 1, new JsonObject { ["title"] = "Home", ["sections"] = new JsonArray(Hero("aaaaaaaaaaaa", "A"), Hero("bbbbbbbbbbbb", "B")) });
+        Content.AddVersion(id, 2, new JsonObject { ["title"] = "Home", ["sections"] = new JsonArray(Hero("aaaaaaaaaaaa", "A"), Hero("bbbbbbbbbbbb", "B")) });
+        var app = Load($"content/page/{id:D}");
+        app.WaitForAssertion(() => Titles(app).Count.ShouldBe(2));
+        Press(Items(app)[1], "Move up");
+        app.WaitForAssertion(() => Headings(app).ShouldBe(["B", "A"]));
+
+        app.WaitForAssertion(() => MenuItem(app, "Version history"));
+        MenuItem(app, "Version history").Click();
+        var panel = app.FindComponents<FlDrawer>().Single(drawer => drawer.Instance.Title == "Version history");
+        panel.WaitForAssertion(() => panel.FindAll("tbody tr").Count.ShouldBe(2));
+        panel.FindAll("tbody tr")[1].QuerySelector("button")!.Click();
+        app.WaitForAssertion(() => Dialog(app, "Restore Version 1?").Instance.Open.ShouldBeTrue());
+        Answer(app, "Restore Version 1?", "Restore Version 1");
+
+        app.WaitForAssertion(() => Headings(app).ShouldBe(["A", "B"]));
+        Items(app)[1].QuerySelector("input")!.Input("B2");
+        Save(app);
+        app.WaitForAssertion(() => Content.Writes.Count.ShouldBe(2));
+        Ids(Content.Writes[1].Body["sections"]).ShouldBe(["aaaaaaaaaaaa", "bbbbbbbbbbbb"]);
+        Content.Writes[1].Body["sections"]![1]!["heading"]!.GetValue<string>().ShouldBe("B2");
+    }
+
+    [Fact]
+    public void ACopyFromAnotherLocaleOverAnAddedBlockShowsTheCopiedBlocks()
+    {
+        Management.AddLocale(MainSite, "fr", 1);
+        var page = Page();
+        page["localized"] = true;
+        foreach (var field in page["fields"]!.AsArray())
+        {
+            field!["localizable"] = true;
+        }
+
+        Management.SetTypes(MainSite, page);
+        var id = Page(Hero("aaaaaaaaaaaa", "Hello"), Quote("bbbbbbbbbbbb", "Q"));
+        var app = Load($"content/page/{id:D}?locale=fr");
+        app.WaitForAssertion(() => AddMenu(app).ShouldNotBeEmpty());
+        AddMenuItem(app, "Hero").Click();
+        app.WaitForAssertion(() => Titles(app).ShouldBe(["Hero 1"]));
+        var copy = Text("Content.Form.CopyFrom", "English");
+        app.Find(".fl-app-shell__page > .fl-alert--info").QuerySelectorAll("button").Single(button => button.TextContent.Trim() == copy).Click();
+        var question = Text("Content.Form.Copy.Title");
+        app.WaitForAssertion(() => Dialog(app, question).Instance.Open.ShouldBeTrue());
+        Answer(app, question, Text("Content.Form.Copy.Confirm", "English"));
+
+        app.WaitForAssertion(() => Titles(app).ShouldBe(["Hero 1: Hello", "Quote 2: Q"]));
+        Items(app)[0].QuerySelector("input")!.Input("Bonjour");
+        Save(app);
+        app.WaitForAssertion(() => Content.Writes.ShouldHaveSingleItem());
+        Ids(Content.Writes[0].Body["sections"]).ShouldBe(["aaaaaaaaaaaa", "bbbbbbbbbbbb"]);
     }
 
     [GeneratedRegex("^[A-Za-z0-9_-]{12}$")]
     private static partial Regex IdPattern();
 
-    private NavigationManager Navigation => Services.GetRequiredService<NavigationManager>();
-
     private Guid Page(params JsonObject[] sections) =>
-        _content.Add("page", new JsonObject { ["title"] = "Home", ["sections"] = new JsonArray([.. sections]) });
-
-    private IRenderedComponent<AdminApp> Load(string route, bool started = false)
-    {
-        if (!started)
-        {
-            Start();
-        }
-
-        Navigation.NavigateTo(route);
-        var app = Render<AdminApp>();
-        app.WaitForAssertion(() => Services.GetRequiredService<AdminContext>().Status.ShouldBe(ShellStatus.Ready));
-        app.WaitForAssertion(() => app.FindAll(".content-form p[role='status']").ShouldBeEmpty());
-        app.WaitForAssertion(() => app.Find("[data-field='sections'] fieldset"));
-        return app;
-    }
+        Content.Add("page", new JsonObject { ["title"] = "Home", ["sections"] = new JsonArray([.. sections]) });
 
     private static JsonObject Hero(string id, string heading) => new() { ["type"] = "hero", ["id"] = id, ["heading"] = heading };
 
@@ -467,7 +534,7 @@ public sealed partial class NestedFieldTests : AdminTestContext
 
     private static JsonObject Page() => Type(
         "page",
-        fields: [Field("title"), Blocks("sections", "hero", "quote", "section", "tower", "panel"), Component("seo", "seo"), Component("links", "link", multiple: true)]);
+        fields: [Field("title"), Blocks("sections", "hero", "quote", "section", "tower"), Component("seo", "seo"), Component("links", "link", multiple: true)]);
 
     private static JsonObject Blocks(string name, params string[] types) =>
         Field(name, "blocks", settings: new JsonObject { ["blocks"] = new JsonArray([.. types.Select(type => (JsonNode)type)]) });
@@ -479,126 +546,67 @@ public sealed partial class NestedFieldTests : AdminTestContext
         return field;
     }
 
-    private static JsonObject Relation(string name)
+    private static JsonObject Width(JsonObject field, int width)
     {
-        var field = Field(name, "relation");
-        field["relation"] = new JsonObject { ["target"] = "author" };
+        field["display"] = new JsonObject { ["width"] = width };
         return field;
     }
 
-    private static void Save(IRenderedComponent<AdminApp> app) =>
-        app.FindAll(".content-form-toolbar fluent-button").First(button => button.TextContent.Trim() == "Save").Click();
+    private static IElement? LabelOf(IElement frame) => frame.Children.FirstOrDefault(child => child.ClassList.Contains("fl-field__label"));
 
-    private static IElement FieldOf(IRenderedComponent<AdminApp> app, string name) => app.Find($"main [data-field='{name}']");
+    private static IElement FrameOf(IElement root, string label) =>
+        root.QuerySelectorAll(".fl-field[role='group']").First(frame => LabelOf(frame)?.TextContent.Trim().StartsWith(label, StringComparison.Ordinal) == true);
 
-    private static IElement Input(IRenderedComponent<AdminApp> app, string name) => app.Find($"[data-field='{name}'] input");
+    private static IElement Sections(IRenderedComponent<AdminApp> app) => FrameOf(app.Find("main"), "Sections");
 
-    // The items of the page's blocks, without those of the blocks they hold.
-    private static List<IElement> Items(IRenderedComponent<AdminApp> app) =>
-        [.. FieldOf(app, "sections").QuerySelector("ul.nested-items")!.Children];
+    private static IElement Links(IRenderedComponent<AdminApp> app) => FrameOf(app.Find("main"), "Links");
 
-    private static List<IElement> Heads(IRenderedComponent<AdminApp> app) => [.. Items(app).Select(item => item.QuerySelector(".nested-head")!)];
+    // The items of a list, without those of the lists they hold.
+    private static List<IElement> Items(IElement frame) =>
+        frame.QuerySelector("ol.fl-sortable-list") is { } list ? [.. list.Children.Where(child => child.ClassList.Contains("fl-sortable-list__item"))] : [];
+
+    private static List<IElement> Items(IRenderedComponent<AdminApp> app) => Items(Sections(app));
 
     private static List<string> Titles(IRenderedComponent<AdminApp> app) =>
-        [.. Heads(app).Select(head => head.QuerySelector(".nested-toggle span")!.TextContent)];
+        [.. Items(app).Select(item => item.QuerySelector(".fl-disclosure__label")!.TextContent.Trim())];
 
     private static List<string?> Headings(IRenderedComponent<AdminApp> app) =>
-        [.. Items(app).Select(item => item.QuerySelector(".nested-body input")?.GetAttribute("value"))];
+        [.. Items(app).Select(item => item.QuerySelector(".fl-disclosure__content input")?.GetAttribute("value"))];
 
-    private static IElement Actions(IRenderedComponent<AdminApp> app) => FieldOf(app, "sections").QuerySelectorAll(".nested-actions")[^1];
+    private static IElement Cluster(IElement frame) => frame.Children.Last(child => child.ClassList.Contains("fl-cluster"));
 
-    private static List<string> Options(IRenderedComponent<AdminApp> app) =>
-        [.. Actions(app).QuerySelectorAll("select option").Select(option => option.GetAttribute("value")!)];
+    private static IElement AddButton(IElement frame, string text) => Cluster(frame).QuerySelectorAll("button").Single(button => button.TextContent.Trim() == text);
 
-    private static void ChooseType(IRenderedComponent<AdminApp> app, string type)
-    {
-        var select = app.FindComponents<CmsSelect>().Single(found => found.Instance.Options.Any(option => option.Value == "hero"));
-        select.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync(type)).GetAwaiter().GetResult();
-    }
+    private static List<string> AddMenu(IRenderedComponent<AdminApp> app) =>
+        [.. Cluster(Sections(app)).QuerySelectorAll(".fl-menu .fl-menu__text").Select(text => text.TextContent.Trim())];
 
-    private static void Click(IElement container, string text) =>
-        container.QuerySelectorAll("fluent-button").Last(button => button.TextContent.Trim() == text).Click();
+    private static IElement AddMenuItem(IRenderedComponent<AdminApp> app, string type) =>
+        Cluster(Sections(app)).QuerySelectorAll(".fl-menu .fl-menu__item").Single(item => item.TextContent.Trim() == type);
 
-    private static IElement IconButton(IRenderedComponent<AdminApp> app, string label) => app.Find($"main fluent-button[aria-label='{label}']");
+    // The menu of an item, whose texts end in the item's name for assistive technology: "Move up" is "Move Hero 1 up".
+    private static List<string> MenuItemsOf(IElement item) =>
+        [.. item.QuerySelector(".fl-disclosure__actions")!.QuerySelectorAll(".fl-menu__text").Select(text => text.TextContent)];
 
-    private static List<string> Announced(IRenderedComponent<AdminApp> app) =>
-        [.. app.FindAll("[role=status] > div").Select(message => message.TextContent)];
+    private static IElement MenuItemOf(IElement item, string action) =>
+        item.QuerySelector(".fl-disclosure__actions")!.QuerySelectorAll(".fl-menu__item").Single(menuItem => Visible(menuItem.QuerySelector(".fl-menu__text")!) == action);
+
+    private static void Press(IElement item, string action) => MenuItemOf(item, action).Click();
+
+    // The text of an element less its hidden parts.
+    private static string Visible(IElement element) =>
+        string.Concat(element.ChildNodes.Where(node => node is not IElement child || !child.ClassList.Contains("fl-visually-hidden")).Select(node => node.TextContent));
 
     private static List<string> Ids(JsonNode? sections) => [.. sections!.AsArray().Select(block => block!["id"]!.GetValue<string>())];
 
-    private string? Focused() =>
-        JSInterop.Invocations.Where(call => call.Identifier == "Blazor._internal.domWrapper.focus").Select(call => ((ElementReference)call.Arguments[0]!).Id).LastOrDefault();
-
-    private static NestedFieldEditor Sections(IRenderedComponent<AdminApp> app) =>
-        app.FindComponents<NestedFieldEditor>().Single(found => found.Instance.Field.Name == "sections").Instance;
-
-    // The elements the page's blocks editor holds by position, read from the editor, since bUnit's markup does not name an
-    // element once it has rendered again.
-    private static string KeyAt(IRenderedComponent<AdminApp> app, int position) => ((List<string>)Private(Sections(app), "keys"))[position];
-
-    private static string Toggle(IRenderedComponent<AdminApp> app, int position) =>
-        ((Dictionary<string, ElementReference>)Private(Sections(app), "toggles"))[KeyAt(app, position)].Id;
-
-    private static Dictionary<string, BlockForm> Forms(IRenderedComponent<AdminApp> app) => (Dictionary<string, BlockForm>)Private(Sections(app), "forms");
-
-    private static string AddButton(IRenderedComponent<AdminApp> app) => ElementOf((CmsButton)Private(Sections(app), "addButton"));
-
-    private static string ButtonAt(IRenderedComponent<AdminApp> app, string buttons, int position) =>
-        ElementOf(((Dictionary<string, CmsButton>)Private(Sections(app), buttons))[KeyAt(app, position)]);
-
-    private static string ElementOf(CmsButton button)
+    private static JsonObject Hidden(JsonObject field)
     {
-        var library = Private(button, "_button");
-        return ((ElementReference)library.GetType().GetProperty("Element")!.GetValue(library)!).Id;
+        field["hidden"] = true;
+        return field;
     }
 
-    private static string InputOf(IRenderedComponent<TextFieldEditor> editor)
+    private static JsonObject ReadOnly(JsonObject field)
     {
-        var input = Private(editor.Instance, "input");
-        return ((ElementReference)input.GetType().BaseType!.GetProperty("Element", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)!.GetValue(input)!).Id;
-    }
-
-    private static object Private(object instance, string name) =>
-        instance.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(instance)!;
-
-    // An editor that raises its change only when the form flushes it.
-    private sealed class LaggingStub : FieldEditorBase
-    {
-        private string? held;
-
-        public override async ValueTask FlushAsync()
-        {
-            if (held is { } text)
-            {
-                held = null;
-                await ChangeAsync(JsonValue.Create(text));
-            }
-        }
-
-        protected override void BuildRenderTree(RenderTreeBuilder builder)
-        {
-            builder.OpenElement(0, "input");
-            builder.AddAttribute(1, "class", "lagging-stub");
-            builder.AddAttribute(2, "oninput", EventCallback.Factory.Create<ChangeEventArgs>(this, e => held = (string?)e.Value));
-            builder.CloseElement();
-        }
-    }
-
-    // A plugin's field type, whose editor loads with its admin half.
-    private sealed class RatingStub : FieldEditorBase
-    {
-        public ElementReference Element { get; private set; }
-
-        public override ValueTask FocusAsync() => Element.FocusAsync();
-
-        protected override void BuildRenderTree(RenderTreeBuilder builder)
-        {
-            builder.OpenElement(0, "input");
-            builder.AddAttribute(1, "class", "rating-stub");
-            builder.AddAttribute(2, "value", Value?.ToJsonString());
-            builder.AddAttribute(3, "onchange", EventCallback.Factory.Create<ChangeEventArgs>(this, e => ChangeAsync(JsonValue.Create(int.Parse((string)e.Value!, System.Globalization.CultureInfo.InvariantCulture)))));
-            builder.AddElementReferenceCapture(4, element => Element = element);
-            builder.CloseElement();
-        }
+        field["readOnly"] = true;
+        return field;
     }
 }

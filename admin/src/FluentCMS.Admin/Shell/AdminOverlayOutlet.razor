@@ -1,4 +1,4 @@
-@* Where IAdminOverlays draws, inside the theme root after the page (spec 5.1). *@
+@* Where IAdminOverlays draws, after the page (spec 5.1). *@
 @implements IDisposable
 @inject AdminOverlays Overlays
 
@@ -6,6 +6,8 @@
 {
     <div @key="overlay">@overlay.Content</div>
 }
+<BulkProgressDialog />
+<RelationPickerDialog />
 
 @code {
     protected override void OnInitialized()

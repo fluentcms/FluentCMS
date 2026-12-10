@@ -146,7 +146,7 @@ jobs:
 
   # The admin's browser tests (spec 7): the tests publish the reference host and run it, and drive it in Chromium. Chromium is
   # downloaded on every run: it takes seconds, while a cache of it under the NuGet folder cost over 1 GB of the repository's
-  # cache quota and made the job no faster.
+  # cache quota and made the job no faster. While the admin is rebuilt (#3743) the project holds the smoke cases of its slices.
   end-to-end:
     name: End-to-end (admin)
     needs: plan
@@ -162,10 +162,8 @@ jobs:
         with:
           global-json-file: global.json
 
-      # With the pseudo-cultures, which the run publishes the host with for its right-to-left case (admin spec 4.17); no
-      # release builds them, and the size check of the Pack job fails a publish that has them.
       - name: Build
-        run: dotnet build admin/tests/FluentCMS.Admin.EndToEnd -c Release -warnaserror -p:FluentCmsAdminPseudoCultures=true
+        run: dotnet build admin/tests/FluentCMS.Admin.EndToEnd -c Release -warnaserror
 
       # The headless shell is what headless Chromium runs. The runner's image holds every system library it needs, so
       # --with-deps is left out: all it added through apt was fonts the tests do not read, and the mirror took up to seven
@@ -175,10 +173,8 @@ jobs:
 
       # A skipped test fails here, so that a browser that did not install cannot pass the job. A failed case is run once more,
       # and one that passes then is named as flaky in the job summary (spec 7). A manual run with traces on keeps the masked
-      # trace of each failed test in the uploaded results. The first run took 13 min 45 s with 85 cases before the static build's
-      # (#3455), which builds and publishes the admin beside the publish of the host. The accessibility sweep (admin spec 4.18,
-      # #3458) adds about 4 min, so the first run has 30 min and the retry 12 min, which holds two failed sweeps, each of which
-      # starts a host and makes its data again; the job's 50 min hold the build, Chromium, the first run and the retry.
+      # trace of each failed test in the uploaded results. The limits are those of the suite before the rebuild, which the smoke
+      # cases are far below.
       - name: Test
         env:
           FLUENTCMS_E2E_TRACES: ${{ inputs.traces && format('{0}/artifacts/test-results/traces', github.workspace) || '' }}
@@ -200,15 +196,14 @@ jobs:
   # The admin's browser tests in Firefox and WebKit (spec 7), against the publish as End-to-end (admin) runs them, on the
   # nightly run and on a manual run with the browsers input, not on a push or a pull request. Each job installs its browser
   # with the system libraries it needs, which the runner's image does not hold for WebKit. The cases a browser cannot run
-  # carry the trait NotOn with its name and are left out, so a skip still fails the job. On a Windows PC, with the axe-core
-  # sweep and other builds running, the whole project took 37 min in Firefox and 40 min in WebKit; the limits leave room
-  # for the install with its system libraries and a retry until the first nightly runs give the runner's times.
+  # carry the trait NotOn with its name and are left out, so a skip still fails the job. The limits are those of End-to-end
+  # (admin): the first run with the job back on (#3961) took 6 min in each browser, the tests about 4.
   end-to-end-browsers:
     name: End-to-end (admin, ${{ matrix.browser }})
     needs: plan
     if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.browsers)
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
@@ -223,7 +218,7 @@ jobs:
           global-json-file: global.json
 
       - name: Build
-        run: dotnet build admin/tests/FluentCMS.Admin.EndToEnd -c Release -warnaserror -p:FluentCmsAdminPseudoCultures=true
+        run: dotnet build admin/tests/FluentCMS.Admin.EndToEnd -c Release -warnaserror
 
       - name: Install ${{ matrix.browser }}
         run: pwsh admin/tests/FluentCMS.Admin.EndToEnd/bin/Release/net10.0/playwright.ps1 install --with-deps ${{ matrix.browser }}
@@ -232,7 +227,7 @@ jobs:
         env:
           FLUENTCMS_E2E_BROWSER: ${{ matrix.browser }}
           FLUENTCMS_E2E_TRACES: ${{ inputs.traces && format('{0}/artifacts/test-results/traces', github.workspace) || '' }}
-        run: pwsh admin/tests/FluentCMS.Admin.EndToEnd/run-with-retry.ps1 -ResultsDirectory artifacts/test-results -Timeout 60m -RetryTimeout 12m -ExcludeTrait NotOn=${{ matrix.browser }}
+        run: pwsh admin/tests/FluentCMS.Admin.EndToEnd/run-with-retry.ps1 -ResultsDirectory artifacts/test-results -Timeout 30m -RetryTimeout 12m -ExcludeTrait NotOn=${{ matrix.browser }}
 
       - name: Name the tests that were running
         if: failure() || cancelled()
@@ -658,8 +653,10 @@ jobs:
       - name: Make the static build of the admin
         run: dotnet run eng/admin-zip.cs -- pack artifacts/admin "$PACKAGE_VERSION" artifacts/packages
 
-      # A copy of the zip without each file the check asks for, one with a compressed copy of index.html or config.json, one with
-      # a resource of a pseudo-culture and one with index.html twice, which the check must refuse and name.
+      # A copy of the zip without each file the check asks for, one with a compressed copy of index.html or config.json (Brotli,
+      # gzip, Zstandard, in a folder too), one with a copy of index.html in a folder, one with a resource of a pseudo-culture, one
+      # with a name under _framework/ without a fingerprint, one with index.html twice, one with an entry whose path leaves the
+      # folder and one with a <base href> other than the sample's, which the check must refuse and name.
       - name: Check that a broken static build fails the check
         shell: bash
         run: |
@@ -667,15 +664,22 @@ jobs:
           broken="$RUNNER_TEMP/broken-admin"
           mkdir -p "$broken"
           for name in index.html config.json _framework/blazor.webassembly.js LICENSE THIRD-PARTY-NOTICES.md README.txt index.html.br config.json.gz \
-              _framework/ar-XB/FluentCMS.Admin.resources.wasm twice; do
+              index.html.zst _content/FluentCMS.Admin/config.json.gz sub/index.html _framework/ar-XB/FluentCMS.Admin.resources.wasm \
+              _framework/FluentCMS.Admin.wasm twice ../outside.txt base; do
             cp "$built" "$broken/build.zip"
             case "$name" in
-              *.br | *.gz | */ar-XB/*)
+              *.br | *.gz | *.zst | */ar-XB/* | sub/* | _framework/FluentCMS.Admin.wasm)
                 (cd "$broken" && mkdir -p "$(dirname "$name")" && echo stale > "$name" && zip -q build.zip "$name" && rm -r "${name%%/*}")
                 expected="holds $name" ;;
               twice)
                 python3 -W ignore -c "import sys, zipfile; zipfile.ZipFile(sys.argv[1], 'a').writestr('index.html', 'stale')" "$broken/build.zip"
                 expected="holds index.html twice" ;;
+              ../*)
+                python3 -W ignore -c "import sys, zipfile; zipfile.ZipFile(sys.argv[1], 'a').writestr(sys.argv[2], 'stale')" "$broken/build.zip" "$name"
+                expected="holds $name" ;;
+              base)
+                (cd "$broken" && unzip -q build.zip index.html && sed -i 's#<base href="/"#<base href="/admin/"#' index.html && zip -q build.zip index.html && rm index.html)
+                expected='has <base href="/admin/">' ;;
               *) zip -q -d "$broken/build.zip" "$name"; expected="misses $name" ;;
             esac
             if dotnet run eng/admin-zip.cs -- check "$broken/build.zip" > "$broken/build.log"; then
@@ -757,15 +761,15 @@ jobs:
           done
 
       # A host made of these packages, outside the repository: it serves the package's build at /admin, and an app project of its
-      # own when it references one, here the gather fixture with a half the first-party build does not have; it keeps the icon
-      # assemblies it references itself, and does not take a WebAssembly project that is no admin app for one.
+      # own when it references one, here the gather fixture with a half the first-party build does not have, and does not take
+      # a WebAssembly project that is no admin app for one, whose files, with the host's own index.html, do not conflict with
+      # the package's build under its base path.
       - name: Serve the admin from a host made of packages
         shell: bash
         run: |
           fixture=admin/tests/FluentCMS.Admin.GatherFixture/FluentCMS.Admin.GatherFixture.csproj
           dotnet run eng/admin-package-host.cs -- artifacts/packages "$PACKAGE_VERSION" "$RUNNER_TEMP/admin-host/package"
           dotnet run eng/admin-package-host.cs -- artifacts/packages "$PACKAGE_VERSION" "$RUNNER_TEMP/admin-host/app" app "$fixture" FluentCMS.Admin.Plugins.Sample
-          dotnet run eng/admin-package-host.cs -- artifacts/packages "$PACKAGE_VERSION" "$RUNNER_TEMP/admin-host/icons" icons "$fixture" FluentCMS.Admin.Plugins.Sample
           dotnet run eng/admin-package-host.cs -- artifacts/packages "$PACKAGE_VERSION" "$RUNNER_TEMP/admin-host/client" client
 
       - name: Upload packages
@@ -775,6 +779,14 @@ jobs:
           path: artifacts/packages
           if-no-files-found: error
           retention-days: 7
+
+      # The pseudo-cultures of the end-to-end checks change no file of the admin's publish but the three their texts reach,
+      # and add their own resources (#3454). The app is built and published again with them, last, in the same folders, so
+      # that each assembly names the same paths as in the release publish.
+      - name: Check that the pseudo-cultures change only their own files
+        run: |
+          dotnet publish admin/src/FluentCMS.Admin.App -c Release -o "$RUNNER_TEMP/admin-pseudo" -p:FluentCmsAdminPseudoCultures=true
+          dotnet run eng/compare-admin-publish.cs -- artifacts/admin "$RUNNER_TEMP/admin-pseudo"
 
   # The packages of this build in a folder feed, at the version of the run, and FluentCMS.Templates installed from it: every
   # combination of the templates is created, built with warnings as errors and the plugin's tests run, the admin app is

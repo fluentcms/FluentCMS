@@ -1,18 +1,50 @@
-@* The editor of a boolean field: a switch. No value is shown as off, and is sent as false once the switch is used. *@
+@* The editor of a boolean field: the library's switch, which carries the label, with the help as its description
+   (admin/design/entry-fields.html). No value is shown as off, and is sent as false once the switch is used. A switch has no
+   read-only state, so a read-only one is disabled. *@
 @inherits FieldEditorBase
+@inject IStringLocalizer<AdminResources> L
 
-<CmsSwitch @ref="input"
-           Label="@Label"
-           Help="@Help"
-           Error="@ErrorText"
-           Required="@Required"
-           ReadOnly="@ReadOnly"
-           Value="@(FieldValues.Boolean(Value) ?? false)"
-           ValueChanged="@(on => ChangeAsync(JsonValue.Create(on)))"
-           OnBlur="@OnBlur" />
+<FieldFrame @ref="frame" Id="@id" Error="@ErrorText" Focusable="@Focusable">
+    <FlSwitch @ref="input"
+              id="@SwitchId"
+              Label="@Label"
+              Description="@FieldFrame.Shown(Help)"
+              Required="@Required"
+              Mark="@(Parts?.Mark is null ? null : FlIcons.Globe)"
+              MarkText="@(Parts?.Mark is null ? null : L["Content.Field.PerLocale"].Value)"
+              Disabled="@ReadOnly"
+              Value="@on"
+              ValueChanged="ChangeOnAsync"
+              ValueExpression="@(() => on)"
+              aria-invalid="@(ErrorText is null ? null : "true")"
+              aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, null, null, null)"
+              @onblur="OnBlur" />
+</FieldFrame>
 
 @code {
-    private CmsSwitch? input;
+    private readonly string ownId = ElementIds.Next("field");
+    private FlSwitch? input;
+    private FieldFrame? frame;
+    private bool on;
 
-    public override ValueTask FocusAsync() => input?.FocusAsync() ?? ValueTask.CompletedTask;
+    private string id => Parts?.Id ?? ownId;
+
+    // A read-only switch is disabled and takes no focus, so the frame, which takes it, has the field's id.
+    private bool Focusable => ReadOnly && ErrorText is not null;
+
+    private string SwitchId => Focusable ? id + "-switch" : id;
+
+    protected override void OnParametersSet() => on = FieldValues.Boolean(Value) ?? false;
+
+    // A read-only switch is disabled and takes no focus, so the field takes it to have its error read.
+    public override ValueTask FocusAsync() =>
+        ReadOnly ? frame?.FocusAsync() ?? ValueTask.CompletedTask : input is null ? ValueTask.CompletedTask : FocusSwitchAsync(input);
+
+    private static async ValueTask FocusSwitchAsync(FlSwitch control) => await control.FocusAsync();
+
+    private Task ChangeOnAsync(bool value)
+    {
+        on = value;
+        return ChangeAsync(JsonValue.Create(on));
+    }
 }

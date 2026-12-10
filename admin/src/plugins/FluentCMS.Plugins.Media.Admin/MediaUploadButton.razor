@@ -1,0 +1,24 @@
+@* "Upload files" of the MediaUpload around it: the library's drop zone with the button in place of its area. The main one
+   is the zone that drops and pastes on the content go to, and shows its area over the page while files are held over it;
+   another, as in an empty folder, only opens the browser's dialog. *@
+@inject IStringLocalizer<MediaResources> L
+
+@if (Upload is { Enabled: true } upload)
+{
+    <FlFileDropZone id="@(Main ? upload.ZoneId : null)" Value="@upload.Files" ValueChanged="upload.ChosenAsync" ValueExpression="() => Upload!.Files" Multiple
+                    Accept="@upload.AcceptList" AreaOnDrag="@Main" Title="@(Main ? L["Media.Drop.Title", upload.FolderText(upload.Folder)].Value : null)"
+                    aria-label="@L["Media.Upload.Label"]">
+        <FlButton Variant="@Variant" Icon="FlIcons.Upload">@L["Media.Upload.Label"]</FlButton>
+    </FlFileDropZone>
+}
+
+@code {
+    [CascadingParameter]
+    private MediaUpload? Upload { get; set; }
+
+    [Parameter]
+    public bool Main { get; set; }
+
+    [Parameter]
+    public FlButtonVariant Variant { get; set; }
+}

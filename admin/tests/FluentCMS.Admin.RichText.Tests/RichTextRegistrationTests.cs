@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using FluentCMS.Admin.Fields;
 using FluentCMS.Admin.Plugins;
 using Microsoft.Extensions.DependencyInjection;

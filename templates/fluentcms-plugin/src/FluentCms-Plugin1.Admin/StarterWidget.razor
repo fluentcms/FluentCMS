@@ -3,16 +3,16 @@
 @inject IStringLocalizer<StarterAdminResources> Text
 
 @* A widget of the home page, shown to a user who holds the permission. *@
-<CmsCard Title="@Text["Starter.Widget.Title"]">
+<FlCard Title="@Text["Starter.Widget.Title"]">
     @if (failure is not null)
     {
-        <p role="alert">@failure</p>
+        <FlAlert Tone="FlTone.Danger" Assertive>@failure</FlAlert>
     }
     else if (count is not null)
     {
-        <p><a href="starter-plugin">@Text["Starter.Widget.Count", count]</a></p>
+        <p><a class="fl-link" href="starter-plugin">@Text["Starter.Widget.Count", count]</a></p>
     }
-</CmsCard>
+</FlCard>
 
 @code {
     private int? count;

@@ -1,320 +1,417 @@
+using System.Reflection;
 using System.Text.Json.Nodes;
 using Bunit;
 using FluentCMS.Admin.Api;
-using FluentCMS.Admin.Components;
+using FluentCMS.Admin.Fields;
+using FluentCMS.Admin.Pickers;
+using FluentCMS.Admin.Plugins;
+using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
 
 namespace FluentCMS.Plugins.Media.Admin.Tests;
 
+// The media field in a form: each asset read in the content locale, the picker, removing and ordering, read-only, the focus of
+// the field, the form's parts and the details of an image (alternative text, focal point).
 public sealed class MediaFieldEditorTests : MediaTestContext
 {
     private readonly List<JsonNode?> changes = [];
+    private readonly FakePicker picker = new();
+
+    public MediaFieldEditorTests()
+    {
+        Services.AddFluentCmsComponents();
+        Services.AddSingleton<IAdminPluginServices>(new Plugins(picker));
+        SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
+    }
+
+    // The actions stand beside the button that chooses an asset, in its cluster (admin/design/entry.html#cover-actions).
+    [Fact]
+    public void TheFormsPartsAreDrawnInTheFieldWithTheActionsBesideTheChooseButton()
+    {
+        var field = RenderField(readOnly: false).Find(".fl-field");
+
+        field.ClassList.ShouldBe(["fl-field", "admin-span-6"]);
+        field.QuerySelector(":scope > .fl-field__label > .mark").ShouldNotBeNull();
+        field.QuerySelector(":scope > .fl-cluster > button + .actions").ShouldNotBeNull();
+        field.QuerySelectorAll(".actions").Length.ShouldBe(1);
+        field.QuerySelectorAll(".fl-cluster .fl-cluster").ShouldBeEmpty();
+        // The form's summary of problems links to the field's id.
+        field.QuerySelector("#field-hero")!.TextContent.Trim().ShouldBe("Choose an asset");
+    }
+
+    // Without the button, the actions follow the help in a cluster, as in the core editors' frame.
+    [Fact]
+    public void WithoutTheChooseButtonTheActionsFollowTheHelp()
+    {
+        var field = RenderField(readOnly: true).Find(".fl-field");
+
+        field.QuerySelector(":scope > .fl-field__help[id] + .fl-cluster > .actions").ShouldNotBeNull();
+        field.QuerySelectorAll(".actions").Length.ShouldBe(1);
+        (field.Id, field.GetAttribute("tabindex")).ShouldBe(("field-hero", "-1"));
+    }
 
     [Fact]
-    public void AnAssetShowsItsThumbnailAndTitleReadInTheContentLocale()
+    public void AnAssetShowsItsThumbnailNameAndFactsReadInTheContentLocale()
     {
         var hero = Library.AddAsset("hero.png", title: "Hero");
 
-        var cut = Edit(Field(), new JsonObject { ["id"] = hero.ToString("D"), ["type"] = "media" }, locale: "fr");
+        var cut = Edit(Field(), JsonValue.Create(hero.ToString("D")), locale: "fr");
 
-        cut.WaitForAssertion(() => cut.Find(".media-field-name").TextContent.ShouldBe("Hero"));
-        cut.Find(".media-field-name").GetAttribute("lang").ShouldBe("fr");
-        cut.Find(".media-field-thumb img").GetAttribute("src").ShouldBe($"https://cms.example.com/media/{hero:D}/thumbnail/hero.png");
-        cut.Find("legend").TextContent.Trim().ShouldBe("Hero");
+        cut.WaitForAssertion(() => Names(cut).ShouldBe(["Hero"]));
+        cut.Find(".fl-avatar__text").GetAttribute("lang").ShouldBe("fr");
+        cut.Find("img.admin-thumb").GetAttribute("src").ShouldBe($"https://cms.example.com/media/{hero:D}/thumbnail/hero.png");
+        cut.Find(".fl-avatar__text small").TextContent.ShouldContain("640 × 480");
         Library.Requests.Single(request => request.Path == $"media/{hero:D}").Locale.ShouldBe("fr");
-        HasButton(cut, "Choose an asset").ShouldBeTrue();
     }
 
     [Fact]
-    public async Task ChoosingAnAssetInThePickerWritesItsId()
+    public void AnAssetIsReadAgainInAnotherContentLocale()
     {
-        Library.AddAsset("logo.png");
-        var beach = Library.AddAsset("beach.jpg", mimeType: "image/jpeg");
-        var cut = Edit(Field(), null);
-        cut.Find(".media-field-empty").TextContent.ShouldBe("No asset chosen.");
+        var hero = Library.AddAsset("hero.png", title: "Hero");
+        var cut = Edit(Field(), JsonValue.Create(hero.ToString("D")), locale: "en");
+        cut.WaitForAssertion(() => Names(cut).ShouldBe(["Hero"]));
 
-        var picking = cut.InvokeAsync(() => Button(cut, "Choose an asset").Click());
-        cut.WaitForAssertion(() => Overlays.Shown.ShouldHaveSingleItem());
-        var host = Render(Overlays.Host);
-        host.WaitForAssertion(() => host.FindAll(".media-tile").Count.ShouldBe(2));
-        host.FindAll(".media-tile-open")[1].Click();
-        host.WaitForAssertion(() => host.FindComponent<CmsDialog>().Instance.Open.ShouldBeFalse());
-        await host.InvokeAsync(() => host.FindComponent<CmsDialog>().Instance.OnClosed.InvokeAsync());
-        await picking;
+        cut.Render(parameters => parameters.Add(editor => editor.ContentLocale, "fr"));
 
-        cut.WaitForAssertion(() => changes.ShouldHaveSingleItem()!.GetValue<string>().ShouldBe(beach.ToString("D")));
+        cut.WaitForAssertion(() => Library.Requests.Where(request => request.Path == $"media/{hero:D}").Select(request => request.Locale).ShouldBe(["en", "fr"]));
     }
 
     [Fact]
-    public void ThePickerIsHeldToTheTypesOfTheFieldAndStartsWithItsAssets()
+    public void ChoosingAnAssetInThePickerWritesItsIdAndThePickerIsHeldToTheField()
     {
         var logo = Library.AddAsset("logo.png");
-        Library.AddAsset("guide.pdf", mimeType: "application/pdf");
+        var beach = Library.AddAsset("beach.jpg", mimeType: "image/jpeg");
         var field = Field(multiple: true) with { Settings = new JsonObject { ["accept"] = new JsonArray("image/*") } };
-        var cut = Edit(field, new JsonArray(logo.ToString("D")));
-        cut.WaitForAssertion(() => cut.Find(".media-field-name").TextContent.ShouldBe("logo.png"));
+        var cut = Edit(field, Ids(logo), locale: "fr");
+        cut.WaitForAssertion(() => Names(cut).ShouldBe(["logo.png"]));
+        picker.Answer = [Item(beach, "beach.jpg"), Item(logo, "logo.png")];
 
-        _ = cut.InvokeAsync(() => Button(cut, "Choose assets").Click());
-        cut.WaitForAssertion(() => Overlays.Shown.ShouldHaveSingleItem());
-        var host = Render(Overlays.Host);
+        Button(cut, "Choose assets").Click();
 
-        host.WaitForAssertion(() => host.Markup.ShouldContain("1 asset chosen"));
-        host.WaitForAssertion(() => host.FindAll(".media-tile-name").Select(name => name.TextContent).ShouldBe(["logo.png"]));
+        cut.WaitForAssertion(() => Written().ShouldBe([logo, beach]));
+        var request = picker.Requests.ShouldHaveSingleItem();
+        (request.Multiple, request.Locale).ShouldBe((true, "fr"));
+        request.Selected.ShouldBe([logo]);
+        request.Accept.ShouldBe(["image/*"]);
     }
 
     [Fact]
-    public void ThePickerOfAnUpperCasedAcceptStillOffersTheAssetsOfItsTypes()
+    public void APickerThatCannotBeOpenedSaysSo()
     {
-        Library.AddAsset("logo.png");
-        Library.AddAsset("guide.pdf", mimeType: "application/pdf");
-        var field = Field() with { Settings = new JsonObject { ["accept"] = new JsonArray("IMAGE/*") } };
-        var cut = Edit(field, null);
+        picker.Fails = true;
+        var cut = Edit(Field(), null);
 
-        _ = cut.InvokeAsync(() => Button(cut, "Choose an asset").Click());
-        cut.WaitForAssertion(() => Overlays.Shown.ShouldHaveSingleItem());
-        var host = Render(Overlays.Host);
+        Button(cut, "Choose an asset").Click();
 
-        host.WaitForAssertion(() => host.FindAll(".media-tile-name").Select(name => name.TextContent).ShouldBe(["logo.png"]));
+        cut.WaitForAssertion(() => cut.Find("[role=alert]").TextContent.ShouldBe("The media picker could not be opened. Try again."));
+        changes.ShouldBeEmpty();
     }
 
     [Fact]
-    public async Task SeveralAssetsAreRemovedAndOrderedByButtonsAndByAltWithTheArrows()
+    public void SeveralAssetsAreOrderedByTheirButtonsAndRemoved()
     {
         var first = Library.AddAsset("a.png");
         var second = Library.AddAsset("b.png");
         var third = Library.AddAsset("c.png");
         var cut = Edit(Field(multiple: true), Ids(first, second, third));
         cut.WaitForAssertion(() => Names(cut).ShouldBe(["a.png", "b.png", "c.png"]));
-        cut.Find("fieldset").GetAttribute("aria-describedby").ShouldNotBeNull();
 
-        Labeled(cut, "Move a.png down").Click();
+        cut.FindAll(".fl-sortable-list__item")[0].QuerySelectorAll(".fl-sortable-list__actions button")[1].Click();
         cut.WaitForAssertion(() => Written().ShouldBe([second, first, third]));
-        cut.WaitForAssertion(() => Announcer.Messages.ShouldContain("a.png moved to position 2 of 3."));
 
         cut.Render(parameters => parameters.Add(editor => editor.Value, Ids(second, first, third)));
-        await cut.FindAll(".media-field-item")[2].TriggerEventAsync("onkeydown", new KeyboardEventArgs { Key = "ArrowUp", AltKey = true });
-        cut.WaitForAssertion(() => Written().ShouldBe([second, third, first]));
-
-        cut.Render(parameters => parameters.Add(editor => editor.Value, Ids(second, third, first)));
-        Labeled(cut, "Remove c.png").Click();
+        Button(cut, "Remove c.png").Click();
         cut.WaitForAssertion(() => Written().ShouldBe([second, first]));
-        cut.WaitForAssertion(() => Announcer.Messages.ShouldContain("c.png removed."));
+        Announcer.Messages.ShouldContain("c.png removed.");
+    }
+
+    // The value may hold an asset twice: removing its first copy takes that copy's row, and focus goes to the copy that took its
+    // place.
+    [Fact]
+    public void RemovingTheFirstCopyOfAnAssetHeldTwiceTakesThatRow()
+    {
+        var a = Library.AddAsset("a.png");
+        var b = Library.AddAsset("b.png");
+        var cut = Edit(Field(multiple: true), Ids(a, a, b));
+        cut.WaitForAssertion(() => Names(cut).ShouldBe(["a.png", "a.png", "b.png"]));
+        var copies = RemoveButtons(cut, "a.png");
+
+        Button(cut, "Remove a.png").Click();
+
+        cut.WaitForAssertion(() => Written().ShouldBe([a, b]));
+        cut.WaitForAssertion(() => Names(cut).ShouldBe(["a.png", "b.png"]));
+        RemoveButtons(cut, "a.png").ShouldBe([copies[1]]);
+        cut.WaitForAssertion(() => Focused().ShouldBe(ReferenceOf(copies[1])));
     }
 
     [Fact]
-    public void ASingleAssetIsRemovedToNull()
+    public void ASingleAssetIsRemovedToNullAndFocusGoesToTheChooseButton()
     {
         var hero = Library.AddAsset("hero.png");
         var cut = Edit(Field(), JsonValue.Create(hero.ToString("D")));
         cut.WaitForAssertion(() => Names(cut).ShouldBe(["hero.png"]));
-        cut.FindAll("fluent-button[aria-label='Move hero.png up']").ShouldBeEmpty();
+        cut.FindAll(".fl-sortable-list__actions button").Select(button => button.GetAttribute("aria-label")).ShouldBe(["Remove hero.png"]);
 
-        Labeled(cut, "Remove hero.png").Click();
+        Button(cut, "Remove hero.png").Click();
 
         changes.ShouldHaveSingleItem().ShouldBeNull();
+        cut.WaitForAssertion(() => Focused().ShouldBe(ReferenceOf(cut.FindComponents<FlButton>().Single().Instance)));
     }
 
     [Fact]
-    public void AReadOnlyFieldShowsItsAssetsWithoutAButtonAndTheErrorsAndHelpOfTheField()
+    public void AReadOnlyFieldShowsItsAssetsWithoutButtonsAndTheErrorsAndHelpOfTheField()
     {
         var hero = Library.AddAsset("hero.png");
         var field = Field() with { Display = new FieldDisplayDescription { Help = "The banner." } };
-        var cut = Render<MediaFieldEditor>(parameters => parameters
-            .Add(editor => editor.Field, field)
-            .Add(editor => editor.Value, JsonValue.Create(hero.ToString("D")))
-            .Add(editor => editor.ReadOnly, true));
+        var cut = Edit(field, JsonValue.Create(hero.ToString("D")), readOnly: true);
         cut.WaitForAssertion(() => Names(cut).ShouldBe(["hero.png"]));
-        cut.FindAll("fluent-button").ShouldBeEmpty();
-        cut.Find(".cms-field-message").TextContent.ShouldBe("The banner.");
+        cut.FindAll("button").ShouldBeEmpty();
+        cut.Find(".fl-field__help").TextContent.ShouldBe("The banner.");
+
+        // The details of an image are still shown, read-only, even to a user who may change the file.
+        Admin.Grant(MediaPermissions.Update);
+        OpenDetails(cut, "hero.png");
+        cut.Find(".admin-media-details input[type=text]").HasAttribute("readonly").ShouldBeTrue();
+        cut.FindAll(".admin-media-details input[type=range]").ShouldAllBe(slider => slider.HasAttribute("disabled"));
 
         cut.Render(parameters => parameters.Add(editor => editor.Errors, [new ApiProblemError { Path = "hero", Code = "FCMS1001", Message = "Is required." }]));
-        cut.Find(".cms-field-message-error").TextContent.ShouldBe("Is required.");
-    }
 
-    [Fact]
-    public void TheAltTextAndFocalPointOfAnAssetAreSavedOnTheAssetFromTheField()
-    {
-        Admin.Grant(MediaPermissions.Update);
-        var hero = Library.AddAsset("hero.png");
-        var cut = Edit(Field(), JsonValue.Create(hero.ToString("D")), locale: "fr");
-        cut.WaitForAssertion(() => cut.FindAll(".media-field-toggle").Count.ShouldBe(1));
-        var toggle = cut.Find(".media-field-toggle");
-        toggle.TextContent.Trim().ShouldBe("Alt text and focal point of hero.png");
-        toggle.GetAttribute("aria-expanded").ShouldBe("false");
-
-        toggle.Click();
-        cut.Find(".media-field-toggle").GetAttribute("aria-expanded").ShouldBe("true");
-        Field(cut, "Alt text").Input("Le héros");
-        Field(cut, "Alt text").Blur();
-        cut.WaitForAssertion(() => Library.Text(hero, "fr", "alt").ShouldBe("Le héros"));
-
-        cut.Find(".media-focal-image img").Click(new MouseEventArgs { OffsetX = 80, OffsetY = 180 });
-        cut.WaitForAssertion(() => Library.Asset(hero)["focalPoint"]!.ToJsonString().ShouldBe("""{"x":0.25,"y":0.75}"""));
-        Library.Requests.Where(request => request.Method == HttpMethod.Patch).Select(request => request.Locale).ShouldAllBe(locale => locale == "fr");
-        changes.ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void TheAltTextAndFocalPointOfOneAssetSavedTogetherDoNotConflict()
-    {
-        Admin.Grant(MediaPermissions.Update);
-        var hero = Library.AddAsset("hero.png");
-        var cut = Edit(Field(), JsonValue.Create(hero.ToString("D")));
-        cut.WaitForAssertion(() => cut.FindAll(".media-field-toggle").Count.ShouldBe(1));
-        cut.Find(".media-field-toggle").Click();
-
-        Field(cut, "Alt text").Input("A hero");
-        Field(cut, "Alt text").Blur();
-        cut.Find(".media-focal-image img").Click(new MouseEventArgs { OffsetX = 80, OffsetY = 180 });
-
-        cut.WaitForAssertion(() => Library.Asset(hero)["focalPoint"]!.ToJsonString().ShouldBe("""{"x":0.25,"y":0.75}"""));
-        cut.WaitForAssertion(() => Library.Text(hero, "en", "alt").ShouldBe("A hero"));
-        cut.FindAll(".media-save-conflict").ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void WithoutMediaUpdateTheAltTextIsShownReadOnly()
-    {
-        var hero = Library.AddAsset("hero.png");
-        var cut = Edit(Field(), JsonValue.Create(hero.ToString("D")));
-        cut.WaitForAssertion(() => cut.FindAll(".media-field-toggle").Count.ShouldBe(1));
-
-        cut.Find(".media-field-toggle").Click();
-
-        Field(cut, "Alt text").HasAttribute("readonly").ShouldBeTrue();
-        cut.Find(".media-focal-sliders").HasAttribute("disabled").ShouldBeTrue();
-    }
-
-    [Fact]
-    public void GrantsLimitedToFoldersOfferThePickerAndTheAltText()
-    {
-        Admin.GrantInFolders(MediaPermissions.Read, MediaPermissions.Update);
-        var hero = Library.AddAsset("hero.png");
-        var cut = Edit(Field(), JsonValue.Create(hero.ToString("D")));
-        cut.WaitForAssertion(() => cut.FindAll(".media-field-toggle").Count.ShouldBe(1));
-
-        cut.Find(".media-field-toggle").Click();
-
-        HasButton(cut, "Choose an asset").ShouldBeTrue();
-        Field(cut, "Alt text").HasAttribute("readonly").ShouldBeFalse();
-    }
-
-    [Fact]
-    public void WithoutMediaReadTheFieldOffersNoPicker()
-    {
-        Admin.Permissions.Clear();
-        var hero = Library.AddAsset("hero.png");
-
-        var cut = Edit(Field(), JsonValue.Create(hero.ToString("D")));
-
-        cut.WaitForAssertion(() => Names(cut).ShouldBe(["hero.png"]));
-        HasButton(cut, "Choose an asset").ShouldBeFalse();
-    }
-
-    [Fact]
-    public async Task APickThatKeepsAnAssetThePickerCouldNotReadKeepsItInTheField()
-    {
-        var gone = Guid.NewGuid();
-        var logo = Library.AddAsset("logo.png");
-        var cut = Edit(Field(multiple: true), Ids(gone));
-        cut.WaitForAssertion(() => Names(cut).ShouldBe([gone.ToString("D")]));
-
-        var picking = cut.InvokeAsync(() => Button(cut, "Choose assets").Click());
-        cut.WaitForAssertion(() => Overlays.Shown.ShouldHaveSingleItem());
-        var host = Render(Overlays.Host);
-        host.WaitForAssertion(() => host.FindAll(".media-tile-check").Count.ShouldBe(1));
-        host.Find(".media-tile-check").Change(true);
-        Button(host, "Choose").Click();
-        host.WaitForAssertion(() => host.FindComponent<CmsDialog>().Instance.Open.ShouldBeFalse());
-        await host.InvokeAsync(() => host.FindComponent<CmsDialog>().Instance.OnClosed.InvokeAsync());
-        await picking;
-
-        cut.WaitForAssertion(() => Written().ShouldBe([gone, logo]));
-    }
-
-    [Fact]
-    public async Task LeavingTheFormWhileThePickerIsOpenClosesItWithoutAChange()
-    {
-        Library.AddAsset("logo.png");
-        var cut = Edit(Field(), null);
-        _ = cut.InvokeAsync(() => Button(cut, "Choose an asset").Click());
-        cut.WaitForAssertion(() => Overlays.Shown.ShouldHaveSingleItem());
-
-        await DisposeComponentsAsync();
-
-        Overlays.Shown.ShouldBeEmpty();
-        changes.ShouldBeEmpty();
-    }
-
-    [Fact]
-    public async Task FocusMovingIntoTheFieldsPickerIsNoBlur()
-    {
-        var blurs = 0;
-        Library.AddAsset("logo.png");
-        var cut = Render<MediaFieldEditor>(parameters => parameters
-            .Add(editor => editor.Field, Field())
-            .Add(editor => editor.OnBlur, () => blurs++));
-
-        await cut.Find("fieldset").TriggerEventAsync("onfocusin", new FocusEventArgs());
-        _ = cut.InvokeAsync(() => Button(cut, "Choose an asset").Click());
-        cut.WaitForAssertion(() => Overlays.Shown.ShouldHaveSingleItem());
-        await cut.Find("fieldset").TriggerEventAsync("onfocusout", new FocusEventArgs());
-        await Task.Delay(50, Xunit.TestContext.Current.CancellationToken);
-
-        blurs.ShouldBe(0);
-    }
-
-    [Fact]
-    public void AnAssetWhoseReadFailedWithoutAnAnswerIsReadAgain()
-    {
-        var hero = Library.AddAsset("hero.png", title: "Hero");
-        var failures = 1;
-        Library.BeforeAnswer = request => request.Path == $"media/{hero:D}" && failures-- > 0 ? throw new HttpRequestException("offline") : Task.CompletedTask;
-        var cut = Edit(Field(), JsonValue.Create(hero.ToString("D")));
-        cut.WaitForAssertion(() => Names(cut).ShouldBe([hero.ToString("D")]));
-
-        cut.Render(parameters => parameters.Add(editor => editor.Value, JsonValue.Create(hero.ToString("D"))));
-
-        cut.WaitForAssertion(() => Names(cut).ShouldBe(["Hero"]));
+        cut.Find(".fl-field__error").TextContent.ShouldBe("Is required.");
+        cut.Find(".fl-field").GetAttribute("aria-invalid").ShouldBe("true");
+        cut.Find(".fl-field").GetAttribute("aria-describedby")!.Split(' ').Length.ShouldBe(2);
     }
 
     [Fact]
     public void ACallerWithoutMediaReadIsNotOfferedThePicker()
     {
         Admin.Permissions.Clear();
-        var cut = Edit(Field(), null);
-        HasButton(cut, "Choose an asset").ShouldBeFalse();
+        var hero = Library.AddAsset("hero.png");
+
+        var cut = Edit(Field(), JsonValue.Create(hero.ToString("D")));
+
+        cut.WaitForAssertion(() => Names(cut).ShouldBe(["hero.png"]));
+        cut.FindAll("button").Select(button => button.GetAttribute("aria-label")).ShouldBe(["Remove hero.png"]);
     }
 
     [Fact]
-    public void AnAssetThatCannotBeReadShowsItsId()
+    public void GrantsLimitedToFoldersOfferThePicker()
     {
-        var gone = Guid.NewGuid();
-        var cut = Edit(Field(), JsonValue.Create(gone.ToString("D")));
-        cut.WaitForAssertion(() => Names(cut).ShouldBe([gone.ToString("D")]));
-        cut.Find(".media-field-thumb").InnerHtml.ShouldNotContain("<img");
+        Admin.GrantInFolders("media.read");
+
+        var cut = Edit(Field(), null);
+
+        cut.FindAll("button").Select(button => button.TextContent.Trim()).ShouldContain("Choose an asset");
     }
 
-    private static AngleSharp.Dom.IElement Labeled(IRenderedComponent<MediaFieldEditor> cut, string label) =>
-        cut.Find($"fluent-button[aria-label='{label}']");
+    [Fact]
+    public void APickThatKeepsAnAssetThePickerCouldNotReadKeepsItInTheField()
+    {
+        var gone = Guid.NewGuid();
+        var logo = Library.AddAsset("logo.png");
+        var cut = Edit(Field(multiple: true), Ids(gone));
+        cut.WaitForAssertion(() => Names(cut).ShouldBe([gone.ToString("D")]));
+        picker.Answer = [Item(gone, "gone"), Item(logo, "logo.png")];
+
+        Button(cut, "Choose assets").Click();
+
+        cut.WaitForAssertion(() => Written().ShouldBe([gone, logo]));
+    }
+
+    [Fact]
+    public async Task LeavingTheFormWhileThePickerIsOpenCancelsItWithoutAChange()
+    {
+        picker.Hold = new TaskCompletionSource<IReadOnlyList<MediaPickerItem>?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cut = Edit(Field(), null);
+        Button(cut, "Choose an asset").Click();
+        cut.WaitForAssertion(() => picker.Requests.ShouldHaveSingleItem());
+
+        await DisposeComponentsAsync();
+
+        picker.Canceled.ShouldBeTrue();
+        changes.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void AnAssetThatCannotBeReadShowsItsIdAndOneWhoseReadFailedIsReadAgain()
+    {
+        var gone = Guid.NewGuid();
+        var hero = Library.AddAsset("hero.png", title: "Hero");
+        var failures = 1;
+        Library.BeforeAnswer = request => request.Path == $"media/{hero:D}" && failures-- > 0 ? throw new HttpRequestException("offline") : Task.CompletedTask;
+        var cut = Edit(Field(multiple: true), Ids(gone, hero));
+        cut.WaitForAssertion(() => Names(cut).ShouldBe([gone.ToString("D"), hero.ToString("D")]));
+        cut.FindAll("img").ShouldBeEmpty();
+        cut.WaitForAssertion(() => cut.FindAll(".fl-avatar__text small").Select(line => line.TextContent).ShouldBe(["This file could not be read."]));
+
+        cut.Render(parameters => parameters.Add(editor => editor.Value, Ids(gone, hero)));
+
+        cut.WaitForAssertion(() => Names(cut).ShouldBe([gone.ToString("D"), "Hero"]));
+    }
+
+    // The details are on images only, and their alt text is saved on the file in the locale the entry is edited in.
+    [Fact]
+    public void TheDetailsOfAnImageSaveItsAltTextOnTheFileInTheEntrysLocale()
+    {
+        Admin.Grant(MediaPermissions.Update);
+        var hero = Library.AddAsset("hero.png");
+        var guide = Library.AddAsset("guide.pdf", mimeType: "application/pdf");
+        var cut = Edit(Field(multiple: true), Ids(hero, guide), locale: "fr");
+        cut.WaitForAssertion(() => Names(cut).ShouldBe(["hero.png", "guide.pdf"]));
+
+        cut.FindComponents<FlDisclosure>().ShouldHaveSingleItem();
+        OpenDetails(cut, "hero.png");
+
+        cut.Find(".fl-sortable-list__content .admin-media-details").TextContent.ShouldContain("(FR)");
+        var alt = cut.Find(".admin-media-details input[type=text]");
+        alt.HasAttribute("readonly").ShouldBeFalse();
+        alt.Change("Des collines");
+        alt.Closest(".fl-stack")!.TriggerEvent("onfocusout", new FocusEventArgs());
+        cut.WaitForAssertion(() => Library.Text(hero, "fr", "alt").ShouldBe("Des collines"));
+        Library.Requests.Single(request => request.Method == HttpMethod.Patch).Locale.ShouldBe("fr");
+        changes.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void WithoutMediaUpdateTheDetailsAreReadOnlyAndSaySo()
+    {
+        var hero = Library.AddAsset("hero.png");
+        var cut = Edit(Field(), JsonValue.Create(hero.ToString("D")));
+        cut.WaitForAssertion(() => Names(cut).ShouldBe(["hero.png"]));
+
+        OpenDetails(cut, "hero.png");
+
+        cut.Find(".admin-media-details").TextContent.ShouldContain("You may read the details of this file, and not change them.");
+        cut.Find(".admin-media-details input[type=text]").HasAttribute("readonly").ShouldBeTrue();
+        cut.FindAll(".admin-media-details input[type=range]").ShouldAllBe(slider => slider.HasAttribute("disabled"));
+    }
+
+    // Focus that moves between the field's buttons, or into its picker, is no blur; leaving the field is one.
+    [Fact]
+    public async Task LeavingTheFieldIsOneBlurAndMovingIntoItsPickerIsNone()
+    {
+        var blurs = 0;
+        var cut = Render<MediaFieldEditor>(parameters => parameters
+            .Add(editor => editor.Field, Field())
+            .Add(editor => editor.OnBlur, () => blurs++));
+        var group = cut.Find(".fl-field");
+        group.HasAttribute("@onfocusin").ShouldBeFalse();
+
+        // The browser raises focusout and then focusin in one task as focus moves between two buttons of the field, before the
+        // field's wait for a focusin can end; the task of a focusout ends once the field has told whether focus left it.
+        await group.TriggerEventAsync("onfocusin", new FocusEventArgs());
+        await cut.InvokeAsync(async () =>
+        {
+            var moving = cut.Find(".fl-field").TriggerEventAsync("onfocusout", new FocusEventArgs());
+            await cut.Find(".fl-field").TriggerEventAsync("onfocusin", new FocusEventArgs());
+            await moving;
+        });
+        blurs.ShouldBe(0);
+
+        await cut.Find(".fl-field").TriggerEventAsync("onfocusout", new FocusEventArgs());
+        blurs.ShouldBe(1);
+
+        picker.Hold = new TaskCompletionSource<IReadOnlyList<MediaPickerItem>?>();
+        await cut.InvokeAsync(() => Button(cut, "Choose an asset").Click());
+        picker.Requests.ShouldHaveSingleItem();
+        await cut.Find(".fl-field").TriggerEventAsync("onfocusout", new FocusEventArgs());
+        blurs.ShouldBe(1);
+        picker.Hold.SetResult(null);
+    }
+
+    private IRenderedComponent<MediaFieldEditor> RenderField(bool readOnly)
+    {
+        RenderFragment mark = builder => builder.AddMarkupContent(0, "<span class=\"mark\">Mark</span>");
+        RenderFragment actions = builder => builder.AddMarkupContent(0, "<button class=\"actions\">Actions</button>");
+        return Render<MediaFieldEditor>(parameters => parameters
+            .Add(editor => editor.Field, Field() with { Display = new FieldDisplayDescription { Help = "The image above the story." } })
+            .Add(editor => editor.ReadOnly, readOnly)
+            .AddCascadingValue(new FieldParts { Id = "field-hero", Class = "admin-span-6", Mark = mark, Actions = actions }));
+    }
+
+    private IRenderedComponent<MediaFieldEditor> Edit(SchemaFieldDescription field, JsonNode? value, string locale = "en", bool readOnly = false) =>
+        Render<MediaFieldEditor>(parameters => parameters
+            .Add(editor => editor.Field, field)
+            .Add(editor => editor.Value, value)
+            .Add(editor => editor.ReadOnly, readOnly)
+            .Add(editor => editor.ContentLocale, locale)
+            .Add(editor => editor.ValueChanged, EventCallback.Factory.Create<JsonNode?>(this, changed => changes.Add(changed))));
 
     private static SchemaFieldDescription Field(bool multiple = false) =>
         new() { Name = "hero", Type = "media", Multiple = multiple, Validation = new FieldValidationDescription() };
 
     private static JsonArray Ids(params Guid[] ids) => new([.. ids.Select(id => (JsonNode)JsonValue.Create(id.ToString("D")))]);
 
+    private static MediaPickerItem Item(Guid id, string fileName) => new() { Id = id, FileName = fileName, MimeType = "image/png" };
+
     private static IReadOnlyList<string> Names(IRenderedComponent<MediaFieldEditor> cut) =>
-        [.. cut.FindAll(".media-field-name").Select(name => name.TextContent)];
+        [.. cut.FindAll(".fl-avatar__text > span").Select(name => name.TextContent)];
+
+    // The browser opens the disclosure of an image, and the library reports it.
+    private static void OpenDetails(IRenderedComponent<MediaFieldEditor> cut, string name)
+    {
+        Settle(cut);
+        var details = cut.FindComponents<FlDisclosure>().Single(found => found.Find(".fl-avatar__text > span").TextContent == name);
+        details.InvokeAsync(() => details.Instance.OpenChanged.InvokeAsync(true)).GetAwaiter().GetResult();
+    }
+
+    private static AngleSharp.Dom.IElement Button(IRenderedComponent<MediaFieldEditor> cut, string text)
+    {
+        Settle(cut);
+        return cut.FindAll("button").First(button => button.TextContent.Trim() == text || button.GetAttribute("aria-label") == text);
+    }
+
+    // A wait of bUnit lets the test go on before the renderer has finished its work, and an event raised meanwhile is queued;
+    // the field is read and acted on once the renderer is idle.
+    private static void Settle(IRenderedComponent<MediaFieldEditor> cut) => cut.InvokeAsync(() => { }).GetAwaiter().GetResult();
+
+    private static List<FlButton> RemoveButtons(IRenderedComponent<MediaFieldEditor> cut, string name) =>
+        [.. cut.FindComponents<FlButton>().Where(button => button.Find("button").GetAttribute("aria-label") == $"Remove {name}").Select(button => button.Instance)];
 
     private IReadOnlyList<Guid> Written() => changes.Count == 0 ? [] : [.. changes[^1]!.AsArray().Select(id => Guid.Parse(id!.GetValue<string>()))];
 
-    private IRenderedComponent<MediaFieldEditor> Edit(SchemaFieldDescription field, JsonNode? value, string locale = "en") =>
-        Render<MediaFieldEditor>(parameters => parameters
-            .Add(editor => editor.Field, field)
-            .Add(editor => editor.Value, value)
-            .Add(editor => editor.ContentLocale, locale)
-            .Add(editor => editor.ValueChanged, EventCallback.Factory.Create<JsonNode?>(this, changed => changes.Add(changed))));
+    private string? Focused() =>
+        JSInterop.Invocations.LastOrDefault(call => call.Identifier == "Blazor._internal.domWrapper.focus") is { Arguments: [ElementReference reference, ..] } ? reference.Id : null;
+
+    // The element reference a component keeps, read from its field, since bUnit writes no reference into the markup.
+    private static string? ReferenceOf(object component) => component.GetType()
+        .GetFields(BindingFlags.NonPublic | BindingFlags.Instance)
+        .Where(field => field.FieldType == typeof(ElementReference))
+        .Select(field => ((ElementReference)field.GetValue(component)!).Id)
+        .FirstOrDefault();
+
+    private sealed class FakePicker : IMediaPicker
+    {
+        public List<MediaPickerRequest> Requests { get; } = [];
+
+        public IReadOnlyList<MediaPickerItem>? Answer { get; set; }
+
+        public bool Fails { get; set; }
+
+        public TaskCompletionSource<IReadOnlyList<MediaPickerItem>?>? Hold { get; set; }
+
+        public bool Canceled { get; private set; }
+
+        public Task<IReadOnlyList<MediaPickerItem>?> PickAsync(MediaPickerRequest request, CancellationToken cancellationToken = default)
+        {
+            Requests.Add(request);
+            cancellationToken.Register(() =>
+            {
+                Canceled = true;
+                Hold?.TrySetCanceled(cancellationToken);
+            });
+            return Fails ? throw new InvalidOperationException("No outlet.") : Hold?.Task ?? Task.FromResult(Answer);
+        }
+    }
+
+    private sealed class Plugins(IMediaPicker picker) : IAdminPluginServices
+    {
+        public IServiceProvider ProviderOf(Type type) => throw new NotSupportedException();
+
+        public ValueTask<TService?> FindAsync<TService>(CancellationToken cancellationToken = default)
+            where TService : class => ValueTask.FromResult(picker as TService);
+    }
 }

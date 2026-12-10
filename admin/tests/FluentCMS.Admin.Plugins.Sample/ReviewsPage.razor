@@ -1,8 +1,28 @@
 @page "/reviews"
 @attribute [AdminPage("/reviews", Permission = "reviews.notes.manage")]
-@attribute [AdminMenuItem("Reviews.Menu", Section = AdminSection.Content, Icon = "comment", Order = 10)]
+@attribute [AdminMenuItem("Reviews.Menu", Section = AdminSection.Content, Icon = "message-square", Order = 10)]
 @inject IAdminPluginServices Plugins
+@inject IAdminAccess Access
 
-<CmsCard Title="Reviews">
-    <p>@(((ReviewsApi?)Plugins.ProviderOf(typeof(ReviewsPage)).GetService(typeof(ReviewsApi)))?.Approved)</p>
-</CmsCard>
+<div class="fl-stack fl-app-shell__page">
+    <header class="fl-page-header">
+        <div class="fl-page-header__main">
+            <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Reviews</h1></div>
+        </div>
+        @if (Access.Allows("reviews.notes.create"))
+        {
+            <div class="fl-page-header__actions">
+                <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" Href="reviews/new">New review</FlButton>
+            </div>
+        }
+    </header>
+
+    <FlCard Title="Reviews">
+        <dl class="fl-description-list admin-facts">
+            <div class="fl-description-list__item">
+                <dt>Approved</dt>
+                <dd>@(((ReviewsApi?)Plugins.ProviderOf(typeof(ReviewsPage)).GetService(typeof(ReviewsApi)))?.Approved)</dd>
+            </div>
+        </dl>
+    </FlCard>
+</div>

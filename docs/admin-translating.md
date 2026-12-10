@@ -8,18 +8,14 @@ Each assembly of the admin carries its texts in `.resx` files beside its code, o
 
 | Assembly | Neutral files |
 | --- | --- |
-| `FluentCMS.Admin` | `admin/src/FluentCMS.Admin/Localization/AdminResources.resx`: the shell, the sign-in, the lists and the forms |
-| `FluentCMS.Admin.Components` | `admin/src/FluentCMS.Admin.Components/Resources/CmsStrings.resx`: the texts of the wrapped set, and those of the component library under it, under the library's own keys |
+| `FluentCMS.Admin` | `admin/src/FluentCMS.Admin/Localization/AdminResources.resx`: the shell, the sign-in, the lists and the forms, and the texts of the component library that `LibraryTexts` answers from these keys |
 | `FluentCMS.Admin.Administration` | one file per area, such as `Users/UsersResources.resx` and `Account/AccountResources.resx`, and `Common/CommonResources.resx` |
 | `FluentCMS.Admin.RichText` | `admin/src/FluentCMS.Admin.RichText/RichTextResources.resx` |
 | the first-party admin halves | one file each under `admin/src/plugins/`, such as `FluentCMS.Plugins.Media.Admin/MediaResources.resx` |
 
 A translation adds, beside each neutral file, a file named for the culture: `AdminResources.fr.resx` beside `AdminResources.resx`, `UsersResources.fr.resx` beside `UsersResources.resx`, and so on for every neutral file. The culture is a culture name such as `fr`, `pt-BR` or `zh-Hans`. A neutral language, such as `fr`, serves every region of it, since a browser in `fr-CA` gets the closest culture the admin has. Keep each key and translate each `<value>`; the `<comment>` of an entry, where there is one, says where the text shows and what its placeholders hold.
 
-Two files are not part of a translation:
-
-- `admin/src/FluentCMS.Admin.Administration/Gallery/GalleryResources.resx`, the texts of the component gallery, a page for developers.
-- The hosted sign-in pages of the API host, which are the host's and not the admin's.
+The hosted sign-in pages of the API host are not part of a translation: they are the host's and not the admin's.
 
 The culture's files make it a culture the admin ships: the build of `FluentCMS.Admin` names English and the cultures of its own resource files, so a culture appears once `AdminResources.{culture}.resx` exists. Then:
 
@@ -34,9 +30,9 @@ A text with a value in it holds format items, such as `{0} of {1} entries`. A tr
 
 ## Right to left
 
-The direction of the interface follows the culture the admin runs in: right to left for a culture whose script is Arabic, Hebrew, Thaana, Syriac, N'Ko, Adlam or Hanifi Rohingya, such as `ar`, `he`, `fa` or `ur`, or whose script subtag names one, such as `az-Arab`; left to right otherwise, as for `ar-Latn`. The admin decides this from the culture's name and not from the culture data of the browser's runtime, which has most right-to-left locales wrong. The layout uses logical properties only, so it mirrors without a change to a file. A field of an entry keeps the direction of its content locale, so an Arabic interface shows an English entry left to right.
+The direction of the interface follows the culture the admin runs in: right to left for a culture whose script is Arabic, Hebrew, Thaana, Syriac, N'Ko, Adlam or Hanifi Rohingya, such as `ar`, `he`, `fa` or `ur`, or whose script subtag names one, such as `az-Arab`; left to right otherwise, as for `ar-Latn`. The admin decides this from the culture's name and not from the culture data of the browser's runtime, which has most right-to-left locales wrong. The component library's styles and the admin's use logical properties, so the layout mirrors without a change to a file. A field of an entry keeps the direction of its content locale, so an Arabic interface shows an English entry left to right.
 
-A translation into a right-to-left language checks the admin under the pseudo-culture `ar-XB` first, and then under its own culture.
+A translation into a right-to-left language checks the admin under the pseudo-culture `ar-XB` first, and then under its own culture. No test of CI looks at a view right to left in a browser: that gate of the admin before the rebuild is not rebuilt ([#3743](https://github.com/fluentcms/FluentCMS/issues/3743)).
 
 ## The test of the keys
 
@@ -67,13 +63,13 @@ FluentCms__Admin__Cultures__Offered__0=ar-XB FluentCms__Admin__Cultures__Default
 
 Then open `https://localhost:5001/admin/`, as for the local loop of [host configuration](host-configuration.md#admin). A user cannot save a pseudo-culture as a preference, since the server's platform does not know it.
 
-The component tests sweep every routable page of each first-party assembly under both pseudo-cultures (`PseudoSweep` and `UsePseudoCulture` of `admin/tests/Shared`), and a page added without a sweep fails a test. The end-to-end tests run the admin in `ar-XB` on a publish with the property, and check every view with axe-core right to left too.
+`LocalizationTests` of `admin/tests/FluentCMS.Admin.Tests` renders the shell and every routable page of `FluentCMS.Admin` under both pseudo-cultures. The sweeps of the other assemblies' pages and the end-to-end run in `ar-XB` of the admin before the rebuild are not rebuilt ([#3743](https://github.com/fluentcms/FluentCMS/issues/3743)).
 
 ## Sending a translation
 
 1. **Open an issue** that names the culture, as every change starts from one ([CONTRIBUTING.md](../CONTRIBUTING.md#workflow-issue-first)), and wait for a maintainer to confirm it.
 2. **Branch from `main`**, named `<issue-number>-<short-slug>`.
-3. **Add the culture's file** beside each neutral file under `admin/src`, the gallery's aside, with every key.
+3. **Add the culture's file** beside each neutral file under `admin/src`, with every key.
 4. **Add the culture's text** to `labels` of each menu item in the manifests of the first-party halves under `admin/src/plugins/`.
 5. **Run the test of the keys** and the tests of the halves, whose manifest tests check the menu texts:
 

@@ -1,0 +1,19 @@
+@* The card of an area while it is read (admin/design/settings-area-states.html#loading): a status over the outline of its
+   fields. *@
+@inject IStringLocalizer<SettingsResources> L
+
+<FlCard aria-label="@Label" aria-busy="true">
+    <div class="fl-stack fl-stack--gap-4">
+        <FlEmptyState Size="FlSize.Small" Busy Announce Title="@L["Settings.Form.Loading"]" />
+        <div class="fl-stack fl-stack--gap-4" aria-hidden="true">
+            <span class="fl-skeleton fl-skeleton--short"></span><span class="fl-skeleton fl-skeleton--l"></span>
+            <span class="fl-skeleton fl-skeleton--short"></span><span class="fl-skeleton fl-skeleton--l"></span>
+            <span class="fl-skeleton fl-skeleton--short"></span><span class="fl-skeleton fl-skeleton--l"></span>
+        </div>
+    </div>
+</FlCard>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+}

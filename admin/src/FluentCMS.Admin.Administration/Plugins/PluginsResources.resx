@@ -42,15 +42,6 @@
   <data name="Plugins.Entry.DependsOn" xml:space="preserve">
     <value>Depends on</value>
   </data>
-  <data name="Plugins.Entry.Here" xml:space="preserve">
-    <value>In this site</value>
-  </data>
-  <data name="Plugins.Entry.EnabledHere" xml:space="preserve">
-    <value>Enabled</value>
-  </data>
-  <data name="Plugins.Entry.DisabledHere" xml:space="preserve">
-    <value>Disabled</value>
-  </data>
   <data name="Plugins.Entry.FieldTypes" xml:space="preserve">
     <value>Field types</value>
   </data>
@@ -113,5 +104,17 @@
   </data>
   <data name="Plugins.Sites.Failed" xml:space="preserve">
     <value>Not changed in {0}: the server did not answer. Try again.</value>
+  </data>
+  <data name="Plugins.Page.CountLabel" xml:space="preserve">
+    <value>plugins</value>
+  </data>
+  <data name="Plugins.Page.CountLabelOne" xml:space="preserve">
+    <value>plugin</value>
+  </data>
+  <data name="Plugins.Entry.EnabledBadge" xml:space="preserve">
+    <value>Enabled in this site</value>
+  </data>
+  <data name="Plugins.Entry.DisabledBadge" xml:space="preserve">
+    <value>Disabled in this site</value>
   </data>
 </root>

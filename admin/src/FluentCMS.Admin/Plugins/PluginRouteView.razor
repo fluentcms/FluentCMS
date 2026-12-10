@@ -130,13 +130,11 @@ else
         builder.AddComponentParameter(1, nameof(LayoutView.Layout), typeof(AdminLayout));
         builder.AddComponentParameter(2, nameof(LayoutView.ChildContent), (RenderFragment)(content =>
         {
-            content.OpenElement(0, "h1");
-            content.AddAttribute(1, "tabindex", "-1");
-            content.AddContent(2, L["Plugins.PageFailed.Heading"]);
-            content.CloseElement();
-            content.OpenElement(3, "p");
-            content.AddContent(4, L["Plugins.PageFailed.Text"]);
-            content.CloseElement();
+            content.OpenComponent<StateCard>(0);
+            content.AddComponentParameter(1, nameof(StateCard.Icon), FlIcons.TriangleAlert);
+            content.AddComponentParameter(2, nameof(StateCard.Heading), L["Plugins.PageFailed.Heading"].Value);
+            content.AddComponentParameter(3, nameof(StateCard.Text), L["Plugins.PageFailed.Text"].Value);
+            content.CloseComponent();
         }));
         builder.CloseComponent();
     }

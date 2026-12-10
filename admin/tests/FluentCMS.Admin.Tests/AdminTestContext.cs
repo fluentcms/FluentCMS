@@ -7,6 +7,7 @@ using FluentCMS.Admin.Interop;
 using FluentCMS.Admin.Localization;
 using FluentCMS.Admin.Tests.Authentication;
 using FluentCMS.Admin.Tests.Shell;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
@@ -32,12 +33,14 @@ public abstract class AdminTestContext : BunitContext
 
     protected AdminTestContext()
     {
-        // The library under the wrapped set calls its scripts, which do not run under bUnit; the admin's own calls are set up.
+        // The scripts of the component library do not run under bUnit; the admin's own calls are set up.
         JSInterop.Mode = JSRuntimeMode.Loose;
         Document = JSInterop.SetupModule(DocumentInterop.ModulePath);
         Document.SetupVoid("setLanguage", _ => true).SetVoidResult();
+        Document.SetupVoid("setTheme", _ => true).SetVoidResult();
         Document.SetupVoid("setProperty", _ => true).SetVoidResult();
         Document.SetupVoid("focusHeading", _ => true).SetVoidResult();
+        Document.SetupVoid("closeDialog", _ => true).SetVoidResult();
         Document.SetupVoid("guardUnload", _ => true).SetVoidResult();
         Document.SetupModule(invocation => invocation.Identifier == "listenForShortcuts");
 
@@ -46,6 +49,11 @@ public abstract class AdminTestContext : BunitContext
     }
 
     protected BunitJSInterop Document { get; }
+
+    // The calls that move focus to the page's heading. The renderer records calls while a test reads them, so they are
+    // counted on its dispatcher.
+    protected int HeadingFocuses() =>
+        Renderer.Dispatcher.InvokeAsync(() => Document.Invocations.Count(call => call.Identifier == "focusHeading")).GetAwaiter().GetResult();
 
     // Shared by the page loads of one tab, which a test makes as contexts of their own.
     internal MemorySessionStorage Storage { get; set; } = new();
@@ -75,9 +83,13 @@ public abstract class AdminTestContext : BunitContext
     // in the ProcessCulture collection and resets the default culture at its end.
     protected void UseAppCulture() => appCulture = true;
 
-    protected void Start(string json = ValidConfiguration) => Start(AdminConfigurationReader.Read(json));
+    // A test that registers more after the start passes ready as false and calls Ready itself.
+    protected void Start(string json = ValidConfiguration, bool ready = true) => Start(AdminConfigurationReader.Read(json), ready);
 
-    private protected void Start(AdminStartup startup)
+    // The component library asks where it runs. It takes the renderer, after which no service registers.
+    protected void Ready() => SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
+
+    private protected void Start(AdminStartup startup, bool ready = true)
     {
         if (started)
         {
@@ -105,6 +117,11 @@ public abstract class AdminTestContext : BunitContext
         {
             var resources = new ResourceManagerStringLocalizerFactory(Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance);
             Services.AddSingleton<IStringLocalizerFactory>(new PseudoStringLocalizerFactory(resources, culture));
+        }
+
+        if (ready)
+        {
+            Ready();
         }
     }
 }

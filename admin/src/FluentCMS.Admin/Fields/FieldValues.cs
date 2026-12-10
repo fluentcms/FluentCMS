@@ -83,6 +83,11 @@ internal static class FieldValues
         static JsonValueKind Kind(JsonNode node) => node is JsonValue scalar ? scalar.GetValueKind() : JsonValueKind.Object;
     }
 
+    // The maxLength the field's counter counts against, not enforced, so that a longer paste stays whole to be corrected; a
+    // read-only field without a value has no counter beside its "No value".
+    public static int? Counted(SchemaFieldDescription field, string? text, bool readOnly) =>
+        readOnly && string.IsNullOrEmpty(text) ? null : field.Validation.MaxLength;
+
     // An error of the editor and the errors of the last save, which may both stand.
     public static string? Errors(string? own, string? saved) =>
         own is null ? saved : saved is null ? own : own + " " + saved;

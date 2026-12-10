@@ -1,19 +1,25 @@
 using System.Globalization;
 using System.Net;
+using System.Reflection;
 using System.Text.Json.Nodes;
 using AngleSharp.Dom;
 using Bunit;
+using FluentCMS.Admin.Administration.Jobs;
+using FluentCMS.Admin.Plugins;
+using FluentCMS.Admin.Shell;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Shouldly;
 using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
 
 namespace FluentCMS.Admin.Tests.Administration.Jobs;
 
-// The jobs area against a fake of /jobs and /events/dead-letter that keeps what the pages change, as the server does: a
-// retry makes a dead-lettered job pending again, a cancel dead-letters a pending one, and a delivery retried, removed or
-// purged leaves the list. A refusal is given with Management.Answer, which is asked first. The clock of the page is Time,
+// The jobs area in the shell, against a fake of /jobs and /events/dead-letter that keeps what the pages change, as the server
+// does: a retry makes a dead-lettered job pending again, a cancel dead-letters a pending one, and a delivery retried, removed
+// or purged leaves the list. A refusal is given with Management.Answer, which is asked first. The clock of the pages is Time,
 // whose waits end only when the test ticks.
-public abstract class JobsTestContext : AdministrationTestContext
+public abstract class JobsTestContext : AdminTestContext
 {
     internal static readonly Guid Publish = new("0193a1b2-0000-7000-8000-0000000000b1");
     internal static readonly Guid Rebuild = new("0193a1b2-0000-7000-8000-0000000000b2");
@@ -23,27 +29,21 @@ public abstract class JobsTestContext : AdministrationTestContext
     internal static readonly Guid Trashed = new("0193a1b2-0000-7000-8000-0000000000c2");
     internal static readonly Guid Purged = new("0193a1b2-0000-7000-8000-0000000000c3");
     internal static readonly DateTimeOffset Now = new(2026, 11, 22, 10, 0, 0, TimeSpan.Zero);
-    internal const string TimedOut = "FCMS2508: the attempt ran longer than 00:30:00.";
-
-    // The error of an attempt abandoned past its timeout as the pages show it.
-    internal const string TimedOutShown = "It ran past its timeout and was abandoned (FCMS2508): the attempt ran longer than 00:30:00.";
 
     protected JobsTestContext()
     {
-        Services.AddSingleton<TimeProvider>(Time);
+        UseNeutralResources();
+        Management.Grant(MainSite, ["schema.read", "jobs.manage"]);
+        Management.Access[MainSite]["instancePermissions"] = new JsonArray("jobs.manage");
         Jobs.Add(Job(Publish, "content.publish", "default", "running", attempts: 1));
-        Jobs.Add(Job(Rebuild, "search.rebuild", "default", "dead_lettered", attempts: 2, error: TimedOut, completed: Now.AddMinutes(-5)));
+        Jobs.Add(Job(Rebuild, "search.rebuild", "default", "dead_lettered", attempts: 2, error: "The index is locked.", completed: Now.AddMinutes(-5)));
         Jobs.Add(Job(Mail, "mail.send", "mail", "pending", runAt: Now.AddHours(1)));
         Jobs.Add(Job(Cleanup, "media.cleanup", "default", "succeeded", attempts: 1, completed: Now.AddHours(-1)));
-        History[Rebuild] =
-        [
-            Attempt(1, "failed", TimedOut),
-            Attempt(2, "lease_expired", "The worker stopped without finishing this attempt, and its lease expired."),
-        ];
+        History[Rebuild] = [Attempt(1, "failed", "The index is locked."), Attempt(2, "failed", "The index is locked.")];
         History[Publish] = [Attempt(1, null, null)];
         Deliveries.Add(Delivery(Published, "EntryPublishedEvent", "search.content.published", "The index is locked."));
         Deliveries.Add(Delivery(Trashed, "EntryTrashedEvent", "search.content.trashed", "The index is locked."));
-        Deliveries.Add(Delivery(Purged, "EntryPurgedEvent", "search.content.purged", "The index is gone."));
+        Deliveries.Add(Delivery(Purged, "EntryPurgedEvent", "search.content.trashed", "The index is gone."));
         Management.Respond = Answer;
     }
 
@@ -55,11 +55,10 @@ public abstract class JobsTestContext : AdministrationTestContext
 
     internal JsonArray Deliveries { get; } = [];
 
-    // The query strings of the reads of the list.
-    internal List<string> JobQueries { get; } = [];
-
     // The reads of one job, by its id.
     internal int JobReads(Guid id) => Management.Calls.Count(call => call.Method == HttpMethod.Get && call.Path == $"jobs/{id:D}");
+
+    internal NavigationManager Navigation => Services.GetRequiredService<NavigationManager>();
 
     internal static JsonObject Job(Guid id, string type, string queue, string status, int attempts = 0, string? error = null, DateTimeOffset? runAt = null, DateTimeOffset? completed = null) => new()
     {
@@ -75,7 +74,7 @@ public abstract class JobsTestContext : AdministrationTestContext
         ["lastError"] = error,
         ["createdAt"] = Now.AddMinutes(-10),
         ["createdBy"] = null,
-        ["origin"] = "api",
+        ["origin"] = "admin",
         ["completedAt"] = completed,
     };
 
@@ -101,21 +100,28 @@ public abstract class JobsTestContext : AdministrationTestContext
 
     internal JsonObject JobOf(Guid id) => Jobs.Single(job => (Guid)job!["id"]! == id)!.AsObject();
 
-    internal static IElement Section(IRenderedComponent<AdminApp> app, string heading) =>
-        app.FindAll("section.cms-card").Single(section => section.QuerySelector("h2")!.TextContent == heading);
+    internal IRenderedComponent<AdminApp> Load(string route)
+    {
+        Services.AddScoped<IAdminAssemblyLoader>(_ => new AdministrationLoader());
+        Start(ready: false);
+        Services.Replace(ServiceDescriptor.Singleton<TimeProvider>(Time));
+        Ready();
+        Navigation.NavigateTo(route);
+        var app = Render<AdminApp>();
+        app.WaitForAssertion(() => Services.GetRequiredService<AdminContext>().Status.ShouldBe(ShellStatus.Ready));
+        return app;
+    }
 
-    // A button by its accessible text: the visible text and the hidden part.
-    internal static IElement Button(IElement scope, string name) =>
-        scope.QuerySelectorAll("fluent-button").Single(button => button.TextContent.Trim() == name);
+    // A button of the main region by its accessible text: the visible text and the hidden part.
+    internal static IElement Button(IRenderedComponent<AdminApp> app, string name) =>
+        app.FindAll("main button").Single(button => button.TextContent.Trim() == name);
 
-    internal static bool HasButton(IElement scope, string name) =>
-        scope.QuerySelectorAll("fluent-button").Any(button => button.TextContent.Trim() == name);
+    internal static string[] Toasts(IRenderedComponent<AdminApp> app) => [.. app.FindAll(".fl-toast .fl-toast__title").Select(toast => toast.TextContent.Trim())];
 
-    internal static string Message(IElement scope) => scope.QuerySelector(".jobs-message")!.TextContent;
+    internal static string[] Alerts(IRenderedComponent<AdminApp> app) => [.. app.FindAll("main .fl-alert").Select(alert => alert.TextContent.Trim())];
 
-    // Each row of a table of the scope, its cells' texts.
-    internal static string[][] Rows(IElement scope) =>
-        [.. scope.QuerySelectorAll("tbody tr").Select(row => row.Children.Select(cell => cell.TextContent.Trim()).ToArray())];
+    // The first cell of each row of the table of the main region, or of a dialog.
+    internal static string[] RowHeads(IRenderedComponent<AdminApp> app) => [.. app.FindAll("main tbody th").Select(cell => cell.TextContent.Trim())];
 
     // A state that changes without a render, such as a wait the page starts, which WaitForAssertion would not see again.
     internal static void Eventually(Func<bool> condition)
@@ -155,13 +161,11 @@ public abstract class JobsTestContext : AdministrationTestContext
     private HttpResponseMessage? Answer(HttpRequestMessage request, string path, string? body)
     {
         var query = request.RequestUri!.Query;
-        var method = request.Method.Method;
         var segments = path.Split('/');
         var known = Jobs.Select(job => (Guid)job!["id"]!).ToHashSet();
-        switch (method, segments)
+        switch (request.Method.Method, segments)
         {
             case ("GET", ["jobs"]):
-                JobQueries.Add(query.TrimStart('?'));
                 return Json(Page(Jobs.Where(job =>
                     (Value(query, "status") is not { } status || (string)job!["status"]! == status)
                     && (Value(query, "type") is not { } type || (string)job!["type"]! == type)
@@ -218,6 +222,17 @@ public abstract class JobsTestContext : AdministrationTestContext
                 return NoContent();
             default:
                 return null;
+        }
+    }
+
+    // The administration assembly is in the test's process already, so a load only answers it.
+    private sealed class AdministrationLoader : IAdminAssemblyLoader
+    {
+        public async Task<Assembly> LoadAsync(string assemblyName, CancellationToken cancellationToken)
+        {
+            await Task.Yield();
+            return assemblyName == AdministrationAreas.AssemblyName ? typeof(JobsResources).Assembly
+                : throw new InvalidOperationException($"{assemblyName} is not an assembly these tests load.");
         }
     }
 

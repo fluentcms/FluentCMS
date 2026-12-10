@@ -1,0 +1,19 @@
+@* The link tabs of the jobs page (A1; admin/design/records-jobs.html): each a query on /jobs, the dead letters with the count
+   the page read, the failed deliveries without one, since no read answers it (A2). Written here with the library's tabs until
+   the shared tabs of administration (#3845) take their place. *@
+@inject IStringLocalizer<JobsResources> L
+
+<FlTabs Label="@L["Jobs.Tabs.Label"]" Value="@Tab">
+    <FlTab Value="@JobsPage.JobsTab" Text="@L["Jobs.Tabs.Jobs"]" Href="jobs" />
+    <FlTab Value="@JobsPage.DeadLettersTab" Text="@L["Jobs.Tabs.DeadLetters"]" Count="@DeadCount" Href="@($"jobs?tab={JobsPage.DeadLettersTab}")" />
+    <FlTab Value="@JobsPage.DeliveriesTab" Text="@L["Jobs.Tabs.Deliveries"]" Href="@($"jobs?tab={JobsPage.DeliveriesTab}")" />
+</FlTabs>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Tab { get; set; } = JobsPage.JobsTab;
+
+    // None while it is read or when its read failed.
+    [Parameter]
+    public int? DeadCount { get; set; }
+}

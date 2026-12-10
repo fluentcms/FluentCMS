@@ -84,6 +84,10 @@
   <data name="RichText.EntryLink.Unreadable" xml:space="preserve">
     <value>An entry of {0}, a type you may not read</value>
   </data>
+  <data name="RichText.Kept.Alt" xml:space="preserve">
+    <value>Alternative text: {0}</value>
+    <comment>The second line of an embedded media in the text, {0} being its alternative text.</comment>
+  </data>
   <data name="RichText.Kept.InlineBlock" xml:space="preserve">
     <value>Block</value>
   </data>
@@ -120,6 +124,10 @@
   <data name="RichText.Media.Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
+  <data name="RichText.Media.Dimensions" xml:space="preserve">
+    <value>{0} × {1}</value>
+    <comment>The width and the height of an image, in pixels.</comment>
+  </data>
   <data name="RichText.Media.Disabled" xml:space="preserve">
     <value>Media is not enabled in this site, so nothing can be embedded.</value>
   </data>
@@ -128,6 +136,12 @@
   </data>
   <data name="RichText.Media.Failed" xml:space="preserve">
     <value>Media whose preview could not be read</value>
+  </data>
+  <data name="RichText.Media.Kilobytes" xml:space="preserve">
+    <value>{0} KB</value>
+  </data>
+  <data name="RichText.Media.Megabytes" xml:space="preserve">
+    <value>{0} MB</value>
   </data>
   <data name="RichText.Media.Missing" xml:space="preserve">
     <value>Missing media: the asset no longer exists</value>
@@ -150,10 +164,6 @@
   <data name="RichText.Toolbar.Bold" xml:space="preserve">
     <value>Bold</value>
   </data>
-  <data name="RichText.Toolbar.Bold.Glyph" xml:space="preserve">
-    <value>B</value>
-    <comment>The letters on the button, which a screen reader does not read; the shortcut stays the same.</comment>
-  </data>
   <data name="RichText.Toolbar.BulletList" xml:space="preserve">
     <value>Bulleted list</value>
   </data>
@@ -169,23 +179,11 @@
   <data name="RichText.Toolbar.Heading1" xml:space="preserve">
     <value>Heading 1</value>
   </data>
-  <data name="RichText.Toolbar.Heading1.Glyph" xml:space="preserve">
-    <value>H1</value>
-    <comment>The letters on the button, which a screen reader does not read; the shortcut stays the same.</comment>
-  </data>
   <data name="RichText.Toolbar.Heading2" xml:space="preserve">
     <value>Heading 2</value>
   </data>
-  <data name="RichText.Toolbar.Heading2.Glyph" xml:space="preserve">
-    <value>H2</value>
-    <comment>The letters on the button, which a screen reader does not read; the shortcut stays the same.</comment>
-  </data>
   <data name="RichText.Toolbar.Heading3" xml:space="preserve">
     <value>Heading 3</value>
-  </data>
-  <data name="RichText.Toolbar.Heading3.Glyph" xml:space="preserve">
-    <value>H3</value>
-    <comment>The letters on the button, which a screen reader does not read; the shortcut stays the same.</comment>
   </data>
   <data name="RichText.Toolbar.Hint" xml:space="preserve">
     <value>Alt+F10 moves to the formatting toolbar; Escape returns to the text.</value>
@@ -198,10 +196,6 @@
   </data>
   <data name="RichText.Toolbar.Italic" xml:space="preserve">
     <value>Italic</value>
-  </data>
-  <data name="RichText.Toolbar.Italic.Glyph" xml:space="preserve">
-    <value>I</value>
-    <comment>The letters on the button, which a screen reader does not read; the shortcut stays the same.</comment>
   </data>
   <data name="RichText.Toolbar.Label" xml:space="preserve">
     <value>Formatting of {0}</value>
@@ -221,26 +215,18 @@
   <data name="RichText.Toolbar.Redo" xml:space="preserve">
     <value>Redo</value>
   </data>
-  <data name="RichText.Toolbar.Shortcut" xml:space="preserve">
-    <value>{0} ({1})</value>
-  </data>
-  <data name="RichText.Toolbar.Lettered" xml:space="preserve">
-    <value>{0}, {1}</value>
-    <comment>The name of a button whose glyph is letters, {0} being its name and {1} the letters, which a speech user may say.</comment>
-  </data>
   <data name="RichText.Toolbar.Strike" xml:space="preserve">
     <value>Strikethrough</value>
   </data>
-  <data name="RichText.Toolbar.Strike.Glyph" xml:space="preserve">
-    <value>S</value>
-    <comment>The letters on the button, which a screen reader does not read; the shortcut stays the same.</comment>
+  <data name="RichText.Toolbar.Style" xml:space="preserve">
+    <value>Text style</value>
+  </data>
+  <data name="RichText.Toolbar.StyleCurrent" xml:space="preserve">
+    <value>Text style: {0}</value>
+    <comment>The name of the button of the text styles, {0} being the style at the selection, such as Paragraph.</comment>
   </data>
   <data name="RichText.Toolbar.Underline" xml:space="preserve">
     <value>Underline</value>
-  </data>
-  <data name="RichText.Toolbar.Underline.Glyph" xml:space="preserve">
-    <value>U</value>
-    <comment>The letters on the button, which a screen reader does not read; the shortcut stays the same.</comment>
   </data>
   <data name="RichText.Toolbar.Undo" xml:space="preserve">
     <value>Undo</value>

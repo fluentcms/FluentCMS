@@ -1,20 +1,46 @@
-@* The editor of a date field, in the user's date format; a date has no time zone, and is sent as yyyy-MM-dd. *@
+@* The editor of a date field: the browser's date input, in the browser's format. A date has no time zone, and is sent as
+   yyyy-MM-dd. *@
 @inherits FieldEditorBase
-@inject FormatService Formats
+@inject IStringLocalizer<AdminResources> L
 
-<CmsDatePicker @ref="input"
-               Label="@Label"
-               Help="@Help"
-               Error="@ErrorText"
-               Required="@Required"
-               ReadOnly="@ReadOnly"
-               Culture="@Formats.Culture"
-               Value="@FieldValues.Date(Value)"
-               ValueChanged="@(date => ChangeAsync(FieldValues.FromDate(date)))"
-               OnBlur="@OnBlur" />
+<FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@ErrorText" Help="@Help">
+    @if (ReadOnly && date is null)
+    {
+        <FlTextInput id="@id" ReadOnly="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => empty)" />
+    }
+    else
+    {
+        <FlDateInput TValue="DateOnly?"
+                     @ref="input"
+                     id="@id"
+                     ReadOnly="@ReadOnly"
+                     Value="@date"
+                     ValueChanged="@ChangeDateAsync"
+                     ValueExpression="@(() => date)"
+                     @onblur="OnBlur" />
+    }
+</FieldFrame>
 
 @code {
-    private CmsDatePicker? input;
+    private readonly string ownId = ElementIds.Next("field");
+    private string id => Parts?.Id ?? ownId;
+    private readonly string? empty = null;
+    private FlDateInput<DateOnly?>? input;
+    private DateOnly? date;
 
-    public override ValueTask FocusAsync() => input?.FocusAsync() ?? ValueTask.CompletedTask;
+    protected override void OnParametersSet() => date = FieldValues.Date(Value);
+
+    public override async ValueTask FocusAsync()
+    {
+        if (input is not null)
+        {
+            await input.FocusAsync();
+        }
+    }
+
+    private Task ChangeDateAsync(DateOnly? changed)
+    {
+        date = changed;
+        return ChangeAsync(FieldValues.FromDate(changed));
+    }
 }

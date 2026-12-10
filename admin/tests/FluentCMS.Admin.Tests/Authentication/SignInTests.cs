@@ -1,5 +1,7 @@
 using System.Net;
+using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Web;
 using Bunit;
 using Bunit.TestDoubles;
@@ -8,6 +10,7 @@ using FluentCMS.Admin.Api;
 using FluentCMS.Admin.Authentication;
 using FluentCMS.Admin.Forms;
 using FluentCMS.Admin.Interop;
+using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Shell;
 using FluentCMS.Admin.Tests.Api;
 using FluentCMS.Admin.Tests.Shell;
@@ -68,7 +71,12 @@ public sealed class SignInTests : IAsyncDisposable
         new[] { pending.State, pending.Nonce, pending.Verifier }.ShouldAllBe(secret => secret.Length == 43);
         new[] { pending.State, pending.Nonce, pending.Verifier }.Distinct().Count().ShouldBe(3);
         pending.ReturnRoute.ShouldBe(Route);
-        app.Find("p.sign-in-gate[role=status]").TextContent.ShouldBe("Signing in…");
+        app.Find(".fl-empty-state[role=status] .fl-empty-state__title").TextContent.ShouldBe("Signing in…");
+
+        // As sign-in.html names it: a status names no region.
+        var card = app.Find("main#main > .fl-card");
+        card.GetAttribute("aria-label").ShouldBe("Sign-in");
+        card.HasAttribute("aria-labelledby").ShouldBeFalse();
     }
 
     [Fact]
@@ -108,8 +116,8 @@ public sealed class SignInTests : IAsyncDisposable
         }, ignoreOrder: true);
         tab.Session.User.ShouldBe(new SignedInUser(_authority.Subject, "ada", "ada@example.com"));
         _storage[AdminSession.SignInKey].ShouldBeNull();
-        // The page of the route, whose type the fake's schema does not hold.
-        app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("Content type not found"));
+        // The type is not in the schema, so the list of the route says so.
+        app.WaitForAssertion(() => app.Find("main#shell-main h1").TextContent.ShouldBe("Content type not found"));
     }
 
     [Fact]
@@ -171,14 +179,86 @@ public sealed class SignInTests : IAsyncDisposable
         tab.Session.User.ShouldBeNull();
     }
 
+    // The router waits for the administration assembly of the route the callback returned to; the shell is drawn only with
+    // that page, and its first reads are the ones the wait started (#3754).
     [Fact]
-    public void ACodeIsRedeemedOnceAndItsCallbackIsNotAcceptedAgain()
+    public void TheCallbackKeepsItsCardOutsideTheShellWhileTheRouteItReturnedToLoads()
+    {
+        NewTab().StartSignIn("users");
+        var pending = Pending();
+        _authority.Nonce = pending.Nonce;
+        var loader = new HeldLoader();
+        // The users page reads the users, the roles and the invitations on arrival.
+        const string none = """{"items":[],"total":0,"page":1,"pageSize":25}""";
+        var pageReads = new ScriptedServer().Answer(HttpStatusCode.OK, none).Answer(HttpStatusCode.OK, none).Answer(HttpStatusCode.OK, none);
+        var tab = NewTab(api: pageReads, loader: loader);
+        tab.Management.Grant(FakeManagementServer.MainSite, ["schema.read", "users.manage"]);
+        tab.Management.Access[FakeManagementServer.MainSite]["instancePermissions"] = new JsonArray("users.manage");
+
+        var app = tab.Load(CallbackFor(pending.State));
+
+        app.WaitForAssertion(() => loader.Loads.ShouldBe(1));
+        tab.Navigation.Uri.ShouldBe("http://localhost/users");
+        app.Find("main#main h1").TextContent.ShouldBe("Signing in");
+        app.FindAll(".fl-app-shell").ShouldBeEmpty();
+        tab.Management.Count("me").ShouldBe(1);
+
+        loader.Release();
+
+        app.WaitForAssertion(() => app.FindAll(".fl-app-shell").ShouldNotBeEmpty());
+        app.FindAll("main#main").ShouldBeEmpty();
+        tab.Management.Count("me").ShouldBe(1);
+    }
+
+    // Every sign-in leaves the page, so a signed-in tab is at the callback's address only by a navigation inside the app.
+    [Fact]
+    public async Task ASignedInTabAtTheCallbacksAddressGoesHomeAndReadsNothingOfItsSignIn()
+    {
+        var tab = SignIn();
+        var app = tab.App!;
+        const string pending = "a sign-in the tab started";
+        await _storage.SetAsync(AdminSession.SignInKey, pending);
+
+        tab.Navigation.NavigateTo("http://localhost/authentication/login-callback");
+
+        app.WaitForAssertion(() => tab.Navigation.Uri.ShouldBe("http://localhost/"));
+        tab.Navigation.History.First().Options.ReplaceHistoryEntry.ShouldBeTrue();
+        app.WaitForAssertion(() => app.FindAll(".fl-app-shell").ShouldNotBeEmpty());
+        app.Markup.ShouldNotContain("The sign-in did not complete");
+        _authority.Requests.Count(request => request.Path == "/connect/token").ShouldBe(1);
+        _storage[AdminSession.SignInKey].ShouldBe(pending);
+        tab.Session.User.ShouldNotBeNull();
+    }
+
+    // Back after the sign-in reloads the hosted form, which answers the callback again with the state already used.
+    [Fact]
+    public void ACodeIsRedeemedOnceAndItsCallbackAgainGoesOnWithTheTabsSession()
     {
         NewTab().StartSignIn(Route);
         var pending = Pending();
         _authority.Nonce = pending.Nonce;
         var first = NewTab();
         first.WaitForSignIn(first.Load(CallbackFor(pending.State)));
+        var again = NewTab();
+
+        var app = again.Load(CallbackFor(pending.State));
+
+        app.WaitForAssertion(() => again.Navigation.Uri.ShouldBe("http://localhost/"));
+        again.Navigation.History.First().Options.ReplaceHistoryEntry.ShouldBeTrue();
+        app.WaitForAssertion(() => again.Session.User.ShouldNotBeNull());
+        app.Markup.ShouldNotContain("The sign-in did not complete");
+        _authority.Requests.Count(request => request.Path == "/connect/token" && request.Form["grant_type"] == "authorization_code").ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task ACallbackAgainInATabWithoutASessionIsNotAccepted()
+    {
+        NewTab().StartSignIn(Route);
+        var pending = Pending();
+        _authority.Nonce = pending.Nonce;
+        var first = NewTab();
+        first.WaitForSignIn(first.Load(CallbackFor(pending.State)));
+        await _storage.RemoveAsync(AdminSession.SessionKey);
         var again = NewTab();
 
         var app = again.Load(CallbackFor(pending.State));
@@ -376,12 +456,12 @@ public sealed class SignInTests : IAsyncDisposable
         var tab = SignIn();
         var before = _storage[AdminSession.SessionKey].ShouldNotBeNull();
 
-        await tab.Session.SignInAsync(AccountPage.Route, Token);
+        await tab.Session.SignInAsync(AdministrationAreas.AccountRoute, Token);
 
         var redirect = tab.Navigation.History.First();
         redirect.Uri.ShouldStartWith("https://cms.example.com/connect/authorize?");
         redirect.Options.ForceLoad.ShouldBeTrue();
-        Pending().ReturnRoute.ShouldBe(AccountPage.Route);
+        Pending().ReturnRoute.ShouldBe(AdministrationAreas.AccountRoute);
 
         var again = SignInAgain(new FakeManagementServer());
 
@@ -389,8 +469,6 @@ public sealed class SignInTests : IAsyncDisposable
         again.Session.User.ShouldNotBeNull();
         _storage[AdminSession.SessionKey].ShouldNotBeNull().ShouldNotBe(before);
         _storage[AdminSession.SignInKey].ShouldBeNull();
-        var page = again.App.ShouldNotBeNull();
-        page.WaitForAssertion(() => page.Find("main h1").TextContent.ShouldBe("Your account"));
     }
 
     // What the account page asks when a change needs a recent sign-in (#3445): prompt=login, which only this sends, and the
@@ -417,6 +495,20 @@ public sealed class SignInTests : IAsyncDisposable
 
         await again.Session.ReauthenticateAsync("https://evil.example/", Token);
         Pending().ReturnRoute.ShouldBe("");
+    }
+
+    // The tab's earlier session would otherwise stay in the user's list of sessions until its refresh token expired.
+    [Fact]
+    public async Task ANewSignInOfTheTabRevokesTheRefreshTokenItHeldBefore()
+    {
+        var tab = SignIn();
+        await tab.Session.ReauthenticateAsync("account", Token);
+
+        var again = SignInAgain(new FakeManagementServer());
+
+        again.Session.User.ShouldNotBeNull();
+        _authority.Requests.Where(request => request.Path == "/connect/revoke").Select(request => request["token"]).ShouldBe(["refresh-1"]);
+        _storage[AdminSession.SessionKey].ShouldNotBeNull().ShouldNotContain("refresh-1");
     }
 
     [Fact]
@@ -451,6 +543,26 @@ public sealed class SignInTests : IAsyncDisposable
         redirect.Options.ForceLoad.ShouldBeTrue();
         _storage.Writes.SkipWhile(write => write != $"set {FormDrafts.StorageKey}").ShouldBe(
             [$"set {FormDrafts.StorageKey}", $"remove {AdminSession.SessionKey}", $"set {AdminSession.SignInKey}"]);
+    }
+
+    // An editor that keeps no draft loses what it holds when the session ends (#3511): the card on the way to sign in says so.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ASessionThatEndsWithChangesThatKeepNoDraftSaysTheyAreLost(bool unsaved)
+    {
+        var server = new ScriptedServer().Problem(HttpStatusCode.Unauthorized, Unauthorized);
+        var tab = SignIn(server, Route);
+        var app = tab.App!;
+        using var tracking = unsaved ? tab.Services.GetRequiredService<FormDrafts>().TrackUnsaved() : null;
+        _authority.RefreshError = "invalid_grant";
+        _time.Now += AdminSession.RepeatWindow;
+
+        await Should.ThrowAsync<ApiProblemException>(() => tab.Services.GetRequiredService<ManagementClient>().GetMeAsync(Token));
+
+        app.WaitForAssertion(() => app.Find("main#main .fl-empty-state__title").TextContent.ShouldBe("Signing in…"));
+        app.FindAll("main#main .fl-empty-state__text").Select(text => text.TextContent)
+            .ShouldBe(unsaved ? ["Your session ended. Changes on this page that were not saved are lost."] : []);
     }
 
     [Fact]
@@ -490,6 +602,7 @@ public sealed class SignInTests : IAsyncDisposable
     public async Task SignOutRevokesTheRefreshTokenClearsTheTabAndEndsTheServerSession()
     {
         var tab = SignIn();
+        await _storage.SetAsync(TabStorageKeys.TwoFactorEnrol, "1");
 
         await tab.Session.SignOutAsync(Token);
 
@@ -501,6 +614,7 @@ public sealed class SignInTests : IAsyncDisposable
             ["client_id"] = "fluentcms-admin",
         }, ignoreOrder: true);
         AssertSignedOut(tab);
+        _storage[TabStorageKeys.TwoFactorEnrol].ShouldBeNull();
     }
 
     [Fact]
@@ -555,7 +669,7 @@ public sealed class SignInTests : IAsyncDisposable
         var signingOut = tab.Session.SignOutAsync(Token);
 
         var app = tab.App!;
-        app.WaitForAssertion(() => app.Find("p.sign-in-gate[role=status]").TextContent.ShouldBe("Signing out…"));
+        app.WaitForAssertion(() => app.Find(".fl-empty-state[role=status] .fl-empty-state__title").TextContent.ShouldBe("Signing out…"));
         app.FindAll("[role=status]").Where(status => status.TextContent.Contains("Signing", StringComparison.Ordinal)).ShouldHaveSingleItem();
         tab.Navigation.History.ShouldNotContain(entry => entry.Uri.Contains("/connect/authorize", StringComparison.Ordinal));
         _authority.HoldRevoke.SetResult();
@@ -570,7 +684,7 @@ public sealed class SignInTests : IAsyncDisposable
 
         var app = tab.Load("");
 
-        app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("FluentCMS admin"));
+        app.WaitForAssertion(() => app.Find("main#shell-main h1").TextContent.ShouldEndWith(", ada"));
         _authority.Refreshes.ShouldBe(1);
         tab.Session.User.ShouldNotBeNull().Subject.ShouldBe(_authority.Subject);
         tab.Navigation.History.ShouldAllBe(entry => !entry.Options.ForceLoad);
@@ -606,7 +720,7 @@ public sealed class SignInTests : IAsyncDisposable
 
         var app = copy.Load("");
 
-        app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("FluentCMS admin"));
+        app.WaitForAssertion(() => app.Find("main#shell-main h1").TextContent.ShouldEndWith(", ada"));
         _authority.Refreshes.ShouldBe(1);
         copy.Navigation.History.ShouldAllBe(entry => !entry.Options.ForceLoad);
     }
@@ -648,7 +762,7 @@ public sealed class SignInTests : IAsyncDisposable
         app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The sign-in is not set up correctly"));
         _authority.DiscoveredIssuer = FakeAuthority.Issuer;
 
-        app.Find("main#main fluent-button").Click();
+        app.Find("main#main button").Click();
 
         tab.WaitForRedirect(app).GetLeftPart(UriPartial.Path).ShouldBe("https://cms.example.com/connect/authorize");
         Pending().ReturnRoute.ShouldBe(Route);
@@ -663,7 +777,7 @@ public sealed class SignInTests : IAsyncDisposable
         var app = tab.Load(Route);
 
         app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The sign-in server cannot be reached"), TimeSpan.FromSeconds(10));
-        app.Find("main#main fluent-button").TextContent.Trim().ShouldBe("Try again");
+        app.Find("main#main button").TextContent.Trim().ShouldBe("Try again");
         tab.Navigation.History.ShouldAllBe(entry => !entry.Options.ForceLoad);
     }
 
@@ -675,7 +789,7 @@ public sealed class SignInTests : IAsyncDisposable
         app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The sign-in did not complete"));
         _authority.DiscoveryHangs = true;
 
-        app.Find("main#main fluent-button").Click();
+        app.Find("main#main button").Click();
 
         app.WaitForAssertion(() => app.Find("main#main p").TextContent.ShouldBe("The server that signs you in could not be reached."), TimeSpan.FromSeconds(10));
     }
@@ -694,7 +808,7 @@ public sealed class SignInTests : IAsyncDisposable
 
         app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The browser blocks the storage of this tab"));
         app.Find("main#main p").TextContent.ShouldStartWith("The admin keeps your sign-in in the storage of this tab");
-        app.FindAll("main#main fluent-button").ShouldBeEmpty();
+        app.FindAll("main#main button").ShouldBeEmpty();
         var calls = tab.JSInterop.Invocations.Count(call => call.Identifier.StartsWith("sessionStorage.", StringComparison.Ordinal));
         tab.Navigation.NavigateTo("http://localhost/users");
         app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The browser blocks the storage of this tab"));
@@ -718,7 +832,7 @@ public sealed class SignInTests : IAsyncDisposable
         _authority.Requests.ShouldNotContain(request => request.Path == "/connect/token");
         tab.Navigation.History.ShouldAllBe(entry => !entry.Options.ForceLoad);
         tab.Session.User.ShouldBeNull();
-        var startAgain = app.Find("main#main fluent-button");
+        var startAgain = app.Find("main#main button");
         startAgain.TextContent.Trim().ShouldBe("Start again");
 
         startAgain.Click();
@@ -757,7 +871,7 @@ public sealed class SignInTests : IAsyncDisposable
         tab.Navigation.History.First().Options.ForceLoad.ShouldBeFalse();
         _storage[AdminSession.SessionKey].ShouldBeNull();
 
-        app.Find("main#main fluent-button").Click();
+        app.Find("main#main button").Click();
 
         tab.WaitForRedirect(app).GetLeftPart(UriPartial.Path).ShouldBe("https://cms.example.com/connect/authorize");
         Pending().ReturnRoute.ShouldBe(Route);
@@ -804,7 +918,7 @@ public sealed class SignInTests : IAsyncDisposable
     public async Task TheReturnFromThePasswordPageRightAfterSignInSignsInAgainAndComesBackToTheAccountPage()
     {
         const string PasswordPage = "https://cms.example.com/account/change-password?ReturnUrl=%2Faccount";
-        var tab = SignIn(new FakeManagementServer(), AccountPage.Route);
+        var tab = SignIn(new FakeManagementServer(), AdministrationAreas.AccountRoute);
 
         await tab.Session.ChangePasswordAsync(PasswordPage, Token);
 
@@ -814,8 +928,8 @@ public sealed class SignInTests : IAsyncDisposable
         _authority.Expire("refresh-1");
         var back = NewTab();
 
-        back.WaitForRedirect(back.Load(AccountPage.Route)).GetLeftPart(UriPartial.Path).ShouldBe("https://cms.example.com/connect/authorize");
-        Pending().ReturnRoute.ShouldBe(AccountPage.Route);
+        back.WaitForRedirect(back.Load(AdministrationAreas.AccountRoute)).GetLeftPart(UriPartial.Path).ShouldBe("https://cms.example.com/connect/authorize");
+        Pending().ReturnRoute.ShouldBe(AdministrationAreas.AccountRoute);
         _storage[AdminSession.PasswordChangeKey].ShouldBeNull();
         _time.Now.ShouldBeLessThan(_signedInAt + AdminSession.RepeatWindow);
 
@@ -828,15 +942,15 @@ public sealed class SignInTests : IAsyncDisposable
     [Fact]
     public async Task AReturnFromThePasswordPageTakesTheMarkSoALaterRefusalRightAfterSignInStillWaitsForTheUser()
     {
-        var tab = SignIn(new FakeManagementServer(), AccountPage.Route);
+        var tab = SignIn(new FakeManagementServer(), AdministrationAreas.AccountRoute);
         await tab.Session.ChangePasswordAsync("https://cms.example.com/account/change-password?ReturnUrl=%2Faccount", Token);
         var back = NewTab(api: new FakeManagementServer());
-        back.WaitForSignIn(back.Load(AccountPage.Route));
+        back.WaitForSignIn(back.Load(AdministrationAreas.AccountRoute));
         _storage[AdminSession.PasswordChangeKey].ShouldBeNull();
         _authority.Expire(_authority.LastRefreshToken!);
         var reload = NewTab();
 
-        var app = reload.Load(AccountPage.Route);
+        var app = reload.Load(AdministrationAreas.AccountRoute);
 
         app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The session ended right after sign-in"));
         reload.Navigation.History.ShouldAllBe(entry => !entry.Options.ForceLoad);
@@ -930,6 +1044,35 @@ public sealed class SignInTests : IAsyncDisposable
         }
     }
 
+    // A storage that fills up at the last write of the sign-in keeps no half session: both keys are removed, and the refresh
+    // token just redeemed is revoked with the one of the session the tab held before.
+    [Fact]
+    public void AFullStorageAtTheSignInRemovesTheSessionAndRevokesBothTokens()
+    {
+        SignIn();
+        var earlier = _storage[AdminSession.SessionKey].ShouldNotBeNull();
+        var start = NewTab(browserStorage: true);
+        start.WaitForRedirect(start.Load(Route));
+        var pending = start.StorageWrites().ShouldHaveSingleItem()[1];
+        var signIn = JsonSerializer.Deserialize(pending, AuthenticationJsonContext.Default.PendingSignIn)!;
+        _authority.Nonce = signIn.Nonce;
+        _authority.IssueCode();
+        var tab = NewTab(browserStorage: true, pending);
+        tab.JSInterop.Setup<string?>("sessionStorage.getItem", call => (string?)call.Arguments[0] == AdminSession.SessionKey).SetResult(earlier);
+        tab.JSInterop.SetupVoid("sessionStorage.setItem", call => (string?)call.Arguments[0] == AdminSession.SignedInAtKey)
+            .SetException(new Microsoft.JSInterop.JSException("QuotaExceededError: the quota has been exceeded."));
+
+        var app = tab.Load(CallbackFor(signIn.State));
+
+        app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The sign-in did not complete"));
+        tab.Session.User.ShouldBeNull();
+        _authority.Requests.Where(request => request.Path == "/connect/revoke").Select(request => request["token"])
+            .ShouldBe(["refresh-2", "refresh-1"], ignoreOrder: true);
+        var removed = tab.JSInterop.Invocations.Where(call => call.Identifier == "sessionStorage.removeItem").Select(call => (string?)call.Arguments[0]).ToList();
+        removed.ShouldContain(AdminSession.SessionKey);
+        removed.ShouldContain(AdminSession.SignedInAtKey);
+    }
+
     private static CancellationToken Token => Xunit.TestContext.Current.CancellationToken;
 
     private static string CallbackFor(string state) => $"authentication/login-callback?code={FakeAuthority.Code}&state={Uri.EscapeDataString(state)}";
@@ -994,9 +1137,9 @@ public sealed class SignInTests : IAsyncDisposable
         return tab;
     }
 
-    private Tab NewTab(bool browserStorage = false, string? pendingSignIn = null, HttpMessageHandler? api = null, TimeSpan? authorityTimeout = null, MemorySessionStorage? storage = null, string[]? refusedStorage = null)
+    private Tab NewTab(bool browserStorage = false, string? pendingSignIn = null, HttpMessageHandler? api = null, TimeSpan? authorityTimeout = null, MemorySessionStorage? storage = null, string[]? refusedStorage = null, IAdminAssemblyLoader? loader = null)
     {
-        var tab = new Tab(storage ?? _storage, _browser, _authority, _time, api, browserStorage, pendingSignIn, authorityTimeout, refusedStorage);
+        var tab = new Tab(storage ?? _storage, _browser, _authority, _time, api, browserStorage, pendingSignIn, authorityTimeout, refusedStorage, loader);
         _tabs.Add(tab);
         return tab;
     }
@@ -1004,14 +1147,14 @@ public sealed class SignInTests : IAsyncDisposable
     // One page load of the tab.
     private sealed class Tab : AdminTestContext
     {
-        public Tab(MemorySessionStorage storage, BrowserTabs browser, FakeAuthority authority, TimeProvider time, HttpMessageHandler? api, bool browserStorage, string? pendingSignIn, TimeSpan? authorityTimeout, string[]? refusedStorage)
+        public Tab(MemorySessionStorage storage, BrowserTabs browser, FakeAuthority authority, TimeProvider time, HttpMessageHandler? api, bool browserStorage, string? pendingSignIn, TimeSpan? authorityTimeout, string[]? refusedStorage, IAdminAssemblyLoader? loader)
         {
             UseNeutralResources();
             UseSignInFlow();
             Storage = storage;
             Tabs = browser;
             Authority = authority;
-            Start();
+            Start(ready: false);
             Services.AddSingleton(time);
             if (authorityTimeout is { } timeout)
             {
@@ -1041,9 +1184,15 @@ public sealed class SignInTests : IAsyncDisposable
                 }
             }
 
+            if (loader is not null)
+            {
+                Services.AddScoped(_ => loader);
+            }
+
             var scripted = api ?? new ScriptedServer();
             Services.Configure<ManagementApiOptions>(options => options.PrimaryHandler = () =>
                 new ShellReadsAside(Management, scripted, () => Services.GetRequiredService<AdminContext>().Status == ShellStatus.Loading));
+            Ready();
         }
 
         public IRenderedComponent<AdminApp>? App { get; private set; }
@@ -1134,6 +1283,23 @@ public sealed class SignInTests : IAsyncDisposable
                     Content = new StringContent("""{"status":401,"code":"FCMS3102"}""", System.Text.Encoding.UTF8, "application/problem+json"),
                 }
                 : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(MeJson, System.Text.Encoding.UTF8, "application/json") });
+        }
+    }
+
+    // A load of the administration assembly that ends when the test says so.
+    private sealed class HeldLoader : IAdminAssemblyLoader
+    {
+        private readonly TaskCompletionSource _held = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public int Loads { get; private set; }
+
+        public void Release() => _held.SetResult();
+
+        public async Task<Assembly> LoadAsync(string assemblyName, CancellationToken cancellationToken)
+        {
+            Loads++;
+            await _held.Task.WaitAsync(cancellationToken);
+            return typeof(FluentCMS.Admin.Administration.Common.CommonResources).Assembly;
         }
     }
 }

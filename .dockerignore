@@ -3,6 +3,7 @@
 !global.json
 !nuget.config
 !Directory.Build.props
+!Directory.Build.targets
 !Directory.Packages.props
 !docs/resources/icon.png
 !LICENSE

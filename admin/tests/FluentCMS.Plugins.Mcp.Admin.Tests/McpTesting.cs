@@ -7,14 +7,14 @@ using AngleSharp.Dom;
 using Bunit;
 using FluentCMS.Admin;
 using FluentCMS.Admin.Api;
-using FluentCMS.Admin.Components;
+using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FluentCMS.Plugins.Mcp.Admin.Tests;
 
-// The half's pages with the admin's services they inject: the MCP routes, the roles and the activity log in memory behind
-// IManagementApi, the schema of the site, the shell's access, and an announcer that keeps what it was given.
+// The half's pages with the services they inject: the MCP routes, the roles and the activity log in memory behind
+// IManagementApi, the schema of the site, the caller's access, and toasts that keep what they were shown.
 public abstract class McpTestContext : BunitContext
 {
     internal static readonly Guid Editor = new("0193a1b2-0000-7000-8000-00000000b001");
@@ -25,47 +25,66 @@ public abstract class McpTestContext : BunitContext
     {
         CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en");
         JSInterop.Mode = JSRuntimeMode.Loose;
-        Services.AddCmsComponents();
+        Services.AddFluentCmsComponents();
         Services.AddLocalization();
+        Services.AddSingleton<IFlToastService>(Toasts);
         Services.AddSingleton<IManagementApi>(Server);
         Services.AddSingleton<IAdminContext>(Admin);
         Services.AddSingleton<IAdminSchema>(Schema);
-        Services.AddSingleton<IAnnouncer>(Announcer);
         Services.AddSingleton<IAdminFormats>(new UtcFormats());
+        SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
     }
 
     internal FakeMcp Server { get; } = new();
 
-    internal FakeAdminContext Admin { get; } = new();
-
     internal FakeSchema Schema { get; } = new();
 
-    internal FakeAnnouncer Announcer { get; } = new();
+    internal FakeAdminContext Admin { get; } = new();
 
-    protected static IElement Button<T>(IRenderedComponent<T> cut, string text)
+    internal FakeToasts Toasts { get; } = new();
+
+    protected static IElement Button(IElement scope, string name) =>
+        scope.QuerySelectorAll("button, a.fl-button").Single(button => (button.GetAttribute("aria-label") ?? button.TextContent.Trim()) == name);
+
+    protected static IElement Button<T>(IRenderedComponent<T> cut, string name)
         where T : IComponent =>
-        cut.FindAll("fluent-button").First(button => button.TextContent.Trim() == text);
+        Button(cut.Find(".fl-app-shell__page"), name);
 
-    protected static bool HasButton<T>(IRenderedComponent<T> cut, string text)
+    protected static IElement Dialog<T>(IRenderedComponent<T> cut, string id)
         where T : IComponent =>
-        cut.FindAll("fluent-button").Any(button => button.TextContent.Trim() == text);
+        cut.Find($"#{id}");
 
-    protected static IElement Field<T>(IRenderedComponent<T> cut, string label)
-        where T : IComponent
+    // The control a label names, inside a scope.
+    protected static IElement Field(IElement scope, string label)
     {
-        var found = cut.FindAll("label").Last(element => element.TextContent.Trim().TrimEnd('*').TrimEnd() == label);
-        return cut.Find("#" + found.GetAttribute("for"));
+        var found = scope.QuerySelectorAll("label").Last(element => element.TextContent.Trim().TrimEnd('*').TrimEnd() == label);
+        return scope.QuerySelector("#" + found.GetAttribute("for"))!;
     }
+
+    // The menu item of a row's menu, by its text.
+    protected static IElement MenuItem<T>(IRenderedComponent<T> cut, string menu, string text)
+        where T : IComponent =>
+        cut.Find($"#{menu}").QuerySelectorAll("[role=menuitem]").Single(item => item.TextContent.Trim() == text);
 
     internal static ApiProblemException Problem(int status, string code, string? path = null) =>
         new(new ApiProblem { Status = status, Code = code, Errors = path is null ? [] : [new ApiProblemError { Path = path, Code = code, Message = "Refused." }] });
 }
 
-internal sealed class FakeAnnouncer : IAnnouncer
+internal sealed class FakeToasts : IFlToastService
 {
-    public List<string> Messages { get; } = [];
+    public List<FlToastMessage> Shown { get; } = [];
 
-    public void Announce(string message, AnnouncementPoliteness politeness = AnnouncementPoliteness.Polite) => Messages.Add(message);
+    public IEnumerable<string> Titles => Shown.Select(toast => toast.Title ?? string.Empty);
+
+    public long Show(FlToastMessage message)
+    {
+        Shown.Add(message);
+        return Shown.Count;
+    }
+
+    public bool Dismiss(long id) => false;
+
+    public bool Announce(string message, bool assertive = false) => false;
 }
 
 // What the caller holds: every permission, unless the test takes one away, in the site or for the instance.
@@ -102,8 +121,13 @@ internal sealed class FakeAdminContext : IAdminContext, IAdminAccess
 
 internal sealed class FakeSchema : IAdminSchema
 {
-    // Applied to the names of the types, which the sweep of the pseudo-cultures marks as a resource is.
-    public Func<string, string> Label { get; set; } = name => name;
+    // The app's ContentType.{name} texts the shell would read, by type name.
+    public Dictionary<string, string> AppTexts { get; } = new(StringComparer.Ordinal);
+
+    public string TypeLabel(SchemaTypeDescription type) =>
+        AppTexts.TryGetValue(type.Name, out var text) ? text
+            : !string.IsNullOrWhiteSpace(type.DisplayName) ? type.DisplayName
+            : char.ToUpperInvariant(type.Name[0]) + type.Name[1..].Replace('-', ' ');
 
     public Task<SchemaDescription> GetSchemaAsync(CancellationToken cancellationToken = default) => Task.FromResult(new SchemaDescription
     {
@@ -112,8 +136,8 @@ internal sealed class FakeSchema : IAdminSchema
         Blocks = [],
     });
 
-    private SchemaTypeDescription Type(string name, string? displayName) =>
-        new() { Name = Label(name), Kind = "collection", DisplayName = displayName is null ? null : Label(displayName), Fields = [] };
+    private static SchemaTypeDescription Type(string name, string? displayName) =>
+        new() { Name = name, Kind = "collection", DisplayName = displayName, Fields = [] };
 }
 
 // The routes of the half as the server answers them, over clients, roles, instructions, prompts and activity rows in memory.
@@ -131,6 +155,11 @@ internal sealed class FakeMcp : IManagementApi
 
     // Answers a request with a problem instead, when it gives one.
     public Func<ApiRequest, ApiProblemException?>? Refuse { get; set; }
+
+    // Roles deleted meanwhile: no longer read, and refused with FCMS1606 when sent.
+    public HashSet<Guid> DeletedRoles { get; } = [];
+
+    public IEnumerable<string> Writes => Requests.Where(request => request.Method != HttpMethod.Get).Select(request => $"{request.Method} {request.Path}");
 
     public Guid AddClient(string name, string status, Guid? role = null)
     {
@@ -151,7 +180,7 @@ internal sealed class FakeMcp : IManagementApi
     }
 
     public void AddInstruction(string? type, string text, bool orphaned = false) =>
-        Instructions.Add(new JsonObject { ["type"] = type, ["text"] = text, ["orphaned"] = orphaned, ["updatedAt"] = DateTimeOffset.UtcNow.ToString("O"), ["updatedBy"] = Guid.Empty });
+        Instructions.Add(new JsonObject { ["type"] = type, ["text"] = text, ["orphaned"] = orphaned, ["updatedAt"] = "2026-11-21T09:00:00+00:00", ["updatedBy"] = Guid.Empty });
 
     public Guid AddPrompt(string name, string template, params string[] arguments)
     {
@@ -202,10 +231,7 @@ internal sealed class FakeMcp : IManagementApi
         return new ApiResponse(HttpStatusCode.NoContent, null);
     }
 
-    // Applied to the names of the roles, which the sweep of the pseudo-cultures marks as a resource is.
-    public Func<string, string> RoleLabel { get; set; } = name => name;
-
-    private string RoleName(Guid role) => RoleLabel(role == McpTestContext.Editor ? "Editor" : role == McpTestContext.Reader ? "Reader" : "Shop editor");
+    private static string RoleName(Guid role) => role == McpTestContext.Editor ? "Editor" : role == McpTestContext.Reader ? "Reader" : "Shop editor";
 
     private JsonNode Answer(ApiRequest request)
     {
@@ -219,12 +245,12 @@ internal sealed class FakeMcp : IManagementApi
         var segments = path.Split('/').Select(Uri.UnescapeDataString).ToArray();
         return (request.Method.Method, segments) switch
         {
-            ("GET", ["roles"]) => Items(
-            [
-                new JsonObject { ["id"] = McpTestContext.Editor, ["siteId"] = null, ["name"] = RoleLabel("Editor") },
-                new JsonObject { ["id"] = McpTestContext.Reader, ["siteId"] = null, ["name"] = RoleLabel("Reader") },
-                new JsonObject { ["id"] = McpTestContext.SiteRole, ["siteId"] = Guid.NewGuid(), ["name"] = RoleLabel("Shop editor") },
-            ]),
+            ("GET", ["roles"]) => Items(new JsonNode[]
+            {
+                new JsonObject { ["id"] = McpTestContext.Editor, ["siteId"] = null, ["name"] = "Editor" },
+                new JsonObject { ["id"] = McpTestContext.Reader, ["siteId"] = null, ["name"] = "Reader" },
+                new JsonObject { ["id"] = McpTestContext.SiteRole, ["siteId"] = Guid.NewGuid(), ["name"] = "Shop editor" },
+            }.Where(role => !DeletedRoles.Contains((Guid)role["id"]!))),
             ("GET", ["mcp", "clients"]) => Items(Clients),
             ("POST", ["mcp", "clients"]) => Register(request.Body!),
             ("POST", ["mcp", "clients", var id, "approve"]) => SetRole(Guid.Parse(id), request.Body!, "pending"),
@@ -265,6 +291,11 @@ internal sealed class FakeMcp : IManagementApi
         }
 
         var role = Guid.Parse(body["role"]!.GetValue<string>());
+        if (DeletedRoles.Contains(role))
+        {
+            throw McpTestContext.Problem(422, "FCMS1606", "role");
+        }
+
         (client["status"], client["roleId"], client["roleName"]) = ("approved", role, RoleName(role));
         return client.DeepClone();
     }
@@ -358,8 +389,7 @@ internal sealed class FakeMcp : IManagementApi
     }
 }
 
-// The user's formats as the shell gives them, in UTC and a pattern of no culture, so that a test tells a moment the page
-// wrote through the contract from one it wrote by itself.
+// The user's formats in UTC and a pattern of no culture.
 internal sealed class UtcFormats : IAdminFormats
 {
     public string TimeZoneId => "UTC";

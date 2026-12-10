@@ -1,0 +1,8 @@
+@* The cell of a JSON field: the value on one line, cut at the width of the column; its title holds all of it. *@
+@inherits ListCellBase
+
+@if (Value is not null)
+{
+    var json = Value.ToJsonString();
+    <code dir="ltr" class="fl-table__truncate" title="@json">@json</code>
+}

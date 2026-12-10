@@ -4,56 +4,50 @@
 @namespace FluentCMS.Admin.RichText
 @inject IStringLocalizer<RichTextResources> L
 
-<CmsDialog Title="@Title" Open="@Open" OpenChanged="@(open => open ? Task.CompletedTask : DoneAsync())" OnClosed="@OnClosed">
+<FlDialog id="@Id" Size="@(Choosing ? FlSize.Small : FlSize.Medium)" Title="@Title" Open="@Open" OpenChanged="@(open => open ? Task.CompletedTask : CloseAsync())">
     <ChildContent>
-        @if (Open)
-        {
-            <div class="rich-text-block-dialog">
-                @if (Choosing)
-                {
-                    <CmsSelect Label="@L["RichText.Block.Type"]"
-                               Options="@([.. Types.Select(type => new CmsOption(type.Name, RichTextReferences.TypeLabel(type)))])"
-                               Value="@chosen"
-                               ValueChanged="@(value => chosen = value)" />
-                }
-                else if (BlockType is null)
-                {
-                    <p>@L["RichText.Block.Unknown", BlockName ?? ""]</p>
-                }
-                else if (Form is null)
-                {
-                    <p>@L["RichText.Block.NoForm"]</p>
-                }
-                else
-                {
-                    @FormFragment
-                }
-            </div>
-        }
-    </ChildContent>
-    <Actions>
         @if (Open)
         {
             @if (Choosing)
             {
-                <CmsButton Appearance="CmsButtonAppearance.Primary" Disabled="@(chosen is null)" OnClick="ChooseAsync">@L["RichText.Block.Insert"]</CmsButton>
-                <CmsButton Appearance="CmsButtonAppearance.Subtle" OnClick="@OnClose">@L["RichText.Block.Cancel"]</CmsButton>
+                <FlField Label="@L["RichText.Block.Type"]">
+                    <FlSelect Options="@([.. Types.Select(type => new FlSelectOption(type.Name, RichTextReferences.TypeLabel(type)))])" @bind-Value="chosen" />
+                </FlField>
+            }
+            else if (BlockType is null)
+            {
+                <p>@L["RichText.Block.Unknown", BlockName ?? ""]</p>
+            }
+            else if (Form is null)
+            {
+                <p>@L["RichText.Block.NoForm"]</p>
             }
             else
             {
-                <CmsButton Appearance="CmsButtonAppearance.Primary" OnClick="DoneAsync">@L["RichText.Block.Done"]</CmsButton>
-                @if (BlockType is not null && !ReadOnly)
-                {
-                    <CmsButton OnClick="DuplicateAsync">@L["RichText.Block.Duplicate"]</CmsButton>
-                }
-                @if (!ReadOnly)
-                {
-                    <CmsButton OnClick="@OnRemove">@L["RichText.Block.Remove"]</CmsButton>
-                }
+                @FormFragment
             }
         }
-    </Actions>
-</CmsDialog>
+    </ChildContent>
+    <Footer>
+        @if (Choosing)
+        {
+            <FlButton OnClick="@OnClose">@L["RichText.Block.Cancel"]</FlButton>
+            <FlButton Variant="FlButtonVariant.Primary" Disabled="@(chosen is null)" aria-haspopup="dialog" OnClick="ChooseAsync">@L["RichText.Block.Insert"]</FlButton>
+        }
+        else
+        {
+            @if (!ReadOnly)
+            {
+                <FlButton Variant="FlButtonVariant.Subtle" Danger OnClick="@OnRemove">@L["RichText.Block.Remove"]</FlButton>
+            }
+            @if (BlockType is not null && !ReadOnly)
+            {
+                <FlButton OnClick="DuplicateAsync">@L["RichText.Block.Duplicate"]</FlButton>
+            }
+            <FlButton Variant="FlButtonVariant.Primary" OnClick="CloseAsync" autofocus>@L["RichText.Block.Done"]</FlButton>
+        }
+    </Footer>
+</FlDialog>
 
 @code {
     private BlockFormBase? form;
@@ -61,6 +55,9 @@
     private bool wasOpen;
     private bool wasEditing;
     private bool focusForm;
+
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = "";
 
     [Parameter]
     public bool Open { get; set; }
@@ -115,9 +112,6 @@
 
     [Parameter]
     public EventCallback OnClose { get; set; }
-
-    [Parameter]
-    public EventCallback OnClosed { get; set; }
 
     private bool Choosing => !Editing;
 
@@ -174,7 +168,8 @@
         }
     }
 
-    private async Task DoneAsync()
+    // Done, Escape and the close button keep what the form holds: its changes are already in the node.
+    private async Task CloseAsync()
     {
         await FlushAsync();
         await OnClose.InvokeAsync();

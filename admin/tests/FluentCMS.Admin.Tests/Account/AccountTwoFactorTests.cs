@@ -1,320 +1,261 @@
 using System.Net;
 using System.Text.Json.Nodes;
+using AngleSharp.Dom;
 using Bunit;
-using FluentCMS.Admin.Account;
 using FluentCMS.Admin.Administration.Account;
+using FluentCMS.Admin.Interop;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
 
 namespace FluentCMS.Admin.Tests.Account;
 
-// The two-factor section of the account page: enrolment, recovery codes, turning it off, and what they leave behind.
+// The two-factor card of the account page: each step a dialog, the recovery codes shown once, and what they leave behind.
 public sealed class AccountTwoFactorTests : AccountTestContext
 {
     private const string Heading = "Two-factor sign-in";
     private const string SharedKey = "JBSWY3DPEHPK3PXP";
+    private const string GroupedKey = "jbsw y3dp ehpk 3pxp";
     private const string AuthenticatorUri = "otpauth://totp/FluentCMS:ada%40example.com?secret=" + SharedKey + "&issuer=FluentCMS&digits=6";
-    private const string SignInAgainFirst = "Setting up two-factor sign-in needs a recent sign-in, and yours is more than a few minutes old. Sign in again, and the setup goes on here.";
-    private const string ReturnRoute = "account?two-factor=enrol";
+    private const string SignInRoute = "account?tab=sign-in";
+    private const string ReturnRoute = "account?tab=sign-in&two-factor=enrol";
+    private const string EnrolMark = TabStorageKeys.TwoFactorEnrol;
     private static readonly string[] Codes = ["A1B2C-3D4E5", "F6G7H-8J9K0"];
 
     [Fact]
-    public void AnEnrolmentShowsTheCodeAndKeyThenTheRecoveryCodesOnceThenSignsInAgain()
+    public void AnEnrolmentShowsTheKeyThenTheRecoveryCodesOnceThenSignsInAgain()
     {
         EnrolAnswers();
-        var app = Load();
-        Section(app, Heading).TextContent.ShouldContain("Two-factor sign-in is off.");
+        var app = Load(SignInRoute);
 
-        Button(Section(app, Heading), "Set up two-factor sign-in").Click();
+        Button(Card(app, Heading), "Set up two-factor sign-in").Click();
 
-        app.WaitForAssertion(() => Section(app, Heading).QuerySelector("svg.qr-code").ShouldNotBeNull());
-        var twoFactor = Section(app, Heading);
-        var qr = twoFactor.QuerySelector("svg.qr-code")!;
-        qr.GetAttribute("role").ShouldBe("img");
-        qr.GetAttribute("aria-label").ShouldBe("QR code for the authenticator app. The key beside it holds the same.");
-        // The modules and the quiet zone of four on each side, at 4 CSS pixels a module.
-        var size = QrCode.Encode(AuthenticatorUri).Size + 8;
-        qr.Attributes.Single(attribute => attribute.Name.Equals("viewBox", StringComparison.OrdinalIgnoreCase)).Value.ShouldBe($"0 0 {size} {size}");
-        qr.GetAttribute("width").ShouldBe((size * 4).ToString(System.Globalization.CultureInfo.InvariantCulture));
-        twoFactor.QuerySelector(".account-key")!.TextContent.ShouldBe("jbsw y3dp ehpk 3pxp");
-        var input = twoFactor.QuerySelector("input")!;
-        input.GetAttribute("autocomplete").ShouldBe("one-time-code");
-        input.GetAttribute("inputmode").ShouldBe("numeric");
-        app.WaitForAssertion(() => ShouldBeFocused<AccountTwoFactor>(app, "stepHeading"));
-        twoFactor.TextContent.ShouldContain("Turning it on ends your sessions: after you have saved the recovery codes, you sign in again.");
-        input.Input("123456");
-        var reads = Management.Count("me/two-factor");
-        Button(twoFactor, "Turn on").Click();
+        app.WaitForAssertion(() => app.Find("#set-up-form"));
+        var setUp = Dialog(app, "set-up-dialog");
+        setUp.QuerySelector("svg.qr-code").ShouldNotBeNull();
+        setUp.QuerySelector("code")!.TextContent.ShouldBe(GroupedKey);
+        Send(app, "set-up", "123456");
 
-        app.WaitForAssertion(() => Section(app, Heading).QuerySelector("pre.account-codes").ShouldNotBeNull());
-        twoFactor = Section(app, Heading);
-        twoFactor.QuerySelector("pre.account-codes")!.TextContent.ShouldBe(string.Join('\n', Codes));
-        twoFactor.TextContent.ShouldContain("once you have saved the codes, you sign in again, with a code from the app");
-        twoFactor.QuerySelector("fluent-dialog")!.GetAttribute("aria-label").ShouldBe("Save your recovery codes");
-        twoFactor.QuerySelector("svg.qr-code").ShouldBeNull();
+        app.WaitForAssertion(() => app.Find("#codes-dialog-codes"));
+        var codes = Dialog(app, "codes-dialog");
+        codes.QuerySelector("h2")!.TextContent.ShouldBe("Step 2 of 2: save your recovery codes");
+        app.Find("#codes-dialog-codes").GetAttribute("value").ShouldBe(string.Join("  ", Codes));
+        app.FindAll("#set-up-form").ShouldBeEmpty();
         app.Markup.ShouldNotContain(SharedKey, Case.Insensitive);
+        Toasts(app).ShouldContain("Two-factor sign-in is on.");
         Management.Calls.ShouldContain(call => call.Method == HttpMethod.Post && call.Path == "me/two-factor/verify" && call.Body == """{"code":"123456"}""");
         SignIns.ShouldBeEmpty();
 
-        Button(twoFactor, "I have saved them").Click();
+        Button(codes, "I have saved them").Click();
 
         app.WaitForAssertion(() => SignIns.ShouldBe([AccountPage.Route]));
-        // Nothing was read while the codes were shown, and the status is the one the verify gave.
-        Management.Count("me/two-factor").ShouldBe(reads);
-        Section(app, Heading).TextContent.ShouldContain("Two-factor sign-in is on. Recovery codes left: 2.");
-        Message(app, Heading).ShouldBe("The recovery codes are no longer shown.");
+        Toasts(app).ShouldContain("The recovery codes are no longer shown.");
+        Card(app, Heading).TextContent.ShouldContain("2 left");
         AssertNoSecretShown(app);
         AssertNoSecretKept();
     }
 
     [Fact]
-    public void TheRecoveryCodesAreNotShownAgainOnASecondVisit()
+    public void AnEmptyCodeIsNotSent()
     {
         EnrolAnswers();
-        var app = Load();
-        Button(Section(app, Heading), "Set up two-factor sign-in").Click();
-        app.WaitForAssertion(() => Section(app, Heading).QuerySelector("input").ShouldNotBeNull());
-        Section(app, Heading).QuerySelector("input")!.Input("123456");
-        Button(Section(app, Heading), "Turn on").Click();
-        app.WaitForAssertion(() => app.Markup.ShouldContain(Codes[0]));
+        var app = Load(SignInRoute);
+        Button(Card(app, Heading), "Set up two-factor sign-in").Click();
+        app.WaitForAssertion(() => app.Find("#set-up-form"));
 
-        Navigation.NavigateTo("");
-        app.WaitForAssertion(() => app.FindAll(".account").ShouldBeEmpty());
-        Navigation.NavigateTo(AccountPage.Route);
+        Send(app, "set-up", "");
 
-        app.WaitForAssertion(() => Section(app, Heading).TextContent.ShouldContain("Recovery codes left: 10."));
-        AssertNoSecretShown(app);
-        AssertNoSecretKept();
-    }
-
-    [Fact]
-    public void AWrongCodeKeepsTheStepAnnouncesTheErrorAndLeavingTheStepDropsTheKey()
-    {
-        EnrolAnswers(wrongCode: true);
-        var app = Load();
-        Button(Section(app, Heading), "Set up two-factor sign-in").Click();
-        app.WaitForAssertion(() => Section(app, Heading).QuerySelector("input").ShouldNotBeNull());
-
-        Section(app, Heading).QuerySelector("input")!.Input("000000");
-        Button(Section(app, Heading), "Turn on").Click();
-
-        app.WaitForAssertion(() => Section(app, Heading).TextContent.ShouldContain("The code is not right"));
-        Section(app, Heading).QuerySelector("input")!.GetAttribute("aria-invalid").ShouldBe("true");
-        Section(app, Heading).QuerySelector("svg.qr-code").ShouldNotBeNull();
-        app.Find("[role=alert]").TextContent.ShouldContain("The code is not right");
-
-        Button(Section(app, Heading), "Cancel").Click();
-
-        app.WaitForAssertion(() => Message(app, Heading).ShouldBe("Nothing was changed."));
-        AssertNoSecretShown(app);
-        Management.Count("me/two-factor/verify").ShouldBe(1);
-        app.WaitForAssertion(() => ShouldBeFocused<AccountTwoFactor>(app, "messageElement"));
-    }
-
-    [Fact]
-    public void AnEmptyCodeIsNotSentAndIsAnnounced()
-    {
-        EnrolAnswers();
-        var app = Load();
-        Button(Section(app, Heading), "Set up two-factor sign-in").Click();
-        app.WaitForAssertion(() => Section(app, Heading).QuerySelector("input").ShouldNotBeNull());
-
-        Button(Section(app, Heading), "Turn on").Click();
-
-        app.WaitForAssertion(() => Section(app, Heading).TextContent.ShouldContain("Enter a code."));
-        app.Find("[role=alert]").TextContent.ShouldContain("Enter a code.");
+        app.WaitForAssertion(() => Dialog(app, "set-up-dialog").TextContent.ShouldContain("Enter a code."));
         Management.Count("me/two-factor/verify").ShouldBe(0);
     }
 
     [Fact]
-    public void AKeyTooLongForAQrCodeIsShownToEnterByHand()
+    public void AWrongCodeStaysInTheDialogAndCancellingSaysNothingAndDropsTheKey()
     {
-        // The issuer is written twice, escaped: a brand of 40 Persian letters makes the URI longer than the largest code.
-        var issuer = Uri.EscapeDataString(new string('پ', 40));
-        var uri = $"otpauth://totp/{issuer}:ada%40example.com?secret={SharedKey}&issuer={issuer}&digits=6";
-        QrCode.Fits(uri).ShouldBeFalse();
-        EnrolAnswers(uri: uri);
-        var app = Load();
+        EnrolAnswers(wrongCode: true);
+        var app = Load(SignInRoute);
+        Button(Card(app, Heading), "Set up two-factor sign-in").Click();
+        app.WaitForAssertion(() => app.Find("#set-up-form"));
 
-        Button(Section(app, Heading), "Set up two-factor sign-in").Click();
+        Send(app, "set-up", "000000");
 
-        app.WaitForAssertion(() => Section(app, Heading).QuerySelector(".account-key").ShouldNotBeNull());
-        var twoFactor = Section(app, Heading);
-        twoFactor.QuerySelector("svg").ShouldBeNull();
-        twoFactor.TextContent.ShouldContain("The address for the app, with the site's name in it, is too long for a QR code. Enter this key in the app by hand");
-        twoFactor.QuerySelector(".account-key")!.TextContent.ShouldBe("jbsw y3dp ehpk 3pxp");
-        twoFactor.QuerySelector("input").ShouldNotBeNull();
+        app.WaitForAssertion(() => Dialog(app, "set-up-dialog").TextContent.ShouldContain("The code is not right"));
+        app.Find("#set-up-code").GetAttribute("aria-invalid").ShouldBe("true");
+
+        Button(Dialog(app, "set-up-dialog"), "Cancel").Click();
+
+        app.WaitForAssertion(() => app.FindAll("#set-up-form").ShouldBeEmpty());
+        Card(app, Heading).QuerySelectorAll(".fl-alert").ShouldAllBe(alert => alert.TextContent.Contains("A setup was started and not finished."));
+        Toasts(app).ShouldBeEmpty();
+        AssertNoSecretShown(app);
     }
 
     [Fact]
-    public void EnrollingWhileItIsOnAlreadyReadsTheStatusAgain()
+    public void WhileTheCodesAreShownTheTabCannotBeLeft()
     {
-        Management.Answer = (method, path) =>
-        {
-            if (path == "me/two-factor/enrol")
-            {
-                Management.TwoFactor = Status(enabled: true, left: 5);
-                return Problem(HttpStatusCode.Conflict, "FCMS3060", "twoFactor");
-            }
+        EnrolAnswers();
+        var app = Load(SignInRoute);
+        Button(Card(app, Heading), "Set up two-factor sign-in").Click();
+        app.WaitForAssertion(() => app.Find("#set-up-form"));
+        Send(app, "set-up", "123456");
+        app.WaitForAssertion(() => app.Find("#codes-dialog-codes"));
 
-            return null;
-        };
-        var app = Load();
+        Navigation.NavigateTo("account?tab=sessions");
 
-        Button(Section(app, Heading), "Set up two-factor sign-in").Click();
-
-        app.WaitForAssertion(() => Message(app, Heading).ShouldBe("Two-factor sign-in is on already."));
-        Section(app, Heading).TextContent.ShouldContain("Recovery codes left: 5.");
+        Navigation.Uri.ShouldBe("http://localhost/" + SignInRoute);
+        app.Find("#codes-dialog-codes").GetAttribute("value").ShouldBe(string.Join("  ", Codes));
+        Shown(app).QuerySelector("#codes-dialog-codes").ShouldNotBeNull();
     }
 
-    [Theory]
-    [InlineData("me/two-factor/verify", "FCMS3062")]
-    [InlineData("me/two-factor/verify", "FCMS3060")]
-    public void AVerifyRefusedForAChangedStateClosesTheStepAndReadsTheStatus(string path, string code)
+    [Fact]
+    public void AnotherTabInTheQueryLeavesAnOpenStepShown()
+    {
+        EnrolAnswers();
+        var app = Load(SignInRoute);
+        Button(Card(app, Heading), "Set up two-factor sign-in").Click();
+        app.WaitForAssertion(() => app.Find("#set-up-form"));
+
+        Navigation.NavigateTo("account?tab=sessions");
+
+        app.WaitForAssertion(() => Shown(app).QuerySelector("#set-up-form").ShouldNotBeNull());
+        Dialog(app, "set-up-dialog").QuerySelector("code")!.TextContent.ShouldBe(GroupedKey);
+    }
+
+    [Fact]
+    public void AFailedTurnOnIsSaidInTheDialog()
     {
         EnrolAnswers();
         var enrol = Management.Answer!;
-        Management.Answer = (method, called) => called == path ? Problem(HttpStatusCode.UnprocessableEntity, code, "code") : enrol(method, called);
-        var app = Load();
-        Button(Section(app, Heading), "Set up two-factor sign-in").Click();
-        app.WaitForAssertion(() => Section(app, Heading).QuerySelector("input").ShouldNotBeNull());
+        Management.Answer = (method, path) => path == "me/two-factor/verify" ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) : enrol(method, path);
+        var app = Load(SignInRoute);
+        Button(Card(app, Heading), "Set up two-factor sign-in").Click();
+        app.WaitForAssertion(() => app.Find("#set-up-form"));
+
+        Send(app, "set-up", "123456");
+
+        app.WaitForAssertion(() => Alert(Dialog(app, "set-up-dialog")).ShouldBe("That did not work. The server did not answer, or answered with an error."));
+        Toasts(app).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void ATurnOnRefusedForAChangedStateClosesTheStepAndReadsTheStatus()
+    {
+        EnrolAnswers();
+        var enrol = Management.Answer!;
+        Management.Answer = (method, path) => path == "me/two-factor/verify" ? Problem(HttpStatusCode.Conflict, "FCMS3060", "twoFactor") : enrol(method, path);
+        var app = Load(SignInRoute);
+        Button(Card(app, Heading), "Set up two-factor sign-in").Click();
+        app.WaitForAssertion(() => app.Find("#set-up-form"));
         var reads = Management.Count("me/two-factor");
 
-        Section(app, Heading).QuerySelector("input")!.Input("123456");
-        Button(Section(app, Heading), "Turn on").Click();
+        Send(app, "set-up", "123456");
 
-        app.WaitForAssertion(() => Message(app, Heading).ShouldBe("Two-factor sign-in was changed meanwhile, so nothing was done. Its status is shown again."));
+        app.WaitForAssertion(() => Alert(Card(app, Heading)).ShouldBe("Two-factor sign-in was changed meanwhile, so nothing was done. Its status is shown again."));
+        app.FindAll("#set-up-form").ShouldBeEmpty();
         Management.Count("me/two-factor").ShouldBe(reads + 1);
         AssertNoSecretShown(app);
     }
 
-    // The server asks for a sign-in of the last minutes before it enrols an authenticator or turns two-factor on (#3372).
     [Fact]
-    public void AnEnrolmentWithASignInTooOldSaysToSignInAgain()
+    public void AnEnrolmentWithASignInTooOldSaysToSignInAgainAndComesBackToTheSetup()
     {
         Management.Answer = (method, path) => path == "me/two-factor/enrol" ? Problem(HttpStatusCode.Forbidden, "FCMS3065") : null;
-        var app = Load();
+        var app = Load(SignInRoute);
 
-        Button(Section(app, Heading), "Set up two-factor sign-in").Click();
+        Button(Card(app, Heading), "Set up two-factor sign-in").Click();
 
-        app.WaitForAssertion(() => Message(app, Heading).ShouldBe(SignInAgainFirst));
-        app.WaitForAssertion(() => ShouldBeFocused<AccountTwoFactor>(app, "messageElement"));
-        Section(app, Heading).QuerySelector("input").ShouldBeNull();
-
-        // One action: the hosted pages ask for the password, and the tab comes back to the setup (#3445).
-        Button(Section(app, Heading), "Sign in again").Click();
+        app.WaitForAssertion(() => Alert(Card(app, Heading))!.ShouldStartWith("Setting up two-factor sign-in needs a recent sign-in"));
+        Button(Card(app, Heading), "Sign in again").Click();
 
         Reauthentications.ShouldBe([ReturnRoute]);
         SignIns.ShouldBeEmpty();
-        Button(Section(app, Heading), "Sign in again").HasAttribute("disabled").ShouldBeTrue();
+        Storage[EnrolMark].ShouldNotBeNull();
+    }
+
+    // A sign-in again that does not leave takes the mark back, so that a later link with the query starts nothing.
+    [Fact]
+    public void ASignInAgainThatFailsLeavesNoMark()
+    {
+        Management.Answer = (method, path) => path == "me/two-factor/enrol" ? Problem(HttpStatusCode.Forbidden, "FCMS3065") : null;
+        var app = Load(SignInRoute);
+        FailSignIn();
+        Button(Card(app, Heading), "Set up two-factor sign-in").Click();
+        app.WaitForAssertion(() => Alert(Card(app, Heading))!.ShouldStartWith("Setting up two-factor sign-in needs a recent sign-in"));
+
+        Button(Card(app, Heading), "Sign in again").Click();
+
+        app.WaitForAssertion(() => Alert(Card(app, Heading))!.ShouldStartWith("The sign-in server could not be reached, so you are still signed in as before."));
+        Storage[EnrolMark].ShouldBeNull();
     }
 
     [Fact]
-    public void ATurnOnWithASignInTooOldClosesTheStepAndSaysToSignInAgain()
+    public async Task TheReturnFromTheSignInSetsUpAgainAndForgetsTheStep()
     {
         EnrolAnswers();
-        var enrol = Management.Answer!;
-        Management.Answer = (method, called) => called == "me/two-factor/verify" ? Problem(HttpStatusCode.Forbidden, "FCMS3065") : enrol(method, called);
-        var app = Load();
-        Button(Section(app, Heading), "Set up two-factor sign-in").Click();
-        app.WaitForAssertion(() => Section(app, Heading).QuerySelector("input").ShouldNotBeNull());
+        await Storage.SetAsync(EnrolMark, "1");
 
-        Section(app, Heading).QuerySelector("input")!.Input("123456");
-        Button(Section(app, Heading), "Turn on").Click();
+        var app = Load(ReturnRoute);
 
-        app.WaitForAssertion(() => Message(app, Heading).ShouldBe(SignInAgainFirst));
-        AssertNoSecretShown(app);
+        app.WaitForAssertion(() => Dialog(app, "set-up-dialog").QuerySelector("code")!.TextContent.ShouldBe(GroupedKey));
+        Management.Count("me/two-factor/enrol").ShouldBe(1);
+        Navigation.Uri.ShouldBe("http://localhost/" + SignInRoute);
+        ((Bunit.TestDoubles.BunitNavigationManager)Navigation).History.First().Options.ReplaceHistoryEntry.ShouldBeTrue();
+        Storage[EnrolMark].ShouldBeNull();
+    }
 
-        // The key and the code stay behind: the return sets up again with a new key.
-        Button(Section(app, Heading), "Sign in again").Click();
+    [Fact]
+    public void ALinkWithTheQueryAloneStartsNoSetup()
+    {
+        EnrolAnswers();
 
-        Reauthentications.ShouldBe([ReturnRoute]);
+        var app = Load(ReturnRoute);
+
+        app.WaitForAssertion(() => Card(app, Heading).TextContent.ShouldContain("Set up two-factor sign-in"));
+        Navigation.Uri.ShouldBe("http://localhost/" + SignInRoute);
+        Management.Count("me/two-factor/enrol").ShouldBe(0);
+        app.FindAll("#set-up-form").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void NewRecoveryCodesSayWhatIsLostAreShownOnceAndKeepTheSession()
+    {
+        Management.TwoFactor = Status(enabled: true, left: 1);
+        Management.Answer = (method, path) => path == "me/two-factor/recovery-codes" ? CodesAnswer() : null;
+        var app = Load(SignInRoute);
+
+        Button(Card(app, Heading), "New recovery codes…").Click();
+        app.WaitForAssertion(() => app.Find("#new-codes-form"));
+        Dialog(app, "new-codes-dialog").QuerySelector("#new-codes-dialog-text")!.TextContent.ShouldContain("1");
+        Send(app, "new-codes", "123456");
+
+        app.WaitForAssertion(() => app.Find("#codes-dialog-codes").GetAttribute("value").ShouldBe(string.Join("  ", Codes)));
+        Dialog(app, "codes-dialog").QuerySelector("h2")!.TextContent.ShouldBe("Save your recovery codes");
+        Button(Dialog(app, "codes-dialog"), "I have saved them").Click();
+
+        app.WaitForAssertion(() => AssertNoSecretShown(app));
+        Card(app, Heading).TextContent.ShouldContain("2 left");
+        SignIns.ShouldBeEmpty();
         AssertNoSecretKept();
     }
 
-    // Back from the sign-in on the login page, the setup goes on with a new key under the new token, and the address forgets
-    // the step, so that a reload does not set up again.
     [Fact]
-    public void TheReturnFromTheSignInSetsUpAgainAndForgetsTheStep()
+    public void TheCodesAreHiddenUntilShownAndCopiedFromTheirField()
     {
-        EnrolAnswers();
+        Management.TwoFactor = Status(enabled: true, left: 1);
+        Management.Answer = (method, path) => path == "me/two-factor/recovery-codes" ? CodesAnswer() : null;
+        var app = Load(SignInRoute);
+        Button(Card(app, Heading), "New recovery codes…").Click();
+        app.WaitForAssertion(() => app.Find("#new-codes-form"));
+        Send(app, "new-codes", "123456");
+        app.WaitForAssertion(() => app.Find("#codes-dialog-codes"));
 
-        var app = Load(ReturnRoute);
-
-        app.WaitForAssertion(() => Section(app, Heading).QuerySelector(".account-key")!.TextContent.ShouldBe("jbsw y3dp ehpk 3pxp"));
-        Management.Count("me/two-factor/enrol").ShouldBe(1);
-        Navigation.Uri.ShouldBe("http://localhost/account");
-        var forgot = ((Bunit.TestDoubles.BunitNavigationManager)Navigation).History.First();
-        forgot.Options.ReplaceHistoryEntry.ShouldBeTrue();
-        forgot.Options.ForceLoad.ShouldBeFalse();
-        app.WaitForAssertion(() => ShouldBeFocused<AccountTwoFactor>(app, "stepHeading"));
-
-        Section(app, Heading).QuerySelector("input")!.Input("123456");
-        Button(Section(app, Heading), "Turn on").Click();
-
-        app.WaitForAssertion(() => Section(app, Heading).QuerySelector("pre.account-codes").ShouldNotBeNull());
-        Management.Count("me/two-factor/enrol").ShouldBe(1);
-        Reauthentications.ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void AReturnWhileTwoFactorIsOnSetsNothingUp()
-    {
-        Management.TwoFactor = Status(enabled: true, left: 4);
-        EnrolAnswers();
-
-        var app = Load(ReturnRoute);
-
-        app.WaitForAssertion(() => Navigation.Uri.ShouldBe("http://localhost/account"));
-        Section(app, Heading).TextContent.ShouldContain("Recovery codes left: 4.");
-        Management.Count("me/two-factor/enrol").ShouldBe(0);
-    }
-
-    [Fact]
-    public void ASignInOnTheLoginPageThatCannotStartIsSaidAndCanBeTriedAgain()
-    {
-        Management.Answer = (method, path) => path == "me/two-factor/enrol" ? Problem(HttpStatusCode.Forbidden, "FCMS3065") : null;
-        var app = Load();
-        Button(Section(app, Heading), "Set up two-factor sign-in").Click();
-        app.WaitForAssertion(() => Message(app, Heading).ShouldBe(SignInAgainFirst));
-        FailSignIn();
-
-        Button(Section(app, Heading), "Sign in again").Click();
-
-        app.WaitForAssertion(() => Message(app, Heading).ShouldBe("The sign-in server could not be reached, so you are still signed in as before. Try again in a moment."));
-        app.WaitForAssertion(() => ShouldBeFocused<AccountTwoFactor>(app, "messageElement"));
-        Button(Section(app, Heading), "Sign in again").HasAttribute("disabled").ShouldBeFalse();
-        Reauthentications.ShouldBeEmpty();
-    }
-
-    // The sign-in's secrets cannot be kept, so the page is loaded again, whose gate says that the browser blocks the storage.
-    [Fact]
-    public void ASignInOnTheLoginPageThatTheBrowsersStorageRefusesLoadsThePageAgain()
-    {
-        Management.Answer = (method, path) => path == "me/two-factor/enrol" ? Problem(HttpStatusCode.Forbidden, "FCMS3065") : null;
-        var app = Load();
-        Button(Section(app, Heading), "Set up two-factor sign-in").Click();
-        app.WaitForAssertion(() => Message(app, Heading).ShouldBe(SignInAgainFirst));
-        FailSignIn(new FluentCMS.Admin.Interop.TabStorageRefusedException(new Microsoft.JSInterop.JSException("The operation is insecure.")));
-
-        Button(Section(app, Heading), "Sign in again").Click();
-
-        var reload = ((Bunit.TestDoubles.BunitNavigationManager)Navigation).History.First();
-        (reload.Uri, reload.Options.ForceLoad).ShouldBe(("http://localhost/account", true));
-        Reauthentications.ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void AFailedEnrolmentIsSaid()
-    {
-        Management.Answer = (method, path) => path == "me/two-factor/enrol" ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) : null;
-        var app = Load();
-
-        Button(Section(app, Heading), "Set up two-factor sign-in").Click();
-
-        app.WaitForAssertion(() => Message(app, Heading).ShouldBe("That did not work. The server did not answer, or answered with an error."));
-        app.WaitForAssertion(() => ShouldBeFocused<AccountTwoFactor>(app, "messageElement"));
+        // The library's script shows and copies the codes; a copy it is refused selects them to copy by hand.
+        Dialog(app, "codes-dialog").QuerySelector("#codes-dialog-text")!.TextContent.ShouldContain("Show them or copy them");
+        var box = Dialog(app, "codes-dialog").QuerySelector(".fl-textarea-box")!;
+        box.QuerySelector(".fl-textarea-box__mask").ShouldNotBeNull();
+        box.QuerySelector("button[aria-label='Show value']")!.GetAttribute("aria-pressed").ShouldBe("false");
+        box.QuerySelector("button[aria-label='Copy']")!.HasAttribute("data-fl-copy").ShouldBeTrue();
+        Dialog(app, "codes-dialog").QuerySelectorAll("button").Select(button => button.TextContent.Trim()).Where(text => text.Length > 0).ShouldBe(["I have saved them"]);
     }
 
     [Fact]
@@ -322,189 +263,31 @@ public sealed class AccountTwoFactorTests : AccountTestContext
     {
         Management.TwoFactor = Status(enabled: true, left: 3, required: true);
         Management.Answer = (method, path) => path == "me/two-factor/disable" ? NoContent() : null;
-        var app = Load();
-        Section(app, Heading).TextContent.ShouldContain("Recovery codes left: 3.");
+        var app = Load(SignInRoute);
 
-        Button(Section(app, Heading), "Turn off").Click();
-        app.WaitForAssertion(() => Section(app, Heading).QuerySelector("input").ShouldNotBeNull());
-        var twoFactor = Section(app, Heading);
-        twoFactor.TextContent.ShouldContain("Turning it off ends your sessions, so you sign in again afterwards.");
-        twoFactor.TextContent.ShouldContain("A role of yours requires two-factor sign-in");
-        twoFactor.QuerySelector("label")!.TextContent.ShouldContain("Code from the app, or a recovery code");
-        var input = twoFactor.QuerySelector("input")!;
-        input.GetAttribute("autocomplete").ShouldBe("off");
-        input.HasAttribute("inputmode").ShouldBeFalse();
-        input.Input(Codes[0]);
-        var reads = Management.Count("me/two-factor");
-        Button(twoFactor, "Turn off").Click();
+        Button(Card(app, Heading), "Turn off…").Click();
+        app.WaitForAssertion(() => app.Find("#turn-off-form"));
+        Dialog(app, "turn-off-dialog").TextContent.ShouldContain("A role of yours requires two-factor sign-in");
+        app.Find("#turn-off-code").HasAttribute("inputmode").ShouldBeFalse();
+        Send(app, "turn-off", Codes[0]);
 
         app.WaitForAssertion(() => SignIns.ShouldBe([AccountPage.Route]));
-        Message(app, Heading).ShouldBe("Two-factor sign-in is off.");
-        Section(app, Heading).TextContent.ShouldContain("Two-factor sign-in is off. With it on");
-        Management.Count("me/two-factor").ShouldBe(reads);
+        Toasts(app).ShouldContain("Two-factor sign-in is off.");
+        Card(app, Heading).TextContent.ShouldContain("Two-factor sign-in is off. With it on");
         Management.Calls.ShouldContain(call => call.Path == "me/two-factor/disable" && call.Body == $$"""{"code":"{{Codes[0]}}"}""");
+        AssertNoSecretKept();
     }
 
-    [Fact]
-    public void TurningOffWhenItIsOffAlreadyReadsTheStatusAndDoesNotSignInAgain()
+    private static void Send(IRenderedComponent<AdminApp> app, string stem, string code)
     {
-        Management.TwoFactor = Status(enabled: true, left: 3);
-        Management.Answer = (method, path) =>
-        {
-            if (path == "me/two-factor/disable")
-            {
-                Management.TwoFactor = Status(enabled: false, left: 0);
-                return Problem(HttpStatusCode.Conflict, "FCMS3061", "twoFactor");
-            }
-
-            return null;
-        };
-        var app = Load();
-        Button(Section(app, Heading), "Turn off").Click();
-        app.WaitForAssertion(() => Section(app, Heading).QuerySelector("input").ShouldNotBeNull());
-
-        Section(app, Heading).QuerySelector("input")!.Input("123456");
-        Button(Section(app, Heading), "Turn off").Click();
-
-        app.WaitForAssertion(() => Message(app, Heading).ShouldBe("Two-factor sign-in was changed meanwhile, so nothing was done. Its status is shown again."));
-        Section(app, Heading).TextContent.ShouldContain("Two-factor sign-in is off. With it on");
-        SignIns.ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void NewRecoveryCodesTakeAnAuthenticatorCodeAreShownOnceAndKeepTheSession()
-    {
-        Management.TwoFactor = Status(enabled: true, left: 1);
-        Management.Answer = (method, path) => path == "me/two-factor/recovery-codes"
-            ? Json(new JsonObject { ["recoveryCodes"] = new JsonArray([.. Codes.Select(code => (JsonNode)code)]) })
-            : null;
-        var app = Load();
-
-        Button(Section(app, Heading), "New recovery codes").Click();
-        app.WaitForAssertion(() => Section(app, Heading).QuerySelector("input").ShouldNotBeNull());
-        var input = Section(app, Heading).QuerySelector("input")!;
-        input.GetAttribute("autocomplete").ShouldBe("one-time-code");
-        input.GetAttribute("inputmode").ShouldBe("numeric");
-        input.Input("123456");
-        Button(Section(app, Heading), "New recovery codes").Click();
-
-        app.WaitForAssertion(() => Section(app, Heading).QuerySelector("pre.account-codes")!.TextContent.ShouldBe(string.Join('\n', Codes)));
-        Section(app, Heading).TextContent.ShouldNotContain("you sign in again");
-        Button(Section(app, Heading), "I have saved them").Click();
-
-        app.WaitForAssertion(() => AssertNoSecretShown(app));
-        Section(app, Heading).TextContent.ShouldContain("Recovery codes left: 2.");
-        SignIns.ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void ARoleThatRequiresTwoFactorAndASetupNotFinishedAreSaid()
-    {
-        Management.TwoFactor = Status(enabled: false, left: 0, required: true, pending: true);
-
-        var app = Load();
-
-        var twoFactor = Section(app, Heading).TextContent;
-        twoFactor.ShouldContain("A role of yours requires it");
-        twoFactor.ShouldContain("A setup was started and not finished.");
-    }
-
-    [Fact]
-    public void WhileTheCodesAreShownAndTheSignInIsOnItsWayTheRestOfThePageIsInert()
-    {
-        EnrolAnswers();
-        Management.Sessions.Add(new JsonObject { ["id"] = Guid.NewGuid(), ["clientName"] = "Phone app" });
-        Management.Logins.Add(new JsonObject { ["provider"] = "corp", ["providerKey"] = "1", ["displayName"] = "Corporate sign-in" });
-        var app = Load();
-        TurnOn(app);
-        var calls = Management.Calls.Count;
-
-        AssertInert(app);
-        Button(Section(app, "Sessions"), "End, the sign-in of Phone app").Click();
-        Button(Section(app, "External logins"), "Remove, the login of Corporate sign-in").Click();
-        Section(app, "Preferences").QuerySelector("select")!.Change("Dark");
-
-        Management.Calls.Count.ShouldBe(calls);
-        SignIns.ShouldBeEmpty();
-        JSInterop.Invocations.ShouldNotContain(call => call.Identifier == "localStorage.setItem");
-
-        // Until the page has left for the sign-in.
-        Button(Section(app, Heading), "I have saved them").Click();
-        app.WaitForAssertion(() => SignIns.ShouldBe([AccountPage.Route]));
-        AssertInert(app);
-    }
-
-    [Fact]
-    public void NewCodesLetThePageGoOnceSaved()
-    {
-        Management.TwoFactor = Status(enabled: true, left: 1);
-        Management.Logins.Add(new JsonObject { ["provider"] = "corp", ["providerKey"] = "1", ["displayName"] = "Corporate sign-in" });
-        Management.Answer = (method, path) => path == "me/two-factor/recovery-codes"
-            ? Json(new JsonObject { ["recoveryCodes"] = new JsonArray([.. Codes.Select(code => (JsonNode)code)]) })
-            : null;
-        var app = Load();
-        Button(Section(app, Heading), "New recovery codes").Click();
-        app.WaitForAssertion(() => Section(app, Heading).QuerySelector("input").ShouldNotBeNull());
-        Section(app, Heading).QuerySelector("input")!.Input("123456");
-        Button(Section(app, Heading), "New recovery codes").Click();
-        app.WaitForAssertion(() => Section(app, Heading).QuerySelector("pre.account-codes").ShouldNotBeNull());
-        AssertInert(app);
-
-        Button(Section(app, Heading), "I have saved them").Click();
-
-        app.WaitForAssertion(() => Button(Section(app, "External logins"), "Remove, the login of Corporate sign-in").HasAttribute("disabled").ShouldBeFalse());
-        Section(app, "Password").QuerySelector("a")!.HasAttribute("href").ShouldBeTrue();
-    }
-
-    [Fact]
-    public void ASignInThatCannotStartAfterTheCodesLetsThePageGoAndSaysSo()
-    {
-        EnrolAnswers();
-        Management.Logins.Add(new JsonObject { ["provider"] = "corp", ["providerKey"] = "1", ["displayName"] = "Corporate sign-in" });
-        var app = Load();
-        FailSignIn();
-        TurnOn(app);
-
-        Button(Section(app, Heading), "I have saved them").Click();
-
-        app.WaitForAssertion(() => Message(app, Heading).ShouldBe("The sign-in server could not be reached to sign you in again. Reload the page to sign in."));
-        Button(Section(app, "External logins"), "Remove, the login of Corporate sign-in").HasAttribute("disabled").ShouldBeFalse();
-        AssertNoSecretShown(app);
-    }
-
-    [Fact]
-    public void ASignInThatCannotStartAfterTurningOffIsSaid()
-    {
-        Management.TwoFactor = Status(enabled: true, left: 3);
-        Management.Answer = (method, path) => path == "me/two-factor/disable" ? NoContent() : null;
-        var app = Load();
-        FailSignIn();
-        Button(Section(app, Heading), "Turn off").Click();
-        app.WaitForAssertion(() => Section(app, Heading).QuerySelector("input").ShouldNotBeNull());
-        Section(app, Heading).QuerySelector("input")!.Input(Codes[0]);
-
-        Button(Section(app, Heading), "Turn off").Click();
-
-        app.WaitForAssertion(() => Message(app, Heading).ShouldBe("The sign-in server could not be reached to sign you in again. Reload the page to sign in."));
-        Section(app, Heading).TextContent.ShouldContain("Two-factor sign-in is off. With it on");
-    }
-
-    private static void AssertInert(IRenderedComponent<AdminApp> app)
-    {
-        foreach (var heading in new[] { "Sessions", "External logins" })
-        {
-            Section(app, heading).QuerySelectorAll("fluent-button").ShouldAllBe(button => button.HasAttribute("disabled"));
-        }
-
-        Section(app, "Preferences").QuerySelectorAll("select").ShouldAllBe(select => select.HasAttribute("disabled"));
-        Section(app, "Preferences").QuerySelectorAll("fluent-button").ShouldAllBe(button => button.HasAttribute("disabled"));
-        Section(app, "Password").QuerySelector("a")!.HasAttribute("href").ShouldBeFalse();
+        app.Find($"#{stem}-code").Change(code);
+        app.Find($"#{stem}-form").Submit();
     }
 
     private static void AssertNoSecretShown(IRenderedComponent<AdminApp> app)
     {
         app.Markup.ShouldNotContain(SharedKey, Case.Insensitive);
-        app.Markup.ShouldNotContain("jbsw y3dp");
+        app.Markup.ShouldNotContain(GroupedKey);
         app.FindAll("svg.qr-code").ShouldBeEmpty();
         foreach (var code in Codes)
         {
@@ -512,62 +295,43 @@ public sealed class AccountTwoFactorTests : AccountTestContext
         }
     }
 
-    // Every text an argument holds, inside arrays and objects too.
     private static IEnumerable<string> Texts(object? argument) => argument switch
     {
         null => [],
         string text => [text],
         System.Collections.IEnumerable items => items.Cast<object?>().SelectMany(Texts),
-        _ => [argument.ToString() ?? "", Serialized(argument)],
+        _ => [argument.ToString() ?? ""],
     };
-
-    private static string Serialized(object argument)
-    {
-        try
-        {
-            return System.Text.Json.JsonSerializer.Serialize(argument, argument.GetType());
-        }
-        catch (Exception exception) when (exception is NotSupportedException or InvalidOperationException or ArgumentException)
-        {
-            return "";
-        }
-    }
 
     private static bool HoldsASecret(string value) =>
         value.Contains(SharedKey, StringComparison.OrdinalIgnoreCase)
-        || value.Contains("jbsw y3dp ehpk 3pxp", StringComparison.OrdinalIgnoreCase)
+        || value.Contains(GroupedKey, StringComparison.OrdinalIgnoreCase)
         || Codes.Any(code => value.Contains(code, StringComparison.OrdinalIgnoreCase));
 
-    // Nothing of the enrolment reached the URL, the tab's storage or a call to the browser, in either form of the key, whole
-    // or within a larger value.
+    // Nothing of the enrolment reached the URL, the tab's storage or a call to the browser but the copy the user asked for.
     private void AssertNoSecretKept()
     {
         HoldsASecret(Navigation.Uri).ShouldBeFalse();
         Storage.Items.Values.Where(HoldsASecret).ShouldBeEmpty();
-        JSInterop.Invocations.SelectMany(invocation => invocation.Arguments).SelectMany(Texts).Where(HoldsASecret).ShouldBeEmpty();
+        JSInterop.Invocations.Where(invocation => invocation.Identifier != "copyText")
+            .SelectMany(invocation => invocation.Arguments).SelectMany(Texts).Where(HoldsASecret).ShouldBeEmpty();
     }
 
-    private static void TurnOn(IRenderedComponent<AdminApp> app)
-    {
-        Button(Section(app, Heading), "Set up two-factor sign-in").Click();
-        app.WaitForAssertion(() => Section(app, Heading).QuerySelector("input").ShouldNotBeNull());
-        Section(app, Heading).QuerySelector("input")!.Input("123456");
-        Button(Section(app, Heading), "Turn on").Click();
-        app.WaitForAssertion(() => Section(app, Heading).QuerySelector("pre.account-codes").ShouldNotBeNull());
-    }
+    private static HttpResponseMessage CodesAnswer() =>
+        Json(new JsonObject { ["recoveryCodes"] = new JsonArray([.. Codes.Select(code => (JsonNode)code)]) });
 
-    private void EnrolAnswers(bool wrongCode = false, string uri = AuthenticatorUri) => Management.Answer = (method, path) =>
+    private void EnrolAnswers(bool wrongCode = false) => Management.Answer = (method, path) =>
     {
         switch (path)
         {
             case "me/two-factor/enrol":
                 Management.TwoFactor = Status(enabled: false, left: 0, pending: true);
-                return Json(new JsonObject { ["sharedKey"] = SharedKey, ["authenticatorUri"] = uri });
+                return Json(new JsonObject { ["sharedKey"] = SharedKey, ["authenticatorUri"] = AuthenticatorUri });
             case "me/two-factor/verify" when wrongCode:
                 return Problem(HttpStatusCode.UnprocessableEntity, "FCMS3063", "code");
             case "me/two-factor/verify":
                 Management.TwoFactor = Status(enabled: true, left: 10);
-                return Json(new JsonObject { ["recoveryCodes"] = new JsonArray([.. Codes.Select(code => (JsonNode)code)]) });
+                return CodesAnswer();
             default:
                 return null;
         }

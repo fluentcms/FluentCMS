@@ -13,7 +13,7 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="Media.Alt.Help" xml:space="preserve">
-    <value>Describes the image to someone who cannot see it, in this locale.</value>
+    <value>Describes the image to someone who cannot see it, in this locale. Saved when you leave the field.</value>
   </data>
   <data name="Media.Alt.Label" xml:space="preserve">
     <value>Alt text</value>
@@ -89,10 +89,10 @@
     <value>Entries you cannot see use this file, so it was not deleted.</value>
   </data>
   <data name="Media.Delete.Unused" xml:space="preserve">
-    <value>No entry uses this file.</value>
+    <value>No entry uses this file. It cannot be brought back from here.</value>
   </data>
   <data name="Media.Delete.Used" xml:space="preserve">
-    <value>These {0} entries use this file. Deleting it takes it out of them.</value>
+    <value>These {0} entries use this file. Deleting it takes it out of them. The file cannot be brought back from here.</value>
   </data>
   <data name="Media.Dialog.Cancel" xml:space="preserve">
     <value>Cancel</value>
@@ -127,14 +127,11 @@
   <data name="Media.Folder.Delete" xml:space="preserve">
     <value>Delete folder</value>
   </data>
-  <data name="Media.Folder.DeleteConfirm" xml:space="preserve">
-    <value>Delete</value>
-  </data>
   <data name="Media.Folder.DeleteText" xml:space="preserve">
-    <value>Delete the folder {0}? Only an empty folder can be deleted.</value>
+    <value>Only an empty folder can be deleted. It cannot be brought back from here.</value>
   </data>
   <data name="Media.Folder.DeleteTitle" xml:space="preserve">
-    <value>Delete folder</value>
+    <value>Delete the folder {0}?</value>
   </data>
   <data name="Media.Folder.Deleted" xml:space="preserve">
     <value>Folder {0} deleted.</value>
@@ -143,7 +140,7 @@
     <value>Move folder</value>
   </data>
   <data name="Media.Folder.MoveTitle" xml:space="preserve">
-    <value>Move folder</value>
+    <value>Move the folder {0}</value>
   </data>
   <data name="Media.Folder.Moved" xml:space="preserve">
     <value>Folder {0} moved.</value>
@@ -203,7 +200,7 @@
     <value>Tags</value>
   </data>
   <data name="Media.Form.TagsHelp" xml:space="preserve">
-    <value>Separate tags with commas.</value>
+    <value>Type a tag and press Enter.</value>
   </data>
   <data name="Media.Form.Title" xml:space="preserve">
     <value>Title</value>
@@ -223,14 +220,8 @@
   <data name="Media.Menu" xml:space="preserve">
     <value>Media</value>
   </data>
-  <data name="Media.Move.Assets" xml:space="preserve">
-    <value>Move {0} selected</value>
-  </data>
   <data name="Media.Move.AssetsTitle" xml:space="preserve">
-    <value>Move files</value>
-  </data>
-  <data name="Media.Move.Moved" xml:space="preserve">
-    <value>{0} moved.</value>
+    <value>Move {0} files</value>
   </data>
   <data name="Media.Move.Save" xml:space="preserve">
     <value>Move</value>
@@ -242,16 +233,7 @@
     <value>Media</value>
   </data>
   <data name="Media.Paging.Label" xml:space="preserve">
-    <value>Pages</value>
-  </data>
-  <data name="Media.Paging.Next" xml:space="preserve">
-    <value>Next</value>
-  </data>
-  <data name="Media.Paging.PageOf" xml:space="preserve">
-    <value>Page {0} of {1}</value>
-  </data>
-  <data name="Media.Paging.Previous" xml:space="preserve">
-    <value>Previous</value>
+    <value>Pages of the files</value>
   </data>
   <data name="Media.Paging.Total" xml:space="preserve">
     <value>{0} files</value>
@@ -272,7 +254,7 @@
     <value>Download</value>
   </data>
   <data name="Media.Panel.File" xml:space="preserve">
-    <value>File name</value>
+    <value>File</value>
   </data>
   <data name="Media.Panel.Locale" xml:space="preserve">
     <value>Locale</value>
@@ -285,9 +267,6 @@
   </data>
   <data name="Media.Panel.Replace" xml:space="preserve">
     <value>Replace the file</value>
-  </data>
-  <data name="Media.Panel.ReplaceHelp" xml:space="preserve">
-    <value>Choose or drop a file. Entries that use this one show the new file.</value>
   </data>
   <data name="Media.Panel.Replaced" xml:space="preserve">
     <value>The file of {0} was replaced.</value>
@@ -304,35 +283,29 @@
   <data name="Media.Presets.Add" xml:space="preserve">
     <value>Add the preset</value>
   </data>
-  <data name="Media.Presets.AddHeading" xml:space="preserve">
-    <value>Add a preset</value>
-  </data>
   <data name="Media.Presets.Added" xml:space="preserve">
     <value>Preset {0} added.</value>
-  </data>
-  <data name="Media.Presets.ChangeHeading" xml:space="preserve">
-    <value>Change the preset</value>
   </data>
   <data name="Media.Presets.Changed" xml:space="preserve">
     <value>Preset {0} saved.</value>
   </data>
   <data name="Media.Presets.Delete" xml:space="preserve">
-    <value>Delete {0}</value>
+    <value>Delete the preset {0}</value>
   </data>
   <data name="Media.Presets.DeleteConfirm" xml:space="preserve">
-    <value>Delete</value>
+    <value>Delete the preset</value>
   </data>
   <data name="Media.Presets.DeleteText" xml:space="preserve">
-    <value>Delete the preset {0}? Image URLs that name it stop working.</value>
+    <value>Image addresses that name this preset stop working. It cannot be brought back from here.</value>
   </data>
   <data name="Media.Presets.DeleteTitle" xml:space="preserve">
-    <value>Delete the preset</value>
+    <value>Delete the preset {0}?</value>
   </data>
   <data name="Media.Presets.Deleted" xml:space="preserve">
     <value>Preset {0} deleted.</value>
   </data>
   <data name="Media.Presets.Edit" xml:space="preserve">
-    <value>Change {0}</value>
+    <value>Change the preset {0}</value>
   </data>
   <data name="Media.Presets.Fit" xml:space="preserve">
     <value>Fit</value>
@@ -350,7 +323,7 @@
     <value>Format</value>
   </data>
   <data name="Media.Presets.Format.auto" xml:space="preserve">
-    <value>Best the browser takes</value>
+    <value>Auto</value>
   </data>
   <data name="Media.Presets.Format.avif" xml:space="preserve">
     <value>AVIF</value>
@@ -368,13 +341,10 @@
     <value>Image presets</value>
   </data>
   <data name="Media.Presets.Height" xml:space="preserve">
-    <value>Height in pixels</value>
+    <value>Height</value>
   </data>
   <data name="Media.Presets.Intro" xml:space="preserve">
-    <value>A preset is a named size and format that a page asks for with preset= in an image's URL. Cover crops around each image's focal point.</value>
-  </data>
-  <data name="Media.Presets.Loading" xml:space="preserve">
-    <value>Reading the presets…</value>
+    <value>A preset is a size and a format under a name. A site asks for an image in a preset by that name.</value>
   </data>
   <data name="Media.Presets.Menu" xml:space="preserve">
     <value>Image presets</value>
@@ -383,16 +353,13 @@
     <value>Name</value>
   </data>
   <data name="Media.Presets.NameHelp" xml:space="preserve">
-    <value>Lower-case letters, digits and hyphens, such as card or hero-wide.</value>
+    <value>Lower-case letters, digits and hyphens, such as card or hero-wide. Image addresses carry it, so it cannot change later.</value>
   </data>
   <data name="Media.Presets.NameTaken" xml:space="preserve">
     <value>A preset named {0} exists. Change it from the list.</value>
   </data>
   <data name="Media.Presets.None" xml:space="preserve">
-    <value>The site has no presets yet.</value>
-  </data>
-  <data name="Media.Presets.Parameters" xml:space="preserve">
-    <value>Parameters</value>
+    <value>No preset yet.</value>
   </data>
   <data name="Media.Presets.Quality" xml:space="preserve">
     <value>Quality</value>
@@ -400,22 +367,13 @@
   <data name="Media.Presets.QualityHelp" xml:space="preserve">
     <value>From 1 to 100; 80 when left empty.</value>
   </data>
-  <data name="Media.Presets.QualityValue" xml:space="preserve">
-    <value>quality {0}</value>
-  </data>
-  <data name="Media.Presets.SaveChange" xml:space="preserve">
-    <value>Save the preset</value>
-  </data>
   <data name="Media.Presets.Width" xml:space="preserve">
-    <value>Width in pixels</value>
+    <value>Width</value>
   </data>
   <data name="Media.Results.Label" xml:space="preserve">
     <value>Files</value>
   </data>
   <data name="Media.Search.Label" xml:space="preserve">
-    <value>Search</value>
-  </data>
-  <data name="Media.Search.Submit" xml:space="preserve">
     <value>Search</value>
   </data>
   <data name="Media.Tag.Label" xml:space="preserve">
@@ -439,9 +397,6 @@
   <data name="Media.Type.Videos" xml:space="preserve">
     <value>Videos</value>
   </data>
-  <data name="Media.Upload.Busy" xml:space="preserve">
-    <value>Uploading the files chosen. More can be added once each has started.</value>
-  </data>
   <data name="Media.Upload.Clear" xml:space="preserve">
     <value>Clear finished</value>
   </data>
@@ -452,13 +407,10 @@
     <value>{0} uploaded.</value>
   </data>
   <data name="Media.Upload.FinishedWithRefused" xml:space="preserve">
-    <value>{0} uploaded, {1} refused.</value>
+    <value>{0} uploaded, {1} not uploaded.</value>
   </data>
   <data name="Media.Upload.Heading" xml:space="preserve">
     <value>Uploads</value>
-  </data>
-  <data name="Media.Upload.Help" xml:space="preserve">
-    <value>Drop files here or anywhere on the page, paste them, or press to choose.</value>
   </data>
   <data name="Media.Upload.Label" xml:space="preserve">
     <value>Upload files</value>
@@ -475,18 +427,6 @@
   <data name="Media.Upload.Refused.FCMS1584" xml:space="preserve">
     <value>It is an SVG, which this site refuses.</value>
   </data>
-  <data name="Media.Upload.State.Done" xml:space="preserve">
-    <value>Done</value>
-  </data>
-  <data name="Media.Upload.State.Refused" xml:space="preserve">
-    <value>Refused</value>
-  </data>
-  <data name="Media.Upload.State.Uploading" xml:space="preserve">
-    <value>Uploading</value>
-  </data>
-  <data name="Media.Upload.State.Waiting" xml:space="preserve">
-    <value>Waiting</value>
-  </data>
   <data name="Media.Usage.Heading" xml:space="preserve">
     <value>Used in</value>
   </data>
@@ -497,10 +437,10 @@
     <value>No entry uses this file.</value>
   </data>
   <data name="Media.View.Grid" xml:space="preserve">
-    <value>Grid view</value>
+    <value>Grid</value>
   </data>
   <data name="Media.View.List" xml:space="preserve">
-    <value>List view</value>
+    <value>List</value>
   </data>
   <data name="Media.Widget.Empty" xml:space="preserve">
     <value>Nothing has been uploaded yet.</value>
@@ -518,22 +458,19 @@
     <value>Latest uploads</value>
   </data>
   <data name="Media.Upload.Refused.NotAccepted" xml:space="preserve">
-    <value>Its type is not one this field takes.</value>
+    <value>This field does not take this type.</value>
   </data>
   <data name="Media.Picker.TitleOne" xml:space="preserve">
-    <value>Choose an asset</value>
+    <value>Choose a file</value>
   </data>
   <data name="Media.Picker.TitleMany" xml:space="preserve">
-    <value>Choose assets</value>
+    <value>Choose files</value>
   </data>
   <data name="Media.Picker.Choose" xml:space="preserve">
     <value>Choose</value>
   </data>
-  <data name="Media.Picker.ChosenOne" xml:space="preserve">
-    <value>1 asset chosen</value>
-  </data>
   <data name="Media.Picker.Chosen" xml:space="preserve">
-    <value>{0} assets chosen</value>
+    <value>{0} chosen</value>
   </data>
   <data name="Media.Field.Empty" xml:space="preserve">
     <value>No asset chosen.</value>
@@ -553,25 +490,364 @@
   <data name="Media.Field.Removed" xml:space="preserve">
     <value>{0} removed.</value>
   </data>
-  <data name="Media.Field.MoveUp" xml:space="preserve">
-    <value>Move {0} up</value>
-  </data>
-  <data name="Media.Field.MoveDown" xml:space="preserve">
-    <value>Move {0} down</value>
-  </data>
-  <data name="Media.Field.Moved" xml:space="preserve">
-    <value>{0} moved to position {1} of {2}.</value>
-  </data>
-  <data name="Media.Field.OrderHint" xml:space="preserve">
-    <value>Alt with the up or down arrow moves an asset.</value>
-  </data>
   <data name="Media.Cell.More" xml:space="preserve">
     <value>+{0} more</value>
   </data>
   <data name="Media.Field.Details" xml:space="preserve">
-    <value>Alt text and focal point of {0}</value>
+    <value>Details</value>
   </data>
   <data name="Media.Picker.Failed" xml:space="preserve">
     <value>The chosen assets could not be read. Try again.</value>
+  </data>
+  <data name="Media.Alt.HelpReadOnly" xml:space="preserve">
+    <value>Describes the image to someone who cannot see it, in this locale.</value>
+  </data>
+  <data name="Media.Alt.Saved" xml:space="preserve">
+    <value>Alt text saved.</value>
+  </data>
+  <data name="Media.Browser.EmptyUpload" xml:space="preserve">
+    <value>Drop files here, paste them, or choose them.</value>
+  </data>
+  <data name="Media.Browser.EmptyImage" xml:space="preserve">
+    <value>This folder has no image.</value>
+  </data>
+  <data name="Media.Browser.EmptyPickUpload" xml:space="preserve">
+    <value>Upload one here, or open another folder.</value>
+  </data>
+  <data name="Media.Browser.NoImageMatch" xml:space="preserve">
+    <value>No image of this folder matches.</value>
+  </data>
+  <data name="Media.Browser.FailedText" xml:space="preserve">
+    <value>The server did not answer in time.</value>
+  </data>
+  <data name="Media.Browser.FolderGone" xml:space="preserve">
+    <value>It was deleted after this page was opened.</value>
+  </data>
+  <data name="Media.Browser.Trace" xml:space="preserve">
+    <value>Trace id: {0}</value>
+  </data>
+  <data name="Media.Delete.Title" xml:space="preserve">
+    <value>Delete {0}?</value>
+  </data>
+  <data name="Media.Drop.Title" xml:space="preserve">
+    <value>Drop the files to upload them to {0}</value>
+  </data>
+  <data name="Media.Filters.Clear" xml:space="preserve">
+    <value>Clear filters</value>
+  </data>
+  <data name="Media.Focal.Crop.square" xml:space="preserve">
+    <value>Square</value>
+  </data>
+  <data name="Media.Focal.Crop.wide" xml:space="preserve">
+    <value>Wide</value>
+  </data>
+  <data name="Media.Focal.Crop.tall" xml:space="preserve">
+    <value>Tall</value>
+  </data>
+  <data name="Media.Focal.Help" xml:space="preserve">
+    <value>Click the picture, or move the sliders. A crop to a preset with the fit Cover keeps this point in view. Saved as you set it.</value>
+  </data>
+  <data name="Media.Focal.Saved" xml:space="preserve">
+    <value>Focal point saved.</value>
+  </data>
+  <data name="Media.Folder.Actions" xml:space="preserve">
+    <value>Actions for the folder {0}</value>
+  </data>
+  <data name="Media.Folder.CreateFailed" xml:space="preserve">
+    <value>The folder was not created</value>
+  </data>
+  <data name="Media.Folder.CreatedIn" xml:space="preserve">
+    <value>Created in {0}.</value>
+  </data>
+  <data name="Media.Folder.DeleteFailed" xml:space="preserve">
+    <value>The folder was not deleted</value>
+  </data>
+  <data name="Media.Folder.In" xml:space="preserve">
+    <value>In {0}.</value>
+  </data>
+  <data name="Media.Folder.MoveFailed" xml:space="preserve">
+    <value>The folder was not moved</value>
+  </data>
+  <data name="Media.Folder.RenameFailed" xml:space="preserve">
+    <value>The folder was not renamed</value>
+  </data>
+  <data name="Media.Leave.Confirm" xml:space="preserve">
+    <value>Close without saving</value>
+  </data>
+  <data name="Media.Leave.Stay" xml:space="preserve">
+    <value>Keep editing</value>
+  </data>
+  <data name="Media.Leave.Text" xml:space="preserve">
+    <value>The changes of this file are not saved. They are lost when you close.</value>
+  </data>
+  <data name="Media.Leave.Title" xml:space="preserve">
+    <value>Close with unsaved changes?</value>
+  </data>
+  <data name="Media.Move.Choose" xml:space="preserve">
+    <value>Choose a folder</value>
+  </data>
+  <data name="Media.Move.Help" xml:space="preserve">
+    <value>The files leave {0}. Entries that use them keep them.</value>
+  </data>
+  <data name="Media.Move.Run" xml:space="preserve">
+    <value>Move to {0}</value>
+  </data>
+  <data name="Media.Move.Status" xml:space="preserve">
+    <value>Moved</value>
+  </data>
+  <data name="Media.Page.Files" xml:space="preserve">
+    <value> files</value>
+  </data>
+  <data name="Media.Page.Subtitle" xml:space="preserve">
+    <value>Drop files anywhere on this page, or paste them, to upload them to the open folder.</value>
+  </data>
+  <data name="Media.Page.SubtitleRead" xml:space="preserve">
+    <value>The files of the site, by folder.</value>
+  </data>
+  <data name="Media.Panel.Access" xml:space="preserve">
+    <value>Access</value>
+  </data>
+  <data name="Media.Panel.Actions" xml:space="preserve">
+    <value>Actions for the file</value>
+  </data>
+  <data name="Media.Panel.DeleteFailed" xml:space="preserve">
+    <value>The file was not deleted</value>
+  </data>
+  <data name="Media.Panel.Details" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="Media.Panel.DownloadFailed" xml:space="preserve">
+    <value>The file could not be downloaded</value>
+  </data>
+  <data name="Media.Panel.Failed" xml:space="preserve">
+    <value>The file could not be read.</value>
+  </data>
+  <data name="Media.Panel.FileName" xml:space="preserve">
+    <value>File name</value>
+  </data>
+  <data name="Media.Panel.Folder" xml:space="preserve">
+    <value>Folder</value>
+  </data>
+  <data name="Media.Panel.Gone" xml:space="preserve">
+    <value>The file no longer exists. It was deleted elsewhere.</value>
+  </data>
+  <data name="Media.Panel.Image" xml:space="preserve">
+    <value>Image</value>
+  </data>
+  <data name="Media.Panel.Loading" xml:space="preserve">
+    <value>Loading the file…</value>
+  </data>
+  <data name="Media.Panel.LocaleHelp" xml:space="preserve">
+    <value>The alt text and the caption have a value per locale. Everything else is the same in every locale.</value>
+  </data>
+  <data name="Media.Panel.MoveFailed" xml:space="preserve">
+    <value>The file was not moved</value>
+  </data>
+  <data name="Media.Panel.MoveTitle" xml:space="preserve">
+    <value>Move {0}</value>
+  </data>
+  <data name="Media.Panel.ReadOnly" xml:space="preserve">
+    <value>You may read this file, and not change it.</value>
+  </data>
+  <data name="Media.Panel.ReplaceDrop" xml:space="preserve">
+    <value>Drop the new file here, or choose one</value>
+  </data>
+  <data name="Media.Panel.ReplaceFailed" xml:space="preserve">
+    <value>The file was not replaced</value>
+  </data>
+  <data name="Media.Panel.ReplaceFile" xml:space="preserve">
+    <value>The new file</value>
+  </data>
+  <data name="Media.Panel.ReplaceHint" xml:space="preserve">
+    <value>One file. The title and the texts of this one stay; the file name becomes the new file's.</value>
+  </data>
+  <data name="Media.Panel.ReplaceTitle" xml:space="preserve">
+    <value>Replace the file of {0}</value>
+  </data>
+  <data name="Media.Panel.Unsaved" xml:space="preserve">
+    <value>Unsaved changes</value>
+  </data>
+  <data name="Media.PerLocale" xml:space="preserve">
+    <value>(a value per locale)</value>
+  </data>
+  <data name="Media.Replace.Unused" xml:space="preserve">
+    <value>No entry uses this file. The file it replaces cannot be brought back from here.</value>
+  </data>
+  <data name="Media.Replace.Used" xml:space="preserve">
+    <value>These {0} entries use this file, and show the new one once it is replaced. The file it replaces cannot be brought back from here.</value>
+  </data>
+  <data name="Media.Save.Failed" xml:space="preserve">
+    <value>The change was not saved</value>
+  </data>
+  <data name="Media.Selection.Clear" xml:space="preserve">
+    <value>Clear selection</value>
+  </data>
+  <data name="Media.Selection.Count" xml:space="preserve">
+    <value>{0} selected.</value>
+  </data>
+  <data name="Media.Selection.Label" xml:space="preserve">
+    <value>Selected files</value>
+  </data>
+  <data name="Media.Selection.Move" xml:space="preserve">
+    <value>Move</value>
+  </data>
+  <data name="Media.Tag.Any" xml:space="preserve">
+    <value>Any</value>
+  </data>
+  <data name="Media.Tag.Apply" xml:space="preserve">
+    <value>Apply filter</value>
+  </data>
+  <data name="Media.Tag.Remove" xml:space="preserve">
+    <value>Remove filter</value>
+  </data>
+  <data name="Media.Tag.Title" xml:space="preserve">
+    <value>Filter by tag</value>
+  </data>
+  <data name="Media.Toolbar.Label" xml:space="preserve">
+    <value>Search and filters</value>
+  </data>
+  <data name="Media.Upload.FailedReason" xml:space="preserve">
+    <value>Failed: {0}</value>
+  </data>
+  <data name="Media.Upload.FinishedWhy" xml:space="preserve">
+    <value>The list of uploads says why.</value>
+  </data>
+  <data name="Media.Upload.Progress" xml:space="preserve">
+    <value>Uploading file {0} of {1} to {2}. A file is sent whole, so its row shows no percentage.</value>
+  </data>
+  <data name="Media.Upload.RefusedReason" xml:space="preserve">
+    <value>Refused: {0}</value>
+  </data>
+  <data name="Media.Usage.Entry" xml:space="preserve">
+    <value>Entry</value>
+  </data>
+  <data name="Media.Usage.Failed" xml:space="preserve">
+    <value>Where this file is used could not be read.</value>
+  </data>
+  <data name="Media.Usage.Field" xml:space="preserve">
+    <value>Field</value>
+  </data>
+  <data name="Media.View.Label" xml:space="preserve">
+    <value>View</value>
+  </data>
+  <data name="Media.Folders.Unknown" xml:space="preserve">
+    <value>Folder</value>
+  </data>
+  <data name="Media.Presets.Count" xml:space="preserve">
+    <value> presets</value>
+  </data>
+  <data name="Media.Presets.New" xml:space="preserve">
+    <value>New preset</value>
+  </data>
+  <data name="Media.Presets.Failed" xml:space="preserve">
+    <value>The presets could not be read.</value>
+  </data>
+  <data name="Media.Presets.NoneText" xml:space="preserve">
+    <value>Without a preset a site gets each image as it was uploaded.</value>
+  </data>
+  <data name="Media.Presets.Size" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="Media.Presets.SizeWide" xml:space="preserve">
+    <value>{0} wide</value>
+  </data>
+  <data name="Media.Presets.SizeHigh" xml:space="preserve">
+    <value>{0} high</value>
+  </data>
+  <data name="Media.Presets.SizeOriginal" xml:space="preserve">
+    <value>As uploaded</value>
+  </data>
+  <data name="Media.Presets.Default" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="Media.Presets.ChangeTitle" xml:space="preserve">
+    <value>Change the preset {0}</value>
+  </data>
+  <data name="Media.Presets.NameFixed" xml:space="preserve">
+    <value>The name of a preset does not change: image addresses carry it.</value>
+  </data>
+  <data name="Media.Presets.Pixels" xml:space="preserve">
+    <value>In pixels.</value>
+  </data>
+  <data name="Media.Presets.SizeHelp" xml:space="preserve">
+    <value>Leave the width or the height empty to keep the proportions of the image.</value>
+  </data>
+  <data name="Media.Presets.FitHelp" xml:space="preserve">
+    <value>Cover crops the image around its focal point. Contain keeps all of it. Fill stretches it.</value>
+  </data>
+  <data name="Media.Presets.FormatHelp" xml:space="preserve">
+    <value>Auto sends the best format the browser that asks takes.</value>
+  </data>
+  <data name="Media.Presets.SaveFailed" xml:space="preserve">
+    <value>The preset was not saved</value>
+  </data>
+  <data name="Media.Presets.DeleteFailed" xml:space="preserve">
+    <value>The preset was not deleted</value>
+  </data>
+  <data name="Media.Picker.TitleImage" xml:space="preserve">
+    <value>Choose an image</value>
+  </data>
+  <data name="Media.Picker.TitleImages" xml:space="preserve">
+    <value>Choose images</value>
+  </data>
+  <data name="Media.Picker.AcceptsAnyOne" xml:space="preserve">
+    <value>This field takes one file of any type.</value>
+  </data>
+  <data name="Media.Picker.AcceptsAnyMany" xml:space="preserve">
+    <value>This field takes files of any type, as many as you choose.</value>
+  </data>
+  <data name="Media.Picker.AcceptsOneImage" xml:space="preserve">
+    <value>This field takes one image.</value>
+  </data>
+  <data name="Media.Picker.AcceptsOne" xml:space="preserve">
+    <value>This field takes one file: {0}.</value>
+  </data>
+  <data name="Media.Picker.AcceptsMany" xml:space="preserve">
+    <value>This field takes {0}, as many as you choose.</value>
+  </data>
+  <data name="Media.Picker.List" xml:space="preserve">
+    <value>{0} and {1}</value>
+  </data>
+  <data name="Media.Picker.ListSeparator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="Media.Picker.Kind.Images" xml:space="preserve">
+    <value>images</value>
+  </data>
+  <data name="Media.Picker.Kind.Videos" xml:space="preserve">
+    <value>videos</value>
+  </data>
+  <data name="Media.Picker.Kind.Audio" xml:space="preserve">
+    <value>audio files</value>
+  </data>
+  <data name="Media.Picker.Kind.Pdf" xml:space="preserve">
+    <value>PDFs</value>
+  </data>
+  <data name="Media.Picker.Kind.Other" xml:space="preserve">
+    <value>{0} files</value>
+  </data>
+  <data name="Media.Picker.ChosenElsewhere" xml:space="preserve">
+    <value>{0} chosen, {1} of them in another folder</value>
+  </data>
+  <data name="Media.Picker.ChosenNone" xml:space="preserve">
+    <value>None chosen</value>
+  </data>
+  <data name="Media.Picker.ChooseCount" xml:space="preserve">
+    <value>Choose {0}</value>
+  </data>
+  <data name="Media.Field.DetailsOf" xml:space="preserve">
+    <value> of {0}: alt text and focal point</value>
+  </data>
+  <data name="Media.Field.DetailsLabel" xml:space="preserve">
+    <value>Alt text and focal point of {0}</value>
+  </data>
+  <data name="Media.Field.DetailsHelp" xml:space="preserve">
+    <value>Saved on the file, for every entry that uses it. The alt text is the one of the locale this entry is edited in, {0}.</value>
+  </data>
+  <data name="Media.Field.DetailsReadOnly" xml:space="preserve">
+    <value>You may read the details of this file, and not change them.</value>
+  </data>
+  <data name="Media.Field.Unreadable" xml:space="preserve">
+    <value>This file could not be read.</value>
   </data>
 </root>

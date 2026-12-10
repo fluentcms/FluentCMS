@@ -3,7 +3,8 @@
    component holds it as the field's value; a value the form sets from outside, as after a conflict, replaces the document.
    The toolbar is this markup, whose buttons the module gives roving focus. The JavaScript references stay inside this
    component. Links to entries, media and inline blocks (A-25) are chosen with the relation picker, the media half's picker
-   and A-26's block form, each found when first used: the media half is loaded by IAdminPluginServices, never referenced. *@
+   and A-26's block form, each found when first used: the media half is loaded by IAdminPluginServices, never referenced.
+   The markup is admin/design/entry-rich-text.html. The field is drawn by hand: FlField groups only the library's controls. *@
 @namespace FluentCMS.Admin.RichText
 @inherits FieldEditorBase
 @implements IAsyncDisposable
@@ -11,180 +12,198 @@
 @inject IStringLocalizer<RichTextResources> L
 @inject IServiceProvider Services
 
-<div class="cms-field rich-text-field">
-    <span id="@labelId" class="cms-field-label">
-        @Label
-        @if (Required)
+@if (unavailable || unsupported)
+{
+    @* The value as it is, read-only, so the form still shows it and keeps it. *@
+    <FlField class="@Parts?.Class" Label="@Label" Required="@Required" Error="@ErrorText" Help="@Help">
+        <FlAlert Tone="FlTone.Warning">@L[unavailable ? "RichText.Editor.Unavailable" : "RichText.Editor.Unsupported"]</FlAlert>
+        <FlTextArea id="@textboxId" Value="@JsonText" ValueExpression="@(() => JsonText)" ReadOnly Mono Rows="9" spellcheck="false" dir="ltr" />
+    </FlField>
+}
+else
+{
+    @* As the core editors' frame draws a group (FieldFrame of FluentCMS.Admin), with the parts the form gives: the class of the
+       field's place in the grid, the mark after the label and the actions after the help. *@
+    <div class="@(Parts?.Class is { Length: > 0 } placed ? "fl-field " + placed : "fl-field")" role="group" aria-labelledby="@labelId" aria-invalid="@(ErrorText is null ? null : "true")">
+        <div class="fl-field__label" id="@labelId">@Label@if (Required)
+            {
+                <text> <span class="fl-field__required" aria-hidden="true">*</span></text>
+            }@Parts?.Mark</div>
+        <div class="admin-editor" aria-invalid="@(ErrorText is null ? null : "true")">
+            @if (HasToolbar)
+            {
+                <div @ref="toolbar" class="admin-editor__toolbar" role="toolbar" aria-label="@L["RichText.Toolbar.Label", Label]" aria-controls="@textboxId" aria-describedby="@hintId">
+                    <FlButton Variant="FlButtonVariant.Subtle" IconEnd="FlIcons.ChevronDown" aria-label="@StyleLabel" aria-haspopup="menu" popovertarget="@styleMenuId">@StyleText</FlButton>
+                    <FlMenu id="@styleMenuId" Label="@L["RichText.Toolbar.Style"]">
+                        <FlMenuGroup Value="@CurrentStyle" ValueChanged="ChooseStyleAsync">
+                            @foreach (var style in Styles)
+                            {
+                                @* A choice keeps a menu open; this one closes, as the text style is one choice. *@
+                                <FlMenuItem Choice="@style.Command" Shortcut="@ShortcutOf(style)" aria-keyshortcuts="@KeysOf(style)"
+                                            popovertarget="@styleMenuId" popovertargetaction="hide">@L[style.Resource]</FlMenuItem>
+                            }
+                        </FlMenuGroup>
+                    </FlMenu>
+                    @foreach (var group in Buttons.Where(Shows).GroupBy(button => button.Group))
+                    {
+                        <span class="fl-divider fl-divider--vertical" role="separator" aria-orientation="vertical"></span>
+                        @foreach (var button in group)
+                        {
+                            var name = L[button.Resource].Value;
+                            <FlTooltip Text="@name" Shortcut="@ShortcutOf(button)" RepeatsName Context="trigger">
+                                <FlButton Variant="FlButtonVariant.Subtle" IconOnly Icon="@button.Icon" Label="@name"
+                                          Pressed="@(button.Toggle ? active.Contains(button.Command) : null)"
+                                          data-command="@button.Command"
+                                          aria-keyshortcuts="@KeysOf(button)"
+                                          aria-haspopup="@(button.Opens ? "dialog" : null)"
+                                          popovertarget="@PopoverOf(button)"
+                                          OnClick="@(() => PressAsync(button))"
+                                          @attributes="trigger.Attributes" />
+                            </FlTooltip>
+                        }
+                    }
+                </div>
+                <p class="fl-visually-hidden" id="@hintId">@L["RichText.Toolbar.Hint"]</p>
+            }
+            <div @ref="host" id="@textboxId" class="admin-editor__body"></div>
+        </div>
+        @if (ErrorText is not null)
         {
-            <span class="cms-field-required" aria-hidden="true"> *</span>
+            <p class="fl-field__error" id="@errorId"><FlIcon Icon="FlIcons.CircleAlert" Size="FlSize.Small" />@ErrorText</p>
         }
-    </span>
-    @if (unavailable || unsupported)
-    {
-        @* The value as it is, read-only, so the form still shows it and keeps it. *@
-        <span class="cms-field-message" role="@(unavailable ? "alert" : null)">@L[unavailable ? "RichText.Editor.Unavailable" : "RichText.Editor.Unsupported"]</span>
-        <pre class="rich-text-json" tabindex="0" aria-labelledby="@labelId" aria-describedby="@DescribedBy">@JsonText</pre>
-    }
-    <div class="@FrameClass" hidden="@(unavailable || unsupported)">
-        @if (!ReadOnly && !unavailable && !unsupported)
+        @if (HasHelp)
         {
-            <div @ref="toolbar" class="rich-text-toolbar" role="toolbar" aria-label="@L["RichText.Toolbar.Label", Label]" aria-controls="@textboxId">
-                @foreach (var button in Buttons.Where(Shows))
-                {
-                    var name = L[button.Resource].Value;
-                    var glyph = button.Glyph ?? L[button.Resource + ".Glyph"].Value;
-                    @* A glyph of letters, such as H1, is in the name too, so that a speech user who says what is shown reaches the
-                       button (WCAG 2.5.3); a symbol is drawn as an icon is. *@
-                    <button type="button"
-                            class="rich-text-button"
-                            data-command="@button.Command"
-                            aria-label="@(button.Glyph is null ? L["RichText.Toolbar.Lettered", name, glyph].Value : name)"
-                            title="@L["RichText.Toolbar.Shortcut", name, ShortcutOf(button)]"
-                            aria-keyshortcuts="@KeysOf(button)"
-                            aria-pressed="@(button.Toggle ? (active.Contains(button.Command) ? "true" : "false") : null)"
-                            @onclick="@(() => ToolbarAsync(button.Command))">
-                        <span class="rich-text-glyph" aria-hidden="true" data-glyph="@glyph"></span>
-                    </button>
-                }
-            </div>
+            <p class="fl-field__help" id="@helpId">@Help</p>
         }
-        <div @ref="host" id="@editorId" class="rich-text-host"></div>
+        @if (Parts?.Actions is { } actions)
+        {
+            <div class="fl-cluster">@actions</div>
+        }
     </div>
-    @if (linkOpen)
-    {
-        <div class="rich-text-link" @onkeydown="OnLinkKeyDownAsync">
-            <div @onkeydown="OnAddressKeyDownAsync">
-                <CmsTextInput @ref="linkInput"
-                              Label="@L["RichText.Link.Address"]"
-                              Help="@L["RichText.Link.Help"]"
-                              Error="@linkError"
-                              Dir="ltr"
-                              Value="@linkHref"
-                              ValueChanged="@(value => { linkHref = value; linkError = null; })" />
-            </div>
-            <div class="rich-text-link-actions">
-                <CmsButton Appearance="CmsButtonAppearance.Primary" OnClick="ApplyLinkAsync">@L["RichText.Link.Apply"]</CmsButton>
-                @if (linkExisted)
-                {
-                    <CmsButton OnClick="RemoveLinkAsync">@L["RichText.Link.Remove"]</CmsButton>
-                }
-                <CmsButton Appearance="CmsButtonAppearance.Subtle" OnClick="CloseLinkAsync">@L["RichText.Link.Cancel"]</CmsButton>
-            </div>
-        </div>
-    }
-    @if (entryOpen)
-    {
-        <div class="rich-text-link" role="group" aria-label="@L["RichText.EntryLink.Label"]" @onkeydown="OnEntryKeyDownAsync">
-            @if (entryCurrent is not null)
-            {
-                <p class="rich-text-entry-current">@EntryTitle(entryCurrent)</p>
-            }
-            @if (linkTypes.Count == 0)
-            {
-                <p>@L["RichText.EntryLink.NoTypes"]</p>
-            }
-            else if (linkTypes.Count > 1)
-            {
-                <CmsSelect @ref="entryTypeSelect"
-                           Label="@L["RichText.EntryLink.Type"]"
-                           Options="@([.. linkTypes.Select(type => new CmsOption(type.Name, RichTextReferences.TypeLabel(type)))])"
-                           Value="@entryType"
-                           ValueChanged="@(value => entryType = value)" />
-            }
-            <div class="rich-text-link-actions">
-                @if (linkTypes.Count > 0)
-                {
-                    <CmsButton @ref="entryChooseButton" Appearance="CmsButtonAppearance.Primary" OnClick="ChooseEntryAsync">@L["RichText.EntryLink.Choose"]</CmsButton>
-                }
-                @if (entryCurrent is not null)
-                {
-                    <CmsButton OnClick="RemoveEntryLinkAsync">@L["RichText.EntryLink.Remove"]</CmsButton>
-                }
-                <CmsButton Appearance="CmsButtonAppearance.Subtle" OnClick="CloseEntryLinkAsync">@L["RichText.Link.Cancel"]</CmsButton>
-            </div>
-        </div>
-    }
-    @if (notice is not null)
-    {
-        <span class="cms-field-message" role="status">@notice</span>
-    }
-    @if (ErrorText is not null)
-    {
-        <span id="@messageId" class="cms-field-message cms-field-message-error">@ErrorText</span>
-    }
-    else if (Help is not null)
-    {
-        <span id="@messageId" class="cms-field-message">@Help</span>
-    }
     @if (HasToolbar)
     {
-        <span id="@hintId" class="cms-visually-hidden">@L["RichText.Toolbar.Hint"]</span>
+        <FlPopover id="@linkPopoverId" Title="@L["RichText.Toolbar.Link"]" Open="@linkOpen" OpenChanged="OnLinkToggledAsync">
+            <ChildContent>
+                <div class="fl-stack fl-stack--gap-3" @onkeydown="OnAddressKeyDownAsync">
+                    <FlField Label="@L["RichText.Link.Address"]" Help="@L["RichText.Link.Help"]" Error="@linkError">
+                        <FlTextInput Type="FlTextInputType.Url" @bind-Value="linkHref" @bind-Value:after="@(() => linkError = null)" UpdateOnInput dir="ltr" autofocus />
+                    </FlField>
+                </div>
+            </ChildContent>
+            <Footer>
+                @if (linkExisted)
+                {
+                    <FlButton Variant="FlButtonVariant.Subtle" Danger OnClick="RemoveLinkAsync">@L["RichText.Link.Remove"]</FlButton>
+                }
+                <FlButton OnClick="CloseLinkAsync">@L["RichText.Link.Cancel"]</FlButton>
+                <FlButton Variant="FlButtonVariant.Primary" OnClick="ApplyLinkAsync">@L["RichText.Link.Apply"]</FlButton>
+            </Footer>
+        </FlPopover>
+        <FlPopover id="@entryPopoverId" Title="@L["RichText.EntryLink.Label"]" Open="@entryOpen" OpenChanged="OnEntryToggledAsync">
+            <ChildContent>
+                @* Lines of the stack, not paragraphs: the margin a paragraph has in the browser would open a gap under the title. *@
+                <div class="fl-stack fl-stack--gap-3">
+                    @if (entryCurrent is not null)
+                    {
+                        <div>@EntryTitle(entryCurrent)</div>
+                    }
+                    @if (linkTypes.Count == 0)
+                    {
+                        <div>@L["RichText.EntryLink.NoTypes"]</div>
+                    }
+                    else
+                    {
+                        @if (linkTypes.Count > 1)
+                        {
+                            <FlField Label="@L["RichText.EntryLink.Type"]">
+                                <FlSelect Options="@([.. linkTypes.Select(type => new FlSelectOption(type.Name, RichTextReferences.TypeLabel(type)))])" @bind-Value="entryType" />
+                            </FlField>
+                        }
+                        <div class="fl-cluster">
+                            <FlButton Icon="FlIcons.Search" aria-haspopup="dialog" OnClick="ChooseEntryAsync">@L["RichText.EntryLink.Choose"]</FlButton>
+                        </div>
+                    }
+                </div>
+            </ChildContent>
+            <Footer>
+                @if (entryCurrent is not null)
+                {
+                    <FlButton Variant="FlButtonVariant.Subtle" Danger OnClick="RemoveEntryLinkAsync">@L["RichText.EntryLink.Remove"]</FlButton>
+                }
+                <FlButton OnClick="CloseEntryLinkAsync">@L["RichText.Link.Cancel"]</FlButton>
+            </Footer>
+        </FlPopover>
     }
-</div>
-@if (editor is not null && !ReadOnly)
-{
-    <RichTextMediaDialog Open="@mediaOpen"
-                         Preview="@MediaShown"
-                         Alt="@(NameOf(mediaKept?.Attrs["alt"]))"
-                         MediaId="@MediaIdOf(mediaKept)"
-                         CanReplace="@(MediaShown.State != MediaPreview.Unavailable)"
-                         ContentLocale="@ContentLocale"
-                         TextDirection="@TextDirection"
-                         OnDone="SetMediaAltAsync"
-                         OnReplace="ReplaceMediaAsync"
-                         OnRemove="RemoveKeptAsync"
-                         OnCancel="@(() => mediaOpen = false)"
-                         OnClosed="FocusAfterDialogAsync" />
-    <RichTextBlockDialog @ref="blockDialog"
-                         Open="@blockOpen"
-                         Types="@BlockTypes"
-                         Editing="@(blockKept is not null)"
-                         BlockType="@BlockTypeOf(blockKept)"
-                         BlockName="@(NameOf(blockKept?.Attrs["blockType"]))"
-                         Form="@(Services.GetService<BlockFormRegistration>())"
-                         Value="@(blockKept?.Attrs["data"] as JsonObject)"
-                         ValueChanged="SetBlockDataAsync"
-                         Path="@($"{Field.Name}{blockKept?.Path}.attrs.data")"
-                         Errors="@Errors"
-                         ContentLocale="@ContentLocale"
-                         TextDirection="@TextDirection"
-                         OnChoose="InsertBlockAsync"
-                         OnDuplicate="DuplicateBlockAsync"
-                         OnRemove="RemoveKeptAsync"
-                         OnClose="@(() => blockOpen = false)"
-                         OnClosed="FocusAfterDialogAsync" />
+    @if (editor is not null && !ReadOnly)
+    {
+        <RichTextMediaDialog Id="@mediaDialogId"
+                             Open="@mediaOpen"
+                             Preview="@MediaShown"
+                             Alt="@(NameOf(mediaKept?.Attrs["alt"]))"
+                             MediaId="@MediaIdOf(mediaKept)"
+                             CanReplace="@(MediaShown.State != MediaPreview.Unavailable)"
+                             ContentLocale="@ContentLocale"
+                             TextDirection="@TextDirection"
+                             OnDone="SetMediaAltAsync"
+                             OnReplace="ReplaceMediaAsync"
+                             OnRemove="RemoveKeptAsync"
+                             OnCancel="CloseDialogsAsync" />
+        <RichTextBlockDialog @ref="blockDialog"
+                             Id="@blockDialogId"
+                             Open="@blockOpen"
+                             Types="@BlockTypes"
+                             Editing="@(blockKept is not null)"
+                             BlockType="@BlockTypeOf(blockKept)"
+                             BlockName="@(NameOf(blockKept?.Attrs["blockType"]))"
+                             Form="@(Services.GetService<BlockFormRegistration>())"
+                             Value="@(blockKept?.Attrs["data"] as JsonObject)"
+                             ValueChanged="SetBlockDataAsync"
+                             Path="@($"{Field.Name}{blockKept?.Path}.attrs.data")"
+                             Errors="@Errors"
+                             ContentLocale="@ContentLocale"
+                             TextDirection="@TextDirection"
+                             OnChoose="InsertBlockAsync"
+                             OnDuplicate="DuplicateBlockAsync"
+                             OnRemove="RemoveKeptAsync"
+                             OnClose="CloseDialogsAsync" />
+    }
 }
 
 @code {
     public const string ModulePath = "./_content/FluentCMS.Admin.RichText/rich-text.js";
 
-    // Keys are written with Mod, which the module binds to Command on a Mac and to Control elsewhere, as Tiptap does.
-    // A glyph of letters, which a translation may change, is the resource {Resource}.Glyph, given here as null.
-    internal sealed record ToolbarButton(string Command, string Resource, string? Glyph, string Keys, bool Toggle);
+    // Keys are written with Mod, which the module binds to Command on a Mac and to Control elsewhere, as Tiptap does. Group
+    // is the run of buttons between two dividers; Opens marks a button that opens a dialog or a popover.
+    internal sealed record ToolbarButton(string Command, string Resource, FlIconDefinition Icon, string Keys, bool Toggle, int Group = 0, bool Opens = false);
+
+    // The text styles of the menu, each with the shortcut the module binds.
+    internal static readonly ToolbarButton[] Styles =
+    [
+        new("paragraph", "RichText.Toolbar.Paragraph", default, "Mod+Alt+0", true),
+        new("heading1", "RichText.Toolbar.Heading1", default, "Mod+Alt+1", true),
+        new("heading2", "RichText.Toolbar.Heading2", default, "Mod+Alt+2", true),
+        new("heading3", "RichText.Toolbar.Heading3", default, "Mod+Alt+3", true),
+        new("codeBlock", "RichText.Toolbar.CodeBlock", default, "Mod+Alt+C", true),
+    ];
 
     // Each button has the shortcut the module binds, so the toolbar is never the only way to a command.
     internal static readonly ToolbarButton[] Buttons =
     [
-        new("bold", "RichText.Toolbar.Bold", null, "Mod+B", true),
-        new("italic", "RichText.Toolbar.Italic", null, "Mod+I", true),
-        new("underline", "RichText.Toolbar.Underline", null, "Mod+U", true),
-        new("strike", "RichText.Toolbar.Strike", null, "Mod+Shift+S", true),
-        new("code", "RichText.Toolbar.Code", "</>", "Mod+E", true),
-        new("paragraph", "RichText.Toolbar.Paragraph", "¶", "Mod+Alt+0", true),
-        new("heading1", "RichText.Toolbar.Heading1", null, "Mod+Alt+1", true),
-        new("heading2", "RichText.Toolbar.Heading2", null, "Mod+Alt+2", true),
-        new("heading3", "RichText.Toolbar.Heading3", null, "Mod+Alt+3", true),
-        new("bulletList", "RichText.Toolbar.BulletList", "•", "Mod+Shift+8", true),
-        new("orderedList", "RichText.Toolbar.OrderedList", "1.", "Mod+Shift+7", true),
-        new("blockquote", "RichText.Toolbar.Blockquote", "❝", "Mod+Shift+B", true),
-        new("codeBlock", "RichText.Toolbar.CodeBlock", "{ }", "Mod+Alt+C", true),
-        new("horizontalRule", "RichText.Toolbar.HorizontalRule", "―", "Mod+Alt+R", false),
-        new("link", "RichText.Toolbar.Link", "🔗", "Mod+K", true),
-        new("entryLink", "RichText.Toolbar.EntryLink", "⇢", "Mod+Alt+K", true),
-        new("media", "RichText.Toolbar.Media", "▧", "Mod+Alt+M", false),
-        new("inlineBlock", "RichText.Toolbar.InlineBlock", "▣", "Mod+Alt+B", false),
-        new("undo", "RichText.Toolbar.Undo", "↶", "Mod+Z", false),
-        new("redo", "RichText.Toolbar.Redo", "↷", "Mod+Shift+Z", false),
+        new("bold", "RichText.Toolbar.Bold", FlIcons.Bold, "Mod+B", true, 1),
+        new("italic", "RichText.Toolbar.Italic", FlIcons.Italic, "Mod+I", true, 1),
+        new("underline", "RichText.Toolbar.Underline", RichTextIcons.Underline, "Mod+U", true, 1),
+        new("strike", "RichText.Toolbar.Strike", RichTextIcons.Strikethrough, "Mod+Shift+S", true, 1),
+        new("code", "RichText.Toolbar.Code", FlIcons.Code, "Mod+E", true, 1),
+        new("bulletList", "RichText.Toolbar.BulletList", FlIcons.List, "Mod+Shift+8", true, 2),
+        new("orderedList", "RichText.Toolbar.OrderedList", RichTextIcons.ListOrdered, "Mod+Shift+7", true, 2),
+        new("blockquote", "RichText.Toolbar.Blockquote", FlIcons.Quote, "Mod+Shift+B", true, 2),
+        new("horizontalRule", "RichText.Toolbar.HorizontalRule", FlIcons.Minus, "Mod+Alt+R", false, 2),
+        new("link", "RichText.Toolbar.Link", FlIcons.Link, "Mod+K", true, 3, true),
+        new("entryLink", "RichText.Toolbar.EntryLink", FlIcons.FileText, "Mod+Alt+K", true, 3, true),
+        new("media", "RichText.Toolbar.Media", FlIcons.Image, "Mod+Alt+M", false, 3, true),
+        new("inlineBlock", "RichText.Toolbar.InlineBlock", FlIcons.Plus, "Mod+Alt+B", false, 3, true),
+        new("undo", "RichText.Toolbar.Undo", FlIcons.Undo2, "Mod+Z", false, 4),
+        new("redo", "RichText.Toolbar.Redo", FlIcons.Redo2, "Mod+Shift+Z", false, 4),
     ];
 
     // Whether the browser runs on a Mac, which the module answers once it is loaded.
@@ -192,13 +211,25 @@
 
     internal string KeysOf(ToolbarButton button) => button.Keys.Replace("Mod+", mac ? "Meta+" : "Control+", StringComparison.Ordinal);
 
-    internal string ShortcutOf(ToolbarButton button) => button.Keys.Replace("Mod+", mac ? "Cmd+" : "Ctrl+", StringComparison.Ordinal);
+    // As the design shows a shortcut: its keys apart, such as Ctrl Shift S.
+    internal string ShortcutOf(ToolbarButton button) => button.Keys.Replace("Mod", mac ? "Cmd" : "Ctrl", StringComparison.Ordinal).Replace('+', ' ');
 
-    private readonly string labelId = "rich-text-label-" + Guid.NewGuid().ToString("N");
-    private readonly string editorId = "rich-text-editor-" + Guid.NewGuid().ToString("N");
-    private readonly string textboxId = "rich-text-textbox-" + Guid.NewGuid().ToString("N");
-    private readonly string messageId = "rich-text-message-" + Guid.NewGuid().ToString("N");
+    // The parts of the field are named after its control, as the library and the core editors' frame name them.
+    private readonly string ownTextboxId = "rich-text-" + Guid.NewGuid().ToString("N");
+
+    private string textboxId => Parts?.Id ?? ownTextboxId;
+
+    private string labelId => textboxId + "__label";
+
+    private string errorId => textboxId + "__error";
+
+    private string helpId => textboxId + "__help";
     private readonly string hintId = "rich-text-hint-" + Guid.NewGuid().ToString("N");
+    private readonly string styleMenuId = "rich-text-style-" + Guid.NewGuid().ToString("N");
+    private readonly string linkPopoverId = "rich-text-link-" + Guid.NewGuid().ToString("N");
+    private readonly string entryPopoverId = "rich-text-entry-" + Guid.NewGuid().ToString("N");
+    private readonly string mediaDialogId = "rich-text-media-" + Guid.NewGuid().ToString("N");
+    private readonly string blockDialogId = "rich-text-block-" + Guid.NewGuid().ToString("N");
 
     private ElementReference host;
     private ElementReference toolbar;
@@ -228,10 +259,8 @@
 
     private bool linkOpen;
     private bool linkExisted;
-    private bool focusLink;
     private string? linkHref;
     private string? linkError;
-    private CmsTextInput? linkInput;
 
     // The kinds of node the module reports as selected.
     private const string MediaKind = "media";
@@ -260,21 +289,29 @@
     private RichTextBlockDialog? blockDialog;
 
     private bool entryOpen;
-    private bool focusEntry;
     private EntryReference? entryCurrent;
     private string? entryType;
     private List<SchemaTypeDescription> linkTypes = [];
-    private CmsSelect? entryTypeSelect;
-    private CmsButton? entryChooseButton;
-
-    // A short status under the editor, such as media not being enabled in the site.
-    private string? notice;
 
     private bool HasToolbar => !ReadOnly && !unavailable && !unsupported;
 
     private bool HasBlocks => Field.Settings["blocks"] is JsonArray { Count: > 0 };
 
     private bool Shows(ToolbarButton button) => button.Command != BlockKind || HasBlocks;
+
+    private string? PopoverOf(ToolbarButton button) => button.Command switch
+    {
+        "link" => linkPopoverId,
+        "entryLink" => entryPopoverId,
+        _ => null,
+    };
+
+    // The text style at the selection, or none when it spans several or is in another block, such as a list's.
+    private string? CurrentStyle => Styles.FirstOrDefault(style => active.Contains(style.Command))?.Command;
+
+    private string StyleText => Styles.FirstOrDefault(style => style.Command == CurrentStyle) is { } style ? L[style.Resource] : L["RichText.Toolbar.Style"];
+
+    private string StyleLabel => CurrentStyle is null ? L["RichText.Toolbar.Style"] : L["RichText.Toolbar.StyleCurrent", StyleText];
 
     private IReadOnlyList<SchemaTypeDescription> BlockTypes =>
         schema is null || Field.Settings["blocks"] is not JsonArray names
@@ -291,14 +328,17 @@
 
     private static string? NameOf(JsonNode? node) => node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
 
-    private string FrameClass => ErrorText is null ? "rich-text-frame" : "rich-text-frame rich-text-frame-invalid";
-
     private string JsonText => Value?.ToJsonString(IndentedJson) ?? "";
 
     private static readonly System.Text.Json.JsonSerializerOptions IndentedJson = new() { WriteIndented = true };
 
+    // A help of the schema may be blank, which is no help.
+    private bool HasHelp => !string.IsNullOrWhiteSpace(Help);
+
+    // The error and the help describe the text alone, not its group too, so that they are read once; the text adds the hint
+    // of the toolbar.
     private string? DescribedBy =>
-        string.Join(' ', new[] { ErrorText is null && Help is null ? null : messageId, HasToolbar ? hintId : null }.OfType<string>()) is { Length: > 0 } ids ? ids : null;
+        string.Join(' ', new[] { ErrorText is null ? null : errorId, HasHelp ? helpId : null, HasToolbar ? hintId : null }.OfType<string>()) is { Length: > 0 } ids ? ids : null;
 
     // The form waits for this before a save or a publish, so a change the module holds back while typing goes with it.
     public override async ValueTask FlushAsync()
@@ -339,7 +379,7 @@
     // dialog's opener.
     private const int DialogFocusDelay = 100;
 
-    // Focus back in the text, at the node a dialog or a picker inserted or edited, once the dialog has closed.
+    // Focus back in the text, at the node a dialog, a popover or a picker inserted or edited, once it has closed.
     private async Task FocusAfterDialogAsync()
     {
         if (editor is not null)
@@ -347,6 +387,18 @@
             await editor.InvokeVoidAsync("focus", DialogFocusDelay);
         }
     }
+
+    // A popover or a dialog is not drawn while the field is read-only, so none is left open to show again when it can be
+    // changed.
+    protected override void OnParametersSet()
+    {
+        if (ReadOnly)
+        {
+            CloseAll();
+        }
+    }
+
+    private void CloseAll() => (linkOpen, entryOpen, mediaOpen, blockOpen) = (false, false, false, false);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -361,24 +413,6 @@
         }
 
         await TellAsync();
-        if (focusLink && linkInput is not null)
-        {
-            focusLink = false;
-            await linkInput.FocusAsync();
-        }
-
-        if (focusEntry && entryOpen)
-        {
-            focusEntry = false;
-            if (entryTypeSelect is not null)
-            {
-                await entryTypeSelect.FocusAsync();
-            }
-            else if (entryChooseButton is not null)
-            {
-                await entryChooseButton.FocusAsync();
-            }
-        }
     }
 
     [JSInvokable]
@@ -408,7 +442,7 @@
     public Task OnCommandRequestedAsync(string action) =>
         action is "entryLink" or MediaKind or BlockKind && Buttons.Any(button => button.Command == action && Shows(button)) ? ToolbarAsync(action) : Task.CompletedTask;
 
-    // Enter, or a double click, on a selected media or inline block.
+    // Enter, a double click or the button of the row, on a media or inline block.
     [JSInvokable]
     public async Task OnKeptRequestedAsync()
     {
@@ -444,8 +478,9 @@
             // A few reads at a time, each shown as it comes: GET /media takes no list of ids.
             foreach (var chunk in newMedia.Chunk(MediaReads))
             {
+                // A failed read does not replace what the picker gave of an asset just chosen.
                 var read = await Task.WhenAll(chunk.Select(async id => (Id: id, Preview: await ReadMediaAsync(reader, id))));
-                foreach (var (id, preview) in read)
+                foreach (var (id, preview) in read.Where(item => item.Preview != MediaPreview.Failed || !previews.ContainsKey(item.Id)))
                 {
                     await ShowMediaAsync(id, preview);
                 }
@@ -518,7 +553,9 @@
             toldDescribedBy = DescribedBy;
             toldInvalid = ErrorText is not null;
             toolbarRendered = !ReadOnly;
-            var options = new EditorOptions(!ReadOnly, textboxId, labelId, DescribedBy, ContentLocale, TextDirection, toldInvalid, new KeptLabels(L["RichText.Kept.Media"], L["RichText.Kept.InlineBlock"], L["RichText.Media.Missing"], L["RichText.Media.Unavailable"], L["RichText.Media.Failed"], L["RichText.EntryLink.Unknown"]), BlockLabels(), BlockShapes.Of(schema));
+            var labels = new KeptLabels(L["RichText.Kept.Media"], L["RichText.Kept.InlineBlock"], L["RichText.Media.Missing"], L["RichText.Media.Unavailable"],
+                L["RichText.Media.Failed"], L["RichText.EntryLink.Unknown"], L["RichText.Kept.Alt"]);
+            var options = new EditorOptions(!ReadOnly, textboxId, labelId, DescribedBy, ContentLocale, TextDirection, toldInvalid, labels, BlockLabels(), BlockShapes.Of(schema), NodeIcons);
             var created = await module.InvokeAsync<IJSObjectReference?>("create", host, ReadOnly ? null : toolbar, reference, known?.ToJsonString(), options);
             if (created is null)
             {
@@ -535,6 +572,19 @@
             }
 
             editor = created;
+
+            // What was read while the module was still creating the editor, which reports its references as it starts.
+            foreach (var (id, preview) in previews)
+            {
+                await editor.InvokeVoidAsync("setMedia", id.ToString("D"), preview);
+            }
+
+            foreach (var (key, title) in titles)
+            {
+                var parts = key.Split('/', 2);
+                await editor.InvokeVoidAsync("setEntryTitle", parts[0], parts[1], title);
+            }
+
             StateHasChanged();
             await TellAsync();
         }
@@ -551,6 +601,9 @@
             starting = false;
         }
     }
+
+    // The drawings of the icons a media or block row of the text shows, as FlIcon draws them.
+    private static readonly NodeIconSet NodeIcons = new(FlIcons.Pencil.Content, FlIcons.Box.Content, FlIcons.TriangleAlert.Content, FlIcons.Image.Content, FlIcons.File.Content);
 
     private string Direction => $"{ContentLocale}|{TextDirection}";
 
@@ -638,6 +691,17 @@
         }
     }
 
+    // A button that names its popover opens it natively, and the popover's toggle reads the selection.
+    private Task PressAsync(ToolbarButton button) => PopoverOf(button) is null ? ToolbarAsync(button.Command) : Task.CompletedTask;
+
+    private async Task ChooseStyleAsync(string? command)
+    {
+        if (command is not null && command != CurrentStyle)
+        {
+            await ToolbarAsync(command);
+        }
+    }
+
     private async Task<SchemaDescription?> ReadSchemaAsync()
     {
         if (Services.GetService<IAdminSchema>() is not { } source)
@@ -659,6 +723,10 @@
         schema?.Blocks.ToDictionary(type => type.Name, RichTextReferences.TypeLabel, StringComparer.Ordinal) ?? [];
 
     private async Task<OpenKept?> KeptAsync() => OpenKept.From(editor is null ? null : await editor.InvokeAsync<KeptNode?>("kept"));
+
+    // A short report of what was done or could not be, such as media not being enabled in the site.
+    private void Notify(string text, FlTone tone = FlTone.Neutral) =>
+        Services.GetService<IFlToastService>()?.Show(new FlToastMessage { Title = text, Tone = tone });
 
     // The media half's picker, found once: IAdminPluginServices loads the half the first time, and finds none while the
     // media plugin is not enabled in the site.
@@ -755,6 +823,18 @@
     private string EntryTitle(EntryReference entry) =>
         L["RichText.EntryLink.Current", titles.GetValueOrDefault($"{entry.Type}/{entry.Id}") ?? L["RichText.EntryLink.Unknown"].Value];
 
+    // The popover opens from its button, natively, or from the shortcut; either way it starts from the link at the selection.
+    private Task OnEntryToggledAsync(bool open)
+    {
+        if (open)
+        {
+            return OpenEntryLinkAsync();
+        }
+
+        entryOpen = false;
+        return Task.CompletedTask;
+    }
+
     private async Task OpenEntryLinkAsync()
     {
         if (editor is null || ReadOnly)
@@ -762,11 +842,12 @@
             return;
         }
 
+        entryOpen = true;
         schema ??= await ReadSchemaAsync();
         linkTypes = [.. schema?.Types ?? []];
         entryCurrent = await editor.InvokeAsync<EntryReference?>("entryLink");
         entryType = entryCurrent is not null && linkTypes.Any(type => type.Name == entryCurrent.Type) ? entryCurrent.Type : linkTypes.FirstOrDefault()?.Name;
-        (linkOpen, entryOpen, focusEntry, notice) = (false, true, true, null);
+        linkOpen = false;
         StateHasChanged();
     }
 
@@ -816,15 +897,7 @@
     private async Task CloseEntryLinkAsync()
     {
         entryOpen = false;
-        await FocusAsync();
-    }
-
-    private async Task OnEntryKeyDownAsync(KeyboardEventArgs args)
-    {
-        if (args.Key == "Escape")
-        {
-            await CloseEntryLinkAsync();
-        }
+        await FocusAfterDialogAsync();
     }
 
     // The media button opens the selected media, or the media half's picker for a new one at the selection.
@@ -843,12 +916,10 @@
 
         if (await FindMediaPickerAsync() is not { } picker)
         {
-            notice = L["RichText.Media.Disabled"];
-            StateHasChanged();
+            Notify(L["RichText.Media.Disabled"], FlTone.Warning);
             return;
         }
 
-        notice = null;
         var chosen = await picker.PickAsync(new MediaPickerRequest { Locale = ContentLocale }, life.Token);
         if (chosen is [var item, ..] && editor is not null)
         {
@@ -859,17 +930,20 @@
         await FocusAfterDialogAsync();
     }
 
+    // What the picker gives is shown at once. It has no size: the read the reference starts gives it, and a read already made
+    // keeps it.
     private async Task RememberAsync(MediaPickerItem item)
     {
-        asked.Add($"media:{item.Id:D}");
+        var size = previews.GetValueOrDefault(item.Id) is { State: MediaPreview.Ready } read ? read.Size : null;
         var source = item.ThumbnailUrl ?? (item.MimeType.StartsWith("image/", StringComparison.Ordinal) ? item.Url : null);
         var reader = Services.GetService<IManagementApi>() is { } api ? new RichTextReferences(api, Services.GetService<AdminConfiguration>()) : null;
-        await ShowMediaAsync(item.Id, new MediaPreview(MediaPreview.Ready, source is null ? null : reader?.Resolve(source) ?? source, item.FileName, item.Alt));
+        await ShowMediaAsync(item.Id, new MediaPreview(MediaPreview.Ready, source is null ? null : reader?.Resolve(source) ?? source, item.FileName, item.Alt,
+            item.MimeType, item.Width, item.Height, size));
     }
 
     private void OpenMedia(OpenKept kept)
     {
-        (mediaKept, mediaOpen, notice) = (kept, true, null);
+        (mediaKept, mediaOpen) = (kept, true);
         StateHasChanged();
     }
 
@@ -890,7 +964,7 @@
             await editor.InvokeAsync<bool>("updateKept", attrs.ToJsonString());
         }
 
-        mediaOpen = false;
+        await CloseDialogsAsync();
     }
 
     // Another asset in place of the node's; the alternative text and the title of the old one go with it.
@@ -904,7 +978,7 @@
         if (await FindMediaPickerAsync() is not { } picker)
         {
             mediaOpen = false;
-            notice = L["RichText.Media.Disabled"];
+            Notify(L["RichText.Media.Disabled"], FlTone.Warning);
             return;
         }
 
@@ -930,7 +1004,13 @@
             await editor.InvokeAsync<bool>("removeKept");
         }
 
+        await CloseDialogsAsync();
+    }
+
+    private async Task CloseDialogsAsync()
+    {
         (mediaOpen, blockOpen) = (false, false);
+        await FocusAfterDialogAsync();
     }
 
     // The block button opens the selected inline block, or a new one: of the field's one type at once, or of a type chosen first.
@@ -949,7 +1029,6 @@
 
         schema ??= await ReadSchemaAsync();
         blockKept = null;
-        notice = null;
         if (BlockTypes.Count == 1)
         {
             await InsertBlockAsync(BlockTypes[0]);
@@ -957,13 +1036,17 @@
         }
 
         blockOpen = BlockTypes.Count > 0;
-        notice = blockOpen ? null : L["RichText.Block.NoTypes"].Value;
+        if (!blockOpen)
+        {
+            Notify(L["RichText.Block.NoTypes"], FlTone.Warning);
+        }
+
         StateHasChanged();
     }
 
     private void OpenBlock(OpenKept kept)
     {
-        (blockKept, blockOpen, notice) = (kept, true, null);
+        (blockKept, blockOpen) = (kept, true);
         StateHasChanged();
     }
 
@@ -1006,8 +1089,19 @@
         if (editor is not null && OpenKept.From(await editor.InvokeAsync<KeptNode?>("duplicateKept")) is { } copy)
         {
             blockKept = copy;
-            notice = L["RichText.Block.Duplicated"];
+            Notify(L["RichText.Block.Duplicated"], FlTone.Success);
         }
+    }
+
+    private Task OnLinkToggledAsync(bool open)
+    {
+        if (open)
+        {
+            return OpenLinkAsync();
+        }
+
+        linkOpen = false;
+        return Task.CompletedTask;
     }
 
     private async Task OpenLinkAsync()
@@ -1017,11 +1111,11 @@
             return;
         }
 
+        linkOpen = true;
         linkHref = await editor.InvokeAsync<string?>("link");
         linkExisted = linkHref is not null;
         linkError = null;
-        linkOpen = true;
-        focusLink = true;
+        entryOpen = false;
         StateHasChanged();
     }
 
@@ -1054,15 +1148,7 @@
     private async Task CloseLinkAsync()
     {
         linkOpen = false;
-        await FocusAsync();
-    }
-
-    private async Task OnLinkKeyDownAsync(KeyboardEventArgs args)
-    {
-        if (args.Key == "Escape")
-        {
-            await CloseLinkAsync();
-        }
+        await FocusAfterDialogAsync();
     }
 
     private async Task OnAddressKeyDownAsync(KeyboardEventArgs args)
@@ -1076,6 +1162,7 @@
     // The editor goes, without a word to the form, when the value the form set is one it cannot hold whole.
     private async Task StopAsync()
     {
+        CloseAll();
         if (editor is { } created)
         {
             editor = null;
@@ -1084,11 +1171,15 @@
         }
     }
 
-    internal sealed record EditorOptions(bool Editable, string TextboxId, string LabelledBy, string? DescribedBy, string? Lang, string Dir, bool Invalid, KeptLabels Labels, IReadOnlyDictionary<string, string> BlockLabels, BlockShapes? BlockFields);
+    internal sealed record EditorOptions(bool Editable, string TextboxId, string LabelledBy, string? DescribedBy, string? Lang, string Dir, bool Invalid, KeptLabels Labels,
+        IReadOnlyDictionary<string, string> BlockLabels, BlockShapes? BlockFields, NodeIconSet Icons);
 
     internal sealed record PendingChange(bool Changed, string? Value);
 
-    internal sealed record KeptLabels(string Media, string InlineBlock, string MediaMissing, string MediaUnavailable, string MediaFailed, string EntryLink);
+    // Alt is the second line of a media row, "Alternative text: {0}".
+    internal sealed record KeptLabels(string Media, string InlineBlock, string MediaMissing, string MediaUnavailable, string MediaFailed, string EntryLink, string Alt);
+
+    internal sealed record NodeIconSet(string Pencil, string Box, string Alert, string Image, string File);
 
     // A media or inline block as the module describes it: its kind, its attributes as JSON and its path in the document.
     internal sealed record KeptNode(string Kind, string Attrs, string Path);

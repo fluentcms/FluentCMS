@@ -6,7 +6,7 @@
   "adminRange": "[1.0.0,2.0.0)",
   "assembly": "FluentCms-Plugin1.Admin",
   "pages": [
-    { "type": "FluentCms_Plugin1.Admin.StarterPage", "route": "/starter-plugin", "permission": "starter-plugin.notes.manage" }
+    { "type": "FluentCms_Plugin1.Admin.StarterPage", "route": "/starter-plugin", "permission": "starter-plugin.notes.manage", "allResources": true }
   ],
   "menuItems": [
     {
@@ -15,9 +15,10 @@
       "labels": { "en": "Notes" },
       "route": "/starter-plugin",
       "section": "content",
-      "icon": "document",
+      "icon": "file-text",
       "order": 100,
-      "permission": "starter-plugin.notes.manage"
+      "permission": "starter-plugin.notes.manage",
+      "allResources": true
     }
   ],
   "settingsPages": [

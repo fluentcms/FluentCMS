@@ -2,15 +2,14 @@ using System.Net;
 using System.Text.Json.Nodes;
 using AngleSharp.Dom;
 using Bunit;
-using FluentCMS.Admin.Components;
 using FluentCMS.Admin.Forms;
 using FluentCMS.Admin.Interop;
 using FluentCMS.Admin.Localization;
 using FluentCMS.Admin.Shell;
 using FluentCMS.Admin.Tests.Authentication;
+using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.FluentUI.AspNetCore.Components;
 using Microsoft.JSInterop;
 using Shouldly;
 using Xunit;
@@ -125,6 +124,21 @@ public sealed class ShellTests : AdminTestContext
         Reloads().ShouldBeEmpty();
     }
 
+    // The reload ran in the language, so a later change of it may reload the tab again.
+    [Fact]
+    public async Task AStartInTheLanguageOfTheReloadTakesTheGuardOfTheReloadOut()
+    {
+        OfferCultures();
+        UseCultureCopy("fr");
+        Management.Preferences["culture"] = "fr";
+        await Storage.SetAsync(TabStorageKeys.CultureReload, "fr");
+
+        Load();
+
+        Context.Status.ShouldBe(ShellStatus.Ready);
+        Storage.Items.ShouldNotContainKey(TabStorageKeys.CultureReload);
+    }
+
     // A key or a service account has no preferences, so nothing is kept in the browser for it.
     [Fact]
     public void WithoutPreferencesTheLanguageIsTheOneTheAppStartedIn()
@@ -141,40 +155,62 @@ public sealed class ShellTests : AdminTestContext
     }
 
     [Fact]
-    public void TheSidebarListsTheCollectionsAndThenTheSingletonsInSchemaOrderWithGlobalTypesMarked()
+    public void AUserWithNoSiteGetsThePageThatSaysSo()
     {
-        Management.SetTypes(MainSite, Type("article"), Type("site-settings", "singleton"), Type("tag", scope: "global"), Type("author", displayName: "Writers"));
+        Management.Sites.Clear();
 
         var app = Load();
 
-        var sidebar = app.Find(".shell-sidebar nav[aria-label='Main']");
-        Sections(sidebar).ShouldBe(["Collections", "Singletons"]);
-        Links(sidebar).ShouldBe(["", "content/article", "content/tag", "content/author", "content/site-settings"]);
-        sidebar.QuerySelectorAll("a.cms-nav-link").Select(link => link.TextContent.Trim()).ShouldBe(["Home", "Article", "Tag Global", "Writers", "Site settings"]);
+        app.Find("main#shell-main h1").TextContent.ShouldBe("You have no site");
+        app.FindAll("#user-menu-button").ShouldHaveSingleItem();
+        app.Find(".fl-app-shell__header .fl-app-shell__brand").TextContent.Trim().ShouldBe("FluentCMS");
+        app.FindAll("#admin-nav, .fl-app-shell__menu, #site-menu-button, #palette-button, .fl-breadcrumb").ShouldBeEmpty();
+        Management.Count("me/access").ShouldBe(0);
+        Management.Count("schema").ShouldBe(0);
+    }
+
+    [Fact]
+    public void TheNavigationListsTheCollectionsAndThenTheSingletonsInSchemaOrderWithGlobalTypesMarked()
+    {
+        Management.SetTypes(MainSite, Type("article"), Type("site-settings", "singleton"), Type("tag", scope: "global"), Type("author", displayName: "Writers"));
+        Management.Grant(MainSite, ["schema.read"]);
+
+        var app = Load();
+
+        Sections(app).ShouldBe(["Collections", "Singletons"]);
+        Links(app).ShouldBe(["", "content/article", "content/tag", "content/author", "content/site-settings"]);
+        Labels(app).ShouldBe(["Home", "Article", "Tag", "Writers", "Site settings"]);
+        app.FindAll("#admin-nav .fl-navigation__badge").Select(badge => badge.TextContent).ShouldBe(["Global shared by all sites"]);
     }
 
     // AddFluentCmsAdmin<TResources> gives the app's resources, which name a type before the admin's resources and the schema.
     [Fact]
-    public void TheAppsOwnResourcesNameAContentType()
+    public async Task TheAppsOwnResourcesNameAContentType()
     {
         Services.AddSingleton(new AdminAppResources(typeof(TeamResources)));
         Management.SetTypes(MainSite, Type("article", displayName: "Articles"), Type("author", displayName: "Writers"));
+        Management.Grant(MainSite, ["schema.read"]);
 
         var app = Load();
 
-        app.Find(".shell-sidebar nav[aria-label='Main']").QuerySelectorAll("a.cms-nav-link").Select(link => link.TextContent.Trim())
-            .ShouldBe(["Home", "Stories", "Writers"]);
+        Labels(app).ShouldBe(["Home", "Stories", "Writers"]);
+
+        // A half reads the same names through IAdminSchema, since its own resources do not hold the app's texts.
+        var schema = Services.GetRequiredService<IAdminSchema>();
+        var types = (await schema.GetSchemaAsync(Xunit.TestContext.Current.CancellationToken)).Types;
+        types.Select(schema.TypeLabel).ShouldBe(["Stories", "Writers"]);
     }
 
     [Fact]
     public void ATypeTheAccessDoesNotListIsLeftOut()
     {
         Management.SetTypes(MainSite, Type("article"), Type("secret"));
+        Management.Grant(MainSite, ["schema.read"]);
         Management.Access[MainSite]["types"]!.AsObject().Remove("secret");
 
         var app = Load();
 
-        Links(app.Find(".shell-sidebar")).ShouldBe(["", "content/article"]);
+        Links(app).ShouldBe(["", "content/article"]);
     }
 
     [Fact]
@@ -191,53 +227,229 @@ public sealed class ShellTests : AdminTestContext
                 new("mcp/clients", "Shell.Sidebar.Settings", AdminMenuSection.Settings, Permission: "mcp.manage", Plugin: "mcp"),
             ],
         });
+        Management.Grant(MainSite, ["schema.read", "users.manage"]);
         Management.Plugins[MainSite] = [Plugin("media", enabled: true), Plugin("webhooks", enabled: false), Plugin("mcp", enabled: true)];
 
         var app = Load();
 
-        var sidebar = app.Find(".shell-sidebar");
-        Links(sidebar).ShouldBe(["", "media", "users"]);
-        Sections(sidebar).ShouldBe(["Media", "Administration"]);
+        Links(app).ShouldBe(["", "media", "users"]);
+        Sections(app).ShouldBe(["Media", "Manage"]);
+        app.FindAll("#admin-nav summary.fl-navigation__link .fl-navigation__label").Select(group => group.TextContent).ShouldBe(["Administration"]);
     }
 
+    // Without the schema the navigation has no type; the start page says why.
     [Fact]
-    public void AUserWithNoSiteGetsThePageThatSaysSo()
-    {
-        Management.Sites.Clear();
-
-        var app = Load();
-
-        app.Find("main#main h1").TextContent.ShouldBe("You have no site");
-        app.FindAll(".shell-sidebar").ShouldBeEmpty();
-        app.FindAll("fluent-menu-button").ShouldHaveSingleItem();
-        Management.Count("me/access").ShouldBe(0);
-        Management.Count("schema").ShouldBe(0);
-    }
-
-    [Fact]
-    public void AUserWithoutSchemaReadGetsASidebarWithoutTypesAndANotice()
+    public void AUserWithoutSchemaReadGetsANavigationWithoutTypes()
     {
         Management.SetTypes(MainSite, Type("article"));
         Management.Grant(MainSite, []);
 
         var app = Load();
 
-        app.Find("main .shell-notice").TextContent.ShouldBe("Your roles in this site do not let you read its content types, so none are listed.");
-        Links(app.Find(".shell-sidebar")).ShouldBe([""]);
+        Links(app).ShouldBe([""]);
         Management.Count("schema").ShouldBe(0);
-        app.Find("main h1").TextContent.ShouldBe("FluentCMS admin");
+    }
+
+    // A grant limited to locales: the user reads content in en and fr and stands in de, which shows none. In the place of the
+    // types the navigation offers the other two, each a link to the page in it; the palette does not.
+    [Fact]
+    public void ALocaleWithNoContentOffersTheLocalesThatHaveSomeInTheNavigationOnly()
+    {
+        LimitContentToEnglishAndFrench();
+
+        var app = Load("?locale=de");
+
+        app.WaitForAssertion(() => Sections(app).ShouldBe(["No content in DE"]));
+        app.FindAll("#admin-nav-elsewhere a.fl-navigation__link").Select(link => (
+            link.QuerySelector(".fl-navigation__label")!.TextContent,
+            link.QuerySelector(".fl-navigation__badge")!.TextContent,
+            link.GetAttribute("hreflang"))).ShouldBe([("Switch to English", "EN", "en"), ("Switch to Français", "FR", "fr")]);
+        Links(app).ShouldBe(["", "?locale=en", "?locale=fr"]);
+        app.FindComponent<FlCommandPalette>().Instance.Items.Select(item => item.Label).ShouldBe(["Home", "Account"]);
+
+        Navigation.NavigateTo(app.FindAll("#admin-nav-elsewhere a")[1].GetAttribute("href")!);
+
+        app.WaitForAssertion(() => Links(app).ShouldBe(["", "content/article"]));
+        Context.ContentLocale.ShouldBe("fr");
+        app.FindAll("#admin-nav-elsewhere").ShouldBeEmpty();
     }
 
     [Fact]
-    public void ASchemaReadRefusedAnywayGivesTheNotice()
+    public void ALocaleWithContentOffersNoOtherAndReadsNoOtherLocalesAccess()
     {
-        Management.SetTypes(MainSite, Type("article"));
-        Management.RefusesSchema = true;
+        LimitContentToEnglishAndFrench();
 
         var app = Load();
 
-        app.Find("main .shell-notice");
-        Links(app.Find(".shell-sidebar")).ShouldBe([""]);
+        Links(app).ShouldBe(["", "content/article"]);
+        app.FindAll("#admin-nav-elsewhere").ShouldBeEmpty();
+        Management.Count("me/access").ShouldBe(1);
+    }
+
+    [Fact]
+    public void ASiteWhoseLocalesHaveNoContentOffersNoOtherLocale()
+    {
+        Management.AddLocale(MainSite, "fr", 1);
+        Management.AddLocale(MainSite, "de", 2);
+        Management.Grant(MainSite, ["schema.read"]);
+
+        var app = Load("?locale=de");
+
+        app.WaitForAssertion(() => Context.ContentLocale.ShouldBe("de"));
+        Links(app).ShouldBe([""]);
+        app.FindAll("#admin-nav-elsewhere, #admin-nav .fl-navigation__heading").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void ASiteWithOneLocaleOffersNoOtherLocale()
+    {
+        Management.SetTypes(MainSite, Type("article"));
+        Management.Grant(MainSite, ["schema.read"]);
+        Management.Access[MainSite]["types"]!.AsObject().Clear();
+
+        var app = Load();
+
+        Links(app).ShouldBe([""]);
+        app.FindAll("#admin-nav-elsewhere").ShouldBeEmpty();
+        Management.Count("me/access").ShouldBe(1);
+    }
+
+    // The access lists the role's types, but without the schema the user reads none in any locale: the page says why.
+    [Fact]
+    public void AUserWithoutSchemaReadIsOfferedNoOtherLocale()
+    {
+        Management.AddLocale(MainSite, "fr", 1);
+        Management.AddLocale(MainSite, "de", 2);
+        Management.SetTypes(MainSite, Type("article"));
+        Management.Grant(MainSite, []);
+
+        var app = Load();
+
+        Links(app).ShouldBe([""]);
+        app.FindAll("#admin-nav-elsewhere").ShouldBeEmpty();
+        Management.Count("me/access").ShouldBe(1);
+    }
+
+    // The first site's read of its locales, which finds content in fr, ends after a switch to a site that stands in the same
+    // locale and has fr without content: it is not shown there.
+    [Fact]
+    public async Task AnOfferReadForTheSiteBeforeASwitchIsNotShownInTheNext()
+    {
+        Management.AddSite(Shop, "Shop", "shop");
+        Management.AddLocale(MainSite, "fr", 1);
+        Management.AddLocale(Shop, "fr", 1);
+        Management.SetTypes(MainSite, Type("article"));
+        Management.SetTypes(Shop, Type("product"));
+        Management.Grant(MainSite, ["schema.read"]);
+        Management.Grant(Shop, ["schema.read"]);
+        Management.LocaleAccess[(MainSite, "fr")] = Management.Access[MainSite].DeepClone().AsObject();
+        Management.Access[MainSite]["types"]!.AsObject().Clear();
+        Management.Access[Shop]["types"]!.AsObject().Clear();
+        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var holding = true;
+        var accessReads = 0;
+        Management.HoldPath = path => holding && path.EndsWith("/me/access", StringComparison.Ordinal) && Interlocked.Increment(ref accessReads) > 1 ? held.Task : null;
+        var app = Load();
+        app.WaitForAssertion(() => Management.Count("me/access").ShouldBe(3));
+        var firstSite = app.InvokeAsync(Context.LocalesWithContentAsync);
+
+        holding = false;
+        ChooseSite(app, "Shop");
+        app.WaitForAssertion(() => (Context.Site!.Id, Context.Status, Management.Count("me/access")).ShouldBe((Shop, ShellStatus.Ready, 6)));
+        held.SetResult();
+
+        (await firstSite).ShouldBe(["fr"]);
+        await app.InvokeAsync(() => { });
+        app.FindAll("#admin-nav-elsewhere").ShouldBeEmpty();
+    }
+
+    // A change raised while the access of a new locale is read does not judge that locale by the access of the one before.
+    [Fact]
+    public async Task WhileTheAccessOfANewLocaleIsReadNoOtherLocaleIsOffered()
+    {
+        LimitContentToEnglishAndFrench();
+        var app = Load("?locale=de");
+        app.WaitForAssertion(() => Sections(app).ShouldBe(["No content in DE"]));
+        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Management.HoldPath = path => path.EndsWith("/me/access", StringComparison.Ordinal) ? held.Task : null;
+
+        Navigation.NavigateTo(app.FindAll("#admin-nav-elsewhere a")[1].GetAttribute("href")!);
+        app.WaitForAssertion(() => Context.ContentLocale.ShouldBe("fr"));
+        var navigation = app.FindComponent<AdminNavigation>();
+        var renders = navigation.RenderCount;
+        await app.InvokeAsync(Context.ReadPluginsAsync);
+
+        navigation.WaitForState(() => navigation.RenderCount > renders);
+        app.FindAll("#admin-nav-elsewhere").ShouldBeEmpty();
+
+        held.SetResult();
+        app.WaitForAssertion(() => Links(app).ShouldBe(["", "content/article"]));
+    }
+
+    // The header's menu holds every enabled locale of the site in its order, the content locale checked, and each item is the
+    // page in view in that locale: a link, so that a form's unsaved guard asks, which keeps the page's path and query.
+    [Fact]
+    public void TheHeadersContentLocaleMenuLinksToThePageInViewInEachLocale()
+    {
+        LimitContentToEnglishAndFrench();
+
+        var app = Load("account?tab=sessions");
+
+        app.Find("#locale-menu-button").GetAttribute("aria-label").ShouldBe("Content locale: EN, English");
+        app.FindAll("#locale-menu [role=menuitemradio]").Select(item => (
+            item.QuerySelector(".fl-menu__text")!.ChildNodes[0].TextContent.Trim(),
+            item.GetAttribute("aria-checked"),
+            item.GetAttribute("hreflang"),
+            Navigation.ToBaseRelativePath(Navigation.ToAbsoluteUri(item.GetAttribute("href")).ToString()))).ShouldBe(
+        [
+            ("English", "true", "en", "account?tab=sessions&locale=en"),
+            ("Français", "false", "fr", "account?tab=sessions&locale=fr"),
+            ("Deutsch", "false", "de", "account?tab=sessions&locale=de"),
+        ]);
+
+        Navigation.NavigateTo("account?tab=sessions&locale=fr");
+
+        app.WaitForAssertion(() => app.Find("#locale-menu-button").GetAttribute("aria-label").ShouldBe("Content locale: FR, Français"));
+        app.FindAll("#locale-menu [role=menuitemradio]").Select(item => item.GetAttribute("aria-checked")).ShouldBe(["false", "true", "false"]);
+    }
+
+    [Fact]
+    public void ASiteWithOneLocaleHasNoContentLocaleMenu()
+    {
+        var app = Load();
+
+        app.FindAll("#locale-menu-button, #locale-menu").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void TheLinksToTheLocalesWithContentKeepThePathAndTheQueryOfThePage()
+    {
+        LimitContentToEnglishAndFrench();
+
+        var app = Load("account?tab=sessions&locale=de");
+
+        app.WaitForAssertion(() => Sections(app).ShouldBe(["No content in DE"]));
+        Links(app).ShouldBe(["", "account?tab=sessions&locale=en", "account?tab=sessions&locale=fr"]);
+    }
+
+    // A read of the locales' access in which one locale failed is not kept: the next change reads again, and the locale
+    // left out the first time is offered.
+    [Fact]
+    public async Task ALocaleWhoseAccessFailedToBeReadIsReadAgainAndThenOffered()
+    {
+        LimitContentToEnglishAndFrench();
+        var failures = 1;
+        Management.Respond = (request, path, body) =>
+            path == "me/access" && request.Headers.TryGetValues("X-Cms-Locale", out var locales) && locales.Single() == "fr" && Interlocked.Decrement(ref failures) >= 0
+                ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
+                : null;
+
+        var app = Load("?locale=de");
+        app.WaitForAssertion(() => Links(app).ShouldBe(["", "?locale=en"]));
+
+        await app.InvokeAsync(Context.ReadPluginsAsync);
+
+        app.WaitForAssertion(() => Links(app).ShouldBe(["", "?locale=en", "?locale=fr"]));
     }
 
     [Fact]
@@ -246,17 +458,19 @@ public sealed class ShellTests : AdminTestContext
         Management.AddSite(Shop, "Shop", "shop");
         Management.SetTypes(MainSite, Type("article"), Type("author"));
         Management.SetTypes(Shop, Type("article"), Type("product"));
+        Management.Grant(MainSite, ["schema.read"]);
+        Management.Grant(Shop, ["schema.read"]);
         var app = Load("content/article");
         Management.Requests.Clear();
 
-        app.Find(".site-switcher select").Change(Shop.ToString("D"));
+        ChooseSite(app, "Shop");
 
-        app.WaitForAssertion(() => Links(app.Find(".shell-sidebar")).ShouldBe(["", "content/article", "content/product"]));
+        app.WaitForAssertion(() => Links(app).ShouldBe(["", "content/article", "content/product"]));
         Management.Requests.Where(request => !request.Path.StartsWith("content/", StringComparison.Ordinal))
             .ShouldBe([("me/access", Shop.ToString("D")), ("schema", Shop.ToString("D")), ("plugins", Shop.ToString("D"))], ignoreOrder: true);
         Navigation.Uri.ShouldEndWith("/content/article");
-        Storage[TabStorageKeys.Site].ShouldBe(Shop.ToString("D"));
-        app.FindAll("[role=status] > div").Select(message => message.TextContent).ShouldContain("Showing the site Shop");
+        Storage.Items[TabStorageKeys.Site].ShouldBe(Shop.ToString("D"));
+        app.FindAll("[aria-live=polite] > .fl-toast-region__announcement").Select(message => message.TextContent).ShouldContain("Showing the site Shop");
     }
 
     [Fact]
@@ -267,9 +481,182 @@ public sealed class ShellTests : AdminTestContext
         Management.SetTypes(Shop, Type("article"));
         var app = Load("content/author/0193a1b2-0000-7000-8000-000000000009");
 
-        app.Find(".site-switcher select").Change(Shop.ToString("D"));
+        ChooseSite(app, "Shop");
 
         app.WaitForAssertion(() => Navigation.Uri.ShouldBe(Navigation.BaseUri));
+    }
+
+    // The switch drops the page, so a switch with an unsaved form asks first, and a confirmed one gives the form up.
+    [Fact]
+    public void SwitchingSiteWithAnUnsavedFormAsksFirst()
+    {
+        Management.AddSite(Shop, "Shop", "shop");
+        var app = Load();
+        using var tracking = Services.GetRequiredService<IFormDraftStore>().Track(new UnsavedForm());
+
+        ChooseSite(app, "Shop");
+
+        var dialog = Dialog(app, "switch-site-dialog");
+        dialog.Instance.Open.ShouldBeTrue();
+        Context.Site!.Id.ShouldBe(MainSite);
+
+        dialog.FindAll("button").Single(button => button.TextContent.Trim() == "Switch site").Click();
+
+        app.WaitForAssertion(() => Context.Site!.Id.ShouldBe(Shop));
+        Services.GetRequiredService<IFormDraftStore>().HasUnsavedForms.ShouldBeFalse();
+        Document.Invocations["closeDialog"].Single().Arguments.ShouldBe(["shell-drawer"]);
+    }
+
+    // "Keep working" closes the question in the browser (command="close"), as Escape does; the dialog then reports it closed.
+    [Fact]
+    public async Task KeepingWorkingOnTheSiteQuestionLeavesTheSiteAndTheFormsAndASecondSwitchAsksAgain()
+    {
+        Management.AddSite(Shop, "Shop", "shop");
+        var app = Load();
+        using var tracking = Services.GetRequiredService<IFormDraftStore>().Track(new UnsavedForm());
+        ChooseSite(app, "Shop");
+        var dialog = Dialog(app, "switch-site-dialog");
+        var keep = dialog.FindAll("footer button").Single(button => button.TextContent.Trim() == "Keep working");
+        (keep.GetAttribute("command"), keep.GetAttribute("commandfor")).ShouldBe(("close", "switch-site-dialog"));
+
+        await app.InvokeAsync(() => dialog.Instance.OpenChanged.InvokeAsync(false));
+
+        dialog.Instance.Open.ShouldBeFalse();
+        Context.Site!.Id.ShouldBe(MainSite);
+        Storage.Items.GetValueOrDefault(TabStorageKeys.Site).ShouldNotBe(Shop.ToString("D"));
+        Services.GetRequiredService<IFormDraftStore>().HasUnsavedForms.ShouldBeTrue();
+        Document.Invocations.Count(call => call.Identifier == "closeDialog").ShouldBe(0);
+
+        ChooseSite(app, "Shop");
+
+        dialog.Instance.Open.ShouldBeTrue();
+        Context.Site!.Id.ShouldBe(MainSite);
+    }
+
+    [Fact]
+    public void SwitchingSiteWithoutUnsavedFormsClosesTheDrawer()
+    {
+        Management.AddSite(Shop, "Shop", "shop");
+        var app = Load();
+
+        ChooseSite(app, "Shop");
+
+        app.WaitForAssertion(() => Context.Site!.Id.ShouldBe(Shop));
+        Document.Invocations["closeDialog"].Single().Arguments.ShouldBe(["shell-drawer"]);
+    }
+
+    [Fact]
+    public void AUserWithOneSiteSeesItNamedWithNothingToSwitch()
+    {
+        var app = Load();
+
+        app.FindAll("#site-menu-button, #site-menu").ShouldBeEmpty();
+        app.Find("#admin-nav .fl-navigation__switcher .fl-visually-hidden").TextContent.ShouldBe("Site: Main, 1 locale");
+    }
+
+    [Theory]
+    [InlineData("", new[] { "Home" })]
+    [InlineData("content/article", new[] { "Content", "Article" })]
+    [InlineData("content/article/new", new[] { "Content", "Article", "New entry" })]
+    [InlineData("content/article/0193a1b2-0000-7000-8000-000000000009", new[] { "Content", "Article", "Entry" })]
+    [InlineData("content/site-settings", new[] { "Content", "Site settings" })]
+    [InlineData("account", new[] { "Account" })]
+    [InlineData("system/plugins", new[] { "System", "Plugin admin parts" })]
+    [InlineData("system/plugins/more", new string[0])]
+    [InlineData("content/secret", new string[0])]
+    [InlineData("no/such/page", new string[0])]
+    public void TheBreadcrumbsFollowTheRoute(string route, string[] expected)
+    {
+        Management.SetTypes(MainSite, Type("article", displayName: "Article"), Type("site-settings", "singleton"));
+        Management.Grant(MainSite, ["schema.read"]);
+
+        var app = Load(route);
+
+        app.FindAll("header .fl-breadcrumb li").Select(item => item.TextContent.Trim()).ShouldBe(expected);
+    }
+
+    // The palette goes where the navigation goes, and starts an entry in each collection the user may create in.
+    [Fact]
+    public void ThePaletteHoldsTheNavigationsDestinationsAndANewEntryInEachCollectionTheUserMayCreateIn()
+    {
+        Management.SetTypes(MainSite, Type("article"), Type("tag"), Type("site-settings", "singleton"));
+        Management.Grant(MainSite, ["schema.read"]);
+        Management.Access[MainSite]["types"]!["tag"]!["create"] = false;
+
+        var app = Load();
+
+        var palette = app.FindComponent<FlCommandPalette>().Instance;
+        palette.Items.Select(item => (item.Label, item.Group)).ShouldBe(
+        [
+            ("Home", "Go to"), ("Article", "Go to"), ("Tag", "Go to"), ("Site settings", "Go to"), ("Account", "Go to"),
+            ("New entry in Article", "New entry"),
+        ]);
+        palette.Items.Single(item => item.Label == "New entry in Article").Href.ShouldBe("content/article/new");
+    }
+
+    [Theory]
+    [InlineData(false, "Ctrl K")]
+    [InlineData(true, "⌘ K")]
+    public void TheKeyCapsOfThePalettesButtonFollowThePlatform(bool apple, string caps)
+    {
+        Document.Setup<bool>("isApplePlatform").SetResult(apple);
+
+        var app = Load();
+
+        app.WaitForAssertion(() => string.Join(' ', app.FindAll("#palette-button kbd").Select(key => key.TextContent)).ShouldBe(caps));
+        app.Find("#palette-button").GetAttribute("aria-keyshortcuts").ShouldBe("Control+K Meta+K");
+    }
+
+    // The theme is a group of choices in the user menu, checked as the shell's theme is.
+    [Fact]
+    public void TheThemeIsChosenInTheUserMenu()
+    {
+        var app = Load();
+        Themes(app).ShouldBe([("System theme", "true"), ("Light theme", "false"), ("Dark theme", "false")]);
+
+        MenuItem(app, "Dark theme").Click();
+
+        app.WaitForAssertion(() => Document.Invocations["setTheme"][^1].Arguments.ShouldBe(["dark"]));
+        Themes(app).ShouldBe([("System theme", "false"), ("Light theme", "false"), ("Dark theme", "true")]);
+    }
+
+    // With more than one interface language the user menu offers each, in itself and checked as the app is; a choice is
+    // saved to the preferences and the app reloads in it.
+    [Fact]
+    public void AnInterfaceLanguageChosenInTheUserMenuIsSavedAndTheAppReloadsInIt()
+    {
+        OfferCultures();
+        var app = Load("content/article?locale=en");
+        Languages(app).ShouldBe([("English", "true"), ("Français", "false")]);
+
+        MenuItem(app, "Français").Click();
+
+        app.WaitForAssertion(() => Reloads().ShouldHaveSingleItem().ShouldEndWith("content/article?locale=en"));
+        Management.Calls.ShouldContain(call => call.Method == HttpMethod.Patch && call.Path == "me/preferences" && call.Body == """{"culture":"fr"}""");
+        CopyWrites().ShouldBe(["fr"]);
+    }
+
+    [Fact]
+    public void AnInterfaceLanguageThatCouldNotBeSavedSaysSoInAToastAndTheAppStaysInItsLanguage()
+    {
+        OfferCultures();
+        Management.Answer = (method, path) => method == HttpMethod.Patch && path == "me/preferences" ? new HttpResponseMessage(HttpStatusCode.InternalServerError) : null;
+        var app = Load();
+
+        MenuItem(app, "Français").Click();
+
+        app.WaitForAssertion(() => app.Find(".fl-toast--danger .fl-toast__title").TextContent.ShouldBe("The interface language could not be saved, so the admin stays in this one."));
+        Reloads().ShouldBeEmpty();
+        CopyWrites().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void WithOneInterfaceLanguageTheUserMenuOffersNone()
+    {
+        var app = Load();
+
+        Languages(app).ShouldBeEmpty();
+        app.FindAll("#user-menu .fl-menu__label").Select(label => label.TextContent).ShouldNotContain("Interface language");
     }
 
     [Fact]
@@ -304,7 +691,7 @@ public sealed class ShellTests : AdminTestContext
         Context.Site!.Id.ShouldBe(third);
         Context.Status.ShouldBe(ShellStatus.Ready);
         Context.Allows("shop.manage").ShouldBeFalse();
-        app.WaitForAssertion(() => Links(app.Find(".shell-sidebar")).ShouldBe(["", "content/event"]));
+        app.WaitForAssertion(() => Links(app).ShouldBe(["", "content/event"]));
     }
 
     [Fact]
@@ -322,38 +709,13 @@ public sealed class ShellTests : AdminTestContext
         seen.ShouldBe([(ShellStatus.Loading, Shop, false), (ShellStatus.Failed, Shop, false)]);
         Context.Access.Allows("users.manage").ShouldBeFalse();
         app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("The admin could not load"));
-        app.FindAll(".shell-sidebar").ShouldBeEmpty();
 
         Management.Unavailable = false;
-        app.Find("main fluent-button").Click();
+        app.Find("main button").Click();
 
         app.WaitForAssertion(() => Context.Status.ShouldBe(ShellStatus.Ready));
         Context.Site!.Id.ShouldBe(Shop);
         Context.Allows("users.manage").ShouldBeTrue();
-    }
-
-    [Fact]
-    public void AUserWithOneSiteHasNoSwitcher()
-    {
-        var app = Load();
-
-        app.FindAll(".site-switcher").ShouldBeEmpty();
-    }
-
-    [Theory]
-    [InlineData("content/article", new[] { "Content", "Article" })]
-    [InlineData("content/article/new", new[] { "Content", "Article", "New entry" })]
-    [InlineData("content/article/0193a1b2-0000-7000-8000-000000000009", new[] { "Content", "Article", "0193a1b2-0000-7000-8000-000000000009" })]
-    [InlineData("content/site-settings", new[] { "Content", "Site settings" })]
-    [InlineData("system/components", new[] { "System", "Components" })]
-    [InlineData("", new string[0])]
-    public void TheBreadcrumbsFollowTheRoute(string route, string[] expected)
-    {
-        Management.SetTypes(MainSite, Type("article", displayName: "Article"));
-
-        var app = Load(route);
-
-        app.FindAll("main > nav.cms-breadcrumb li").Select(item => item.TextContent.Trim()).ShouldBe(expected);
     }
 
     [Fact]
@@ -365,10 +727,9 @@ public sealed class ShellTests : AdminTestContext
         var app = Render<AdminApp>();
 
         app.Find("main [role=status]").TextContent.ShouldBe("Loading the admin…");
-        app.FindAll(".shell-sidebar").ShouldBeEmpty();
-        app.FindAll("main h1").ShouldBeEmpty();
+        app.FindAll("main h1, #admin-nav a.fl-navigation__link").ShouldBeEmpty();
         Management.Hold.SetResult();
-        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("FluentCMS admin"));
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldEndWith(", ada"));
     }
 
     [Fact]
@@ -379,13 +740,13 @@ public sealed class ShellTests : AdminTestContext
         app.Find("main h1").TextContent.ShouldBe("The admin could not load");
 
         Management.Unavailable = false;
-        app.Find("main button, main fluent-button").Click();
+        app.Find("main button").Click();
 
-        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("FluentCMS admin"));
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldEndWith(", ada"));
     }
 
     [Fact]
-    public void WithNobodySignedInTheLayoutShowsNoNavigationAndCallsNoApi()
+    public void WithNobodySignedInTheLayoutShowsNoUserMenuAndCallsNoApi()
     {
         UseSignInFlow();
         Start();
@@ -394,83 +755,25 @@ public sealed class ShellTests : AdminTestContext
         var app = Render<AdminApp>();
 
         app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The sign-in did not complete"));
-        app.FindAll(".shell-sidebar, .shell-header-end, .shell-open-navigation, nav").ShouldBeEmpty();
-        app.Find("header a.shell-home");
+        app.FindAll("#user-menu-button, #user-menu, nav").ShouldBeEmpty();
         Management.Requests.ShouldBeEmpty();
     }
 
     [Fact]
-    public void TheButtonOfANarrowWindowOpensTheNavigationInADrawerThatANavigationCloses()
+    public void ASignedOutAddressUnderAuthenticationHasTheBrandInTheShellsHeaderAndCallsNoApi()
     {
-        Management.SetTypes(MainSite, Type("article"));
-        var app = Load();
-        var drawer = app.FindComponent<CmsDrawer>();
-        drawer.Instance.Open.ShouldBeFalse();
-        drawer.Find("nav[aria-label='Main']");
+        UseSignInFlow();
+        Start();
+        Navigation.NavigateTo("authentication/elsewhere");
 
-        app.Find(".shell-open-navigation fluent-button").Click();
+        var app = Render<AdminApp>();
 
-        drawer.Instance.Open.ShouldBeTrue();
-        Navigation.NavigateTo("content/article");
-        app.WaitForAssertion(() => app.FindComponent<CmsDrawer>().Instance.Open.ShouldBeFalse());
-    }
-
-    // The library gives focus back to the drawer's opener once it has closed, after the page moved it to its heading, so the
-    // layout moves it to the heading again; a drawer the user dismissed leaves focus on the opener (#3178).
-    [Fact]
-    public async Task ANavigationFromTheDrawerEndsWithFocusOnThePageHeading()
-    {
-        Management.SetTypes(MainSite, Type("article"));
-        var app = Load();
-        app.Find(".shell-open-navigation fluent-button").Click();
-        var host = DrawerHost(app);
-
-        await host.TriggerEventAsync("ondialogtoggle", new DialogToggleEventArgs { Id = host.Id, NewState = "closed" });
-
-        HeadingFocuses().ShouldBe(0);
-
-        app.Find(".shell-open-navigation fluent-button").Click();
-        Navigation.NavigateTo("content/article");
-        var focused = HeadingFocuses();
-        await DrawerHost(app).TriggerEventAsync("ondialogtoggle", new DialogToggleEventArgs { Id = host.Id, NewState = "closed" });
-
-        HeadingFocuses().ShouldBe(focused + 1);
-    }
-
-    [Fact]
-    public void TheThemeFollowsTheSystemUntilTheUserChoosesAndTheChoiceIsKeptInTheBrowser()
-    {
-        var app = Load();
-        app.Find(".cms-root").HasAttribute("data-cms-theme").ShouldBeFalse();
-        Themes(app).ShouldBe([("System theme", "true"), ("Light theme", "false"), ("Dark theme", "false")]);
-
-        Choose(app, "Dark theme");
-
-        app.WaitForAssertion(() => app.Find(".cms-root").GetAttribute("data-cms-theme").ShouldBe("dark"));
-        JSInterop.VerifyInvoke("localStorage.setItem").Arguments.ShouldBe([ThemeStorageInterop.Key, "dark"]);
-        Themes(app).ShouldBe([("System theme", "false"), ("Light theme", "false"), ("Dark theme", "true")]);
-
-        Choose(app, "System theme");
-
-        app.WaitForAssertion(() => app.Find(".cms-root").HasAttribute("data-cms-theme").ShouldBeFalse());
-        JSInterop.VerifyInvoke("localStorage.removeItem").Arguments.ShouldBe([ThemeStorageInterop.Key]);
-    }
-
-    // The library raises the change of the item before as it unchecks it, and of the chosen one as its state is drawn; neither
-    // takes the choice back (#3178).
-    [Fact]
-    public void AThemeChoiceDoesNotFlipBackAsTheOtherItemsAreUnchecked()
-    {
-        var app = Load();
-
-        Choose(app, "Dark theme");
-        app.WaitForAssertion(() => app.Find(".cms-root").GetAttribute("data-cms-theme").ShouldBe("dark"));
-        Change(MenuItem(app, "System theme"), isChecked: false);
-        Change(MenuItem(app, "Dark theme"), isChecked: true);
-
-        app.Find(".cms-root").GetAttribute("data-cms-theme").ShouldBe("dark");
-        Themes(app).ShouldBe([("System theme", "false"), ("Light theme", "false"), ("Dark theme", "true")]);
-        JSInterop.Invocations.Count(call => call.Identifier == "localStorage.setItem").ShouldBe(1);
+        app.WaitForAssertion(() => app.Find("main#shell-main h1").TextContent.ShouldBe("Page not found"));
+        var brand = app.Find(".fl-app-shell__header .fl-app-shell__brand");
+        brand.TextContent.Trim().ShouldBe("FluentCMS");
+        brand.GetAttribute("href").ShouldBe("");
+        app.FindAll("#user-menu-button, #admin-nav").ShouldBeEmpty();
+        Management.Requests.ShouldBeEmpty();
     }
 
     [Fact]
@@ -478,9 +781,28 @@ public sealed class ShellTests : AdminTestContext
     {
         JSInterop.Setup<string?>("localStorage.getItem", ThemeStorageInterop.Key).SetResult("light");
 
-        var app = Load();
+        Load();
 
-        app.WaitForAssertion(() => app.Find(".cms-root").GetAttribute("data-cms-theme").ShouldBe("light"));
+        Document.Invocations["setTheme"].ShouldAllBe(call => (string?)call.Arguments[0] == "light");
+        Document.Invocations["setTheme"].ShouldNotBeEmpty();
+    }
+
+    [Fact]
+    public async Task TheThemeFollowsTheSystemUntilOneIsChosenAndTheChoiceIsKeptInTheBrowser()
+    {
+        var app = Load();
+        var theme = Services.GetRequiredService<ShellTheme>();
+        Document.Invocations["setTheme"].ShouldHaveSingleItem().Arguments.ShouldBe([null]);
+
+        await app.InvokeAsync(() => theme.ChooseAsync(FlTheme.Dark));
+
+        app.WaitForAssertion(() => Document.Invocations["setTheme"][^1].Arguments.ShouldBe(["dark"]));
+        JSInterop.VerifyInvoke("localStorage.setItem").Arguments.ShouldBe([ThemeStorageInterop.Key, "dark"]);
+
+        await app.InvokeAsync(() => theme.ChooseAsync(null));
+
+        app.WaitForAssertion(() => Document.Invocations["setTheme"][^1].Arguments.ShouldBe([null]));
+        JSInterop.VerifyInvoke("localStorage.removeItem").Arguments.ShouldBe([ThemeStorageInterop.Key]);
     }
 
     [Theory]
@@ -491,24 +813,23 @@ public sealed class ShellTests : AdminTestContext
     {
         JSInterop.Setup<string?>("localStorage.getItem", ThemeStorageInterop.Key).SetResult(stored);
 
-        var app = Load();
+        Load();
 
-        app.Find(".cms-root").HasAttribute("data-cms-theme").ShouldBeFalse();
-        Themes(app)[0].ShouldBe(("System theme", "true"));
+        Document.Invocations["setTheme"].ShouldHaveSingleItem().Arguments.ShouldBe([null]);
     }
 
     // As in a private window that refuses storage: the choice applies to the page and is not kept.
     [Fact]
-    public void AStorageThatThrowsLeavesTheThemeToThePage()
+    public async Task AStorageThatThrowsLeavesTheThemeToThePage()
     {
         JSInterop.Setup<string?>("localStorage.getItem", ThemeStorageInterop.Key).SetException(new JSException("The storage is blocked."));
         JSInterop.SetupVoid("localStorage.setItem", _ => true).SetException(new JSException("The storage is blocked."));
         var app = Load();
-        app.Find(".cms-root").HasAttribute("data-cms-theme").ShouldBeFalse();
+        Document.Invocations["setTheme"].ShouldHaveSingleItem().Arguments.ShouldBe([null]);
 
-        Choose(app, "Dark theme");
+        await app.InvokeAsync(() => Services.GetRequiredService<ShellTheme>().ChooseAsync(FlTheme.Dark));
 
-        app.WaitForAssertion(() => app.Find(".cms-root").GetAttribute("data-cms-theme").ShouldBe("dark"));
+        app.WaitForAssertion(() => Document.Invocations["setTheme"][^1].Arguments.ShouldBe(["dark"]));
     }
 
     [Fact]
@@ -516,10 +837,10 @@ public sealed class ShellTests : AdminTestContext
     {
         var app = Load();
 
-        app.Find("fluent-menu-button").TextContent.Trim().ShouldBe("ada");
-        Choose(app, "Account");
-
-        Navigation.Uri.ShouldBe(Navigation.BaseUri + UserMenu.AccountRoute);
+        app.Find("#user-menu-button .fl-visually-hidden").TextContent.ShouldBe("ada. Open the user menu");
+        var account = app.FindAll("#user-menu [role=menuitem]")[0];
+        account.GetAttribute("href").ShouldBe("account");
+        account.QuerySelector(".fl-menu__description")!.TextContent.ShouldBe("ada@example.com");
     }
 
     [Fact]
@@ -527,40 +848,64 @@ public sealed class ShellTests : AdminTestContext
     {
         var app = Load();
 
-        Choose(app, "Sign out");
+        MenuItem(app, "Sign out").Click();
 
-        ((SignedInTestSession)Services.GetRequiredService<FluentCMS.Admin.Authentication.IAdminSession>()).SignOuts.ShouldBe(1);
+        Session.SignOuts.ShouldBe(1);
     }
 
     [Fact]
     public void SigningOutWithAnUnsavedFormAsksFirst()
     {
         var app = Load();
-        var session = (SignedInTestSession)Services.GetRequiredService<FluentCMS.Admin.Authentication.IAdminSession>();
         using var tracking = Services.GetRequiredService<IFormDraftStore>().Track(new UnsavedForm());
 
-        Choose(app, "Sign out");
+        MenuItem(app, "Sign out").Click();
 
-        var dialog = app.FindComponents<CmsDialog>().Single(found => found.Instance.Title == "Sign out with unsaved changes?");
+        var dialog = Dialog(app, "sign-out-dialog");
         dialog.Instance.Open.ShouldBeTrue();
-        session.SignOuts.ShouldBe(0);
+        dialog.Instance.Title.ShouldBe("Sign out with unsaved changes?");
+        Session.SignOuts.ShouldBe(0);
 
-        dialog.FindAll("fluent-button").Single(button => button.TextContent.Trim() == "Sign out").Click();
+        dialog.FindAll("footer button").Single(button => button.TextContent.Trim() == "Sign out").Click();
 
-        session.SignOuts.ShouldBe(1);
+        Session.SignOuts.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task KeepingWorkingOnTheSignOutQuestionLeavesTheSessionAndTheFormsAndASecondSignOutAsksAgain()
+    {
+        var app = Load();
+        using var tracking = Services.GetRequiredService<IFormDraftStore>().Track(new UnsavedForm());
+        MenuItem(app, "Sign out").Click();
+        var dialog = Dialog(app, "sign-out-dialog");
+        var keep = dialog.FindAll("footer button").Single(button => button.TextContent.Trim() == "Keep working");
+        (keep.GetAttribute("command"), keep.GetAttribute("commandfor")).ShouldBe(("close", "sign-out-dialog"));
+
+        await app.InvokeAsync(() => dialog.Instance.OpenChanged.InvokeAsync(false));
+
+        dialog.Instance.Open.ShouldBeFalse();
+        Session.SignOuts.ShouldBe(0);
+        Session.User.ShouldNotBeNull();
+        Context.Site!.Id.ShouldBe(MainSite);
+        Services.GetRequiredService<IFormDraftStore>().HasUnsavedForms.ShouldBeTrue();
+
+        MenuItem(app, "Sign out").Click();
+
+        dialog.Instance.Open.ShouldBeTrue();
+        Session.SignOuts.ShouldBe(0);
     }
 
     private static string Main => MainSite.ToString("D");
 
     [Fact]
-    public void AnOverlayIsDrawnInTheThemeAfterThePageUntilItsHandleIsDisposed()
+    public void AnOverlayIsDrawnAfterThePageUntilItsHandleIsDisposed()
     {
         var app = Load();
         var overlays = Services.GetRequiredService<IAdminOverlays>();
 
         IDisposable shown = null!;
         app.InvokeAsync(() => shown = overlays.Show(builder => builder.AddMarkupContent(0, "<p id=\"picker\">Picker</p>")));
-        app.WaitForAssertion(() => app.Find("#picker").Closest(".cms-root").ShouldNotBeNull());
+        app.WaitForAssertion(() => app.Find("#picker").Closest(".fl-app-shell").ShouldBeNull());
 
         app.InvokeAsync(() => { shown.Dispose(); shown.Dispose(); });
         app.WaitForAssertion(() => app.FindAll("#picker").ShouldBeEmpty());
@@ -570,33 +915,45 @@ public sealed class ShellTests : AdminTestContext
     public void AnOverlayWithoutTheShellToDrawItFailsAtOnce() =>
         Should.Throw<InvalidOperationException>(() => new AdminOverlays().Show(builder => builder.AddMarkupContent(0, "<p>Picker</p>")));
 
-    private static IElement DrawerHost(IRenderedComponent<AdminApp> app) =>
-        app.FindAll("fluent-drawer").Single(drawer => drawer.GetAttribute("aria-label") == "Navigation");
+    private SignedInTestSession Session => (SignedInTestSession)Services.GetRequiredService<FluentCMS.Admin.Authentication.IAdminSession>();
 
-    private int HeadingFocuses() => Document.Invocations.Count(call => call.Identifier == "focusHeading");
+    // The routes of the navigation's links, Home's as the empty route.
+    private string[] Links(IRenderedComponent<AdminApp> app) =>
+        [.. app.FindAll("#admin-nav a.fl-navigation__link").Select(link => Navigation.ToBaseRelativePath(Navigation.ToAbsoluteUri(link.GetAttribute("href")).ToString()))];
+
+    private static string[] Labels(IRenderedComponent<AdminApp> app) =>
+        [.. app.FindAll("#admin-nav a.fl-navigation__link .fl-navigation__label").Select(label => label.TextContent)];
+
+    private static string[] Sections(IRenderedComponent<AdminApp> app) =>
+        [.. app.FindAll("#admin-nav .fl-navigation__heading").Select(heading => heading.TextContent)];
 
     private static IElement MenuItem(IRenderedComponent<AdminApp> app, string text) =>
-        app.FindAll("fluent-menu-item").Single(item => item.TextContent.Trim().StartsWith(text, StringComparison.Ordinal));
+        app.FindAll(".fl-menu [role^=menuitem]").Single(item => item.QuerySelector(".fl-menu__text")!.ChildNodes[0].TextContent.Trim() == text);
 
     // The theme items as assistive technology has them: radio items with their state.
     private static (string, string?)[] Themes(IRenderedComponent<AdminApp> app) =>
-        [.. app.FindAll("fluent-menu-item[role=menuitemradio]").Select(item => (item.TextContent.Trim(), item.GetAttribute("aria-checked")))];
+        [.. app.FindAll("#user-menu [role=menuitemradio]").Select(item => (item.TextContent.Trim(), item.GetAttribute("aria-checked")))];
 
-    // The library raises the item's click from its menu's change event, which carries a radio item's new state.
-    private static void Choose(IRenderedComponent<AdminApp> app, string text)
+    // The interface languages as assistive technology has them: radio items after the theme's, with their state.
+    private static (string, string?)[] Languages(IRenderedComponent<AdminApp> app) => Themes(app)[3..];
+
+    private static void ChooseSite(IRenderedComponent<AdminApp> app, string name) =>
+        app.FindAll("#site-menu [role=menuitemradio]").Single(item => item.QuerySelector(".fl-menu__text")!.ChildNodes[0].TextContent.Trim() == name).Click();
+
+    private static IRenderedComponent<FlDialog> Dialog(IRenderedComponent<AdminApp> app, string id) =>
+        app.FindComponents<FlDialog>().Single(dialog => dialog.Find("dialog").Id == id);
+
+    // A site in en, fr and de whose one type the user may read in en and fr only.
+    private void LimitContentToEnglishAndFrench()
     {
-        var item = MenuItem(app, text);
-        Change(item, item.GetAttribute("role") == "menuitemradio" ? true : null);
+        Management.AddLocale(MainSite, "fr", 1);
+        Management.AddLocale(MainSite, "de", 2);
+        Management.SetTypes(MainSite, Type("article"));
+        Management.Grant(MainSite, ["schema.read"]);
+        var none = Management.Access[MainSite].DeepClone().AsObject();
+        none["types"] = new JsonObject();
+        Management.LocaleAccess[(MainSite, "de")] = none;
     }
-
-    private static void Change(IElement item, bool? isChecked) =>
-        item.TriggerEvent("onmenuitemchange", new MenuItemEventArgs { Id = item.Id, Checked = isChecked });
-
-    private static string[] Links(IElement sidebar) =>
-        [.. sidebar.QuerySelectorAll("a.cms-nav-link").Select(link => link.GetAttribute("href")!)];
-
-    private static string[] Sections(IElement sidebar) =>
-        [.. sidebar.QuerySelectorAll(".cms-nav-section-title").Select(title => title.TextContent)];
 
     // A second culture, as config.json may offer once one ships.
     private void OfferCultures() => Services.AddSingleton(new InterfaceCultureOptions { Offered = ["en", "fr"], Default = "en" });

@@ -170,39 +170,17 @@ public sealed class AdminHostingTests : IAsyncDisposable
         icu.StatusCode.ShouldBe(HttpStatusCode.OK);
         icu.Content.Headers.ContentType!.MediaType.ShouldBe("application/octet-stream");
 
-        using var styles = await client.GetAsync(new Uri("/admin/_content/FluentCMS.Admin.Components/cms.css", UriKind.Relative), Token);
+        using var styles = await client.GetAsync(new Uri("/admin/_content/FluentCMS.Components/fluentcms-components.css", UriKind.Relative), Token);
         styles.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        using var ownStyles = await client.GetAsync(new Uri("/admin/_content/FluentCMS.Admin/fluentcms-admin.css", UriKind.Relative), Token);
+        ownStyles.StatusCode.ShouldBe(HttpStatusCode.OK);
 
         foreach (var path in new[] { "/admin/_framework/missing.js", "/admin/_framework/missing", "/admin/_content/missing", "/admin/missing.png", "/admin/config.json.gz", "/_framework/blazor.webassembly.js" })
         {
             using var missing = await client.GetAsync(new Uri(path, UriKind.Relative), Token);
             missing.StatusCode.ShouldBe(HttpStatusCode.NotFound, path);
         }
-    }
-
-    // The component library's icon assemblies run in the browser only: the host's output and its deps.json leave them out,
-    // and the app's files keep them, as the app needs (#3178).
-    [Fact]
-    public async Task TheHostLeavesOutTheIconAssembliesOfTheComponentLibraryAndServesTheAppsCopies()
-    {
-        const string Icons = "Microsoft.FluentUI.AspNetCore.Components.Icons";
-        var configuration = typeof(AdminHostingTests).Assembly.GetCustomAttribute<AssemblyConfigurationAttribute>()!.Configuration;
-        var root = new DirectoryInfo(AppContext.BaseDirectory);
-        while (!File.Exists(Path.Combine(root.FullName, "FluentCMS.slnx")))
-        {
-            root = root.Parent!;
-        }
-
-        var output = Path.Combine(root.FullName, "src", "FluentCMS.Host", "bin", configuration, "net10.0");
-        Directory.EnumerateFiles(output, Icons + "*").ShouldBeEmpty();
-        (await File.ReadAllTextAsync(Path.Combine(output, "FluentCMS.Host.deps.json"), Token)).ShouldNotContain(Icons);
-
-        await _host.StartAsync(AdminSettings());
-        using var client = _host.Client();
-        var icons = FrameworkRoute(".wasm", immutable: true, prefix: $"_framework/{Icons}.Regular.");
-        using var file = await client.GetAsync(new Uri("/admin/" + icons, UriKind.Relative), Token);
-        file.StatusCode.ShouldBe(HttpStatusCode.OK, icons);
-        file.Content.Headers.ContentType!.MediaType.ShouldBe("application/wasm");
     }
 
     // Forty cold loads of the app's files from one address stay under the static files limit and leave the coarse limit to the

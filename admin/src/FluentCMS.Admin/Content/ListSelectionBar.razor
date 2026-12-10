@@ -1,0 +1,356 @@
+@* The selection bar of a list (spec 4.13; admin/design/list-selection.html): the count, "Select all N that match" as soon as
+   a row is selected, and the bulk actions as buttons, Publish, Unpublish and Move to trash for what the caller may do with
+   the type in the content locale, and the actions of the admin halves under "More actions" (decided in slice S2). A
+   selection of all that match is read as ids first, at most 1000 in the list's order, so that the confirmation names exactly
+   what is acted on. Each action is confirmed with its name, the type, the count and the locales it acts in, the safe choice
+   first and focused, and is then handed with exactly the entries it names to the bulk progress service, which runs it in
+   its dialog. *@
+@using FluentCMS.Admin.Actions
+@using Microsoft.Extensions.Logging
+@implements IDisposable
+@inject AdminContext Context
+@inject AdminPlugins Plugins
+@inject BulkProgressService Bulk
+@inject DocumentInterop Document
+@inject ILogger<ListSelectionBar> Logger
+@inject IStringLocalizer<AdminResources> L
+
+<div class="fl-toolbar fl-toolbar--selection" role="group" aria-label="@L["Content.List.Selection"]">
+    <span class="fl-toolbar__count" role="status">@(AllMatching ? L["Content.List.AllMatchingSelected", Number(Total)] : L["Content.List.Selected", Number(Selected.Count)])</span>
+    @if (!AllMatching && Total > Selected.Count)
+    {
+        <button class="fl-link fl-link--standalone" type="button" @onclick="OnSelectAllMatching">@L["Content.List.SelectAllMatching", Number(Total)]</button>
+    }
+    <span class="fl-divider fl-divider--vertical" role="separator" aria-orientation="vertical"></span>
+    <div class="fl-toolbar__group">
+        @foreach (var item in Offered.Where(item => item.Operation is not null))
+        {
+            <FlButton @key="item.Key" Danger="@(item.Operation == BulkOperation.Delete)" Icon="@Icon(item)" aria-haspopup="dialog" OnClick="@(() => AskAsync(item))">@item.Label</FlButton>
+        }
+        @if (pluginActions.Count > 0)
+        {
+            <FlButton IconEnd="FlIcons.ChevronDown" popovertarget="bulk-menu" aria-haspopup="menu">@L["Content.Bulk.More"]</FlButton>
+            <FlMenu id="bulk-menu" Label="@L["Content.Bulk.More"]">
+                @foreach (var item in Offered.Where(item => item.Action is not null))
+                {
+                    <FlMenuItem @key="item.Key" Icon="@Icon(item)" OnClick="@(() => AskAsync(item))">@item.Label</FlMenuItem>
+                }
+            </FlMenu>
+        }
+    </div>
+    <div class="fl-toolbar__end">
+        <FlTooltip Text="@L["Content.List.ClearSelection"]" RepeatsName Placement="FlTooltipPlacement.Start" Context="tip">
+            <FlButton Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.X" Label="@L["Content.List.ClearSelection"]" OnClick="OnClear" @attributes="tip.Attributes" />
+        </FlTooltip>
+    </div>
+</div>
+
+<FlDialog id="confirm-bulk" Alert Size="@(AllMatching ? FlSize.Medium : FlSize.Small)" Title="@(asked?.Label ?? L["Content.Bulk.More"])" aria-describedby="confirm-bulk-text"
+          Open="@(asked is not null)" OpenChanged="@(open => { if (!open) CloseAsk(); })">
+    <ChildContent>
+        @if (asked is { } item)
+        {
+            @if (matching is null && AllMatching)
+            {
+                <p id="confirm-bulk-text" role="status">@(readFailed ? L["Content.Bulk.ReadFailed"] : L["Content.Bulk.Reading"])</p>
+            }
+            else
+            {
+                <p id="confirm-bulk-text">@Confirmation(item)</p>
+                @if (LocaleText(item) is { } locale)
+                {
+                    <p>@locale</p>
+                }
+                @if (AllMatching)
+                {
+                    <p>@L["Content.Bulk.FixedSet"]</p>
+                    @if (more)
+                    {
+                        <p>@L["Content.Bulk.FirstOnly", Number(BulkRunner.MaxEntries)]</p>
+                    }
+                    @if (FilterSummaries.Count > 0 || Search is not null)
+                    {
+                        <p class="fl-tag-list">
+                            <span class="fl-visually-hidden">@L["Content.Filter.Applied"]: </span>
+                            @foreach (var summary in FilterSummaries)
+                            {
+                                <FlTag Text="@summary" />
+                            }
+                            @if (Search is { } search)
+                            {
+                                <FlTag Text="@L["Content.Bulk.Search", search]" />
+                            }
+                        </p>
+                    }
+                    else
+                    {
+                        <p>@L["Content.Bulk.NoFilter"]</p>
+                    }
+                }
+            }
+        }
+    </ChildContent>
+    <Footer>
+        @if (asked is { } item)
+        {
+            <FlButton autofocus OnClick="CloseAsk">@L["Content.Bulk.ConfirmCancel"]</FlButton>
+            <FlButton Variant="FlButtonVariant.Primary" Danger="@(item.Operation == BulkOperation.Delete)" Icon="@Icon(item)" Disabled="@(Targets.Count == 0)"
+                      OnClick="@(() => RunAsync(item))">@item.Label</FlButton>
+        }
+    </Footer>
+</FlDialog>
+
+@code {
+    private string? pluginsOf;
+    private IReadOnlyList<(PluginBulkAction Declared, BulkActionBase Action)> pluginActions = [];
+    private BulkItem? asked;
+
+    // The site, content locale and type the ask was made in; a confirmation is never sent in another.
+    private string? askedScope;
+
+    // The ids of all that match, read when an action on them is asked for.
+    private IReadOnlyList<(Guid Id, string Label)>? matching;
+    private bool more;
+    private bool readFailed;
+
+    // The read of the ask shown; closing the ask cancels it, and a read of an earlier ask is dropped.
+    private CancellationTokenSource? reading;
+
+    // The run's dialog outlives a page the user left, which is then not read again.
+    private bool disposed;
+
+    private sealed record BulkItem(string Key, string Label, BulkOperation? Operation, PluginBulkAction? Declared = null, BulkActionBase? Action = null);
+
+    [Parameter, EditorRequired]
+    public SchemaTypeDescription Type { get; set; } = null!;
+
+    // The selected rows, in the order selected, with their labels.
+    [Parameter]
+    public IReadOnlyList<(Guid Id, string Label)> Selected { get; set; } = [];
+
+    // All that match the list's filters and search, which ReadMatching reads as ids.
+    [Parameter]
+    public bool AllMatching { get; set; }
+
+    [Parameter]
+    public long Total { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<string> FilterSummaries { get; set; } = [];
+
+    [Parameter]
+    public string? Search { get; set; }
+
+    // The ids and labels of all that match, in the list's order, one more than BulkRunner.MaxEntries at most.
+    [Parameter]
+    public Func<CancellationToken, Task<IReadOnlyList<(Guid Id, string Label)>>>? ReadMatching { get; set; }
+
+    [Parameter]
+    public EventCallback OnSelectAllMatching { get; set; }
+
+    [Parameter]
+    public EventCallback OnClear { get; set; }
+
+    // Once the run's dialog is closed: the entries to keep selected, those that failed, did not run or are not confirmed.
+    [Parameter]
+    public EventCallback<IReadOnlyList<(Guid Id, string Label)>> OnRan { get; set; }
+
+    private IReadOnlyList<(Guid Id, string Label)> Targets => AllMatching ? matching ?? [] : [.. Selected.DistinctBy(row => row.Id)];
+
+    private IReadOnlyList<BulkItem> Offered
+    {
+        get
+        {
+            List<BulkItem> items = [];
+            if (Context.ForType(Type.Name) is { } access)
+            {
+                if (access.Publish)
+                {
+                    items.Add(new("publish", L["Content.Bulk.Publish"], BulkOperation.Publish));
+                }
+
+                if (access.Unpublish)
+                {
+                    items.Add(new("unpublish", L["Content.Bulk.Unpublish"], BulkOperation.Unpublish));
+                }
+
+                if (access.Delete)
+                {
+                    items.Add(new("delete", L["Content.Bulk.Delete"], BulkOperation.Delete));
+                }
+            }
+
+            items.AddRange(pluginActions.Select(plugin => new BulkItem($"{plugin.Declared.Half.Name}/{plugin.Declared.Declared.Name}", plugin.Action.Label, null, plugin.Declared, plugin.Action)));
+            return items;
+        }
+    }
+
+    private string Scope => $"{Context.Site?.Id}/{Context.ContentLocale}/{Type.Name}";
+
+    // The bulk actions a list offers for a type before any is made: those of the caller's access and those the halves declare.
+    internal static bool AnyFor(AdminContext context, AdminPlugins plugins, string type) =>
+        context.ForType(type) is { } access && (access.Publish || access.Unpublish || access.Delete) || plugins.BulkActions(type).Count > 0;
+
+    // A half's actions are made once the type has a selection, which loads their halves; one that cannot be made is left out.
+    // Another site, content locale or type closes the confirmation, and drops its read of all that match.
+    protected override async Task OnParametersSetAsync()
+    {
+        var scope = Scope;
+        if (pluginsOf == scope)
+        {
+            return;
+        }
+
+        CloseAsk();
+        pluginsOf = scope;
+        pluginActions = [];
+        List<(PluginBulkAction, BulkActionBase)> made = [];
+        foreach (var declared in Plugins.BulkActions(Type.Name))
+        {
+            try
+            {
+                made.Add((declared, await Plugins.BulkActionAsync(declared, CancellationToken.None)));
+            }
+#pragma warning disable CA1031 // A half's action that cannot be made leaves the others and the list's own.
+            catch (Exception exception)
+#pragma warning restore CA1031
+            {
+                PluginLog.BulkActionNotCreated(Logger, declared.Half.Name, declared.Declared.Type, exception);
+            }
+        }
+
+        if (pluginsOf == scope)
+        {
+            pluginActions = made;
+        }
+    }
+
+    public void Dispose()
+    {
+        disposed = true;
+        CancelRead();
+    }
+
+    private static FlIconDefinition? Icon(BulkItem item) => item.Operation switch
+    {
+        BulkOperation.Publish => FlIcons.Send,
+        BulkOperation.Delete => FlIcons.Trash2,
+        _ => ShellNavigation.Named(item.Action?.Icon),
+    };
+
+    private void CloseAsk()
+    {
+        asked = null;
+        CancelRead();
+    }
+
+    private void CancelRead()
+    {
+        reading?.Cancel();
+        reading?.Dispose();
+        reading = null;
+    }
+
+    private async Task AskAsync(BulkItem item)
+    {
+        CancelRead();
+        (asked, askedScope, matching, more, readFailed) = (item, Scope, null, false, false);
+        if (!AllMatching || ReadMatching is null)
+        {
+            return;
+        }
+
+        var current = reading = new CancellationTokenSource();
+        StateHasChanged();
+        try
+        {
+            var read = await ReadMatching(current.Token);
+            if (reading == current)
+            {
+                more = read.Count > BulkRunner.MaxEntries;
+                matching = [.. read.Take(BulkRunner.MaxEntries).DistinctBy(row => row.Id)];
+            }
+        }
+        catch (OperationCanceledException) when (current.IsCancellationRequested)
+        {
+        }
+        catch (Exception failure) when (failure is ApiProblemException or HttpRequestException or TaskCanceledException or JsonException)
+        {
+            if (reading == current)
+            {
+                readFailed = true;
+            }
+        }
+    }
+
+    private string Confirmation(BulkItem item)
+    {
+        var type = AdminLabels.Type(Type, L);
+        if (item.Action is { } action && action.ConfirmationText(ActionContext()) is { Length: > 0 } own)
+        {
+            return own;
+        }
+
+        var name = item.Operation?.ToString() ?? "Plugin";
+        return AllMatching
+            ? L[$"Content.Bulk.ConfirmFilter.{name}", Number(Targets.Count), type, item.Label]
+            : L[$"Content.Bulk.Confirm.{name}", Number(Targets.Count), type, item.Label];
+    }
+
+    private static string Number(long value) => value.ToString("N0", System.Globalization.CultureInfo.CurrentCulture);
+
+    // Publish and unpublish act in the content locale, a move to the trash in every locale of the entries.
+    private string? LocaleText(BulkItem item) => (Type.Localized, item.Operation) switch
+    {
+        (true, BulkOperation.Delete) => L["Content.Bulk.EveryLocale"].Value,
+        (true, BulkOperation.Publish or BulkOperation.Unpublish) when Context.ContentLocale is { Length: > 0 } locale => L["Content.Bulk.OneLocale", ShellNavigation.LocaleName(locale)].Value,
+        _ => null,
+    };
+
+    private BulkActionContext ActionContext() => new()
+    {
+        Type = Type,
+        Ids = [.. Targets.Select(row => row.Id).Distinct()],
+        ContentLocale = Type.Localized ? Context.ContentLocale : null,
+    };
+
+    // The run gets the entries the confirmation named: the selection, or the ids of all that match read for this ask, so
+    // the run reads nothing again. Null from the service means nothing was sent, and the list and its selection stay.
+    private async Task RunAsync(BulkItem item)
+    {
+        if (asked != item)
+        {
+            return;
+        }
+
+        var targets = Targets;
+        var sameScope = askedScope == Scope;
+        CloseAsk();
+        if (targets.Count == 0 || !sameScope)
+        {
+            return;
+        }
+
+        var result = await Bulk.RunAsync(new BulkRunRequest
+        {
+            Type = Type,
+            Label = item.Label,
+            Operation = item.Operation,
+            Action = item.Action,
+            Declared = item.Declared,
+            Selected = targets,
+        });
+        if (result is null)
+        {
+            return;
+        }
+
+        // A list left during the run is not read again; the page shown then takes the focus, which the dialog's opener cannot.
+        if (!disposed)
+        {
+            await OnRan.InvokeAsync(result.Left);
+        }
+
+        await Document.FocusHeadingAsync(afterDialog: true);
+    }
+}

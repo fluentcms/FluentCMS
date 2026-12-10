@@ -1,0 +1,12 @@
+<Project>
+
+  <!-- FluentCMS.Components is a package at an exact version (Directory.Packages.props). A build with
+       -p:FluentCmsComponentsSource=<a checkout of FluentCMS.Components> references the project of that checkout in its
+       place, in every project that references the package, so that a change of the library is tried before a preview carries
+       it. A relative path is taken from this folder. Without the property nothing changes. -->
+  <ItemGroup Condition="'$(FluentCmsComponentsSource)' != '' And '@(PackageReference->WithMetadataValue('Identity', 'FluentCMS.Components'))' != ''">
+    <PackageReference Remove="FluentCMS.Components" />
+    <ProjectReference Include="$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '$(FluentCmsComponentsSource)', 'src', 'FluentCMS.Components', 'FluentCMS.Components.csproj'))" />
+  </ItemGroup>
+
+</Project>

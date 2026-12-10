@@ -63,9 +63,6 @@
   <data name="Diagnostics.Report.No" xml:space="preserve">
     <value>No</value>
   </data>
-  <data name="Diagnostics.Report.NameVersion" xml:space="preserve">
-    <value>{0} {1}</value>
-  </data>
   <data name="Diagnostics.Insecure.Heading" xml:space="preserve">
     <value>Insecure defaults</value>
   </data>
@@ -185,5 +182,41 @@
   </data>
   <data name="Diagnostics.Health.ReadFailed" xml:space="preserve">
     <value>The checks could not be run again; those shown are from before.</value>
+  </data>
+  <data name="Diagnostics.Health.Checks" xml:space="preserve">
+    <value>Health checks</value>
+  </data>
+  <data name="Diagnostics.Health.Note" xml:space="preserve">
+    <value>{0} checks in {1} ms</value>
+  </data>
+  <data name="Diagnostics.Health.ProblemsNote" xml:space="preserve">
+    <value>{0} check unhealthy, {1} degraded, of {2}</value>
+  </data>
+  <data name="Diagnostics.Migrations.UpToDate" xml:space="preserve">
+    <value>The database is up to date</value>
+  </data>
+  <data name="Diagnostics.Migrations.Streams" xml:space="preserve">
+    <value>In {0} streams</value>
+  </data>
+  <data name="Diagnostics.Schema.InStep" xml:space="preserve">
+    <value>In step</value>
+  </data>
+  <data name="Diagnostics.Schema.Differs" xml:space="preserve">
+    <value>Differs</value>
+  </data>
+  <data name="Diagnostics.Schema.InStepNote" xml:space="preserve">
+    <value>The code is what the database has</value>
+  </data>
+  <data name="Diagnostics.Schema.DiffersNote" xml:space="preserve">
+    <value>The code differs from the database</value>
+  </data>
+  <data name="Diagnostics.Schema.Changes" xml:space="preserve">
+    <value>Changes</value>
+  </data>
+  <data name="Diagnostics.Insecure.NoneNote" xml:space="preserve">
+    <value>No setting of a developer machine</value>
+  </data>
+  <data name="Diagnostics.Insecure.SomeNote" xml:space="preserve">
+    <value>Settings that only suit a developer machine</value>
   </data>
 </root>

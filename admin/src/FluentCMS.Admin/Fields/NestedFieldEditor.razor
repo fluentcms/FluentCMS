@@ -1,11 +1,12 @@
-@* The editor of a component or blocks field (spec 4.8). A single component is a group of its fields that collapses; a
-   repeatable component and a blocks field are lists of such groups with add, remove, collapse one or all, and an order
-   changed by drag, or by the buttons and Alt with the up and down arrows on an item's title (WCAG 2.5.7). A blocks field adds
-   by type from its union, leaving out a type that would nest deeper than the schema allows, and duplicates; a new or
-   duplicated block takes a fresh id, and a block keeps the id it was read with (ADR 0002). A collapsed block shows its first
-   text. A block with an error is open. Each item's fields are a BlockForm, whose errors are those at the item's path when
-   the errors came, so an error stays on its item after a move. A component or block whose type the schema does not have
-   shows its JSON read-only. *@
+@* The editor of a component or blocks field (spec 4.8; admin/design/entry-singleton.html). A single component is one section
+   of its fields that folds. A repeatable component and a blocks field are the library's sortable list, moved by the handle,
+   its keys and the arrow buttons: each item a section that opens, named by its type, its place and its first text, with a
+   menu that duplicates a block, moves the item and removes it; the section's summary is the item's header row, which keeps
+   the handle and the arrow buttons. Read-only, the list is the same, without them. A blocks field adds by type from a menu of its
+   union, leaving out a type that would nest deeper than the schema allows; a new or duplicated block takes a fresh id, and a
+   block keeps the id it was read with (ADR 0002). An item with an error is open. Each item's fields are a BlockForm, whose
+   errors are those at the item's path when the errors came, so an error stays on its item after a move. A component or block
+   whose type the schema does not have shows its JSON read-only. *@
 @inherits FieldEditorBase
 @inject SiteMetadata Metadata
 @inject IAnnouncer Announcer
@@ -17,138 +18,93 @@
 }
 @if (!IsBlocks && component is null)
 {
-    <JsonFieldView @ref="unknown" Field="@Field" Value="@Value" Errors="@Errors" Required="@Required" />
+    <JsonFieldView @ref="unknown" Field="@Field" Value="@Current" Errors="@Errors" Required="@Required" />
     return;
 }
-<fieldset @ref="group"
-          class="cms-field nested-field"
-          tabindex="-1"
-          aria-describedby="@DescribedBy"
-          @onfocusin="@focus.Entered"
-          @onfocusout="@(() => focus.LeftAsync(OnBlur))">
-    @if (!IsList)
+@if (!IsList)
+{
+    <FlDisclosure id="@id" tabindex="-1" Bordered="true" Open="@IsOpen(0)" OpenChanged="@(open => SetOpen("", open))" class="@Parts?.Class">
+        <Summary>@Label@if (Required)
+            {
+                @(" ")<span class="fl-field__required" aria-hidden="true">*</span>
+            }@Parts?.Mark</Summary>
+        <ChildContent>
+            @if (IsOpen(0))
+            {
+                @Body(0, Current as JsonObject)
+            }
+            @if (OwnErrors is { } errors)
+            {
+                <p class="fl-field__error"><FlIcon Icon="FlIcons.CircleAlert" Size="FlSize.Small" />@errors</p>
+            }
+            @if (FieldFrame.Shown(Help) is { } help)
+            {
+                <p class="fl-field__help">@help</p>
+            }
+            @if (Parts?.Actions is { } actions)
+            {
+                <div class="fl-cluster">@actions</div>
+            }
+        </ChildContent>
+    </FlDisclosure>
+    return;
+}
+<FieldFrame @ref="frame" Id="@id" Label="@Label" Group="true" HoldsEditors="true" Required="@Required" Error="@OwnErrors" Help="@Help" Focusable="@(ReadOnly || Addable.Count == 0)">
+    @if (Items.Count == 0)
     {
-        <legend class="cms-field-label">
-            <button @ref="toggles[KeyOf(0)]" type="button" class="nested-toggle" aria-expanded="@(IsOpen(0) ? "true" : "false")" @onclick="@(() => Toggle(0))">@Label</button>
-        </legend>
-        @if (IsOpen(0))
-        {
-            @Body(0, Value as JsonObject)
-        }
+        <p class="fl-field__help">@L["Content.Nested.None"]</p>
+    }
+    else if (ReadOnly)
+    {
+        @List
     }
     else
     {
-        <legend class="cms-field-label">
-            @Label
-            @if (Required)
+        <div @onfocusin="@focus.Entered" @onfocusout="@(() => focus.LeftAsync(OnBlur))">@List</div>
+    }
+    @if ((!ReadOnly && Addable.Count > 0) || Items.Count > 1)
+    {
+        <div class="fl-cluster" @onfocusin="@focus.Entered" @onfocusout="@(() => focus.LeftAsync(OnBlur))">
+            @if (!ReadOnly && IsBlocks && Addable.Count > 1)
             {
-                <span class="cms-field-required" aria-hidden="true"> *</span>
+                <FlButton @ref="addButton" id="@id" Icon="FlIcons.Plus" IconEnd="FlIcons.ChevronDown" popovertarget="@addMenuId" aria-haspopup="menu">@L["Content.Nested.AddBlock"]</FlButton>
+                <FlMenu id="@addMenuId" Label="@L["Content.Nested.Type"]">
+                    @foreach (var type in Addable)
+                    {
+                        <FlMenuItem Icon="FlIcons.Box" OnClick="@(() => AddAsync(type))">@AdminLabels.Type(type, L)</FlMenuItem>
+                    }
+                </FlMenu>
             }
-        </legend>
-        @if (Items.Count == 0)
-        {
-            <p class="nested-empty">@L["Content.Nested.None"]</p>
-        }
-        else
-        {
-            <ul class="nested-items">
-                @for (var index = 0; index < Items.Count; index++)
-                {
-                    var position = index;
-                    var key = KeyOf(position);
-                    var name = NameOf(position);
-                    @* Keyed by the item's key, so that its editors and their state go with it when it moves; focus, which a moved
-                       element loses, is given back after the render. *@
-                    <li @key="key"
-                        class="@(position == over && over != dragging ? "nested-item nested-drop" : "nested-item")"
-                        @ondragover="@(() => DragOver(position))"
-                        @ondragover:preventDefault="@CanOrder"
-                        @ondrop="@(() => DropAsync(position))">
-                        <div class="nested-head"
-                             data-drag-item="@(CanOrder ? "true" : null)"
-                             draggable="@(CanOrder ? "true" : null)"
-                             @ondragstart="@(() => dragging = position)"
-                             @ondragend="@(() => (dragging, over) = (null, null))"
-                             @onkeydown="@(e => OnKeyDownAsync(e, position))">
-                            <button @ref="toggles[key]" type="button" class="nested-toggle" aria-expanded="@(IsOpen(position) ? "true" : "false")" aria-describedby="@(CanOrder ? orderHintId : null)" @onclick="@(() => Toggle(position))">
-                                <span>@name</span>
-                                @if (!IsOpen(position) && Preview(position) is { } preview)
-                                {
-                                    <span class="nested-preview" lang="@ContentLocale" dir="@TextDirection">@preview</span>
-                                }
-                            </button>
-                            @if (!ReadOnly)
-                            {
-                                @if (CanOrder)
-                                {
-                                    <CmsButton @ref="upButtons[key]" Icon="CmsIconName.Up" Appearance="CmsButtonAppearance.Subtle" Label="@L["Content.Nested.MoveUp", name]" Disabled="@(position == 0)" OnClick="@(() => MoveAsync(position, -1, false))" />
-                                    <CmsButton @ref="downButtons[key]" Icon="CmsIconName.Down" Appearance="CmsButtonAppearance.Subtle" Label="@L["Content.Nested.MoveDown", name]" Disabled="@(position == Items.Count - 1)" OnClick="@(() => MoveAsync(position, 1, false))" />
-                                }
-                                @if (IsBlocks && TypeAt(position) is not null)
-                                {
-                                    <CmsButton Icon="CmsIconName.Document" Appearance="CmsButtonAppearance.Subtle" Label="@L["Content.Nested.Duplicate", name]" OnClick="@(() => DuplicateAsync(position))" />
-                                }
-                                <CmsButton Icon="CmsIconName.Delete" Appearance="CmsButtonAppearance.Subtle" Label="@L["Content.Nested.Remove", name]" OnClick="@(() => RemoveAsync(position))" />
-                            }
-                        </div>
-                        @if (IsOpen(position))
-                        {
-                            @Body(position, Items[position] as JsonObject)
-                        }
-                    </li>
-                }
-            </ul>
-            @if (CanOrder)
+            else if (!ReadOnly && Addable.Count > 0)
             {
-                <span id="@orderHintId" class="cms-visually-hidden">@L["Content.Nested.OrderHint"]</span>
-            }
-        }
-        <div class="nested-actions">
-            @if (!ReadOnly && Addable.Count > 1)
-            {
-                <CmsSelect Label="@L["Content.Nested.Type"]" Options="@([.. Addable.Select(type => new CmsOption(type.Name, AdminLabels.Type(type, L)))])" Value="@(adding ?? Addable[0].Name)" ValueChanged="@(name => adding = name)" />
-            }
-            @if (!ReadOnly && Addable.Count > 0)
-            {
-                <CmsButton @ref="addButton" Icon="CmsIconName.Add" OnClick="AddAsync">@L["Content.Nested.Add", AdminLabels.Type(Addable.FirstOrDefault(type => type.Name == adding) ?? Addable[0], L)]</CmsButton>
+                <FlButton @ref="addButton" id="@id" Icon="FlIcons.Plus" OnClick="@(() => AddAsync(Addable[0]))">@L["Content.Nested.Add", AdminLabels.Type(Addable[0], L)]</FlButton>
             }
             @if (Items.Count > 1)
             {
-                <CmsButton OnClick="@(() => CollapseAll(true))">@L["Content.Nested.CollapseAll"]</CmsButton>
-                <CmsButton OnClick="@(() => CollapseAll(false))">@L["Content.Nested.ExpandAll"]</CmsButton>
+                <FlButton Variant="FlButtonVariant.Subtle" OnClick="@(() => CollapseAll(true))">@L["Content.Nested.CollapseAll"]</FlButton>
+                <FlButton Variant="FlButtonVariant.Subtle" OnClick="@(() => CollapseAll(false))">@L["Content.Nested.ExpandAll"]</FlButton>
             }
         </div>
     }
-    @if (OwnErrors is { } errors)
-    {
-        <span id="@messageId" class="cms-field-message cms-field-message-error">@errors</span>
-    }
-    else if (Help is not null)
-    {
-        <span id="@messageId" class="cms-field-message">@Help</span>
-    }
-</fieldset>
+</FieldFrame>
 
 @code {
     private static readonly IList<JsonNode?> Empty = Array.Empty<JsonNode?>();
     private static readonly IReadOnlyList<ApiProblemError> NoErrors = [];
-    private readonly string messageId = ElementIds.Next("field-message");
-    private readonly string orderHintId = ElementIds.Next("field-order");
+    private readonly string ownId = ElementIds.Next("nested");
+    private string id => Parts?.Id ?? ownId;
+    private readonly string listId = ElementIds.Next("nested-list");
+    private readonly string addMenuId = ElementIds.Next("nested-add");
     private readonly GroupFocus focus = new();
-    private readonly Dictionary<string, ElementReference> toggles = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, CmsButton> upButtons = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, CmsButton> downButtons = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, FlButton> actionButtons = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> menuIds = new(StringComparer.Ordinal);
     private readonly Dictionary<string, BlockForm> forms = new(StringComparer.Ordinal);
     private readonly HashSet<string> collapsed = new(StringComparer.Ordinal);
-    private ElementReference group;
-    private CmsButton? addButton;
+    private FieldFrame? frame;
+    private FlButton? addButton;
     private JsonFieldView? unknown;
     private SchemaDescription? schema;
     private SchemaTypeDescription? component;
-    private string? adding;
-    private int? dragging;
-    private int? over;
-    private bool unchanged;
     private int nextKey;
 
     // The key of each item, in order: a block's id, or a key of the editor's own, never sent, for a block read without one
@@ -157,22 +113,29 @@
     private List<string> keys = [];
     private JsonNode? keyedFor;
     private bool readAsArray;
+    private System.Runtime.CompilerServices.StrongBox<JsonNode?>? replaced;
 
     // The keys of the items when the errors came, whose paths name the items by those positions.
     private List<string> errorKeys = [];
     private IReadOnlyList<ApiProblemError> errorsSeen = [];
     private Func<ValueTask>? focusAfterRender;
 
+    // An item of the sortable list, by its key: the list may draw an item again before it hears that the item has moved or gone.
+    private sealed record NestedItem(string Key);
+
     [CascadingParameter(Name = NestedValues.Nesting)]
-    public int Nesting { get; set; }
+    private int Nesting { get; set; }
 
     private bool IsBlocks => Field.Type == "blocks";
 
     private bool IsList => IsBlocks || Field.Multiple;
 
-    private IList<JsonNode?> Items => Value is JsonArray items ? items : Empty;
+    // The value the editor last wrote while a render from before that change still gives it the one replaced.
+    private JsonNode? Current => replaced is { } before && ReferenceEquals(before.Value, Value) ? keyedFor : Value;
 
-    private bool CanOrder => !ReadOnly && Items.Count > 1;
+    private IList<JsonNode?> Items => Current is JsonArray items ? items : Empty;
+
+    private IReadOnlyList<NestedItem> Listed => [.. Enumerable.Range(0, Items.Count).Select(position => new NestedItem(KeyOf(position)))];
 
     // The types a new item may be of: the component, or the union's blocks that fit in the depth left.
     private IReadOnlyList<SchemaTypeDescription> Addable =>
@@ -183,11 +146,17 @@
     private string? OwnErrors =>
         Errors.Where(error => string.IsNullOrEmpty(error.Path) || error.Path == Field.Name).Select(error => error.Message).FirstOrDefault(message => !string.IsNullOrWhiteSpace(message));
 
-    private string? DescribedBy => OwnErrors is null && Help is null ? null : messageId;
-
     protected override async Task OnParametersSetAsync()
     {
-        if (!ReferenceEquals(keyedFor, Value))
+        // A cascading value that changes before the form has drawn again gives the editor the value its own change replaced,
+        // which is not read as a value of its own.
+        var stale = replaced is { } before && ReferenceEquals(before.Value, Value);
+        if (!stale)
+        {
+            replaced = null;
+        }
+
+        if (!stale && !ReferenceEquals(keyedFor, Value))
         {
             if (!SameItems())
             {
@@ -227,14 +196,6 @@
         }
     }
 
-    // A drag raises dragover many times a second; the editor draws again only when the place it would drop on moves.
-    protected override bool ShouldRender()
-    {
-        var render = !unchanged;
-        unchanged = false;
-        return render;
-    }
-
     // The forms of the open items; a closed item has no editor, and an editor gives its change up as it goes.
     public override async ValueTask FlushAsync()
     {
@@ -245,7 +206,7 @@
         }
     }
 
-    // To the first field with an error, in the item that holds it, which is open; the group when no item has one.
+    // To the first field with an error, in the item that holds it, which is open; else to "Add", or to the field.
     public override async ValueTask FocusAsync()
     {
         if (unknown is not null)
@@ -259,9 +220,17 @@
         {
             await form.FocusAsync();
         }
-        else if (group.Context is not null)
+        else if (!IsList && forms.GetValueOrDefault("") is { } only)
         {
-            await group.FocusAsync();
+            await only.FocusAsync();
+        }
+        else if (addButton is not null)
+        {
+            await addButton.FocusAsync();
+        }
+        else if (frame is not null)
+        {
+            await frame.FocusAsync();
         }
     }
 
@@ -283,53 +252,154 @@
     private string? ErrorPathOf(int position) =>
         !IsList ? Field.Name : errorKeys.IndexOf(KeyOf(position)) is var at and >= 0 ? PathOf(at) : null;
 
+    // The errors of the items: the field's own, at its name, are shown once, by the field, and not again at the top of a single
+    // component's form, whose path is the field's name too.
+    private IReadOnlyList<ApiProblemError> ItemErrors => Errors.Any(error => error.Path == Field.Name) ? [.. Errors.Where(error => error.Path != Field.Name)] : Errors;
+
     // The field's own errors, at its name, are not in an item.
     private bool HasErrors(int position) =>
         ErrorPathOf(position) is { } path && Errors.Any(error => error.Path != Field.Name && NestedValues.Under(error.Path, path));
 
     private string KeyOf(int position) => IsList && position < keys.Count ? keys[position] : "";
 
+    private int PositionOf(NestedItem item) => Find(item.Key);
+
+    // The place of an item now, or -1 for one that is gone.
+    private int Find(string key) => keys.IndexOf(key) is var at and >= 0 && at < Items.Count ? at : -1;
+
     private bool IsOpen(int position) => !collapsed.Contains(KeyOf(position)) || HasErrors(position);
+
+    private void SetOpen(string key, bool open)
+    {
+        if (open)
+        {
+            collapsed.Remove(key);
+        }
+        else
+        {
+            collapsed.Add(key);
+        }
+    }
 
     private SchemaTypeDescription? TypeAt(int position) =>
         IsBlocks ? schema!.Blocks.FirstOrDefault(type => type.Name == NestedValues.TypeOf(Items[position])) : component;
 
-    private string NameOf(int position) =>
-        L["Content.Nested.Item", TypeAt(position) is { } type ? AdminLabels.Type(type, L) : NestedValues.TypeOf(Items[position]) ?? "", position + 1];
+    private string TypeNameAt(int position) => TypeAt(position) is { } type ? AdminLabels.Type(type, L) : NestedValues.TypeOf(Items[position]) ?? "";
 
-    // The first text of a block, on one line, as its style collapses the lines.
+    private string NameOf(int position) => L["Content.Nested.Item", TypeNameAt(position), position + 1];
+
+    // The first text of an item, which follows its name; the label clips it to one line.
     private string? Preview(int position) =>
         TypeAt(position)?.Fields.Where(field => !field.Hidden && field.Type is "text" or "longText")
             .Select(field => NestedValues.Text(Items[position], field.Name))
             .FirstOrDefault(text => !string.IsNullOrWhiteSpace(text));
 
-    private RenderFragment Body(int position, JsonObject? item) => @<div class="nested-body">
-        @if (TypeAt(position) is { } type)
+    private string MenuIdOf(string key)
+    {
+        if (!menuIds.TryGetValue(key, out var menu))
+        {
+            menuIds[key] = menu = ElementIds.Next("nested-menu");
+        }
+
+        return menu;
+    }
+
+    private RenderFragment List => __builder =>
+    {
+        <FlSortableList TItem="NestedItem" id="@listId" Label="@Label" Items="@Listed" ItemsChanged="ReorderedAsync" ReadOnly="@ReadOnly"
+                        ItemId="@(item => item.Key)" ItemLabel="@(item => PositionOf(item) is var at and >= 0 ? NameOf(at) : item.Key)">
+            <ItemTemplate>@Item(context)</ItemTemplate>
+        </FlSortableList>
+    };
+
+    // An item: the section that opens, with its name, its menu and, while open, its form.
+    private RenderFragment Item(NestedItem item) => __builder =>
+    {
+        if (PositionOf(item) is not (var position and >= 0))
+        {
+            return;
+        }
+
+        var name = NameOf(position);
+        <FlDisclosure Open="@IsOpen(position)" OpenChanged="@(open => SetOpen(item.Key, open))">
+            <Summary>@Title(position)</Summary>
+            <Actions>
+                @if (!ReadOnly)
+                {
+                    var menu = MenuIdOf(item.Key);
+                    <FlButton @ref="actionButtons[item.Key]" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.Ellipsis"
+                              Label="@L["Content.FieldActions.Label", name]" popovertarget="@menu" aria-haspopup="menu" />
+                    <FlMenu id="@menu" Label="@name" Align="FlAlign.End">
+                        @if (IsBlocks && TypeAt(position) is not null)
+                        {
+                            <FlMenuItem Icon="FlIcons.Copy" OnClick="@(() => DuplicateAsync(item.Key))">@Named("Content.Nested.Duplicate", name)</FlMenuItem>
+                        }
+                        <FlMenuItem Icon="FlIcons.ArrowUp" Disabled="@(position == 0)" OnClick="@(() => MoveAsync(item.Key, -1))">@Named("Content.Nested.MoveUp", name)</FlMenuItem>
+                        <FlMenuItem Icon="FlIcons.ArrowDown" Disabled="@(position == Items.Count - 1)" OnClick="@(() => MoveAsync(item.Key, 1))">@Named("Content.Nested.MoveDown", name)</FlMenuItem>
+                        <FlMenuSeparator />
+                        <FlMenuItem Icon="FlIcons.Trash2" Danger="true" OnClick="@(() => RemoveAsync(item.Key))">@Named("Content.Nested.Remove", name)</FlMenuItem>
+                    </FlMenu>
+                }
+            </Actions>
+            <ChildContent>
+                @if (IsOpen(position))
+                {
+                    @Body(position, Items[position] as JsonObject)
+                }
+            </ChildContent>
+        </FlDisclosure>
+    };
+
+    // "Hero 1: Stories for people who publish", the first text in the content locale.
+    private RenderFragment Title(int position) => __builder =>
+    {
+        if (Preview(position) is { } preview)
+        {
+            var parts = L["Content.Nested.ItemText", TypeNameAt(position), position + 1, "{0}"].Value.Split("{0}", 2);
+            @parts[0]<span lang="@ContentLocale" dir="@TextDirection">@preview</span>@(parts.Length > 1 ? parts[1] : "")
+        }
+        else
+        {
+            @NameOf(position)
+        }
+    };
+
+    // A menu item whose visible text is the action, with the item's name for assistive technology: "Move Hero 1 up".
+    private RenderFragment Named(string key, string name) => __builder =>
+    {
+        var parts = L[key, "{0}"].Value.Split("{0}", 2);
+        @parts[0].TrimEnd()<span class="fl-visually-hidden">@(" " + name)</span>@(parts.Length > 1 ? parts[1] : "")
+    };
+
+    private RenderFragment Body(int position, JsonObject? item) => __builder =>
+    {
+        if (TypeAt(position) is { } type)
         {
             var path = ErrorPathOf(position);
             <BlockForm @ref="forms[KeyOf(position)]"
                        BlockType="@type"
                        Value="@item"
-                       ValueChanged="@(value => ChangeItemAsync(position, value))"
+                       ValueChanged="@(value => ChangeItemAsync(KeyOf(position), value))"
                        Path="@(path ?? PathOf(position))"
-                       Errors="@(path is null ? NoErrors : Errors)"
+                       Errors="@(path is null ? NoErrors : ItemErrors)"
                        ReadOnly="@ReadOnly"
                        ContentLocale="@ContentLocale"
                        TextDirection="@TextDirection" />
         }
         else
         {
-            <JsonFieldView Field="@(Field with { Display = (Field.Display ?? new FieldDisplayDescription()) with { Label = NameOf(position) } })" Value="@item" />
+            @WithoutParts(@<JsonFieldView Field="@(Field with { Display = (Field.Display ?? new FieldDisplayDescription()) with { Label = NameOf(position) } })" Value="@item" />)
         }
-    </div>;
+    };
 
-    private void Toggle(int position)
+    // An editor inside an item has no parts of the form: those of this field stop here.
+    private static RenderFragment WithoutParts(RenderFragment content) => builder =>
     {
-        if (!collapsed.Remove(KeyOf(position)))
-        {
-            collapsed.Add(KeyOf(position));
-        }
-    }
+        builder.OpenComponent<CascadingValue<FieldParts?>>(0);
+        builder.AddComponentParameter(1, nameof(CascadingValue<FieldParts?>.Value), null);
+        builder.AddComponentParameter(2, nameof(CascadingValue<FieldParts?>.ChildContent), content);
+        builder.CloseComponent();
+    };
 
     private void CollapseAll(bool collapse)
     {
@@ -342,11 +412,16 @@
         Announcer.Announce(L[collapse ? "Content.Nested.AllCollapsed" : "Content.Nested.AllExpanded"]);
     }
 
-    private Task ChangeItemAsync(int position, JsonObject value)
+    private Task ChangeItemAsync(string key, JsonObject value)
     {
         if (!IsList)
         {
             return ChangeAsync(value);
+        }
+
+        if (Find(key) is not (var position and >= 0))
+        {
+            return Task.CompletedTask;
         }
 
         var items = Copy();
@@ -359,25 +434,25 @@
     // A list emptied of what was added is written as it was read: null, or absent, as null.
     private Task WriteAsync(JsonArray items, List<string> order)
     {
+        replaced ??= new System.Runtime.CompilerServices.StrongBox<JsonNode?>(Value);
         (keys, keyedFor) = (order, items);
         return ChangeAsync(items.Count == 0 && !readAsArray ? null : items);
     }
 
-    private async Task AddAsync()
+    private async Task AddAsync(SchemaTypeDescription type)
     {
-        var type = Addable.FirstOrDefault(item => item.Name == adding) ?? Addable[0];
         var item = IsBlocks ? NestedValues.NewBlock(type) : NestedValues.NewComponent(type);
         var items = Copy();
         items.Add((JsonNode)item);
         var key = NestedValues.IdOf(item) ?? $"~{nextKey++}";
         await WriteAsync(items, [.. keys, key]);
-        FocusToggle(key);
+        FocusActions(key);
         Announcer.Announce(L["Content.Nested.Added", NameOf(items.Count - 1)]);
     }
 
-    private async Task DuplicateAsync(int position)
+    private async Task DuplicateAsync(string key)
     {
-        if (TypeAt(position) is not { } type || Items[position] is not JsonObject source)
+        if (Find(key) is not (var position and >= 0) || TypeAt(position) is not { } type || Items[position] is not JsonObject source)
         {
             return;
         }
@@ -386,17 +461,22 @@
         var items = Copy();
         items.Insert(position + 1, copy);
         List<string> order = [.. keys];
-        var key = NestedValues.IdOf(copy)!;
-        order.Insert(position + 1, key);
+        var copyKey = NestedValues.IdOf(copy)!;
+        order.Insert(position + 1, copyKey);
         var name = NameOf(position);
         await WriteAsync(items, order);
-        FocusToggle(key);
+        FocusActions(copyKey);
         Announcer.Announce(L["Content.Nested.Duplicated", name]);
     }
 
-    // Focus goes to the item that took the removed one's place, or to the add button when none is left, or to the field.
-    private async Task RemoveAsync(int position)
+    // Focus goes to the item that took the removed one's place, or to "Add" when none is left, or to the field.
+    private async Task RemoveAsync(string key)
     {
+        if (Find(key) is not (var position and >= 0))
+        {
+            return;
+        }
+
         var name = NameOf(position);
         var items = Copy();
         items.RemoveAt(position);
@@ -405,74 +485,61 @@
         await WriteAsync(items, order);
         if (order.Count > 0)
         {
-            FocusToggle(order[Math.Min(position, order.Count - 1)]);
+            FocusActions(order[Math.Min(position, order.Count - 1)]);
         }
         else
         {
-            focusAfterRender = () => addButton is not null ? addButton.FocusAsync() : group.Context is null ? ValueTask.CompletedTask : group.FocusAsync();
+            focusAfterRender = async () =>
+            {
+                if (addButton is not null)
+                {
+                    await addButton.FocusAsync();
+                }
+                else if (frame is not null)
+                {
+                    await frame.FocusAsync();
+                }
+            };
         }
 
         Announcer.Announce(L["Content.Nested.Removed", name]);
     }
 
-    private void FocusToggle(string key) =>
-        focusAfterRender = () => toggles.TryGetValue(key, out var toggle) && toggle.Context is not null ? toggle.FocusAsync() : ValueTask.CompletedTask;
-
-    private Task OnKeyDownAsync(KeyboardEventArgs e, int position) =>
-        CanOrder && e.AltKey && e.Key is "ArrowUp" or "ArrowDown" ? MoveAsync(position, e.Key == "ArrowUp" ? -1 : 1, true) : Task.CompletedTask;
-
-    private void DragOver(int position)
+    // The menu that moved an item closes as its element moves, so focus follows the item to its menu button.
+    private async Task MoveAsync(string key, int by)
     {
-        var next = CanOrder && dragging is not null ? position : (int?)null;
-        unchanged = next == over;
-        over = next;
-    }
-
-    private async Task DropAsync(int position)
-    {
-        if (dragging is { } from && CanOrder && from != position)
-        {
-            await MoveToAsync(from, position);
-        }
-
-        (dragging, over) = (null, null);
-    }
-
-    // Focus follows the moved item: to its title after a key, or to the button pressed, or to the other one when the item
-    // reached an end and the pressed one became disabled.
-    private async Task MoveAsync(int position, int by, bool byKey)
-    {
-        var to = position + by;
-        if (to < 0 || to >= Items.Count)
+        if (Find(key) is not (var position and >= 0) || position + by is var to && (to < 0 || to >= Items.Count))
         {
             return;
         }
 
-        var key = KeyOf(position);
-        await MoveToAsync(position, to);
-        var atEnd = by < 0 ? to == 0 : to == Items.Count - 1;
-        if (byKey)
-        {
-            FocusToggle(key);
-        }
-        else
-        {
-            var buttons = (by < 0) != atEnd ? upButtons : downButtons;
-            focusAfterRender = () => buttons.GetValueOrDefault(key)?.FocusAsync() ?? ValueTask.CompletedTask;
-        }
-    }
-
-    private async Task MoveToAsync(int from, int to)
-    {
         var items = Copy();
-        var moved = items[from];
-        items.RemoveAt(from);
+        var moved = items[position];
+        items.RemoveAt(position);
         items.Insert(to, moved);
         List<string> order = [.. keys];
-        var key = order[from];
-        order.RemoveAt(from);
+        order.RemoveAt(position);
         order.Insert(to, key);
         await WriteAsync(items, order);
+        FocusActions(key);
         Announcer.Announce(L["Content.Nested.Moved", NameOf(to), to + 1, items.Count]);
     }
+
+    // A move by the handle or the arrow buttons, which the library has said itself.
+    private Task ReorderedAsync(IReadOnlyList<NestedItem> order)
+    {
+        var positions = order.Select(PositionOf).ToList();
+        return positions.Contains(-1) || positions.Count != Items.Count
+            ? Task.CompletedTask
+            : WriteAsync(new JsonArray([.. positions.Select(position => Items[position]?.DeepClone())]), [.. order.Select(item => item.Key)]);
+    }
+
+    private void FocusActions(string key) =>
+        focusAfterRender = async () =>
+        {
+            if (actionButtons.TryGetValue(key, out var button))
+            {
+                await button.FocusAsync();
+            }
+        };
 }

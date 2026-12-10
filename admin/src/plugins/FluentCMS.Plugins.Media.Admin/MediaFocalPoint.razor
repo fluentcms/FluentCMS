@@ -1,50 +1,54 @@
 @* The focal point of an image, which a crop to a preset with fit=cover keeps in view: set by a click on the image, or with
-   the arrow keys on its two sliders, and saved a moment after the last key. The panel of the library and the field editor
-   of a media field show it. The point is in the image's own coordinates, from its physical left, so the image and the
-   sliders run left to right in a right-to-left page too. *@
+   the arrow keys on its two sliders, and saved a moment after the last key. Three crops show what the point keeps. The
+   point is in the image's own coordinates, from its physical left, so the image and the sliders run left to right in a
+   right-to-left page too. Each slider holds a whole percentage. *@
 @inherits MediaAssetPart
 @implements IDisposable
 @inject AdminConfiguration Configuration
 
 @if (Image is { } image && image is var (thumbnail, width, height))
 {
-    <div class="media-part media-focal">
-        <div class="media-focal-frame" dir="ltr">
-            <div class="media-focal-image" style="@($"inline-size:{Css(width)}px;block-size:{Css(height)}px")">
-                <img src="@thumbnail" alt="" width="@width" height="@height" @onclick="PickAsync" class="@(ReadOnly ? null : "media-focal-pick")" />
-                <span class="media-focal-marker" style="@($"left:{Css(x * 100)}%;top:{Css(y * 100)}%")" aria-hidden="true"></span>
+    <div class="fl-stack">
+        <div class="admin-focal">
+            <div class="@(ReadOnly ? "admin-focal__picker" : "admin-focal__picker admin-focal__picker--active")" dir="ltr">
+                <img src="@thumbnail" alt="" style="@($"inline-size:{Css(width)}px;block-size:{Css(height)}px")" @onclick="PickAsync" />
+                <span class="admin-focal__marker" style="@($"left:{Css(x * 100)}%;top:{Css(y * 100)}%")" aria-hidden="true"></span>
+            </div>
+            <div class="admin-focal__crops" aria-hidden="true">
+                @foreach (var crop in Crops)
+                {
+                    <figure><img class="@($"admin-focal__crop admin-focal__crop--{crop}")" src="@thumbnail" alt="" style="@($"object-position:{Css(x * 100)}% {Css(y * 100)}%")" /><figcaption>@L[$"Media.Focal.Crop.{crop}"]</figcaption></figure>
+                }
             </div>
         </div>
-        <fieldset class="media-focal-sliders" disabled="@ReadOnly">
-            <legend>@L["Media.Focal.Label"]</legend>
-            <label>
-                @L["Media.Focal.X"]
-                <input type="range" dir="ltr" min="0" max="100" step="1" value="@Percent(x)" aria-valuetext="@L["Media.Focal.Value", Percent(x)]"
-                       @oninput="@(args => Move(args, horizontal: true))" @onchange="@(args => Move(args, horizontal: true, save: true))" />
-            </label>
-            <label>
-                @L["Media.Focal.Y"]
-                <input type="range" dir="ltr" min="0" max="100" step="1" value="@Percent(y)" aria-valuetext="@L["Media.Focal.Value", Percent(y)]"
-                       @oninput="@(args => Move(args, horizontal: false))" @onchange="@(args => Move(args, horizontal: false, save: true))" />
-            </label>
+        <fieldset class="admin-focal__sliders" disabled="@ReadOnly">
+            <legend class="fl-label">@L["Media.Focal.Label"]</legend>
+            @Slider("x", L["Media.Focal.X"], () => Across, horizontal: true)
+            @Slider("y", L["Media.Focal.Y"], () => Down, horizontal: false)
+            @if (!ReadOnly)
+            {
+                <p class="fl-field__help">@L["Media.Focal.Help"]</p>
+            }
         </fieldset>
-        <div class="media-focal-preview" aria-hidden="true">
-            <img src="@thumbnail" alt="" style="@($"object-position:{Css(x * 100)}% {Css(y * 100)}%")" />
-        </div>
         <MediaSaveNotice Error="@Error" Conflicted="@Conflicted" OnTakeTheirs="TakeTheirsAsync" OnKeepMine="KeepMineAsync" />
     </div>
 }
 
 @code {
-    // The image is drawn at a size of its own, fitted inside the thumbnail's 320 by 320 pixels and never scaled (its frame
-    // scrolls when narrower), so that a click's offset gives the point without asking the browser for the size.
-    private const double Box = 320;
+    // The image is drawn at a size of its own, fitted inside a box of 280 by 280 pixels and never scaled, so that a click's
+    // offset gives the point without asking the browser for the size.
+    private const double Box = 280;
     private static readonly TimeSpan SaveDelay = TimeSpan.FromMilliseconds(500);
+    private static readonly string[] Crops = ["square", "wide", "tall"];
 
+    private readonly string id = "media-focal-" + Guid.NewGuid().ToString("N");
     private double x = 0.5;
     private double y = 0.5;
     private MediaAssetInfo? shown;
     private CancellationTokenSource? waiting;
+
+    // The user moved the point since the last save started, so an answer that arrives meanwhile does not take it back.
+    private bool unsaved;
 
     private (string Thumbnail, double Width, double Height)? Image =>
         Asset is { Urls.Thumbnail: { Length: > 0 } thumbnail, Width: { } width and > 0, Height: { } height and > 0 }
@@ -53,7 +57,13 @@
 
     protected override void OnParametersSet()
     {
-        if (TakeReset() || shown is null || shown.FocalPoint != Asset.FocalPoint || shown.Id != Asset.Id)
+        if (TakeReset() || shown is null || shown.Id != Asset.Id)
+        {
+            waiting?.Cancel();
+            unsaved = false;
+            (x, y) = Asset.FocalPoint is { } point ? (point.X, point.Y) : (0.5, 0.5);
+        }
+        else if (!unsaved && shown.FocalPoint != Asset.FocalPoint)
         {
             (x, y) = Asset.FocalPoint is { } point ? (point.X, point.Y) : (0.5, 0.5);
         }
@@ -66,6 +76,21 @@
     private static string Css(double value) => value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
     private static int Percent(double fraction) => (int)Math.Round(fraction * 100);
+
+    private int Across => Percent(x);
+
+    private int Down => Percent(y);
+
+    private RenderFragment Slider(string axis, string label, System.Linq.Expressions.Expression<Func<int>> percent, bool horizontal) => __builder =>
+    {
+        var input = $"{id}-{axis}";
+        var value = horizontal ? Across : Down;
+        <label class="admin-focal__slider" for="@input">
+            <span>@label</span>
+            <FlSlider TValue="int" id="@input" dir="ltr" Value="@value" ValueChanged="@(moved => MoveAsync(moved, horizontal))" ValueExpression="@percent"
+                      ValueText="@L["Media.Focal.Value", value]" ReadOnly="@ReadOnly" />
+        </label>
+    };
 
     private async Task PickAsync(MouseEventArgs args)
     {
@@ -81,21 +106,17 @@
         await SavePointAsync();
     }
 
-    private async Task Move(ChangeEventArgs args, bool horizontal, bool save = false)
+    // The slider moves the point as it goes; one save follows a moment after the last move, rather than one a step.
+    internal async Task MoveAsync(int percent, bool horizontal)
     {
-        if (ReadOnly || !int.TryParse(args.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var percent))
+        if (ReadOnly)
         {
             return;
         }
 
         var value = Math.Clamp(percent, 0, 100) / 100.0;
         (x, y) = horizontal ? (value, y) : (x, value);
-        if (!save)
-        {
-            return;
-        }
-
-        // One save for a run of keys rather than one a step.
+        unsaved = true;
         waiting?.Cancel();
         waiting?.Dispose();
         var run = waiting = new CancellationTokenSource();
@@ -111,10 +132,13 @@
         await SavePointAsync();
     }
 
-    private Task SavePointAsync() =>
-        Asset.FocalPoint is { } point && point.X == x && point.Y == y
+    private Task SavePointAsync()
+    {
+        unsaved = false;
+        return Asset.FocalPoint is { } point && point.X == x && point.Y == y
             ? Task.CompletedTask
             : SaveAsync(new JsonObject { ["focalPoint"] = new JsonObject { ["x"] = x, ["y"] = y } });
+    }
 
     public void Dispose()
     {

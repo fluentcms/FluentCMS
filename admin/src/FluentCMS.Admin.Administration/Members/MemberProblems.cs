@@ -3,13 +3,6 @@ using FluentCMS.Admin.Api;
 
 namespace FluentCMS.Admin.Administration.Members;
 
-internal enum MemberSectionState
-{
-    Loading,
-    Ready,
-    Failed,
-}
-
 // The answers of /members and /member-groups the pages tell apart, by status, code and path only (spec 2.7).
 internal static class MemberProblems
 {

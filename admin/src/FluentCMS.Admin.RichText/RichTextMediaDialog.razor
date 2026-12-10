@@ -1,48 +1,59 @@
-@* The dialog of a media node of rich text (A-25): its preview, the alternative text the node holds (which, when empty, leaves
-   the asset's own), and Replace and Remove. Done sets the text; Cancel and Escape leave the node as it was. *@
+@* The dialog of a media node of rich text (A-25): its preview and facts, the alternative text the node holds (which, when
+   empty, leaves the asset's own), and Replace and Remove. Done sets the text; Cancel and Escape leave the node as it was. *@
 @namespace FluentCMS.Admin.RichText
+@using System.Globalization
 @inject IStringLocalizer<RichTextResources> L
 
-<CmsDialog Title="@L["RichText.Media.Title"]" Open="@Open" OpenChanged="@(open => open ? Task.CompletedTask : OnCancel.InvokeAsync())" OnClosed="@OnClosed">
+<FlDialog id="@Id" Title="@L["RichText.Media.Title"]" Open="@Open" OpenChanged="@(open => open ? Task.CompletedTask : OnCancel.InvokeAsync())">
     <ChildContent>
         @if (Open)
         {
-            <div class="rich-text-media-dialog">
-                @if (Preview.State == MediaPreview.Ready && Preview.Preview is { } source)
-                {
-                    <img class="rich-text-media-dialog-image" src="@source" alt="" />
-                }
-                <p class="rich-text-media-dialog-name">@Description</p>
+            <div class="fl-stack fl-stack--gap-4">
+                <div class="fl-cluster fl-cluster--nowrap fl-cluster--gap-3">
+                    @if (Preview.State == MediaPreview.Ready && Preview.Preview is { } source)
+                    {
+                        <img class="admin-thumb" src="@source" alt="" />
+                    }
+                    else
+                    {
+                        <span class="admin-thumb"><FlIcon Icon="@ThumbIcon" /></span>
+                    }
+                    @if (Facts is { } facts)
+                    {
+                        <span class="fl-avatar__text"><span>@Description</span><small>@facts</small></span>
+                    }
+                    else
+                    {
+                        <span>@Description</span>
+                    }
+                </div>
                 @if (Preview.State != MediaPreview.Unavailable)
                 {
-                    <CmsTextInput Label="@L["RichText.Media.Alt"]"
-                                  Help="@(Preview.Alt is { Length: > 0 } own ? L["RichText.Media.AltHelpOwn", own] : L["RichText.Media.AltHelp"])"
-                                  Value="@alt"
-                                  ValueChanged="@(value => alt = value)"
-                                  Lang="@ContentLocale"
-                                  Dir="@TextDirection" />
+                    <FlField Label="@L["RichText.Media.Alt"]" Help="@(Preview.Alt is { Length: > 0 } own ? L["RichText.Media.AltHelpOwn", own] : L["RichText.Media.AltHelp"])">
+                        <FlTextInput @bind-Value="alt" lang="@ContentLocale" dir="@TextDirection" />
+                    </FlField>
                 }
             </div>
         }
     </ChildContent>
-    <Actions>
-        @if (Open)
+    <Footer>
+        <FlButton Variant="FlButtonVariant.Subtle" Danger OnClick="@OnRemove">@L["RichText.Media.Remove"]</FlButton>
+        @if (CanReplace)
         {
-            <CmsButton Appearance="CmsButtonAppearance.Primary" OnClick="@(() => OnDone.InvokeAsync(string.IsNullOrWhiteSpace(alt) ? null : alt.Trim()))">@L["RichText.Media.Done"]</CmsButton>
-            @if (CanReplace)
-            {
-                <CmsButton OnClick="@OnReplace">@L["RichText.Media.Replace"]</CmsButton>
-            }
-            <CmsButton OnClick="@OnRemove">@L["RichText.Media.Remove"]</CmsButton>
-            <CmsButton Appearance="CmsButtonAppearance.Subtle" OnClick="@OnCancel">@L["RichText.Media.Cancel"]</CmsButton>
+            <FlButton OnClick="@OnReplace">@L["RichText.Media.Replace"]</FlButton>
         }
-    </Actions>
-</CmsDialog>
+        <FlButton OnClick="@OnCancel">@L["RichText.Media.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" OnClick="@(() => OnDone.InvokeAsync(string.IsNullOrWhiteSpace(alt) ? null : alt.Trim()))" autofocus>@L["RichText.Media.Done"]</FlButton>
+    </Footer>
+</FlDialog>
 
 @code {
     private string? alt;
     private bool wasOpen;
     private Guid? shownId;
+
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = "";
 
     [Parameter]
     public bool Open { get; set; }
@@ -78,9 +89,6 @@
     [Parameter]
     public EventCallback OnCancel { get; set; }
 
-    [Parameter]
-    public EventCallback OnClosed { get; set; }
-
     private string Description => Preview.State switch
     {
         MediaPreview.Missing => L["RichText.Media.Missing"],
@@ -88,6 +96,36 @@
         "failed" => L["RichText.Media.Failed"],
         _ => Preview.Name ?? L["RichText.Kept.Media"],
     };
+
+    private FlIconDefinition ThumbIcon => Preview.State switch
+    {
+        MediaPreview.Ready => FlIcons.File,
+        "loading" => FlIcons.Image,
+        _ => FlIcons.TriangleAlert,
+    };
+
+    // What the design shows under the name: the kind of file, its dimensions and its size, such as JPEG · 2400 × 1350 · 412 KB.
+    private string? Facts
+    {
+        get
+        {
+            if (Preview.State != MediaPreview.Ready)
+            {
+                return null;
+            }
+
+            var kind = Preview.MimeType?.Split('/') is [_, var subtype] && subtype.Length > 0 ? subtype.Split('+')[0].ToUpperInvariant() : null;
+            var dimensions = Preview is { Width: { } width, Height: { } height } ? L["RichText.Media.Dimensions", width, height].Value : null;
+            var size = Preview.Size switch
+            {
+                null => null,
+                < 1024 * 1024 => L["RichText.Media.Kilobytes", Math.Max(1, (long)Math.Round(Preview.Size.Value / 1024d)).ToString("N0", CultureInfo.CurrentCulture)].Value,
+                _ => L["RichText.Media.Megabytes", (Preview.Size.Value / (1024d * 1024)).ToString("0.#", CultureInfo.CurrentCulture)].Value,
+            };
+            var facts = new[] { kind, dimensions, size }.OfType<string>().ToArray();
+            return facts.Length == 0 ? null : string.Join(" · ", facts);
+        }
+    }
 
     protected override void OnParametersSet()
     {

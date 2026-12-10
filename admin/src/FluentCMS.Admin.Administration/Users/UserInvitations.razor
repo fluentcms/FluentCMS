@@ -1,145 +1,89 @@
-@* Invitations of the users page (spec 4.15): one is sent by email with the roles the new user gets, listed while it can be
-   accepted, and revoked. Sending or revoking one needs every grant of its roles, and a new invitation to an address ends the
-   pending one to it, whose roles the caller must hold too (FCMS3103). The list leaves out an invitation whose sender no
-   longer stands, which accept would refuse (#3391). An invitation typed and not sent asks before it is left. *@
+@* The tab "Invitations" (admin/design/users-invitations.html#invitations): each pending invitation with its roles, when it
+   was sent and until when it is open, marked "Tomorrow" when it ends then (decided in slice S4, A10), and Revoke after the
+   question. Revoking one needs every grant of its roles (FCMS3103); the refusal stays in the card's alert. The list leaves
+   out an invitation whose sender no longer stands, which accept would refuse (#3391). *@
+@using System.Globalization
 @implements IDisposable
 @inject IManagementApi Api
 @inject AdminContext Context
 @inject FormatService Formats
+@inject TimeProvider Time
+@inject IFlToastService Toasts
 @inject IStringLocalizer<UsersResources> L
 @inject IStringLocalizer<CommonResources> Common
+@inject IStringLocalizer<AdminResources> Admin
 
-<UnsavedGuard Unsaved="@(() => !string.IsNullOrWhiteSpace(email) || chosen.Count > 0)" />
+<FlCard aria-label="@L["Users.Invitations.Heading"]" aria-busy="@(loading ? "true" : null)" Flush>
+    @if (problem is not null)
+    {
+        <div class="fl-card__body"><FlAlert Tone="FlTone.Danger" Assertive>@problem</FlAlert></div>
+    }
+    <FlTable TRow="InvitationRecord" Label="@L["Users.Invitations.Heading"]" Rows="@invitations" RowId="@(row => row.Id.ToString("D"))"
+             Columns="@columns" Busy="@loading" Flush Empty="@Nothing" />
+</FlCard>
 
-<CmsCard Title="@L["Users.Invite.Heading"]">
-    <form @onsubmit="SendAsync">
-        <CmsStack>
-            <CmsTextInput Type="CmsTextInputType.Email"
-                          Label="@L["Users.Invite.Email"]"
-                          Required="true"
-                          Autocomplete="off"
-                          Value="@email"
-                          ValueChanged="@(value => email = value)"
-                          Error="@emailError" />
-            @if (chosen.Count > 0)
-            {
-                <ul aria-label="@L["Users.Invite.Chosen"]">
-                    @foreach (var role in chosen)
-                    {
-                        <li @key="role.Id">
-                            @Name(role)
-                            <CmsButton Disabled="@busy" OnClick="@(() => Unchoose(role))">
-                                @L["Users.Invite.RemoveRole"]<span class="cms-visually-hidden">@L["Users.Invite.RemoveWhich", Name(role)]</span>
-                            </CmsButton>
-                        </li>
-                    }
-                </ul>
-            }
-            else
-            {
-                <p>@L["Users.Invite.NoRole"]</p>
-            }
-            @if (roles is null)
-            {
-                <p role="@(rolesFailed ? "alert" : "status")">
-                    @(rolesFailed ? L["Users.Invite.RolesFailed"] : L["Users.Invite.RolesLoading"])
-                    @if (rolesFailed)
-                    {
-                        <CmsButton OnClick="ReadRolesAsync">@L["Users.Invite.RolesTryAgain"]</CmsButton>
-                    }
-                </p>
-            }
-            else
-            {
-                <CmsStack Orientation="CmsStackOrientation.Horizontal" Wrap="true">
-                    <RoleSelect Label="@L["Users.Invite.Role"]"
-                                Roles="@roles"
-                                Value="@roleToAdd"
-                                ValueChanged="@(id => roleToAdd = id)"
-                                Offers="@(role => chosen.All(item => item.Id != role.Id))"
-                                Disabled="@busy" />
-                    <CmsButton Disabled="@(busy || roleToAdd is null)" OnClick="Choose">@L["Users.Invite.AddRole"]</CmsButton>
-                </CmsStack>
-            }
-            <div>
-                <CmsButton Submit="true" Appearance="CmsButtonAppearance.Primary" Disabled="@busy">@L["Users.Invite.Send"]</CmsButton>
-            </div>
-        </CmsStack>
-    </form>
-    <p class="users-message" tabindex="-1" @ref="sentElement">@sentMessage</p>
-</CmsCard>
-
-<CmsCard Title="@L["Users.Invitations.Heading"]">
-    @if (state == State.Loading)
-    {
-        <p role="status">@L["Users.Invitations.Loading"]</p>
-    }
-    else if (state == State.Failed)
-    {
-        <p role="alert">@L["Users.Invitations.Failed"] <CmsButton OnClick="ReadAsync">@L["Users.Invitations.TryAgain"]</CmsButton></p>
-    }
-    else if (invitations.Count == 0)
-    {
-        <p>@L["Users.Invitations.None"]</p>
-    }
-    else
-    {
-        <ul>
-            @foreach (var invitation in invitations)
-            {
-                <li @key="invitation.Id">
-                    <strong>@invitation.Email</strong>
-                    <span>@(invitation.RoleIds.Count == 0 ? L["Users.Invitations.NoRole"] : L["Users.Invitations.Roles", string.Join(", ", invitation.RoleIds.Select(id => Name(id)))])</span>
-                    <span>@L["Users.Invitations.Sent", Formats.DateTime(invitation.CreatedAt), Formats.DateTime(invitation.ExpiresAt)]</span>
-                    <CmsButton Disabled="@busy" OnClick="@(() => RevokeAsync(invitation))">
-                        @L["Users.Invitations.Revoke"]<span class="cms-visually-hidden">@L["Users.Invitations.RevokeWhich", invitation.Email]</span>
-                    </CmsButton>
-                </li>
-            }
-        </ul>
-    }
-    <p class="users-message" tabindex="-1" @ref="listElement">@listMessage</p>
-</CmsCard>
+<ConfirmDialog Id="revoke-dialog" Open="@(asking is not null)" Title="@L["Users.Invitations.RevokeTitle"]"
+               Text="@(asking is { } invitation ? L["Users.Invitations.RevokeText", invitation.Email] : " ")" Confirm="@L["Users.Invitations.Revoke"]"
+               Busy="@busy" OnCancel="@(() => asking = null)" OnConfirm="RevokeAsync" />
 
 @code {
-    private readonly List<RoleSummary> chosen = [];
-    private IReadOnlyList<RoleSummary>? roles;
-    private bool rolesFailed;
+    private IReadOnlyList<FlColumn<InvitationRecord>> columns = [];
     private IReadOnlyList<InvitationRecord> invitations = [];
-    private State state = State.Loading;
-    private string? email;
-    private string? emailError;
-    private Guid? roleToAdd;
+    private bool loading = true;
+    private bool failed;
+    private InvitationRecord? asking;
+    private string? problem;
     private bool busy;
-    private string? sentMessage;
-    private string? listMessage;
-    private ElementReference sentElement;
-    private ElementReference listElement;
-    private ElementReference? focusAfterRender;
     private readonly CancellationTokenSource closing = new();
 
-    // A call made once the component is gone, as the read after a change, is cancelled before it starts.
+    // The roles the caller may read, which name those of each invitation; null while they are read.
+    [Parameter]
+    public IReadOnlyList<RoleSummary>? Roles { get; set; }
+
+    // Told the number of pending invitations after each read.
+    [Parameter]
+    public EventCallback<int> OnCounted { get; set; }
+
+    // What a list without an invitation offers: "Invite a user".
+    [Parameter]
+    public RenderFragment? Empty { get; set; }
+
     private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
 
-    private enum State
-    {
-        Loading,
-        Ready,
-        Failed,
-    }
+    protected override void OnInitialized() => columns =
+    [
+        new("email", L["Users.Invitations.Email"], row => @<span class="fl-table__title"><span dir="ltr">@row.Email</span></span>) { RowHeader = true },
+        new("roles", L["Users.Invitations.RolesColumn"], row => @<text>@RolesOf(row)</text>),
+        new("sent", L["Users.Invitations.SentColumn"], row => Moment(row.CreatedAt)),
+        new("expires", L["Users.Invitations.OpenUntil"], OpenUntil),
+        new("actions", L["Users.Invitations.Actions"], row =>
+            @<FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" aria-haspopup="dialog" Disabled="@busy" OnClick="@(() => Ask(row))">
+                @L["Users.Invitations.Revoke"]<span class="fl-visually-hidden">@L["Users.Invitations.RevokeWhich", row.Email]</span>
+            </FlButton>) { ActionsColumn = true },
+    ];
 
-    protected override async Task OnInitializedAsync()
-    {
-        await Task.WhenAll(ReadRolesAsync(), ReadAsync());
-    }
+    protected override Task OnInitializedAsync() => ReloadAsync();
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    public async Task ReloadAsync()
     {
-        if (focusAfterRender is { } element)
+        (loading, failed) = (true, false);
+        StateHasChanged();
+        try
         {
-            focusAfterRender = null;
-            await element.FocusAsync();
+            invitations = await Api.GetInvitationsAsync(Closing);
+            await OnCounted.InvokeAsync(invitations.Count);
         }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception failure) when (UserProblems.IsFailure(failure))
+        {
+            (invitations, failed) = ([], true);
+        }
+
+        loading = false;
+        StateHasChanged();
     }
 
     public void Dispose()
@@ -148,157 +92,80 @@
         closing.Dispose();
     }
 
-    // The roles name those of each invitation and are offered to a new one.
-    private async Task ReadRolesAsync()
+    private RenderFragment Nothing => __builder =>
     {
-        (roles, rolesFailed) = (null, false);
-        try
+        if (failed)
         {
-            roles = await Api.GetRolesAsync(Closing);
+            <div role="alert">
+                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@L["Users.Invitations.Failed"]">
+                    <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="ReloadAsync">@L["Users.Invitations.TryAgain"]</FlButton></Actions>
+                </FlEmptyState>
+            </div>
         }
-        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        else
         {
-            return;
+            <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Mail" Title="@L["Users.Invitations.None"]" Actions="@Empty" />
         }
-        catch (Exception exception) when (UserProblems.IsFailure(exception))
-        {
-            rolesFailed = true;
-        }
-    }
+    };
 
-    private async Task ReadAsync()
+    private RenderFragment Moment(DateTimeOffset at) =>
+        @<time datetime="@at.ToString("O", CultureInfo.InvariantCulture)">@FluentCMS.Admin.Dashboard.DashboardTime.FullDayAndTime(Formats, Admin, at)</time>;
+
+    private RenderFragment OpenUntil(InvitationRecord row) => EndsTomorrow(row.ExpiresAt)
+        ? @<span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2">@Moment(row.ExpiresAt)<FlBadge Tone="FlTone.Warning">@L["Users.Invitations.Tomorrow"]</FlBadge></span>
+        : Moment(row.ExpiresAt);
+
+    // The day after today in the user's time zone.
+    private bool EndsTomorrow(DateTimeOffset end) =>
+        DateOnly.FromDateTime(Formats.Local(end)) == DateOnly.FromDateTime(Formats.Local(Time.GetUtcNow())).AddDays(1);
+
+    private string RolesOf(InvitationRecord invitation) => invitation.RoleIds.Count == 0
+        ? L["Users.Invitations.NoRole"]
+        : string.Join(", ", invitation.RoleIds.Select(Name));
+
+    // A role the caller may not read is named as such.
+    private string Name(Guid id) => Roles?.FirstOrDefault(role => role.Id == id) is { } role ? RoleNames.Of(role, Common, Context) : L["Users.Invitations.UnreadRole"];
+
+    private void Ask(InvitationRecord invitation) => (asking, problem) = (invitation, null);
+
+    private async Task RevokeAsync()
     {
-        state = State.Loading;
-        try
-        {
-            invitations = await Api.GetInvitationsAsync(Closing);
-            state = State.Ready;
-        }
-        catch (OperationCanceledException) when (closing.IsCancellationRequested)
-        {
-            return;
-        }
-        catch (Exception exception) when (UserProblems.IsFailure(exception))
-        {
-            state = State.Failed;
-        }
-    }
-
-    private void Choose()
-    {
-        if (roleToAdd is { } id && roles?.FirstOrDefault(role => role.Id == id) is { } role && chosen.All(item => item.Id != id))
-        {
-            chosen.Add(role);
-        }
-
-        roleToAdd = null;
-    }
-
-    private void Unchoose(RoleSummary role) => chosen.Remove(role);
-
-    private async Task SendAsync()
-    {
-        if (busy)
-        {
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(email))
-        {
-            emailError = L["Users.Invite.EmailRequired"];
-            return;
-        }
-
-        (busy, emailError) = (true, null);
-        try
-        {
-            var sent = await Api.InviteAsync(email.Trim(), chosen.Select(role => role.Id), Closing);
-            sentMessage = L["Users.Invite.Sent", sent.Email, Formats.DateTime(sent.ExpiresAt)];
-            (email, roleToAdd) = (null, null);
-            chosen.Clear();
-        }
-        catch (Exception exception) when (UserProblems.Has(exception, UserProblems.InvalidEmail, "email"))
-        {
-            (emailError, sentMessage) = (L["Users.Invite.EmailInvalid"], null);
-        }
-        catch (Exception exception) when (UserProblems.Has(exception, UserProblems.EmailTaken))
-        {
-            (emailError, sentMessage) = (L["Users.Invite.EmailTaken"], null);
-        }
-        catch (Exception exception) when (UserProblems.Has(exception, UserProblems.UnknownRole))
-        {
-            sentMessage = L["Users.Invite.UnknownRole"];
-            chosen.Clear();
-            await ReadRolesAsync();
-        }
-        catch (Exception exception) when (UserProblems.IsAboveReach(exception))
-        {
-            sentMessage = L["Users.Invite.AboveReach"];
-        }
-        catch (OperationCanceledException) when (closing.IsCancellationRequested)
-        {
-            return;
-        }
-        catch (Exception exception) when (UserProblems.IsFailure(exception))
-        {
-            sentMessage = L["Users.Invite.Failed"];
-        }
-        finally
-        {
-            busy = false;
-        }
-
-        // A send ends the pending invitations to the address before the mail goes, and a mail that fails does not bring them
-        // back, so the list is read again whatever the answer.
-        await ReadAsync();
-        if (sentMessage is not null)
-        {
-            focusAfterRender = sentElement;
-        }
-    }
-
-    private async Task RevokeAsync(InvitationRecord invitation)
-    {
-        if (busy)
+        if (busy || asking is not { } invitation)
         {
             return;
         }
 
         busy = true;
+        var changed = true;
         try
         {
             await Api.RevokeInvitationAsync(invitation.Id, Closing);
-            listMessage = L["Users.Invitations.Revoked", invitation.Email];
-            await ReadAsync();
-        }
-        catch (Exception exception) when (UserProblems.Has(exception, UserProblems.InvitationNotFound))
-        {
-            listMessage = L["Users.Invitations.Gone", invitation.Email];
-            await ReadAsync();
-        }
-        catch (Exception exception) when (UserProblems.IsAboveReach(exception))
-        {
-            listMessage = L["Users.Invitations.AboveReach", invitation.Email];
+            Toasts.Show(new FlToastMessage { Title = L["Users.Invitations.Revoked", invitation.Email], Tone = FlTone.Success });
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {
             return;
         }
-        catch (Exception exception) when (UserProblems.IsFailure(exception))
+        catch (Exception failure) when (UserProblems.Has(failure, UserProblems.InvitationNotFound))
         {
-            listMessage = L["Users.Invitations.RevokeFailed"];
+            problem = L["Users.Invitations.Gone", invitation.Email];
+        }
+        catch (Exception failure) when (UserProblems.IsAboveReach(failure))
+        {
+            (problem, changed) = (L["Users.Invitations.AboveReach", invitation.Email], false);
+        }
+        catch (Exception failure) when (UserProblems.IsFailure(failure))
+        {
+            (problem, changed) = (L["Users.Invitations.RevokeFailed"], false);
         }
         finally
         {
-            busy = false;
+            (busy, asking) = (false, null);
         }
 
-        // The row revoked is gone, and its button with it, so focus goes to the result.
-        focusAfterRender = listElement;
+        if (changed)
+        {
+            await ReloadAsync();
+        }
     }
-
-    private string Name(RoleSummary role) => UserTexts.Role(role.Name, role.SiteId, Common, Context);
-
-    // A role the caller may not read is named as such.
-    private string Name(Guid id) => roles?.FirstOrDefault(role => role.Id == id) is { } role ? Name(role) : L["Users.Invitations.UnreadRole"];
 }

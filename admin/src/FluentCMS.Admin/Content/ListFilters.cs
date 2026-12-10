@@ -4,8 +4,8 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using FluentCMS.Admin.Api;
-using FluentCMS.Admin.Components;
 using FluentCMS.Admin.Lists;
+using FluentCMS.Components;
 
 namespace FluentCMS.Admin.Content;
 
@@ -16,16 +16,16 @@ internal sealed record FilterField(SchemaFieldDescription Field, ListFilterDefin
 
     // The values an option operand takes, with their labels: the options of a select, or the block types of a blocks field.
     // An option is a value, or an object with a value and a label.
-    public IReadOnlyList<CmsOption> Options => Field.Settings[Field.Type == "blocks" ? "blocks" : "options"] is JsonArray options
-        ? [.. options.Select(Option).OfType<CmsOption>()]
+    public IReadOnlyList<FlSelectOption> Options => Field.Settings[Field.Type == "blocks" ? "blocks" : "options"] is JsonArray options
+        ? [.. options.Select(Option).OfType<FlSelectOption>()]
         : [];
 
-    public string Label(string value) => Options.FirstOrDefault(option => option.Value == value)?.Text ?? value;
+    public string Label(string value) => Options.FirstOrDefault(option => option.Value == value)?.Label ?? value;
 
-    private static CmsOption? Option(JsonNode? option) => option switch
+    private static FlSelectOption? Option(JsonNode? option) => option switch
     {
-        JsonValue value when value.GetValueKind() == JsonValueKind.String => new CmsOption(value.GetValue<string>(), value.GetValue<string>()),
-        JsonObject item when Text(item["value"]) is { } value => new CmsOption(value, Text(item["label"]) ?? value),
+        JsonValue value when value.GetValueKind() == JsonValueKind.String => new FlSelectOption(value.GetValue<string>(), value.GetValue<string>()),
+        JsonObject item when Text(item["value"]) is { } value => new FlSelectOption(value, Text(item["label"]) ?? value),
         _ => null,
     };
 
@@ -117,6 +117,17 @@ internal static class ListFilters
         return filters;
     }
 
+    // The Status filter of a list's toolbar (decided in slice S2): one status, on the system field the API filters by, as
+    // filter[status][eq]=draft. Any other value is dropped.
+    public const string StatusPath = "status";
+
+    public static readonly IReadOnlyList<string> Statuses = ["draft", "published", "modified", "unpublished"];
+
+    public static FieldFilter? ParseStatus(string? query) =>
+        Pairs(query).LastOrDefault(pair => pair.Key == $"{Prefix}{StatusPath}][eq]").Value is { } value && Statuses.Contains(value, StringComparer.Ordinal)
+            ? new FieldFilter(StatusPath, FilterOperator.Equal, value)
+            : null;
+
     // The search of a query string, q=.
     public static string? SearchOf(string? query) => Pairs(query).LastOrDefault(pair => pair.Key == "q").Value;
 
@@ -125,7 +136,16 @@ internal static class ListFilters
 
     // The address of the list with these filters and this search, the rest of its query string kept but the page, since a
     // changed filter shows the first page.
-    public static string Address(string relativeUri, IEnumerable<FieldFilter> filters, string? search)
+    public static string Address(string relativeUri, IEnumerable<FieldFilter> filters, string? search) =>
+        Rewrite(relativeUri, filters, ["q", "page"], ParseSearch(search) is { } text ? [$"q={Uri.EscapeDataString(text)}"] : []);
+
+    // The address with these filters in place of those it names, the rest of it as it is.
+    public static string WithFilters(string relativeUri, IEnumerable<FieldFilter> filters) => Rewrite(relativeUri, filters, [], []);
+
+    // The filters a query string names, read or not.
+    public static int CountIn(string? query) => Pairs(query).Count(pair => pair.Key.StartsWith(Prefix, StringComparison.Ordinal));
+
+    private static string Rewrite(string relativeUri, IEnumerable<FieldFilter> filters, IReadOnlyCollection<string> dropped, IEnumerable<string> added)
     {
         ArgumentNullException.ThrowIfNull(relativeUri);
         ArgumentNullException.ThrowIfNull(filters);
@@ -133,9 +153,9 @@ internal static class ListFilters
         var path = mark < 0 ? relativeUri : relativeUri[..mark];
         var kept = (mark < 0 ? "" : relativeUri[(mark + 1)..])
             .Split('&', StringSplitOptions.RemoveEmptyEntries)
-            .Where(pair => Unescape(pair.Split('=', 2)[0]) is var key && !key.StartsWith(Prefix, StringComparison.Ordinal) && key is not ("q" or "page"));
+            .Where(pair => Unescape(pair.Split('=', 2)[0]) is var key && !key.StartsWith(Prefix, StringComparison.Ordinal) && !dropped.Contains(key));
         var written = filters.Select(filter => new ContentQuery { Filter = filter }.ToQueryString());
-        var query = string.Join('&', kept.Concat(written).Concat(ParseSearch(search) is { } text ? [$"q={Uri.EscapeDataString(text)}"] : []));
+        var query = string.Join('&', kept.Concat(written).Concat(added));
         return query.Length == 0 ? path : $"{path}?{query}";
     }
 

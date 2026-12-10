@@ -18,3 +18,6 @@ public sealed record RecordQuery(string? Search, int Page, int PageSize)
 
 // A page of records as the server answers it, with the number of records the search finds in all.
 public sealed record RecordPage<TItem>(IReadOnlyList<TItem> Items, long Total);
+
+// The number of records a read of a list found, and the query it read.
+public sealed record RecordCount(RecordQuery Query, long Total);

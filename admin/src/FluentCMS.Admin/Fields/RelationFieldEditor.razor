@@ -1,150 +1,92 @@
-@* The editor of a relation field (spec 4.6, 4.9): the related entries by their labels (spec 4.1), each opening in a side panel
-   without leaving the form, the picker to choose them, and a new entry of the target made in a side panel, offered when the
-   caller may create one and chosen once saved. An ordered relation to many is ordered by drag, or by the buttons and
-   Alt with the up and down arrows (WCAG 2.5.7). A read gives the value as references and a change writes it as ids, an id
-   or a list of ids, as the Management API takes them. *@
+@* The editor of a relation field (spec 4.6, 4.9; admin/design/entry-relation.html): each chosen entry a row with its label
+   (spec 4.1) and its remove button; the relation picker to choose them, offered when the caller may read the target. An
+   ordered relation to many is the library's sortable list, dragged or moved with the arrow buttons; any other is the same
+   list, read-only. The field's actions stand beside the
+   picker's button, as in the media field. A read gives the value as references and a change writes it as ids, an id or a
+   list of ids, as the Management API takes them. *@
 @inherits FieldEditorBase
+@implements IDisposable
+@using FluentCMS.Admin.Pickers
 @inject SiteMetadata Metadata
 @inject ManagementClient Client
-@inject IAdminAccess Access
+@inject IRelationPicker Picker
 @inject IAnnouncer Announcer
+@inject IAdminAccess Access
+@inject IFlToastService Toasts
 @inject IStringLocalizer<AdminResources> L
 
-<fieldset @ref="group"
-          class="cms-field relation-field"
-          tabindex="-1"
-          aria-describedby="@DescribedBy"
-          @onfocusin="@focus.Entered"
-          @onfocusout="@(() => focus.LeftAsync(OnBlur))">
-    <legend class="cms-field-label">
-        @Label
-        @if (Required)
-        {
-            <span class="cms-field-required" aria-hidden="true"> *</span>
-        }
-    </legend>
+<FieldFrame @ref="frame" Id="@id" Label="@Label" Group="true" Required="@Required" Error="@ErrorText" Help="@Help" Focusable="@(ReadOnly || target is null)" DrawsActions="@(!ReadOnly && target is not null)">
     @if (Ids.Count == 0)
     {
-        <p class="relation-field-empty">@L["Content.Relation.None"]</p>
+        <p class="fl-field__help">@L["Content.Relation.None"]</p>
     }
     else
     {
-        <ul class="relation-field-items">
-            @for (var index = 0; index < Ids.Count; index++)
-            {
-                var position = index;
-                var id = Ids[position];
-                var label = LabelOf(id);
-                @* Keyed by position: a move changes what each item shows rather than moving items in the document, which
-                   would take focus out of the moved item, report a blur of the field, and leave focus to the order of the
-                   renders that follow. *@
-                <li @key="position"
-                    class="@ItemClass(position)"
-                    data-drag-item="@(CanOrder ? "true" : null)"
-                    draggable="@(CanOrder ? "true" : null)"
-                    @ondragstart="@(() => dragging = position)"
-                    @ondragover="@(() => DragOver(position))"
-                    @ondragover:preventDefault="@CanOrder"
-                    @ondrop="@(() => DropAsync(position))"
-                    @ondragend="@(() => (dragging, over) = (null, null))"
-                    @onkeydown="@(e => OnItemKeyDownAsync(e, position))">
-                    <span class="relation-field-entry">
-                        @if (target is not null)
-                        {
-                            <CmsButton @ref="openButtons[position]" Appearance="CmsButtonAppearance.Subtle" OnClick="@(() => OpenEntry(id))">
-                                <span class="relation-field-name" lang="@ContentLocale" dir="@TextDirection">@label</span>
-                                <span class="cms-visually-hidden">@L["Content.Relation.OpenHint"]</span>
-                            </CmsButton>
-                        }
-                        else
-                        {
-                            @label
-                        }
-                    </span>
-                    @if (CanOrder)
-                    {
-                        <CmsButton @ref="upButtons[position]" Icon="CmsIconName.Up" Appearance="CmsButtonAppearance.Subtle" Label="@L["Content.Relation.MoveUp", label]" Disabled="@(position == 0)" OnClick="@(() => MoveAsync(position, -1, FocusAfterMove.Buttons))" />
-                        <CmsButton @ref="downButtons[position]" Icon="CmsIconName.Down" Appearance="CmsButtonAppearance.Subtle" Label="@L["Content.Relation.MoveDown", label]" Disabled="@(position == Ids.Count - 1)" OnClick="@(() => MoveAsync(position, 1, FocusAfterMove.Buttons))" />
-                    }
-                    @if (!ReadOnly)
-                    {
-                        <CmsButton Icon="CmsIconName.Dismiss" Appearance="CmsButtonAppearance.Subtle" Label="@L["Content.Relation.Remove", label]" OnClick="@(() => RemoveAsync(position))" />
-                    }
-                </li>
-            }
-        </ul>
-        @if (CanOrder)
-        {
-            <span id="@orderHintId" class="cms-visually-hidden">@L["Content.Relation.OrderHint"]</span>
-        }
+        <div @onfocusin="@focus.Entered" @onfocusout="LeftAsync">
+            <FlSortableList TItem="ChosenEntry" id="@listId" Label="@Label" Items="@Chosen" ItemsChanged="ReorderedAsync" ReadOnly="@(!CanOrder)"
+                            ItemId="@(item => item.Key)" ItemLabel="@(item => LabelOf(item.Id))" ItemActions="@(ReadOnly ? null : (RenderFragment<ChosenEntry>)RemoveButton)">
+                <ItemTemplate>@EntryLabel(context.Id)</ItemTemplate>
+            </FlSortableList>
+        </div>
     }
     @if (!ReadOnly && target is not null)
     {
-        <div class="relation-field-actions">
-            <CmsButton @ref="chooseButton" Icon="CmsIconName.Search" OnClick="@(() => picking = true)">@L[Field.Multiple ? "Content.Relation.ChooseEntries" : "Content.Relation.ChooseEntry"]</CmsButton>
+        <div class="fl-cluster" @onfocusin="@focus.Entered" @onfocusout="LeftAsync">
+            <FlButton @ref="chooseButton" id="@id" Icon="FlIcons.Search" aria-haspopup="dialog" OnClick="PickAsync">@L[Field.Multiple ? "Content.Relation.ChooseEntries" : "Content.Relation.ChooseEntry"]</FlButton>
             @if (MayCreate)
             {
-                <CmsButton Icon="CmsIconName.Add" OnClick="NewEntry">@L["Content.Relation.Create", AdminLabels.Type(target, L)]</CmsButton>
+                <FlButton Variant="FlButtonVariant.Subtle" Icon="FlIcons.Plus" aria-haspopup="dialog" OnClick="@(() => OpenPanel(null))">@L["Content.Relation.Create", AdminLabels.Type(target, L)]</FlButton>
             }
+            @Parts?.Actions
         </div>
     }
-    @if (ErrorText is not null)
-    {
-        <span id="@messageId" class="cms-field-message cms-field-message-error">@ErrorText</span>
-    }
-    else if (Help is not null)
-    {
-        <span id="@messageId" class="cms-field-message">@Help</span>
-    }
-</fieldset>
-@if (target is not null)
+</FieldFrame>
+@if (panelOpen && target is not null)
 {
-    <RelationPicker Target="@target"
-                    Multiple="@Field.Multiple"
-                    Selected="@Ids"
-                    Locale="@ContentLocale"
-                    Open="@picking"
-                    OnClose="@(() => picking = false)"
-                    OnPicked="PickedAsync" />
-    <EntryPanel Type="@target"
-                Id="@panelEntry"
-                Locale="@ContentLocale"
-                Open="@panelOpen"
-                OnClose="@(() => panelOpen = false)"
-                OnSaved="SavedInPanelAsync" />
+    var (shownOpening, shownEntry) = (opening, panelEntry);
+    <EntryPanel @key="shownOpening" PanelId="@panelId" Type="@target" EntryId="@panelEntry" Locale="@ContentLocale" Title="@((panelEntry ?? created) is { } shown ? LabelOf(shown) : null)" Open
+                TellsCreated OnClose="@(() => ClosePanel(shownOpening))" OnSaved="@(entry => SavedInPanelAsync(shownOpening, shownEntry, entry))"
+                OnFoundInTrash="FoundInTrash" />
 }
 
 @code {
-    private enum FocusAfterMove
-    {
-        Buttons,
-        Entry,
-    }
-
-    private readonly string messageId = ElementIds.Next("field-message");
-    private readonly string orderHintId = ElementIds.Next("field-order");
+    private readonly string ownId = ElementIds.Next("relation");
+    private string id => Parts?.Id ?? ownId;
+    private readonly string listId = ElementIds.Next("relation-list");
     private readonly GroupFocus focus = new();
+    private readonly CancellationTokenSource disposed = new();
+
+    // The remove buttons by the key of their item, since both lists keep an item's row while it stays; a relation to many may
+    // hold an entry more than once, which the server keeps.
+    private readonly Dictionary<string, FlButton> removeButtons = [];
     private Dictionary<Guid, string> labels = [];
     private HashSet<Guid> asked = [];
-    // The buttons of each item by its position; a relation to many may hold an entry more than once, which the server keeps.
-    private readonly Dictionary<int, CmsButton> openButtons = [];
-    private readonly Dictionary<int, CmsButton> upButtons = [];
-    private readonly Dictionary<int, CmsButton> downButtons = [];
-    private ElementReference group;
-    private CmsButton? chooseButton;
+    private FlButton? chooseButton;
+    private FieldFrame? frame;
     private SchemaTypeDescription? target;
     private bool picking;
-    private bool panelOpen;
-    private Guid? panelEntry;
-    private int? dragging;
-    private int? over;
-    private bool unchanged;
+    private bool refocusing;
     private IReadOnlyList<Guid>? idsRead;
+    private IReadOnlyList<Guid> keyedIds = [];
+    private List<string> keys = [];
+    private int lastKey;
     private JsonNode? idsOf;
     private string? labelsLocale;
+    private readonly string panelId = ElementIds.Next("related-panel");
+    private bool panelOpen;
+    private Guid? panelEntry;
 
-    // The control that gets focus after the next render, since the one that had it moved or left the document.
-    private Func<CmsButton?>? focusAfterRender;
+    // The entry the open panel created, chosen at its first save; the form stays on it for the saves after.
+    private Guid? created;
+
+    // Each opening is a panel of its own, so that a panel still closing does not close the next.
+    private int opening;
+
+    // The control that gets focus after the next render, since the one that had it left the document.
+    private Func<FlButton?>? focusAfterRender;
+
+    // An item of the sortable list: the id, and the key that tells an entry the value holds twice apart.
+    private sealed record ChosenEntry(Guid Id, string Key, int Position);
 
     // The value's ids, read again only when the form passes another value.
     private IReadOnlyList<Guid> Ids
@@ -154,18 +96,60 @@
             if (idsRead is null || !ReferenceEquals(idsOf, Value))
             {
                 (idsRead, idsOf) = (RelationReads.Ids(Value), Value);
+                keys = KeysOf(idsRead);
             }
 
             return idsRead;
         }
     }
 
+    // The key of each copy of an entry the value holds twice follows that copy through a removal or a move, so that the row
+    // the user acted on is the one that goes or moves. A value from outside keeps the keys of the ids it still holds, in order.
+    private List<string> KeysOf(IReadOnlyList<Guid> ids)
+    {
+        if (ids.SequenceEqual(keyedIds))
+        {
+            return keys;
+        }
+
+        var free = keyedIds.Zip(keys).ToList();
+        List<string> next = [];
+        foreach (var id in ids)
+        {
+            var at = free.FindIndex(pair => pair.First == id);
+            if (at >= 0)
+            {
+                next.Add(free[at].Second);
+                free.RemoveAt(at);
+            }
+            else
+            {
+                next.Add($"{id:D}-{(++lastKey).ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+            }
+        }
+
+        keyedIds = ids;
+        return next;
+    }
+
+    // The ids and keys the editor is about to write, which the value it writes then keeps.
+    private void Expect(IReadOnlyList<ChosenEntry> items) => (keyedIds, keys) = ([.. items.Select(item => item.Id)], [.. items.Select(item => item.Key)]);
+
+    // A value the parent did not take leaves the expected keys behind; they are matched to the value again.
+    private IReadOnlyList<ChosenEntry> Chosen
+    {
+        get
+        {
+            var ids = Ids;
+            keys = KeysOf(ids);
+            return [.. ids.Select((id, position) => new ChosenEntry(id, keys[position], position))];
+        }
+    }
+
+    // A user who may create entries of the target gets "New {type}" beside the picker and in its empty state.
+    private bool MayCreate => !ReadOnly && target is not null && Access.ForType(target.Name)?.Create == true;
+
     private bool CanOrder => Field.Multiple && Field.Relation?.Ordered == true && !ReadOnly && Ids.Count > 1;
-
-    private bool MayCreate => target is not null && Access.ForType(target.Name)?.Create == true;
-
-    private string? DescribedBy =>
-        string.Join(' ', new[] { ErrorText is null && Help is null ? null : messageId, CanOrder ? orderHintId : null }.OfType<string>()) is { Length: > 0 } ids ? ids : null;
 
     // The target is absent from the schema when the caller may not read it; the relation then shows its ids.
     protected override async Task OnParametersSetAsync()
@@ -187,29 +171,40 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (focusAfterRender?.Invoke() is { } button)
+        if (focusAfterRender is { } next)
         {
             focusAfterRender = null;
-            await button.FocusAsync();
+            if (next() is { } button)
+            {
+                await button.FocusAsync();
+            }
+
+            refocusing = false;
         }
     }
 
-    public override ValueTask FocusAsync() => group.Context is null ? ValueTask.CompletedTask : group.FocusAsync();
-
-    // A drag raises dragover many times a second; the editor draws again only when the place it would drop on moves.
-    protected override bool ShouldRender()
+    // A field with nothing to press, read-only or with a target the caller may not read, takes focus as a group.
+    public override async ValueTask FocusAsync()
     {
-        var render = !unchanged;
-        unchanged = false;
-        return render;
+        if (chooseButton is not null)
+        {
+            await chooseButton.FocusAsync();
+        }
+        else if (frame is not null)
+        {
+            await frame.FocusAsync();
+        }
     }
 
-    private void DragOver(int position)
+    // A picker still open when the form goes away, as on a navigation, closes without a choice.
+    public void Dispose()
     {
-        var next = CanOrder && dragging is not null ? position : (int?)null;
-        unchanged = next == over;
-        over = next;
+        disposed.Cancel();
+        disposed.Dispose();
     }
+
+    // Focus that moves into the picker, or that a removed entry's button lost, has not left the field.
+    private Task LeftAsync() => picking || refocusing ? Task.CompletedTask : focus.LeftAsync(OnBlur);
 
     // Labels are in the content locale, so another locale reads them again.
     private async Task ReadLabelsAsync()
@@ -241,19 +236,49 @@
 
     private string LabelOf(Guid id) => labels.GetValueOrDefault(id) ?? id.ToString("D");
 
-    private string ItemClass(int position) =>
-        position == over && over != dragging ? "relation-field-item relation-field-drop" : "relation-field-item";
-
     private Task WriteAsync(IReadOnlyList<Guid> ids) => ChangeAsync(Field.Multiple
         ? new JsonArray([.. ids.Select(id => (JsonNode)JsonValue.Create(id.ToString("D")))])
         : ids.Count > 0 ? JsonValue.Create(ids[^1].ToString("D")) : null);
 
-    private async Task PickedAsync(IReadOnlyList<ContentEntry> entries)
+    private async Task PickAsync()
     {
-        picking = false;
+        if (target is null || picking)
+        {
+            return;
+        }
+
+        picking = true;
+        IReadOnlyList<ContentEntry>? entries;
+        try
+        {
+            var request = new RelationPickerRequest
+            {
+                Type = target.Name,
+                Multiple = Field.Multiple,
+                Selected = Ids,
+                Locale = ContentLocale,
+            };
+            entries = await (Picker is RelationPickerService own && MayCreate
+                ? own.PickAsync(request, CreateFromPickerAsync, disposed.Token)
+                : Picker.PickAsync(request, disposed.Token));
+        }
+        catch (OperationCanceledException) when (disposed.IsCancellationRequested)
+        {
+            return;
+        }
+        finally
+        {
+            picking = false;
+        }
+
+        if (entries is null || disposed.IsCancellationRequested)
+        {
+            return;
+        }
+
         foreach (var entry in entries.Where(entry => entry.Fields.Count > 0))
         {
-            labels[entry.Id] = AdminLabels.Entry(target!, entry);
+            labels[entry.Id] = AdminLabels.Entry(target, entry);
         }
 
         // The picker chooses each entry once; an entry the value holds more than once keeps its places while it stays chosen.
@@ -262,77 +287,84 @@
         await ReadLabelsAsync();
     }
 
+    private Task ReorderedAsync(IReadOnlyList<ChosenEntry> items)
+    {
+        Expect(items);
+        return WriteAsync([.. items.Select(item => item.Id)]);
+    }
+
     private async Task RemoveAsync(int position)
     {
+        var kept = Chosen.Where(item => item.Position != position).ToList();
         var ids = Ids.ToList();
         var removed = ids[position];
         ids.RemoveAt(position);
+        refocusing = true;
+        Expect(kept);
         await WriteAsync(ids);
 
-        // Focus goes to the entry that took the removed one's place, or to the picker when none is left.
+        // Focus goes to the remove button of the entry that took the removed one's place, or to the picker when none is left;
+        // it has not left the field meanwhile.
         int? next = ids.Count == 0 ? null : Math.Min(position, ids.Count - 1);
-        focusAfterRender = () => next is { } kept ? openButtons.GetValueOrDefault(kept) : chooseButton;
+        focusAfterRender = () => next is { } kept && kept < Chosen.Count ? removeButtons.GetValueOrDefault(Chosen[kept].Key) : chooseButton;
         Announcer.Announce(L["Content.Relation.Removed", LabelOf(removed)]);
     }
 
-    private Task OnItemKeyDownAsync(KeyboardEventArgs e, int position) =>
-        CanOrder && e.AltKey && e.Key is "ArrowUp" or "ArrowDown"
-            ? MoveAsync(position, e.Key == "ArrowUp" ? -1 : 1, FocusAfterMove.Entry)
-            : Task.CompletedTask;
-
-    private async Task DropAsync(int position)
+    private RenderFragment RemoveButton(ChosenEntry item) => __builder =>
     {
-        if (dragging is { } from && CanOrder && from != position)
-        {
-            var ids = Ids.ToList();
-            var moved = ids[from];
-            ids.RemoveAt(from);
-            ids.Insert(position, moved);
-            await WriteAsync(ids);
-            Announce(moved, position, ids.Count);
-        }
+        <FlButton @ref="removeButtons[item.Key]" Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.X"
+                  Label="@L["Content.Relation.Remove", LabelOf(item.Id)]" OnClick="@(() => RemoveAsync(item.Position))" />
+    };
 
-        (dragging, over) = (null, null);
+    // An entry the relation holds opens in the panel, a new one opens it with an empty form; a target the caller may not read
+    // shows its ids as text.
+    private RenderFragment EntryLabel(Guid entry) => __builder =>
+    {
+        if (target is null)
+        {
+            <span lang="@ContentLocale" dir="@TextDirection">@LabelOf(entry)</span>
+        }
+        else
+        {
+            <button class="fl-link fl-link--quiet" type="button" aria-haspopup="dialog" @onclick="@(() => OpenPanel(entry))"><span lang="@ContentLocale" dir="@TextDirection">@LabelOf(entry)</span><span class="fl-visually-hidden">@L["Content.Relation.OpenHint"]</span></button>
+        }
+    };
+
+    private void OpenPanel(Guid? entry) => (panelEntry, created, panelOpen, opening) = (entry, null, true, opening + 1);
+
+    private void ClosePanel(int closed) => panelOpen = panelOpen && closed != opening;
+
+    // The picker's "New {type}" opens the panel once the picker has given focus back.
+    private async Task CreateFromPickerAsync()
+    {
+        await Task.Delay(DocumentInterop.DialogFocusDelay);
+        await InvokeAsync(() =>
+        {
+            OpenPanel(null);
+            StateHasChanged();
+        });
     }
 
-    // Focus follows the moved entry to its new position: to its entry after a key, or to the button pressed, or to the other
-    // one when the entry reached an end and the pressed one became disabled.
-    private async Task MoveAsync(int position, int by, FocusAfterMove after)
+    // An entry the relation holds that is in the trash is named as the trash has it, since a read of it finds nothing.
+    private void FoundInTrash(ContentEntry entry) => labels[entry.Id] = AdminLabels.Entry(target!, entry);
+
+    // A new entry is chosen once it is saved, the panel closed meanwhile or not; a saved entry the relation holds takes its new
+    // label. The saves after the first of a new entry are of one the relation holds already.
+    private async Task SavedInPanelAsync(int at, Guid? openedOn, ContentEntry entry)
     {
-        var to = position + by;
-        var ids = Ids.ToList();
-        if (to < 0 || to >= ids.Count)
+        labels[entry.Id] = AdminLabels.Entry(target!, entry);
+        var current = at == opening;
+        if (openedOn is not null || (current ? created is not null : Ids.Contains(entry.Id)))
         {
             return;
         }
 
-        (ids[position], ids[to]) = (ids[to], ids[position]);
-        var moved = ids[to];
-        await WriteAsync(ids);
-        var atEnd = by < 0 ? to == 0 : to == ids.Count - 1;
-        focusAfterRender = after == FocusAfterMove.Entry
-            ? () => openButtons.GetValueOrDefault(to)
-            : (by < 0) != atEnd ? () => upButtons.GetValueOrDefault(to) : () => downButtons.GetValueOrDefault(to);
-        Announce(moved, to, ids.Count);
-    }
-
-    private void Announce(Guid moved, int position, int count) =>
-        Announcer.Announce(L["Content.Relation.Moved", LabelOf(moved), position + 1, count]);
-
-    private void OpenEntry(Guid id) => (panelEntry, panelOpen) = (id, true);
-
-    private void NewEntry() => (panelEntry, panelOpen) = (null, true);
-
-    // A new entry is chosen once saved, after the entries chosen before for a relation to many, and the panel goes on with
-    // it; a save of an open entry may change its label.
-    private async Task SavedInPanelAsync(ContentEntry entry)
-    {
-        labels[entry.Id] = AdminLabels.Entry(target!, entry);
-        if (panelEntry is null)
+        if (current)
         {
-            panelEntry = entry.Id;
-            await WriteAsync(Field.Multiple ? [.. Ids.Where(id => id != entry.Id), entry.Id] : [entry.Id]);
-            Announcer.Announce(L["Content.Relation.Created", labels[entry.Id]]);
+            created = entry.Id;
         }
+
+        await WriteAsync(Field.Multiple ? [.. Ids, entry.Id] : [entry.Id]);
+        Toasts.Show(new FlToastMessage { Title = L["Content.Relation.Created", labels[entry.Id]], Tone = FlTone.Success });
     }
 }

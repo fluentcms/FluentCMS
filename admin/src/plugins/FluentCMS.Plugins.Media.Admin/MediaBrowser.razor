@@ -1,7 +1,9 @@
-@* The browse part of the media library (spec 4.14): the folder tree, the grid and list views of a folder, the search, the
-   filters by type and tag, and paging. It keeps no address: the library keeps its state in the query string and a picker
-   in itself, each through State and StateChanged. The caller chooses the selection (none, one or many); activating an
-   asset raises OnOpen, where the library opens its detail and a picker takes it. *@
+@* The browse part of the media library (spec 4.14; admin/design/media.html): the folder tree, beside the files where the
+   part is wide and in a region that folds where it is narrow, the search, the type and tag filters, the grid or the list,
+   the pager and the card of the uploads of the MediaUpload around it. It keeps no address: the library keeps its state in
+   the query string and a picker in itself, each through State and StateChanged. Accept holds every read and the type
+   filter to the types a picker takes. The caller chooses the selection; activating a file raises OnOpen. The tiles are
+   drawn on the classes of the library's tile grid, which has no component yet (fluentcms/FluentCMS.Components#208). *@
 @implements IDisposable
 @inject IManagementApi Api
 @inject IAdminContext Context
@@ -9,168 +11,101 @@
 @inject AdminConfiguration Configuration
 @inject IStringLocalizer<MediaResources> L
 
-<div class="media-browser">
-    <nav class="media-folders" aria-label="@L["Media.Folders.Label"]">
-        @if (foldersFailed)
-        {
-            <div role="alert">
-                <p>@L["Media.Folders.Failed"]</p>
-                <CmsButton OnClick="ReloadAsync">@L["Media.Browser.TryAgain"]</CmsButton>
-            </div>
-        }
-        else
-        {
-            <CmsTree Label="@L["Media.Folders.Label"]" Nodes="@nodes" SelectedId="@SelectedNode" SelectedIdChanged="@OpenFolderAsync" />
-        }
-        @FolderActions
-    </nav>
+<div class="fl-stack">
+    @if (MayUpload)
+    {
+        <MediaUploadList />
+    }
 
-    <div class="media-results">
-        <div class="media-toolbar">
-            <form role="search" class="media-search" @onsubmit="ApplyFiltersAsync">
-                <CmsTextInput Type="CmsTextInputType.Search" Label="@L["Media.Search.Label"]" Value="@searchText" ValueChanged="@(text => searchText = text)" />
-                <CmsTextInput Label="@L["Media.Tag.Label"]" Value="@tagText" ValueChanged="@(text => tagText = text)" />
-                <CmsButton Icon="CmsIconName.Search" OnClick="ApplyFiltersAsync">@L["Media.Search.Submit"]</CmsButton>
-            </form>
-            <div class="media-type">
-                <CmsSelect Label="@L["Media.Type.Label"]"
-                           Options="@TypeOptions"
-                           Value="@CurrentQuery.Type"
-                           Clearable="@(Accept is null)"
-                           Placeholder="@(Accept is null ? L["Media.Type.Any"].Value : null)"
-                           ValueChanged="@ChangeTypeAsync" />
-            </div>
-            <CmsButton Icon="@(State.View == MediaView.Grid ? CmsIconName.Document : CmsIconName.Image)" OnClick="ToggleViewAsync">@L[State.View == MediaView.Grid ? "Media.View.List" : "Media.View.Grid"]</CmsButton>
-            @Actions
-        </div>
+    <div class="admin-media">
+        <div class="admin-media__layout">
+            <FlDisclosure Bordered Open="@foldOpen" OpenChanged="@(open => foldOpen = open)" class="admin-media__folders">
+                <Summary><FlIcon Icon="FlIcons.Folder" /> @L["Media.Folders.Label"]</Summary>
+                <ChildContent>
+                    <nav aria-label="@L["Media.Folders.Label"]">
+                        @if (foldersFailed)
+                        {
+                            <FlAlert Tone="FlTone.Danger" Title="@L["Media.Folders.Failed"]">
+                                <Actions><FlButton Size="FlSize.Small" OnClick="ReloadAsync">@L["Media.Browser.TryAgain"]</FlButton></Actions>
+                            </FlAlert>
+                        }
+                        else
+                        {
+                            <FlTree Label="@L["Media.Folders.Label"]" Items="@nodes" Selected="@SelectedNode" SelectedChanged="OpenFolderAsync" @bind-Expanded="expanded" />
+                        }
+                    </nav>
+                </ChildContent>
+            </FlDisclosure>
 
-        @if (problem is { } failed)
-        {
-            <div class="media-problem" role="alert">
-                <p><strong>@ProblemTitle(failed)</strong></p>
-                @if (failed?.Detail is { Length: > 0 } detail)
-                {
-                    <p>@detail</p>
-                }
-                <div class="media-actions">
-                    @if (failed is not { Status: 403 })
+            <section class="fl-card admin-media__results" aria-labelledby="@titleId">
+                <header class="fl-card__header">
+                    <h2 class="fl-card__title" id="@titleId">@OpenFolder.Path</h2>
+                    @if (FolderActions is not null)
                     {
-                        <CmsButton OnClick="RetryAsync">@L["Media.Browser.TryAgain"]</CmsButton>
+                        <div class="fl-card__actions">@FolderActions(OpenFolder)</div>
                     }
-                    @if (State.Folder is not null)
+                </header>
+                <div class="fl-card__body fl-card__body--flush">
+                    @Toolbar
+
+                    @SelectionBar
+
+
+                    @if (problem is { } failed)
                     {
-                        <CmsButton OnClick="@(() => OpenFolderAsync(RootNode))">@L["Media.Browser.ToRoot"]</CmsButton>
+                        @Problem(failed)
+                    }
+                    else if (State.View == MediaView.Grid)
+                    {
+                        @Tiles
+                    }
+                    else
+                    {
+                        <FlTable TRow="MediaAssetInfo" Label="@L["Media.Results.Label"]" Rows="@assets" RowId="@(asset => asset.Id.ToString("D"))" Columns="@Columns" Flush
+                                 Busy="@(loading && assets.Count == 0)" SelectionName="@(SelectionMode == MediaSelection.None ? null : "media")" RowLabel="@(asset => asset.FileName)"
+                                 SelectedIds="@SelectedIds" SelectedIdsChanged="TableSelectedAsync">
+                            <Empty>@Empty</Empty>
+                        </FlTable>
                     }
                 </div>
-            </div>
-        }
-        else if (State.View == MediaView.Grid)
-        {
-            @if (loading && assets.Count == 0)
-            {
-                <p class="media-status" role="status">@L["Media.Browser.Loading"]</p>
-            }
-            else if (assets.Count == 0)
-            {
-                <p class="media-status">@L[CurrentQuery.Filtered ? "Media.Browser.NoMatch" : "Media.Browser.Empty"]</p>
-            }
-            else
-            {
-                <ul class="media-grid" aria-label="@L["Media.Results.Label"]" aria-busy="@(loading ? "true" : null)">
-                    @foreach (var asset in assets)
-                    {
-                        var item = asset;
-                        var chosen = IsSelected(item);
-                        <li @key="item.Id" class="@(chosen ? "media-tile media-tile-selected" : "media-tile")">
-                            @if (SelectionMode != CmsSelectionMode.None)
-                            {
-                                <input type="checkbox" class="media-tile-check" checked="@chosen" aria-label="@L["Media.Asset.Select", item.Name]" @onchange="@(() => ToggleAsync(item))" />
-                            }
-                            <button type="button" class="media-tile-open" @onclick="@(() => OnOpen.InvokeAsync(item))">
-                                <span class="media-thumb">
-                                    @if (Thumbnail(item) is { } source)
-                                    {
-                                        <img src="@source" alt="" loading="lazy" />
-                                    }
-                                    else
-                                    {
-                                        <CmsIcon Name="CmsIconName.Document" />
-                                    }
-                                </span>
-                                <span class="media-tile-name">@item.Name</span>
-                                <span class="media-tile-meta">@MediaFormat.Type(item.MimeType) · @MediaFormat.Size(item.Size, L)</span>
-                            </button>
-                        </li>
-                    }
-                </ul>
-            }
-        }
-        else
-        {
-            <CmsDataGrid TItem="MediaAssetInfo"
-                         Label="@L["Media.Results.Label"]"
-                         Items="@assets"
-                         SelectionMode="@SelectionMode"
-                         SelectedItems="@ShownSelected"
-                         SelectedItemsChanged="@GridSelectedAsync"
-                         OnRowActivated="@OnOpen"
-                         RowLabel="@(asset => asset.Name)"
-                         Loading="@loading"
-                         TotalItems="@total"
-                         RowOffset="@((long)(State.Page - 1) * MediaBrowseState.PageSize)">
-                <EmptyContent>@L[CurrentQuery.Filtered ? "Media.Browser.NoMatch" : "Media.Browser.Empty"]</EmptyContent>
-                <ChildContent>
-                    <CmsDataGridColumn TItem="MediaAssetInfo" Name="name" Title="@L["Media.Column.Name"]" Order="0">
-                        <span class="media-row-name">
-                            @if (Thumbnail(context) is { } source)
-                            {
-                                <img src="@source" alt="" loading="lazy" />
-                            }
-                            @context.Name
-                        </span>
-                    </CmsDataGridColumn>
-                    <CmsDataGridColumn TItem="MediaAssetInfo" Name="type" Title="@L["Media.Column.Type"]" Order="1" Value="@(asset => asset.MimeType)" />
-                    <CmsDataGridColumn TItem="MediaAssetInfo" Name="size" Title="@L["Media.Column.Size"]" Order="2" Value="@(asset => MediaFormat.Size(asset.Size, L))" />
-                    <CmsDataGridColumn TItem="MediaAssetInfo" Name="dimensions" Title="@L["Media.Column.Dimensions"]" Order="3" Value="@(asset => MediaFormat.Dimensions(asset))" />
-                </ChildContent>
-            </CmsDataGrid>
-        }
-
-        @if (problem is null)
-        {
-            <nav class="media-pager" aria-label="@L["Media.Paging.Label"]">
-                <span>@(total == 1 ? L["Media.Paging.TotalOne"] : L["Media.Paging.Total", MediaFormat.Number(total)])</span>
-                <CmsButton @ref="previousButton" Disabled="@(State.Page <= 1)" OnClick="@(() => GoToPageAsync(State.Page - 1))">@L["Media.Paging.Previous"]</CmsButton>
-                <span>@L["Media.Paging.PageOf", MediaFormat.Number(State.Page), MediaFormat.Number(Pages)]</span>
-                <CmsButton @ref="nextButton" Disabled="@(State.Page >= Pages)" OnClick="@(() => GoToPageAsync(State.Page + 1))">@L["Media.Paging.Next"]</CmsButton>
-            </nav>
-        }
+                @if (problem is null && total > 0)
+                {
+                    <footer class="fl-card__footer">
+                        <FlPagination Label="@L["Media.Paging.Label"]" Page="@State.Page" PageSize="@MediaBrowseState.PageSize" TotalItems="@total" PageChanged="GoToPageAsync" ShowRange="@(!loading)" />
+                    </footer>
+                }
+            </section>
+        </div>
     </div>
 </div>
 
 @code {
     private const string RootNode = "root";
+    private const string AnyType = "any";
+    private static readonly TimeSpan SearchDelay = TimeSpan.FromMilliseconds(400);
 
+    private readonly string titleId = "media-folder-" + Guid.NewGuid().ToString("N");
+    private readonly string typeMenuId = "media-type-" + Guid.NewGuid().ToString("N");
+    private readonly string tagPopoverId = "media-tag-" + Guid.NewGuid().ToString("N");
     private CancellationTokenSource? reading;
+    private CancellationTokenSource? typing;
     private string? readKey;
     private string? foldersKey;
     private int foldersVersion;
     private (string Folder, string Criteria)? answered;
     private IReadOnlyList<MediaAssetInfo> assets = [];
-    private IReadOnlyList<CmsTreeNode> nodes = [];
+    private IReadOnlyList<FlTreeItem> nodes = [];
+    private IReadOnlyList<string> expanded = [RootNode];
     private long total;
-    private bool loading;
+    private bool loading = true;
     private ApiProblem? problem;
     private bool failedWithoutAnswer;
     private bool foldersFailed;
+    private bool foldersRead;
+    private bool foldOpen;
     private string? searchText;
     private string? tagText;
     private (string? Search, string? Tag)? shownFilters;
-    private CmsButton? previousButton;
-    private CmsButton? nextButton;
-
-    // The pager's other button, once the one that had focus became disabled on the first or last page.
-    private Func<CmsButton?>? focusAfterRender;
 
     [Parameter, EditorRequired]
     public MediaBrowseState State { get; set; } = MediaBrowseState.Default;
@@ -179,7 +114,7 @@
     public EventCallback<MediaBrowseState> StateChanged { get; set; }
 
     [Parameter]
-    public CmsSelectionMode SelectionMode { get; set; }
+    public MediaSelection SelectionMode { get; set; }
 
     [Parameter]
     public IReadOnlyList<MediaAssetInfo> Selected { get; set; } = [];
@@ -187,38 +122,88 @@
     [Parameter]
     public EventCallback<IReadOnlyList<MediaAssetInfo>> SelectedChanged { get; set; }
 
-    // Raised when the user opens an asset: by its tile, or by Enter on its row.
+    // Raised when the user opens a file by its name.
     [Parameter]
     public EventCallback<MediaAssetInfo> OnOpen { get; set; }
 
+    // Whether the part is the picker's, where opening a file chooses it and opens no panel, and the empty folder says what
+    // the field takes.
+    [Parameter]
+    public bool Picking { get; set; }
+
     // The types the caller may see, each a MIME type or a family such as image/*, as a picker of an image field: every read
-    // is of one of them, the first unless the user chose another, and the type filter offers these alone. Every type, with
-    // MediaBrowseState.Types offered as filters, when null.
+    // is of one of them, the first unless the user chose another, and the type filter offers these alone. Every type when
+    // null.
     [Parameter]
     public IReadOnlyList<string>? Accept { get; set; }
 
-    // Beside the search and filters, such as the library's upload and move.
+    // Whether the part offers the upload: the card of the uploads and "Upload files" in an empty folder.
     [Parameter]
-    public RenderFragment? Actions { get; set; }
+    public bool MayUpload { get; set; }
 
-    // Under the folder tree, such as the library's folder actions.
+    // Raised with the number of files the folder and the filters hold, after each read.
     [Parameter]
-    public RenderFragment? FolderActions { get; set; }
+    public EventCallback<long> TotalChanged { get; set; }
+
+    // At the end of the header of the files, such as the library's folder actions.
+    [Parameter]
+    public RenderFragment<MediaOpenFolder>? FolderActions { get; set; }
+
+    // Under the toolbar, such as the library's bar of the selection.
+    [Parameter]
+    public RenderFragment? SelectionBar { get; set; }
+
+    // At the end of the toolbar, after Grid and List, such as the picker's "Upload files".
+    [Parameter]
+    public RenderFragment? ToolbarActions { get; set; }
+
 
     // The folders of the site, as last read, which the caller's folder actions offer.
     public IReadOnlyList<MediaFolderInfo> Folders { get; private set; } = [];
+
+
+    // A folder missing from folders that could not be read may still exist, so it is not called "not found".
+    public MediaOpenFolder OpenFolder
+    {
+        get
+        {
+            var refused = problem is { Status: 403 } or { Code: "FCMS1586" };
+            if (State.Folder is not { } folder)
+            {
+                return new(null, L["Media.Folders.Root"], L["Media.Folders.Root"], true, refused);
+            }
+
+            if (Folders.FirstOrDefault(item => item.Id == folder) is { } found)
+            {
+                return new(folder, found.Name, MediaFolders.Path(Folders, folder), problem is null, refused);
+            }
+
+            var gone = refused || (foldersRead && !foldersFailed);
+            return new(folder, "", gone ? L["Media.Browser.FolderNotFound"] : L["Media.Folders.Unknown"], false, gone);
+        }
+    }
+
+    // The name of a folder as "Articles / 2026", or "All media" for the root.
+    public string FolderPath(Guid? folder) => folder is { } id && Folders.Any(item => item.Id == id) ? MediaFolders.Path(Folders, id) : L["Media.Folders.Root"];
+
 
     private long Pages => Math.Max(1, (total + MediaBrowseState.PageSize - 1) / MediaBrowseState.PageSize);
 
     private string SelectedNode => State.Folder?.ToString("D") ?? RootNode;
 
-    private IReadOnlyList<CmsOption> TypeOptions =>
-        [.. (Accept is { Count: > 0 } accepted ? accepted : MediaBrowseState.Types).Select(type => new CmsOption(type, MediaFormat.TypeFilter(type, L)))];
+    private IReadOnlyList<string> TypeChoices => Accept is { Count: > 0 } accepted ? accepted : MediaBrowseState.Types;
 
     // The read of the state, held to Accept.
     private MediaListQuery CurrentQuery => Accept is { Count: > 0 } accepted
-        ? State.Query with { Type = State.Type is { } type && accepted.Contains(type, StringComparer.OrdinalIgnoreCase) ? type : accepted[0], TypeIsConstraint = true }
+        ? State.Query with { Type = AcceptedType(accepted), TypeIsConstraint = true }
         : State.Query;
+
+    private string AcceptedType(IReadOnlyList<string> accepted) =>
+        State.Type is { } type && accepted.Contains(type, StringComparer.OrdinalIgnoreCase) ? type : accepted[0];
+
+    private bool Filtered => State.Search is not null || State.Tag is not null || (Accept is not { Count: > 0 } && State.Type is not null);
+
+    private IReadOnlyList<string> SelectedIds => [.. Selected.Select(asset => asset.Id.ToString("D"))];
 
     protected override async Task OnParametersSetAsync()
     {
@@ -235,8 +220,7 @@
             foldersKey = site;
             await ReadFoldersAsync();
 
-            // After a site switch a folder of the other site is not in this one's tree: its root instead, as the content
-            // lists leave their query behind.
+            // After a site switch a folder of the other site is not in this one's tree: its root instead.
             if (switched && !foldersFailed && State.Folder is { } folder && Folders.All(item => item.Id != folder))
             {
                 await StateChanged.InvokeAsync(State with { Folder = null, Page = 1 });
@@ -245,13 +229,13 @@
         }
         else
         {
-            nodes = Tree();
+            OpenAncestors();
         }
 
         await ReadAsync();
     }
 
-    // Reads the folders and the assets again, as after the caller changed them.
+    // Reads the folders and the files again, as after the caller changed them.
     public async Task ReloadAsync()
     {
         await ReadFoldersAsync();
@@ -259,7 +243,7 @@
         StateHasChanged();
     }
 
-    // Reads the folders again, as after one was deleted; the assets follow the state.
+    // Reads the folders again, as after one was deleted; the files follow the state.
     public async Task ReloadFoldersAsync()
     {
         await ReadFoldersAsync();
@@ -270,6 +254,8 @@
     {
         reading?.Cancel();
         reading?.Dispose();
+        typing?.Cancel();
+        typing?.Dispose();
     }
 
     // A read that a later one overtook, as after a site switch, is dropped.
@@ -289,23 +275,34 @@
 
         if (version == foldersVersion)
         {
-            (Folders, foldersFailed) = (read, failed);
+            (Folders, foldersFailed, foldersRead) = (read, failed, true);
             nodes = Tree();
+            OpenAncestors();
         }
     }
 
-    // The root holds the folders without a parent; the open folder's ancestors are open, so that it shows.
-    private IReadOnlyList<CmsTreeNode> Tree()
+    // The root holds the folders without a parent.
+    private IReadOnlyList<FlTreeItem> Tree()
     {
         var byParent = Folders.ToLookup(folder => folder.ParentId);
-        var open = MediaFolders.Ancestors(Folders, State.Folder).ToHashSet();
 
-        IReadOnlyList<CmsTreeNode> Children(Guid? parent) =>
-            [.. byParent[parent]
-                .OrderBy(folder => folder.Name, StringComparer.CurrentCultureIgnoreCase)
-                .Select(folder => new CmsTreeNode(folder.Id.ToString("D"), folder.Name, Children(folder.Id) is { Count: > 0 } children ? children : null) { Expanded = open.Contains(folder.Id) })];
+        IReadOnlyList<FlTreeItem>? Children(Guid? parent) => byParent[parent].Any()
+            ? [.. byParent[parent]
+                .OrderBy(folder => folder.Name, StringComparer.Create(System.Globalization.CultureInfo.CurrentUICulture, ignoreCase: true))
+                .Select(folder => new FlTreeItem(folder.Id.ToString("D"), folder.Name) { Icon = FlIcons.Folder, IconOpen = FlIcons.FolderOpen, Children = Children(folder.Id) })]
+            : null;
 
-        return [new CmsTreeNode(RootNode, L["Media.Folders.Root"], Children(null)) { Expanded = true }];
+        return [new FlTreeItem(RootNode, L["Media.Folders.Root"]) { Icon = FlIcons.Images, Children = Children(null) ?? [] }];
+    }
+
+    // The open folder's ancestors are open, so that it shows; what the user opened stays open.
+    private void OpenAncestors()
+    {
+        var open = MediaFolders.Ancestors(Folders, State.Folder).Select(id => id.ToString("D")).Prepend(RootNode).Where(id => !expanded.Contains(id)).ToList();
+        if (open.Count > 0)
+        {
+            expanded = [.. expanded, .. open];
+        }
     }
 
     // A read that a later one overtook is dropped; the same read twice, as a render with the same state, is made once.
@@ -336,8 +333,7 @@
             AnnounceFound(query);
             if (assets.Count == 0 && total > 0 && State.Page > Pages)
             {
-                // A page past the end, as after assets were moved away: its last page instead, read with the new state, so
-                // that the empty page is not shown meanwhile.
+                // A page past the end, as after files were moved away: its last page instead, read with the new state.
                 await StateChanged.InvokeAsync(State with { Page = (int)Pages });
                 return;
             }
@@ -358,6 +354,7 @@
         if (current == reading)
         {
             loading = false;
+            await TotalChanged.InvokeAsync(total);
         }
     }
 
@@ -378,35 +375,37 @@
         answered = now;
     }
 
-    private Task RetryAsync() => ReadAsync(again: true);
 
-    private string ProblemTitle(ApiProblem? failure) => failure switch
-    {
-        _ when failedWithoutAnswer => L["Media.Browser.Failed"],
-        { Status: 403 } => L["Media.Browser.Forbidden"],
-        { Code: "FCMS1586" } => L["Media.Browser.FolderNotFound"],
-        { Title: { Length: > 0 } title } => title,
-        _ => L["Media.Browser.Failed"],
-    };
+    private Task RetryAsync() => ReadAsync(again: true);
 
     private string? Thumbnail(MediaAssetInfo asset) =>
         asset.Urls.Thumbnail is { Length: > 0 } url ? MediaFormat.Resolve(Configuration.ApiBaseUrl, url) : null;
 
-    // The grid matches its items by value, so the selection is given as the items of this read with the same ids.
-    private IReadOnlyList<MediaAssetInfo> ShownSelected => [.. assets.Where(IsSelected)];
+    private static FlIconDefinition TypeIcon(MediaAssetInfo asset) => asset.MimeType switch
+    {
+        var type when type.StartsWith("image/", StringComparison.OrdinalIgnoreCase) => FlIcons.Image,
+        "application/pdf" => FlIcons.FileText,
+        _ => FlIcons.File,
+    };
 
     private bool IsSelected(MediaAssetInfo asset) => Selected.Any(item => item.Id == asset.Id);
 
-    // The grid knows the shown page alone; what is selected on other pages or in other folders stays selected.
-    private Task GridSelectedAsync(IReadOnlyList<MediaAssetInfo> shown) => SelectedChanged.InvokeAsync(SelectionMode == CmsSelectionMode.Many
-        ? [.. Selected.Where(item => assets.All(asset => asset.Id != item.Id)), .. shown]
-        : shown);
-
     private Task ToggleAsync(MediaAssetInfo asset)
     {
-        IReadOnlyList<MediaAssetInfo> next = IsSelected(asset)
-            ? [.. Selected.Where(item => item.Id != asset.Id)]
-            : SelectionMode == CmsSelectionMode.One ? [asset] : [.. Selected, asset];
+        IReadOnlyList<MediaAssetInfo> next = SelectionMode == MediaSelection.One
+            ? IsSelected(asset) ? [] : [asset]
+            : IsSelected(asset) ? [.. Selected.Where(item => item.Id != asset.Id)] : [.. Selected, asset];
+        return SelectedChanged.InvokeAsync(next);
+    }
+
+    // The table knows the shown page alone; what is selected on other pages or in other folders stays selected. With one
+    // file, the one the user checked last is the selection.
+    private Task TableSelectedAsync(IReadOnlyList<string> ids)
+    {
+        var shown = assets.Where(asset => ids.Contains(asset.Id.ToString("D"))).ToList();
+        IReadOnlyList<MediaAssetInfo> next = SelectionMode == MediaSelection.One
+            ? shown.Where(asset => !IsSelected(asset)).Take(1).ToList() is { Count: 1 } added ? added : shown.Take(1).ToList()
+            : [.. Selected.Where(item => assets.All(asset => asset.Id != item.Id)), .. shown];
         return SelectedChanged.InvokeAsync(next);
     }
 
@@ -419,36 +418,262 @@
             return Task.CompletedTask;
         }
 
+        foldOpen = false;
         return ChangeAsync(State with { Folder = Guid.TryParse(id, out var folder) ? folder : null, Page = 1 });
     }
 
-    private Task ApplyFiltersAsync() =>
-        ChangeAsync(State with { Search = MediaBrowseState.Text(searchText), Tag = MediaBrowseState.Text(tagText), Page = 1 });
+    private Task ToRootAsync() => ChangeAsync(State with { Folder = null, Page = 1 });
 
-    private Task ChangeTypeAsync(string? type) => ChangeAsync(State with { Type = MediaBrowseState.Text(type), Page = 1 });
-
-    private Task ToggleViewAsync() => ChangeAsync(State with { View = State.View == MediaView.Grid ? MediaView.List : MediaView.Grid });
-
-    private Task GoToPageAsync(int page)
+    // The search applies a moment after the user stops typing, or at once on Enter.
+    private async Task SearchTypedAsync(string? text)
     {
-        if (page <= 1)
+        searchText = text;
+        typing?.Cancel();
+        typing?.Dispose();
+        var current = typing = new CancellationTokenSource();
+        try
         {
-            focusAfterRender = () => nextButton;
+            await Task.Delay(SearchDelay, current.Token);
         }
-        else if (page >= Pages)
+        catch (OperationCanceledException)
         {
-            focusAfterRender = () => previousButton;
+            return;
         }
 
-        return ChangeAsync(State with { Page = Math.Max(1, page) });
+        await ApplySearchAsync();
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    private Task ApplySearchAsync()
     {
-        if (focusAfterRender?.Invoke() is { } button)
-        {
-            focusAfterRender = null;
-            await button.FocusAsync();
-        }
+        typing?.Cancel();
+        var search = MediaBrowseState.Text(searchText);
+        return search == State.Search ? Task.CompletedTask : ChangeAsync(State with { Search = search, Page = 1 });
     }
+
+    private Task ApplyTagAsync() => ChangeAsync(State with { Tag = MediaBrowseState.Text(tagText), Page = 1 });
+
+    private Task RemoveTagAsync()
+    {
+        tagText = null;
+        return ChangeAsync(State with { Tag = null, Page = 1 });
+    }
+
+    private Task ChangeTypeAsync(string? type) => ChangeAsync(State with { Type = type is null or AnyType ? null : type, Page = 1 });
+
+    private Task ClearFiltersAsync()
+    {
+        (searchText, tagText) = (null, null);
+        return ChangeAsync(State with { Search = null, Tag = null, Type = null, Page = 1 });
+    }
+
+    private Task ChangeViewAsync(string? view) => ChangeAsync(State with { View = view == "list" ? MediaView.List : MediaView.Grid });
+
+    private Task GoToPageAsync(long page) => ChangeAsync(State with { Page = (int)Math.Clamp(page, 1, Pages) });
+
+    private string TypeText => Accept is { Count: > 0 } accepted
+        ? MediaFormat.TypeFilter(AcceptedType(accepted), L)
+        : State.Type is { } type ? MediaFormat.TypeFilter(type, L) : L["Media.Type.Any"];
+
+    private RenderFragment Toolbar => __builder =>
+    {
+        <div class="fl-toolbar" role="group" aria-label="@L["Media.Toolbar.Label"]">
+            <form class="fl-toolbar__search" role="search" @onsubmit="ApplySearchAsync">
+                <FlTextInput Type="FlTextInputType.Search" Icon="FlIcons.Search" Clearable UpdateOnInput Value="@searchText" ValueChanged="SearchTypedAsync" ValueExpression="() => searchText"
+                             MaxLength="@MediaBrowseState.MaxSearchLength" placeholder="@L["Media.Search.Label"]" aria-label="@L["Media.Search.Label"]" />
+            </form>
+            <div class="fl-toolbar__group">
+                @if (TypeChoices.Count > 1)
+                {
+                    <FlButton IconEnd="FlIcons.ChevronDown" popovertarget="@typeMenuId" aria-haspopup="menu">
+                        <span class="fl-toolbar__label">@L["Media.Type.Label"]</span><span class="fl-toolbar__value">@TypeText</span>
+                    </FlButton>
+                    <FlMenu id="@typeMenuId" Label="@L["Media.Type.Label"]">
+                        <FlMenuGroup Value="@(Accept is { Count: > 0 } accepted ? AcceptedType(accepted) : State.Type ?? AnyType)" ValueChanged="ChangeTypeAsync">
+                            @if (Accept is not { Count: > 0 })
+                            {
+                                <FlMenuItem Choice="@AnyType">@L["Media.Type.Any"]</FlMenuItem>
+                            }
+                            @foreach (var type in TypeChoices)
+                            {
+                                <FlMenuItem @key="type" Choice="@type">@MediaFormat.TypeFilter(type, L)</FlMenuItem>
+                            }
+                        </FlMenuGroup>
+                    </FlMenu>
+                }
+                <FlButton IconEnd="FlIcons.ChevronDown" popovertarget="@tagPopoverId" aria-haspopup="dialog">
+                    <span class="fl-toolbar__label">@L["Media.Tag.Label"]</span><span class="fl-toolbar__value">@(State.Tag ?? L["Media.Tag.Any"].Value)</span>
+                </FlButton>
+                <FlPopover id="@tagPopoverId" Title="@L["Media.Tag.Title"]">
+                    <ChildContent>
+                        <FlField Label="@L["Media.Tag.Label"]">
+                            <FlTextInput Icon="FlIcons.Tag" @bind-Value="tagText" MaxLength="@MediaBrowseState.MaxSearchLength" autocomplete="off" />
+                        </FlField>
+                    </ChildContent>
+                    <Footer>
+                        @if (State.Tag is not null)
+                        {
+                            <FlButton Variant="FlButtonVariant.Subtle" popovertarget="@tagPopoverId" popovertargetaction="hide" OnClick="RemoveTagAsync">@L["Media.Tag.Remove"]</FlButton>
+                        }
+                        <FlButton Variant="FlButtonVariant.Primary" popovertarget="@tagPopoverId" popovertargetaction="hide" OnClick="ApplyTagAsync">@L["Media.Tag.Apply"]</FlButton>
+                    </Footer>
+                </FlPopover>
+                @if (Filtered)
+                {
+                    <FlButton Variant="FlButtonVariant.Subtle" OnClick="ClearFiltersAsync">@L["Media.Filters.Clear"]</FlButton>
+                }
+            </div>
+            <div class="fl-toolbar__end">
+                <FlSegmented Value="@ViewValue" ValueChanged="ChangeViewAsync" ValueExpression="() => ViewValue" Options="@ViewOptions" aria-label="@L["Media.View.Label"]" />
+                @ToolbarActions
+            </div>
+        </div>
+    };
+
+    private string ViewValue => State.View == MediaView.List ? "list" : "grid";
+
+    private IReadOnlyList<FlSegmentedOption> ViewOptions =>
+    [
+        new("grid", L["Media.View.Grid"]) { Icon = FlIcons.LayoutGrid },
+        new("list", L["Media.View.List"]) { Icon = FlIcons.Rows3 },
+    ];
+
+    private RenderFragment Tiles => __builder =>
+    {
+        if (loading && assets.Count == 0)
+        {
+            <p class="admin-media__status fl-help" role="status">@L["Media.Browser.Loading"]</p>
+            <ul class="fl-tile-grid admin-media__tiles" role="list" aria-hidden="true">
+                @for (var index = 0; index < 8; index++)
+                {
+                    <li class="fl-tile-grid__tile"><span class="fl-tile-grid__media fl-skeleton fl-skeleton--block"></span><span class="fl-skeleton fl-skeleton--short"></span></li>
+                }
+            </ul>
+        }
+        else if (assets.Count == 0)
+        {
+            @Empty
+        }
+        else
+        {
+            <ul class="fl-tile-grid admin-media__tiles" role="list" aria-label="@L["Media.Results.Label"]" aria-busy="@(loading ? "true" : null)">
+                @foreach (var asset in assets)
+                {
+                    var item = asset;
+                    var chosen = IsSelected(item);
+                    <li @key="item.Id" class="fl-tile-grid__tile" data-fl-selected="@(chosen ? "" : null)">
+                        @if (SelectionMode == MediaSelection.Many)
+                        {
+                            <span class="fl-tile-grid__check"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" checked="@chosen" aria-label="@L["Media.Asset.Select", item.FileName]" @onchange="@(() => ToggleAsync(item))" /></span></span>
+                        }
+                        else if (SelectionMode == MediaSelection.One)
+                        {
+                            <span class="fl-tile-grid__check"><span class="fl-radio"><input class="fl-radio__control" type="radio" name="@titleId" checked="@chosen" aria-label="@L["Media.Asset.Select", item.FileName]" @onchange="@(() => ToggleAsync(item))" /></span></span>
+                        }
+                        <span class="fl-tile-grid__media">
+                            @if (Thumbnail(item) is { } source)
+                            {
+                                <img src="@source" alt="" loading="lazy" />
+                            }
+                            else
+                            {
+                                <FlIcon Icon="@TypeIcon(item)" Size="FlSize.Large" />
+                            }
+                            @if (item.IsPrivate)
+                            {
+                                <span class="fl-tile-grid__badge"><FlBadge Icon="FlIcons.Lock">@L["Media.Form.Private"]</FlBadge></span>
+                            }
+                        </span>
+                        <p class="fl-tile-grid__title"><button class="fl-tile-grid__action" type="button" aria-haspopup="@OpensPanel" @onclick="@(() => OnOpen.InvokeAsync(item))">@item.FileName</button></p>
+                        <p class="fl-tile-grid__meta"><span>@MediaFormat.Type(item.MimeType)</span> · <span>@MediaFormat.Size(item.Size, L)</span></p>
+                    </li>
+                }
+            </ul>
+        }
+    };
+
+    private IReadOnlyList<FlColumn<MediaAssetInfo>> Columns =>
+    [
+        new("name", L["Media.Column.Name"], NameCell) { RowHeader = true },
+        new("type", L["Media.Column.Type"], asset => @<text>@asset.MimeType</text>),
+        new("size", L["Media.Column.Size"], asset => @<text>@MediaFormat.Size(asset.Size, L)</text>) { Numeric = true },
+        new("dimensions", L["Media.Column.Dimensions"], asset => @<text>@MediaFormat.Dimensions(asset)</text>),
+    ];
+
+    private RenderFragment NameCell(MediaAssetInfo asset) => __builder =>
+    {
+        <span class="fl-cluster">
+            @if (Thumbnail(asset) is { } source)
+            {
+                <img class="admin-thumb admin-thumb--s" src="@source" alt="" loading="lazy" />
+            }
+            else
+            {
+                <span class="admin-thumb admin-thumb--s"><FlIcon Icon="@TypeIcon(asset)" Size="FlSize.Small" /></span>
+            }
+            <button class="fl-link fl-link--quiet" type="button" aria-haspopup="@OpensPanel" @onclick="@(() => OnOpen.InvokeAsync(asset))">@asset.FileName</button>
+            @if (asset.IsPrivate)
+            {
+                <FlBadge Icon="FlIcons.Lock">@L["Media.Form.Private"]</FlBadge>
+            }
+        </span>
+    };
+
+    private string? OpensPanel => Picking ? null : "dialog";
+
+    // A picker of images says so (media-picker-states.html), and offers its upload into the open folder.
+    private bool ImagesOnly => Picking && Accept is { Count: > 0 } accept && accept.All(MediaFormat.IsImage);
+
+    private RenderFragment Empty => __builder =>
+    {
+        if (Filtered)
+        {
+            <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Search" Title="@L[ImagesOnly ? "Media.Browser.NoImageMatch" : "Media.Browser.NoMatch"]">
+                <Actions><FlButton OnClick="ClearFiltersAsync">@L["Media.Filters.Clear"]</FlButton></Actions>
+            </FlEmptyState>
+        }
+        else
+        {
+            <FlEmptyState Size="FlSize.Small" Icon="@(ImagesOnly ? FlIcons.Image : FlIcons.Images)" Title="@L[ImagesOnly ? "Media.Browser.EmptyImage" : "Media.Browser.Empty"]"
+                          Text="@(MayUpload ? L[Picking ? "Media.Browser.EmptyPickUpload" : "Media.Browser.EmptyUpload"].Value : null)">
+                <Actions>
+                    @if (MayUpload)
+                    {
+                        <MediaUploadButton Variant="FlButtonVariant.Primary" />
+                    }
+                </Actions>
+            </FlEmptyState>
+        }
+    };
+
+    private RenderFragment Problem(ApiProblem failed) => __builder =>
+    {
+        var (icon, title, text) = failed switch
+        {
+            _ when failedWithoutAnswer => (FlIcons.TriangleAlert, L["Media.Browser.Failed"].Value, L["Media.Browser.FailedText"].Value),
+            { Status: 403 } => (FlIcons.Lock, L["Media.Browser.Forbidden"].Value, null),
+            { Code: "FCMS1586" } => (FlIcons.Folder, L["Media.Browser.FolderNotFound"].Value, L["Media.Browser.FolderGone"].Value),
+            _ => (FlIcons.TriangleAlert, L["Media.Browser.Failed"].Value, failed.Detail is { Length: > 0 } detail ? detail : failed.Title),
+        };
+        <div class="admin-media__status">
+            <FlEmptyState Size="FlSize.Small" Icon="@icon" Title="@title">
+                <ChildContent>
+                    @text
+                    @if (failed.TraceId is { Length: > 0 } trace && failed.Status is not 403 and not 404)
+                    {
+                        <br /><span class="fl-help">@L["Media.Browser.Trace", trace]</span>
+                    }
+                </ChildContent>
+                <Actions>
+                    @if (failed is not { Status: 403 } && failed.Code != "FCMS1586")
+                    {
+                        <FlButton OnClick="RetryAsync">@L["Media.Browser.TryAgain"]</FlButton>
+                    }
+                    @if (State.Folder is not null)
+                    {
+                        <FlButton OnClick="ToRootAsync">@L["Media.Browser.ToRoot"]</FlButton>
+                    }
+                </Actions>
+            </FlEmptyState>
+        </div>
+    };
 }

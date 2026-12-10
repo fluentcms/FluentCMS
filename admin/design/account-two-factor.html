@@ -1,0 +1,839 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your account · FluentCMS</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/fluentcms-components.css">
+<link rel="stylesheet" href="design.css">
+<link rel="stylesheet" href="assets/mockups.css">
+<script src="assets/mockups.js"></script>
+</head>
+<body class="fl-root">
+<!-- The icons of this page, from the icon set of the library (Lucide, ISC license). -->
+<svg class="mock-sprite" width="0" height="0" aria-hidden="true">
+<symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></symbol>
+<symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14" /><path d="m19 12-7 7-7-7" /></symbol>
+<symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></symbol>
+<symbol id="i-arrow-up-down" viewBox="0 0 24 24"><path d="m21 16-4 4-4-4" /><path d="M17 20V4" /><path d="m3 8 4-4 4 4" /><path d="M7 4v16" /></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+<symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+<symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
+<symbol id="i-chevrons-up-down" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5" /><path d="m7 9 5-5 5 5" /></symbol>
+<symbol id="i-circle-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><line x1="12" x2="12" y1="8" y2="12" /><line x1="12" x2="12.01" y1="16" y2="16" /></symbol>
+<symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m16 9-5.5 5.5L8 12" /></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /></symbol>
+<symbol id="i-file-text" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></symbol>
+<symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></symbol>
+<symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" /></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol>
+<symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" /></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /></symbol>
+<symbol id="i-sliders-horizontal" viewBox="0 0 24 24"><path d="M10 5H3" /><path d="M12 19H3" /><path d="M14 3v4" /><path d="M16 17v4" /><path d="M21 12h-9" /><path d="M21 19h-5" /><path d="M21 5h-7" /><path d="M8 10v4" /><path d="M8 12H3" /></symbol>
+<symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol>
+<symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+</svg>
+<!-- The frame is the same on every screen: the shell, the navigation, the
+     header and the dialogs after the main region. What is between
+     "frame: start" and "frame: end" is copied as it is. What changes with the
+     screen: the link that carries aria-current="page" (in a group, the group
+     is open), the trail of the breadcrumb, and the main region. What changes
+     with the user: the entries the access hides are absent. -->
+
+<!-- frame: start -->
+<div class="fl-app-shell">
+  <a class="fl-app-shell__skip" href="#main">Skip to main content</a>
+
+  <aside class="fl-app-shell__sidebar">
+    <dialog class="fl-drawer fl-drawer--start fl-app-shell__drawer" id="nav-drawer" closedby="any" aria-labelledby="nav-drawer-title">
+    <header class="fl-drawer__header">
+      <h2 class="fl-drawer__title" id="nav-drawer-title">Navigation</h2>
+      <button class="fl-button fl-button--subtle fl-button--icon fl-drawer__close" type="button" aria-label="Close" command="close" commandfor="nav-drawer"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </header>
+    <div class="fl-drawer__body">
+    <nav class="fl-navigation" aria-label="Main">
+      <a class="fl-navigation__brand" href="dashboard.html"><svg class="fl-icon fl-icon--l fl-navigation__logo" viewBox="12 9 59 62" aria-hidden="true"><g fill="currentColor" stroke="none"><path d="M36.171 36.3545L24.5878 43.0105H24.5855L13 49.6689V62.9856L24.5855 69.644H24.5878V56.3273L36.171 49.6689H36.1733L47.7565 43.0105L36.171 36.3545Z"/><path d="M58.4132 36.3545V49.6689V49.6712L46.8277 56.3296L35.2422 62.9856V62.988L46.8277 69.644L58.4132 62.988H58.4155L69.9987 56.3296V43.0129L58.4132 36.3545Z"/><path d="M35.9381 23.1759H35.9404L47.4072 29.7651L58.8785 36.3542V23.1759L47.4072 16.5891V16.5868L35.9404 10H35.9381L24.4714 16.5868V16.5891L13 23.1759V36.3542L24.4714 29.7651L35.9381 23.1759Z"/></g></svg><span class="fl-navigation__name">FluentCMS</span></a>
+      <div class="fl-navigation__switcher">
+        <button class="fl-button fl-button--l fl-button--block" type="button" popovertarget="site-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-avatar fl-avatar--s fl-avatar--category-6" aria-hidden="true">NJ</span><span class="fl-avatar__text" aria-hidden="true"><span>Northwind Journal</span><small>Site · 3 locales</small></span><span class="fl-visually-hidden">Site: Northwind Journal, 3 locales. Switch site</span><svg class="fl-icon" aria-hidden="true"><use href="#i-chevrons-up-down"/></svg></button>
+        <div class="fl-menu" id="site-menu" popover role="menu" aria-label="Site">
+          <div class="fl-menu__group" role="group" aria-label="Site">
+            <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Northwind Journal<span class="fl-menu__description">3 locales</span></span></button>
+            <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Northwind Docs<span class="fl-menu__description">2 locales</span></span></button>
+            <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Northwind Careers<span class="fl-menu__description">1 locale</span></span></button>
+          </div>
+          <hr class="fl-menu__separator">
+          <a class="fl-menu__item" role="menuitem" href="sites.html"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-menu__text">Sites and locales</span></a>
+        </div>
+      </div>
+      <div class="fl-navigation__body">
+        <ul class="fl-navigation__list">
+          <li><a class="fl-navigation__link" href="dashboard.html"><svg class="fl-icon" aria-hidden="true"><use href="#i-house"/></svg><span class="fl-navigation__label">Home</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-activity"/></svg><span class="fl-navigation__label">Activity log</span></a></li>
+        </ul>
+        <div class="fl-navigation__heading" id="nav-collections">Collections</div>
+        <ul class="fl-navigation__list" aria-labelledby="nav-collections">
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Articles</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Authors</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Pages</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Events</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-navigation__label">Tags</span><span class="fl-navigation__badge">Global<span class="fl-visually-hidden">, shared by all sites</span></span></a></li>
+        </ul>
+        <div class="fl-navigation__heading" id="nav-singletons">Singletons</div>
+        <ul class="fl-navigation__list" aria-labelledby="nav-singletons">
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-navigation__label">Homepage</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-navigation__label">Navigation</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-navigation__label">Footer</span></a></li>
+        </ul>
+        <div class="fl-navigation__heading" id="nav-media">Media</div>
+        <ul class="fl-navigation__list" aria-labelledby="nav-media">
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-image"/></svg><span class="fl-navigation__label">Media</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-sliders-horizontal"/></svg><span class="fl-navigation__label">Image presets</span></a></li>
+        </ul>
+        <div class="fl-navigation__heading" id="nav-manage">Manage</div>
+        <ul class="fl-navigation__list" aria-labelledby="nav-manage">
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg><span class="fl-navigation__label">Trash</span></a></li>
+          <li><a class="fl-navigation__link" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up-down"/></svg><span class="fl-navigation__label">Export and import</span></a></li>
+          <li>
+            <details class="fl-navigation__group">
+              <summary class="fl-navigation__link"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-navigation__label">Administration</span><svg class="fl-icon fl-icon--s fl-icon--directional fl-navigation__chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg></summary>
+              <ul class="fl-navigation__children">
+                <li><a class="fl-navigation__link" href="records-users.html"><span class="fl-navigation__label">Users</span></a></li>
+                <li><a class="fl-navigation__link" href="roles-list.html"><span class="fl-navigation__label">Roles</span></a></li>
+                <li><a class="fl-navigation__link" href="records-api-keys.html"><span class="fl-navigation__label">API keys</span></a></li>
+                <li><a class="fl-navigation__link" href="members-list.html"><span class="fl-navigation__label">Members</span></a></li>
+                <li><a class="fl-navigation__link" href="plugins.html"><span class="fl-navigation__label">Plugins</span></a></li>
+                <li><a class="fl-navigation__link" href="records-jobs.html"><span class="fl-navigation__label">Jobs</span></a></li>
+                <li><a class="fl-navigation__link" href="diagnostics.html"><span class="fl-navigation__label">Diagnostics</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">MCP clients</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">MCP instructions</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">MCP prompts</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">AI usage</span></a></li>
+              </ul>
+            </details>
+          </li>
+          <li>
+            <details class="fl-navigation__group">
+              <summary class="fl-navigation__link"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-navigation__label">Settings</span><svg class="fl-icon fl-icon--s fl-icon--directional fl-navigation__chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg></summary>
+              <ul class="fl-navigation__children">
+                <li><a class="fl-navigation__link" href="settings.html"><span class="fl-navigation__label">Site settings</span></a></li>
+                <li><a class="fl-navigation__link" href="sites.html"><span class="fl-navigation__label">Sites and locales</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">All sites</span></a></li>
+                <li><a class="fl-navigation__link" href="#"><span class="fl-navigation__label">Webhooks</span></a></li>
+              </ul>
+            </details>
+          </li>
+        </ul>
+      </div>
+    </nav>
+    </div>
+    </dialog>
+  </aside>
+
+  <header class="fl-app-shell__header">
+    <button class="fl-button fl-button--subtle fl-button--icon fl-app-shell__menu" type="button" aria-label="Open the navigation" aria-haspopup="dialog" command="show-modal" commandfor="nav-drawer"><svg class="fl-icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+    <div class="fl-app-shell__start">
+      <nav class="fl-breadcrumb" aria-label="Breadcrumb">
+        <ol class="fl-breadcrumb__list">
+          <li class="fl-breadcrumb__item"><span class="fl-breadcrumb__current" aria-current="page">Your account</span></li>
+        </ol>
+      </nav>
+    </div>
+    <div class="fl-app-shell__end">
+      <button class="fl-button" type="button" command="show-modal" commandfor="palette" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" aria-label="Go to a page"><svg class="fl-icon" aria-hidden="true"><use href="#i-search"/></svg><span class="fl-app-shell__detail">Go to…</span><kbd class="fl-kbd fl-app-shell__detail">Ctrl</kbd><kbd class="fl-kbd fl-app-shell__detail">K</kbd></button>
+      <button class="fl-button" type="button" popovertarget="locale-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Content locale: EN, English"><svg class="fl-icon" aria-hidden="true"><use href="#i-globe"/></svg><span class="fl-app-shell__detail">EN</span><svg class="fl-icon fl-icon--s fl-app-shell__detail" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+      <div class="fl-menu fl-menu--end" id="locale-menu" popover role="menu" aria-labelledby="locale-menu-label">
+        <div class="fl-menu__group" role="group" aria-labelledby="locale-menu-label">
+          <div class="fl-menu__label" id="locale-menu-label">Content locale</div>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">English</span><span class="fl-badge fl-badge--square fl-menu__badge">EN</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Français</span><span class="fl-badge fl-badge--square fl-menu__badge">FR</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Deutsch</span><span class="fl-badge fl-badge--square fl-menu__badge">DE</span></button>
+        </div>
+      </div>
+      <span class="fl-divider fl-divider--vertical fl-app-shell__detail" role="separator" aria-orientation="vertical"></span>
+      <button class="fl-button fl-button--subtle fl-button--l" type="button" popovertarget="user-menu" aria-haspopup="menu" aria-expanded="false"><span class="fl-avatar fl-avatar--category-4" aria-hidden="true">EM</span><span class="fl-avatar__text fl-app-shell__detail" aria-hidden="true"><span>Elena Marsh</span><small>Administrator</small></span><span class="fl-visually-hidden">Elena Marsh, Administrator. Open the user menu</span><svg class="fl-icon fl-icon--s fl-app-shell__detail" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+      <div class="fl-menu fl-menu--end" id="user-menu" popover role="menu" aria-label="Elena Marsh">
+        <a class="fl-menu__item" role="menuitem" href="account.html"><svg class="fl-icon" aria-hidden="true"><use href="#i-user"/></svg><span class="fl-menu__text">Account<span class="fl-menu__description">elena@northwind.example</span></span></a>
+        <hr class="fl-menu__separator">
+        <div class="fl-menu__group" role="group" aria-label="Theme">
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true" data-mock-theme="auto"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">System theme</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false" data-mock-theme="light"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Light theme</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false" data-mock-theme="dark"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Dark theme</span></button>
+        </div>
+        <hr class="fl-menu__separator">
+        <div class="fl-menu__group" role="group" aria-labelledby="language-menu-label">
+          <div class="fl-menu__label" id="language-menu-label">Interface language</div>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">English</span></button>
+          <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="#i-check"/></svg><span class="fl-menu__text">Deutsch</span></button>
+        </div>
+        <hr class="fl-menu__separator">
+        <a class="fl-menu__item" role="menuitem" href="sign-in.html"><svg class="fl-icon" aria-hidden="true"><use href="#i-log-out"/></svg><span class="fl-menu__text">Sign out</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main class="fl-app-shell__main" id="main" tabindex="-1">
+<!-- frame: end -->
+
+<div class="fl-stack fl-app-shell__page fl-app-shell__page--form mock-state" id="off" data-mock-label="Off">
+  <header class="fl-page-header">
+    <div class="fl-page-header__main">
+      <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Your account</h1></div>
+      <ul class="fl-page-header__meta"><li>Elena Marsh</li></ul>
+    </div>
+  </header>
+
+  <nav class="fl-tabs" aria-label="Your account">
+    <div class="fl-tabs__list">
+      <a class="fl-tabs__tab" href="account.html">Preferences</a>
+      <a class="fl-tabs__tab" href="account-sign-in.html" aria-current="page">Sign-in</a>
+      <a class="fl-tabs__tab" href="account-sessions.html">Sessions<span class="fl-tabs__count">4</span></a>
+      <a class="fl-tabs__tab" href="account-mcp.html">MCP clients<span class="fl-tabs__count">3</span></a>
+    </div>
+  </nav>
+
+<section class="fl-card" aria-labelledby="off-two-factor-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="off-two-factor-title">Two-factor sign-in</h2><span class="fl-badge fl-badge--dot">Off</span></header>
+  <div class="fl-card__body">
+    <div class="fl-stack fl-stack--gap-4">
+      <p class="admin-text">Two-factor sign-in is off. With it on, signing in also asks for a code from an authenticator app.</p>
+      <div><button class="fl-button fl-button--primary" type="button" command="show-modal" commandfor="set-up-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg>Set up two-factor sign-in</button></div>
+    </div>
+  </div>
+</section>
+
+<p class="mock-note">The other cards of the tab, as <a class="fl-link" href="account-sign-in.html">account-sign-in.html</a> draws them.</p>
+</div>
+
+<div class="fl-stack fl-app-shell__page fl-app-shell__page--form mock-state" id="required" data-mock-label="Required by a role">
+  <header class="fl-page-header">
+    <div class="fl-page-header__main">
+      <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Your account</h1></div>
+      <ul class="fl-page-header__meta"><li>Elena Marsh</li></ul>
+    </div>
+  </header>
+
+  <nav class="fl-tabs" aria-label="Your account">
+    <div class="fl-tabs__list">
+      <a class="fl-tabs__tab" href="account.html">Preferences</a>
+      <a class="fl-tabs__tab" href="account-sign-in.html" aria-current="page" aria-label="Sign-in, a role of yours requires two-factor sign-in"><span class="fl-tabs__dot fl-tabs__dot--warning"></span>Sign-in</a>
+      <a class="fl-tabs__tab" href="account-sessions.html">Sessions<span class="fl-tabs__count">4</span></a>
+      <a class="fl-tabs__tab" href="account-mcp.html">MCP clients<span class="fl-tabs__count">3</span></a>
+    </div>
+  </nav>
+
+<section class="fl-card" aria-labelledby="required-two-factor-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="required-two-factor-title">Two-factor sign-in</h2><span class="fl-badge fl-badge--dot">Off</span></header>
+  <div class="fl-card__body">
+    <div class="fl-stack fl-stack--gap-4">
+      <div class="fl-alert fl-alert--warning" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-triangle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">A role of yours requires it: the next sign-in asks you to set it up.</p></div></div>
+      <p class="admin-text">Two-factor sign-in is off. With it on, signing in also asks for a code from an authenticator app.</p>
+      <div><button class="fl-button fl-button--primary" type="button" command="show-modal" commandfor="set-up-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg>Set up two-factor sign-in</button></div>
+    </div>
+  </div>
+</section>
+
+<p class="mock-note">The other cards of the tab, as <a class="fl-link" href="account-sign-in.html">account-sign-in.html</a> draws them.</p>
+</div>
+
+<div class="fl-stack fl-app-shell__page fl-app-shell__page--form mock-state" id="pending" data-mock-label="Setup not finished">
+  <header class="fl-page-header">
+    <div class="fl-page-header__main">
+      <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Your account</h1></div>
+      <ul class="fl-page-header__meta"><li>Elena Marsh</li></ul>
+    </div>
+  </header>
+
+  <nav class="fl-tabs" aria-label="Your account">
+    <div class="fl-tabs__list">
+      <a class="fl-tabs__tab" href="account.html">Preferences</a>
+      <a class="fl-tabs__tab" href="account-sign-in.html" aria-current="page">Sign-in</a>
+      <a class="fl-tabs__tab" href="account-sessions.html">Sessions<span class="fl-tabs__count">4</span></a>
+      <a class="fl-tabs__tab" href="account-mcp.html">MCP clients<span class="fl-tabs__count">3</span></a>
+    </div>
+  </nav>
+
+<section class="fl-card" aria-labelledby="pending-two-factor-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="pending-two-factor-title">Two-factor sign-in</h2><span class="fl-badge fl-badge--dot">Off</span></header>
+  <div class="fl-card__body">
+    <div class="fl-stack fl-stack--gap-4">
+      <div class="fl-alert" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-info"/></svg><div class="fl-alert__content"><p class="fl-alert__text">A setup was started and not finished. Setting it up again gives a new key.</p></div></div>
+      <p class="admin-text">Two-factor sign-in is off. With it on, signing in also asks for a code from an authenticator app.</p>
+      <div><button class="fl-button fl-button--primary" type="button" command="show-modal" commandfor="set-up-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg>Set up two-factor sign-in</button></div>
+    </div>
+  </div>
+</section>
+
+<p class="mock-note">The other cards of the tab, as <a class="fl-link" href="account-sign-in.html">account-sign-in.html</a> draws them.</p>
+</div>
+
+<div class="fl-stack fl-app-shell__page fl-app-shell__page--form mock-state" id="recent" data-mock-label="Needs a recent sign-in">
+  <header class="fl-page-header">
+    <div class="fl-page-header__main">
+      <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Your account</h1></div>
+      <ul class="fl-page-header__meta"><li>Elena Marsh</li></ul>
+    </div>
+  </header>
+
+  <nav class="fl-tabs" aria-label="Your account">
+    <div class="fl-tabs__list">
+      <a class="fl-tabs__tab" href="account.html">Preferences</a>
+      <a class="fl-tabs__tab" href="account-sign-in.html" aria-current="page">Sign-in</a>
+      <a class="fl-tabs__tab" href="account-sessions.html">Sessions<span class="fl-tabs__count">4</span></a>
+      <a class="fl-tabs__tab" href="account-mcp.html">MCP clients<span class="fl-tabs__count">3</span></a>
+    </div>
+  </nav>
+
+<section class="fl-card" aria-labelledby="recent-two-factor-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="recent-two-factor-title">Two-factor sign-in</h2><span class="fl-badge fl-badge--dot">Off</span></header>
+  <div class="fl-card__body">
+    <div class="fl-stack fl-stack--gap-4">
+      <div class="fl-alert fl-alert--warning" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-triangle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">Setting up two-factor sign-in needs a recent sign-in, and yours is more than a few minutes old. Sign in again, and the setup goes on here.</p><div class="fl-alert__actions"><button class="fl-button" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-log-out"/></svg>Sign in again</button></div></div></div>
+    </div>
+  </div>
+  <div class="fl-card__body">
+    <div class="fl-stack fl-stack--gap-4">
+      <p class="admin-text">Two-factor sign-in is off. With it on, signing in also asks for a code from an authenticator app.</p>
+      <div><button class="fl-button fl-button--primary" type="button" command="show-modal" commandfor="set-up-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg>Set up two-factor sign-in</button></div>
+    </div>
+  </div>
+</section>
+
+<p class="mock-note">The other cards of the tab, as <a class="fl-link" href="account-sign-in.html">account-sign-in.html</a> draws them.</p>
+</div>
+
+<div class="fl-stack fl-app-shell__page fl-app-shell__page--form mock-state" id="unreachable" data-mock-label="Sign-in server not reached">
+  <header class="fl-page-header">
+    <div class="fl-page-header__main">
+      <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Your account</h1></div>
+      <ul class="fl-page-header__meta"><li>Elena Marsh</li></ul>
+    </div>
+  </header>
+
+  <nav class="fl-tabs" aria-label="Your account">
+    <div class="fl-tabs__list">
+      <a class="fl-tabs__tab" href="account.html">Preferences</a>
+      <a class="fl-tabs__tab" href="account-sign-in.html" aria-current="page">Sign-in</a>
+      <a class="fl-tabs__tab" href="account-sessions.html">Sessions<span class="fl-tabs__count">4</span></a>
+      <a class="fl-tabs__tab" href="account-mcp.html">MCP clients<span class="fl-tabs__count">3</span></a>
+    </div>
+  </nav>
+
+<section class="fl-card" aria-labelledby="unreachable-two-factor-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="unreachable-two-factor-title">Two-factor sign-in</h2><span class="fl-badge fl-badge--dot">Off</span></header>
+  <div class="fl-card__body">
+    <div class="fl-stack fl-stack--gap-4">
+      <div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The sign-in server could not be reached, so you are still signed in as before. Try again in a moment.</p><div class="fl-alert__actions"><button class="fl-button" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-log-out"/></svg>Sign in again</button></div></div></div>
+    </div>
+  </div>
+  <div class="fl-card__body">
+    <div class="fl-stack fl-stack--gap-4">
+      <p class="admin-text">Two-factor sign-in is off. With it on, signing in also asks for a code from an authenticator app.</p>
+      <div><button class="fl-button fl-button--primary" type="button" command="show-modal" commandfor="set-up-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg>Set up two-factor sign-in</button></div>
+    </div>
+  </div>
+</section>
+
+<p class="mock-note">The other cards of the tab, as <a class="fl-link" href="account-sign-in.html">account-sign-in.html</a> draws them.</p>
+</div>
+
+<div class="fl-stack fl-app-shell__page fl-app-shell__page--form mock-state" id="changed" data-mock-label="Changed meanwhile">
+  <header class="fl-page-header">
+    <div class="fl-page-header__main">
+      <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Your account</h1></div>
+      <ul class="fl-page-header__meta"><li>Elena Marsh</li></ul>
+    </div>
+  </header>
+
+  <nav class="fl-tabs" aria-label="Your account">
+    <div class="fl-tabs__list">
+      <a class="fl-tabs__tab" href="account.html">Preferences</a>
+      <a class="fl-tabs__tab" href="account-sign-in.html" aria-current="page">Sign-in</a>
+      <a class="fl-tabs__tab" href="account-sessions.html">Sessions<span class="fl-tabs__count">4</span></a>
+      <a class="fl-tabs__tab" href="account-mcp.html">MCP clients<span class="fl-tabs__count">3</span></a>
+    </div>
+  </nav>
+
+<section class="fl-card" aria-labelledby="changed-two-factor-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="changed-two-factor-title">Two-factor sign-in</h2><span class="fl-badge fl-badge--success fl-badge--dot">On</span></header>
+  <div class="fl-card__body">
+    <div class="fl-stack fl-stack--gap-4">
+      <div class="fl-alert fl-alert--warning" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-triangle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">Two-factor sign-in was changed meanwhile, so nothing was done. Its status is shown again.</p></div></div>
+    </div>
+  </div>
+  <div class="fl-card__body">
+    <ul class="fl-sortable-list" aria-labelledby="changed-two-factor-title">
+      <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>Two-factor sign-in is on</span><small>Signing in also asks for a code from an authenticator app.</small></span></div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--s fl-button--danger" type="button" command="show-modal" commandfor="turn-off-dialog" aria-haspopup="dialog">Turn off…</button></span></li>
+      <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>Recovery codes</span><small>8 left</small></span></div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--s" type="button" command="show-modal" commandfor="new-codes-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>New recovery codes…</button></span></li>
+    </ul>
+  </div>
+</section>
+
+<p class="mock-note">The other cards of the tab, as <a class="fl-link" href="account-sign-in.html">account-sign-in.html</a> draws them.</p>
+</div>
+
+<div class="fl-stack fl-app-shell__page fl-app-shell__page--form mock-state" id="already-on" data-mock-label="On already">
+  <header class="fl-page-header">
+    <div class="fl-page-header__main">
+      <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Your account</h1></div>
+      <ul class="fl-page-header__meta"><li>Elena Marsh</li></ul>
+    </div>
+  </header>
+
+  <nav class="fl-tabs" aria-label="Your account">
+    <div class="fl-tabs__list">
+      <a class="fl-tabs__tab" href="account.html">Preferences</a>
+      <a class="fl-tabs__tab" href="account-sign-in.html" aria-current="page">Sign-in</a>
+      <a class="fl-tabs__tab" href="account-sessions.html">Sessions<span class="fl-tabs__count">4</span></a>
+      <a class="fl-tabs__tab" href="account-mcp.html">MCP clients<span class="fl-tabs__count">3</span></a>
+    </div>
+  </nav>
+
+<section class="fl-card" aria-labelledby="already-on-two-factor-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="already-on-two-factor-title">Two-factor sign-in</h2><span class="fl-badge fl-badge--success fl-badge--dot">On</span></header>
+  <div class="fl-card__body">
+    <div class="fl-stack fl-stack--gap-4">
+      <div class="fl-alert" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-info"/></svg><div class="fl-alert__content"><p class="fl-alert__text">Two-factor sign-in is on already.</p></div></div>
+    </div>
+  </div>
+  <div class="fl-card__body">
+    <ul class="fl-sortable-list" aria-labelledby="already-on-two-factor-title">
+      <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>Two-factor sign-in is on</span><small>Signing in also asks for a code from an authenticator app.</small></span></div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--s fl-button--danger" type="button" command="show-modal" commandfor="turn-off-dialog" aria-haspopup="dialog">Turn off…</button></span></li>
+      <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>Recovery codes</span><small>8 left</small></span></div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--s" type="button" command="show-modal" commandfor="new-codes-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>New recovery codes…</button></span></li>
+    </ul>
+  </div>
+</section>
+
+<p class="mock-note">The other cards of the tab, as <a class="fl-link" href="account-sign-in.html">account-sign-in.html</a> draws them.</p>
+</div>
+
+<div class="fl-stack fl-app-shell__page fl-app-shell__page--form mock-state" id="action-failed" data-mock-label="A step failed">
+  <header class="fl-page-header">
+    <div class="fl-page-header__main">
+      <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Your account</h1></div>
+      <ul class="fl-page-header__meta"><li>Elena Marsh</li></ul>
+    </div>
+  </header>
+
+  <nav class="fl-tabs" aria-label="Your account">
+    <div class="fl-tabs__list">
+      <a class="fl-tabs__tab" href="account.html">Preferences</a>
+      <a class="fl-tabs__tab" href="account-sign-in.html" aria-current="page">Sign-in</a>
+      <a class="fl-tabs__tab" href="account-sessions.html">Sessions<span class="fl-tabs__count">4</span></a>
+      <a class="fl-tabs__tab" href="account-mcp.html">MCP clients<span class="fl-tabs__count">3</span></a>
+    </div>
+  </nav>
+
+<section class="fl-card" aria-labelledby="action-failed-two-factor-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="action-failed-two-factor-title">Two-factor sign-in</h2><span class="fl-badge fl-badge--success fl-badge--dot">On</span></header>
+  <div class="fl-card__body">
+    <div class="fl-stack fl-stack--gap-4">
+      <div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">That did not work. The server did not answer, or answered with an error.</p></div></div>
+    </div>
+  </div>
+  <div class="fl-card__body">
+    <ul class="fl-sortable-list" aria-labelledby="action-failed-two-factor-title">
+      <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>Two-factor sign-in is on</span><small>Signing in also asks for a code from an authenticator app.</small></span></div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--s fl-button--danger" type="button" command="show-modal" commandfor="turn-off-dialog" aria-haspopup="dialog">Turn off…</button></span></li>
+      <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>Recovery codes</span><small>8 left</small></span></div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--s" type="button" command="show-modal" commandfor="new-codes-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>New recovery codes…</button></span></li>
+    </ul>
+  </div>
+</section>
+
+<p class="mock-note">The other cards of the tab, as <a class="fl-link" href="account-sign-in.html">account-sign-in.html</a> draws them.</p>
+</div>
+
+<div class="fl-stack fl-app-shell__page fl-app-shell__page--form mock-state" id="sign-in-failed" data-mock-label="Could not sign in again">
+  <header class="fl-page-header">
+    <div class="fl-page-header__main">
+      <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Your account</h1></div>
+      <ul class="fl-page-header__meta"><li>Elena Marsh</li></ul>
+    </div>
+  </header>
+
+  <nav class="fl-tabs" aria-label="Your account">
+    <div class="fl-tabs__list">
+      <a class="fl-tabs__tab" href="account.html">Preferences</a>
+      <a class="fl-tabs__tab" href="account-sign-in.html" aria-current="page">Sign-in</a>
+      <a class="fl-tabs__tab" href="account-sessions.html">Sessions<span class="fl-tabs__count">4</span></a>
+      <a class="fl-tabs__tab" href="account-mcp.html">MCP clients<span class="fl-tabs__count">3</span></a>
+    </div>
+  </nav>
+
+<section class="fl-card" aria-labelledby="sign-in-failed-two-factor-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="sign-in-failed-two-factor-title">Two-factor sign-in</h2><span class="fl-badge fl-badge--dot">Off</span></header>
+  <div class="fl-card__body">
+    <div class="fl-stack fl-stack--gap-4">
+      <div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">The sign-in server could not be reached to sign you in again. Reload the page to sign in.</p></div></div>
+    </div>
+  </div>
+  <div class="fl-card__body">
+    <div class="fl-stack fl-stack--gap-4">
+      <p class="admin-text">Two-factor sign-in is off. With it on, signing in also asks for a code from an authenticator app.</p>
+      <div><button class="fl-button fl-button--primary" type="button" command="show-modal" commandfor="set-up-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg>Set up two-factor sign-in</button></div>
+    </div>
+  </div>
+</section>
+
+<p class="mock-note">The other cards of the tab, as <a class="fl-link" href="account-sign-in.html">account-sign-in.html</a> draws them.</p>
+</div>
+
+<div class="fl-stack fl-app-shell__page fl-app-shell__page--form mock-state" id="turned-on" data-mock-label="Turned on">
+  <header class="fl-page-header">
+    <div class="fl-page-header__main">
+      <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Your account</h1></div>
+      <ul class="fl-page-header__meta"><li>Elena Marsh</li></ul>
+    </div>
+  </header>
+
+  <nav class="fl-tabs" aria-label="Your account">
+    <div class="fl-tabs__list">
+      <a class="fl-tabs__tab" href="account.html">Preferences</a>
+      <a class="fl-tabs__tab" href="account-sign-in.html" aria-current="page">Sign-in</a>
+      <a class="fl-tabs__tab" href="account-sessions.html">Sessions<span class="fl-tabs__count">4</span></a>
+      <a class="fl-tabs__tab" href="account-mcp.html">MCP clients<span class="fl-tabs__count">3</span></a>
+    </div>
+  </nav>
+
+<section class="fl-card" aria-labelledby="turned-on-two-factor-title">
+  <header class="fl-card__header"><h2 class="fl-card__title" id="turned-on-two-factor-title">Two-factor sign-in</h2><span class="fl-badge fl-badge--success fl-badge--dot">On</span></header>
+  <div class="fl-card__body">
+    <ul class="fl-sortable-list" aria-labelledby="turned-on-two-factor-title">
+      <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>Two-factor sign-in is on</span><small>Signing in also asks for a code from an authenticator app.</small></span></div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--s fl-button--danger" type="button" command="show-modal" commandfor="turn-off-dialog" aria-haspopup="dialog">Turn off…</button></span></li>
+      <li class="fl-sortable-list__item"><div class="fl-sortable-list__content"><span class="fl-avatar__text"><span>Recovery codes</span><small>8 left</small></span></div><span class="fl-sortable-list__actions"><button class="fl-button fl-button--s" type="button" command="show-modal" commandfor="new-codes-dialog" aria-haspopup="dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-refresh-cw"/></svg>New recovery codes…</button></span></li>
+    </ul>
+  </div>
+</section>
+
+<p class="mock-note">The other cards of the tab, as <a class="fl-link" href="account-sign-in.html">account-sign-in.html</a> draws them.</p>
+</div>
+
+<dialog class="fl-dialog fl-dialog--m" id="set-up-dialog" aria-labelledby="set-up-dialog-title" aria-describedby="set-up-dialog-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="set-up-dialog-title">Step 1 of 2: add your account to an authenticator app</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="set-up-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+      <div id="set-up-dialog-text"><p class="admin-text">Scan the QR code with the app, then enter the code it shows.</p></div>
+      <div class="fl-cluster fl-cluster--gap-4">
+        <svg width="176" height="176" viewBox="-2 -2 33 33" role="img" aria-label="QR code for the authenticator app. The key beside it holds the same." shape-rendering="crispEdges"><rect x="-2" y="-2" width="33" height="33" fill="#fff"/><g fill="#000"><path d="M0 0h7v7h-7z M1 1v5h5v-5z M2 2h3v3h-3z" fill-rule="evenodd"/><path d="M22 0h7v7h-7z M23 1v5h5v-5z M24 2h3v3h-3z" fill-rule="evenodd"/><path d="M0 22h7v7h-7z M1 23v5h5v-5z M2 24h3v3h-3z" fill-rule="evenodd"/><path d="M8 0h1v1h-1zM10 0h1v1h-1zM11 0h1v1h-1zM12 0h1v1h-1zM13 0h1v1h-1zM14 0h1v1h-1zM15 0h1v1h-1zM17 0h1v1h-1zM20 0h1v1h-1zM12 1h1v1h-1zM13 1h1v1h-1zM14 1h1v1h-1zM15 1h1v1h-1zM17 1h1v1h-1zM20 1h1v1h-1zM9 2h1v1h-1zM12 2h1v1h-1zM13 2h1v1h-1zM14 2h1v1h-1zM15 2h1v1h-1zM16 2h1v1h-1zM17 2h1v1h-1zM8 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM14 3h1v1h-1zM17 3h1v1h-1zM20 3h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM11 4h1v1h-1zM13 4h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM9 5h1v1h-1zM12 5h1v1h-1zM13 5h1v1h-1zM14 5h1v1h-1zM15 5h1v1h-1zM19 5h1v1h-1zM20 5h1v1h-1zM10 6h1v1h-1zM13 6h1v1h-1zM14 6h1v1h-1zM20 6h1v1h-1zM9 7h1v1h-1zM11 7h1v1h-1zM12 7h1v1h-1zM15 7h1v1h-1zM19 7h1v1h-1zM3 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM17 8h1v1h-1zM19 8h1v1h-1zM21 8h1v1h-1zM22 8h1v1h-1zM25 8h1v1h-1zM26 8h1v1h-1zM27 8h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM7 9h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM15 9h1v1h-1zM17 9h1v1h-1zM20 9h1v1h-1zM22 9h1v1h-1zM25 9h1v1h-1zM27 9h1v1h-1zM28 9h1v1h-1zM1 10h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM10 10h1v1h-1zM13 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM21 10h1v1h-1zM22 10h1v1h-1zM23 10h1v1h-1zM26 10h1v1h-1zM2 11h1v1h-1zM3 11h1v1h-1zM5 11h1v1h-1zM7 11h1v1h-1zM9 11h1v1h-1zM13 11h1v1h-1zM15 11h1v1h-1zM22 11h1v1h-1zM0 12h1v1h-1zM1 12h1v1h-1zM2 12h1v1h-1zM5 12h1v1h-1zM6 12h1v1h-1zM9 12h1v1h-1zM10 12h1v1h-1zM16 12h1v1h-1zM17 12h1v1h-1zM18 12h1v1h-1zM19 12h1v1h-1zM20 12h1v1h-1zM23 12h1v1h-1zM25 12h1v1h-1zM26 12h1v1h-1zM27 12h1v1h-1zM28 12h1v1h-1zM0 13h1v1h-1zM1 13h1v1h-1zM3 13h1v1h-1zM5 13h1v1h-1zM6 13h1v1h-1zM7 13h1v1h-1zM8 13h1v1h-1zM9 13h1v1h-1zM11 13h1v1h-1zM13 13h1v1h-1zM15 13h1v1h-1zM17 13h1v1h-1zM18 13h1v1h-1zM27 13h1v1h-1zM28 13h1v1h-1zM0 14h1v1h-1zM2 14h1v1h-1zM3 14h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1zM14 14h1v1h-1zM15 14h1v1h-1zM16 14h1v1h-1zM17 14h1v1h-1zM18 14h1v1h-1zM19 14h1v1h-1zM20 14h1v1h-1zM21 14h1v1h-1zM22 14h1v1h-1zM26 14h1v1h-1zM27 14h1v1h-1zM1 15h1v1h-1zM2 15h1v1h-1zM3 15h1v1h-1zM4 15h1v1h-1zM8 15h1v1h-1zM9 15h1v1h-1zM11 15h1v1h-1zM15 15h1v1h-1zM16 15h1v1h-1zM20 15h1v1h-1zM21 15h1v1h-1zM25 15h1v1h-1zM28 15h1v1h-1zM1 16h1v1h-1zM2 16h1v1h-1zM3 16h1v1h-1zM4 16h1v1h-1zM5 16h1v1h-1zM6 16h1v1h-1zM7 16h1v1h-1zM8 16h1v1h-1zM9 16h1v1h-1zM10 16h1v1h-1zM14 16h1v1h-1zM15 16h1v1h-1zM16 16h1v1h-1zM17 16h1v1h-1zM19 16h1v1h-1zM21 16h1v1h-1zM22 16h1v1h-1zM24 16h1v1h-1zM27 16h1v1h-1zM2 17h1v1h-1zM3 17h1v1h-1zM5 17h1v1h-1zM6 17h1v1h-1zM7 17h1v1h-1zM12 17h1v1h-1zM16 17h1v1h-1zM18 17h1v1h-1zM19 17h1v1h-1zM20 17h1v1h-1zM22 17h1v1h-1zM26 17h1v1h-1zM2 18h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM6 18h1v1h-1zM10 18h1v1h-1zM12 18h1v1h-1zM13 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM22 18h1v1h-1zM26 18h1v1h-1zM1 19h1v1h-1zM2 19h1v1h-1zM5 19h1v1h-1zM8 19h1v1h-1zM9 19h1v1h-1zM11 19h1v1h-1zM12 19h1v1h-1zM13 19h1v1h-1zM14 19h1v1h-1zM15 19h1v1h-1zM17 19h1v1h-1zM20 19h1v1h-1zM21 19h1v1h-1zM25 19h1v1h-1zM26 19h1v1h-1zM28 19h1v1h-1zM0 20h1v1h-1zM1 20h1v1h-1zM2 20h1v1h-1zM3 20h1v1h-1zM6 20h1v1h-1zM11 20h1v1h-1zM12 20h1v1h-1zM13 20h1v1h-1zM14 20h1v1h-1zM15 20h1v1h-1zM17 20h1v1h-1zM18 20h1v1h-1zM24 20h1v1h-1zM25 20h1v1h-1zM12 21h1v1h-1zM15 21h1v1h-1zM17 21h1v1h-1zM18 21h1v1h-1zM19 21h1v1h-1zM20 21h1v1h-1zM22 21h1v1h-1zM23 21h1v1h-1zM24 21h1v1h-1zM25 21h1v1h-1zM26 21h1v1h-1zM11 22h1v1h-1zM13 22h1v1h-1zM14 22h1v1h-1zM16 22h1v1h-1zM19 22h1v1h-1zM20 22h1v1h-1zM21 22h1v1h-1zM22 22h1v1h-1zM27 22h1v1h-1zM9 23h1v1h-1zM11 23h1v1h-1zM12 23h1v1h-1zM13 23h1v1h-1zM16 23h1v1h-1zM22 23h1v1h-1zM23 23h1v1h-1zM28 23h1v1h-1zM8 24h1v1h-1zM9 24h1v1h-1zM11 24h1v1h-1zM14 24h1v1h-1zM17 24h1v1h-1zM26 24h1v1h-1zM27 24h1v1h-1zM28 24h1v1h-1zM10 25h1v1h-1zM13 25h1v1h-1zM14 25h1v1h-1zM15 25h1v1h-1zM18 25h1v1h-1zM20 25h1v1h-1zM21 25h1v1h-1zM22 25h1v1h-1zM26 25h1v1h-1zM27 25h1v1h-1zM28 25h1v1h-1zM8 26h1v1h-1zM10 26h1v1h-1zM16 26h1v1h-1zM17 26h1v1h-1zM19 26h1v1h-1zM20 26h1v1h-1zM21 26h1v1h-1zM24 26h1v1h-1zM25 26h1v1h-1zM27 26h1v1h-1zM9 27h1v1h-1zM24 27h1v1h-1zM27 27h1v1h-1zM28 27h1v1h-1zM8 28h1v1h-1zM10 28h1v1h-1zM12 28h1v1h-1zM13 28h1v1h-1zM14 28h1v1h-1zM20 28h1v1h-1zM21 28h1v1h-1zM22 28h1v1h-1zM26 28h1v1h-1z"/></g></svg>
+        <p class="admin-text">Or enter this key in the app:<br><code dir="ltr">jbsw y3dp ehpk 3pxp k5ty 6m2r lq7n wz4c</code></p>
+      </div>
+<div class="fl-field">
+  <label class="fl-field__label" for="set-up-dialog-code">Code from the app <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-input--mono fl-input--short" dir="ltr"><input class="fl-input__control" type="text" id="set-up-dialog-code" value="" inputmode="numeric" autocomplete="one-time-code" autofocus required></span>
+</div>
+      <div class="fl-alert" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-info"/></svg><div class="fl-alert__content"><p class="fl-alert__text">Turning it on ends your sessions: after you have saved the recovery codes, you sign in again.</p></div></div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="set-up-dialog">Cancel</button>
+    <button class="fl-button fl-button--primary" type="button" command="close" commandfor="set-up-dialog">Turn on</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--m" id="set-up-key-only" aria-labelledby="set-up-key-only-title" aria-describedby="set-up-key-only-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="set-up-key-only-title">Step 1 of 2: add your account to an authenticator app</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="set-up-key-only"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+      <div id="set-up-key-only-text"><p class="admin-text">The address for the app, with the site’s name in it, is too long for a QR code. Enter this key in the app by hand, then enter the code the app shows.</p>
+      <p class="admin-text"><code dir="ltr">jbsw y3dp ehpk 3pxp k5ty 6m2r lq7n wz4c</code></p></div>
+<div class="fl-field">
+  <label class="fl-field__label" for="set-up-key-only-code">Code from the app <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-input--mono fl-input--short" dir="ltr"><input class="fl-input__control" type="text" id="set-up-key-only-code" value="" inputmode="numeric" autocomplete="one-time-code" autofocus required></span>
+</div>
+      <div class="fl-alert" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-info"/></svg><div class="fl-alert__content"><p class="fl-alert__text">Turning it on ends your sessions: after you have saved the recovery codes, you sign in again.</p></div></div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="set-up-key-only">Cancel</button>
+    <button class="fl-button fl-button--primary" type="button" command="close" commandfor="set-up-key-only">Turn on</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--m" id="set-up-wrong-code" aria-labelledby="set-up-wrong-code-title" aria-describedby="set-up-wrong-code-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="set-up-wrong-code-title">Step 1 of 2: add your account to an authenticator app</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="set-up-wrong-code"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+      <div id="set-up-wrong-code-text"><p class="admin-text">Scan the QR code with the app, then enter the code it shows.</p></div>
+      <div class="fl-cluster fl-cluster--gap-4">
+        <svg width="176" height="176" viewBox="-2 -2 33 33" role="img" aria-label="QR code for the authenticator app. The key beside it holds the same." shape-rendering="crispEdges"><rect x="-2" y="-2" width="33" height="33" fill="#fff"/><g fill="#000"><path d="M0 0h7v7h-7z M1 1v5h5v-5z M2 2h3v3h-3z" fill-rule="evenodd"/><path d="M22 0h7v7h-7z M23 1v5h5v-5z M24 2h3v3h-3z" fill-rule="evenodd"/><path d="M0 22h7v7h-7z M1 23v5h5v-5z M2 24h3v3h-3z" fill-rule="evenodd"/><path d="M8 0h1v1h-1zM10 0h1v1h-1zM11 0h1v1h-1zM12 0h1v1h-1zM13 0h1v1h-1zM14 0h1v1h-1zM15 0h1v1h-1zM17 0h1v1h-1zM20 0h1v1h-1zM12 1h1v1h-1zM13 1h1v1h-1zM14 1h1v1h-1zM15 1h1v1h-1zM17 1h1v1h-1zM20 1h1v1h-1zM9 2h1v1h-1zM12 2h1v1h-1zM13 2h1v1h-1zM14 2h1v1h-1zM15 2h1v1h-1zM16 2h1v1h-1zM17 2h1v1h-1zM8 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM14 3h1v1h-1zM17 3h1v1h-1zM20 3h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM11 4h1v1h-1zM13 4h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM9 5h1v1h-1zM12 5h1v1h-1zM13 5h1v1h-1zM14 5h1v1h-1zM15 5h1v1h-1zM19 5h1v1h-1zM20 5h1v1h-1zM10 6h1v1h-1zM13 6h1v1h-1zM14 6h1v1h-1zM20 6h1v1h-1zM9 7h1v1h-1zM11 7h1v1h-1zM12 7h1v1h-1zM15 7h1v1h-1zM19 7h1v1h-1zM3 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM17 8h1v1h-1zM19 8h1v1h-1zM21 8h1v1h-1zM22 8h1v1h-1zM25 8h1v1h-1zM26 8h1v1h-1zM27 8h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM7 9h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM15 9h1v1h-1zM17 9h1v1h-1zM20 9h1v1h-1zM22 9h1v1h-1zM25 9h1v1h-1zM27 9h1v1h-1zM28 9h1v1h-1zM1 10h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM10 10h1v1h-1zM13 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM21 10h1v1h-1zM22 10h1v1h-1zM23 10h1v1h-1zM26 10h1v1h-1zM2 11h1v1h-1zM3 11h1v1h-1zM5 11h1v1h-1zM7 11h1v1h-1zM9 11h1v1h-1zM13 11h1v1h-1zM15 11h1v1h-1zM22 11h1v1h-1zM0 12h1v1h-1zM1 12h1v1h-1zM2 12h1v1h-1zM5 12h1v1h-1zM6 12h1v1h-1zM9 12h1v1h-1zM10 12h1v1h-1zM16 12h1v1h-1zM17 12h1v1h-1zM18 12h1v1h-1zM19 12h1v1h-1zM20 12h1v1h-1zM23 12h1v1h-1zM25 12h1v1h-1zM26 12h1v1h-1zM27 12h1v1h-1zM28 12h1v1h-1zM0 13h1v1h-1zM1 13h1v1h-1zM3 13h1v1h-1zM5 13h1v1h-1zM6 13h1v1h-1zM7 13h1v1h-1zM8 13h1v1h-1zM9 13h1v1h-1zM11 13h1v1h-1zM13 13h1v1h-1zM15 13h1v1h-1zM17 13h1v1h-1zM18 13h1v1h-1zM27 13h1v1h-1zM28 13h1v1h-1zM0 14h1v1h-1zM2 14h1v1h-1zM3 14h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1zM14 14h1v1h-1zM15 14h1v1h-1zM16 14h1v1h-1zM17 14h1v1h-1zM18 14h1v1h-1zM19 14h1v1h-1zM20 14h1v1h-1zM21 14h1v1h-1zM22 14h1v1h-1zM26 14h1v1h-1zM27 14h1v1h-1zM1 15h1v1h-1zM2 15h1v1h-1zM3 15h1v1h-1zM4 15h1v1h-1zM8 15h1v1h-1zM9 15h1v1h-1zM11 15h1v1h-1zM15 15h1v1h-1zM16 15h1v1h-1zM20 15h1v1h-1zM21 15h1v1h-1zM25 15h1v1h-1zM28 15h1v1h-1zM1 16h1v1h-1zM2 16h1v1h-1zM3 16h1v1h-1zM4 16h1v1h-1zM5 16h1v1h-1zM6 16h1v1h-1zM7 16h1v1h-1zM8 16h1v1h-1zM9 16h1v1h-1zM10 16h1v1h-1zM14 16h1v1h-1zM15 16h1v1h-1zM16 16h1v1h-1zM17 16h1v1h-1zM19 16h1v1h-1zM21 16h1v1h-1zM22 16h1v1h-1zM24 16h1v1h-1zM27 16h1v1h-1zM2 17h1v1h-1zM3 17h1v1h-1zM5 17h1v1h-1zM6 17h1v1h-1zM7 17h1v1h-1zM12 17h1v1h-1zM16 17h1v1h-1zM18 17h1v1h-1zM19 17h1v1h-1zM20 17h1v1h-1zM22 17h1v1h-1zM26 17h1v1h-1zM2 18h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM6 18h1v1h-1zM10 18h1v1h-1zM12 18h1v1h-1zM13 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM22 18h1v1h-1zM26 18h1v1h-1zM1 19h1v1h-1zM2 19h1v1h-1zM5 19h1v1h-1zM8 19h1v1h-1zM9 19h1v1h-1zM11 19h1v1h-1zM12 19h1v1h-1zM13 19h1v1h-1zM14 19h1v1h-1zM15 19h1v1h-1zM17 19h1v1h-1zM20 19h1v1h-1zM21 19h1v1h-1zM25 19h1v1h-1zM26 19h1v1h-1zM28 19h1v1h-1zM0 20h1v1h-1zM1 20h1v1h-1zM2 20h1v1h-1zM3 20h1v1h-1zM6 20h1v1h-1zM11 20h1v1h-1zM12 20h1v1h-1zM13 20h1v1h-1zM14 20h1v1h-1zM15 20h1v1h-1zM17 20h1v1h-1zM18 20h1v1h-1zM24 20h1v1h-1zM25 20h1v1h-1zM12 21h1v1h-1zM15 21h1v1h-1zM17 21h1v1h-1zM18 21h1v1h-1zM19 21h1v1h-1zM20 21h1v1h-1zM22 21h1v1h-1zM23 21h1v1h-1zM24 21h1v1h-1zM25 21h1v1h-1zM26 21h1v1h-1zM11 22h1v1h-1zM13 22h1v1h-1zM14 22h1v1h-1zM16 22h1v1h-1zM19 22h1v1h-1zM20 22h1v1h-1zM21 22h1v1h-1zM22 22h1v1h-1zM27 22h1v1h-1zM9 23h1v1h-1zM11 23h1v1h-1zM12 23h1v1h-1zM13 23h1v1h-1zM16 23h1v1h-1zM22 23h1v1h-1zM23 23h1v1h-1zM28 23h1v1h-1zM8 24h1v1h-1zM9 24h1v1h-1zM11 24h1v1h-1zM14 24h1v1h-1zM17 24h1v1h-1zM26 24h1v1h-1zM27 24h1v1h-1zM28 24h1v1h-1zM10 25h1v1h-1zM13 25h1v1h-1zM14 25h1v1h-1zM15 25h1v1h-1zM18 25h1v1h-1zM20 25h1v1h-1zM21 25h1v1h-1zM22 25h1v1h-1zM26 25h1v1h-1zM27 25h1v1h-1zM28 25h1v1h-1zM8 26h1v1h-1zM10 26h1v1h-1zM16 26h1v1h-1zM17 26h1v1h-1zM19 26h1v1h-1zM20 26h1v1h-1zM21 26h1v1h-1zM24 26h1v1h-1zM25 26h1v1h-1zM27 26h1v1h-1zM9 27h1v1h-1zM24 27h1v1h-1zM27 27h1v1h-1zM28 27h1v1h-1zM8 28h1v1h-1zM10 28h1v1h-1zM12 28h1v1h-1zM13 28h1v1h-1zM14 28h1v1h-1zM20 28h1v1h-1zM21 28h1v1h-1zM22 28h1v1h-1zM26 28h1v1h-1z"/></g></svg>
+        <p class="admin-text">Or enter this key in the app:<br><code dir="ltr">jbsw y3dp ehpk 3pxp k5ty 6m2r lq7n wz4c</code></p>
+      </div>
+<div class="fl-field">
+  <label class="fl-field__label" for="set-up-wrong-code-code">Code from the app <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-input--mono fl-input--short" dir="ltr"><input class="fl-input__control" type="text" id="set-up-wrong-code-code" value="418 203" inputmode="numeric" autocomplete="one-time-code" autofocus aria-describedby="set-up-wrong-code-code-error" aria-invalid="true" required></span>
+  <p class="fl-field__error" id="set-up-wrong-code-code-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>The code is not right, or your account is locked out for a while. Check that the clock of the device is right, or wait for the next code.</p>
+</div>
+      <div class="fl-alert" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-info"/></svg><div class="fl-alert__content"><p class="fl-alert__text">Turning it on ends your sessions: after you have saved the recovery codes, you sign in again.</p></div></div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="set-up-wrong-code">Cancel</button>
+    <button class="fl-button fl-button--primary" type="button" command="close" commandfor="set-up-wrong-code">Turn on</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--m" id="set-up-no-code" aria-labelledby="set-up-no-code-title" aria-describedby="set-up-no-code-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="set-up-no-code-title">Step 1 of 2: add your account to an authenticator app</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="set-up-no-code"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+      <div id="set-up-no-code-text"><p class="admin-text">Scan the QR code with the app, then enter the code it shows.</p></div>
+      <div class="fl-cluster fl-cluster--gap-4">
+        <svg width="176" height="176" viewBox="-2 -2 33 33" role="img" aria-label="QR code for the authenticator app. The key beside it holds the same." shape-rendering="crispEdges"><rect x="-2" y="-2" width="33" height="33" fill="#fff"/><g fill="#000"><path d="M0 0h7v7h-7z M1 1v5h5v-5z M2 2h3v3h-3z" fill-rule="evenodd"/><path d="M22 0h7v7h-7z M23 1v5h5v-5z M24 2h3v3h-3z" fill-rule="evenodd"/><path d="M0 22h7v7h-7z M1 23v5h5v-5z M2 24h3v3h-3z" fill-rule="evenodd"/><path d="M8 0h1v1h-1zM10 0h1v1h-1zM11 0h1v1h-1zM12 0h1v1h-1zM13 0h1v1h-1zM14 0h1v1h-1zM15 0h1v1h-1zM17 0h1v1h-1zM20 0h1v1h-1zM12 1h1v1h-1zM13 1h1v1h-1zM14 1h1v1h-1zM15 1h1v1h-1zM17 1h1v1h-1zM20 1h1v1h-1zM9 2h1v1h-1zM12 2h1v1h-1zM13 2h1v1h-1zM14 2h1v1h-1zM15 2h1v1h-1zM16 2h1v1h-1zM17 2h1v1h-1zM8 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM14 3h1v1h-1zM17 3h1v1h-1zM20 3h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM11 4h1v1h-1zM13 4h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM9 5h1v1h-1zM12 5h1v1h-1zM13 5h1v1h-1zM14 5h1v1h-1zM15 5h1v1h-1zM19 5h1v1h-1zM20 5h1v1h-1zM10 6h1v1h-1zM13 6h1v1h-1zM14 6h1v1h-1zM20 6h1v1h-1zM9 7h1v1h-1zM11 7h1v1h-1zM12 7h1v1h-1zM15 7h1v1h-1zM19 7h1v1h-1zM3 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM17 8h1v1h-1zM19 8h1v1h-1zM21 8h1v1h-1zM22 8h1v1h-1zM25 8h1v1h-1zM26 8h1v1h-1zM27 8h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM7 9h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM15 9h1v1h-1zM17 9h1v1h-1zM20 9h1v1h-1zM22 9h1v1h-1zM25 9h1v1h-1zM27 9h1v1h-1zM28 9h1v1h-1zM1 10h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM10 10h1v1h-1zM13 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM21 10h1v1h-1zM22 10h1v1h-1zM23 10h1v1h-1zM26 10h1v1h-1zM2 11h1v1h-1zM3 11h1v1h-1zM5 11h1v1h-1zM7 11h1v1h-1zM9 11h1v1h-1zM13 11h1v1h-1zM15 11h1v1h-1zM22 11h1v1h-1zM0 12h1v1h-1zM1 12h1v1h-1zM2 12h1v1h-1zM5 12h1v1h-1zM6 12h1v1h-1zM9 12h1v1h-1zM10 12h1v1h-1zM16 12h1v1h-1zM17 12h1v1h-1zM18 12h1v1h-1zM19 12h1v1h-1zM20 12h1v1h-1zM23 12h1v1h-1zM25 12h1v1h-1zM26 12h1v1h-1zM27 12h1v1h-1zM28 12h1v1h-1zM0 13h1v1h-1zM1 13h1v1h-1zM3 13h1v1h-1zM5 13h1v1h-1zM6 13h1v1h-1zM7 13h1v1h-1zM8 13h1v1h-1zM9 13h1v1h-1zM11 13h1v1h-1zM13 13h1v1h-1zM15 13h1v1h-1zM17 13h1v1h-1zM18 13h1v1h-1zM27 13h1v1h-1zM28 13h1v1h-1zM0 14h1v1h-1zM2 14h1v1h-1zM3 14h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1zM14 14h1v1h-1zM15 14h1v1h-1zM16 14h1v1h-1zM17 14h1v1h-1zM18 14h1v1h-1zM19 14h1v1h-1zM20 14h1v1h-1zM21 14h1v1h-1zM22 14h1v1h-1zM26 14h1v1h-1zM27 14h1v1h-1zM1 15h1v1h-1zM2 15h1v1h-1zM3 15h1v1h-1zM4 15h1v1h-1zM8 15h1v1h-1zM9 15h1v1h-1zM11 15h1v1h-1zM15 15h1v1h-1zM16 15h1v1h-1zM20 15h1v1h-1zM21 15h1v1h-1zM25 15h1v1h-1zM28 15h1v1h-1zM1 16h1v1h-1zM2 16h1v1h-1zM3 16h1v1h-1zM4 16h1v1h-1zM5 16h1v1h-1zM6 16h1v1h-1zM7 16h1v1h-1zM8 16h1v1h-1zM9 16h1v1h-1zM10 16h1v1h-1zM14 16h1v1h-1zM15 16h1v1h-1zM16 16h1v1h-1zM17 16h1v1h-1zM19 16h1v1h-1zM21 16h1v1h-1zM22 16h1v1h-1zM24 16h1v1h-1zM27 16h1v1h-1zM2 17h1v1h-1zM3 17h1v1h-1zM5 17h1v1h-1zM6 17h1v1h-1zM7 17h1v1h-1zM12 17h1v1h-1zM16 17h1v1h-1zM18 17h1v1h-1zM19 17h1v1h-1zM20 17h1v1h-1zM22 17h1v1h-1zM26 17h1v1h-1zM2 18h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM6 18h1v1h-1zM10 18h1v1h-1zM12 18h1v1h-1zM13 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM22 18h1v1h-1zM26 18h1v1h-1zM1 19h1v1h-1zM2 19h1v1h-1zM5 19h1v1h-1zM8 19h1v1h-1zM9 19h1v1h-1zM11 19h1v1h-1zM12 19h1v1h-1zM13 19h1v1h-1zM14 19h1v1h-1zM15 19h1v1h-1zM17 19h1v1h-1zM20 19h1v1h-1zM21 19h1v1h-1zM25 19h1v1h-1zM26 19h1v1h-1zM28 19h1v1h-1zM0 20h1v1h-1zM1 20h1v1h-1zM2 20h1v1h-1zM3 20h1v1h-1zM6 20h1v1h-1zM11 20h1v1h-1zM12 20h1v1h-1zM13 20h1v1h-1zM14 20h1v1h-1zM15 20h1v1h-1zM17 20h1v1h-1zM18 20h1v1h-1zM24 20h1v1h-1zM25 20h1v1h-1zM12 21h1v1h-1zM15 21h1v1h-1zM17 21h1v1h-1zM18 21h1v1h-1zM19 21h1v1h-1zM20 21h1v1h-1zM22 21h1v1h-1zM23 21h1v1h-1zM24 21h1v1h-1zM25 21h1v1h-1zM26 21h1v1h-1zM11 22h1v1h-1zM13 22h1v1h-1zM14 22h1v1h-1zM16 22h1v1h-1zM19 22h1v1h-1zM20 22h1v1h-1zM21 22h1v1h-1zM22 22h1v1h-1zM27 22h1v1h-1zM9 23h1v1h-1zM11 23h1v1h-1zM12 23h1v1h-1zM13 23h1v1h-1zM16 23h1v1h-1zM22 23h1v1h-1zM23 23h1v1h-1zM28 23h1v1h-1zM8 24h1v1h-1zM9 24h1v1h-1zM11 24h1v1h-1zM14 24h1v1h-1zM17 24h1v1h-1zM26 24h1v1h-1zM27 24h1v1h-1zM28 24h1v1h-1zM10 25h1v1h-1zM13 25h1v1h-1zM14 25h1v1h-1zM15 25h1v1h-1zM18 25h1v1h-1zM20 25h1v1h-1zM21 25h1v1h-1zM22 25h1v1h-1zM26 25h1v1h-1zM27 25h1v1h-1zM28 25h1v1h-1zM8 26h1v1h-1zM10 26h1v1h-1zM16 26h1v1h-1zM17 26h1v1h-1zM19 26h1v1h-1zM20 26h1v1h-1zM21 26h1v1h-1zM24 26h1v1h-1zM25 26h1v1h-1zM27 26h1v1h-1zM9 27h1v1h-1zM24 27h1v1h-1zM27 27h1v1h-1zM28 27h1v1h-1zM8 28h1v1h-1zM10 28h1v1h-1zM12 28h1v1h-1zM13 28h1v1h-1zM14 28h1v1h-1zM20 28h1v1h-1zM21 28h1v1h-1zM22 28h1v1h-1zM26 28h1v1h-1z"/></g></svg>
+        <p class="admin-text">Or enter this key in the app:<br><code dir="ltr">jbsw y3dp ehpk 3pxp k5ty 6m2r lq7n wz4c</code></p>
+      </div>
+<div class="fl-field">
+  <label class="fl-field__label" for="set-up-no-code-code">Code from the app <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-input--mono fl-input--short" dir="ltr"><input class="fl-input__control" type="text" id="set-up-no-code-code" value="" inputmode="numeric" autocomplete="one-time-code" autofocus aria-describedby="set-up-no-code-code-error" aria-invalid="true" required></span>
+  <p class="fl-field__error" id="set-up-no-code-code-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>Enter a code.</p>
+</div>
+      <div class="fl-alert" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-info"/></svg><div class="fl-alert__content"><p class="fl-alert__text">Turning it on ends your sessions: after you have saved the recovery codes, you sign in again.</p></div></div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="set-up-no-code">Cancel</button>
+    <button class="fl-button fl-button--primary" type="button" command="close" commandfor="set-up-no-code">Turn on</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--m" id="set-up-failed" aria-labelledby="set-up-failed-title" aria-describedby="set-up-failed-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="set-up-failed-title">Step 1 of 2: add your account to an authenticator app</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="set-up-failed"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+      <div class="fl-alert fl-alert--danger" role="alert"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__text">That did not work. The server did not answer, or answered with an error.</p></div></div>
+      <div id="set-up-failed-text"><p class="admin-text">Scan the QR code with the app, then enter the code it shows.</p></div>
+      <div class="fl-cluster fl-cluster--gap-4">
+        <svg width="176" height="176" viewBox="-2 -2 33 33" role="img" aria-label="QR code for the authenticator app. The key beside it holds the same." shape-rendering="crispEdges"><rect x="-2" y="-2" width="33" height="33" fill="#fff"/><g fill="#000"><path d="M0 0h7v7h-7z M1 1v5h5v-5z M2 2h3v3h-3z" fill-rule="evenodd"/><path d="M22 0h7v7h-7z M23 1v5h5v-5z M24 2h3v3h-3z" fill-rule="evenodd"/><path d="M0 22h7v7h-7z M1 23v5h5v-5z M2 24h3v3h-3z" fill-rule="evenodd"/><path d="M8 0h1v1h-1zM10 0h1v1h-1zM11 0h1v1h-1zM12 0h1v1h-1zM13 0h1v1h-1zM14 0h1v1h-1zM15 0h1v1h-1zM17 0h1v1h-1zM20 0h1v1h-1zM12 1h1v1h-1zM13 1h1v1h-1zM14 1h1v1h-1zM15 1h1v1h-1zM17 1h1v1h-1zM20 1h1v1h-1zM9 2h1v1h-1zM12 2h1v1h-1zM13 2h1v1h-1zM14 2h1v1h-1zM15 2h1v1h-1zM16 2h1v1h-1zM17 2h1v1h-1zM8 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM14 3h1v1h-1zM17 3h1v1h-1zM20 3h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM11 4h1v1h-1zM13 4h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM9 5h1v1h-1zM12 5h1v1h-1zM13 5h1v1h-1zM14 5h1v1h-1zM15 5h1v1h-1zM19 5h1v1h-1zM20 5h1v1h-1zM10 6h1v1h-1zM13 6h1v1h-1zM14 6h1v1h-1zM20 6h1v1h-1zM9 7h1v1h-1zM11 7h1v1h-1zM12 7h1v1h-1zM15 7h1v1h-1zM19 7h1v1h-1zM3 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM17 8h1v1h-1zM19 8h1v1h-1zM21 8h1v1h-1zM22 8h1v1h-1zM25 8h1v1h-1zM26 8h1v1h-1zM27 8h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM7 9h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM15 9h1v1h-1zM17 9h1v1h-1zM20 9h1v1h-1zM22 9h1v1h-1zM25 9h1v1h-1zM27 9h1v1h-1zM28 9h1v1h-1zM1 10h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM10 10h1v1h-1zM13 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM21 10h1v1h-1zM22 10h1v1h-1zM23 10h1v1h-1zM26 10h1v1h-1zM2 11h1v1h-1zM3 11h1v1h-1zM5 11h1v1h-1zM7 11h1v1h-1zM9 11h1v1h-1zM13 11h1v1h-1zM15 11h1v1h-1zM22 11h1v1h-1zM0 12h1v1h-1zM1 12h1v1h-1zM2 12h1v1h-1zM5 12h1v1h-1zM6 12h1v1h-1zM9 12h1v1h-1zM10 12h1v1h-1zM16 12h1v1h-1zM17 12h1v1h-1zM18 12h1v1h-1zM19 12h1v1h-1zM20 12h1v1h-1zM23 12h1v1h-1zM25 12h1v1h-1zM26 12h1v1h-1zM27 12h1v1h-1zM28 12h1v1h-1zM0 13h1v1h-1zM1 13h1v1h-1zM3 13h1v1h-1zM5 13h1v1h-1zM6 13h1v1h-1zM7 13h1v1h-1zM8 13h1v1h-1zM9 13h1v1h-1zM11 13h1v1h-1zM13 13h1v1h-1zM15 13h1v1h-1zM17 13h1v1h-1zM18 13h1v1h-1zM27 13h1v1h-1zM28 13h1v1h-1zM0 14h1v1h-1zM2 14h1v1h-1zM3 14h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1zM14 14h1v1h-1zM15 14h1v1h-1zM16 14h1v1h-1zM17 14h1v1h-1zM18 14h1v1h-1zM19 14h1v1h-1zM20 14h1v1h-1zM21 14h1v1h-1zM22 14h1v1h-1zM26 14h1v1h-1zM27 14h1v1h-1zM1 15h1v1h-1zM2 15h1v1h-1zM3 15h1v1h-1zM4 15h1v1h-1zM8 15h1v1h-1zM9 15h1v1h-1zM11 15h1v1h-1zM15 15h1v1h-1zM16 15h1v1h-1zM20 15h1v1h-1zM21 15h1v1h-1zM25 15h1v1h-1zM28 15h1v1h-1zM1 16h1v1h-1zM2 16h1v1h-1zM3 16h1v1h-1zM4 16h1v1h-1zM5 16h1v1h-1zM6 16h1v1h-1zM7 16h1v1h-1zM8 16h1v1h-1zM9 16h1v1h-1zM10 16h1v1h-1zM14 16h1v1h-1zM15 16h1v1h-1zM16 16h1v1h-1zM17 16h1v1h-1zM19 16h1v1h-1zM21 16h1v1h-1zM22 16h1v1h-1zM24 16h1v1h-1zM27 16h1v1h-1zM2 17h1v1h-1zM3 17h1v1h-1zM5 17h1v1h-1zM6 17h1v1h-1zM7 17h1v1h-1zM12 17h1v1h-1zM16 17h1v1h-1zM18 17h1v1h-1zM19 17h1v1h-1zM20 17h1v1h-1zM22 17h1v1h-1zM26 17h1v1h-1zM2 18h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM6 18h1v1h-1zM10 18h1v1h-1zM12 18h1v1h-1zM13 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM22 18h1v1h-1zM26 18h1v1h-1zM1 19h1v1h-1zM2 19h1v1h-1zM5 19h1v1h-1zM8 19h1v1h-1zM9 19h1v1h-1zM11 19h1v1h-1zM12 19h1v1h-1zM13 19h1v1h-1zM14 19h1v1h-1zM15 19h1v1h-1zM17 19h1v1h-1zM20 19h1v1h-1zM21 19h1v1h-1zM25 19h1v1h-1zM26 19h1v1h-1zM28 19h1v1h-1zM0 20h1v1h-1zM1 20h1v1h-1zM2 20h1v1h-1zM3 20h1v1h-1zM6 20h1v1h-1zM11 20h1v1h-1zM12 20h1v1h-1zM13 20h1v1h-1zM14 20h1v1h-1zM15 20h1v1h-1zM17 20h1v1h-1zM18 20h1v1h-1zM24 20h1v1h-1zM25 20h1v1h-1zM12 21h1v1h-1zM15 21h1v1h-1zM17 21h1v1h-1zM18 21h1v1h-1zM19 21h1v1h-1zM20 21h1v1h-1zM22 21h1v1h-1zM23 21h1v1h-1zM24 21h1v1h-1zM25 21h1v1h-1zM26 21h1v1h-1zM11 22h1v1h-1zM13 22h1v1h-1zM14 22h1v1h-1zM16 22h1v1h-1zM19 22h1v1h-1zM20 22h1v1h-1zM21 22h1v1h-1zM22 22h1v1h-1zM27 22h1v1h-1zM9 23h1v1h-1zM11 23h1v1h-1zM12 23h1v1h-1zM13 23h1v1h-1zM16 23h1v1h-1zM22 23h1v1h-1zM23 23h1v1h-1zM28 23h1v1h-1zM8 24h1v1h-1zM9 24h1v1h-1zM11 24h1v1h-1zM14 24h1v1h-1zM17 24h1v1h-1zM26 24h1v1h-1zM27 24h1v1h-1zM28 24h1v1h-1zM10 25h1v1h-1zM13 25h1v1h-1zM14 25h1v1h-1zM15 25h1v1h-1zM18 25h1v1h-1zM20 25h1v1h-1zM21 25h1v1h-1zM22 25h1v1h-1zM26 25h1v1h-1zM27 25h1v1h-1zM28 25h1v1h-1zM8 26h1v1h-1zM10 26h1v1h-1zM16 26h1v1h-1zM17 26h1v1h-1zM19 26h1v1h-1zM20 26h1v1h-1zM21 26h1v1h-1zM24 26h1v1h-1zM25 26h1v1h-1zM27 26h1v1h-1zM9 27h1v1h-1zM24 27h1v1h-1zM27 27h1v1h-1zM28 27h1v1h-1zM8 28h1v1h-1zM10 28h1v1h-1zM12 28h1v1h-1zM13 28h1v1h-1zM14 28h1v1h-1zM20 28h1v1h-1zM21 28h1v1h-1zM22 28h1v1h-1zM26 28h1v1h-1z"/></g></svg>
+        <p class="admin-text">Or enter this key in the app:<br><code dir="ltr">jbsw y3dp ehpk 3pxp k5ty 6m2r lq7n wz4c</code></p>
+      </div>
+<div class="fl-field">
+  <label class="fl-field__label" for="set-up-failed-code">Code from the app <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-input--mono fl-input--short" dir="ltr"><input class="fl-input__control" type="text" id="set-up-failed-code" value="418 203" inputmode="numeric" autocomplete="one-time-code" autofocus required></span>
+</div>
+      <div class="fl-alert" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-info"/></svg><div class="fl-alert__content"><p class="fl-alert__text">Turning it on ends your sessions: after you have saved the recovery codes, you sign in again.</p></div></div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="set-up-failed">Cancel</button>
+    <button class="fl-button fl-button--primary" type="button" command="close" commandfor="set-up-failed">Turn on</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--m" id="codes-dialog" aria-labelledby="codes-dialog-title" aria-describedby="codes-dialog-text" closedby="none">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="codes-dialog-title">Step 2 of 2: save your recovery codes</h2>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+      <div id="codes-dialog-text"><p class="admin-text">Each code signs you in once if you lose the app. Copy them somewhere safe now: they are shown only this once.</p></div>
+<div class="fl-field">
+  <label class="fl-field__label" for="codes-dialog-codes">Recovery codes</label>
+  <textarea class="fl-textarea fl-textarea--mono" id="codes-dialog-codes" rows="5" readonly spellcheck="false" dir="ltr">ptx4-m9qk  7hd2-wv8n
+k3rz-52fj  qn6y-8tcb
+w8mv-d4hx  2bgs-j7kp
+f5yn-q3wr  x9ct-6mzd
+h2kq-v8pb  n4wj-3rxf</textarea>
+</div>
+      <div><button class="fl-button" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-copy"/></svg>Copy the codes</button></div>
+      <div class="fl-alert" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-info"/></svg><div class="fl-alert__content"><p class="fl-alert__text">Turning two-factor sign-in on ended your sessions: once you have saved the codes, you sign in again, with a code from the app.</p></div></div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button fl-button--primary" type="button" command="close" commandfor="codes-dialog" autofocus>I have saved them</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--m" id="new-codes-shown" aria-labelledby="new-codes-shown-title" aria-describedby="new-codes-shown-text" closedby="none">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="new-codes-shown-title">Save your recovery codes</h2>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+      <div id="new-codes-shown-text"><p class="admin-text">Each code signs you in once if you lose the app. Copy them somewhere safe now: they are shown only this once.</p></div>
+<div class="fl-field">
+  <label class="fl-field__label" for="new-codes-shown-codes">Recovery codes</label>
+  <textarea class="fl-textarea fl-textarea--mono" id="new-codes-shown-codes" rows="5" readonly spellcheck="false" dir="ltr">ptx4-m9qk  7hd2-wv8n
+k3rz-52fj  qn6y-8tcb
+w8mv-d4hx  2bgs-j7kp
+f5yn-q3wr  x9ct-6mzd
+h2kq-v8pb  n4wj-3rxf</textarea>
+</div>
+      <div><button class="fl-button" type="button"><svg class="fl-icon" aria-hidden="true"><use href="#i-copy"/></svg>Copy the codes</button></div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button fl-button--primary" type="button" command="close" commandfor="new-codes-shown" autofocus>I have saved them</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="new-codes-dialog" role="alertdialog" aria-labelledby="new-codes-dialog-title" aria-describedby="new-codes-dialog-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="new-codes-dialog-title">Replace your recovery codes?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="new-codes-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+      <div id="new-codes-dialog-text"><p class="admin-text">The 8 codes you have left stop working. The new codes are shown once, right after this.</p></div>
+<div class="fl-field">
+  <label class="fl-field__label" for="new-codes-dialog-code">Code from the app <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-input--mono fl-input--short" dir="ltr"><input class="fl-input__control" type="text" id="new-codes-dialog-code" value="" inputmode="numeric" autocomplete="one-time-code" autofocus required></span>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="new-codes-dialog">Cancel</button>
+    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="new-codes-dialog">New recovery codes</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="new-codes-wrong-code" role="alertdialog" aria-labelledby="new-codes-wrong-code-title" aria-describedby="new-codes-wrong-code-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="new-codes-wrong-code-title">Replace your recovery codes?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="new-codes-wrong-code"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+      <div id="new-codes-wrong-code-text"><p class="admin-text">The 8 codes you have left stop working. The new codes are shown once, right after this.</p></div>
+<div class="fl-field">
+  <label class="fl-field__label" for="new-codes-wrong-code-code">Code from the app <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-input--mono fl-input--short" dir="ltr"><input class="fl-input__control" type="text" id="new-codes-wrong-code-code" value="418 203" inputmode="numeric" autocomplete="one-time-code" autofocus aria-describedby="new-codes-wrong-code-code-error" aria-invalid="true" required></span>
+  <p class="fl-field__error" id="new-codes-wrong-code-code-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>The code is not right, or your account is locked out for a while. Check that the clock of the device is right, or wait for the next code.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="new-codes-wrong-code">Cancel</button>
+    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="new-codes-wrong-code">New recovery codes</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="turn-off-dialog" role="alertdialog" aria-labelledby="turn-off-dialog-title" aria-describedby="turn-off-dialog-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="turn-off-dialog-title">Turn off two-factor sign-in?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="turn-off-dialog"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+      <div id="turn-off-dialog-text"><p class="admin-text">Signing in no longer asks for a code, and your recovery codes stop working. Turning it off ends your sessions, so you sign in again afterwards.</p>
+      <p class="admin-text">A role of yours requires two-factor sign-in, so the next sign-in asks you to set it up again.</p></div>
+<div class="fl-field">
+  <label class="fl-field__label" for="turn-off-dialog-code">Code from the app, or a recovery code <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-input--mono fl-input--short" dir="ltr"><input class="fl-input__control" type="text" id="turn-off-dialog-code" value="" autocomplete="off" autofocus required></span>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="turn-off-dialog">Cancel</button>
+    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="turn-off-dialog">Turn off</button>
+  </footer>
+</dialog>
+<dialog class="fl-dialog fl-dialog--s" id="turn-off-failed" role="alertdialog" aria-labelledby="turn-off-failed-title" aria-describedby="turn-off-failed-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="turn-off-failed-title">Turn off two-factor sign-in?</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close" command="close" commandfor="turn-off-failed"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <div class="fl-stack fl-stack--gap-4">
+      <div id="turn-off-failed-text"><p class="admin-text">Signing in no longer asks for a code, and your recovery codes stop working. Turning it off ends your sessions, so you sign in again afterwards.</p></div>
+<div class="fl-field">
+  <label class="fl-field__label" for="turn-off-failed-code">Code from the app, or a recovery code <span class="fl-field__required" aria-hidden="true">*</span></label>
+  <span class="fl-input fl-input--mono fl-input--short" dir="ltr"><input class="fl-input__control" type="text" id="turn-off-failed-code" value="418 203" autocomplete="off" autofocus aria-describedby="turn-off-failed-code-error" aria-invalid="true" required></span>
+  <p class="fl-field__error" id="turn-off-failed-code-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-circle-alert"/></svg>The code is not right, or your account is locked out for a while. Check that the clock of the device is right, or wait for the next code.</p>
+</div>
+    </div>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button" command="close" commandfor="turn-off-failed">Cancel</button>
+    <button class="fl-button fl-button--primary fl-button--danger" type="button" command="close" commandfor="turn-off-failed">Turn off</button>
+  </footer>
+</dialog>
+
+<div class="fl-toast-region" id="on-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">Two-factor sign-in is on.</p></div><button class="fl-toast__close" type="button" aria-label="Close"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+<div class="fl-toast-region" id="off-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">Two-factor sign-in is off.</p></div><button class="fl-toast__close" type="button" aria-label="Close"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+<div class="fl-toast-region" id="codes-closed-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--info" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-info"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The recovery codes are no longer shown.</p></div><button class="fl-toast__close" type="button" aria-label="Close"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+<div class="fl-toast-region" id="codes-copied-toast" role="region" aria-label="Notifications" popover="manual">
+  <div class="fl-toast fl-toast--success" role="status"><svg class="fl-icon" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="fl-toast__content"><p class="fl-toast__title">The recovery codes are copied.</p></div><button class="fl-toast__close" type="button" aria-label="Close"><svg class="fl-icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div>
+
+<!-- frame: start -->
+  </main>
+
+  <dialog class="fl-command-palette" id="palette" closedby="any" aria-label="Go to a page">
+    <div class="fl-command-palette__search">
+      <svg class="fl-icon fl-icon--l" aria-hidden="true"><use href="#i-search"/></svg>
+      <input class="fl-command-palette__input" type="text" role="combobox" aria-label="Go to a page" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" aria-activedescendant="palette-o1" placeholder="Go to a page or start an entry" autocomplete="off" spellcheck="false">
+      <kbd class="fl-kbd">Esc</kbd>
+    </div>
+    <div class="fl-command-palette__list" role="listbox" id="palette-list" aria-label="Results">
+      <div class="fl-command-palette__group" role="group" aria-labelledby="palette-g1">
+        <div class="fl-command-palette__label" id="palette-g1">Go to</div>
+        <a class="fl-command-palette__option" role="option" id="palette-o1" aria-selected="true" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-house"/></svg><span class="fl-command-palette__text">Home</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o2" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-activity"/></svg><span class="fl-command-palette__text">Activity log</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o3" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Articles<span class="fl-command-palette__meta">Collection</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o4" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Authors<span class="fl-command-palette__meta">Collection</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o5" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Pages<span class="fl-command-palette__meta">Collection</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o6" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Events<span class="fl-command-palette__meta">Collection</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o7" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file-text"/></svg><span class="fl-command-palette__text">Tags<span class="fl-command-palette__meta">Collection · Global</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o8" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-command-palette__text">Homepage<span class="fl-command-palette__meta">Singleton</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o9" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-command-palette__text">Navigation<span class="fl-command-palette__meta">Singleton</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o10" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-file"/></svg><span class="fl-command-palette__text">Footer<span class="fl-command-palette__meta">Singleton</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o11" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-image"/></svg><span class="fl-command-palette__text">Media</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o12" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-sliders-horizontal"/></svg><span class="fl-command-palette__text">Image presets<span class="fl-command-palette__meta">Media</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o13" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-trash-2"/></svg><span class="fl-command-palette__text">Trash</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o14" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-arrow-up-down"/></svg><span class="fl-command-palette__text">Export and import</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o15" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Users<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o16" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Roles<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o17" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">API keys<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o18" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Members<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o19" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Plugins<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o20" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Jobs<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o21" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">Diagnostics<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o22" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">MCP clients<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o23" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">MCP instructions<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o24" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">MCP prompts<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o25" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-shield"/></svg><span class="fl-command-palette__text">AI usage<span class="fl-command-palette__meta">Administration</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o26" aria-selected="false" href="settings.html"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-command-palette__text">Site settings<span class="fl-command-palette__meta">Settings</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o27" aria-selected="false" href="sites.html"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-command-palette__text">Sites and locales<span class="fl-command-palette__meta">Settings</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o28" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-command-palette__text">All sites<span class="fl-command-palette__meta">Settings</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o29" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="fl-command-palette__text">Webhooks<span class="fl-command-palette__meta">Settings</span></span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o30" aria-selected="false" href="account.html"><svg class="fl-icon" aria-hidden="true"><use href="#i-user"/></svg><span class="fl-command-palette__text">Account</span></a>
+      </div>
+      <div class="fl-command-palette__group" role="group" aria-labelledby="palette-g2">
+        <div class="fl-command-palette__label" id="palette-g2">New entry</div>
+        <a class="fl-command-palette__option" role="option" id="palette-o31" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Articles</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o32" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Authors</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o33" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Pages</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o34" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Events</span></a>
+        <a class="fl-command-palette__option" role="option" id="palette-o35" aria-selected="false" href="#"><svg class="fl-icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="fl-command-palette__text">New entry in Tags</span></a>
+      </div>
+    </div>
+    <p class="fl-command-palette__empty" role="status" hidden><svg class="fl-icon fl-icon--l" aria-hidden="true"><use href="#i-search"/></svg><strong>Nothing matches</strong><span>Try the name of a content type or of a page.</span></p>
+    <footer class="fl-command-palette__footer">
+      <span><kbd class="fl-kbd"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-arrow-up"/></svg></kbd><kbd class="fl-kbd"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="#i-arrow-down"/></svg></kbd> to move</span>
+      <span><kbd class="fl-kbd">Enter</kbd> to open</span>
+      <span><kbd class="fl-kbd">Esc</kbd> to close</span>
+    </footer>
+  </dialog>
+</div>
+<!-- frame: end -->
+</body>
+</html>

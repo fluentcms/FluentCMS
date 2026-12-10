@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using FluentCMS.Admin.Content;
+using FluentCMS.Admin.Lists;
 
 namespace FluentCMS.Admin.Api;
 
@@ -105,12 +106,16 @@ internal sealed class ManagementClient(IManagementApi api, ICurrentSite currentS
     public async Task<IReadOnlyList<PluginInfo>> GetPluginsAsync(string? site, CancellationToken cancellationToken) =>
         (await api.SendAsync(SiteRead("plugins", site), Json.ItemListPluginInfo, cancellationToken)).Value.Items;
 
-    public async Task<ContentPage> ListEntriesAsync(string type, ContentQuery? query, CancellationToken cancellationToken)
-    {
-        var queryString = query?.ToQueryString();
-        var path = string.IsNullOrEmpty(queryString) ? Content(type) : $"{Content(type)}?{queryString}";
-        return (await api.SendAsync(new ApiRequest(HttpMethod.Get, path), Json.ContentPage, cancellationToken)).Value;
-    }
+    public async Task<ContentPage> ListEntriesAsync(string type, ContentQuery? query, CancellationToken cancellationToken) =>
+        (await api.SendAsync(new ApiRequest(HttpMethod.Get, ListPath(type, query)), Json.ContentPage, cancellationToken)).Value;
+
+    // A read of a list in the site and locale of a view, not in the shell's when it is sent, as a read that waited for its
+    // turn would be after a switch.
+    public async Task<ContentPage> ListEntriesAsync(string type, ContentQuery? query, string? site, string? locale, CancellationToken cancellationToken) =>
+        (await api.SendAsync(Pinned(HttpMethod.Get, ListPath(type, query), site, locale), Json.ContentPage, cancellationToken)).Value;
+
+    private static string ListPath(string type, ContentQuery? query) =>
+        query?.ToQueryString() is { Length: > 0 } queryString ? $"{Content(type)}?{queryString}" : Content(type);
 
     // What the locale holds, without the fallback chain, since a read that fell back has no entity tag. A 404 with
     // fallback=none is also what a missing locale answers, so a read of every locale tells it from a missing entry.
@@ -199,6 +204,23 @@ internal sealed class ManagementClient(IManagementApi api, ICurrentSite currentS
         var request = Pinned(HttpMethod.Post, $"{Content(type)}/bulk", action.Site, action.Locale, body, idempotencyKey: action.IdempotencyKey);
         return (await api.SendAsync(request, Json.BulkAnswer, cancellationToken)).Value;
     }
+
+    // Moves the entry to the trash in every locale it has (DELETE /content/{type}/{id}), in the site and locale of the read.
+    public async Task DeleteEntryAsync(string type, Guid id, string? site, string? locale, CancellationToken cancellationToken) =>
+        await api.SendAsync(Pinned(HttpMethod.Delete, Entry(type, id), site, locale), cancellationToken);
+
+    // The entry as the trash holds it in one locale, with no fallback, or null when it has no row there. The trash answers
+    // only a caller who may restore or purge entries of the type; anyone else gets the problem.
+    public async Task<ContentEntry?> FindInTrashAsync(string type, Guid id, string? site, string? locale, CancellationToken cancellationToken)
+    {
+        var query = new ContentQuery { Filter = new FieldFilter("id", FilterOperator.Equal, id), PageSize = 1 };
+        var page = await api.SendAsync(Pinned(HttpMethod.Get, $"{Content(type)}/trash?{query.ToQueryString()}", site, locale), Json.ContentPage, cancellationToken);
+        return page.Value.Items.FirstOrDefault(entry => entry.Id == id);
+    }
+
+    // Brings the entry back from the trash with every locale it had, as drafts.
+    public async Task<ContentEntry> RestoreEntryAsync(string type, Guid id, string? site, string? locale, CancellationToken cancellationToken) =>
+        (await api.SendAsync(Pinned(HttpMethod.Post, $"{Content(type)}/trash/{id:D}/restore", site, locale), Json.ContentEntry, cancellationToken)).Value;
 
     // The versions of the entry in the locale of the read, newest first (spec 4.11); the server answers them all at once.
     public async Task<IReadOnlyList<EntryVersionInfo>> GetVersionsAsync(string type, Guid id, string? site, string? locale, CancellationToken cancellationToken) =>

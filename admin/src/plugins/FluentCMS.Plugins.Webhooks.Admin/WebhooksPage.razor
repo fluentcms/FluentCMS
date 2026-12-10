@@ -1,292 +1,104 @@
-@* The webhooks of the site (spec 5.3), for a caller who holds webhooks.manage there: each with its address, events and state,
-   a link to its deliveries, and edit, enable or disable, and delete after a question that names it. The form below makes a
-   new webhook, or changes the one chosen with Edit. The secret a create or a rotation answers is shown once by
-   CmsSecretDialog and held in one field until the dialog closes; it is in no draft, log, storage or address. *@
+@* The webhooks of the site and one webhook with its deliveries (spec 5.3; admin/design/webhooks*.html), for a caller who
+   holds webhooks.manage there. One page for both routes, so that the signing secret of a webhook just made goes with it to
+   the webhook's page in memory only, never in the address, storage or a log: the router keeps this instance from webhooks
+   to webhooks/{id} (decided in slice S5, P2). The secret of a create or a rotation is a card on top of the webhook's page
+   until "Done" (P2, P3); leaving while it shows asks first. *@
 @page "/webhooks"
-@attribute [AdminPage("/webhooks", Permission = "webhooks.manage")]
-@attribute [AdminMenuItem("Webhooks.Menu", Section = AdminSection.Settings, Order = 30)]
-@using FluentCMS.Plugins.Webhooks.Admin.Api
+@page "/webhooks/{Id:guid}"
+@attribute [AdminPage("/webhooks", Permission = "webhooks.manage", AllResources = true)]
+@attribute [AdminPage("/webhooks/{Id:guid}", Permission = "webhooks.manage", AllResources = true)]
+@attribute [AdminMenuItem("Webhooks.Menu", Section = AdminSection.Settings, Icon = "send", Order = 30, Route = "/webhooks")]
 @implements IDisposable
-@inject IManagementApi Api
-@inject IAdminFormats Formats
-@inject IAnnouncer Announcer
+@inject NavigationManager Navigation
+@inject IFlToastService Toasts
 @inject IStringLocalizer<WebhooksResources> L
 
-<h1 tabindex="-1">@L["Webhooks.Page.Heading"]</h1>
-
-@if (webhooks is null)
+@if (Id is { } id)
 {
-    @if (failed is { } failure)
-    {
-        <p role="alert">@failure <CmsButton OnClick="ReadAsync">@L["Webhooks.List.TryAgain"]</CmsButton></p>
-    }
-    else
-    {
-        <p role="status">@L["Webhooks.List.Loading"]</p>
-    }
-}
-else if (webhooks.Count == 0)
-{
-    <p>@L["Webhooks.List.None"]</p>
+    <WebhookView @key="id" Id="id" Secret="@ShownSecret" SecretRotated="@secretRotated" SecretNumber="@secretNumber"
+                 OnSecretDone="ForgetSecret" OnSecret="@(rotated => ShowSecret(new WebhookSecret(id, rotated, true)))" RotatingChanged="@(value => rotating = value)" />
 }
 else
 {
-    <table class="webhooks-table">
-        <caption class="cms-visually-hidden">@L["Webhooks.Page.Heading"]</caption>
-        <thead>
-            <tr>
-                <th scope="col">@L["Webhooks.List.Name"]</th>
-                <th scope="col">@L["Webhooks.List.Url"]</th>
-                <th scope="col">@L["Webhooks.List.Events"]</th>
-                <th scope="col">@L["Webhooks.List.State"]</th>
-                <th scope="col"><span class="cms-visually-hidden">@L["Webhooks.List.Actions"]</span></th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var webhook in webhooks)
-            {
-                <tr @key="webhook.Id">
-                    <th scope="row"><a href="@WebhookRoutes.Webhook(webhook.Id)">@webhook.Name</a></th>
-                    <td><code>@webhook.Url</code></td>
-                    <td>@string.Join(", ", webhook.Events)</td>
-                    <td>
-                        @L[webhook.Enabled ? "Webhooks.List.Enabled" : "Webhooks.List.Disabled"]
-                        @if (webhook.PreviousSecretExpiresAt is { } until)
-                        {
-                            <br />@L["Webhooks.List.PreviousSecret", Time(until)]
-                        }
-                    </td>
-                    <td>
-                        <CmsStack Orientation="CmsStackOrientation.Horizontal" Wrap="true">
-                            <CmsButton Disabled="@busy" OnClick="@(() => Edit(webhook))">
-                                @L["Webhooks.List.Edit"]<span class="cms-visually-hidden">@L["Webhooks.List.Which", webhook.Name]</span>
-                            </CmsButton>
-                            <CmsButton Disabled="@busy" OnClick="@(() => ToggleAsync(webhook))">
-                                @L[webhook.Enabled ? "Webhooks.List.Disable" : "Webhooks.List.Enable"]<span class="cms-visually-hidden">@L["Webhooks.List.Which", webhook.Name]</span>
-                            </CmsButton>
-                            <CmsButton Disabled="@busy" OnClick="@(() => AskDelete(webhook))">
-                                @L["Webhooks.List.Delete"]<span class="cms-visually-hidden">@L["Webhooks.List.Which", webhook.Name]</span>
-                            </CmsButton>
-                        </CmsStack>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    <WebhookList OnCreated="Created" CreatingChanged="@(value => creating = value)" />
 }
-<p class="webhooks-message" tabindex="-1" @ref="listElement">@listMessage</p>
 
-<CmsCard Title="@(editing is { } changed ? L["Webhooks.Form.EditHeading", changed.Name] : L["Webhooks.Form.NewHeading"])">
-    <div tabindex="-1" @ref="formElement">
-        <WebhookForm Webhook="@editing" OnSaved="SavedAsync" OnCancel="CancelEdit" OnGone="GoneAsync" />
-    </div>
-</CmsCard>
-
-<CmsDialog Title="@L["Webhooks.Delete.Title"]" Open="@(deleting is not null)" OpenChanged="@(open => { if (!open) CancelDelete(); })">
-    <ChildContent>
-        @if (deleting is { } webhook)
-        {
-            <p>@L["Webhooks.Delete.Text", webhook.Name]</p>
-            @if (dialogError is { } error)
-            {
-                <p role="alert">@error</p>
-            }
-        }
-    </ChildContent>
-    <Actions>
-        <CmsButton Appearance="CmsButtonAppearance.Primary" Disabled="@busy" OnClick="DeleteAsync">@L["Webhooks.Delete.Confirm"]</CmsButton>
-        <CmsButton Disabled="@busy" OnClick="CancelDelete">@L["Webhooks.Delete.Cancel"]</CmsButton>
-    </Actions>
-</CmsDialog>
-
-<CmsSecretDialog Title="@L[secretRotated ? "Webhooks.Secret.RotatedTitle" : "Webhooks.Secret.CreatedTitle"]" Label="@L["Webhooks.Secret.Label"]" @bind-Secret="secret" OnClosed="@(() => focusAfterRender = listElement)">
-    <p>@L["Webhooks.Secret.Text"]</p>
-</CmsSecretDialog>
+<WebhookLeaveGuard Asks="@(() => ShownSecret is not null || rotating || creating)" OnLeave="Leave" />
 
 @code {
-    private IReadOnlyList<WebhookRecord>? webhooks;
-    private string? failed;
-    private bool busy;
-    private string? listMessage;
-    private WebhookRecord? editing;
-    private WebhookRecord? deleting;
-    private string? dialogError;
+    private Guid? shownId;
+    private bool shown;
+
+    // The secret of the webhook whose id it names, until "Done" or Leave; nothing else of the admin holds it.
     private string? secret;
+    private Guid? secretOf;
     private bool secretRotated;
-    private ElementReference listElement;
-    private ElementReference formElement;
-    private ElementReference? focusAfterRender;
-    private readonly CancellationTokenSource closing = new();
 
-    private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
+    // Counts the secrets shown, so that the card of a new one starts hidden.
+    private int secretNumber;
+    private bool rotating;
+    private bool creating;
+    private bool disposed;
 
-    protected override Task OnInitializedAsync() => ReadAsync();
+    // Null for the list.
+    [Parameter]
+    public Guid? Id { get; set; }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    private string? ShownSecret => secret is not null && secretOf is { } owner && owner == Id ? secret : null;
+
+    // The secret stays only with the webhook it belongs to.
+    protected override void OnParametersSet()
     {
-        if (focusAfterRender is { } element)
+        if (!shown || shownId != Id)
         {
-            focusAfterRender = null;
-            await element.FocusAsync();
+            (shown, shownId) = (true, Id);
+            if (secretOf != Id)
+            {
+                ForgetSecret();
+            }
         }
     }
 
     public void Dispose()
     {
-        closing.Cancel();
-        closing.Dispose();
+        disposed = true;
+        ForgetSecret();
     }
 
-    private string Time(DateTimeOffset value) => Formats.FormatDateTime(value);
-
-    private async Task ReadAsync()
+    // The webhook just made opens with its secret, which the server made (P2). Once the list was left meanwhile, the secret
+    // cannot be shown any more, and the toast says so.
+    private void Created(WebhookSaved saved)
     {
-        failed = null;
-        try
+        creating = false;
+        if (disposed || Id is not null)
         {
-            webhooks = await Api.GetWebhooksAsync(Closing);
+            Toasts.Show(new FlToastMessage { Title = L["Webhooks.List.CreatedSecretLost", saved.Webhook.Name], Tone = FlTone.Warning });
+            return;
         }
-        catch (OperationCanceledException) when (closing.IsCancellationRequested)
-        {
-        }
-        catch (Exception exception) when (WebhookProblems.IsFailure(exception))
-        {
-            (webhooks, failed) = (null, L[WebhookProblems.IsForbidden(exception) ? "Webhooks.List.Forbidden" : "Webhooks.List.Failed"]);
-        }
-    }
 
-    private void Edit(WebhookRecord webhook)
-    {
-        (editing, listMessage) = (webhook, null);
-        focusAfterRender = formElement;
-    }
-
-    private void CancelEdit()
-    {
-        editing = null;
-        focusAfterRender = listElement;
-    }
-
-    private async Task SavedAsync(WebhookSaved saved)
-    {
-        listMessage = L[saved.Created ? "Webhooks.List.Created" : "Webhooks.List.Saved", saved.Webhook.Name];
-        Announcer.Announce(listMessage);
-        editing = null;
         if (saved.Secret is { } made)
         {
-            (secret, secretRotated) = (made, !saved.Created);
-        }
-        else
-        {
-            focusAfterRender = listElement;
+            ShowSecret(new WebhookSecret(saved.Webhook.Id, made, false));
         }
 
-        await ReadAsync();
+        Toasts.Show(new FlToastMessage { Title = L["Webhooks.List.Created", saved.Webhook.Name], Tone = FlTone.Success });
+        Navigation.NavigateTo(WebhookRoutes.Webhook(saved.Webhook.Id));
     }
 
-    private async Task GoneAsync()
+    // A secret is held only while the page shows its webhook, so that one answered after the user left never shows later.
+    private void ShowSecret(WebhookSecret made)
     {
-        editing = null;
-        await ReadAsync();
+        if (!disposed && (Id == made.Webhook || Id is null && !made.Rotated))
+        {
+            (secret, secretOf, secretRotated, secretNumber) = (made.Secret, made.Webhook, made.Rotated, secretNumber + 1);
+        }
     }
 
-    // The whole webhook is sent again with Enabled changed; its headers keep their values, since the address is the same.
-    private async Task ToggleAsync(WebhookRecord webhook)
+    private void Leave()
     {
-        if (busy)
-        {
-            return;
-        }
-
-        busy = true;
-        var on = !webhook.Enabled;
-        try
-        {
-            var toggled = await Api.UpdateWebhookAsync(webhook.Id, WebhooksApi.Toggled(webhook, on), Closing);
-            listMessage = L[on ? "Webhooks.List.TurnedOn" : "Webhooks.List.TurnedOff", webhook.Name];
-
-            // A form open on the same webhook is read again from the answer, so that its next save does not undo the toggle.
-            if (editing?.Id == webhook.Id)
-            {
-                editing = toggled;
-            }
-        }
-        catch (OperationCanceledException) when (closing.IsCancellationRequested)
-        {
-            return;
-        }
-        catch (Exception exception) when (WebhookProblems.IsGone(exception))
-        {
-            listMessage = L["Webhooks.List.Gone", webhook.Name];
-        }
-        catch (Exception exception) when (WebhookProblems.IsFailure(exception))
-        {
-            listMessage = L[WebhookProblems.IsForbidden(exception) ? "Webhooks.List.Forbidden" : "Webhooks.List.ToggleFailed", webhook.Name];
-        }
-        finally
-        {
-            busy = false;
-        }
-
-        Announcer.Announce(listMessage!);
-        await ReadAsync();
-        focusAfterRender = listElement;
+        ForgetSecret();
+        rotating = false;
     }
 
-    private void AskDelete(WebhookRecord webhook) => (deleting, dialogError) = (webhook, null);
-
-    private void CancelDelete()
-    {
-        if (deleting is not null && !busy)
-        {
-            (deleting, dialogError, listMessage) = (null, null, L["Webhooks.Delete.Kept"]);
-            focusAfterRender = listElement;
-        }
-    }
-
-    private async Task DeleteAsync()
-    {
-        if (busy || deleting is not { } webhook)
-        {
-            return;
-        }
-
-        (busy, dialogError) = (true, null);
-        var deleted = false;
-        try
-        {
-            await Api.DeleteWebhookAsync(webhook.Id, Closing);
-            (deleting, listMessage, deleted) = (null, L["Webhooks.Delete.Deleted", webhook.Name], true);
-        }
-        catch (OperationCanceledException) when (closing.IsCancellationRequested)
-        {
-            return;
-        }
-        catch (Exception exception) when (WebhookProblems.IsGone(exception))
-        {
-            (deleting, listMessage, deleted) = (null, L["Webhooks.List.Gone", webhook.Name], true);
-        }
-        catch (Exception exception) when (WebhookProblems.IsFailure(exception))
-        {
-            dialogError = L[WebhookProblems.IsForbidden(exception) ? "Webhooks.List.Forbidden" : "Webhooks.Delete.Failed"];
-        }
-        finally
-        {
-            busy = false;
-        }
-
-        if (!deleted)
-        {
-            return;
-        }
-
-        if (editing?.Id == webhook.Id)
-        {
-            editing = null;
-        }
-
-        Announcer.Announce(listMessage!);
-        await ReadAsync();
-        focusAfterRender = listElement;
-    }
+    private void ForgetSecret() => (secret, secretOf, secretRotated) = (null, null, false);
 }

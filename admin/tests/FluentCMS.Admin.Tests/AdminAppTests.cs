@@ -1,9 +1,9 @@
 using Bunit;
 using FluentCMS.Admin.Api;
-using FluentCMS.Admin.Components;
 using FluentCMS.Admin.Configuration;
 using FluentCMS.Admin.Shell;
 using FluentCMS.Admin.Tests.Configuration;
+using FluentCMS.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -30,8 +30,8 @@ public sealed class AdminAppTests : AdminTestContext
 
         var app = Render<AdminApp>();
 
-        app.Find("main#main h1").TextContent.ShouldBe("FluentCMS admin");
-        app.FindAll("main.fluentcms-configuration-error").ShouldBeEmpty();
+        app.Find("main#shell-main h1").TextContent.ShouldEndWith(", ada");
+        app.FindAll("p[data-member]").ShouldBeEmpty();
         Services.GetRequiredService<AdminConfiguration>().ApiBaseUrl.ShouldBe(new Uri("https://cms.example.com/"));
         handler.Requests.ShouldHaveSingleItem().RequestUri.ShouldBe(new Uri(FakeHandler.AppBase, "config.json"));
     }
@@ -49,8 +49,8 @@ public sealed class AdminAppTests : AdminTestContext
 
         app.Find("h1").TextContent.ShouldBe("The admin cannot start");
         head.Find("title").TextContent.ShouldBe("The admin cannot start");
-        app.Find("li[data-member='apiBaseUrl']").TextContent.ShouldStartWith(text);
-        app.FindAll("main#main").ShouldBeEmpty();
+        app.Find("p[data-member='apiBaseUrl']").TextContent.ShouldStartWith(text);
+        app.FindAll(".fl-app-shell").ShouldBeEmpty();
         Services.GetService<AdminConfiguration>().ShouldBeNull();
         handler.Requests.ShouldHaveSingleItem().RequestUri.ShouldBe(new Uri(FakeHandler.AppBase, "config.json"));
     }
@@ -62,7 +62,7 @@ public sealed class AdminAppTests : AdminTestContext
 
         var app = Render<AdminApp>();
 
-        app.Find("li").TextContent.ShouldBe("config.json could not be read: the server answered with status 404.");
+        app.Find(".fl-alert p").TextContent.ShouldBe("config.json could not be read: the server answered with status 404.");
     }
 
     [Fact]
@@ -86,77 +86,100 @@ public sealed class AdminAppTests : AdminTestContext
     }
 
     [Fact]
-    public async Task TheBrandingSetsTheTitleFaviconAccentColorAndLogo()
+    public async Task TheBrandingSetsTheTitleFaviconAndAccentColor()
     {
         await Start(new FakeHandler("""
             { "apiBaseUrl": "https://cms.example.com",
-              "branding": { "name": "Acme", "logoUrl": "img/logo.svg", "faviconUrl": "favicon.png", "accentColor": "#0f6cbd" } }
+              "branding": { "name": "Acme", "faviconUrl": "favicon.png", "accentColor": "#0f6cbd" } }
             """));
         var head = Render<HeadOutlet>();
 
-        var app = Render<AdminApp>();
+        Render<AdminApp>();
 
         head.Find("title").TextContent.ShouldBe("Acme");
-        head.Find("link[rel='icon']").GetAttribute("href").ShouldBe("favicon.png");
+        // In the place of the built-in icon link, which a second link would outweigh by its order only.
+        head.FindAll("link[rel='icon']").ShouldBeEmpty();
+        Document.Invocations["setIcon"].Select(call => call.Arguments.ToArray()).ShouldBe([["favicon.png"]]);
         Document.Invocations["setProperty"].Select(call => call.Arguments.ToArray())
-            .ShouldBe([[BrandingHead.AccentProperty, "#0f6cbd"], [AccentColors.OnAccentProperty, "#ffffff"], [AccentColors.ShadeProperty, "#000000"]]);
-        var logo = app.Find(".cms-root header a.shell-home img.cms-logo");
-        logo.GetAttribute("src").ShouldBe("img/logo.svg");
-        logo.GetAttribute("alt").ShouldBe("Acme, home");
+            .ShouldBe(
+            [
+                ["--fl-color-accent", "#0f6cbd"],
+                ["--fl-color-on-accent", "#ffffff"],
+                ["--fl-color-accent-text", AccentColors.AccentText("#0f6cbd")],
+            ]);
     }
 
     [Fact]
-    public async Task WithoutBrandingNoCustomPropertyIsSetAndTheShellShowsTheFluentCmsLogo()
+    public async Task WithoutBrandingNoCustomPropertyIsSet()
     {
         await Start(new FakeHandler("""{ "apiBaseUrl": "https://cms.example.com" }"""));
         var head = Render<HeadOutlet>();
 
-        var app = Render<AdminApp>();
+        Render<AdminApp>();
 
         head.Find("title").TextContent.ShouldBe("FluentCMS");
         head.FindAll("link").ShouldBeEmpty();
         Document.Invocations["setProperty"].ShouldBeEmpty();
-        app.Find("header a.shell-home .cms-logo").GetAttribute("aria-label").ShouldBe("FluentCMS, home");
+        Document.Invocations["setIcon"].ShouldBeEmpty();
     }
 
     [Fact]
-    public async Task OneThemeRootHoldsTheLayoutAndTheLiveRegions()
+    public async Task OneShellHoldsTheSkipLinkTheUserMenuTheMainRegionAndTheOnePairOfLiveRegions()
     {
         await Start(new FakeHandler("""{ "apiBaseUrl": "https://cms.example.com" }"""));
 
         var app = Render<AdminApp>();
 
-        app.FindComponents<CmsThemeRoot>().ShouldHaveSingleItem();
-        var root = app.Find(".cms-root");
-        app.FindAll(".cms-root").ShouldHaveSingleItem();
-        root.QuerySelector("main#main").ShouldNotBeNull();
-        root.QuerySelector("a.skip-link").ShouldNotBeNull();
-        root.QuerySelectorAll("[aria-live]").Select(region => region.ClassName).ShouldBe(["cms-visually-hidden", "cms-visually-hidden"]);
-        app.Nodes.OfType<AngleSharp.Dom.IElement>().ShouldHaveSingleItem().ClassName.ShouldBe("cms-root");
+        var shell = app.FindAll(".fl-app-shell").ShouldHaveSingleItem();
+        shell.QuerySelector("a.fl-app-shell__skip")!.TextContent.ShouldBe("Skip to main content");
+        shell.QuerySelector("main#shell-main")!.GetAttribute("tabindex").ShouldBe("-1");
+        shell.QuerySelector("header #user-menu-button")!.GetAttribute("popovertarget").ShouldBe("user-menu");
+        shell.QuerySelectorAll("#user-menu [role=menuitem]")[^1].TextContent.Trim().ShouldBe("Sign out");
+        app.FindComponents<FlToastRegion>().ShouldHaveSingleItem();
+        app.FindAll("[aria-live]").Select(region => region.GetAttribute("aria-live")).Order().ShouldBe(["assertive", "polite"]);
     }
 
     [Fact]
-    public async Task TheThemeChosenInTheShellAppliesToTheThemeRoot()
+    public async Task TheThemeChosenInTheShellIsCarriedToTheDocument()
     {
         await Start(new FakeHandler("""{ "apiBaseUrl": "https://cms.example.com" }"""));
         var app = Render<AdminApp>();
-        app.Find(".cms-root").HasAttribute("data-cms-theme").ShouldBeFalse();
+        Document.Invocations["setTheme"].ShouldHaveSingleItem().Arguments.ShouldBe([null]);
 
-        await app.InvokeAsync(() => Services.GetRequiredService<ShellTheme>().ChooseAsync(CmsThemeMode.Dark));
+        await app.InvokeAsync(() => Services.GetRequiredService<ShellTheme>().ChooseAsync(FlTheme.Dark));
 
-        app.WaitForAssertion(() => app.Find(".cms-root").GetAttribute("data-cms-theme").ShouldBe("dark"));
+        app.WaitForAssertion(() => Document.Invocations["setTheme"][^1].Arguments.ShouldBe(["dark"]));
+    }
+
+    // The texts of the component library come from the admin's resources where it has them.
+    [Fact]
+    public async Task TheLibraryReadsItsTextsFromTheAdminsResources()
+    {
+        await Start(new FakeHandler("""{ "apiBaseUrl": "https://cms.example.com" }"""));
+
+        var texts = Services.GetRequiredService<IFlTextProvider>();
+
+        texts.GetText(FlText.AppShellSkipToContent).ShouldBe("Skip to main content");
+        texts.GetText(FlText.AppShellOpenNavigation).ShouldBe("Open the navigation");
+        texts.GetText(FlText.Close).ShouldBe("Close");
+        texts.GetText(FlText.CommandPaletteRun).ShouldBe("to open");
+        texts.GetText(FlText.CommandPaletteEmpty).ShouldBe("Nothing matches “{0}”");
+        texts.GetText(FlText.Copied).ShouldBe("Copied");
+        texts.GetText(FlText.ValueHidden).ShouldBe("The value is hidden.");
+        texts.GetText(FlText.TabStatus).ShouldBe(", {0}");
+        texts.GetText(FlText.Remove).ShouldBeNull();
     }
 
     [Fact]
-    public async Task TheErrorPageHasTheTokensButNoThemeRootOrWrappedServices()
+    public async Task TheErrorPageIsDrawnWithoutTheShell()
     {
         await Start(new FakeHandler("{}"));
 
         var app = Render<AdminApp>();
 
-        app.FindComponents<CmsThemeRoot>().ShouldBeEmpty();
-        app.Find(".cms-root main.fluentcms-configuration-error").ShouldNotBeNull();
-        Services.GetService<ICmsToastService>().ShouldBeNull();
+        app.Find("main .fl-card h1").TextContent.ShouldBe("The admin cannot start");
+        app.FindAll(".fl-app-shell").ShouldBeEmpty();
+        app.FindComponents<FlToastRegion>().ShouldBeEmpty();
     }
 
     // Composes the services as AddFluentCmsAdmin does. The client stays open and is registered for every service that takes an

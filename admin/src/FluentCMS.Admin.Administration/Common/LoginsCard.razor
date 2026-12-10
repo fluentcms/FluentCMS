@@ -1,0 +1,213 @@
+@* The external logins of a user or a member (admin/design/users-user.html, members-member.html): each removed after the
+   question (decided in slice S4), unless it is the last way to sign in, which the server refuses. The page gives the reads,
+   the texts of its area under Prefix (Heading, Loading, Failed, TryAgain, None, Remove, RemoveWhich, RemoveText, Removed,
+   RemoveFailed) and what each refusal says. A removal gives the owner a new security stamp, which ends its sessions, so
+   OnRemoved tells the page. *@
+@implements IDisposable
+@inject IFlToastService Toasts
+@inject IStringLocalizer<CommonResources> Common
+
+<FlCard Title="@Text("Heading")" aria-busy="@(state == SectionState.Loading ? "true" : null)">
+    @if (problem is not null || Failure is not null || ShowsIntro)
+    {
+        <div class="fl-card__intro fl-stack fl-stack--gap-4">
+            @if (Failure is not null)
+            {
+                <FlAlert Tone="FlTone.Danger" Assertive>@Failure</FlAlert>
+            }
+            @if (problem is not null)
+            {
+                <FlAlert Tone="@problemTone" Assertive="@(problemTone == FlTone.Danger)">@problem</FlAlert>
+            }
+            @if (ShowsIntro)
+            {
+                @Intro
+            }
+        </div>
+    }
+    <div class="fl-stack fl-stack--gap-4">
+        @switch (state)
+        {
+            case SectionState.Loading:
+                <div class="fl-stack fl-stack--gap-3" aria-hidden="true"><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span></div>
+                <span role="status" class="fl-visually-hidden">@Text("Loading")</span>
+                break;
+            case SectionState.Failed:
+                <div role="alert">
+                    <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@Text("Failed")">
+                        <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="ReloadAsync">@Text("TryAgain")</FlButton></Actions>
+                    </FlEmptyState>
+                </div>
+                break;
+            default:
+                @if (logins.Count == 0)
+                {
+                    <FlEmptyState Size="FlSize.Small" Icon="FlIcons.KeyRound" Title="@Text("None")" />
+                }
+                else
+                {
+                    <FlSortableList TItem="LoginItem" Label="@Text("Heading")" ReadOnly Items="@logins" ItemId="@(login => login.Provider)" ItemLabel="@Name">
+                        <ItemTemplate>
+                            <span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2"><FlIcon Icon="FlIcons.KeyRound" />@Name(context)</span>
+                        </ItemTemplate>
+                        <ItemActions>
+                            <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" aria-haspopup="dialog" Disabled="@busy" OnClick="@(() => Ask(context))">
+                                @Text("Remove")<span class="fl-visually-hidden">@Text("RemoveWhich", Name(context))</span>
+                            </FlButton>
+                        </ItemActions>
+                    </FlSortableList>
+                }
+                break;
+        }
+    </div>
+</FlCard>
+
+<ConfirmDialog Id="@($"{IdStem}-remove-login-dialog")" Open="@(asking is not null)" Title="@Common["Common.Logins.RemoveTitle"]"
+               Text="@(asking is { } login ? Text("RemoveText", Owner, Name(login)) : " ")" Confirm="@Common["Common.Logins.RemoveConfirm"]"
+               Busy="@busy" OnCancel="@(() => asking = null)" OnConfirm="RemoveAsync" />
+
+@code {
+    private IReadOnlyList<LoginItem> logins = [];
+    private SectionState state = SectionState.Loading;
+    private LoginItem? asking;
+    private string? problem;
+    private FlTone problemTone = FlTone.Danger;
+    private bool busy;
+    private CancellationTokenSource? reading;
+    private readonly CancellationTokenSource closing = new();
+
+    // The area's resources and the stem of its keys, as "Users.Logins".
+    [Parameter, EditorRequired]
+    public IStringLocalizer Texts { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public string Prefix { get; set; } = string.Empty;
+
+    // The stem of the ids of the card's dialog, unique in the page.
+    [Parameter]
+    public string IdStem { get; set; } = "logins";
+
+    // The user name or the member's name, which the question names.
+    [Parameter, EditorRequired]
+    public string Owner { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public Func<CancellationToken, Task<IReadOnlyList<LoginItem>>> Read { get; set; } = null!;
+
+    // Removes the login of the provider given.
+    [Parameter, EditorRequired]
+    public Func<string, CancellationToken, Task> Remove { get; set; } = null!;
+
+    // What a refusal of the removal of a login says in the card's alert; null for one the card names as a failure.
+    [Parameter]
+    public Func<Exception, LoginItem, string?> Refusal { get; set; } = (_, _) => null;
+
+    // A refusal after which the logins are read again, as for a login that had been removed already; its alert is information.
+    [Parameter]
+    public Func<Exception, bool> ReadsAgain { get; set; } = _ => false;
+
+    [Parameter]
+    public EventCallback OnRemoved { get; set; }
+
+    // What the page says above the logins while there are any, as what a removal does.
+    [Parameter]
+    public RenderFragment? Intro { get; set; }
+
+    // What failed after a removal, as the sign-in after it, shown whether any login is left or not.
+    [Parameter]
+    public string? Failure { get; set; }
+
+    // False where OnRemoved leaves the page, as the user's own removal, which revokes the token a read would use; the removed
+    // login leaves the list all the same, should the page stay.
+    [Parameter]
+    public bool ReadsAgainAfterRemove { get; set; } = true;
+
+    private enum SectionState
+    {
+        Loading,
+        Ready,
+        Failed,
+    }
+
+    private bool ShowsIntro => state == SectionState.Ready && logins.Count > 0 && Intro is not null;
+
+    private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
+
+    protected override Task OnInitializedAsync() => ReloadAsync();
+
+    public void Dispose()
+    {
+        reading?.Cancel();
+        reading?.Dispose();
+        closing.Cancel();
+        closing.Dispose();
+    }
+
+    public async Task ReloadAsync()
+    {
+        reading?.Cancel();
+        reading?.Dispose();
+        var current = reading = CancellationTokenSource.CreateLinkedTokenSource(Closing);
+        state = SectionState.Loading;
+        StateHasChanged();
+        try
+        {
+            logins = await Read(current.Token);
+            state = SectionState.Ready;
+        }
+        catch (OperationCanceledException) when (current.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception failure) when (CommonProblems.IsFailure(failure))
+        {
+            state = SectionState.Failed;
+        }
+
+        StateHasChanged();
+    }
+
+    private void Ask(LoginItem login) => (asking, problem) = (login, null);
+
+    private async Task RemoveAsync()
+    {
+        if (busy || asking is not { } login)
+        {
+            return;
+        }
+
+        busy = true;
+        var again = false;
+        try
+        {
+            await Remove(login.Provider, Closing);
+            Toasts.Show(new FlToastMessage { Title = Text("Removed", Name(login)), Tone = FlTone.Success });
+            logins = [.. logins.Where(item => item.Provider != login.Provider)];
+            await OnRemoved.InvokeAsync();
+            again = ReadsAgainAfterRemove;
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception failure) when (CommonProblems.IsFailure(failure))
+        {
+            problem = Refusal(failure, login) ?? Text("RemoveFailed");
+            again = ReadsAgain(failure);
+            problemTone = again ? FlTone.Info : FlTone.Danger;
+        }
+        finally
+        {
+            (busy, asking) = (false, null);
+        }
+
+        if (again)
+        {
+            await ReloadAsync();
+        }
+    }
+
+    private string Text(string key, params object[] arguments) => Texts[$"{Prefix}.{key}", arguments];
+
+    private static string Name(LoginItem login) => string.IsNullOrWhiteSpace(login.DisplayName) ? login.Provider : login.DisplayName;
+}

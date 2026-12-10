@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
@@ -7,14 +8,14 @@ using AngleSharp.Dom;
 using Bunit;
 using FluentCMS.Admin;
 using FluentCMS.Admin.Api;
-using FluentCMS.Admin.Components;
+using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FluentCMS.Plugins.MultiSite.Admin.Tests;
 
 // The half's pages with the admin's services they inject: the sites and host names of the instance in memory behind
-// IManagementApi, the shell's context, which counts its reads of the sites, and an announcer that keeps what it was given.
+// IManagementApi, the shell's context, which counts its reads of the sites, and the toasts the pages raise.
 public abstract class MultiSiteTestContext : BunitContext
 {
     internal static readonly Guid Main = new("0193a1b2-0000-7000-8000-00000000a001");
@@ -24,11 +25,12 @@ public abstract class MultiSiteTestContext : BunitContext
     {
         CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en");
         JSInterop.Mode = JSRuntimeMode.Loose;
-        Services.AddCmsComponents();
         Services.AddLocalization();
+        Services.AddFluentCmsComponents();
+        Services.AddSingleton<IFlToastService>(Toasts);
         Services.AddSingleton<IManagementApi>(Server);
         Services.AddSingleton<IAdminContext>(Admin);
-        Services.AddSingleton<IAnnouncer>(Announcer);
+        SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
         Server.AddSite(Main, "Main", "main", isDefault: true);
         Server.AddSite(Shop, "Shop", "shop");
         Admin.Site = FakeAdminContext.SiteOf(Main);
@@ -38,33 +40,60 @@ public abstract class MultiSiteTestContext : BunitContext
 
     internal FakeAdminContext Admin { get; } = new();
 
-    internal FakeAnnouncer Announcer { get; } = new();
+    internal FakeToasts Toasts { get; } = new();
 
     protected static IElement Button<T>(IRenderedComponent<T> cut, string text)
-        where T : IComponent =>
-        cut.FindAll("fluent-button").First(button => button.TextContent.Trim() == text);
-
-    protected static bool HasButton<T>(IRenderedComponent<T> cut, string text)
-        where T : IComponent =>
-        cut.FindAll("fluent-button").Any(button => button.TextContent.Trim() == text);
-
-    protected static IElement Field<T>(IRenderedComponent<T> cut, string label)
         where T : IComponent
     {
-        var found = cut.FindAll("label").First(element => element.TextContent.Trim().TrimEnd('*').TrimEnd() == label);
-        return cut.Find("#" + found.GetAttribute("for"));
+        Settle(cut);
+        return cut.FindAll("button, a").First(button => button.TextContent.Trim() == text);
     }
+
+    protected static bool HasButton<T>(IRenderedComponent<T> cut, string text)
+        where T : IComponent
+    {
+        Settle(cut);
+        return cut.FindAll("button, a").Any(button => button.TextContent.Trim() == text);
+    }
+
+    // A wait of bUnit lets the test go on from inside the renderer's work, before the renderer has finished it, and an
+    // event raised meanwhile is queued: Click returns before the page has handled it, and a handler found in the markup
+    // may be gone once the renderer is done. The page is read and acted on once the renderer is idle.
+    protected static void Settle<T>(IRenderedComponent<T> cut)
+        where T : IComponent =>
+        cut.InvokeAsync(() => { }).GetAwaiter().GetResult();
+
+    // The element focused last: a dialog focuses its own elements before the page moves focus.
+    protected object? LastFocused() =>
+        JSInterop.Invocations.Last(call => call.Identifier == "Blazor._internal.domWrapper.focus").Arguments[0];
+
+    protected string? FocusedId() => (LastFocused() as ElementReference?)?.Id;
+
+    // An element reference the page holds; bUnit leaves the capture id out of the markup of an element rendered again.
+    protected static string? ReferenceOf<T>(IRenderedComponent<T> cut, string field)
+        where T : IComponent =>
+        (typeof(T).GetField(field, BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(cut.Instance) as ElementReference?)?.Id;
 
     // The problem the server answers, with its code on the member of the request it is about.
     internal static ApiProblemException Problem(int status, string code, string? path = null) =>
         new(new ApiProblem { Status = status, Code = code, Errors = path is null ? [] : [new ApiProblemError { Path = path, Code = code, Message = "Refused." }] });
 }
 
-internal sealed class FakeAnnouncer : IAnnouncer
+internal sealed class FakeToasts : IFlToastService
 {
-    public List<string> Messages { get; } = [];
+    public List<FlToastMessage> Shown { get; } = [];
 
-    public void Announce(string message, AnnouncementPoliteness politeness = AnnouncementPoliteness.Polite) => Messages.Add(message);
+    public IEnumerable<string> Titles => Shown.Select(toast => toast.Title);
+
+    public long Show(FlToastMessage message)
+    {
+        Shown.Add(message);
+        return Shown.Count;
+    }
+
+    public bool Dismiss(long id) => false;
+
+    public bool Announce(string message, bool assertive = false) => false;
 }
 
 // The shell's context: the site it shows, and its reads of the user's sites, after which it shows what Moves gives, as the

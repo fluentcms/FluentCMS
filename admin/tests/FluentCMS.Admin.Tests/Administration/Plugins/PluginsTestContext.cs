@@ -1,26 +1,33 @@
 using System.Net;
+using System.Reflection;
 using System.Text.Json.Nodes;
+using AngleSharp.Dom;
 using Bunit;
-using FluentCMS.Admin.Components;
+using FluentCMS.Admin.Administration.Plugins;
 using FluentCMS.Admin.Plugins;
+using FluentCMS.Admin.Shell;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Shouldly;
 using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
 
 namespace FluentCMS.Admin.Tests.Administration.Plugins;
 
-// The plugins area against a fake of GET /plugins and PUT /plugins/{name}/sites/{site} that keeps the enablement of each
-// plugin in each site, as the server does: the list says whether a plugin is enabled in the site of the request, and lists
-// its enablement in the sites where the caller manages plugins. The app has the sample half of the tests, the half of the
-// plugin reviews. A refusal is given with Management.Answer, which is asked first.
-public abstract class PluginsTestContext : AdministrationTestContext
+// The plugins area in the shell, against a fake of GET /plugins and PUT /plugins/{name}/sites/{site} that keeps the
+// enablement of each plugin in each site, as the server does: the list says whether a plugin is enabled in the site of the
+// request, and lists its enablement in the sites where the caller manages plugins. The app has the sample half of the tests,
+// the half of the plugin reviews. A refusal is given with Management.Answer, which is asked first.
+public abstract class PluginsTestContext : AdminTestContext
 {
     internal static readonly Guid Shop = new("0193a1b2-0000-7000-8000-00000000a002");
 
     protected PluginsTestContext()
     {
+        UseNeutralResources();
         var sample = AdminPluginManifestJson.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, AdminPluginManifest.FileName)));
         Services.AddSingleton(new AdminPluginCatalog([sample], []));
         Management.AddSite(Shop, "Shop", "shop");
+        Management.Grant(MainSite, ["schema.read", "plugins.manage", "reviews.notes.manage"]);
         Installed.Add(Plugin("reviews", "1.2.0", fieldTypes: ["rating"], permissions: ["reviews.notes.manage"], jobs: ["reviews.digest"]));
         Installed.Add(Plugin("search", "1.0.0", permissions: ["search.manage"], endpoints: [("POST", "/api/management/v1/search/rebuild")], jobs: ["search.rebuild"]));
         Managed.AddRange([MainSite, Shop]);
@@ -35,6 +42,8 @@ public abstract class PluginsTestContext : AdministrationTestContext
 
     // The sites where the caller manages plugins, the default first.
     internal List<Guid> Managed { get; } = [];
+
+    internal int PluginReads => Management.Count("plugins");
 
     internal static JsonObject Plugin(string name, string version, string[]? fieldTypes = null, string[]? permissions = null, (string Method, string Route)[]? endpoints = null, string[]? jobs = null) => new()
     {
@@ -52,15 +61,29 @@ public abstract class PluginsTestContext : AdministrationTestContext
         },
     };
 
-    internal int PluginReads => Management.Count("plugins");
-
-    // A switch by its label, of the plugin at that place of the list: the first is reviews.
-    internal static IRenderedComponent<CmsSwitch> Switch(IRenderedComponent<AdminApp> app, string label, int plugin = 0) =>
-        app.FindComponents<CmsSwitch>().Where(toggle => toggle.Instance.Label == label).ElementAt(plugin);
+    internal IRenderedComponent<AdminApp> Load(string route)
+    {
+        Services.AddScoped<IAdminAssemblyLoader>(_ => new AdministrationLoader());
+        Start();
+        Services.GetRequiredService<NavigationManager>().NavigateTo(route);
+        var app = Render<AdminApp>();
+        app.WaitForAssertion(() => Services.GetRequiredService<AdminContext>().Status.ShouldBe(ShellStatus.Ready));
+        return app;
+    }
 
     // The card of a plugin, a section headed by its name.
-    internal static AngleSharp.Dom.IElement Card(IRenderedComponent<AdminApp> app, string name) =>
-        app.FindAll("main section.cms-card").Single(section => section.QuerySelector("h2")!.TextContent == name);
+    internal static IElement Card(IRenderedComponent<AdminApp> app, string name) =>
+        app.FindAll("main section.fl-card").Single(section => section.QuerySelector("h2")?.TextContent == name);
+
+    // The switch of a site in the card of a plugin, by its label.
+    internal static IElement Switch(IRenderedComponent<AdminApp> app, string plugin, string label)
+    {
+        var card = Card(app, plugin);
+        var id = card.QuerySelectorAll("label.fl-switch__label").Single(item => item.TextContent.Trim() == label).GetAttribute("for");
+        return card.QuerySelector($"input[id='{id}']")!;
+    }
+
+    internal static string[] Toasts(IRenderedComponent<AdminApp> app) => [.. app.FindAll(".fl-toast .fl-toast__title").Select(toast => toast.TextContent.Trim())];
 
     private static JsonArray Array(string[]? items) => new([.. (items ?? []).Select(item => (JsonNode)item)]);
 
@@ -109,6 +132,19 @@ public abstract class PluginsTestContext : AdministrationTestContext
                 return Json(new JsonObject { ["siteId"] = switched, ["slug"] = Slug(switched), ["enabled"] = enabled });
             default:
                 return null;
+        }
+    }
+
+    // The administration assembly is in the test's process already, so a load only answers it; the sample half is loaded as
+    // the app loads a half.
+    private sealed class AdministrationLoader : IAdminAssemblyLoader
+    {
+        public async Task<Assembly> LoadAsync(string assemblyName, CancellationToken cancellationToken)
+        {
+            await Task.Yield();
+            return assemblyName == AdministrationAreas.AssemblyName ? typeof(PluginsResources).Assembly
+                : assemblyName == typeof(FluentCMS.Admin.Plugins.Sample.ReviewsAdminPlugin).Assembly.GetName().Name ? typeof(FluentCMS.Admin.Plugins.Sample.ReviewsAdminPlugin).Assembly
+                : throw new InvalidOperationException($"{assemblyName} is not an assembly these tests load.");
         }
     }
 }

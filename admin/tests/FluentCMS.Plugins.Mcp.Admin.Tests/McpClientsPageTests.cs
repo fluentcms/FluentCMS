@@ -1,7 +1,4 @@
-using System.Reflection;
 using Bunit;
-using FluentCMS.Admin.Components;
-using FluentCMS.Admin.Plugins;
 using Shouldly;
 using Xunit;
 
@@ -9,242 +6,158 @@ namespace FluentCMS.Plugins.Mcp.Admin.Tests;
 
 public sealed class McpClientsPageTests : McpTestContext
 {
-    [Theory]
-    [InlineData(typeof(McpClientsPage), "mcp.manage", true)]
-    [InlineData(typeof(McpInstructionsPage), "mcp.manage", false)]
-    [InlineData(typeof(McpPromptsPage), "mcp.manage", false)]
-    [InlineData(typeof(McpActivityPage), "activity.read", false)]
-    public void TheClientsAreForTheInstanceAndTheOtherPagesForTheSite(Type page, string permission, bool instanceOnly)
-    {
-        var declared = page.GetCustomAttribute<AdminPageAttribute>()!;
-
-        (declared.Permission, declared.InstanceOnly).ShouldBe((permission, instanceOnly));
-    }
-
     [Fact]
-    public void TheClientsAreListedWithTheirStatusRoleAndActionsAndOnlyTheRolesOfEverySiteAreOffered()
-    {
-        Server.AddClient("Desk agent", "pending");
-        Server.AddClient("Build bot", "approved", Editor);
-        Server.AddClient("Old agent", "rejected");
-        var cut = Render<McpClientsPage>();
-
-        cut.WaitForAssertion(() => cut.FindAll(".mcp-clients tbody tr").Count.ShouldBe(3));
-        var rows = cut.FindAll(".mcp-clients tbody tr");
-        rows[0].TextContent.ShouldContain("Waits for approval");
-        rows[0].QuerySelectorAll("fluent-button").Select(button => button.TextContent.Trim()).ShouldBe(["Approve the client Desk agent", "Reject the client Desk agent"]);
-        rows[1].TextContent.ShouldContain("Editor");
-        rows[1].QuerySelectorAll("fluent-button").Select(button => button.TextContent.Trim()).ShouldBe(["Change the role of the client Build bot", "Revoke the client Build bot"]);
-        rows[2].QuerySelectorAll("fluent-button").Select(button => button.TextContent.Trim()).ShouldBe(["Remove the client Old agent"]);
-        Field(cut, "Role").QuerySelectorAll("option").Select(option => option.TextContent).ShouldBe(["Choose a role", "Editor", "Reader"]);
-        cut.Markup.ShouldContain("Service accounts come from configuration");
-        Server.Requests.ShouldAllBe(request => request.NoLocale);
-    }
-
-    [Fact]
-    public void AnAdministratorApprovesAClientThatRegisteredItselfChangesItsRoleAndRevokesIt()
+    public void ApprovingNeedsARoleAndSendsTheOneChosen()
     {
         var id = Server.AddClient("Desk agent", "pending");
-        var cut = Render<McpClientsPage>();
-        cut.WaitForAssertion(() => HasButton(cut, "Approve the client Desk agent").ShouldBeTrue());
+        var cut = Shown();
+        cut.Find(".fl-alert").TextContent.ShouldContain("1 client waits for approval.");
 
-        Button(cut, "Approve the client Desk agent").Click();
-        cut.WaitForAssertion(() => HasButton(cut, "Approve").ShouldBeTrue());
-        Field(cut, "Role").Change(Reader.ToString("D"));
-        Button(cut, "Approve").Click();
+        Button(cut, "Approve… the client Desk agent").Click();
+        var dialog = Dialog(cut, "mcp-role-dialog");
+        Button(dialog, "Approve").HasAttribute("disabled").ShouldBeTrue();
+        dialog.QuerySelector("select")!.Change(Editor.ToString("D"));
+        Button(Dialog(cut, "mcp-role-dialog"), "Approve").Click();
 
-        cut.WaitForAssertion(() => cut.Find(".mcp-list-message").TextContent.ShouldBe("The client Desk agent is approved with the role Reader."));
-        Server.Requests.Single(request => request.Path == $"mcp/clients/{id:D}/approve").Body!.ToJsonString().ShouldBe($$"""{"role":"{{Reader:D}}"}""");
-
-        cut.WaitForAssertion(() => HasButton(cut, "Change the role of the client Desk agent").ShouldBeTrue());
-        Button(cut, "Change the role of the client Desk agent").Click();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("This ends every token of the client"));
-        Field(cut, "Role").Change(Editor.ToString("D"));
-        Button(cut, "Change the role").Click();
-
-        cut.WaitForAssertion(() => cut.Find(".mcp-list-message").TextContent.ShouldBe("The client Desk agent now has the role Editor. Its users sign in through it again."));
-        Server.Client(id)["roleName"]!.GetValue<string>().ShouldBe("Editor");
-
-        Button(cut, "Revoke the client Desk agent").Click();
-        cut.WaitForAssertion(() => HasButton(cut, "Revoke").ShouldBeTrue());
-        Button(cut, "Revoke").Click();
-
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("No MCP client has registered yet."));
-        Server.Clients.ShouldBeEmpty();
-        Announcer.Messages.ShouldBe(
-        [
-            "The client Desk agent is approved with the role Reader.",
-            "The client Desk agent now has the role Editor. Its users sign in through it again.",
-            "The client Desk agent is revoked.",
-        ]);
-    }
-
-    // The server changes nothing for the role a client has, so Change waits for another.
-    [Fact]
-    public void AChangeOfRoleStartsFromTheClientsRoleAndIsOffUntilAnotherIsChosen()
-    {
-        Server.AddClient("Build bot", "approved", Editor);
-        var cut = Render<McpClientsPage>();
-        cut.WaitForAssertion(() => HasButton(cut, "Change the role of the client Build bot").ShouldBeTrue());
-
-        Button(cut, "Change the role of the client Build bot").Click();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("This ends every token of the client"));
-        Field(cut, "Role").GetAttribute("value").ShouldBe(Editor.ToString("D"));
-        Button(cut, "Change the role").HasAttribute("disabled").ShouldBeTrue();
-
-        Field(cut, "Role").Change(Reader.ToString("D"));
-        cut.WaitForAssertion(() => Button(cut, "Change the role").HasAttribute("disabled").ShouldBeFalse());
-        Field(cut, "Role").Change(Editor.ToString("D"));
-        cut.WaitForAssertion(() => Button(cut, "Change the role").HasAttribute("disabled").ShouldBeTrue());
-        Server.Requests.ShouldNotContain(request => request.Method == HttpMethod.Put);
-    }
-
-    // A role of one site is not offered, so the select starts empty rather than holding a role the user cannot see.
-    [Fact]
-    public void AChangeOfTheRoleOfAClientWithARoleOfOneSiteStartsWithNoRole()
-    {
-        Server.AddClient("Shop bot", "approved", SiteRole);
-        var cut = Render<McpClientsPage>();
-        cut.WaitForAssertion(() => HasButton(cut, "Change the role of the client Shop bot").ShouldBeTrue());
-
-        Button(cut, "Change the role of the client Shop bot").Click();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("This ends every token of the client"));
-        Field(cut, "Role").GetAttribute("value").ShouldBeNullOrEmpty();
-        Button(cut, "Change the role").HasAttribute("disabled").ShouldBeTrue();
-
-        Field(cut, "Role").Change(Editor.ToString("D"));
-        cut.WaitForAssertion(() => Button(cut, "Change the role").HasAttribute("disabled").ShouldBeFalse());
-        Button(cut, "Change the role").Click();
-        cut.WaitForAssertion(() => cut.Find(".mcp-list-message").TextContent.ShouldBe("The client Shop bot now has the role Editor. Its users sign in through it again."));
-        Server.Requests.Single(request => request.Method == HttpMethod.Put).Body!.ToJsonString().ShouldBe($$"""{"role":"{{Editor:D}}"}""");
+        cut.WaitForAssertion(() => Toasts.Titles.ShouldBe(["The client Desk agent is approved with the role Editor."]));
+        Server.Writes.ShouldBe([$"POST mcp/clients/{id:D}/approve"]);
+        Server.Client(id)["roleId"]!.GetValue<Guid>().ShouldBe(Editor);
+        cut.WaitForAssertion(() => cut.Find(".mcp-clients tbody").TextContent.ShouldContain("Approved"));
     }
 
     [Fact]
-    public void AnApprovalNeedsARoleAndARejectAsksFirst()
-    {
-        var id = Server.AddClient("Desk agent", "pending");
-        var cut = Render<McpClientsPage>();
-        cut.WaitForAssertion(() => HasButton(cut, "Approve the client Desk agent").ShouldBeTrue());
-
-        Button(cut, "Approve the client Desk agent").Click();
-        cut.WaitForAssertion(() => HasButton(cut, "Approve").ShouldBeTrue());
-        Button(cut, "Approve").Click();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Choose a role."));
-        Button(cut, "Cancel").Click();
-        cut.WaitForAssertion(() => cut.Find(".mcp-list-message").TextContent.ShouldBe("Nothing was changed."));
-
-        Button(cut, "Reject the client Desk agent").Click();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Reject the client Desk agent? It is refused for good"));
-        Button(cut, "Reject").Click();
-
-        cut.WaitForAssertion(() => HasButton(cut, "Remove the client Desk agent").ShouldBeTrue());
-        Server.Client(id)["status"]!.GetValue<string>().ShouldBe("rejected");
-        Server.Requests.ShouldNotContain(request => request.Path.EndsWith("/approve", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public void AClientRegisteredFromTheAdminShowsItsClientIdOnceInTheDialogOfASecret()
-    {
-        var cut = Render<McpClientsPage>();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("No MCP client has registered yet."));
-
-        Field(cut, "Name").Input("Build bot");
-        Field(cut, "Redirect URIs").Input("https://bot.example.com/callback\n\n http://127.0.0.1:5000/cb ");
-        Field(cut, "Role").Change(Editor.ToString("D"));
-        cut.Find("form").Submit();
-
-        cut.WaitForAssertion(() => cut.FindComponent<CmsSecretDialog>().Instance.Secret.ShouldNotBeNull());
-        var client = Server.Clients.Single();
-        cut.FindComponent<CmsSecretDialog>().Instance.Secret.ShouldBe(client["clientId"]!.GetValue<string>());
-        Server.Requests.Single(request => request.Method == HttpMethod.Post).Body!.ToJsonString()
-            .ShouldBe($$"""{"name":"Build bot","redirectUris":["https://bot.example.com/callback","http://127.0.0.1:5000/cb"],"role":"{{Editor:D}}"}""");
-        cut.WaitForAssertion(() => cut.FindAll(".mcp-clients tbody tr").Count.ShouldBe(1));
-        Field(cut, "Name").GetAttribute("value").ShouldBeNullOrEmpty();
-        Announcer.Messages.ShouldBe(["The client Build bot is registered and approved."]);
-
-        Button(cut, "Done").Click();
-        cut.WaitForAssertion(() => cut.FindComponent<CmsSecretDialog>().Instance.Secret.ShouldBeNull());
-    }
-
-    [Fact]
-    public void ARegistrationTheServerRefusesSaysWhyByItsField()
-    {
-        Server.Refuse = request => request.Method == HttpMethod.Post ? Problem(422, "FCMS1608") : null;
-        var cut = Render<McpClientsPage>();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("No MCP client has registered yet."));
-
-        cut.Find("form").Submit();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Enter at least one redirect URI."));
-        Server.Requests.ShouldNotContain(request => request.Method == HttpMethod.Post);
-
-        Field(cut, "Redirect URIs").Input("http://example.com/callback");
-        Field(cut, "Role").Change(Editor.ToString("D"));
-        cut.Find("form").Submit();
-
-        cut.WaitForAssertion(() => cut.Find(".mcp-register-message").TextContent.ShouldBe("The client was not registered."));
-        Field(cut, "Redirect URIs").GetAttribute("aria-invalid").ShouldBe("true");
-        cut.FindComponent<CmsSecretDialog>().Instance.Secret.ShouldBeNull();
-    }
-
-    // The server's cleanup removes a client nobody approved within 7 days, so an approval can find it gone.
-    [Fact]
-    public void AnActionOnAClientTheCleanupRemovedSaysItIsGoneAndTheListIsReadAgain()
-    {
-        Server.AddClient("Desk agent", "pending");
-        Server.Refuse = request =>
-        {
-            if (request.Path.EndsWith("/approve", StringComparison.Ordinal))
-            {
-                Server.Clients.Clear();
-                return Problem(404, "FCMS1603");
-            }
-
-            return null;
-        };
-        var cut = Render<McpClientsPage>();
-        cut.WaitForAssertion(() => HasButton(cut, "Approve the client Desk agent").ShouldBeTrue());
-
-        Button(cut, "Approve the client Desk agent").Click();
-        cut.WaitForAssertion(() => HasButton(cut, "Approve").ShouldBeTrue());
-        Field(cut, "Role").Change(Editor.ToString("D"));
-        Button(cut, "Approve").Click();
-
-        cut.WaitForAssertion(() => cut.Find(".mcp-list-message").TextContent.ShouldStartWith("The client Desk agent no longer exists"));
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("No MCP client has registered yet."));
-        Server.Requests.Count(request => request.Method == HttpMethod.Get && request.Path == "mcp/clients").ShouldBe(2);
-        Announcer.Messages.Single().ShouldStartWith("The client Desk agent no longer exists");
-    }
-
-    [Fact]
-    public void AClientThatChangedMeanwhileIsReadAgain()
-    {
-        Server.AddClient("Desk agent", "pending");
-        Server.Refuse = request => request.Path.EndsWith("/reject", StringComparison.Ordinal) ? Problem(409, "FCMS1604") : null;
-        var cut = Render<McpClientsPage>();
-        cut.WaitForAssertion(() => HasButton(cut, "Reject the client Desk agent").ShouldBeTrue());
-
-        Button(cut, "Reject the client Desk agent").Click();
-        cut.WaitForAssertion(() => HasButton(cut, "Reject").ShouldBeTrue());
-        Button(cut, "Reject").Click();
-
-        cut.WaitForAssertion(() => cut.Find(".mcp-list-message").TextContent.ShouldBe("The client Desk agent was changed meanwhile, so nothing was done. The list is read again."));
-        Server.Requests.Count(request => request.Method == HttpMethod.Get && request.Path == "mcp/clients").ShouldBe(2);
-    }
-
-    [Fact]
-    public void WithoutTheRolesNoClientIsGivenARoleButOneIsStillRevoked()
+    public void ChangingTheRoleIsOffUntilAnotherRoleIsChosen()
     {
         var id = Server.AddClient("Desk agent", "approved", Editor);
-        Server.Refuse = request => request.Path == "roles" ? Problem(403, "FCMS3000") : null;
+        var cut = Shown();
+
+        MenuItem(cut, $"mcp-client-menu-{id:N}", "Change the role…").Click();
+        Button(Dialog(cut, "mcp-role-dialog"), "Change the role").HasAttribute("disabled").ShouldBeTrue();
+        Dialog(cut, "mcp-role-dialog").QuerySelector("select")!.Change(Reader.ToString("D"));
+        Button(Dialog(cut, "mcp-role-dialog"), "Change the role").Click();
+
+        cut.WaitForAssertion(() => Server.Writes.ShouldBe([$"PUT mcp/clients/{id:D}/role"]));
+        Server.Client(id)["roleId"]!.GetValue<Guid>().ShouldBe(Reader);
+    }
+
+    [Fact]
+    public void ARoleDeletedMeanwhileIsNoLongerOffered()
+    {
+        Server.AddClient("Desk agent", "pending");
+        var cut = Shown();
+        Button(cut, "Approve… the client Desk agent").Click();
+        Dialog(cut, "mcp-role-dialog").QuerySelector("select")!.Change(Reader.ToString("D"));
+        Server.DeletedRoles.Add(Reader);
+
+        Button(Dialog(cut, "mcp-role-dialog"), "Approve").Click();
+
+        cut.WaitForAssertion(() => Dialog(cut, "mcp-role-dialog").TextContent.ShouldContain("This role no longer exists. Choose another."));
+        cut.WaitForAssertion(() => Dialog(cut, "mcp-role-dialog").QuerySelectorAll("option").Select(option => option.TextContent.Trim()).ShouldNotContain("Reader"));
+        Button(Dialog(cut, "mcp-role-dialog"), "Approve").HasAttribute("disabled").ShouldBeTrue();
+        Server.Requests.Count(request => request.Path == "roles").ShouldBe(2);
+    }
+
+    [Fact]
+    public void TheApiKeysAreLinkedOnlyForACallerWhoMayManageThem()
+    {
+        var cut = Shown();
+        cut.Find(".fl-card__footer a[href='api-keys']").TextContent.ShouldBe("API keys");
+
+        Admin.Denied.Add("apikeys.manage");
+        cut = Shown();
+
+        cut.FindAll(".fl-card__footer a").ShouldBeEmpty();
+        cut.Find(".fl-card__footer").TextContent.ShouldContain("Service accounts come from configuration");
+    }
+
+    [Fact]
+    public void ClientDatesAreTheUsersFormat()
+    {
+        Server.AddClient("Desk agent", "approved", Editor);
+        var cut = Shown();
+
+        cut.Find(".mcp-clients tbody").TextContent.ShouldContain("2026-11-20");
+    }
+
+    [Theory]
+    [InlineData("pending", "Reject…", "Reject", "POST mcp/clients/{0}/reject", "The client Desk agent is rejected.")]
+    [InlineData("approved", "Revoke…", "Revoke", "DELETE mcp/clients/{0}", "The client Desk agent is revoked.")]
+    [InlineData("rejected", "Remove…", "Remove", "DELETE mcp/clients/{0}", "The client Desk agent is removed.")]
+    public void EachDangerousActionAsksFirstAndThenCallsTheServer(string status, string item, string confirm, string call, string done)
+    {
+        var id = Server.AddClient("Desk agent", status, status == "approved" ? Editor : null);
+        var cut = Shown();
+
+        MenuItem(cut, $"mcp-client-menu-{id:N}", item).Click();
+        Server.Writes.ShouldBeEmpty();
+        Button(Dialog(cut, "mcp-confirm-dialog"), confirm).Click();
+
+        cut.WaitForAssertion(() => Toasts.Titles.ShouldBe([done]));
+        Server.Writes.ShouldBe([string.Format(System.Globalization.CultureInfo.InvariantCulture, call, id.ToString("D"))]);
+    }
+
+    [Fact]
+    public void AClientThatIsGoneIsSaidInTheCardAndTheListIsReadAgain()
+    {
+        var id = Server.AddClient("Desk agent", "approved", Editor);
+        var cut = Shown();
+        Server.Refuse = request => request.Method == HttpMethod.Delete ? Problem(404, "FCMS1603") : null;
+
+        MenuItem(cut, $"mcp-client-menu-{id:N}", "Revoke…").Click();
+        Button(Dialog(cut, "mcp-confirm-dialog"), "Revoke").Click();
+
+        cut.WaitForAssertion(() => cut.Find(".fl-app-shell__page .fl-alert").TextContent.ShouldContain("The client Desk agent no longer exists"));
+        Server.Requests.Count(request => request.Method == HttpMethod.Get && request.Path.StartsWith("mcp/clients", StringComparison.Ordinal)).ShouldBe(2);
+        Toasts.Shown.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void RegisteringChecksTheFormAndShowsTheClientIdOnce()
+    {
+        var cut = Shown();
+
+        Button(cut, "Register a client").Click();
+        var dialog = Dialog(cut, "mcp-register-dialog");
+        Button(dialog, "Register the client").HasAttribute("disabled").ShouldBeTrue();
+        Field(dialog, "Name").Input("Desk agent");
+        cut.Find("#mcp-register-form").Submit();
+        dialog = Dialog(cut, "mcp-register-dialog");
+        dialog.TextContent.ShouldContain("Enter at least one redirect URI.");
+        dialog.TextContent.ShouldContain("Choose a role.");
+        Server.Writes.ShouldBeEmpty();
+
+        Field(dialog, "Redirect URIs").Input("http://127.0.0.1:33418/callback\n");
+        Dialog(cut, "mcp-register-dialog").QuerySelector("select")!.Change(Editor.ToString("D"));
+        cut.Find("#mcp-register-form").Submit();
+
+        cut.WaitForAssertion(() => Toasts.Titles.ShouldBe(["The client Desk agent is registered and approved."]));
+        var registered = Server.Clients.Single();
+        Dialog(cut, "mcp-registered-dialog").QuerySelector("input")!.GetAttribute("value").ShouldBe((string)registered["clientId"]!);
+        Button(Dialog(cut, "mcp-registered-dialog"), "Copy").HasAttribute("data-fl-copy").ShouldBeTrue();
+        Server.Writes.ShouldBe(["POST mcp/clients"]);
+    }
+
+    [Fact]
+    public void ARefusedRegistrationSaysWhyInTheDialog()
+    {
+        Server.Refuse = request => request.Method == HttpMethod.Post ? Problem(400, "FCMS1608") : null;
+        var cut = Shown();
+
+        Button(cut, "Register a client").Click();
+        Field(Dialog(cut, "mcp-register-dialog"), "Redirect URIs").Input("http://example.com/callback");
+        Dialog(cut, "mcp-register-dialog").QuerySelector("select")!.Change(Editor.ToString("D"));
+        cut.Find("#mcp-register-form").Submit();
+
+        cut.WaitForAssertion(() => Dialog(cut, "mcp-register-dialog").QuerySelector(".fl-alert")!.TextContent.ShouldContain("The server refused the name or a redirect URI."));
+        Toasts.Shown.ShouldBeEmpty();
+    }
+
+    private IRenderedComponent<McpClientsPage> Shown()
+    {
         var cut = Render<McpClientsPage>();
-
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("The roles could not be read"));
-        Button(cut, "Change the role of the client Desk agent").HasAttribute("disabled").ShouldBeTrue();
-        Button(cut, "Revoke the client Desk agent").Click();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Revoke the client Desk agent? It is removed"));
-        Button(cut, "Revoke").Click();
-
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("No MCP client has registered yet."));
-        Server.Requests.ShouldContain(request => request.Method == HttpMethod.Delete && request.Path == $"mcp/clients/{id:D}");
+        cut.WaitForAssertion(() => cut.Find("#mcp-register-dialog").ShouldNotBeNull());
+        cut.WaitForAssertion(() => (Server.Clients.Count == 0 ? cut.FindAll(".fl-empty-state") : cut.FindAll(".mcp-clients tbody tr")).ShouldNotBeEmpty());
+        cut.WaitForAssertion(() => Server.Requests.Any(request => request.Path == "roles").ShouldBeTrue());
+        return cut;
     }
 }

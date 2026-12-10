@@ -1,24 +1,27 @@
-@* The cell of a media field (spec 5.2): the first asset's thumbnail and name, and the number of assets for several. The list
-   populates the field, so the cell reads nothing; the image is the populated asset's original from the Delivery URLs,
-   which a private asset and a file that is not an image lack. *@
+@* The cell of a media field (spec 5.2; admin/design/media-widget-cell.html): the first asset's thumbnail and name, and a badge
+   with the number of the others. The list populates the field, so the cell reads nothing; the image is the populated asset's
+   original from the Delivery URLs, which a private asset lacks, and a lock or a file icon stands in for it. *@
 @attribute [ListCell("media", Populate = true)]
+@using FluentCMS.Admin.Lists
 @inherits ListCellBase
 @inject AdminConfiguration Configuration
 @inject IStringLocalizer<MediaResources> L
 
-@if (Shown is [var first, ..] shown)
+@if (Shown is [var first, ..])
 {
-    <span class="media-cell">
-        <span class="media-cell-thumb">
-            @if (ImageOf(first) is { } source)
-            {
-                <img src="@source" alt="" loading="lazy" />
-            }
-        </span>
+    <span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-2">
+        @if (ImageOf(first) is { } source)
+        {
+            <img class="admin-thumb admin-thumb--s" src="@source" alt="" loading="lazy" />
+        }
+        else
+        {
+            <span class="admin-thumb admin-thumb--s"><FlIcon Icon="@(IsPrivate(first) ? FlIcons.Lock : FlIcons.File)" Size="FlSize.Small" /></span>
+        }
         <span class="media-cell-name" lang="@Entry.Locale">@first.Name</span>
         @if (Count > 1)
         {
-            <span class="media-cell-more">@L["Media.Cell.More", MediaFormat.Number(Count - 1)]</span>
+            <FlBadge class="media-cell-more">@L["Media.Cell.More", MediaFormat.Number(Count - 1)]</FlBadge>
         }
     </span>
 }
@@ -29,8 +32,9 @@
     // Every asset of the value, one the read left null, as one the caller may not read, included.
     private int Count => Value is JsonArray items ? items.Count : 1;
 
+    // A populated asset without URLs is private; one the read did not populate has its id alone.
+    private static bool IsPrivate(MediaFieldAsset asset) => asset.FileName is not null && asset.Urls is null;
+
     private string? ImageOf(MediaFieldAsset asset) =>
-        asset.MimeType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) == true && asset.Urls?.Original is { } url
-            ? MediaFormat.Resolve(Configuration.ApiBaseUrl, url)
-            : null;
+        MediaFormat.IsImage(asset.MimeType) && asset.Urls?.Original is { } url ? MediaFormat.Resolve(Configuration.ApiBaseUrl, url) : null;
 }

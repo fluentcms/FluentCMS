@@ -1,191 +1,206 @@
-@* The stored prompts of the site (spec 5.4), for a caller who holds mcp.manage there: listed by name, created, changed whole
-   and deleted after a question. A prompt is a template whose arguments are written {{name}}; the server checks it, and its
-   refusals are put on the member they name. A prompt deleted meanwhile says so and the list is read again. *@
+@* The stored prompts of the site (spec 5.4; admin/design/mcp-prompts.html), for a caller who holds mcp.manage there: listed by
+   name, created and changed whole in a large drawer that keeps the list in view (B18), and deleted after a question. A
+   prompt is a template whose arguments are written {{name}}; the server checks it, and its refusals are put on the member
+   they name, with a summary that links to them (B20). Closing the drawer with changes asks first (B19). A prompt deleted
+   meanwhile says so and the list is read again. *@
 @page "/mcp/prompts"
-@attribute [AdminPage("/mcp/prompts", Permission = "mcp.manage")]
-@attribute [AdminMenuItem("Mcp.Prompts.Menu", Section = AdminSection.Administration, Order = 82)]
+@attribute [AdminPage("/mcp/prompts", Permission = "mcp.manage", AllResources = true, Title = "Mcp.Tabs.Prompts", Group = "Mcp.Page.Heading")]
+@attribute [AdminMenuItem("Mcp.Prompts.Menu", Section = AdminSection.Administration, Icon = "message-square", Order = 82)]
 @implements IDisposable
 @inject IManagementApi Api
 @inject IAdminFormats Formats
-@inject IAnnouncer Announcer
+@inject IFlToastService Toasts
+@inject NavigationManager Navigation
 @inject IStringLocalizer<McpResources> L
 
-<h1 tabindex="-1">@L["Mcp.Prompts.Page.Heading"]</h1>
-<p>@L["Mcp.Prompts.Intro"]</p>
-<McpLinks Current="mcp/prompts" />
+<div class="fl-stack fl-app-shell__page">
+    <McpPageHeader Current="@McpPages.Prompts" Title="@L["Mcp.Prompts.Page.Heading"]" Subtitle="@L["Mcp.Prompts.Intro"]">
+        <Actions>
+            <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" aria-haspopup="dialog" OnClick="StartNew">@L["Mcp.Prompt.NewHeading"]</FlButton>
+        </Actions>
+    </McpPageHeader>
 
-@if (prompts is null)
-{
-    @if (failed)
-    {
-        <p role="alert">@L["Mcp.Prompts.Failed"] <CmsButton OnClick="ReadAsync">@L["Mcp.TryAgain"]</CmsButton></p>
-    }
-    else
-    {
-        <p role="status">@L["Mcp.Prompts.Loading"]</p>
-    }
-}
-else if (prompts.Count == 0)
-{
-    <p>@L["Mcp.Prompts.None"]</p>
-}
-else
-{
-    <table class="mcp-table mcp-prompts">
-        <caption class="cms-visually-hidden">@L["Mcp.Prompts.Page.Heading"]</caption>
-        <thead>
-            <tr>
-                <th scope="col">@L["Mcp.Prompts.Name"]</th>
-                <th scope="col">@L["Mcp.Prompts.Title"]</th>
-                <th scope="col">@L["Mcp.Prompts.Arguments"]</th>
-                <th scope="col">@L["Mcp.Prompts.Updated"]</th>
-                <th scope="col"><span class="cms-visually-hidden">@L["Mcp.Prompts.Actions"]</span></th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var prompt in prompts)
-            {
-                <tr @key="prompt.Id">
-                    <th scope="row"><code>@prompt.Name</code></th>
-                    <td>@prompt.Title</td>
-                    <td>@string.Join(", ", prompt.Arguments.Select(argument => argument.Name))</td>
-                    <td>@Formats.FormatDateTime(prompt.UpdatedAt)</td>
-                    <td>
-                        <CmsStack Orientation="CmsStackOrientation.Horizontal" Wrap="true">
-                            <CmsButton Disabled="@busy" OnClick="@(() => Edit(prompt))">
-                                @L["Mcp.Prompts.Edit"]<span class="cms-visually-hidden">@L["Mcp.Prompts.Which", prompt.Name]</span>
-                            </CmsButton>
-                            <CmsButton Disabled="@busy" OnClick="@(() => AskDelete(prompt))">
-                                @L["Mcp.Prompts.Delete"]<span class="cms-visually-hidden">@L["Mcp.Prompts.Which", prompt.Name]</span>
-                            </CmsButton>
-                        </CmsStack>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
-}
-<p class="mcp-message mcp-list-message" tabindex="-1" @ref="listElement">@listMessage</p>
-
-<CmsCard Title="@(editing is { } edited ? L["Mcp.Prompt.EditHeading", edited.Name] : L["Mcp.Prompt.NewHeading"])">
-    <form @onsubmit="SaveAsync">
-        <CmsStack>
-            <CmsTextInput Label="@L["Mcp.Prompt.Name"]"
-                          Help="@L["Mcp.Prompt.NameHelp"]"
-                          Required="true"
-                          MaxLength="64"
-                          Autocomplete="off"
-                          Value="@draft.Name"
-                          ValueChanged="@(value => draft.Name = value)"
-                          Error="@Error("name")" />
-            <CmsTextInput Label="@L["Mcp.Prompt.Title"]"
-                          MaxLength="100"
-                          Autocomplete="off"
-                          Value="@draft.Title"
-                          ValueChanged="@(value => draft.Title = value)"
-                          Error="@Error("title")" />
-            <CmsTextInput Label="@L["Mcp.Prompt.Description"]"
-                          MaxLength="500"
-                          Autocomplete="off"
-                          Value="@draft.Description"
-                          ValueChanged="@(value => draft.Description = value)"
-                          Error="@Error("description")" />
-            <fieldset class="mcp-arguments">
-                <legend>@L["Mcp.Prompt.Arguments"]</legend>
-                @for (var index = 0; index < draft.Arguments.Count; index++)
-                {
-                    var position = index;
-                    var argument = draft.Arguments[position];
-                    <CmsStack @key="argument">
-                        <CmsTextInput Label="@L["Mcp.Prompt.ArgumentName", position + 1]"
-                                      Help="@L["Mcp.Prompt.ArgumentNameHelp"]"
-                                      Required="true"
-                                      MaxLength="64"
-                                      Autocomplete="off"
-                                      Value="@argument.Name"
-                                      ValueChanged="@(value => argument.Name = value)"
-                                      Error="@Error($"arguments[{position}].name")" />
-                        <CmsTextInput Label="@L["Mcp.Prompt.ArgumentDescription", position + 1]"
-                                      MaxLength="500"
-                                      Autocomplete="off"
-                                      Value="@argument.Description"
-                                      ValueChanged="@(value => argument.Description = value)"
-                                      Error="@Error($"arguments[{position}].description")" />
-                        <CmsCheckbox Label="@L["Mcp.Prompt.ArgumentRequired", position + 1]" Value="@argument.Required" ValueChanged="@(value => argument.Required = value)" />
-                        <div>
-                            <CmsButton OnClick="@(() => draft.Arguments.Remove(argument))">@L["Mcp.Prompt.RemoveArgument", position + 1]</CmsButton>
-                        </div>
-                    </CmsStack>
-                }
-                <div>
-                    <CmsButton OnClick="@(() => draft.Arguments.Add(new McpArgumentDraft()))">@L["Mcp.Prompt.AddArgument"]</CmsButton>
-                </div>
-            </fieldset>
-            <CmsTextArea Label="@L["Mcp.Prompt.Template"]"
-                         Help="@L["Mcp.Prompt.TemplateHelp"]"
-                         Required="true"
-                         Rows="8"
-                         MaxLength="16000"
-                         Value="@draft.Template"
-                         ValueChanged="@(value => draft.Template = value)"
-                         Error="@Error("template")" />
-            <CmsStack Orientation="CmsStackOrientation.Horizontal" Wrap="true">
-                <CmsButton Submit="true" Appearance="CmsButtonAppearance.Primary" Disabled="@busy">@L[editing is null ? "Mcp.Prompt.Create" : "Mcp.Prompt.Save"]</CmsButton>
-                @if (editing is not null)
-                {
-                    <CmsButton Disabled="@busy" OnClick="New">@L["Mcp.Prompt.Discard"]</CmsButton>
-                }
-            </CmsStack>
-        </CmsStack>
-    </form>
-    <p class="mcp-message mcp-form-message" tabindex="-1" @ref="formElement">@formMessage</p>
-</CmsCard>
-
-<CmsDialog Title="@L["Mcp.Prompts.DeleteTitle"]" Open="@(deleting is not null)" OpenChanged="@(open => { if (!open) CancelDelete(); })">
-    <ChildContent>
-        @if (deleting is { } prompt)
+    <FlCard aria-label="@L["Mcp.Tabs.Prompts"]" aria-busy="@(prompts is null && !failed ? "true" : null)" Flush>
+        @if (notice is { } warning)
         {
-            <p>@L["Mcp.Prompts.DeleteText", prompt.Name]</p>
-            @if (dialogError is { } error)
+            <div class="fl-card__body"><FlAlert Tone="FlTone.Warning" Assertive>@warning</FlAlert></div>
+        }
+        <FlTable TRow="McpPrompt" Label="@L["Mcp.Tabs.Prompts"]" Rows="@(prompts ?? [])" RowId="@(prompt => prompt.Id.ToString("D"))" Columns="@Columns"
+                 Busy="@(prompts is null && !failed)" Flush Empty="@Nothing" />
+    </FlCard>
+</div>
+
+<FlDrawer id="mcp-prompt-drawer" Title="@(editing is { } edited ? L["Mcp.Prompt.EditHeading", edited.Name].Value : L["Mcp.Prompt.NewHeading"].Value)" Size="FlSize.Large"
+          Open="@drawerOpen" OpenChanged="@(open => open ? Task.CompletedTask : AskCloseAsync())" RequireAction="@Unsaved">
+    <ChildContent>
+        <form id="mcp-prompt-form" class="fl-stack fl-stack--gap-4" @onsubmit="SaveAsync">
+            @if (formAlert is { } shown)
             {
-                <p role="alert">@error</p>
+                <FlAlert Tone="@shown.Tone" Assertive Title="@shown.Title">@shown.Text</FlAlert>
             }
+            else if (errors.Count > 0)
+            {
+                <FlAlert Tone="FlTone.Danger" Assertive Title="@L["Mcp.Prompt.Refused"]">
+                    <ul>
+                        @foreach (var (path, message) in errors)
+                        {
+                            <li @key="path"><a class="fl-link" href="@Anchor(path)">@message</a></li>
+                        }
+                    </ul>
+                </FlAlert>
+            }
+            <div class="admin-fields">
+                <FlField class="admin-span-6" Label="@L["Mcp.Prompt.Name"]" Help="@L["Mcp.Prompt.NameHelp"]" Required Error="@Error("name")">
+                    <FlTextInput id="@FieldId("name")" @bind-Value="draft.Name" UpdateOnInput Mono MaxLength="64" autocomplete="off" dir="ltr" spellcheck="false" />
+                </FlField>
+                <FlField class="admin-span-6" Label="@L["Mcp.Prompt.Title"]" Error="@Error("title")">
+                    <FlTextInput id="@FieldId("title")" @bind-Value="draft.Title" UpdateOnInput MaxLength="100" autocomplete="off" />
+                </FlField>
+                <FlField Label="@L["Mcp.Prompt.Description"]" Error="@Error("description")">
+                    <FlTextInput id="@FieldId("description")" @bind-Value="draft.Description" UpdateOnInput MaxLength="500" autocomplete="off" />
+                </FlField>
+            </div>
+            <FlCard Title="@L["Mcp.Prompt.Arguments"]" HeadingLevel="3" Footer="@AddArgument">
+                @if (draft.Arguments.Count == 0)
+                {
+                    <p>@L["Mcp.Prompt.NoArgument"]</p>
+                }
+                else
+                {
+                    <div class="fl-stack">
+                        @for (var index = 0; index < draft.Arguments.Count; index++)
+                        {
+                            var position = index;
+                            var argument = draft.Arguments[position];
+                            if (position > 0)
+                            {
+                                <hr class="fl-divider" />
+                            }
+                            <div @key="argument" class="fl-stack fl-stack--gap-2" role="group" aria-label="@L["Mcp.Prompt.Argument", position + 1]">
+                                <div class="admin-fields">
+                                    <FlField class="admin-span-5" Label="@L["Mcp.Prompt.ArgumentName", position + 1]" Help="@L["Mcp.Prompt.ArgumentNameHelp"]" Required Error="@Error($"arguments[{position}].name")">
+                                        <FlTextInput id="@FieldId($"arguments[{position}].name")" @bind-Value="argument.Name" UpdateOnInput Mono MaxLength="64" autocomplete="off" dir="ltr" spellcheck="false" />
+                                    </FlField>
+                                    <FlField class="admin-span-7" Label="@L["Mcp.Prompt.ArgumentDescription", position + 1]" Error="@Error($"arguments[{position}].description")">
+                                        <FlTextInput id="@FieldId($"arguments[{position}].description")" @bind-Value="argument.Description" UpdateOnInput MaxLength="500" autocomplete="off" />
+                                    </FlField>
+                                </div>
+                                <div class="fl-cluster fl-cluster--gap-4">
+                                    <FlCheckbox Label="@L["Mcp.Prompt.ArgumentRequired", position + 1]" @bind-Value="argument.Required" />
+                                    <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.Trash2" OnClick="@(() => draft.Arguments.Remove(argument))">@L["Mcp.Prompt.RemoveArgument", position + 1]</FlButton>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </FlCard>
+            <FlField Label="@L["Mcp.Prompt.Template"]" Help="@L["Mcp.Prompt.TemplateHelp"]" Required Error="@Error("template")">
+                <FlTextArea id="@FieldId("template")" @bind-Value="draft.Template" UpdateOnInput Mono Rows="8" MaxLength="16000" dir="ltr" spellcheck="false" />
+            </FlField>
+        </form>
+    </ChildContent>
+    <Footer>
+        <FlButton Disabled="@busy" OnClick="AskCloseAsync">@L["Mcp.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="mcp-prompt-form" Busy="@busy" Disabled="@(!CanSave)">
+            @L[editing is null ? "Mcp.Prompt.Create" : "Mcp.Prompt.Save"]
+        </FlButton>
+    </Footer>
+</FlDrawer>
+
+<FlDialog id="mcp-prompt-discard-dialog" Title="@L["Mcp.Prompt.DiscardTitle"]" Size="FlSize.Small" Alert
+          Description="@(editing is { } changed ? L["Mcp.Prompt.DiscardText", changed.Name].Value : L["Mcp.Prompt.DiscardNewText"].Value)"
+          Open="@discarding" OpenChanged="@(open => { if (!open) discarding = false; })">
+    <Footer>
+        <FlButton autofocus OnClick="@(() => discarding = false)">@L["Mcp.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Danger Icon="FlIcons.Undo2" OnClick="Discard">@L["Mcp.Prompt.Discard"]</FlButton>
+    </Footer>
+</FlDialog>
+
+<FlDialog id="mcp-prompt-delete-dialog" Title="@L["Mcp.Prompts.DeleteTitle"]" Size="FlSize.Small" Alert
+          Description="@L["Mcp.Prompts.DeleteText", deleteName].Value"
+          Open="@(deleting is not null)" OpenChanged="@(open => { if (!open) CancelDelete(); })">
+    <ChildContent>
+        @if (deleteError is { } error)
+        {
+            <FlAlert Tone="FlTone.Danger" Assertive>@error</FlAlert>
         }
     </ChildContent>
-    <Actions>
-        <CmsButton Appearance="CmsButtonAppearance.Primary" Disabled="@busy" OnClick="DeleteAsync">@L["Mcp.Prompts.DeleteConfirm"]</CmsButton>
-        <CmsButton Disabled="@busy" OnClick="CancelDelete">@L["Mcp.Cancel"]</CmsButton>
-    </Actions>
-</CmsDialog>
+    <Footer>
+        <FlButton autofocus Disabled="@busy" OnClick="CancelDelete">@L["Mcp.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Danger Icon="FlIcons.Trash2" Busy="@busy" OnClick="DeleteAsync">@L["Mcp.Prompts.DeleteConfirm"]</FlButton>
+    </Footer>
+</FlDialog>
 
 @code {
+    private sealed record Notice(FlTone Tone, string? Title, string Text);
+
     private List<McpPrompt>? prompts;
     private bool failed;
+    private string? failedTrace;
     private bool busy;
-    private string? listMessage;
+    private string? notice;
+    private bool drawerOpen;
+    private bool discarding;
     private McpPrompt? editing;
     private McpPromptDraft draft = new();
+    private string original = string.Empty;
     private Dictionary<string, string> errors = new(StringComparer.Ordinal);
-    private string? formMessage;
+    private Notice? formAlert;
     private McpPrompt? deleting;
-    private string? dialogError;
-    private ElementReference listElement;
-    private ElementReference formElement;
-    private ElementReference? focusAfterRender;
+    private string? deleteError;
+    private string deleteName = string.Empty;
     private readonly CancellationTokenSource closing = new();
 
     private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
 
-    protected override Task OnInitializedAsync() => ReadAsync();
+    private bool Unsaved => drawerOpen && Snapshot(draft) != original;
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    // Off until something changes (B19, as Save is everywhere).
+    private bool CanSave => !busy && Unsaved;
+
+    private IReadOnlyList<FlColumn<McpPrompt>> Columns =>
+    [
+        new("name", L["Mcp.Prompts.Name"], prompt => @<span class="fl-table__title"><code dir="ltr">@prompt.Name</code></span>) { RowHeader = true },
+        new("title", L["Mcp.Prompts.Title"], prompt => @<text>@prompt.Title</text>),
+        new("arguments", L["Mcp.Prompts.Arguments"], prompt => prompt.Arguments.Count == 0
+            ? @<span class="fl-table__meta">@L["Mcp.Prompts.NoArguments"]</span>
+            : @<text>@string.Join(", ", prompt.Arguments.Select(argument => argument.Name))</text>),
+        new("changed", L["Mcp.Prompts.Updated"], prompt => @<text>@Formats.FormatDate(prompt.UpdatedAt)</text>),
+        new("actions", L["Mcp.Prompts.Actions"], ActionsCell) { ActionsColumn = true },
+    ];
+
+    private RenderFragment Nothing => __builder =>
     {
-        if (focusAfterRender is { } element)
+        if (failed)
         {
-            focusAfterRender = null;
-            await element.FocusAsync();
+            <div role="alert">
+                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@L["Mcp.Prompts.Failed"]" Text="@(failedTrace is { } trace ? L["Mcp.TraceId", trace].Value : null)">
+                    <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="ReadAsync">@L["Mcp.TryAgain"]</FlButton></Actions>
+                </FlEmptyState>
+            </div>
         }
+        else
+        {
+            <FlEmptyState Size="FlSize.Small" Icon="FlIcons.MessageSquare" Title="@L["Mcp.Prompts.None"]" />
+        }
+    };
+
+    private RenderFragment ActionsCell(McpPrompt prompt)
+    {
+        var menu = $"mcp-prompt-menu-{prompt.Id:N}";
+        var label = L["Mcp.Prompts.ActionsOf", prompt.Name].Value;
+        return @<span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1">
+            <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.Ellipsis" Label="@label" popovertarget="@menu" aria-haspopup="menu" Disabled="@busy" />
+            <FlMenu id="@menu" Label="@label" Align="FlAlign.End">
+                <FlMenuItem Icon="FlIcons.Pencil" aria-haspopup="dialog" OnClick="@(() => StartChange(prompt))">@L["Mcp.Prompts.Edit"]</FlMenuItem>
+                <FlMenuItem Icon="FlIcons.Trash2" Danger aria-haspopup="dialog" OnClick="@(() => AskDelete(prompt))">@L["Mcp.Prompts.Delete"]</FlMenuItem>
+            </FlMenu>
+        </span>;
     }
+
+    private RenderFragment AddArgument => @<FlButton Icon="FlIcons.Plus" OnClick="@(() => draft.Arguments.Add(new McpArgumentDraft()))">@L["Mcp.Prompt.AddArgument"]</FlButton>;
+
+    protected override Task OnInitializedAsync() => ReadAsync();
 
     public void Dispose()
     {
@@ -195,7 +210,7 @@ else
 
     private async Task ReadAsync()
     {
-        failed = false;
+        (failed, failedTrace) = (false, null);
         try
         {
             prompts = [.. await Api.GetPromptsAsync(Closing)];
@@ -205,28 +220,66 @@ else
         }
         catch (Exception exception) when (McpProblems.IsFailure(exception))
         {
-            (prompts, failed) = (null, true);
+            (prompts, failed, failedTrace) = (null, true, McpProblems.TraceId(exception));
         }
+    }
+
+    // What the form holds, to tell whether it changed.
+    private static string Snapshot(McpPromptDraft prompt) => string.Join('\u001f',
+        [prompt.Name, prompt.Title, prompt.Description, prompt.Template, .. prompt.Arguments.SelectMany(argument => new[] { argument.Name, argument.Description, argument.Required.ToString() })]);
+
+    // The id of the control of a member the server names, as arguments[1].name.
+    private static string FieldId(string path) => "mcp-prompt-" + path.Replace("].", "-", StringComparison.Ordinal).Replace('[', '-').Replace("]", string.Empty, StringComparison.Ordinal);
+
+    // A link of the summary to the control on this page, which the router takes to the same page.
+    private string Anchor(string path)
+    {
+        var uri = Navigation.Uri;
+        var end = uri.IndexOf('#', StringComparison.Ordinal);
+        return (end < 0 ? uri : uri[..end]) + "#" + FieldId(path);
     }
 
     private string? Error(string path) => errors.GetValueOrDefault(path);
 
-    private void Edit(McpPrompt prompt)
+    private void StartNew() => Open(null, new McpPromptDraft());
+
+    private void StartChange(McpPrompt prompt) => Open(prompt, McpPromptDraft.From(prompt));
+
+    private void Open(McpPrompt? prompt, McpPromptDraft values)
     {
-        (editing, draft, errors, formMessage) = (prompt, McpPromptDraft.From(prompt), new(StringComparer.Ordinal), null);
-        focusAfterRender = formElement;
+        (editing, draft, errors, formAlert, notice, drawerOpen) = (prompt, values, new(StringComparer.Ordinal), null, null, true);
+        original = Snapshot(values);
     }
 
-    private void New() => (editing, draft, errors, formMessage) = (null, new(), new(StringComparer.Ordinal), null);
+    private Task AskCloseAsync()
+    {
+        if (busy)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (Unsaved)
+        {
+            discarding = true;
+        }
+        else
+        {
+            drawerOpen = false;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private void Discard() => (discarding, drawerOpen) = (false, false);
 
     private async Task SaveAsync()
     {
-        if (busy)
+        if (!CanSave)
         {
             return;
         }
 
-        errors = new(StringComparer.Ordinal);
+        (errors, formAlert) = (new(StringComparer.Ordinal), null);
         if (string.IsNullOrWhiteSpace(draft.Name))
         {
             errors["name"] = L["Mcp.Prompt.NameRequired"];
@@ -258,11 +311,11 @@ else
         }
         catch (Exception exception) when (McpProblems.Has(exception, McpProblems.PromptNameTaken))
         {
-            (errors["name"], formMessage) = (L["Mcp.Prompt.NameTaken"], L["Mcp.Prompt.Refused"]);
+            errors["name"] = L["Mcp.Prompt.NameTaken"];
         }
         catch (Exception exception) when (McpProblems.Has(exception, McpProblems.PromptNameReserved))
         {
-            (errors["name"], formMessage) = (L["Mcp.Prompt.NameReserved"], L["Mcp.Prompt.Refused"]);
+            errors["name"] = L["Mcp.Prompt.NameReserved"];
         }
         catch (Exception exception) when (McpProblems.Has(exception, McpProblems.InvalidPrompt) || McpProblems.Has(exception, McpProblems.UndeclaredPromptArgument))
         {
@@ -270,7 +323,7 @@ else
         }
         catch (Exception exception) when (McpProblems.IsFailure(exception))
         {
-            formMessage = L["Mcp.Prompt.Failed"];
+            formAlert = new(FlTone.Danger, null, L["Mcp.Prompt.Failed"]);
         }
         finally
         {
@@ -279,27 +332,20 @@ else
 
         if (saved is not null)
         {
-            listMessage = L[id is null ? "Mcp.Prompt.Created" : "Mcp.Prompt.Saved", saved.Name];
-            New();
-            Announcer.Announce(listMessage!);
+            drawerOpen = false;
+            Toasts.Show(new FlToastMessage { Title = L[id is null ? "Mcp.Prompt.Created" : "Mcp.Prompt.Saved", saved.Name], Tone = FlTone.Success });
             await ReadAsync();
-            focusAfterRender = listElement;
         }
         else if (gone)
         {
-            listMessage = L["Mcp.Prompts.Gone", editing!.Name];
-            New();
-            Announcer.Announce(listMessage!);
+            // The values stay as a new prompt, which Create saves; the drawer no longer edits the deleted one.
+            formAlert = new(FlTone.Warning, null, L["Mcp.Prompts.Gone", editing!.Name]);
+            (editing, original) = (null, Snapshot(new McpPromptDraft()));
             await ReadAsync();
-            focusAfterRender = listElement;
-        }
-        else
-        {
-            focusAfterRender = formElement;
         }
     }
 
-    // Each refusal on the member it names; one of the prompt as a whole, as the most prompts of a site, on the form.
+    // Each refusal on the member it names; one of the prompt as a whole, as the most prompts of a site, in the alert.
     private void Refused(Exception exception)
     {
         foreach (var (path, code) in McpProblems.Errors(exception))
@@ -312,25 +358,27 @@ else
                 : null;
             if (text is null)
             {
-                formMessage = L["Mcp.Prompt.TooMany"];
+                formAlert = new(FlTone.Danger, L["Mcp.Prompt.Refused"], L["Mcp.Prompt.TooMany"]);
             }
             else
             {
-                errors.TryAdd(path, text);
+                errors.TryAdd(code == McpProblems.UndeclaredPromptArgument && path.Length == 0 ? "template" : path, text);
             }
         }
 
-        formMessage ??= L["Mcp.Prompt.Refused"];
+        if (formAlert is null && errors.Count == 0)
+        {
+            formAlert = new(FlTone.Danger, null, L["Mcp.Prompt.Refused"]);
+        }
     }
 
-    private void AskDelete(McpPrompt prompt) => (deleting, dialogError) = (prompt, null);
+    private void AskDelete(McpPrompt prompt) => (deleting, deleteName, deleteError, notice) = (prompt, prompt.Name, null, null);
 
     private void CancelDelete()
     {
-        if (deleting is not null && !busy)
+        if (!busy)
         {
-            (deleting, dialogError, listMessage) = (null, null, L["Mcp.Prompts.Kept"]);
-            focusAfterRender = listElement;
+            (deleting, deleteError) = (null, null);
         }
     }
 
@@ -341,12 +389,13 @@ else
             return;
         }
 
-        (busy, dialogError) = (true, null);
+        (busy, deleteError) = (true, null);
         var done = false;
         try
         {
             await Api.DeletePromptAsync(prompt.Id, Closing);
-            (listMessage, done) = (L["Mcp.Prompts.Deleted", prompt.Name], true);
+            done = true;
+            Toasts.Show(new FlToastMessage { Title = L["Mcp.Prompts.Deleted", prompt.Name], Tone = FlTone.Success });
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {
@@ -354,30 +403,21 @@ else
         }
         catch (Exception exception) when (McpProblems.Has(exception, McpProblems.PromptNotFound))
         {
-            (listMessage, done) = (L["Mcp.Prompts.Gone", prompt.Name], true);
+            (notice, done) = (L["Mcp.Prompts.Gone", prompt.Name], true);
         }
         catch (Exception exception) when (McpProblems.IsFailure(exception))
         {
-            dialogError = L["Mcp.Prompts.DeleteFailed"];
+            deleteError = L["Mcp.Prompts.DeleteFailed"];
         }
         finally
         {
             busy = false;
         }
 
-        if (!done)
+        if (done)
         {
-            return;
+            deleting = null;
+            await ReadAsync();
         }
-
-        deleting = null;
-        if (editing?.Id == prompt.Id)
-        {
-            New();
-        }
-
-        Announcer.Announce(listMessage!);
-        await ReadAsync();
-        focusAfterRender = listElement;
     }
 }

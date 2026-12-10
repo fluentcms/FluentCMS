@@ -4,7 +4,6 @@ using System.Text.Json.Nodes;
 using Bunit;
 using Bunit.TestDoubles;
 using FluentCMS.Admin.Api;
-using FluentCMS.Admin.Components;
 using FluentCMS.Admin.Fields;
 using FluentCMS.Admin.Lists;
 using FluentCMS.Admin.Pickers;
@@ -46,32 +45,53 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
 
     private static AdminPluginManifest Sample => AdminPluginManifestJson.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, AdminPluginManifest.FileName)));
 
-    [Fact]
-    public void TheSidebarShowsTheHalfsMenuItemWithTheLabelOfItsManifestWithoutLoadingIt()
-    {
-        var app = Load(enabled: true);
-
-        var link = app.Find(".shell-sidebar a.cms-nav-link[href='reviews']");
-        link.TextContent.Trim().ShouldBe("Reviews");
-        loader.Loads.ShouldBe(0);
-    }
+    private static AdminPluginManifest Half(string name) => AdminPluginManifestJson.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "halves", $"{name}.json")));
 
     [Fact]
-    public void TheMenuItemIsAbsentWhileThePluginIsDisabledOrTheUserLacksThePermission()
-    {
-        var app = Load(enabled: false);
-
-        app.FindAll(".shell-sidebar a.cms-nav-link[href='reviews']").ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void WithoutThePermissionTheMenuItemIsAbsentAndThePageAnswersNoAccessWithoutLoadingTheHalf()
+    public void WithoutThePermissionThePageAnswersNoAccessWithoutLoadingTheHalf()
     {
         var app = Load(enabled: true, route: "reviews", permitted: false);
 
-        app.FindAll(".shell-sidebar a.cms-nav-link[href='reviews']").ShouldBeEmpty();
         app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("No access"));
         loader.Loads.ShouldBe(0);
+    }
+
+    // The menu item's page is named by the item under its section; a page below it, which the half cannot name, has none.
+    [Theory]
+    [InlineData("reviews", new[] { "Content", "Reviews" })]
+    [InlineData("reviews/new", new string[0])]
+    public void APageOfAHalfThatAMenuItemLinksToIsNamedByTheItemInTheBreadcrumbs(string route, string[] expected)
+    {
+        var app = Load(enabled: true, route: route, also: ["reviews.notes.create"]);
+
+        app.WaitForAssertion(() => app.FindAll("header .fl-breadcrumb li").Select(item => item.TextContent.Trim()).ShouldBe(expected));
+    }
+
+    // The MCP and media halves name their pages' groups to the shell (#3610): the group links to its first item the user may
+    // open, here not the instance-only clients. The halves never finish loading, since the manifests name the crumbs.
+    [Theory]
+    [InlineData("mcp/prompts", new[] { "Administration", "MCP", "Prompts" }, "mcp/instructions")]
+    [InlineData("media/presets", new[] { "Media", "Image presets" }, "media")]
+    public void APageOfAHalfIsNamedUnderTheGroupItNamesInTheBreadcrumbs(string route, string[] expected, string link)
+    {
+        loader.Gate = new TaskCompletionSource();
+        Services.AddSingleton(new AdminPluginCatalog([Half("mcp"), Half("media")], []));
+
+        var app = Load(enabled: true, route: route, catalog: false, also: ["mcp.manage", "media.read", "media.presets.manage"], plugins: ["mcp", "media"]);
+
+        app.WaitForAssertion(() => app.FindAll("header .fl-breadcrumb li").Select(item => item.TextContent.Trim()).ShouldBe(expected));
+        app.Find("header .fl-breadcrumb a").GetAttribute("href").ShouldBe(link);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheSamplesNewReviewShowsOnlyWithTheCreatePermission(bool create)
+    {
+        var app = Load(enabled: true, route: "reviews", also: create ? ["reviews.notes.create"] : null);
+
+        app.WaitForAssertion(() => app.Find("main .fl-card dd").TextContent.ShouldBe("0"));
+        app.FindAll("main .fl-page-header__actions a[href='reviews/new']").Count.ShouldBe(create ? 1 : 0);
     }
 
     [Fact]
@@ -79,10 +99,10 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
     {
         var app = Load(enabled: true, route: "reviews");
 
-        app.WaitForAssertion(() => app.Find("main .cms-card p").TextContent.ShouldBe("0"));
+        app.WaitForAssertion(() => app.Find("main .fl-card dd").TextContent.ShouldBe("0"));
         Navigation.NavigateTo("");
         Navigation.NavigateTo("reviews");
-        app.WaitForAssertion(() => app.Find("main .cms-card p").TextContent.ShouldBe("0"));
+        app.WaitForAssertion(() => app.Find("main .fl-card dd").TextContent.ShouldBe("0"));
 
         loader.Loads.ShouldBe(1);
         Plugins.Assemblies.ShouldBe([typeof(ReviewsAdminPlugin).Assembly]);
@@ -106,36 +126,35 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
     }
 
     [Fact]
-    public void AHalfLoadedInOneSiteShowsNothingInASiteWhereItsPluginIsDisabled()
+    public async Task AHalfLoadedInOneSiteShowsNothingInASiteWhereItsPluginIsDisabled()
     {
         Management.AddSite(Shop, "Shop", "shop");
         Management.Grant(Shop, ["schema.read", Permission]);
         var app = Load(enabled: true, route: "reviews");
-        app.WaitForAssertion(() => app.Find("main .cms-card"));
+        app.WaitForAssertion(() => app.Find("main .fl-card__title"));
 
-        app.Find(".site-switcher select").Change(Shop.ToString("D"));
+        await app.InvokeAsync(() => Context.SwitchSiteAsync(Shop));
 
-        app.WaitForAssertion(() => Navigation.Uri.ShouldBe(Navigation.BaseUri));
-        app.FindAll(".shell-sidebar a.cms-nav-link[href='reviews']").ShouldBeEmpty();
         Plugins.Gate("reviews").ShouldBe(PluginPageGate.NotFound);
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("Page not found"));
     }
 
     [Fact]
-    public void AfterASwitchToASiteWhereTheUserLacksThePermissionThePageAnswersNoAccess()
+    public async Task AfterASwitchToASiteWhereTheUserLacksThePermissionThePageAnswersNoAccess()
     {
         Management.AddSite(Shop, "Shop", "shop");
         Management.Plugins[Shop] = [Plugin("reviews", enabled: true)];
         var app = Load(enabled: true, route: "reviews");
-        app.WaitForAssertion(() => app.Find("main .cms-card"));
+        app.WaitForAssertion(() => app.Find("main .fl-card__title"));
 
-        app.Find(".site-switcher select").Change(Shop.ToString("D"));
+        await app.InvokeAsync(() => Context.SwitchSiteAsync(Shop));
 
         app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("No access"));
         Navigation.Uri.ShouldEndWith("/reviews");
     }
 
     [Fact]
-    public void AfterASwitchToASiteWhereThePluginIsEnabledItsPageLoadsTheHalf()
+    public async Task AfterASwitchToASiteWhereThePluginIsEnabledItsPageLoadsTheHalf()
     {
         Management.AddSite(Shop, "Shop", "shop", isDefault: true);
         Management.Grant(Shop, ["schema.read", Permission]);
@@ -144,9 +163,9 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
         app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("Page not found"));
         loader.Loads.ShouldBe(0);
 
-        app.Find(".site-switcher select").Change(Shop.ToString("D"));
+        await app.InvokeAsync(() => Context.SwitchSiteAsync(Shop));
 
-        app.WaitForAssertion(() => app.Find("main .cms-card p").TextContent.ShouldBe("0"));
+        app.WaitForAssertion(() => app.Find("main .fl-card dd").TextContent.ShouldBe("0"));
         loader.Loads.ShouldBe(1);
     }
 
@@ -160,12 +179,12 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
         loader.Loads.ShouldBe(0);
         failing = false;
 
-        app.FindAll("main fluent-button").Single(button => button.TextContent.Trim() == "Try again").Click();
+        app.FindAll("main button").Single(button => button.TextContent.Trim() == "Try again").Click();
 
-        app.WaitForAssertion(() => app.Find("main .cms-card p").TextContent.ShouldBe("0"), TimeSpan.FromSeconds(10));
+        app.WaitForAssertion(() => app.Find("main .fl-card dd").TextContent.ShouldBe("0"), TimeSpan.FromSeconds(10));
         var history = Services.GetRequiredService<BunitNavigationManager>().History;
         history.Where(entry => entry.Options.ReplaceHistoryEntry).ShouldHaveSingleItem().Uri.ShouldEndWith("reviews");
-        Document.Invocations.Count(call => call.Identifier == "focusHeading").ShouldBe(0);
+        HeadingFocuses().ShouldBe(0);
         loader.Loads.ShouldBe(1);
     }
 
@@ -180,9 +199,9 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
 
         await app.InvokeAsync(() => Context.UseLocaleAsync("fr"));
 
-        app.WaitForAssertion(() => app.Find("main .cms-card p").TextContent.ShouldBe("0"), TimeSpan.FromSeconds(10));
+        app.WaitForAssertion(() => app.Find("main .fl-card dd").TextContent.ShouldBe("0"), TimeSpan.FromSeconds(10));
         Context.Status.ShouldBe(ShellStatus.Ready);
-        Document.Invocations.Count(call => call.Identifier == "focusHeading").ShouldBe(0);
+        HeadingFocuses().ShouldBe(0);
         loader.Loads.ShouldBe(1);
     }
 
@@ -202,7 +221,7 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
 
         held.SetResult();
 
-        app.WaitForAssertion(() => app.Find("main .cms-card p").TextContent.ShouldBe("0"), TimeSpan.FromSeconds(10));
+        app.WaitForAssertion(() => app.Find("main .fl-card dd").TextContent.ShouldBe("0"), TimeSpan.FromSeconds(10));
         switching.IsCompletedSuccessfully.ShouldBeTrue();
         loader.Loads.ShouldBe(1);
     }
@@ -226,7 +245,6 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
         (await cells.CellForAsync("rating", Token)).ShouldBe(typeof(RatingCell));
         (await filters.FindAsync(rating, Token)).ShouldNotBeNull().Operators.ShouldBe([FilterOperator.Equal, FilterOperator.GreaterThan]);
         editors.Find("rating").ShouldNotBeNull().Editor.ShouldBe(typeof(RatingEditor));
-        editors.Find("text").ShouldNotBeNull().Editor.ShouldBe(typeof(TextFieldEditor));
         loader.Loads.ShouldBe(1);
     }
 
@@ -274,8 +292,8 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
         var app = Load(enabled: true, route: "reviews");
 
         app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("This page could not load"));
-        app.FindAll("main fluent-button").Single(button => button.TextContent.Trim() == "Try again").Click();
-        app.WaitForAssertion(() => app.Find("main .cms-card p").TextContent.ShouldBe("0"));
+        app.FindAll("main button").Single(button => button.TextContent.Trim() == "Try again").Click();
+        app.WaitForAssertion(() => app.Find("main .fl-card dd").TextContent.ShouldBe("0"));
         loader.Loads.ShouldBe(2);
     }
 
@@ -298,7 +316,7 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
 
         (await picker).ShouldBeOfType<SampleMediaPicker>();
         (await editor).ShouldNotBeNull();
-        app.WaitForAssertion(() => app.Find("main .cms-card p").TextContent.ShouldBe("0"));
+        app.WaitForAssertion(() => app.Find("main .fl-card dd").TextContent.ShouldBe("0"));
         loader.Loads.ShouldBe(1);
         ReviewsAdminPlugin.ConfiguredFor(Services.GetRequiredService<ListFilterRegistry>()).ShouldBe(1);
     }
@@ -375,32 +393,16 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
     }
 
     [Fact]
-    public void AHalfOutsideTheAdminRangeIsListedOnTheErrorPageAndTheRestOfTheAdminWorks()
-    {
-        var later = Sample with { Name = "later", AdminRange = "[2.0.0,3.0.0)" };
-        Services.AddSingleton(new AdminPluginCatalog([], [new PluginProblem(PluginProblemKind.OutOfRange, later.Name, later.Assembly, later.AdminRange)]));
-
-        var app = Load(enabled: true, catalog: false);
-        app.Find("main a[href='system/plugins']").TextContent.ShouldBe("Some plugin admin parts of this admin are not loaded.");
-        Navigation.NavigateTo("system/plugins");
-
-        app.WaitForAssertion(() => app.Find("main li").TextContent.ShouldBe(
-            $"later (FluentCMS.Admin.Plugins.Sample): it was built for the admin versions [2.0.0,3.0.0), and this admin is {AdminPluginCatalog.RunningVersion.ToString(3)}."));
-        app.FindAll(".shell-sidebar a.cms-nav-link").ShouldNotBeEmpty();
-    }
-
-    [Fact]
     public void APageTheRendererCannotCreateShowsAnErrorInTheLayoutAndTheRestOfTheAdminWorks()
     {
         var app = Load(enabled: true, route: "reviews/misinjected");
 
         app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("This page could not be shown"));
-        app.Find(".shell-sidebar a.cms-nav-link[href='reviews']");
         NotCreated().ShouldBe([$"{typeof(MisinjectedPage).FullName}.Api"]);
 
         Navigation.NavigateTo("reviews");
 
-        app.WaitForAssertion(() => app.Find("main .cms-card p").TextContent.ShouldBe("0"));
+        app.WaitForAssertion(() => app.Find("main .fl-card dd").TextContent.ShouldBe("0"));
     }
 
     // A half has the user's formats through the contract (spec 4.17): the moment of the page in the time zone and the culture
@@ -416,33 +418,6 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
         var expected = TimeZoneInfo.ConvertTime(ReviewPage.Written, zone).DateTime.ToString("g", System.Globalization.CultureInfo.GetCultureInfo("de-DE"));
         app.WaitForAssertion(() => app.Find("main .review-written time").TextContent.ShouldBe(expected));
         app.Find("main .review-written").TextContent.ShouldEndWith("Pacific/Kiritimati");
-    }
-
-    [Fact]
-    public void AFieldEditorTheRendererCannotCreateGivesWayToTheReadOnlyValueAndTheOtherFieldsAreEdited()
-    {
-        Management.SetTypes(MainSite, Type("note", fields: [Field("title"), Field("stars", "rating")]));
-        var app = Load(enabled: true, route: "content/note/new", manifest: Sample with { FieldEditors = [new() { Type = typeof(MisinjectedEditor).FullName!, FieldType = "rating" }] });
-
-        app.WaitForAssertion(() => app.Find("[data-field='stars'] .content-json"));
-        app.FindAll("[data-field='stars'] input").ShouldBeEmpty();
-        app.Find("[data-field='title'] input").Input("Hello");
-        app.WaitForAssertion(() => app.Find("[data-field='title'] input").GetAttribute("value").ShouldBe("Hello"));
-        NotCreated().ShouldBe([$"{typeof(MisinjectedEditor).FullName}.Api"]);
-    }
-
-    [Fact]
-    public void AListCellTheRendererCannotCreateGivesWayToTheValueAsTextAndTheListWorks()
-    {
-        Management.SetTypes(MainSite, Type("note", fields: [Field("title"), Field("stars", "rating")]));
-        Management.Entries["note"] = [new JsonObject { ["id"] = "0193a1b2-0000-7000-8000-000000000001", ["status"] = "draft", ["locale"] = "en", ["version"] = 1, ["title"] = "Hello", ["stars"] = 4 }];
-        var app = Load(enabled: true, route: "content/note?columns=title,stars", manifest: Sample with { ListCells = [new() { Type = typeof(MisinjectedCell).FullName!, FieldType = "rating" }] });
-
-        app.WaitForAssertion(() => app.FindAll("main tbody .cms-list-cell-text").Select(cell => cell.TextContent).ShouldBe(["4"]));
-        app.Find("main tbody").TextContent.ShouldContain("Hello");
-        app.FindAll("fluent-button").First(button => button.TextContent.Trim() == "Add filter").Click();
-        app.WaitForAssertion(() => app.FindComponents<CmsSelect>().Single(input => input.Instance.Label == "Field").Instance.Options.Select(option => option.Value).ShouldContain("stars"));
-        NotCreated().ShouldBe([$"{typeof(MisinjectedCell).FullName}.Api"]);
     }
 
     [Theory]
@@ -468,7 +443,7 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
         }),
     ];
 
-    private IRenderedComponent<AdminApp> Load(bool enabled, string route = "", bool catalog = true, bool permitted = true, bool ready = true, AdminPluginManifest? manifest = null)
+    private IRenderedComponent<AdminApp> Load(bool enabled, string route = "", bool catalog = true, bool permitted = true, bool ready = true, AdminPluginManifest? manifest = null, string[]? also = null, string[]? plugins = null)
     {
         if (catalog)
         {
@@ -477,8 +452,8 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
 
         Services.AddSingleton<ILogger<AdminPlugins>>(log);
         Services.AddScoped<IAdminAssemblyLoader>(_ => loader);
-        Management.Grant(MainSite, permitted ? ["schema.read", Permission] : ["schema.read"]);
-        Management.Plugins[MainSite] = [Plugin("reviews", enabled)];
+        Management.Grant(MainSite, [.. permitted ? ["schema.read", Permission] : (string[])["schema.read"], .. also ?? []]);
+        Management.Plugins[MainSite] = [.. (plugins ?? ["reviews"]).Select(name => Plugin(name, enabled))];
         Start();
         Navigation.NavigateTo(route);
         var app = Render<AdminApp>();

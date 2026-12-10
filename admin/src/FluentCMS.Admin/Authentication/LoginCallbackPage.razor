@@ -1,38 +1,44 @@
 @* The redirect URI of the admin's client: {admin base}/authentication/login-callback (spec 2.4). It redeems the code of the
    sign-in this tab started and returns to the route the user was on, replacing itself in the history, so that the code is
    neither kept nor sent again. Only the code, the state and the error are read from the query, never a place to go.
-   It acts and shows something only at its own address: the router draws it again at the route it returned to while it
-   waits for that route's OnNavigateAsync, as for the lazy administration assembly, and a second completion there would
-   find no state and fail. *@
+   It acts only at its own address: the router draws it again at the route it returned to while it waits for that route's
+   OnNavigateAsync, as for the lazy administration assembly, and a second completion there would find no state and fail.
+   There it goes on showing that the sign-in completes, and elsewhere it shows nothing. Like the gate's pages, it is drawn
+   outside the shell. A signed-in tab reaches its address only by a navigation inside the app, since every sign-in leaves
+   the page: it goes home, and nothing of the tab's sign-in is read or removed. *@
 @page "/authentication/login-callback"
+@layout SignInLayout
 @using FluentCMS.Admin.Authentication
 @inject IAdminSession Session
 @inject NavigationManager Navigation
 @inject IStringLocalizer<AdminResources> L
 
-@if (AtCallback)
+@if (AtCallback || returned)
 {
     @if (failure is { } reason)
     {
-        <h1 tabindex="-1">@L["Authentication.Callback.FailedHeading"]</h1>
-        <p>@L[$"Authentication.Callback.{reason}"]</p>
-        @if (reason == SignInFailure.StorageRefused)
-        {
-            <CmsButton Appearance="CmsButtonAppearance.Primary" OnClick="StartAgain">@L["Authentication.Callback.StartAgain"]</CmsButton>
-        }
-        else
-        {
-            <CmsButton Appearance="CmsButtonAppearance.Primary" OnClick="SignInAgainAsync">@L["Authentication.Callback.SignInAgain"]</CmsButton>
-        }
+        <StateCard Standalone Icon="FlIcons.CircleAlert" Heading="@L["Authentication.Callback.FailedHeading"]" Text="@L[$"Authentication.Callback.{reason}"]">
+            <Actions>
+                @if (reason == SignInFailure.StorageRefused)
+                {
+                    <FlButton Variant="FlButtonVariant.Primary" OnClick="StartAgain">@L["Authentication.Callback.StartAgain"]</FlButton>
+                }
+                else
+                {
+                    <FlButton Variant="FlButtonVariant.Primary" OnClick="SignInAgainAsync">@L["Authentication.Callback.SignInAgain"]</FlButton>
+                }
+            </Actions>
+        </StateCard>
     }
     else
     {
-        <h1 tabindex="-1">@L["Authentication.Callback.Completing"]</h1>
+        <StateCard Standalone Spin Icon="FlIcons.LoaderCircle" Heading="@L["Authentication.Callback.Completing"]" />
     }
 }
 
 @code {
     private SignInFailure? failure;
+    private bool returned;
 
     [SupplyParameterFromQuery(Name = "code")]
     public string? Code { get; set; }
@@ -60,9 +66,17 @@
             return;
         }
 
+        if (Session.User is not null)
+        {
+            returned = true;
+            Navigation.NavigateTo("", replace: true);
+            return;
+        }
+
         var completion = await Session.CompleteSignInAsync(Code, State, Error, CancellationToken.None);
         if (completion.ReturnRoute is { } route)
         {
+            returned = true;
             Navigation.NavigateTo(route, replace: true);
             return;
         }

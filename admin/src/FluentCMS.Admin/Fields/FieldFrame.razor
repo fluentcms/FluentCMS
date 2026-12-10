@@ -1,0 +1,173 @@
+@* The frame of a field as a core editor draws it (admin/design/entry-fields.html), with the parts the form gives the editor
+   (FieldParts): its place in the grid, the mark after its label and its actions. A field of one control is the library's
+   field, which wires its label, error, help and counter to the control; the editor's note joins the help, and what follows
+   them stands with the field's actions. A group is the library's field as a group, which takes focus itself through its id
+   when the editor has no control to take it. A field without a label, as a switch that carries its own, and a group that
+   holds other fields' editors are written by hand on the library's classes: the library's field would take the bare
+   controls of those editors, such as a switch, into its group. The parts are named after the control's id, as the library
+   names them. It is public because Razor finds only a public component in markup. *@
+@using Microsoft.Extensions.DependencyInjection
+@inject IStringLocalizer<AdminResources> L
+@inject IServiceProvider Services
+
+@if (IsLibraryField)
+{
+    <FlField class="@Parts?.Class" Label="@(Label!)" Group="@Group" For="@Id" id="@(Focusable ? Id : null)" tabindex="@(Focusable ? "-1" : null)"
+             Required="@Required" Error="@Error" Help="@JoinedHelp" Hint="@Meta"
+             Mark="@(Parts?.Mark is null ? null : FlIcons.Globe)" MarkText="@MarkText"
+             Actions="@FieldActions">
+        @ChildContent
+    </FlField>
+}
+else
+{
+    @* A frame that takes focus itself carries the field's id, which a summary of problems links to. *@
+    <div @ref="element"
+         id="@(Focusable ? Id : null)"
+         class="@(Parts?.Class is { Length: > 0 } placed ? "fl-field " + placed : "fl-field")"
+         role="@(Group ? "group" : null)"
+         aria-labelledby="@(Group ? LabelId(Id) : null)"
+         aria-describedby="@(Group ? DescribedBy(Id, Error, Help, Note, Meta) : null)"
+         aria-invalid="@(Group && Error is not null ? "true" : null)"
+         tabindex="@(Focusable ? "-1" : null)">
+        @if (Label is not null)
+        {
+            @if (Group)
+            {
+                <div class="fl-field__label" id="@LabelId(Id)">@Label@LabelMarks</div>
+            }
+            else
+            {
+                <label class="fl-field__label" for="@Id">@Label@LabelMarks</label>
+            }
+        }
+        @ChildContent
+        @if (Error is not null)
+        {
+            <p class="fl-field__error" id="@ErrorId(Id)"><FlIcon Icon="FlIcons.CircleAlert" Size="FlSize.Small" />@Error</p>
+        }
+        @if (Shown(Help) is { } help)
+        {
+            <p class="fl-field__help" id="@HelpId(Id)">@help</p>
+        }
+        @if (Note is not null)
+        {
+            <p class="fl-field__help" id="@NoteId(Id)">@Note</p>
+        }
+        @After
+        @if (!DrawsActions && Parts?.Actions is { } actions)
+        {
+            <div class="fl-cluster">@actions</div>
+        }
+        @if (Meta is not null)
+        {
+            <span class="@(MetaOver ? "fl-field__meta fl-field__meta--over" : "fl-field__meta")" id="@MetaId(Id)">@Meta</span>
+        }
+    </div>
+}
+
+@code {
+    private ElementReference element;
+
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = "";
+
+    [Parameter]
+    public string? Label { get; set; }
+
+    [Parameter]
+    public bool Group { get; set; }
+
+    [Parameter]
+    public bool Required { get; set; }
+
+    [Parameter]
+    public string? Error { get; set; }
+
+    [Parameter]
+    public string? Help { get; set; }
+
+    [Parameter]
+    public string? Note { get; set; }
+
+    [Parameter]
+    public string? Meta { get; set; }
+
+    [Parameter]
+    public bool MetaOver { get; set; }
+
+    [Parameter]
+    public bool Focusable { get; set; }
+
+    // The group holds the editors of other fields, whose bare controls the library's field would take into its group.
+    [Parameter]
+    public bool HoldsEditors { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter]
+    public RenderFragment? After { get; set; }
+
+    // The editor draws the field's actions itself, beside buttons of its own.
+    [Parameter]
+    public bool DrawsActions { get; set; }
+
+    [CascadingParameter]
+    private FieldParts? Parts { get; set; }
+
+    // The library's field shows a counter of its own control, so a counter of the editor's, which may be over, needs this frame.
+    private bool IsLibraryField => Label is not null && !MetaOver && (Group ? !HoldsEditors : !Focusable);
+
+    // The form marks only a field with a value per locale, which the library's field draws from its icon and text.
+    private string? MarkText => Parts?.Mark is null ? null : L["Content.Field.PerLocale"].Value;
+
+    private RenderFragment LabelMarks => @<text>@if (Required)
+        {
+            @(" ")<span class="fl-field__required" aria-hidden="true">*</span>
+        }@Parts?.Mark</text>;
+
+    private string? JoinedHelp => (Shown(Help), Note) switch
+    {
+        ({ } help, { } note) => help + " " + note,
+        (var help, var note) => help ?? note,
+    };
+
+    private RenderFragment? FieldActions => (After, DrawsActions ? null : Parts?.Actions) switch
+    {
+        (null, null) => null,
+        (var after, var actions) => @<text>@after@actions</text>,
+    };
+
+    // The document's interop is asked for only here, so that a host that renders the frame without focusing it needs none.
+    public ValueTask FocusAsync() =>
+        !Focusable ? ValueTask.CompletedTask
+        : IsLibraryField ? Services.GetRequiredService<DocumentInterop>().FocusAsync(Id)
+        : element.Context is not null ? element.FocusAsync() : ValueTask.CompletedTask;
+
+    // A help of the schema may be blank, which is no help.
+    internal static string? Shown(string? help) => string.IsNullOrWhiteSpace(help) ? null : help;
+
+    internal static string LabelId(string id) => id + "__label";
+
+    internal static string ErrorId(string id) => id + "__error";
+
+    internal static string HelpId(string id) => id + "__help";
+
+    internal static string NoteId(string id) => id + "__note";
+
+    internal static string MetaId(string id) => id + "__meta";
+
+    // As the library orders a field's description: the error first, then the help and the counter.
+    internal static string? DescribedBy(string id, string? error, string? help, string? note, string? meta)
+    {
+        var ids = string.Join(' ', new[]
+        {
+            error is null ? null : ErrorId(id),
+            Shown(help) is null ? null : HelpId(id),
+            note is null ? null : NoteId(id),
+            meta is null ? null : MetaId(id),
+        }.OfType<string>());
+        return ids.Length == 0 ? null : ids;
+    }
+}

@@ -1,125 +1,155 @@
 using Bunit;
-using FluentCMS.Admin.Components;
 using FluentCMS.Admin.Pickers;
+using FluentCMS.Components;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Shouldly;
 using Xunit;
 
 namespace FluentCMS.Plugins.Media.Admin.Tests;
 
+// What the picker answers for one file and for several, the types it is held to, and an upload inside it.
 public sealed class MediaPickerTests : MediaTestContext
 {
+    public MediaPickerTests() => UseComponents();
+
     private static CancellationToken Token => Xunit.TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task ActivatingAnAssetChoosesItAndThePickerAnswersOnceTheDialogHasClosed()
+    public async Task OneFileIsChosenByItsRadioButtonAndChooseAnswersIt()
     {
-        Library.AddAsset("logo.png", title: "Logo");
+        Library.AddAsset("logo.png");
         var beach = Library.AddAsset("beach.jpg", mimeType: "image/jpeg");
-
         var (picked, host) = Open(new MediaPickerRequest());
-        host.WaitForAssertion(() => host.FindAll(".media-tile").Count.ShouldBe(2));
-        host.Find("fluent-dialog").GetAttribute("aria-label").ShouldBe("Choose an asset");
+        host.WaitForAssertion(() => host.FindAll(".fl-tile-grid__check input[type=radio]").Count.ShouldBe(2));
 
-        host.FindAll(".media-tile-open")[1].Click();
+        await host.InvokeAsync(() => host.FindAll(".fl-tile-grid__check input")[1].Change(true));
+        host.WaitForAssertion(() => host.Find(".fl-dialog__status").TextContent.ShouldBe("beach.jpg chosen"));
         picked.IsCompleted.ShouldBeFalse();
-        await CloseAsync(host);
+        await host.InvokeAsync(() => Button(host, "Choose").Click());
 
         var item = (await picked).ShouldNotBeNull().ShouldHaveSingleItem();
-        item.Id.ShouldBe(beach);
-        item.FileName.ShouldBe("beach.jpg");
-        item.MimeType.ShouldBe("image/jpeg");
-        item.ThumbnailUrl.ShouldBe($"/media/{beach:D}/thumbnail/beach.jpg");
-        Overlays.Shown.ShouldBeEmpty();
+        (item.Id, item.FileName, item.MimeType, item.ThumbnailUrl).ShouldBe((beach, "beach.jpg", "image/jpeg", $"/media/{beach:D}/thumbnail/beach.jpg"));
+        host.WaitForAssertion(() => Overlays.Shown.ShouldBeEmpty());
+    }
+
+    // Escape, the close button and the backdrop: the library reports the close, and the picker leaves the page once.
+    [Fact]
+    public async Task AClosedByThePageAnswersNullAndLeavesThePage()
+    {
+        Library.AddAsset("logo.png");
+        var (picked, host) = Open(new MediaPickerRequest());
+        host.WaitForAssertion(() => host.FindAll(".fl-tile-grid__action").Count.ShouldBe(1));
+        var dialog = host.FindComponent<FlDialog>();
+
+        await host.InvokeAsync(async () =>
+        {
+            await dialog.Instance.OpenChanged.InvokeAsync(false);
+            await dialog.Instance.OnClose.InvokeAsync();
+        });
+
+        (await picked).ShouldBeNull();
+        host.WaitForAssertion(() => Overlays.Shown.ShouldBeEmpty());
     }
 
     [Fact]
-    public async Task APickerOfSeveralStartsWithTheChosenAssetsAndKeepsTheOrderTheyWereChosenIn()
+    public async Task SeveralFilesKeepTheOrderTheyWereChosenInWithThoseChosenBefore()
     {
         var first = Library.AddAsset("a.png");
         var second = Library.AddAsset("b.png");
         var third = Library.AddAsset("c.png");
-
-        var (picked, host) = Open(new MediaPickerRequest { Multiple = true, Selected = [second, first], Locale = "fr" });
-        host.WaitForAssertion(() => host.Markup.ShouldContain("2 assets chosen"));
-        host.Find("fluent-dialog").GetAttribute("aria-label").ShouldBe("Choose assets");
-        host.WaitForAssertion(() => host.FindAll(".media-tile-check").Count.ShouldBe(3));
-        Library.Requests.Where(request => request.Path == $"media/{second:D}").ShouldHaveSingleItem().Locale.ShouldBe("fr");
-        host.FindAll(".media-tile-check")[0].Change(false);
-        host.FindAll(".media-tile-check")[2].Change(true);
-        host.FindAll(".media-tile-check")[0].Change(true);
-        Button(host, "Choose").Click();
-        await CloseAsync(host);
-
-        (await picked).ShouldNotBeNull().Select(item => item.Id).ShouldBe([second, third, first]);
-    }
-
-    [Fact]
-    public async Task AnAssetChosenBeforeThatCannotBeReadStaysChosenWithItsIdOnly()
-    {
         var gone = Guid.NewGuid();
-        var first = Library.AddAsset("a.png");
-        var second = Library.AddAsset("b.png");
+        var (picked, host) = Open(new MediaPickerRequest { Multiple = true, Selected = [gone, second], Locale = "fr" });
+        host.WaitForAssertion(() => host.Find(".fl-dialog__status").TextContent.ShouldBe("2 chosen"));
+        host.WaitForAssertion(() => host.FindAll(".fl-tile-grid__check input[type=checkbox]").Count.ShouldBe(3));
 
-        var (picked, host) = Open(new MediaPickerRequest { Multiple = true, Selected = [gone, first] });
-        host.WaitForAssertion(() => host.FindAll(".media-tile-check").Count.ShouldBe(2));
-        host.Markup.ShouldContain("2 assets chosen");
-        host.FindAll(".media-tile-check")[1].Change(true);
-        Button(host, "Choose").Click();
-        await CloseAsync(host);
+        await host.InvokeAsync(() => host.FindAll(".fl-tile-grid__check input")[2].Change(true));
+        await host.InvokeAsync(() => host.FindAll(".fl-tile-grid__check input")[0].Change(true));
+        await host.InvokeAsync(() => Button(host, "Choose 4").Click());
 
         var items = (await picked).ShouldNotBeNull();
-        items.Select(item => item.Id).ShouldBe([gone, first, second]);
+        items.Select(item => item.Id).ShouldBe([gone, second, third, first]);
         items[0].FileName.ShouldBeEmpty();
+        Library.Requests.Where(request => request.Path == $"media/{second:D}").ShouldAllBe(request => request.Locale == "fr");
     }
 
     [Fact]
-    public async Task AChoiceMadeWhileTheAssetsChosenBeforeAreReadIsKept()
+    public async Task APickerOfImagesReadsOnlyImagesAndItsUploadRefusesAnotherTypeInItsRow()
     {
-        var before = Library.AddAsset("a.png");
-        var ticked = Library.AddAsset("b.png");
-        var held = new TaskCompletionSource();
-        Library.BeforeAnswer = request => request.Path == $"media/{before:D}" ? held.Task : Task.CompletedTask;
+        Admin.Grant(MediaPermissions.Upload);
+        Library.AddAsset("logo.png");
+        Library.AddAsset("guide.pdf", mimeType: "application/pdf");
+        var (picked, host) = Open(new MediaPickerRequest { Accept = ["image/*"] });
+        host.WaitForAssertion(() => host.FindAll(".fl-tile-grid__action").Select(name => name.TextContent).ShouldBe(["logo.png"]));
+        Library.Requests.Last(request => request.Path.StartsWith("media?", StringComparison.Ordinal)).Path.ShouldContain("type=image%2F%2A");
+        host.Find(".fl-dialog__title").TextContent.ShouldBe("Choose an image");
+        host.Markup.ShouldContain("This field takes one image.");
+        var zone = host.Find(".fl-toolbar .fl-file-drop-zone__input");
+        zone.GetAttribute("accept").ShouldBe("image/*");
+        host.Find("[data-fl-file-paste]").GetAttribute("data-fl-file-drop").ShouldBe(zone.Id);
 
-        var (picked, host) = Open(new MediaPickerRequest { Multiple = true, Selected = [before] });
-        host.WaitForAssertion(() => host.FindAll(".media-tile-check").Count.ShouldBe(2));
-        host.FindAll(".media-tile-check")[1].Change(true);
-        held.SetResult();
-        host.WaitForAssertion(() => host.Markup.ShouldContain("2 assets chosen"));
+        host.FindComponent<InputFile>().UploadFiles(
+            InputFileContent.CreateFromText("%PDF", "manual.pdf", contentType: "application/pdf"),
+            InputFileContent.CreateFromText("png", "photo.png", contentType: "image/png"));
 
-        Button(host, "Choose").Click();
-        await CloseAsync(host);
-        (await picked).ShouldNotBeNull().Select(item => item.Id).ShouldBe([before, ticked]);
+        host.WaitForAssertion(() => host.FindAll(".fl-file-drop-zone__file--done").Count.ShouldBe(1));
+        host.Find(".fl-file-drop-zone__file--failed .fl-file-drop-zone__error").TextContent.ShouldContain("This field does not take this type.");
+        Library.Uploads.Select(upload => upload.FileName).ShouldBe(["photo.png"]);
+        host.WaitForAssertion(() => host.FindAll(".fl-tile-grid__action").Count.ShouldBe(2));
+
+        // A closed picker leaves the page, so nothing of it takes a drop or a paste any more.
+        await host.InvokeAsync(() => Button(host, "Cancel").Click());
+        (await picked).ShouldBeNull();
+        host.WaitForAssertion(() => Overlays.Shown.ShouldBeEmpty());
+    }
+
+    // A name chooses its file and opens no panel.
+    [Fact]
+    public void ANameOpensNoDialog()
+    {
+        Library.AddAsset("logo.png");
+        var (_, host) = Open(new MediaPickerRequest());
+
+        host.WaitForAssertion(() => host.FindAll(".fl-tile-grid__action").Count.ShouldBe(1));
+        host.Find(".fl-tile-grid__action").HasAttribute("aria-haspopup").ShouldBeFalse();
     }
 
     [Fact]
-    public void AReadInTheRequestsLocaleThatFailsKeepsThePickerOpen()
+    public void AnEmptyFolderOfAPickerOfImagesSaysItHasNoImage()
+    {
+        Admin.Grant(MediaPermissions.Upload);
+        var (_, host) = Open(new MediaPickerRequest { Accept = ["image/*"] });
+
+        host.WaitForAssertion(() => host.Find(".fl-empty-state__title").TextContent.ShouldBe("This folder has no image."));
+        host.Find(".fl-empty-state__text").TextContent.ShouldBe("Upload one here, or open another folder.");
+    }
+
+    [Fact]
+    public void TheUploadShowsOnlyForACallerWhoMayUpload()
+    {
+        Library.AddAsset("logo.png");
+        var (_, host) = Open(new MediaPickerRequest());
+        host.WaitForAssertion(() => host.FindAll(".fl-tile-grid__action").Count.ShouldBe(1));
+        host.FindComponents<FlFileDropZone>().ShouldBeEmpty();
+        host.FindAll("[data-fl-file-paste]").ShouldBeEmpty();
+        host.Find("[data-fl-file-drop]").GetAttribute("data-fl-file-drop").ShouldBe("");
+        host.FindAll("button").ShouldNotContain(button => button.TextContent.Trim() == "Upload files");
+    }
+
+    [Fact]
+    public async Task AChoiceThatCannotBeReadInTheRequestsLocaleKeepsThePickerOpen()
     {
         var logo = Library.AddAsset("logo.png");
         var (picked, host) = Open(new MediaPickerRequest { Locale = "fr" });
-        host.WaitForAssertion(() => host.FindAll(".media-tile-check").Count.ShouldBe(1));
-        host.FindAll(".media-tile-check")[0].Change(true);
+        host.WaitForAssertion(() => host.FindAll(".fl-tile-grid__check input").Count.ShouldBe(1));
+        await host.InvokeAsync(() => host.Find(".fl-tile-grid__check input").Change(true));
         Library.BeforeAnswer = request => request.Path == $"media/{logo:D}" ? throw new HttpRequestException("offline") : Task.CompletedTask;
 
-        Button(host, "Choose").Click();
+        await host.InvokeAsync(() => Button(host, "Choose").Click());
 
-        host.WaitForAssertion(() => host.Find("[role=alert]").TextContent.ShouldBe("The chosen assets could not be read. Try again."));
-        host.FindComponent<CmsDialog>().Instance.Open.ShouldBeTrue();
+        host.WaitForAssertion(() => host.Find("[role=alert]").TextContent.ShouldContain("The chosen assets could not be read. Try again."));
+        host.FindComponent<FlDialog>().Instance.Open.ShouldBeTrue();
         picked.IsCompleted.ShouldBeFalse();
-    }
-
-    [Fact]
-    public async Task ClosingWithoutAChoiceAnswersNull()
-    {
-        Library.AddAsset("logo.png");
-        var (picked, host) = Open(new MediaPickerRequest());
-        host.WaitForAssertion(() => host.FindAll(".media-tile").Count.ShouldBe(1));
-
-        Button(host, "Cancel").Click();
-        await CloseAsync(host);
-
-        (await picked).ShouldBeNull();
-        Overlays.Shown.ShouldBeEmpty();
     }
 
     [Fact]
@@ -135,59 +165,12 @@ public sealed class MediaPickerTests : MediaTestContext
         Overlays.Shown.ShouldBeEmpty();
     }
 
-    [Fact]
-    public async Task APickerOfImagesShowsNoPdfAndItsUploadRefusesOneBeforeSendingIt()
+    private (Task<IReadOnlyList<MediaPickerItem>?> Picked, IRenderedComponent<IComponent> Host) Open(MediaPickerRequest request)
     {
-        Admin.Grant(MediaPermissions.Upload);
-        Library.AddAsset("logo.png");
-        Library.AddAsset("guide.pdf", mimeType: "application/pdf");
-
-        var (picked, host) = Open(new MediaPickerRequest { Accept = ["image/*"] });
-        host.WaitForAssertion(() => host.FindAll(".media-tile").Count.ShouldBe(1));
-        host.Find(".media-tile-name").TextContent.ShouldBe("logo.png");
-        Library.Requests.Last(request => request.Path.StartsWith("media?", StringComparison.Ordinal)).Path.ShouldContain("type=image%2F%2A");
-
-        host.FindComponent<CmsFileDropZone>().Instance.Accept.ShouldBe("image/*");
-        host.FindComponent<InputFile>().UploadFiles(
-            InputFileContent.CreateFromText("%PDF", "manual.pdf", contentType: "application/pdf"),
-            InputFileContent.CreateFromText("png", "photo.png", contentType: "image/png"));
-
-        host.WaitForAssertion(() => host.FindAll(".media-upload-done").Count.ShouldBe(1));
-        host.Find(".media-upload-refused .media-upload-name").TextContent.ShouldBe("manual.pdf");
-        host.Find(".media-upload-refused .media-upload-reason").TextContent.ShouldBe("Its type is not one this field takes.");
-        Library.Uploads.Select(upload => upload.FileName).ShouldBe(["photo.png"]);
-        host.WaitForAssertion(() => host.FindAll(".media-tile").Count.ShouldBe(2));
-
-        Button(host, "Cancel").Click();
-        await CloseAsync(host);
-        (await picked).ShouldBeNull();
-    }
-
-    [Fact]
-    public void TheUploadShowsOnlyForACallerWhoMayUpload()
-    {
-        Library.AddAsset("logo.png");
-        var (_, host) = Open(new MediaPickerRequest());
-        host.WaitForAssertion(() => host.FindAll(".media-tile").Count.ShouldBe(1));
-        host.FindComponents<MediaUpload>().ShouldBeEmpty();
-
-        Admin.Grant(MediaPermissions.Upload);
-        var (_, allowed) = Open(new MediaPickerRequest());
-        allowed.WaitForAssertion(() => allowed.FindComponents<MediaUpload>().ShouldHaveSingleItem());
-    }
-
-    private (Task<IReadOnlyList<MediaPickerItem>?> Picked, IRenderedComponent<Microsoft.AspNetCore.Components.IComponent> Host) Open(MediaPickerRequest request)
-    {
-        Overlays.Shown.Clear();
         var picked = new MediaPicker(Overlays).PickAsync(request, Token);
         return (picked, Render(Overlays.Host));
     }
 
-    // The dialog's close, which the browser reports once the dialog has hidden and given focus back.
-    private static Task CloseAsync(IRenderedComponent<Microsoft.AspNetCore.Components.IComponent> host)
-    {
-        var dialog = host.FindComponent<CmsDialog>();
-        host.WaitForAssertion(() => dialog.Instance.Open.ShouldBeFalse());
-        return host.InvokeAsync(() => dialog.Instance.OnClosed.InvokeAsync());
-    }
+    private static AngleSharp.Dom.IElement Button(IRenderedComponent<IComponent> host, string text) =>
+        host.FindAll(".fl-dialog__footer button, .fl-toolbar button").First(button => button.TextContent.Trim() == text);
 }

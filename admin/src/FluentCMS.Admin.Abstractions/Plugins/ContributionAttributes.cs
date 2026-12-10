@@ -61,6 +61,27 @@ public sealed class AdminPageAttribute : Attribute
     /// <see cref="Permission"/>: an instance-only page that names none is shown to no one.
     /// </summary>
     public bool InstanceOnly { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the user needs <see cref="Permission"/> with no limit to resources, as for a page whose calls
+    /// refuse a grant limited to some resources; for some resources at least when <see langword="false"/>, as for a page
+    /// whose calls answer resource by resource, such as the media library's folders. It needs a <see cref="Permission"/>.
+    /// </summary>
+    public bool AllResources { get; set; }
+
+    /// <summary>
+    /// Gets or sets the resource key of the page's name in the breadcrumbs, in the half's resources, such as
+    /// <c>Reviews.Pending</c>; the label of the page's menu item when <see langword="null"/>, and none for a page without one.
+    /// </summary>
+    public string? Title { get; set; }
+
+    /// <summary>
+    /// Gets or sets the resource key of the group of pages the page is in, in the half's resources, such as
+    /// <c>Reviews.Heading</c>. The breadcrumbs name the group between the section and the page, under the section of the
+    /// group's first menu item, and link it to the first menu item of the group that the user may open. None when
+    /// <see langword="null"/>.
+    /// </summary>
+    public string? Group { get; set; }
 }
 
 /// <summary>Adds a menu item for a page of an admin half to the sidebar. The component also carries <see cref="AdminPageAttribute"/>.</summary>
@@ -82,8 +103,9 @@ public sealed class AdminMenuItemAttribute : Attribute
     public AdminSection Section { get; set; }
 
     /// <summary>
-    /// Gets or sets the name of the icon, one of the names of the wrapped component set, such as <c>comment</c>. A name
-    /// the set does not know, or none, shows the icon of a plugin.
+    /// Gets or sets the name of the icon, a member of the component library's <c>FlIcons</c> in PascalCase or in kebab case,
+    /// such as <c>MessageSquare</c> or <c>message-square</c>. A name the library does not have, or none, shows the icon of
+    /// the section.
     /// </summary>
     public string? Icon { get; set; }
 
@@ -148,28 +170,6 @@ public sealed class ListCellAttribute : Attribute
     /// the cell shows what the field refers to without a read per row.
     /// </summary>
     public bool Populate { get; set; }
-}
-
-/// <summary>Declares an <see cref="Actions.EntryActionBase"/> as an action on one entry, in its form and its row.</summary>
-[AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
-public sealed class EntryActionAttribute : Attribute
-{
-    /// <summary>Declares an entry action.</summary>
-    /// <param name="name">The name of the action, unique in the plugin.</param>
-    public EntryActionAttribute(string name)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        Name = name;
-    }
-
-    /// <summary>Gets the name of the action.</summary>
-    public string Name { get; }
-
-    /// <summary>Gets or sets the content types the action is offered on; every type when empty.</summary>
-    public string[] ContentTypes { get; set; } = [];
-
-    /// <summary>Gets or sets the permission a user needs to see the action; none when <see langword="null"/>.</summary>
-    public string? Permission { get; set; }
 }
 
 /// <summary>Declares a <see cref="Actions.BulkActionBase"/> as an action on the selection of a list.</summary>

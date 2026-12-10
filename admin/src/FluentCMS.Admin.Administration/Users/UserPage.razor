@@ -1,178 +1,193 @@
-@* A user of the instance (spec 4.15): its state, deactivate and reactivate, the forced password change, the two-factor reset,
-   its roles, its sessions and its external logins. A change of the user needs every grant of its roles, and giving or taking
-   a role every grant of that role (FCMS3103); the last active Super Admin keeps its state and its role (FCMS3052). The page
-   offers what the server may refuse and names the refusal: the caller's reach over the user's roles is the server's to
-   decide. The caller's own user is offered neither deactivate nor the two-factor reset, which the server refuses it. *@
+@* A user of the instance (spec 4.15; admin/design/users-user.html, users-states.html): the account with each action beside
+   the fact it changes (decided in slice S4, A6), the roles with "Add a role" (A7), the sessions and the external logins.
+   A change of the user needs every grant of its roles, and giving or taking a role every grant of that role (FCMS3103);
+   the last active Super Admin keeps its state and its role (FCMS3052). The page offers what the server may refuse and names
+   the refusal in the card it belongs to: the caller's reach over the user's roles is the server's to decide. The caller's
+   own user is offered neither deactivate nor the two-factor reset, which the server refuses it. Results are toasts. *@
 @page "/users/{Id:guid}"
 @implements IDisposable
+@using System.Globalization
 @using FluentCMS.Admin.Authentication
 @inject IManagementApi Api
 @inject AdminContext Context
 @inject IAdminSession Session
 @inject FormatService Formats
 @inject TimeProvider Time
+@inject IFlToastService Toasts
 @inject IStringLocalizer<UsersResources> L
 @inject IStringLocalizer<CommonResources> Common
+@inject IStringLocalizer<AdminResources> Admin
 
-@if (user is null)
+@if (state != RecordState.Ready || user is null)
 {
-    <h1 tabindex="-1">@(state == State.NotFound ? L["Users.Detail.NotFound"] : L["Users.Detail.Heading"])</h1>
-    @if (state == State.Loading)
-    {
-        <p role="status">@L["Users.Detail.Loading"]</p>
-    }
-    else if (state == State.NotFound)
-    {
-        <p><a href="users">@L["Users.Detail.BackToList"]</a></p>
-    }
-    else
-    {
-        <p role="alert">@L["Users.Detail.Failed"] <CmsButton OnClick="ReadAsync">@L["Users.Detail.TryAgain"]</CmsButton></p>
-    }
+    <RecordPageState State="@state" Heading="@L["Users.Detail.Heading"]" LoadingText="@L["Users.Detail.Loading"]" BackHref="users"
+                     BackText="@L["Users.Detail.BackToList"]" NotFoundHeading="@L["Users.Detail.NotFound"]" NotFoundText="@L["Users.Detail.NotFoundText"]"
+                     FailedHeading="@L["Users.Detail.Failed"]" TryAgainText="@L["Users.Detail.TryAgain"]" OnRetry="ReadAsync" />
 }
 else
 {
     <PageCrumb Text="@user.UserName" />
-    <h1 tabindex="-1">@user.UserName</h1>
-
-    <CmsCard Title="@L["Users.Detail.Account"]">
-        <dl>
-            <dt>@L["Users.Detail.Email"]</dt>
-            <dd>@(user.Email ?? L["Users.Detail.NoEmail"])</dd>
-            <dt>@L["Users.Detail.Created"]</dt>
-            <dd>@Formats.DateTime(user.CreatedAt)</dd>
-            <dt>@L["Users.Detail.State"]</dt>
-            <dd>@(user.DeactivatedAt is { } deactivated ? L["Users.Detail.DeactivatedOn", Formats.DateTime(deactivated)] : L["Users.State.Active"])</dd>
-            @if (UserTexts.LockedOut(user, Time.GetUtcNow()) is { } lockout)
-            {
-                <dt>@L["Users.Detail.Lockout"]</dt>
-                <dd>@L["Users.Detail.LockedOutUntil", Formats.DateTime(lockout)]</dd>
-            }
-            <dt>@L["Users.Detail.TwoFactor"]</dt>
-            <dd>@(user.TwoFactorEnabled ? L["Users.Detail.TwoFactorOn"] : L["Users.Detail.TwoFactorOff"])</dd>
-            <dt>@L["Users.Detail.Password"]</dt>
-            <dd>@(user.MustChangePassword ? L["Users.Detail.MustChange"] : L["Users.Detail.NoChangeAsked"])</dd>
-        </dl>
-
-        @if (asking is { } question)
-        {
-            <div role="group" aria-labelledby="@QuestionId">
-                <p id="@QuestionId" tabindex="-1" @ref="questionElement">@(question == Question.Deactivate ? L["Users.Detail.DeactivateQuestion", user.UserName] : L["Users.Detail.ResetQuestion", user.UserName])</p>
-                <CmsStack Orientation="CmsStackOrientation.Horizontal" Wrap="true">
-                    <CmsButton Appearance="CmsButtonAppearance.Primary" Disabled="@busy" OnClick="@(() => ConfirmAsync(question))">
-                        @(question == Question.Deactivate ? L["Users.Detail.DeactivateConfirm"] : L["Users.Detail.ResetConfirm"])
-                    </CmsButton>
-                    <CmsButton Disabled="@busy" OnClick="Cancel">@L["Users.Detail.Cancel"]</CmsButton>
-                </CmsStack>
+    <div class="fl-stack fl-app-shell__page">
+        <header class="fl-page-header">
+            <FlButton class="fl-page-header__back" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.ArrowLeft" DirectionalIcon Label="@L["Users.Detail.BackToList"]" Href="users" />
+            <div class="fl-page-header__main">
+                <div class="fl-page-header__heading">
+                    <h1 class="fl-page-header__title" tabindex="-1">@user.UserName</h1>
+                    <span class="fl-page-header__state">
+                        <span class="fl-cluster fl-cluster--gap-1">
+                            @if (user.DeactivatedAt is null)
+                            {
+                                <FlBadge Tone="FlTone.Success" Dot>@L["Users.State.Active"]</FlBadge>
+                            }
+                            else
+                            {
+                                <FlBadge Dot>@L["Users.State.Deactivated"]</FlBadge>
+                            }
+                            @if (LockedOut is not null)
+                            {
+                                <FlBadge Tone="FlTone.Danger" Dot>@L["Users.State.LockedOutShort"]</FlBadge>
+                            }
+                        </span>
+                    </span>
+                </div>
             </div>
-        }
-        else
-        {
-            <CmsStack Orientation="CmsStackOrientation.Horizontal" Wrap="true">
-                @if (user.DeactivatedAt is not null)
-                {
-                    <CmsButton Disabled="@busy" OnClick="ReactivateAsync">@L["Users.Detail.Reactivate"]</CmsButton>
-                }
-                else if (!Self)
-                {
-                    <CmsButton Disabled="@busy" OnClick="@(() => Ask(Question.Deactivate))">@L["Users.Detail.Deactivate"]</CmsButton>
-                }
-                @if (user.TwoFactorEnabled && !Self)
-                {
-                    <CmsButton Disabled="@busy" OnClick="@(() => Ask(Question.ResetTwoFactor))">@L["Users.Detail.ResetTwoFactor"]</CmsButton>
-                }
-                <CmsButton Disabled="@busy" OnClick="ToggleMustChangeAsync">
-                    @(user.MustChangePassword ? L["Users.Detail.WithdrawChange"] : L["Users.Detail.RequireChange"])
-                </CmsButton>
-            </CmsStack>
-            @if (!user.MustChangePassword)
-            {
-                <p>@L["Users.Detail.RequireChangeNote"]</p>
-            }
-        }
+        </header>
+        <div class="fl-columns">
+            <div class="fl-stack fl-columns__main">
+                <FlCard Title="@L["Users.Detail.Account"]">
+                    <div class="fl-stack fl-stack--gap-4">
+                        @if (accountProblem is not null)
+                        {
+                            <FlAlert Tone="FlTone.Danger" Assertive>
+                                <ChildContent>@accountProblem</ChildContent>
+                                <Actions>
+                                    @if (signInWithSecondFactor)
+                                    {
+                                        <FlButton Size="FlSize.Small" Href="account">@L["Users.Detail.YourAccount"]</FlButton>
+                                        <FlButton Size="FlSize.Small" Icon="FlIcons.LogOut" OnClick="SignOutAsync">@L["Users.Detail.SignOut"]</FlButton>
+                                    }
+                                </Actions>
+                            </FlAlert>
+                        }
+                        <dl class="fl-description-list">
+                            <FactRow Term="@L["Users.Detail.Email"]">
+                                @if (user.Email is { Length: > 0 } email)
+                                {
+                                    <span dir="ltr">@email</span>
+                                }
+                                else
+                                {
+                                    @L["Users.Detail.NoEmail"]
+                                }
+                            </FactRow>
+                            <FactRow Term="@L["Users.Detail.Created"]">@Moment(user.CreatedAt)</FactRow>
+                            <FactRow Term="@L["Users.Detail.State"]" Action="@StateAction">
+                                @if (user.DeactivatedAt is { } deactivated)
+                                {
+                                    @L["Users.Detail.DeactivatedOn", FullMoment(deactivated)]
+                                }
+                                else
+                                {
+                                    @L["Users.State.Active"]
+                                }
+                            </FactRow>
+                            @if (LockedOut is { } lockout)
+                            {
+                                <FactRow Term="@L["Users.Detail.Lockout"]">@L["Users.Detail.LockedOutUntil", FullMoment(lockout)]</FactRow>
+                            }
+                            <FactRow Term="@L["Users.Detail.TwoFactor"]" Action="@ResetAction">
+                                @(user.TwoFactorEnabled ? L["Users.Detail.TwoFactorOn"] : L["Users.Detail.TwoFactorOff"])
+                            </FactRow>
+                            <FactRow Term="@L["Users.Detail.Password"]">
+                                <FlSwitch id="must-change" Label="@L["Users.Detail.RequireChange"]"
+                                          Description="@(user.MustChangePassword ? L["Users.Detail.MustChange"] : L["Users.Detail.RequireChangeNote"])"
+                                          Value="@mustChange" ValueExpression="@(() => mustChange)" ValueChanged="@((bool value) => SetMustChangeAsync(value))" Disabled="@busy" />
+                            </FactRow>
+                        </dl>
+                    </div>
+                </FlCard>
+                <FlCard Title="@L["Users.Roles.Heading"]" Actions="@AddRole">
+                    <div class="fl-stack fl-stack--gap-4">
+                        @if (rolesProblem is not null)
+                        {
+                            <FlAlert Tone="FlTone.Danger" Assertive>@rolesProblem</FlAlert>
+                        }
+                        @if (user.Roles.Count == 0)
+                        {
+                            <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Shield" Title="@L["Users.Roles.None"]" />
+                        }
+                        else
+                        {
+                            <FlSortableList TItem="UserRoleRecord" Label="@L["Users.Roles.Heading"]" ReadOnly Items="@user.Roles"
+                                            ItemId="@(role => role.Id.ToString("D"))" ItemLabel="@(role => ItemLabels.Of(RoleName(role), role.Id))">
+                                <ItemActions>
+                                    <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.X" Label="@L["Users.Roles.RemoveLabel", RoleName(context)]"
+                                              Disabled="@busy" OnClick="@(() => RemoveRoleAsync(context))" />
+                                </ItemActions>
+                            </FlSortableList>
+                        }
+                    </div>
+                </FlCard>
+            </div>
+            <div class="fl-stack fl-columns__side">
+                @* A new security stamp ends every session of the user, so the card reads them again after one. *@
+                <SessionsCard @key="@($"sessions-{Id}")" @ref="sessions" Texts="@L" Prefix="Users.Sessions" Owner="@user.UserName"
+                              Read="@ReadSessionsAsync" End="@((session, token) => Api.RevokeSessionAsync(Id, session, token))"
+                              Refusal="@SessionRefusal" ReadsAgain="@(failure => UserProblems.Has(failure, UserProblems.SessionNotFound))" />
+                <LoginsCard @key="@($"logins-{Id}")" Texts="@L" Prefix="Users.Logins" Owner="@user.UserName"
+                            Read="@ReadLoginsAsync" Remove="@((provider, token) => Api.RemoveLoginAsync(Id, provider, token))"
+                            Refusal="@LoginRefusal" ReadsAgain="@(failure => UserProblems.Has(failure, UserProblems.LoginNotFound))" OnRemoved="ReadSessionsAgainAsync" />
+            </div>
+        </div>
+    </div>
 
-        <p class="users-message" tabindex="-1" @ref="accountElement">@accountMessage</p>
-        @if (signInWithSecondFactor)
-        {
-            <p>
-                <a href="account">@L["Users.Detail.YourAccount"]</a>
-                <CmsButton OnClick="SignOutAsync">@L["Users.Detail.SignOut"]</CmsButton>
-            </p>
-        }
-    </CmsCard>
-
-    <CmsCard Title="@L["Users.Roles.Heading"]">
-        @if (user.Roles.Count == 0)
-        {
-            <p>@L["Users.Roles.None"]</p>
-        }
-        else
-        {
-            <ul>
-                @foreach (var role in user.Roles)
-                {
-                    <li @key="role.Id">
-                        @RoleName(role)
-                        <CmsButton Disabled="@busy" OnClick="@(() => RemoveRoleAsync(role))">
-                            @L["Users.Roles.Remove"]<span class="cms-visually-hidden">@L["Users.Roles.RemoveWhich", RoleName(role)]</span>
-                        </CmsButton>
-                    </li>
-                }
-            </ul>
-        }
-        <CmsStack Orientation="CmsStackOrientation.Horizontal" Wrap="true">
-            <RoleSelect Label="@L["Users.Roles.Add"]"
-                        Value="@roleToAdd"
-                        ValueChanged="@(id => roleToAdd = id)"
-                        Offers="@(role => user.Roles.All(held => held.Id != role.Id))"
-                        Disabled="@busy" />
-            <CmsButton Disabled="@(busy || roleToAdd is null)" OnClick="AddRoleAsync">@L["Users.Roles.AddButton"]</CmsButton>
-        </CmsStack>
-        <p class="users-message" tabindex="-1" @ref="rolesElement">@rolesMessage</p>
-    </CmsCard>
-
-    @* A new security stamp ends every session of the user, so the card is drawn afresh, and reads them again, after one. *@
-    <UserSessions @key="sessionsRead" UserId="@Id" />
-    <UserLogins UserId="@Id" OnRemoved="@ReadSessions" />
+    <ConfirmDialog Id="reset-dialog" Open="@resetting" Title="@L["Users.Detail.ResetTitle"]" Text="@L["Users.Detail.ResetText", user.UserName]"
+                   Confirm="@L["Users.Detail.ResetConfirm"]" Busy="@busy" OnCancel="@(() => resetting = false)" OnConfirm="ResetTwoFactorAsync" />
 }
 
 @code {
-    private const string QuestionId = "users-detail-question";
-
     private UserRecord? user;
     private Guid? shownId;
-    private State state = State.Loading;
-    private Question? asking;
-    private Guid? roleToAdd;
+    private RecordState state = RecordState.Loading;
+    private IReadOnlyList<RoleSummary>? roles;
+    private bool rolesFailed;
+    private bool mustChange;
     private bool busy;
+    private bool resetting;
     private bool signInWithSecondFactor;
-    private string? accountMessage;
-    private string? rolesMessage;
-    private ElementReference accountElement;
-    private ElementReference rolesElement;
-    private ElementReference questionElement;
-    private Func<ElementReference>? focusAfterRender;
+    private string? accountProblem;
+    private string? rolesProblem;
+    private SessionsCard? sessions;
     private CancellationTokenSource? reading;
-    private int sessionsRead;
+    private readonly CancellationTokenSource closing = new();
 
     [Parameter]
     public Guid Id { get; set; }
 
-    private enum State
-    {
-        Loading,
-        Ready,
-        NotFound,
-        Failed,
-    }
-
-    private enum Question
-    {
-        Deactivate,
-        ResetTwoFactor,
-    }
-
     private bool Self => Context.User?.Id == Id;
+
+    private DateTimeOffset? LockedOut => user is null ? null : UserTexts.LockedOut(user, Time.GetUtcNow());
+
+    private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
+
+    // Deactivate is not offered for the caller's own user; Reactivate is, as today.
+    private RenderFragment? StateAction => user switch
+    {
+        { DeactivatedAt: not null } => @<FlButton Size="FlSize.Small" Disabled="@busy" OnClick="ReactivateAsync">@L["Users.Detail.Reactivate"]</FlButton>,
+        _ when Self => null,
+        _ => @<FlButton Size="FlSize.Small" Disabled="@busy" OnClick="DeactivateAsync">@L["Users.Detail.Deactivate"]</FlButton>,
+    };
+
+    private RenderFragment? ResetAction => user is { TwoFactorEnabled: true } && !Self
+        ? @<FlButton Size="FlSize.Small" aria-haspopup="dialog" Disabled="@busy" OnClick="AskReset">@L["Users.Detail.Reset"]<span class="fl-visually-hidden">@L["Users.Detail.ResetWhich"]</span></FlButton>
+        : null;
+
+    private RenderFragment AddRole => @<AddMenu TItem="RoleSummary" Id="add-role-menu" Text="@L["Users.Roles.AddMenu"]" MenuLabel="@L["Users.Roles.Add"]"
+                                                Items="@Offered" ItemText="@(role => role.Name)" ItemNote="@(role => RoleNames.Note(role, Common, Context))"
+                                                Disabled="@busy" Failed="@rolesFailed" FailedText="@Common["Common.Roles.Failed"]" OnRetry="ReadRolesAsync" OnPick="AddRoleAsync" />;
+
+    // The roles the user does not hold; null while they are read.
+    private IReadOnlyList<RoleSummary>? Offered => roles is null || user is null ? null : [.. roles.Where(role => user.Roles.All(held => held.Id != role.Id))];
 
     // The page is one instance for every id, so another id reads its user afresh.
     protected override async Task OnParametersSetAsync()
@@ -180,17 +195,8 @@ else
         if (shownId != Id)
         {
             shownId = Id;
-            (user, asking, roleToAdd, accountMessage, rolesMessage, signInWithSecondFactor) = (null, null, null, null, null, false);
-            await ReadAsync();
-        }
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (focusAfterRender?.Invoke() is { Id: not null } element)
-        {
-            focusAfterRender = null;
-            await element.FocusAsync();
+            (user, accountProblem, rolesProblem, signInWithSecondFactor, resetting, busy) = (null, null, null, false, false, false);
+            await Task.WhenAll(ReadAsync(), roles is null ? ReadRolesAsync() : Task.CompletedTask);
         }
     }
 
@@ -198,113 +204,153 @@ else
     {
         reading?.Cancel();
         reading?.Dispose();
+        closing.Cancel();
+        closing.Dispose();
     }
 
     private async Task ReadAsync()
     {
         reading?.Cancel();
         reading?.Dispose();
-        var current = reading = new CancellationTokenSource();
-        state = State.Loading;
+        var current = reading = CancellationTokenSource.CreateLinkedTokenSource(Closing);
+        // A read again after a change keeps the page as it stands until the answer.
+        if (user is null || state != RecordState.Ready)
+        {
+            state = RecordState.Loading;
+        }
+
         try
         {
-            user = await Api.GetUserAsync(Id, current.Token);
-            state = State.Ready;
+            Show(await Api.GetUserAsync(Id, current.Token));
+            state = RecordState.Ready;
         }
         catch (OperationCanceledException) when (current.IsCancellationRequested)
         {
         }
-        catch (Exception exception) when (UserProblems.Has(exception, UserProblems.UserNotFound))
+        catch (Exception failure) when (UserProblems.Has(failure, UserProblems.UserNotFound))
         {
-            state = State.NotFound;
+            state = RecordState.NotFound;
         }
-        catch (Exception exception) when (UserProblems.IsFailure(exception))
+        catch (Exception failure) when (UserProblems.IsFailure(failure))
         {
-            state = State.Failed;
+            state = RecordState.Failed;
         }
     }
 
-    private void Ask(Question question)
+    private async Task ReadRolesAsync()
     {
-        (asking, accountMessage, signInWithSecondFactor) = (question, null, false);
-        focusAfterRender = () => questionElement;
+        (roles, rolesFailed) = (null, false);
+        try
+        {
+            roles = await Api.GetRolesAsync(Closing);
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception failure) when (UserProblems.IsFailure(failure))
+        {
+            rolesFailed = true;
+        }
     }
 
-    private void Cancel()
+    private void Show(UserRecord read) => (user, mustChange) = (read, read.MustChangePassword);
+
+    private void AskReset() => (resetting, accountProblem, signInWithSecondFactor) = (true, null, false);
+
+    // Deactivate, reactivate and the two-factor reset give the user a new security stamp, which ends its sessions.
+    private Task DeactivateAsync() =>
+        ChangeAsync(Api.DeactivateAsync, new FlToastMessage { Title = L["Users.Detail.Deactivated"], Text = L["Users.Detail.DeactivatedText"], Tone = FlTone.Success }, endsSessions: true);
+
+    private Task ReactivateAsync() =>
+        ChangeAsync(Api.ReactivateAsync, new FlToastMessage { Title = L["Users.Detail.Reactivated"], Tone = FlTone.Success }, endsSessions: true);
+
+    private Task ResetTwoFactorAsync() =>
+        ChangeAsync(Api.ResetTwoFactorAsync, new FlToastMessage { Title = L["Users.Detail.TwoFactorReset"], Tone = FlTone.Success }, endsSessions: true);
+
+    // A refusal turns the switch back (decided in slice S4, the table of refusals).
+    private Task SetMustChangeAsync(bool value)
     {
-        asking = null;
-        accountMessage = L["Users.Detail.NothingChanged"];
-        focusAfterRender = () => accountElement;
-    }
-
-    // Deactivate and the two-factor reset give the user a new security stamp, which ends its sessions on the server.
-    private Task ConfirmAsync(Question question) => question == Question.Deactivate
-        ? ChangeAsync(Api.DeactivateAsync, L["Users.Detail.Deactivated"], endsSessions: true)
-        : ChangeAsync(Api.ResetTwoFactorAsync, L["Users.Detail.TwoFactorReset"], endsSessions: true);
-
-    private Task ReactivateAsync() => ChangeAsync(Api.ReactivateAsync, L["Users.Detail.Reactivated"], endsSessions: true);
-
-    private Task ToggleMustChangeAsync()
-    {
-        var mustChange = !user!.MustChangePassword;
+        mustChange = value;
         return ChangeAsync(
-            (id, token) => Api.SetMustChangePasswordAsync(id, mustChange, token),
-            mustChange ? L["Users.Detail.ChangeRequired"] : L["Users.Detail.ChangeWithdrawn"]);
+            (id, token) => Api.SetMustChangePasswordAsync(id, value, token),
+            new FlToastMessage { Title = value ? L["Users.Detail.ChangeRequired"] : L["Users.Detail.ChangeWithdrawn"], Tone = FlTone.Success });
     }
 
     // A change of the account card, whose answer is the user as it now stands.
-    private async Task ChangeAsync(Func<Guid, CancellationToken, Task<UserRecord>> change, string done, bool endsSessions = false)
+    private async Task ChangeAsync(Func<Guid, CancellationToken, Task<UserRecord>> change, FlToastMessage done, bool endsSessions = false)
     {
         if (busy)
         {
             return;
         }
 
-        (busy, asking, signInWithSecondFactor) = (true, null, false);
+        (busy, resetting, accountProblem, signInWithSecondFactor) = (true, false, null, false);
+        var id = Id;
+        var readAgain = false;
         try
         {
-            user = await change(Id, CancellationToken.None);
-            accountMessage = done;
-            if (endsSessions)
+            var changed = await change(id, Closing);
+            if (id != Id)
             {
-                ReadSessions();
+                return;
             }
+
+            Show(changed);
+            Toasts.Show(done);
         }
-        catch (Exception exception) when (UserProblems.Has(exception, UserProblems.LastSuperAdmin))
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {
-            accountMessage = L["Users.Detail.LastSuperAdmin"];
+            return;
         }
-        catch (Exception exception) when (UserProblems.Has(exception, UserProblems.SecondFactorRequired))
+        catch (Exception) when (id != Id)
         {
-            (accountMessage, signInWithSecondFactor) = (L["Users.Detail.SecondFactorRequired"], true);
+            return;
         }
-        catch (Exception exception) when (UserProblems.Has(exception, UserProblems.InvalidUser, "mustChangePassword"))
+        catch (Exception failure) when (UserProblems.Has(failure, UserProblems.LastSuperAdmin))
         {
-            accountMessage = L["Users.Detail.NoPassword"];
+            accountProblem = L["Users.Detail.LastSuperAdmin"];
         }
-        catch (Exception exception) when (UserProblems.Has(exception, UserProblems.TwoFactorNotEnabled))
+        catch (Exception failure) when (UserProblems.Has(failure, UserProblems.SecondFactorRequired))
         {
-            accountMessage = L["Users.Detail.NoTwoFactor"];
-            await ReadAsync();
+            (accountProblem, signInWithSecondFactor) = (L["Users.Detail.SecondFactorRequired"], true);
         }
-        catch (Exception exception) when (UserProblems.IsAboveReach(exception))
+        catch (Exception failure) when (UserProblems.Has(failure, UserProblems.InvalidUser, "mustChangePassword"))
         {
-            accountMessage = L["Users.Detail.AboveReach"];
+            accountProblem = L["Users.Detail.NoPassword"];
         }
-        catch (Exception exception) when (UserProblems.IsFailure(exception))
+        catch (Exception failure) when (UserProblems.Has(failure, UserProblems.TwoFactorNotEnabled))
         {
-            accountMessage = L["Users.Detail.ChangeFailed"];
+            (accountProblem, readAgain) = (L["Users.Detail.NoTwoFactor"], true);
+        }
+        catch (Exception failure) when (UserProblems.IsAboveReach(failure))
+        {
+            accountProblem = L["Users.Detail.AboveReach"];
+        }
+        catch (Exception failure) when (UserProblems.IsFailure(failure))
+        {
+            accountProblem = L["Users.Detail.ChangeFailed"];
         }
         finally
         {
-            busy = false;
+            if (id == Id)
+            {
+                busy = false;
+                mustChange = user?.MustChangePassword ?? false;
+            }
         }
 
-        focusAfterRender = () => accountElement;
+        if (readAgain)
+        {
+            await ReadAsync();
+        }
+        else if (endsSessions && accountProblem is null)
+        {
+            await ReadSessionsAgainAsync();
+        }
     }
 
-    private Task AddRoleAsync() =>
-        roleToAdd is { } role ? RoleChangeAsync((id, token) => Api.AddRoleAsync(id, role, token), L["Users.Roles.Added"]) : Task.CompletedTask;
+    private Task AddRoleAsync(RoleSummary role) =>
+        RoleChangeAsync((id, token) => Api.AddRoleAsync(id, role.Id, token), L["Users.Roles.Added"]);
 
     private Task RemoveRoleAsync(UserRoleRecord role) =>
         RoleChangeAsync((id, token) => Api.RemoveRoleAsync(id, role.Id, token), L["Users.Roles.Removed", RoleName(role)]);
@@ -316,47 +362,88 @@ else
             return;
         }
 
-        busy = true;
+        (busy, rolesProblem) = (true, null);
+        var id = Id;
+        var readAgain = false;
         try
         {
-            user = await change(Id, CancellationToken.None);
-            (rolesMessage, roleToAdd) = (done, null);
+            var changed = await change(id, Closing);
+            if (id != Id)
+            {
+                return;
+            }
+
+            Show(changed);
+            Toasts.Show(new FlToastMessage { Title = done, Tone = FlTone.Success });
             if (Self)
             {
                 // The caller's own roles give what it may do, as users.manage, which this page needs.
                 await Context.ReadAccessAsync();
             }
         }
-        catch (Exception exception) when (UserProblems.Has(exception, UserProblems.LastSuperAdmin))
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {
-            rolesMessage = L["Users.Roles.LastSuperAdmin"];
+            return;
         }
-        catch (Exception exception) when (UserProblems.Has(exception, UserProblems.RoleAlreadyHeld) || UserProblems.Has(exception, UserProblems.RoleNotHeld))
+        catch (Exception) when (id != Id)
         {
-            (rolesMessage, roleToAdd) = (L["Users.Roles.Changed"], null);
-            await ReadAsync();
+            return;
         }
-        catch (Exception exception) when (UserProblems.IsAboveReach(exception))
+        catch (Exception failure) when (UserProblems.Has(failure, UserProblems.LastSuperAdmin))
         {
-            rolesMessage = L["Users.Roles.AboveReach"];
+            rolesProblem = L["Users.Roles.LastSuperAdmin"];
         }
-        catch (Exception exception) when (UserProblems.IsFailure(exception))
+        catch (Exception failure) when (UserProblems.Has(failure, UserProblems.RoleAlreadyHeld) || UserProblems.Has(failure, UserProblems.RoleNotHeld))
         {
-            rolesMessage = L["Users.Roles.Failed"];
+            (rolesProblem, readAgain) = (L["Users.Roles.Changed"], true);
+        }
+        catch (Exception failure) when (UserProblems.IsAboveReach(failure))
+        {
+            rolesProblem = L["Users.Roles.AboveReach"];
+        }
+        catch (Exception failure) when (UserProblems.IsFailure(failure))
+        {
+            rolesProblem = L["Users.Roles.Failed"];
         }
         finally
         {
-            busy = false;
+            if (id == Id)
+            {
+                busy = false;
+            }
         }
 
-        // A role removed takes its button with it, so focus goes to the result.
-        focusAfterRender = () => rolesElement;
+        if (readAgain)
+        {
+            await ReadAsync();
+        }
     }
 
-    private void ReadSessions() => sessionsRead++;
+    private async Task<IReadOnlyList<SessionItem>> ReadSessionsAsync(CancellationToken token) =>
+        [.. (await Api.GetSessionsAsync(Id, token)).Select(session => new SessionItem(session.Id, session.ClientId, session.ClientName, session.CreatedAt))];
+
+    private async Task<IReadOnlyList<LoginItem>> ReadLoginsAsync(CancellationToken token) =>
+        [.. (await Api.GetLoginsAsync(Id, token)).Select(login => new LoginItem(login.Provider, login.DisplayName))];
+
+    private Task ReadSessionsAgainAsync() => sessions?.ReloadAsync() ?? Task.CompletedTask;
+
+    private string? SessionRefusal(Exception failure) =>
+        UserProblems.Has(failure, UserProblems.SessionNotFound) ? L["Users.Sessions.AlreadyEnded"].Value
+        : UserProblems.IsAboveReach(failure) ? L["Users.Detail.AboveReach"].Value
+        : null;
+
+    private string? LoginRefusal(Exception failure, LoginItem login) =>
+        UserProblems.Has(failure, UserProblems.LastWayIn) ? L["Users.Logins.LastWayIn", string.IsNullOrWhiteSpace(login.DisplayName) ? login.Provider : login.DisplayName].Value
+        : UserProblems.Has(failure, UserProblems.LoginNotFound) ? L["Users.Logins.AlreadyRemoved"].Value
+        : UserProblems.IsAboveReach(failure) ? L["Users.Detail.AboveReach"].Value
+        : null;
 
     // The tab signs in again with its second factor after the sign-out; the account page turns two-factor sign-in on.
     private Task SignOutAsync() => Session.SignOutAsync(CancellationToken.None);
 
-    private string RoleName(UserRoleRecord role) => UserTexts.Role(role.Name, role.SiteId, Common, Context);
+    private string RoleName(UserRoleRecord role) => RoleNames.Of(role.Name, role.SiteId, Common, Context);
+
+    private string FullMoment(DateTimeOffset at) => FluentCMS.Admin.Dashboard.DashboardTime.FullDayAndTime(Formats, Admin, at);
+
+    private RenderFragment Moment(DateTimeOffset at) => @<time datetime="@at.ToString("O", CultureInfo.InvariantCulture)">@FullMoment(at)</time>;
 }

@@ -2,7 +2,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Bunit;
 using FluentCMS.Admin.Localization;
-using FluentCMS.Admin.Tests.Shell;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
@@ -36,28 +35,23 @@ public sealed class LocalizationTests : AdminTestContext
     {
         UseInterfaceCulture(culture);
         Start();
-        Services.GetRequiredService<NavigationManager>().NavigateTo(Concrete(route, culture));
+        Services.GetRequiredService<NavigationManager>().NavigateTo(route);
 
         var app = Render<AdminApp>();
-        if (route == ListRoute)
-        {
-            app.WaitForAssertion(() => app.Find(".cms-data-grid-message"));
-        }
 
         // FocusOnNavigate does nothing on a page without a heading.
         app.FindAll("h1").ShouldHaveSingleItem();
         PseudoCulture.TextCount(app.Nodes).ShouldBeGreaterThan(1);
-        PseudoCulture.Unlocalized(app.Nodes).ShouldBeEmpty();
+        OwnTexts(app).ShouldBeEmpty();
     }
 
-    // The shell in each state that shows texts of its own. The data the fake serves, site and type names, is marked as a
-    // resource is, so that only the shell's own texts are checked.
+    // The shell in each state that shows texts of its own.
     public static TheoryData<string, string> ShellStates()
     {
         var data = new TheoryData<string, string>();
         foreach (var culture in new[] { PseudoCulture.LeftToRight, PseudoCulture.RightToLeft })
         {
-            foreach (var state in new[] { "Sites", "NoSite", "NoSchema", "Failed", "Loading" })
+            foreach (var state in new[] { "Ready", "NoSite", "Failed", "Loading" })
             {
                 data.Add(culture, state);
             }
@@ -71,22 +65,10 @@ public sealed class LocalizationTests : AdminTestContext
     public void EveryTextOfTheShellComesFromTheResources(string culture, string state)
     {
         UseInterfaceCulture(culture);
-        var rightToLeft = culture == PseudoCulture.RightToLeft;
-        var shop = new Guid("0193a1b2-0000-7000-8000-00000000a002");
-        Management.Sites[0]!["name"] = PseudoCulture.Transform("Main", rightToLeft);
-        Management.AddSite(shop, PseudoCulture.Transform("Shop", rightToLeft), "shop");
-        Management.SetTypes(
-            FakeManagementServer.MainSite,
-            FakeManagementServer.Type("article", displayName: PseudoCulture.Transform("Articles", rightToLeft)),
-            FakeManagementServer.Type("tag", scope: "global", displayName: PseudoCulture.Transform("Tags", rightToLeft)),
-            FakeManagementServer.Type("settings", "singleton", displayName: PseudoCulture.Transform("Settings", rightToLeft)));
         switch (state)
         {
             case "NoSite":
                 Management.Sites.Clear();
-                break;
-            case "NoSchema":
-                Management.Grant(FakeManagementServer.MainSite, []);
                 break;
             case "Failed":
                 Management.Unavailable = true;
@@ -102,15 +84,20 @@ public sealed class LocalizationTests : AdminTestContext
 
         var shown = state switch
         {
-            "Sites" => ".site-switcher select, .cms-nav-section-title, .cms-badge",
+            "Ready" => "main h1, #user-menu [role=menuitem]",
             "NoSite" => "main h1",
-            "NoSchema" => "main .shell-notice",
-            "Failed" => "main h1, main fluent-button",
+            "Failed" => "main h1, main button",
             _ => "main [role=status]",
         };
         app.WaitForAssertion(() => shown.Split(", ").ShouldAllBe(selector => app.FindAll(selector).Count > 0));
-        PseudoCulture.Unlocalized(app.Nodes).ShouldBeEmpty();
+        OwnTexts(app).ShouldBeEmpty();
     }
+
+    // The shell's data: the brand's name, the site's name and the user's, with their initials, and the user's email.
+    private static readonly string[] ShellData = ["FluentCMS", "Main", "M", "ada", "A", "ada@example.com"];
+
+    private static IEnumerable<string> OwnTexts(IRenderedComponent<AdminApp> app) =>
+        PseudoCulture.Unlocalized(app.Nodes).Where(text => !ShellData.Contains(text));
 
     [Theory]
     [InlineData(PseudoCulture.LeftToRight)]
@@ -123,29 +110,10 @@ public sealed class LocalizationTests : AdminTestContext
 
         var app = Render<AdminApp>();
 
-        app.FindAll("li").Count.ShouldBe(4);
+        app.FindAll(".fl-alert p").Count.ShouldBe(4);
         PseudoCulture.Unlocalized(app.Nodes).ShouldBeEmpty();
         PseudoCulture.Unlocalized(head.Nodes).ShouldBeEmpty();
         head.Find("title").TextContent.ShouldBe(Text("Configuration.Error.Title"));
-    }
-
-    // A route's parameters as data the page shows, marked as a resource is: a type name, and an id without letters.
-    private const string ListRoute = "/content/{Type}";
-
-    // The list is drawn for a collection of the schema, whose display name, the data of the fake, is marked as a resource is;
-    // the other content routes name a type the schema lacks.
-    private string Concrete(string route, string culture)
-    {
-        if (route == ListRoute)
-        {
-            Management.SetTypes(FakeManagementServer.MainSite, FakeManagementServer.Type("article", displayName: PseudoCulture.Transform("Articles", culture == PseudoCulture.RightToLeft)));
-            Management.Entries["article"] = [];
-            return "/content/article";
-        }
-
-        return route
-            .Replace("{Type}", PseudoCulture.Transform("article", culture == PseudoCulture.RightToLeft), StringComparison.Ordinal)
-            .Replace("{Id:guid}", "00000000-0000-0000-0000-000000000001", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -229,26 +197,6 @@ public sealed class LocalizationTests : AdminTestContext
         Render<AdminApp>();
 
         Document.VerifyInvoke("setLanguage").Arguments.ShouldBe([culture, direction]);
-    }
-
-    [Theory]
-    [InlineData(PseudoCulture.LeftToRight, "ar", "rtl")]
-    [InlineData(PseudoCulture.LeftToRight, "en", "ltr")]
-    [InlineData(PseudoCulture.RightToLeft, "en", "ltr")]
-    [InlineData(PseudoCulture.RightToLeft, "fa-IR", "rtl")]
-    public void AFieldTakesTheDirectionOfTheContentLocaleNotOfTheInterface(string culture, string locale, string direction)
-    {
-        UseInterfaceCulture(culture);
-        Start();
-
-        var field = Render<ContentLocale>(parameters => parameters
-            .Add(p => p.Locale, locale)
-            .AddChildContent("<input />"));
-
-        var scope = field.Find("div");
-        scope.GetAttribute("dir").ShouldBe(direction);
-        scope.GetAttribute("lang").ShouldBe(locale);
-        scope.QuerySelector("input").ShouldNotBeNull();
     }
 
     // Decided by the script, then the language, since the culture data of WebAssembly lacks most right-to-left locales.

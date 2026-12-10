@@ -22,9 +22,11 @@ internal static partial class AdminConfigurationReader
 
             var context = new Context { AdminOrigin = adminOrigin };
             var configuration = ReadRoot(document.RootElement, context);
+
+            // A missing member first, then the others in the order of the file: the member is found missing only at the end.
             return configuration is not null && context.Problems.Count == 0
                 ? new AdminStartup(configuration, context.Unknown, context.Insecure)
-                : new AdminStartup(context.Problems, context.Unknown);
+                : new AdminStartup([.. context.Problems.OrderBy(problem => problem.Kind != ConfigurationProblemKind.Missing)], context.Unknown);
         }
         catch (JsonException)
         {

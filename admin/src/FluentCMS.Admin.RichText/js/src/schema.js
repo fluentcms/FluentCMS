@@ -99,61 +99,121 @@ function isPreviewUrl(url) {
     return typeof url === "string" && isSafeHref(url) && !/^(mailto|tel):/i.test(url.trim());
 }
 
-// A media node as the editor shows it: the asset's preview, read by Blazor from the Management API, or a placeholder when the
-// media plugin is not enabled in the site or the asset is gone. The view is named for assistive technology by the node's
-// alternative text, the asset's, or its file name.
+// An icon of the library's set as FlIcon draws it; Blazor gives the drawings (views.icons).
+function icon(drawing) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "fl-icon");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("focusable", "false");
+    svg.setAttribute("aria-hidden", "true");
+    svg.innerHTML = drawing ?? "";
+    return svg;
+}
+
+// A media or an inline block as a row of the text (admin/design/entry-rich-text.html): a picture, or the box of an icon; its
+// name, and a second line when there is one; and, while the text can be changed, a button that opens the node's dialog. The
+// node the selection is on is marked aria-selected, which the admin's stylesheet rings.
+function nodeRow(inline, views, getPos) {
+    const dom = document.createElement(inline ? "span" : "div");
+    dom.className = "admin-editor__node";
+    dom.contentEditable = "false";
+    const image = document.createElement("img");
+    image.className = "admin-thumb";
+    image.alt = "";
+    image.draggable = false;
+
+    const show = ({ source, drawing, name, detail, opens }) => {
+        let thumb = image;
+        if (source) {
+            if (image.getAttribute("src") !== source) {
+                image.setAttribute("src", source);
+            }
+        } else {
+            image.removeAttribute("src");
+            thumb = document.createElement("span");
+            thumb.className = "admin-thumb";
+            thumb.append(icon(drawing));
+        }
+
+        // The text of a row with a button takes the room between the picture and the button; a placeholder's is a plain line.
+        const opensDialog = opens && views.editable();
+        const text = document.createElement("span");
+        if (detail || opensDialog) {
+            text.className = "fl-avatar__text";
+            const first = document.createElement("span");
+            first.textContent = name;
+            text.append(first);
+            if (detail) {
+                const second = document.createElement("small");
+                second.textContent = detail;
+                text.append(second);
+            }
+        } else {
+            text.textContent = name;
+        }
+
+        const parts = [thumb, text];
+        if (opensDialog) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "fl-button fl-button--subtle fl-button--icon";
+            button.setAttribute("aria-label", opens);
+            button.setAttribute("aria-haspopup", "dialog");
+            button.append(icon(views.icons.pencil));
+            button.addEventListener("click", (event) => {
+                event.preventDefault();
+                views.open(getPos?.());
+            });
+            parts.push(button);
+        }
+
+        dom.replaceChildren(...parts);
+    };
+
+    return {
+        dom,
+        show,
+        // The button's own events stay its own, so that a press on it does not start a drag or select text.
+        stopEvent: (event) => event.target instanceof Element && event.target.closest("button") !== null,
+        selectNode: () => dom.setAttribute("aria-selected", "true"),
+        deselectNode: () => dom.removeAttribute("aria-selected"),
+    };
+}
+
+// A media node as the editor shows it: the asset's preview and name, read by Blazor from the Management API, with its
+// alternative text; or a placeholder when the media plugin is not enabled in the site, the asset is gone or its read failed.
 function mediaView(inline, views) {
-    return ({ node }) => {
+    return ({ node, getPos }) => {
         let current = node;
-        const dom = document.createElement(inline ? "span" : "div");
-        dom.className = inline ? "rich-text-media rich-text-media-inline" : "rich-text-media";
-        dom.contentEditable = "false";
-        dom.setAttribute("role", "img");
-        dom.setAttribute("data-fluentcms-media", "");
-        const image = document.createElement("img");
-        image.alt = "";
-        image.draggable = false;
-        const caption = document.createElement("span");
-        caption.className = "rich-text-media-caption";
-        caption.setAttribute("aria-hidden", "true");
-        dom.append(caption);
+        const row = nodeRow(inline, views, getPos);
+        row.dom.setAttribute("data-fluentcms-media", "");
 
         const render = () => {
             const info = views.media(current.attrs.mediaId) ?? { state: "loading" };
             const labels = views.labels;
-            let text = current.attrs.alt ?? info.alt ?? current.attrs.title ?? info.name ?? "";
-            if (info.state === "unavailable") {
-                text = labels.mediaUnavailable;
-            } else if (info.state === "missing") {
-                text = labels.mediaMissing;
-            } else if (info.state === "failed") {
-                text = labels.mediaFailed;
+            const placeholder = { unavailable: labels.mediaUnavailable, missing: labels.mediaMissing, failed: labels.mediaFailed }[info.state];
+            if (placeholder) {
+                row.show({ drawing: views.icons.alert, name: placeholder });
+                return;
             }
 
+            const name = info.name ?? current.attrs.title ?? labels.media;
+            const alt = current.attrs.alt ?? info.alt;
             const source = info.state === "ready" && isPreviewUrl(info.preview) ? info.preview : null;
-            if (source) {
-                if (image.getAttribute("src") !== source) {
-                    image.setAttribute("src", source);
-                }
-
-                if (!image.isConnected) {
-                    dom.prepend(image);
-                }
-            } else {
-                image.remove();
-                image.removeAttribute("src");
-            }
-
-            dom.classList.toggle("rich-text-media-placeholder", !source);
-            caption.textContent = text || labels.media;
-            dom.setAttribute("aria-label", keptLabel(labels, MEDIA, text));
+            row.show({
+                source,
+                drawing: info.state === "ready" ? views.icons.file : views.icons.image,
+                name,
+                detail: alt && labels.alt ? labels.alt.replace("{0}", alt) : null,
+                opens: keptLabel(labels, MEDIA, name),
+            });
         };
 
         const view = { id: () => current.attrs.mediaId, render };
         views.attach(view);
         render();
         return {
-            dom,
+            dom: row.dom,
             update: (next) => {
                 if (next.type !== current.type) {
                     return false;
@@ -163,36 +223,31 @@ function mediaView(inline, views) {
                 render();
                 return true;
             },
+            stopEvent: row.stopEvent,
+            selectNode: row.selectNode,
+            deselectNode: row.deselectNode,
             ignoreMutation: () => true,
             destroy: () => views.detach(view),
         };
     };
 }
 
-// An inline block as the editor shows it: its type's name and the first text of its data, which Enter opens in its form.
+// An inline block as the editor shows it: its type's name and the first text of its data, which its button, or Enter, opens
+// in its form.
 function inlineBlockView(inline, views) {
-    return ({ node }) => {
+    return ({ node, getPos }) => {
         let current = node;
-        const dom = document.createElement(inline ? "span" : "div");
-        dom.className = "rich-text-kept rich-text-block";
-        dom.contentEditable = "false";
-        dom.setAttribute("role", "group");
-        dom.setAttribute("data-fluentcms-block", "");
-        // The group is named by its text, which is hidden from assistive technology so that it is read once.
-        const shown = document.createElement("span");
-        shown.setAttribute("aria-hidden", "true");
-        dom.append(shown);
+        const row = nodeRow(inline, views, getPos);
+        row.dom.setAttribute("data-fluentcms-block", "");
 
         const render = () => {
             const type = views.blockLabel(current.attrs.blockType) ?? current.attrs.blockType ?? "";
-            const preview = firstText(current.attrs.data);
-            const text = keptLabel(views.labels, INLINE_BLOCK, preview ? `${type}: ${preview}` : type);
-            shown.textContent = text;
-            dom.setAttribute("aria-label", text);
+            const name = keptLabel(views.labels, INLINE_BLOCK, type);
+            row.show({ drawing: views.icons.box, name, detail: firstText(current.attrs.data) || null, opens: name });
             if (current.attrs.id) {
-                dom.setAttribute("data-block-id", current.attrs.id);
+                row.dom.setAttribute("data-block-id", current.attrs.id);
             } else {
-                dom.removeAttribute("data-block-id");
+                row.dom.removeAttribute("data-block-id");
             }
         };
 
@@ -200,7 +255,7 @@ function inlineBlockView(inline, views) {
         views.attach(view);
         render();
         return {
-            dom,
+            dom: row.dom,
             update: (next) => {
                 if (next.type !== current.type) {
                     return false;
@@ -210,6 +265,9 @@ function inlineBlockView(inline, views) {
                 render();
                 return true;
             },
+            stopEvent: row.stopEvent,
+            selectNode: row.selectNode,
+            deselectNode: row.deselectNode,
             ignoreMutation: () => true,
             destroy: () => views.detach(view),
         };
@@ -325,7 +383,7 @@ function entryTitlesPlugin(views) {
             Decoration.inline(range.from, range.to, { title: range.title }),
             Decoration.widget(range.to, () => {
                 const hidden = document.createElement("span");
-                hidden.className = "cms-visually-hidden";
+                hidden.className = "fl-visually-hidden";
                 hidden.contentEditable = "false";
                 hidden.textContent = ` (${range.title})`;
                 return hidden;
@@ -358,7 +416,7 @@ function entryLink(origin, views) {
             }];
         },
         renderHTML({ HTMLAttributes }) {
-            return ["span", { ...HTMLAttributes, [ORIGIN]: origin, class: "rich-text-entry-link" }, 0];
+            return ["span", { ...HTMLAttributes, [ORIGIN]: origin, class: "fl-link fl-link--inline" }, 0];
         },
         ...(views ? { addProseMirrorPlugins: () => [entryTitlesPlugin(views)] } : {}),
     });
@@ -433,7 +491,7 @@ export function extensions(labels, origin, views) {
             defaultProtocol: "https",
             isAllowedUri: (url) => isSafeHref(url),
             shouldAutoLink: (url) => isSafeHref(url),
-            HTMLAttributes: { rel: "noopener noreferrer nofollow", target: null, class: null },
+            HTMLAttributes: { rel: "noopener noreferrer nofollow", target: null, class: "fl-link fl-link--inline" },
         }),
         entryLink(origin, views),
         media(MEDIA, false, labels, origin, views),

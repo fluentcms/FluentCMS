@@ -1,7 +1,7 @@
 @* A dashboard widget of an admin half on the home page (spec 2.6). The home page shows only the widgets the user may see, so
    the half is loaded when the tile first shows, and never for a widget that is not shown. A half that does not load, or a
-   widget that cannot be created or throws, leaves an error in this tile and nothing else. The widget draws its own title, from the half's
-   resources, which the shell cannot read. *@
+   widget that cannot be created or throws, leaves a failed card in its place and nothing else. The widget draws its own
+   card and title, from the half's resources, which the shell cannot read. *@
 @implements IDisposable
 @using Microsoft.Extensions.Logging
 @inject AdminPlugins Plugins
@@ -14,7 +14,12 @@
 }
 else if (type is null)
 {
-    <p class="plugin-widget-loading" role="status">@L["Home.Widget.Loading"]</p>
+    @* FlCard has no unnamed card, which the loading state is. *@
+    <div class="fl-card" aria-busy="true">
+        <div class="fl-card__body">
+            <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin="true" />@L["Home.Widget.Loading"]</p>
+        </div>
+    </div>
 }
 else
 {
@@ -37,9 +42,9 @@ else
     [Parameter, EditorRequired]
     public AdminManifestWidget Widget { get; set; } = null!;
 
-    private RenderFragment Failure => @<CmsCard Title="@L["Home.Widget.Failed.Heading", Half.Name]">
-        <p>@L["Home.Widget.Failed", Half.Name]</p>
-    </CmsCard>;
+    private RenderFragment Failure => @<FlCard Title="@L["Home.Widget.Failed.Heading", Half.Name]">
+        <FlAlert Tone="FlTone.Danger" Announce="false">@L["Home.Widget.Failed", Half.Name]</FlAlert>
+    </FlCard>;
 
     private RenderFragment Component => Render;
 

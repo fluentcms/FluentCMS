@@ -15,20 +15,11 @@
   <data name="Members.Page.Heading" xml:space="preserve">
     <value>Members</value>
   </data>
-  <data name="Members.Page.Groups" xml:space="preserve">
-    <value>Member groups</value>
-  </data>
-  <data name="Members.Filters.Label" xml:space="preserve">
-    <value>Filters</value>
-  </data>
   <data name="Members.Filters.Group" xml:space="preserve">
     <value>Group</value>
   </data>
   <data name="Members.Filters.AnyGroup" xml:space="preserve">
     <value>Any group</value>
-  </data>
-  <data name="Members.Filters.GroupsLoading" xml:space="preserve">
-    <value>Loading the groups…</value>
   </data>
   <data name="Members.Filters.GroupsFailed" xml:space="preserve">
     <value>The groups could not be loaded.</value>
@@ -62,12 +53,6 @@
   </data>
   <data name="Members.List.Empty" xml:space="preserve">
     <value>There are no members yet.</value>
-  </data>
-  <data name="Members.List.Email" xml:space="preserve">
-    <value>Email address</value>
-  </data>
-  <data name="Members.List.DisplayName" xml:space="preserve">
-    <value>Display name</value>
   </data>
   <data name="Members.List.Groups" xml:space="preserve">
     <value>Groups</value>
@@ -159,9 +144,6 @@
   <data name="Members.Detail.Email" xml:space="preserve">
     <value>Email address</value>
   </data>
-  <data name="Members.Detail.Address" xml:space="preserve">
-    <value>Address</value>
-  </data>
   <data name="Members.Detail.Verified" xml:space="preserve">
     <value>Verified</value>
   </data>
@@ -210,12 +192,6 @@
   <data name="Members.Detail.Deactivate" xml:space="preserve">
     <value>Deactivate</value>
   </data>
-  <data name="Members.Detail.DeactivateQuestion" xml:space="preserve">
-    <value>Deactivate {0}? The member's sessions end and it cannot sign in until it is reactivated.</value>
-  </data>
-  <data name="Members.Detail.DeactivateConfirm" xml:space="preserve">
-    <value>Deactivate the member</value>
-  </data>
   <data name="Members.Detail.Deactivated" xml:space="preserve">
     <value>The member was deactivated.</value>
   </data>
@@ -226,10 +202,7 @@
     <value>The member was reactivated.</value>
   </data>
   <data name="Members.Detail.Delete" xml:space="preserve">
-    <value>Delete</value>
-  </data>
-  <data name="Members.Detail.DeleteQuestion" xml:space="preserve">
-    <value>Delete {0}? The member is removed with its groups and logins, and its sessions end. This cannot be undone.</value>
+    <value>Delete…</value>
   </data>
   <data name="Members.Detail.DeleteConfirm" xml:space="preserve">
     <value>Delete the member</value>
@@ -239,12 +212,6 @@
   </data>
   <data name="Members.Detail.DeleteFailed" xml:space="preserve">
     <value>The member could not be deleted. Try again.</value>
-  </data>
-  <data name="Members.Detail.Cancel" xml:space="preserve">
-    <value>Cancel</value>
-  </data>
-  <data name="Members.Detail.NothingChanged" xml:space="preserve">
-    <value>Nothing was changed.</value>
   </data>
   <data name="Members.Detail.Changed" xml:space="preserve">
     <value>The member changed meanwhile; it is shown as it now stands.</value>
@@ -258,29 +225,11 @@
   <data name="Members.Groups.None" xml:space="preserve">
     <value>The member is in no group.</value>
   </data>
-  <data name="Members.Groups.Remove" xml:space="preserve">
-    <value>Take out</value>
-  </data>
-  <data name="Members.Groups.RemoveWhich" xml:space="preserve">
-    <value> of the group {0}</value>
-  </data>
-  <data name="Members.Groups.Loading" xml:space="preserve">
-    <value>Loading the groups…</value>
-  </data>
   <data name="Members.Groups.ReadFailed" xml:space="preserve">
     <value>The groups could not be loaded.</value>
   </data>
-  <data name="Members.Groups.TryAgain" xml:space="preserve">
-    <value>Try again</value>
-  </data>
   <data name="Members.Groups.Add" xml:space="preserve">
     <value>Group to put the member in</value>
-  </data>
-  <data name="Members.Groups.Placeholder" xml:space="preserve">
-    <value>Choose a group</value>
-  </data>
-  <data name="Members.Groups.AddButton" xml:space="preserve">
-    <value>Put in the group</value>
   </data>
   <data name="Members.Groups.Added" xml:space="preserve">
     <value>The member was put in the group {0}.</value>
@@ -314,9 +263,6 @@
   </data>
   <data name="Members.Sessions.None" xml:space="preserve">
     <value>The member is signed in nowhere.</value>
-  </data>
-  <data name="Members.Sessions.Started" xml:space="preserve">
-    <value>{0}, signed in {1}</value>
   </data>
   <data name="Members.Sessions.UnknownApp" xml:space="preserve">
     <value>An unnamed app</value>
@@ -375,12 +321,6 @@
   <data name="Members.GroupsPage.Heading" xml:space="preserve">
     <value>Member groups</value>
   </data>
-  <data name="Members.GroupList.Heading" xml:space="preserve">
-    <value>Groups</value>
-  </data>
-  <data name="Members.GroupList.Loading" xml:space="preserve">
-    <value>Loading the groups…</value>
-  </data>
   <data name="Members.GroupList.Failed" xml:space="preserve">
     <value>The groups could not be loaded.</value>
   </data>
@@ -389,9 +329,6 @@
   </data>
   <data name="Members.GroupList.None" xml:space="preserve">
     <value>There are no member groups yet.</value>
-  </data>
-  <data name="Members.GroupList.Role" xml:space="preserve">
-    <value>Role: {0}</value>
   </data>
   <data name="Members.GroupList.MembersOne" xml:space="preserve">
     <value>1 member</value>
@@ -406,22 +343,13 @@
     <value>Change</value>
   </data>
   <data name="Members.GroupList.Delete" xml:space="preserve">
-    <value>Delete</value>
+    <value>Delete…</value>
   </data>
   <data name="Members.GroupList.Which" xml:space="preserve">
     <value> the group {0}</value>
   </data>
-  <data name="Members.GroupList.DeleteQuestion" xml:space="preserve">
-    <value>Delete the group {0}? Its members leave it and lose what its role gives them. This cannot be undone.</value>
-  </data>
   <data name="Members.GroupList.DeleteConfirm" xml:space="preserve">
     <value>Delete the group</value>
-  </data>
-  <data name="Members.GroupList.Cancel" xml:space="preserve">
-    <value>Cancel</value>
-  </data>
-  <data name="Members.GroupList.NothingChanged" xml:space="preserve">
-    <value>Nothing was changed.</value>
   </data>
   <data name="Members.GroupList.Deleted" xml:space="preserve">
     <value>The group {0} was deleted.</value>
@@ -448,7 +376,7 @@
     <value>Name</value>
   </data>
   <data name="Members.GroupForm.NameHelp" xml:space="preserve">
-    <value>Lower-case letters, digits, '-' and '_', starting with a letter or a digit. Row rules read the groups of a member by this name.</value>
+    <value>Lower-case letters, digits, '-' and '_', starting with a letter or a digit.</value>
   </data>
   <data name="Members.GroupForm.NameRequired" xml:space="preserve">
     <value>Enter the name of the group.</value>
@@ -483,12 +411,6 @@
   <data name="Members.GroupForm.Save" xml:space="preserve">
     <value>Save the group</value>
   </data>
-  <data name="Members.GroupForm.Cancel" xml:space="preserve">
-    <value>Cancel</value>
-  </data>
-  <data name="Members.GroupForm.NothingChanged" xml:space="preserve">
-    <value>Nothing was changed.</value>
-  </data>
   <data name="Members.GroupForm.Created" xml:space="preserve">
     <value>The group {0} was created.</value>
   </data>
@@ -499,9 +421,102 @@
     <value>Not saved: the role gives a permission you do not hold. Making or changing a group needs every grant of its role, the one it has and the one it gets.</value>
   </data>
   <data name="Members.GroupForm.Gone" xml:space="preserve">
-    <value>The group {0} no longer exists.</value>
+    <value>The group {0} no longer exists. Save makes a new group of these values.</value>
   </data>
   <data name="Members.GroupForm.Failed" xml:space="preserve">
     <value>The group could not be saved. Try again.</value>
+  </data>
+  <data name="Members.Page.Introduction" xml:space="preserve">
+    <value>The people who sign in to the sites, not to this admin.</value>
+  </data>
+  <data name="Members.Tabs.Label" xml:space="preserve">
+    <value>Members and groups</value>
+  </data>
+  <data name="Members.Tabs.Members" xml:space="preserve">
+    <value>Members</value>
+  </data>
+  <data name="Members.Tabs.Groups" xml:space="preserve">
+    <value>Groups</value>
+  </data>
+  <data name="Members.List.Member" xml:space="preserve">
+    <value>Member</value>
+  </data>
+  <data name="Members.List.NoGroup" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Members.List.EmptyText" xml:space="preserve">
+    <value>A member signs up on a site, or you add one here.</value>
+  </data>
+  <data name="Members.State.LockedOutShort" xml:space="preserve">
+    <value>Locked out</value>
+  </data>
+  <data name="Members.Detail.NotFoundText" xml:space="preserve">
+    <value>There is no member at this address.</value>
+  </data>
+  <data name="Members.Detail.NoName" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Members.Detail.Change" xml:space="preserve">
+    <value>Change…</value>
+  </data>
+  <data name="Members.Detail.ChangeWhich" xml:space="preserve">
+    <value> the display name</value>
+  </data>
+  <data name="Members.Detail.NameTitle" xml:space="preserve">
+    <value>Change the display name</value>
+  </data>
+  <data name="Members.Detail.DeactivatedText" xml:space="preserve">
+    <value>Its sessions ended, and it cannot sign in until it is reactivated.</value>
+  </data>
+  <data name="Members.Detail.DeleteTitle" xml:space="preserve">
+    <value>Delete the member?</value>
+  </data>
+  <data name="Members.Detail.DeleteText" xml:space="preserve">
+    <value>{0} is removed with its groups and logins, and its sessions end. This cannot be undone.</value>
+  </data>
+  <data name="Members.Detail.Owner" xml:space="preserve">
+    <value>The member</value>
+  </data>
+  <data name="Members.Groups.AddMenu" xml:space="preserve">
+    <value>Add to a group</value>
+  </data>
+  <data name="Members.Groups.RemoveLabel" xml:space="preserve">
+    <value>Take the member out of the group {0}</value>
+  </data>
+  <data name="Members.Groups.NoneText" xml:space="preserve">
+    <value>A group gives its members a role.</value>
+  </data>
+  <data name="Members.Logins.RemoveText" xml:space="preserve">
+    <value>{0} can no longer sign in through {1}, and its sessions end. The server refuses to remove a member's last way to sign in.</value>
+  </data>
+  <data name="Members.GroupList.Intro" xml:space="preserve">
+    <value>The members of a group hold its role. Row rules read the groups of a member by their names.</value>
+  </data>
+  <data name="Members.GroupList.Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Members.GroupList.NoDescription" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Members.GroupList.MembersColumn" xml:space="preserve">
+    <value>Members</value>
+  </data>
+  <data name="Members.GroupList.Actions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="Members.GroupList.NoneText" xml:space="preserve">
+    <value>The members of a group hold its role.</value>
+  </data>
+  <data name="Members.GroupList.DeleteTitle" xml:space="preserve">
+    <value>Delete the group?</value>
+  </data>
+  <data name="Members.GroupList.DeleteText" xml:space="preserve">
+    <value>The group {0} is deleted. Its {1} members leave it and lose what its role gives them. This cannot be undone.</value>
+  </data>
+  <data name="Members.GroupList.DeleteTextOne" xml:space="preserve">
+    <value>The group {0} is deleted. Its one member leaves it and loses what its role gives. This cannot be undone.</value>
+  </data>
+  <data name="Members.GroupList.DeleteTextNone" xml:space="preserve">
+    <value>The group {0} is deleted. It has no members. This cannot be undone.</value>
   </data>
 </root>

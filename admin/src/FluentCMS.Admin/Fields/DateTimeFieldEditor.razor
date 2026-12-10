@@ -1,94 +1,105 @@
-@* The editor of a date and time field: a date and a time in the user's formats and time zone, sent as the instant in UTC.
-   A time is taken once a date is chosen; a date without a time is at midnight. Seconds show when the value has them. OnBlur
-   is raised once focus leaves both inputs. *@
+@* The editor of a date and time field: the browser's date and time input, in the user's time zone, which the help names; the
+   value is sent as the instant in UTC. Seconds show when the value has them. A time the clock skips, in the hour a change to
+   summer time leaves out, is refused and stays shown to be corrected; one the clock shows twice is the first. When the user
+   chooses another time zone while the form is open, the value is shown again in the new one. *@
 @inherits FieldEditorBase
+@implements IDisposable
 @inject FormatService Formats
 @inject IStringLocalizer<AdminResources> L
 
-<fieldset @ref="group"
-          class="cms-field field-moment"
-          tabindex="-1"
-          aria-describedby="@zoneId"
-          @onfocusin="@focus.Entered"
-          @onfocusout="@(() => focus.LeftAsync(OnBlur))">
-    <legend class="cms-field-label">
-        @Label
-        @if (Required)
-        {
-            <span class="cms-field-required" aria-hidden="true"> *</span>
-        }
-    </legend>
-    <div class="field-moment-inputs">
-        <CmsDatePicker @ref="dateInput"
-                       Label="@L["Content.Field.Date"]"
-                       Help="@Help"
-                       Error="@ErrorText"
-                       Required="@Required"
-                       ReadOnly="@ReadOnly"
-                       Culture="@Formats.Culture"
-                       Value="@Day"
-                       ValueChanged="@ChangeDayAsync" />
-        <CmsTimePicker Label="@L["Content.Field.Time"]"
-                       Error="@timeError"
-                       Required="@Required"
-                       ReadOnly="@ReadOnly"
-                       Culture="@Formats.Culture"
-                       Seconds="@(Time is { Second: not 0 })"
-                       Value="@Time"
-                       ValueChanged="@ChangeTimeAsync" />
-    </div>
-    <span id="@zoneId" class="cms-field-message">@L["Content.Field.TimeZone", Formats.TimeZone.Id]</span>
-</fieldset>
+<FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@Error" Help="@Help" Note="@Zone">
+    @if (ReadOnly && local is null)
+    {
+        <FlTextInput id="@id" ReadOnly="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => empty)" />
+    }
+    else
+    {
+        <FlDateInput TValue="DateTime?"
+                     @ref="input"
+                     id="@id"
+                     WithTime="true"
+                     ReadOnly="@ReadOnly"
+                     Value="@local"
+                     ValueChanged="@ChangeMomentAsync"
+                     ValueExpression="@(() => local)"
+                     step="@(local is { Second: not 0 } ? "1" : null)"
+                     @onblur="OnBlur" />
+    }
+</FieldFrame>
 
 @code {
-    private readonly string zoneId = ElementIds.Next("field-zone");
-    private readonly GroupFocus focus = new();
-    private ElementReference group;
-    private CmsDatePicker? dateInput;
-    private string? timeError;
+    private readonly string ownId = ElementIds.Next("field");
+    private string id => Parts?.Id ?? ownId;
+    private readonly string? empty = null;
+    private FlDateInput<DateTime?>? input;
+    private DateTime? local;
+    private string? skipped;
+    private JsonNode? shown;
+    private bool started;
 
-    // A time typed before any date, kept until one is.
-    private TimeOnly? pendingTime;
+    private string Zone => L["Content.Field.TimeZone", Formats.ZoneId];
 
-    private DateTime? Local => FieldValues.Moment(Value) is { } moment ? Formats.Local(moment) : null;
+    private string? Error => FieldValues.Errors(skipped, ErrorText);
 
-    private DateOnly? Day => Local is { } local ? DateOnly.FromDateTime(local) : null;
+    protected override void OnInitialized() => Formats.Changed += OnFormatsChanged;
 
-    private TimeOnly? Time => Local is { } local ? TimeOnly.FromDateTime(local) : pendingTime;
-
-    public override ValueTask FocusAsync() => dateInput?.FocusAsync() ?? (group.Context is null ? ValueTask.CompletedTask : group.FocusAsync());
-
-    private Task ChangeDayAsync(DateOnly? day) => day is { } date ? ComposeAsync(date, Time ?? TimeOnly.MinValue) : ClearAsync();
-
-    private Task ChangeTimeAsync(TimeOnly? time)
+    // A value from outside, such as a restored draft, replaces a time the clock skips that is still shown.
+    protected override void OnParametersSet()
     {
-        if (Day is { } date)
+        if (!started || !JsonNode.DeepEquals(Value, shown))
         {
-            return ComposeAsync(date, time ?? TimeOnly.MinValue);
+            started = true;
+            Show(Value);
+        }
+    }
+
+    public void Dispose() => Formats.Changed -= OnFormatsChanged;
+
+    // The value the form holds, in the zone chosen now; a time the clock skips that is not sent yet is dropped with it.
+    private void OnFormatsChanged() => _ = InvokeAsync(() =>
+    {
+        Show(Value);
+        StateHasChanged();
+    });
+
+    private void Show(JsonNode? value)
+    {
+        shown = value?.DeepClone();
+        skipped = null;
+        local = FieldValues.Moment(value) is { } moment ? Formats.Local(moment) : null;
+    }
+
+    public override async ValueTask FocusAsync()
+    {
+        if (input is not null)
+        {
+            await input.FocusAsync();
+        }
+    }
+
+    private Task ChangeMomentAsync(DateTime? changed)
+    {
+        local = changed;
+        if (changed is not { } typed)
+        {
+            return Raise(null);
         }
 
-        pendingTime = time;
-        return Task.CompletedTask;
-    }
-
-    private Task ClearAsync()
-    {
-        (timeError, pendingTime) = (null, null);
-        return ChangeAsync(null);
-    }
-
-    // A time the clock skips, in the hour a change to summer time leaves out, is no instant; one that it shows twice is the first.
-    private Task ComposeAsync(DateOnly date, TimeOnly time)
-    {
-        var local = date.ToDateTime(time, DateTimeKind.Unspecified);
-        if (Formats.TimeZone.IsInvalidTime(local))
+        var time = DateTime.SpecifyKind(typed, DateTimeKind.Unspecified);
+        if (Formats.TimeZone.IsInvalidTime(time))
         {
-            timeError = L["Content.Field.TimeSkipped"];
+            skipped = L["Content.Field.TimeSkipped"];
             return Task.CompletedTask;
         }
 
-        (timeError, pendingTime) = (null, null);
-        var offset = Formats.TimeZone.IsAmbiguousTime(local) ? Formats.TimeZone.GetAmbiguousTimeOffsets(local).Max() : Formats.TimeZone.GetUtcOffset(local);
-        return ChangeAsync(FieldValues.FromMoment(new DateTimeOffset(local, offset)));
+        var offset = Formats.TimeZone.IsAmbiguousTime(time) ? Formats.TimeZone.GetAmbiguousTimeOffsets(time).Max() : Formats.TimeZone.GetUtcOffset(time);
+        return Raise(FieldValues.FromMoment(new DateTimeOffset(time, offset)));
+    }
+
+    private Task Raise(JsonNode? value)
+    {
+        skipped = null;
+        shown = value?.DeepClone();
+        return ChangeAsync(value);
     }
 }

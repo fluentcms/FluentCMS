@@ -6,7 +6,8 @@ using FluentCMS.Admin.Api;
 namespace FluentCMS.Plugins.Webhooks.Admin.Api;
 
 // A webhook as the routes answer it, public since WebhookForm takes one. Every header's value is RedactedValue; Secret is only in the answer of a create that let
-// the server make it, and PreviousSecretExpiresAt only while the secret a rotation replaced still signs.
+// the server make it, and PreviousSecretExpiresAt only while the secret a rotation replaced still signs. HeadersUnreadable is
+// true while the key ring cannot read the stored headers: Headers is then empty, and a PUT without headers keeps them.
 public sealed record WebhookRecord
 {
     public required Guid Id { get; init; }
@@ -36,6 +37,8 @@ public sealed record WebhookRecord
     public string? Secret { get; init; }
 
     public DateTimeOffset? PreviousSecretExpiresAt { get; init; }
+
+    public bool HeadersUnreadable { get; init; }
 }
 
 // One attempt of a delivery; the attempts of a delivery share its DeliveryId. Request is the body sent, and Response the
@@ -129,6 +132,10 @@ internal static class WebhooksApi
 
     public static async Task<Guid> PingAsync(this IManagementApi api, Guid id, CancellationToken cancellationToken) =>
         (await api.SendAsync(Request(HttpMethod.Post, $"{Webhook(id)}/ping"), WebhooksJsonContext.Default.WebhookDeliveryQueued, cancellationToken)).Value.DeliveryId;
+
+    // The webhook is read right before the PUT, so that a change made meanwhile elsewhere is not sent back over.
+    public static async Task<WebhookRecord> ToggleWebhookAsync(this IManagementApi api, Guid id, bool enabled, CancellationToken cancellationToken) =>
+        await api.UpdateWebhookAsync(id, Toggled(await api.GetWebhookAsync(id, cancellationToken), enabled), cancellationToken);
 
     // The webhook as it is, with only Enabled changed: its headers go back redacted to the same URL, which keeps their values.
     public static WebhookDraft Toggled(WebhookRecord webhook, bool enabled) =>

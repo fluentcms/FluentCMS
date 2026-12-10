@@ -5,7 +5,7 @@
   "adminRange": "[1.0.0,2.0.0)",
   "assembly": "FluentCMS.Plugins.AiAssist.Admin",
   "pages": [
-    { "type": "FluentCMS.Plugins.AiAssist.Admin.AiUsagePage", "route": "/ai/usage", "permission": "ai.usage.read" }
+    { "type": "FluentCMS.Plugins.AiAssist.Admin.AiUsagePage", "route": "/ai/usage", "permission": "ai.usage.read", "allResources": true }
   ],
   "menuItems": [
     {
@@ -14,8 +14,10 @@
       "labels": { "en": "AI usage" },
       "route": "/ai/usage",
       "section": "administration",
+      "icon": "sparkles",
       "order": 90,
-      "permission": "ai.usage.read"
+      "permission": "ai.usage.read",
+      "allResources": true
     }
   ],
   "fieldActions": [

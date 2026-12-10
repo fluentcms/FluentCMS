@@ -1,243 +1,204 @@
 using FluentCMS.Admin.Actions;
 using FluentCMS.Admin.Api;
 using FluentCMS.Admin.Localization;
-using Microsoft.AspNetCore.Components;
+using FluentCMS.Admin.Plugins;
+using FluentCMS.Admin.Shell;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 
 namespace FluentCMS.Admin.Content;
 
-// The bulk progress service of the contract (spec 4.13, 5.1): each operation shows a dialog over the page with a progress
-// bar and the result of each item, and the list's own actions report to it as a half's do.
-internal sealed class BulkProgressService(IAdminOverlays overlays, IAnnouncer announcer, IStringLocalizer<AdminResources> localizer, TimeProvider time) : IBulkProgressService
+// The bulk progress service of the contract (spec 4.13, 5.1). One run at a time is shown, in BulkProgressDialog, which the
+// overlay outlet draws: from its first request to its result. The content list hands it a confirmed action with RunAsync and
+// exactly the entries its confirmation named, all that match having been read before it; a page of a half starts its own
+// operation with Start. While a run sends no other starts: RunAsync answers null and Start throws. A run that ended, its
+// result still shown, is closed by the next.
+internal sealed class BulkProgressService(
+    ManagementClient client,
+    BulkRunner runner,
+    AdminContext context,
+    IAnnouncer announcer,
+    IStringLocalizer<AdminResources> localizer,
+    TimeProvider time,
+    ILogger<BulkProgressService> logger) : IBulkProgressService
 {
-    public IBulkProgress Start(string title, int total) => Begin(title, total);
+    private int _dialogs;
 
-    // A chunked run announces once per chunk it ends; any other, a half's, once per ChunkSize results.
-    public BulkProgress Begin(string title, int total, IReadOnlyDictionary<Guid, string>? labels = null, bool chunked = false)
+    public event Action? Changed;
+
+    // The run whose dialog is open, or null.
+    public BulkRun? Current { get; private set; }
+
+    public IBulkProgress Start(string title, int total)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
         ArgumentOutOfRangeException.ThrowIfNegative(total);
-        var progress = new BulkProgress(title, total, labels ?? new Dictionary<Guid, string>(), chunked, announcer, localizer, time);
-        progress.Show(overlays.Show(builder =>
-        {
-            builder.OpenComponent<BulkProgressDialog>(0);
-            builder.AddComponentParameter(1, nameof(BulkProgressDialog.State), progress);
-            builder.CloseComponent();
-        }));
+        var run = Open(title) ?? throw new InvalidOperationException("A bulk run is going on: another starts once it has ended.");
+        var progress = new BulkProgress(title, total, new Dictionary<Guid, string>(), chunked: false, announcer, localizer, time);
+        run.Begin(progress);
         return progress;
+    }
+
+    // The whole run of a confirmed action: the ids go in chunks, or to the half's action. It ends when the dialog closes, by the
+    // user or the next run, with the entries to keep selected; null when nothing was sent, as another run goes on.
+    public async Task<BulkRunResult?> RunAsync(BulkRunRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if ((request.Operation is null) == (request.Action is null) || (request.Action is null) != (request.Declared is null))
+        {
+            throw new ArgumentException("A bulk run is an operation of the list or the action of a half with its declaration.", nameof(request));
+        }
+
+        var title = localizer["Content.Bulk.Title", request.Label, AdminLabels.Type(request.Type, localizer)].Value;
+        if (Open(title) is not { } run)
+        {
+            return null;
+        }
+
+        IReadOnlyList<(Guid Id, string Label)> targets = [.. request.Selected.DistinctBy(row => row.Id)];
+        var ids = targets.Select(row => row.Id).ToList();
+        var progress = new BulkProgress(title, ids.Count, targets.ToDictionary(row => row.Id, row => row.Label), chunked: request.Action is null, announcer, localizer, time);
+        run.Begin(progress);
+        try
+        {
+            if (request.Action is { } action)
+            {
+                // An action that ignores its cancel is ended by the progress after its grace, and the list goes on without it.
+                var actionContext = new BulkActionContext { Type = request.Type, Ids = ids, ContentLocale = request.Type.Localized ? context.ContentLocale : null };
+                await Task.WhenAny(RunActionAsync(request.Declared!, action, actionContext, progress), progress.Closed);
+            }
+            else
+            {
+                // The site and the locale are fixed as the run starts, so a switch meanwhile does not move its later chunks.
+                var start = client.StartAction();
+                await runner.RunAsync(request.Type.Name, request.Operation!.Value, ids, start.Site, start.Locale, progress);
+            }
+        }
+        finally
+        {
+            progress.Dispose();
+        }
+
+        await progress.Closed;
+        var left = progress.Results
+            .Where(result => result.Problem is not null || result.Status is BulkStatuses.NotRun or BulkStatuses.NotConfirmed)
+            .Select(result => result.Id)
+            .ToHashSet();
+        left.UnionWith(ids.Where(id => !progress.Results.Any(result => result.Id == id)));
+        return new BulkRunResult([.. targets.Where(row => left.Contains(row.Id))]);
+    }
+
+    internal void Attach() => _dialogs++;
+
+    internal void Detach() => _dialogs--;
+
+    private BulkRun? Open(string title)
+    {
+        // A run that ended gives way, as if the user had closed its dialog; one still reading or sending does not.
+        if (Current is { } shown)
+        {
+            if (!shown.Ended)
+            {
+                return null;
+            }
+
+            shown.Close();
+        }
+
+        if (_dialogs == 0)
+        {
+            // A run nobody draws would wait for its dialog to close forever.
+            throw new InvalidOperationException("The shell draws no bulk dialog: AdminOverlayOutlet is not rendered.");
+        }
+
+        BulkRun? run = null;
+        run = new BulkRun(title, () =>
+        {
+            if (Current == run)
+            {
+                Current = null;
+                Changed?.Invoke();
+            }
+        });
+        Current = run;
+        Changed?.Invoke();
+        return run;
+    }
+
+    private async Task RunActionAsync(PluginBulkAction declared, BulkActionBase action, BulkActionContext actionContext, BulkProgress progress)
+    {
+        try
+        {
+            await action.RunAsync(actionContext, progress, progress.Cancelled);
+        }
+        catch (OperationCanceledException) when (progress.Stopping)
+        {
+        }
+#pragma warning disable CA1031 // What a half's action throws is shown in its dialog, and the list goes on.
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            PluginLog.BulkActionFailed(logger, declared.Half.Name, declared.Declared.Type, exception);
+            progress.Fail(exception is ApiProblemException problem && problem.Problem.Detail is { Length: > 0 } detail ? detail : localizer["Content.Bulk.PluginFailed"]);
+        }
     }
 }
 
-// One operation's progress. Progress is announced once per chunk of results, not per item, and once at the end, so that a
-// run of hundreds of entries does not flood the live region (WCAG 4.1.3), which keeps the last five. Disposing it ends the
-// operation; the dialog stays until the user closes it, which Closed then tells. A half's operation that has not ended within
-// StopGrace of a cancel, one that ignores its token, is ended here, so the dialog can always be closed; what it reports or
-// fails later is dropped. The list's own chunked run is never ended so: it waits for the chunk in flight, which answers or
-// times out within the pipeline's attempt timeout, so that each of its entries gets its result.
-internal sealed class BulkProgress : IBulkProgress
+// A confirmed action of a content list. Operation names the list's own, or Action and Declared a half's. The targets are the
+// entries the confirmation named, with their labels.
+internal sealed record BulkRunRequest
 {
-    public static readonly TimeSpan StopGrace = TimeSpan.FromSeconds(10);
+    public required SchemaTypeDescription Type { get; init; }
 
-    private readonly CancellationTokenSource _cancel = new();
-    private readonly TaskCompletionSource _closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private readonly List<BulkItemResult> _results = [];
-    private readonly IAnnouncer _announcer;
-    private readonly IStringLocalizer<AdminResources> _localizer;
-    private readonly TimeProvider _time;
-    private readonly bool _chunked;
-    private ITimer? _grace;
-    private IDisposable? _overlay;
-    private TaskCompletionSource<bool>? _question;
+    // The name of the action, as its button shows it.
+    public required string Label { get; init; }
 
-    internal BulkProgress(string title, int total, IReadOnlyDictionary<Guid, string> labels, bool chunked, IAnnouncer announcer, IStringLocalizer<AdminResources> localizer, TimeProvider time)
-    {
-        (Title, Total, Labels, _chunked, _announcer, _localizer, _time) = (title, total, labels, chunked, announcer, localizer, time);
-        Cancelled = _cancel.Token;
-    }
+    public BulkOperation? Operation { get; init; }
+
+    public BulkActionBase? Action { get; init; }
+
+    public PluginBulkAction? Declared { get; init; }
+
+    public IReadOnlyList<(Guid Id, string Label)> Selected { get; init; } = [];
+}
+
+// The end of a run: the entries to keep selected, those that failed, did not run or are not confirmed.
+internal sealed record BulkRunResult(IReadOnlyList<(Guid Id, string Label)> Left);
+
+// One run as its dialog shows it.
+internal sealed class BulkRun
+{
+    private readonly Action _removed;
+
+    public BulkRun(string title, Action removed) => (Title, _removed) = (title, removed);
 
     public event Action? Changed;
 
     public string Title { get; }
 
-    public int Total { get; }
+    public BulkProgress? Progress { get; private set; }
 
-    // The labels of the entries the list knows, by id; an item without one shows its id.
-    public IReadOnlyDictionary<Guid, string> Labels { get; }
+    public bool Ended => Progress?.Ended == true;
 
-    public IReadOnlyList<BulkItemResult> Results => _results;
-
-    public int Failed => _results.Count(result => result.Problem is not null && result.Status != BulkStatuses.NotConfirmed);
-
-    // Sent without an answer, so they may or may not have been done.
-    public int Unconfirmed => _results.Count(result => result.Status == BulkStatuses.NotConfirmed);
-
-    // The items that were sent or ran, whatever their result; those reported as not run do not count.
-    public int Processed { get; private set; }
-
-    public bool Ended { get; private set; }
-
-    public bool Stopping => _cancel.IsCancellationRequested;
-
-    // What stopped the operation as a whole, such as a chunk that could not be sent, or null.
-    public string? Problem { get; private set; }
-
-    // The question asked after a chunk failed as a whole, while it waits for the user.
-    public string? Asking { get; private set; }
-
-    public CancellationToken Cancelled { get; }
-
-    public Task Closed => _closed.Task;
-
-    public void Report(BulkItemResult result)
-    {
-        ArgumentNullException.ThrowIfNull(result);
-        if (Ended)
-        {
-            return;
-        }
-
-        _results.Add(result);
-        if (result.Status != BulkStatuses.NotRun)
-        {
-            Processed++;
-            if (!_chunked && Processed % BulkRunner.ChunkSize == 0)
-            {
-                AnnounceProgress();
-            }
-        }
-
-        Changed?.Invoke();
-    }
-
-    // The end of a chunk of a chunked run.
-    public void ChunkDone() => AnnounceProgress();
-
-    public void Cancel()
+    // The user closed the dialog after the end.
+    public void Close()
     {
         if (Ended)
         {
-            return;
+            Progress!.Close();
         }
+    }
 
-        _cancel.Cancel();
-        _question?.TrySetResult(false);
-        if (!_chunked)
-        {
-            _grace ??= _time.CreateTimer(_ => Abandon(), null, StopGrace, Timeout.InfiniteTimeSpan);
-        }
-
+    internal void Begin(BulkProgress progress)
+    {
+        Progress = progress;
+        progress.Changed += () => Changed?.Invoke();
+        progress.Show(new Removal(this));
         Changed?.Invoke();
     }
 
-    public void Fail(string problem)
+    private sealed class Removal(BulkRun run) : IDisposable
     {
-        if (Ended)
-        {
-            return;
-        }
-
-        Problem = problem;
-        _cancel.Cancel();
-        Changed?.Invoke();
+        public void Dispose() => run._removed();
     }
-
-    // Whether to send a chunk that failed as a whole again; false once the user stops, or cancels the run.
-    public Task<bool> AskToContinueAsync(string question)
-    {
-        if (Stopping || Ended)
-        {
-            return Task.FromResult(false);
-        }
-
-        Asking = question;
-        _question = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        Changed?.Invoke();
-        return _question.Task;
-    }
-
-    public void Answer(bool again)
-    {
-        if (Ended)
-        {
-            return;
-        }
-
-        Asking = null;
-        if (!again)
-        {
-            _cancel.Cancel();
-        }
-
-        _question?.TrySetResult(again);
-        Changed?.Invoke();
-    }
-
-    public void Dispose()
-    {
-        if (Ended)
-        {
-            return;
-        }
-
-        Ended = true;
-        _grace?.Dispose();
-        Asking = null;
-        _question?.TrySetResult(false);
-        _announcer.Announce(Summary());
-        Changed?.Invoke();
-    }
-
-    public string Summary()
-    {
-        var done = Processed - Failed - Unconfirmed;
-        string summary = Stopping && Processed < Total
-            ? _localizer["Content.Bulk.Stopped", done, Total, Failed]
-            : _localizer["Content.Bulk.Ended", done, Failed];
-        return Unconfirmed > 0 ? $"{summary} {_localizer["Content.Bulk.Unconfirmed", Unconfirmed]}" : summary;
-    }
-
-    internal void Show(IDisposable overlay) => _overlay = overlay;
-
-    // The dialog was closed after the end: the overlay goes, and whoever waits on Closed goes on.
-    internal void Close()
-    {
-        _overlay?.Dispose();
-        _overlay = null;
-        _grace?.Dispose();
-        _cancel.Dispose();
-        _closed.TrySetResult();
-    }
-
-    private void AnnounceProgress()
-    {
-        if (!Ended && Processed < Total)
-        {
-            _announcer.Announce(_localizer["Content.Bulk.Progress", Processed, Total, Failed]);
-        }
-    }
-
-    // The operation did not stop within the grace after a cancel: it is ended as it stands, and what it reports later is dropped.
-    private void Abandon()
-    {
-        if (!Ended)
-        {
-            Problem = _localizer["Content.Bulk.DidNotStop", StopGrace.TotalSeconds];
-            Dispose();
-        }
-    }
-}
-
-// The statuses of an item the admin writes, besides a half's own.
-internal static class BulkStatuses
-{
-    public const string Published = "published";
-    public const string Unpublished = "unpublished";
-    public const string Deleted = "deleted";
-    public const string Failed = "failed";
-    public const string Refused = "refused";
-    public const string Duplicate = "duplicate";
-    public const string NotRun = "notRun";
-    public const string NotConfirmed = "notConfirmed";
-
-    public static readonly IReadOnlySet<string> Known = new HashSet<string>(StringComparer.Ordinal) { Published, Unpublished, Deleted, Failed, Refused, Duplicate, NotRun, NotConfirmed };
 }

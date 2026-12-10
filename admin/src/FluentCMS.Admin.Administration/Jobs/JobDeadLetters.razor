@@ -1,97 +1,82 @@
-@* The dead-lettered jobs of the instance (spec 4.15), the last first: those that used all their attempts and those that were
-   cancelled. The list has no total, so it reads on with More while the last page read was full. A retry queues the job again
-   with as many attempts again as a new job gets, and takes its row out; so does an answer that the job is gone, as after the
-   30-day retention, or that it is no longer dead-lettered. A row taken out moves the server's later rows back, so the next
-   read starts at the page the first row not shown is on now; a list that its last row leaves while there may be more reads
-   on at once. *@
+@* The tab "Dead-lettered" of the jobs (spec 4.15; admin/design/jobs-dead-letters.html), the last first: the jobs that used all
+   their attempts and those that were cancelled. The list has no total, so it reads on with More while the last page read was
+   full. A retry queues the job again with as many attempts again as a new job gets, takes its row out and says so in a toast;
+   an answer that the job is gone, as after the 30-day retention, or that it is no longer dead-lettered takes the row out too,
+   and the alert of the list says why. A row taken out moves the server's later rows back, so the next read starts at the page
+   the first row not shown is on now; a list that its last row leaves while there may be more reads on at once. *@
 @implements IDisposable
 @inject IManagementApi Api
 @inject FormatService Formats
+@inject IFlToastService Toasts
 @inject IStringLocalizer<JobsResources> L
 
-<CmsCard Title="@L["Jobs.DeadJobs.Heading"]">
-    <p>@L["Jobs.DeadJobs.Intro"]</p>
-    @if (state == JobSectionState.Failed && jobs.Count == 0)
-    {
-        <p role="alert">@L["Jobs.DeadJobs.Failed"] <CmsButton OnClick="@(() => ReadAsync(1))">@L["Jobs.DeadJobs.TryAgain"]</CmsButton></p>
-    }
-    else if (state == JobSectionState.Loading && jobs.Count == 0)
-    {
-        <p role="status">@L["Jobs.DeadJobs.Loading"]</p>
-    }
-    else if (jobs.Count == 0)
-    {
-        <p>@L["Jobs.DeadJobs.None"]</p>
-    }
-    else
-    {
-        <table class="jobs-dead">
-            <thead>
-                <tr>
-                    <th scope="col">@L["Jobs.List.Type"]</th>
-                    <th scope="col">@L["Jobs.List.Queue"]</th>
-                    <th scope="col">@L["Jobs.List.Attempts"]</th>
-                    <th scope="col">@L["Jobs.DeadJobs.When"]</th>
-                    <th scope="col">@L["Jobs.DeadJobs.LastError"]</th>
-                    <th scope="col"><span class="cms-visually-hidden">@L["Jobs.DeadJobs.Actions"]</span></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var job in jobs)
-                {
-                    <tr @key="job.Id">
-                        <th scope="row"><a href="@JobsPage.JobRoute(job.Id)">@job.Type</a></th>
-                        <td>@job.Queue</td>
-                        <td>@Formats.Number(job.Attempts)</td>
-                        <td>@(job.DeadLetteredAt is { } at ? Formats.DateTime(at) : "")</td>
-                        <td class="jobs-error">@JobTexts.Error(job.LastError, L)</td>
-                        <td>
-                            <CmsButton Disabled="@busy" OnClick="@(() => RetryAsync(job))">
-                                @L["Jobs.DeadJobs.Retry"]<span class="cms-visually-hidden">@L["Jobs.DeadJobs.Which", job.Type, When(job)]</span>
-                            </CmsButton>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-        @if (state == JobSectionState.Failed)
+<div class="fl-app-shell__band fl-app-shell__band--sticky">
+    <header class="fl-page-header">
+        <div class="fl-page-header__main">
+            <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1" @ref="heading">@L["Jobs.Page.Heading"]</h1></div>
+            <p class="fl-page-header__subtitle">@L["Jobs.Page.Intro"]</p>
+        </div>
+    </header>
+    @Tabs
+</div>
+<div class="fl-stack fl-app-shell__page">
+    <div>@L["Jobs.DeadJobs.Intro"]</div>
+    <FlCard aria-label="@L["Jobs.DeadJobs.Heading"]" aria-busy="@(Loading ? "true" : null)" Flush Footer="@Footer">
+        @if (alert is not null)
         {
-            <p role="alert">@L["Jobs.DeadJobs.MoreFailed"]</p>
+            <div class="fl-card__body" tabindex="-1" @ref="alertElement">
+                <FlAlert Tone="FlTone.Danger" Assertive>@alert</FlAlert>
+            </div>
         }
-        @if (more)
-        {
-            <CmsButton Disabled="@(state == JobSectionState.Loading)" OnClick="MoreAsync">@L["Jobs.DeadJobs.More"]</CmsButton>
-        }
-    }
-    <p class="jobs-message" tabindex="-1" @ref="messageElement">@message</p>
-</CmsCard>
+        <FlTable TRow="DeadJobRecord" Label="@L["Jobs.DeadJobs.Heading"]" Rows="@jobs" RowId="@(job => job.Id.ToString("D"))" Columns="@columns"
+                 Busy="@Loading" Flush Empty="@Nothing" />
+    </FlCard>
+</div>
 
 @code {
     private List<DeadJobRecord> jobs = [];
+    private IReadOnlyList<FlColumn<DeadJobRecord>> columns = [];
     private JobSectionState state = JobSectionState.Loading;
     private int read;
     private bool more;
     private int dropped;
     private bool busy;
-    private string? message;
-    private bool focusMessage;
-    private ElementReference messageElement;
+    private string? alert;
+    private bool focusResult;
+    private ElementReference heading;
+    private ElementReference alertElement;
     private readonly CancellationTokenSource closing = new();
 
-    // Raised after a retry, which puts the job back among the pending ones of the list.
+    // The tabs of the page, under its header.
+    [Parameter, EditorRequired]
+    public RenderFragment Tabs { get; set; } = null!;
+
+    // Raised after a row left the list, which changes the count of the tab.
     [Parameter]
     public EventCallback OnRetried { get; set; }
 
+    private bool Loading => state == JobSectionState.Loading && jobs.Count == 0;
+
     private CancellationToken Closing => closing.IsCancellationRequested ? new CancellationToken(canceled: true) : closing.Token;
+
+    protected override void OnInitialized() => columns =
+    [
+        new("type", L["Jobs.List.Type"], job => @<span class="fl-table__title"><a class="fl-link fl-link--quiet" href="@JobsPage.JobRoute(job.Id)">@job.Type</a></span>) { RowHeader = true },
+        new("queue", L["Jobs.List.Queue"], job => @<text>@job.Queue</text>),
+        new("attempts", L["Jobs.List.Attempts"], job => @<text>@Formats.Number(job.Attempts)</text>) { Numeric = true },
+        new("when", L["Jobs.DeadJobs.When"], job => @<text>@if (job.DeadLetteredAt is { } at) { <time>@Formats.DateTime(at)</time> }</text>),
+        new("error", L["Jobs.DeadJobs.LastError"], job => @<span class="fl-table__truncate" dir="auto" title="@JobTexts.Error(job.LastError, L)">@JobTexts.Error(job.LastError, L)</span>),
+        new("actions", L["Jobs.DeadJobs.Actions"], job => @<FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.RefreshCw" Disabled="@busy" OnClick="@(() => RetryAsync(job))">@L["Jobs.DeadJobs.Retry"]<span class="fl-visually-hidden">@L["Jobs.DeadJobs.Which", job.Type, When(job)]</span></FlButton>) { ActionsColumn = true },
+    ];
 
     protected override Task OnInitializedAsync() => ReadAsync(1);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (focusMessage)
+        if (focusResult)
         {
-            focusMessage = false;
-            await messageElement.FocusAsync();
+            focusResult = false;
+            await (alert is null ? heading : alertElement).FocusAsync();
         }
     }
 
@@ -100,6 +85,34 @@
         closing.Cancel();
         closing.Dispose();
     }
+
+    private RenderFragment Nothing => __builder =>
+    {
+        if (state == JobSectionState.Failed)
+        {
+            <div role="alert">
+                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="@L["Jobs.DeadJobs.Failed"]">
+                    <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="@(() => ReadAsync(1))">@L["Jobs.DeadJobs.TryAgain"]</FlButton></Actions>
+                </FlEmptyState>
+            </div>
+        }
+        else
+        {
+            <FlEmptyState Size="FlSize.Small" Icon="FlIcons.CircleCheck" Title="@L["Jobs.DeadJobs.None"]" Text="@L["Jobs.DeadJobs.NoneText"]" />
+        }
+    };
+
+    private RenderFragment? Footer => jobs.Count == 0 || (!more && state != JobSectionState.Failed) ? null : __builder =>
+    {
+        @if (more)
+        {
+            <FlButton Icon="FlIcons.ChevronDown" Busy="@(state == JobSectionState.Loading)" OnClick="MoreAsync">@L["Jobs.DeadJobs.More"]</FlButton>
+        }
+        @if (state == JobSectionState.Failed)
+        {
+            <span role="alert">@L["Jobs.DeadJobs.MoreFailed"]</span>
+        }
+    };
 
     // The first page replaces what is shown; a later one adds the rows not shown yet.
     private async Task<bool> ReadAsync(int page)
@@ -136,6 +149,7 @@
         }
     }
 
+    // A retry acts at once (decided in slice S4): nothing is lost, the job runs again.
     private async Task RetryAsync(DeadJobRecord job)
     {
         if (busy)
@@ -143,12 +157,13 @@
             return;
         }
 
-        busy = true;
-        var retried = false;
+        (busy, alert) = (true, null);
+        var left = false;
         try
         {
             await Api.RetryJobAsync(job.Id, Closing);
-            (message, retried) = (L["Jobs.DeadJobs.Retried", job.Type], true);
+            left = true;
+            Toasts.Show(new FlToastMessage { Title = L["Jobs.DeadJobs.Retried", job.Type], Tone = FlTone.Success });
             Drop(job);
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
@@ -157,36 +172,42 @@
         }
         catch (Exception exception) when (JobProblems.Has(exception, JobProblems.JobNotFound))
         {
-            message = L["Jobs.DeadJobs.Gone", job.Type];
+            (alert, left) = (L["Jobs.DeadJobs.Gone", job.Type], true);
             Drop(job);
         }
         catch (Exception exception) when (JobProblems.Has(exception, JobProblems.NotDeadLettered))
         {
-            message = L["Jobs.DeadJobs.NotDead", job.Type];
+            (alert, left) = (L["Jobs.DeadJobs.NotDead", job.Type], true);
             Drop(job);
         }
         catch (Exception exception) when (JobProblems.IsFailure(exception))
         {
-            message = L["Jobs.DeadJobs.RetryFailed", job.Type];
+            alert = L["Jobs.DeadJobs.RetryFailed", job.Type];
         }
         finally
         {
             busy = false;
         }
 
-        focusMessage = true;
+        // The row of the button is gone or the alert says why it stays, so focus goes to the alert, else to the heading.
+        focusResult = true;
         if (jobs.Count == 0 && more)
         {
             await MoreAsync();
         }
 
-        if (retried)
+        if (left)
         {
             await OnRetried.InvokeAsync();
         }
     }
 
-    private void Drop(DeadJobRecord job) => dropped += jobs.RemoveAll(shown => shown.Id == job.Id);
+    // A new list, since the table draws its rows again only when it is given other rows.
+    private void Drop(DeadJobRecord job)
+    {
+        var left = jobs.Where(shown => shown.Id != job.Id).ToList();
+        (dropped, jobs) = (dropped + jobs.Count - left.Count, left);
+    }
 
     // Two dead letters of one type are told apart by their time.
     private string When(DeadJobRecord job) => job.DeadLetteredAt is { } at ? Formats.DateTime(at) : job.Id.ToString("D");

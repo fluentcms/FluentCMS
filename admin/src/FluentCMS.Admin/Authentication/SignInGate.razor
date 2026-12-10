@@ -4,6 +4,7 @@
 @using FluentCMS.Admin.Authentication
 @using Microsoft.Extensions.Logging
 @inject IAdminSession Session
+@inject FluentCMS.Admin.Forms.FormDrafts Drafts
 @inject NavigationManager Navigation
 @inject IStringLocalizer<AdminResources> L
 @inject ILogger<SignInGate> Logger
@@ -14,27 +15,21 @@
 }
 else if (failure is { } reason)
 {
-    <main id="main" class="sign-in-gate" tabindex="-1">
-        <h1 tabindex="-1">@L[$"Authentication.Gate.{reason}Heading"]</h1>
-        <p>@L[$"Authentication.Gate.{reason}Text"]</p>
-        @if (reason != GateFailure.StorageRefused)
-        {
-            <CmsButton Appearance="CmsButtonAppearance.Primary" OnClick="TryAgainAsync">@L["Authentication.Gate.TryAgain"]</CmsButton>
-        }
-    </main>
-}
-else if (Session.SigningOut)
-{
-    <p class="sign-in-gate" role="status">@L["Authentication.Gate.SigningOut"]</p>
+    @* Outside the shell, as the callback of the sign-in. *@
+    <StateCard Standalone Icon="FlIcons.Lock" Heading="@L[$"Authentication.Gate.{reason}Heading"]" Text="@L[$"Authentication.Gate.{reason}Text"]"
+               Actions="@(reason == GateFailure.StorageRefused ? null : TryAgain)" />
 }
 else
 {
-    <p class="sign-in-gate" role="status">@L["Authentication.Gate.SigningIn"]</p>
+    <StateCard Standalone Announce Spin Icon="FlIcons.LoaderCircle" Label="@L["Authentication.Gate.Label"]"
+               Heading="@L[Session.SigningOut ? "Authentication.Gate.SigningOut" : "Authentication.Gate.SigningIn"]"
+               Text="@(unsavedLost ? L["Authentication.Gate.UnsavedLost"].Value : null)" />
 }
 
 @code {
     private GateFailure? failure;
     private bool starting;
+    private bool unsavedLost;
 
     private enum GateFailure
     {
@@ -54,6 +49,8 @@ else
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
+    private RenderFragment TryAgain => @<FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.RefreshCw" OnClick="TryAgainAsync">@L["Authentication.Gate.TryAgain"]</FlButton>;
+
     private bool OnSignInPage
     {
         get
@@ -66,14 +63,14 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        Session.Changed += OnChanged;
+        Session.Changed += OnSessionChanged;
         Navigation.LocationChanged += OnLocationChanged;
         await StartAsync();
     }
 
     public void Dispose()
     {
-        Session.Changed -= OnChanged;
+        Session.Changed -= OnSessionChanged;
         Navigation.LocationChanged -= OnLocationChanged;
     }
 
@@ -150,6 +147,14 @@ else
         await StartAsync();
         StateHasChanged();
     });
+
+    // The session ended with forms that keep no draft, or whose draft could not be written: what they hold is lost (#3511).
+    // Read as the session ends, before the page and its forms go.
+    private void OnSessionChanged()
+    {
+        unsavedLost = Session.User is null && !Session.SigningOut && Drafts.HasTracked;
+        OnChanged();
+    }
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => OnChanged();
 }

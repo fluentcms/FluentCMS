@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.JSInterop;
 
@@ -14,6 +14,9 @@ internal sealed class FakeEditorRuntime : IJSRuntime
 
     public Exception? ImportFails { get; set; }
 
+    // The module's import, held until the test lets it end, as while the browser still fetches it.
+    public TaskCompletionSource? ImportWaits { get; set; }
+
     public FakeEditorRuntime() => Module = new FakeModule(Editor);
 
     public ValueTask<TValue> InvokeAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicFields | DynamicallyAccessedMemberTypes.PublicProperties)] TValue>(string identifier, object?[]? args) =>
@@ -23,10 +26,18 @@ internal sealed class FakeEditorRuntime : IJSRuntime
     {
         if (identifier == "import" && args?[0] as string == RichTextFieldEditor.ModulePath)
         {
-            return ImportFails is { } failure ? ValueTask.FromException<TValue>(failure) : ValueTask.FromResult((TValue)(object)Module);
+            return ImportFails is { } failure ? ValueTask.FromException<TValue>(failure)
+                : ImportWaits is { } wait ? new ValueTask<TValue>(ImportAfterAsync<TValue>(wait.Task))
+                : ValueTask.FromResult((TValue)(object)Module);
         }
 
         return ValueTask.FromResult(typeof(TValue) == typeof(IJSObjectReference) ? (TValue)(object)new FakeEditor() : default!);
+    }
+
+    private async Task<TValue> ImportAfterAsync<TValue>(Task wait)
+    {
+        await wait;
+        return (TValue)(object)Module;
     }
 }
 

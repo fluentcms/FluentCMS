@@ -7,18 +7,17 @@ using System.Text.Json.Serialization.Metadata;
 using System.Threading.Channels;
 using AngleSharp.Dom;
 using Bunit;
+using FluentCMS.Components;
 using FluentCMS.Admin;
 using FluentCMS.Admin.Actions;
 using FluentCMS.Admin.Api;
-using FluentCMS.Admin.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
-using Shouldly;
 
 namespace FluentCMS.Plugins.AiAssist.Admin.Tests;
 
-// The half's actions and pages with the admin's services they use: the AI routes behind IManagementApi and IManagementEvents,
+// The half's actions and pages with the library's components and the admin's services they use: the AI routes behind IManagementApi and IManagementEvents,
 // which a test scripts, the shell's overlays, the site and an announcer that keeps what it was given.
 public abstract class AiTestContext : BunitContext
 {
@@ -26,13 +25,15 @@ public abstract class AiTestContext : BunitContext
     {
         CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en");
         JSInterop.Mode = JSRuntimeMode.Loose;
-        Services.AddCmsComponents();
         Services.AddLocalization();
         Services.AddSingleton<IManagementApi>(Server);
         Services.AddSingleton<IManagementEvents>(Server);
         Services.AddSingleton<IAdminContext>(Admin);
         Services.AddSingleton<IAnnouncer>(Announcer);
         Services.AddSingleton<IAdminOverlays>(Overlays);
+        Services.AddSingleton(new FluentCMS.Admin.Configuration.AdminConfiguration { ApiBaseUrl = new Uri("https://cms.example.com/") });
+        Services.AddFluentCmsComponents();
+        SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
     }
 
     internal FakeOverlays Overlays { get; } = new();
@@ -47,7 +48,7 @@ public abstract class AiTestContext : BunitContext
 
     protected IStringLocalizer<AiAssistResources> Texts => Services.GetRequiredService<IStringLocalizer<AiAssistResources>>();
 
-    // The type of the tests: an article with a title, a summary, a hero image and a gallery.
+    // The type of the tests: an article with a title, a summary, a hero image, a gallery and a body of rich text.
     protected static SchemaTypeDescription Article { get; } = new()
     {
         Name = "article",
@@ -59,11 +60,12 @@ public abstract class AiTestContext : BunitContext
             new SchemaFieldDescription { Name = "summary", Type = "longText", Validation = new() },
             new SchemaFieldDescription { Name = "hero", Type = "media", Validation = new() },
             new SchemaFieldDescription { Name = "gallery", Type = "media", Multiple = true, Validation = new() },
+            new SchemaFieldDescription { Name = "body", Type = "richText", Validation = new() },
         ],
     };
 
     // The form of an entry, a new one unless entryId names it, or of one not created yet.
-    protected static FieldActionContext Context(string field, JsonObject document, string? locale = "en", Guid? entryId = null, bool created = true)
+    protected static FieldActionContext Context(string field, JsonObject document, string? locale = "en", Guid? entryId = null, bool created = true, bool inSidePanel = false)
     {
         var values = document.ToDictionary(pair => pair.Key, pair => pair.Value);
         return new FieldActionContext
@@ -74,10 +76,11 @@ public abstract class AiTestContext : BunitContext
             Document = values,
             EntryId = created ? entryId ?? Guid.CreateVersion7() : null,
             ContentLocale = locale,
+            InSidePanel = inSidePanel,
         };
     }
 
-    // Runs the action and renders what it shows through the overlays.
+    // Runs the action and renders the panel it shows through the overlays.
     protected (Task<FieldActionResult> Result, IRenderedComponent<IComponent> Panel) Run(FieldActionBase action, FieldActionContext context)
     {
         Overlays.Shown.Clear();
@@ -86,19 +89,16 @@ public abstract class AiTestContext : BunitContext
     }
 
     protected static IElement Button(IRenderedComponent<IComponent> panel, string text) =>
-        panel.FindAll("fluent-button").Single(button => button.TextContent.Trim() == text);
+        panel.FindAll(".fl-dialog__footer button, .fl-dialog__body button").First(button => button.TextContent.Trim() == text);
 
-    // The buttons with a text, which leaves out the dialog's own close button, named by its label.
+    // The buttons of the panel's footer, in their order.
     protected static string[] Buttons(IRenderedComponent<IComponent> panel) =>
-        [.. panel.FindAll("fluent-button").Select(button => button.TextContent.Trim()).Where(text => text.Length > 0)];
+        [.. panel.FindAll(".fl-dialog__footer button").Select(button => button.TextContent.Trim())];
 
-    // The dialog's close, which the browser reports once the dialog has hidden and given focus back.
-    protected static Task ClosedAsync(IRenderedComponent<IComponent> panel)
-    {
-        var dialog = panel.FindComponent<CmsDialog>();
-        panel.WaitForAssertion(() => dialog.Instance.Open.ShouldBeFalse());
-        return panel.InvokeAsync(() => dialog.Instance.OnClosed.InvokeAsync());
-    }
+    // The suggested text, which the text now stands over.
+    protected static IElement Suggested(IRenderedComponent<IComponent> panel) => panel.Find(".admin-suggestion:not(.admin-suggestion--now)");
+
+    protected static Task ClickAsync(IRenderedComponent<IComponent> panel, string text) => panel.InvokeAsync(() => Button(panel, text).Click());
 }
 
 internal sealed class FakeOverlays : IAdminOverlays
@@ -152,7 +152,9 @@ internal sealed class FakeAdminContext : IAdminContext, IAdminAccess
 
     public event Action? Changed;
 
-    public bool Allows(string permission) => true;
+    public HashSet<string> Denied { get; } = [];
+
+    public bool Allows(string permission) => !Denied.Contains(permission);
 
     public bool AllowsForInstance(string permission) => false;
 
@@ -209,12 +211,28 @@ internal sealed class FakeAiServer : IManagementApi, IManagementEvents
     public void Error(string code, string title, string detail) =>
         Events.Writer.TryWrite(new ApiEvent("error", new JsonObject { ["type"] = $"urn:fluentcms:error:{code}", ["title"] = title, ["status"] = 502, ["detail"] = detail, ["code"] = code }.ToJsonString()));
 
-    public Guid AddImage(string fileName, string? alt = null, string mimeType = "image/png")
+    public Guid AddImage(string fileName, string? alt = null, string mimeType = "image/png", bool isPrivate = false)
     {
         var id = Guid.CreateVersion7();
-        Assets[id] = new JsonObject { ["id"] = id, ["fileName"] = fileName, ["mimeType"] = mimeType, ["alt"] = alt, ["locale"] = "en", ["version"] = 3 };
+        Assets[id] = new JsonObject
+        {
+            ["id"] = id,
+            ["fileName"] = fileName,
+            ["mimeType"] = mimeType,
+            ["alt"] = alt,
+            ["locale"] = "en",
+            ["version"] = 3,
+            ["isPrivate"] = isPrivate,
+            ["urls"] = new JsonObject { ["original"] = $"/media/{id:D}/original/{fileName}", ["thumbnail"] = $"/media/{id:D}/thumbnail/{fileName}" },
+        };
         return id;
     }
+
+    // Thrown by each read of an entry's draft, as a refusal or a failure of the network.
+    public Exception? DraftFailure { get; set; }
+
+    // Thrown by each GET /me/access, as a timeout of the client.
+    public Exception? AccessFailure { get; set; }
 
     public async IAsyncEnumerable<ApiEvent> ReadAsync(ApiRequest request, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
@@ -251,6 +269,11 @@ internal sealed class FakeAiServer : IManagementApi, IManagementEvents
 
         if (path == "me/access")
         {
+            if (AccessFailure is { } failure)
+            {
+                return Task.FromException<ApiResponse<T>>(failure);
+            }
+
             var update = !ReadOnlyIn.Contains(request.Locale ?? "en");
             var access = new JsonObject { ["types"] = new JsonObject { ["article"] = new JsonObject { ["update"] = update, ["updatableFields"] = update ? new JsonArray("title", "summary") : new JsonArray() } } };
             return Task.FromResult(new ApiResponse<T>(HttpStatusCode.OK, null, access.Deserialize(answer)!));
@@ -260,6 +283,11 @@ internal sealed class FakeAiServer : IManagementApi, IManagementEvents
         {
             var fields = new JsonObject { ["enabled"] = true, ["locale"] = "en", ["fields"] = new JsonObject(), ["assets"] = MayDescribeAssets };
             return Task.FromResult(new ApiResponse<T>(HttpStatusCode.OK, null, fields.Deserialize(answer)!));
+        }
+
+        if (path.StartsWith("content/article/", StringComparison.Ordinal) && DraftFailure is { } unread)
+        {
+            return Task.FromException<ApiResponse<T>>(unread);
         }
 
         if (path.StartsWith("content/article/", StringComparison.Ordinal) && Guid.TryParse(path["content/article/".Length..], out var entry) && Drafts.TryGetValue((entry, request.Locale), out var draft))

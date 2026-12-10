@@ -1,133 +1,108 @@
-@* The editor of a media field (spec 5.2): each asset with its thumbnail and name, read with GET /media/{id} in the content
-   locale, removed by its button; the media picker chooses them, and uploads into the library from inside it. A field of
-   several assets is ordered by the buttons or Alt with the up and down arrows (WCAG 2.5.7). Each asset's alt text and focal
-   point open under it and are saved on the asset (A-50's parts, PATCH /media/{id}). The value is written as an id, or a
-   list of ids in order. *@
+@* The editor of a media field (spec 5.2; admin/design/entry.html#tab-details): each asset a row with its thumbnail, its name
+   and its facts, read with GET /media/{id} in the content locale, its remove button and, for an image, a disclosure whose
+   summary is the row and which opens the focal point and the alt text of the file under it
+   (admin/design/media-field.html); the media picker chooses them. The assets are the library's sortable list, dragged or
+   moved with its buttons when the field holds several, read-only otherwise. The value is written as an id, or a list of
+   ids in order. The group is drawn on the classes of the library's field, whose own group needs a
+   control of the library inside it. The form's parts are drawn as the core editors' frame draws them, except the actions,
+   which stand in the cluster of the picker's button as the mockup has them, and in a cluster after the help when there is no
+   button. The form's summary of problems links to the field's id: "Choose" carries it, or the group, which then takes the
+   focus itself, when there is no button. *@
 @attribute [FieldEditor("media")]
 @inherits FieldEditorBase
 @implements IDisposable
+@using System.Text.Json.Nodes
+@using FluentCMS.Admin
+@using FluentCMS.Admin.Api
+@using FluentCMS.Admin.Configuration
+@using FluentCMS.Admin.Fields
+@using FluentCMS.Admin.Pickers
+@using FluentCMS.Admin.Plugins
+@using FluentCMS.Components
+@using FluentCMS.Plugins.Media.Admin.Api
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.Extensions.Localization
 @inject IManagementApi Api
 @inject IAdminContext Context
 @inject IAdminPluginServices Plugins
 @inject IAnnouncer Announcer
+@inject IFlToastService Toasts
 @inject AdminConfiguration Configuration
 @inject IStringLocalizer<MediaResources> L
 
-<fieldset @ref="group"
-          class="cms-field media-field"
-          tabindex="-1"
-          aria-describedby="@DescribedBy"
-          @onfocusin="@(() => focusGeneration++)"
-          @onfocusout="LeftAsync">
-    <legend class="cms-field-label">
-        @Label
-        @if (Required)
+<div class="@(Parts?.Class is { Length: > 0 } placed ? "fl-field " + placed : "fl-field")" role="group" id="@(CanChoose ? null : Parts?.Id)" tabindex="@(CanChoose || Parts?.Id is null ? null : "-1")" aria-labelledby="@labelId" aria-describedby="@DescribedBy" aria-invalid="@(ErrorText is null ? null : "true")"
+     @onfocusin="@(() => focusGeneration++)" @onfocusout="LeftAsync">
+    <div class="fl-field__label" id="@labelId">@Label@if (Required)
         {
-            <span class="cms-field-required" aria-hidden="true"> *</span>
-        }
-    </legend>
+            <text> </text><span class="fl-field__required" aria-hidden="true">*</span>
+        }@Parts?.Mark</div>
     @if (Ids.Count == 0)
     {
-        <p class="media-field-empty">@L["Media.Field.Empty"]</p>
+        <p class="fl-field__help">@L["Media.Field.Empty"]</p>
     }
     else
     {
-        <ul class="media-field-items">
-            @for (var index = 0; index < Ids.Count; index++)
-            {
-                var position = index;
-                var id = Ids[position];
-                var name = NameOf(id);
-                @* Keyed by position, so that a move changes what each item shows and focus stays in the document. *@
-                <li @key="position" class="media-field-item" @onkeydown="@(e => OnItemKeyDownAsync(e, position))">
-                    <div class="media-field-row">
-                        <span class="media-field-thumb">
-                            @if (ThumbnailOf(id) is { } source)
-                            {
-                                <img src="@source" alt="" />
-                            }
-                            else
-                            {
-                                <CmsIcon Name="CmsIconName.Document" />
-                            }
-                        </span>
-                        <span class="media-field-name" lang="@ContentLocale" dir="@TextDirection">@name</span>
-                        @if (CanOrder)
-                        {
-                            <CmsButton @ref="upButtons[position]" Icon="CmsIconName.Up" Appearance="CmsButtonAppearance.Subtle" Label="@L["Media.Field.MoveUp", name]" Disabled="@(position == 0)" OnClick="@(() => MoveAsync(position, -1, byKey: false))" />
-                            <CmsButton @ref="downButtons[position]" Icon="CmsIconName.Down" Appearance="CmsButtonAppearance.Subtle" Label="@L["Media.Field.MoveDown", name]" Disabled="@(position == Ids.Count - 1)" OnClick="@(() => MoveAsync(position, 1, byKey: false))" />
-                        }
-                        @if (!ReadOnly)
-                        {
-                            <CmsButton @ref="removeButtons[position]" Icon="CmsIconName.Dismiss" Appearance="CmsButtonAppearance.Subtle" Label="@L["Media.Field.Remove", name]" OnClick="@(() => RemoveAsync(position))" />
-                        }
-                        @if (assets.GetValueOrDefault(id) is not null)
-                        {
-                            <button type="button" class="media-field-toggle" aria-expanded="@(expanded == position ? "true" : "false")" @onclick="@(() => expanded = expanded == position ? null : position)">
-                                @L["Media.Field.Details", name]
-                            </button>
-                        }
-                    </div>
-                    @if (expanded == position && assets.GetValueOrDefault(id) is { } asset)
-                    {
-                        @* One gate per asset, so that its two parts save one after another, each on the answer before. *@
-                        <div @key="id" class="media-field-details">
-                            <CascadingValue Value="@GateOf(id)" IsFixed="true">
-                                <MediaAltText Asset="@asset" ReadOnly="@(!MayUpdate)" OnChanged="@(changed => assets[id] = changed)" />
-                                <MediaFocalPoint Asset="@asset" ReadOnly="@(!MayUpdate)" OnChanged="@(changed => assets[id] = changed)" />
-                            </CascadingValue>
-                        </div>
-                    }
-                </li>
-            }
-        </ul>
-        @if (CanOrder)
-        {
-            <span id="@orderHintId" class="cms-visually-hidden">@L["Media.Field.OrderHint"]</span>
-        }
+        <FlSortableList TItem="ChosenAsset" id="@listId" Label="@Label" Items="@Chosen" ItemsChanged="ReorderedAsync" ReadOnly="@(!CanOrder)"
+                        ItemId="@(item => item.Key)" ItemLabel="@(item => NameOf(item.Id))" ItemTemplate="@Item" ItemActions="@(ReadOnly ? null : RemoveButton)" />
     }
-    @if (!ReadOnly && Context.Access.AllowsForSomeResources(MediaPermissions.Read))
+    @if (CanChoose)
     {
-        <div class="media-field-actions">
-            <CmsButton @ref="chooseButton" Icon="CmsIconName.Image" OnClick="PickAsync">@L[Field.Multiple ? "Media.Field.ChooseMany" : "Media.Field.Choose"]</CmsButton>
+        <div class="fl-cluster">
+            <FlButton @ref="chooseButton" id="@Parts?.Id" Icon="FlIcons.Image" aria-haspopup="dialog" OnClick="PickAsync">@L[Field.Multiple ? "Media.Field.ChooseMany" : "Media.Field.Choose"]</FlButton>
+            @Parts?.Actions
         </div>
     }
     @if (pickerFailed)
     {
-        <span class="cms-field-message cms-field-message-error" role="alert">@L["Media.Field.PickerFailed"]</span>
+        <p class="fl-field__error" role="alert"><FlIcon Icon="FlIcons.CircleAlert" Size="FlSize.Small" />@L["Media.Field.PickerFailed"]</p>
     }
     @if (ErrorText is not null)
     {
-        <span id="@messageId" class="cms-field-message cms-field-message-error">@ErrorText</span>
+        <p class="fl-field__error" id="@errorId"><FlIcon Icon="FlIcons.CircleAlert" Size="FlSize.Small" />@ErrorText</p>
     }
-    else if (Help is not null)
+    @if (Help is not null)
     {
-        <span id="@messageId" class="cms-field-message">@Help</span>
+        <p class="fl-field__help" id="@helpId">@Help</p>
     }
-</fieldset>
+    @if (!CanChoose && Parts?.Actions is { } actions)
+    {
+        <div class="fl-cluster">@actions</div>
+    }
+</div>
 
 @code {
-    private readonly string messageId = "media-field-message-" + Guid.NewGuid().ToString("N");
-    private readonly string orderHintId = "media-field-order-" + Guid.NewGuid().ToString("N");
-    private readonly Dictionary<int, CmsButton> upButtons = [];
-    private readonly Dictionary<int, CmsButton> downButtons = [];
-    private readonly Dictionary<int, CmsButton> removeButtons = [];
+    private readonly string labelId = "media-field-label-" + Guid.NewGuid().ToString("N");
+    private readonly string listId = "media-field-list-" + Guid.NewGuid().ToString("N");
+    private readonly string errorId = "media-field-error-" + Guid.NewGuid().ToString("N");
+    private readonly string helpId = "media-field-help-" + Guid.NewGuid().ToString("N");
+    // The remove buttons by the key of their item, since both lists keep an item's row while it stays.
+    private readonly Dictionary<string, FlButton> removeButtons = [];
     private readonly CancellationTokenSource disposed = new();
     private Dictionary<Guid, MediaAssetInfo> assets = [];
-    private readonly Dictionary<Guid, MediaSaveGate> gates = [];
     private HashSet<Guid> asked = [];
+    // The assets the server refused to read, shown by their id with a line that says so.
+    private HashSet<Guid> unreadable = [];
+    // One gate per asset, so that the parts of its details save one after another, each on the answer before.
+    private readonly Dictionary<Guid, MediaSaveGate> gates = [];
+    // The key of the item whose details are open.
+    private string? openKey;
     private string? assetsLocale;
-    private ElementReference group;
-    private CmsButton? chooseButton;
+    private FlButton? chooseButton;
     private bool picking;
-    private int? expanded;
+    private bool refocusing;
     private bool pickerFailed;
     private int focusGeneration;
     private IReadOnlyList<Guid>? idsRead;
+    private IReadOnlyList<Guid> keyedIds = [];
+    private List<string> keys = [];
+    private int lastKey;
     private JsonNode? idsOf;
 
-    // The control that gets focus after the next render, since the one that had it moved or left the document.
-    private Func<CmsButton?>? focusAfterRender;
+    // The control that gets focus after the next render, since the one that had it left the document.
+    private Func<FlButton?>? focusAfterRender;
+
+    // An item of the sortable list: the id, and the key that tells an asset the value holds twice apart.
+    private sealed record ChosenAsset(Guid Id, string Key, int Position);
 
     private IReadOnlyList<Guid> Ids
     {
@@ -136,32 +111,93 @@
             if (idsRead is null || !ReferenceEquals(idsOf, Value))
             {
                 (idsRead, idsOf) = (MediaFieldValues.Ids(Value), Value);
+                keys = KeysOf(idsRead);
             }
 
             return idsRead;
         }
     }
 
-    // The alt text and focal point are saved on the asset, which the field's own read-only state does not hold back.
-    private bool MayUpdate => !ReadOnly && Context.Access.AllowsForSomeResources(MediaPermissions.Update);
+    // The key of each copy of an asset the value holds twice follows that copy through a removal or a move, so that the row
+    // the user acted on is the one that goes or moves. A value from outside keeps the keys of the ids it still holds, in order.
+    private List<string> KeysOf(IReadOnlyList<Guid> ids)
+    {
+        if (ids.SequenceEqual(keyedIds))
+        {
+            return keys;
+        }
+
+        var free = keyedIds.Zip(keys).ToList();
+        List<string> next = [];
+        foreach (var id in ids)
+        {
+            var at = free.FindIndex(pair => pair.First == id);
+            if (at >= 0)
+            {
+                next.Add(free[at].Second);
+                free.RemoveAt(at);
+            }
+            else
+            {
+                next.Add($"{id:D}-{(++lastKey).ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+            }
+        }
+
+        keyedIds = ids;
+        return next;
+    }
+
+    // The ids and keys the editor is about to write, which the value it writes then keeps.
+    private void Expect(IReadOnlyList<ChosenAsset> items) => (keyedIds, keys) = ([.. items.Select(item => item.Id)], [.. items.Select(item => item.Key)]);
+
+    // A value the parent did not take leaves the expected keys behind; they are matched to the value again.
+    private IReadOnlyList<ChosenAsset> Chosen
+    {
+        get
+        {
+            var ids = Ids;
+            keys = KeysOf(ids);
+            return [.. ids.Select((id, position) => new ChosenAsset(id, keys[position], position))];
+        }
+    }
 
     private bool CanOrder => Field.Multiple && !ReadOnly && Ids.Count > 1;
 
+    private bool CanChoose => !ReadOnly && Context.Access.AllowsForSomeResources(MediaPermissions.Read);
+
+    private bool MayUpdate => Context.Access.AllowsForSomeResources(MediaPermissions.Update);
+
+    // The alt text and the focal point mean something for an image alone.
+    private bool HasDetails(Guid id) => Context.Access.AllowsForSomeResources(MediaPermissions.Read) && assets.GetValueOrDefault(id) is { } asset && MediaFormat.IsImage(asset.MimeType);
+
+    private MediaSaveGate GateOf(Guid id) => gates.TryGetValue(id, out var gate) ? gate : gates[id] = new MediaSaveGate();
+
     private string? DescribedBy =>
-        string.Join(' ', new[] { ErrorText is null && Help is null ? null : messageId, CanOrder ? orderHintId : null }.OfType<string>()) is { Length: > 0 } ids ? ids : null;
+        string.Join(' ', new[] { ErrorText is null ? null : errorId, Help is null ? null : helpId }.OfType<string>()) is { Length: > 0 } ids ? ids : null;
 
     protected override Task OnParametersSetAsync() => ReadAssetsAsync();
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (focusAfterRender?.Invoke() is { } button)
+        if (focusAfterRender is { } next)
         {
             focusAfterRender = null;
-            await button.FocusAsync();
+            if (next() is { } button)
+            {
+                await button.FocusAsync();
+            }
+
+            refocusing = false;
         }
     }
 
-    public override ValueTask FocusAsync() => group.Context is null ? ValueTask.CompletedTask : group.FocusAsync();
+    public override async ValueTask FocusAsync()
+    {
+        if (chooseButton is not null)
+        {
+            await chooseButton.FocusAsync();
+        }
+    }
 
     // A picker still open when the form goes away, as on a navigation, closes without a choice.
     public void Dispose()
@@ -171,12 +207,12 @@
     }
 
     // Focus that moves between the field's buttons raises focusout before focusin; only leaving the field is a blur, and
-    // focus that moves into the field's own picker has not left it.
+    // focus that moves into the field's own picker, or that a removed asset's button lost, has not left it.
     private async Task LeftAsync()
     {
         var left = ++focusGeneration;
         await Task.Delay(1);
-        if (left == focusGeneration && !picking)
+        if (left == focusGeneration && !picking && !refocusing)
         {
             await OnBlur.InvokeAsync();
         }
@@ -189,7 +225,7 @@
     {
         if (ContentLocale != assetsLocale)
         {
-            (assetsLocale, assets, asked) = (ContentLocale, [], []);
+            (assetsLocale, assets, asked, unreadable) = (ContentLocale, [], [], []);
         }
 
         foreach (var id in Ids.Where(id => !assets.ContainsKey(id) && asked.Add(id)).ToList())
@@ -200,6 +236,7 @@
             }
             catch (ApiProblemException)
             {
+                unreadable.Add(id);
             }
             catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
             {
@@ -208,17 +245,19 @@
         }
     }
 
-    private MediaSaveGate GateOf(Guid id) => gates.TryGetValue(id, out var gate) ? gate : gates[id] = new MediaSaveGate();
-
     private string NameOf(Guid id) => assets.GetValueOrDefault(id)?.Name ?? id.ToString("D");
 
     private string? ThumbnailOf(Guid id) =>
         assets.GetValueOrDefault(id)?.Urls.Thumbnail is { } url ? MediaFormat.Resolve(Configuration.ApiBaseUrl, url) : null;
 
+    // The type, the dimensions of an image and the size, as "JPEG · 2400 × 1350 · 412 KB".
+    private string? FactsOf(Guid id) => assets.GetValueOrDefault(id) is { } asset
+        ? string.Join(" · ", new[] { MediaFormat.Type(asset.MimeType), MediaFormat.Dimensions(asset), MediaFormat.Size(asset.Size, L) }.OfType<string>())
+        : null;
+
     private Task WriteAsync(IReadOnlyList<Guid> ids) => ChangeAsync(MediaFieldValues.Write(ids, Field.Multiple));
 
     // The picker chooses each asset once; one the value holds more than once keeps its places while it stays chosen.
-    // The button stays enabled while the picker is open, since the dialog gives focus back to it as it closes.
     private async Task PickAsync()
     {
         if (picking)
@@ -263,42 +302,93 @@
         await ReadAssetsAsync();
     }
 
+    private Task ReorderedAsync(IReadOnlyList<ChosenAsset> items)
+    {
+        Expect(items);
+        return WriteAsync([.. items.Select(item => item.Id)]);
+    }
+
     private async Task RemoveAsync(int position)
     {
+        var kept = Chosen.Where(item => item.Position != position).ToList();
         var ids = Ids.ToList();
         var removed = NameOf(ids[position]);
         ids.RemoveAt(position);
-        expanded = null;
+        refocusing = true;
+        Expect(kept);
         await WriteAsync(ids);
 
-        // Focus goes to the asset that took the removed one's place, or to the picker when none is left.
+        // Focus goes to the remove button of the asset that took the removed one's place, or to the picker when none is left;
+        // it has not left the field meanwhile.
         int? next = ids.Count == 0 ? null : Math.Min(position, ids.Count - 1);
-        focusAfterRender = () => next is { } kept ? removeButtons.GetValueOrDefault(kept) : chooseButton;
+        focusAfterRender = () => next is { } kept && kept < Chosen.Count ? removeButtons.GetValueOrDefault(Chosen[kept].Key) : chooseButton;
         Announcer.Announce(L["Media.Field.Removed", removed]);
     }
 
-    private Task OnItemKeyDownAsync(KeyboardEventArgs e, int position) =>
-        CanOrder && e.AltKey && e.Key is "ArrowUp" or "ArrowDown" ? MoveAsync(position, e.Key == "ArrowUp" ? -1 : 1, byKey: true) : Task.CompletedTask;
-
-    // Focus follows the moved asset: to its remove button after a key, or to the button pressed, or to the other one when the
-    // asset reached an end and the pressed one became disabled.
-    private async Task MoveAsync(int position, int by, bool byKey)
+    private RenderFragment Row(Guid id) => __builder =>
     {
-        var to = position + by;
-        var ids = Ids.ToList();
-        if (to < 0 || to >= ids.Count)
-        {
-            return;
-        }
+        <span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-3">
+            @if (ThumbnailOf(id) is { } source)
+            {
+                <img class="admin-thumb" src="@source" alt="" />
+            }
+            else
+            {
+                <span class="admin-thumb"><FlIcon Icon="FlIcons.File" /></span>
+            }
+            <span class="fl-avatar__text" lang="@ContentLocale" dir="@TextDirection">
+                <span>@NameOf(id)</span>
+                @if (FactsOf(id) is { } facts)
+                {
+                    <small>@facts</small>
+                }
+                else if (unreadable.Contains(id))
+                {
+                    <small>@L["Media.Field.Unreadable"]</small>
+                }
+            </span>
+        </span>
+    };
 
-        (ids[position], ids[to]) = (ids[to], ids[position]);
-        expanded = expanded == position ? to : expanded == to ? position : expanded;
-        var moved = NameOf(ids[to]);
-        await WriteAsync(ids);
-        var atEnd = by < 0 ? to == 0 : to == ids.Count - 1;
-        focusAfterRender = byKey
-            ? () => removeButtons.GetValueOrDefault(to)
-            : (by < 0) != atEnd ? () => upButtons.GetValueOrDefault(to) : () => downButtons.GetValueOrDefault(to);
-        Announcer.Announce(L["Media.Field.Moved", moved, to + 1, ids.Count]);
-    }
+    // An image opens its details under its row; one item's details are open at a time.
+    private RenderFragment<ChosenAsset> Item => item => __builder =>
+    {
+        if (HasDetails(item.Id))
+        {
+            <FlDisclosure Open="@(openKey == item.Key)" OpenChanged="@(open => openKey = open ? item.Key : openKey == item.Key ? null : openKey)">
+                <Summary>@Row(item.Id)<span class="fl-visually-hidden">, @L["Media.Field.Details"]@L["Media.Field.DetailsOf", NameOf(item.Id)]</span></Summary>
+                <ChildContent>@Details(item)</ChildContent>
+            </FlDisclosure>
+        }
+        else
+        {
+            @Row(item.Id)
+        }
+    };
+
+    // The details are saved on the file at once, as in the library's panel, for every entry that uses it.
+    private RenderFragment? Details(ChosenAsset item) =>
+        openKey != item.Key || !HasDetails(item.Id) || assets.GetValueOrDefault(item.Id) is not { } asset ? null : __builder =>
+    {
+        var id = item.Id;
+        <div class="admin-media-details" role="group" aria-label="@L["Media.Field.DetailsLabel", NameOf(id)]">
+            @if (!MayUpdate)
+            {
+                <FlAlert Tone="FlTone.Info" Announce="false" Title="@L["Media.Field.DetailsReadOnly"]" />
+            }
+            <p class="fl-help">@L["Media.Field.DetailsHelp", MediaFormat.LocaleName(asset.Locale ?? ContentLocale ?? "")]</p>
+            <CascadingValue Value="@GateOf(id)" IsFixed="true">
+                <MediaFocalPoint Asset="@asset" ReadOnly="@(ReadOnly || !MayUpdate)" OnChanged="@(changed => assets[id] = changed)" OnSaved="@(_ => Saved(L["Media.Focal.Saved"]))" />
+                <MediaAltText Asset="@asset" ReadOnly="@(ReadOnly || !MayUpdate)" OnChanged="@(changed => assets[id] = changed)" OnSaved="@(_ => Saved(L["Media.Alt.Saved"]))" />
+            </CascadingValue>
+        </div>
+    };
+
+    private void Saved(string message) => Toasts.Show(new FlToastMessage { Title = message, Tone = FlTone.Success });
+
+    private RenderFragment<ChosenAsset> RemoveButton => item => __builder =>
+    {
+        <FlButton @ref="removeButtons[item.Key]" Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.X"
+                  Label="@L["Media.Field.Remove", NameOf(item.Id)]" OnClick="@(() => RemoveAsync(item.Position))" />
+    };
 }

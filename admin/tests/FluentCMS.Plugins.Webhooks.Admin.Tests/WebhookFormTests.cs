@@ -1,161 +1,262 @@
+using System.Text.Json.Nodes;
 using Bunit;
-using FluentCMS.Admin.Api;
 using FluentCMS.Plugins.Webhooks.Admin.Api;
-using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
 
 namespace FluentCMS.Plugins.Webhooks.Admin.Tests;
 
-// The form of a webhook: a new one with its events, types and headers, the secret the server makes, the stored headers of a
-// changed one, which a move of the address asks for again, and a rotation of the secret.
+// The form of a webhook in its drawer: what it checks before it sends, the summary of a refusal, the stored headers sent
+// redacted and asked again once the address moves, and the refusals of the server.
 public sealed class WebhookFormTests : WebhooksTestContext
 {
-    private const string Published = "Published (content.published)";
-
+    // The app's own text for a type reaches the form through the schema, as the sidebar names the type.
     [Fact]
-    public void ANewWebhookForAPublishEventSendsWhatWasChosenAndHandsOverTheSecretTheServerMade()
+    public void ATypeIsNamedByTheAppsText()
     {
-        WebhookSaved? saved = null;
-        var cut = Render<WebhookForm>(parameters => parameters.Add(form => form.OnSaved, (WebhookSaved value) => saved = value));
-        cut.WaitForAssertion(() => cut.FindComponents<FluentCMS.Admin.Components.CmsCheckbox>().Any(box => box.Instance.Label == "Article").ShouldBeTrue());
+        Schema.AppTexts["article"] = "Story";
 
-        Field(cut, "Name").Input("Publisher");
-        Field(cut, "Address").Input("https://hooks.example.com/in");
-        Box(cut, Published).Change(true);
-        Box(cut, "Article").Change(true);
-        Button(cut, "Add a header").Click();
-        Field(cut, "Name of header 1").Input("Authorization");
-        Field(cut, "Value of header 1").Input("Bearer abc");
-        cut.Find("form").Submit();
+        var cut = Render<WebhookForm>(parameters => parameters.Add(form => form.Open, true));
 
-        cut.WaitForAssertion(() => saved.ShouldNotBeNull());
-        saved!.ShouldNotBeNull();
-        Server.Requests.Single(request => request.Method == HttpMethod.Post).Body!.ToJsonString().ShouldBe(
-            """{"name":"Publisher","url":"https://hooks.example.com/in","events":["content.published"],"types":["article"],"headers":{"Authorization":"Bearer abc"},"enabled":true}""");
-        (saved.Secret, saved.Created, saved.Webhook.Name).ShouldBe((Secret, true, "Publisher"));
-        saved.Webhook.Headers["Authorization"].ShouldBe(WebhooksApi.RedactedValue);
-
-        // The form is empty for the next one.
-        cut.WaitForAssertion(() => Field(cut, "Name").GetAttribute("value").ShouldBeNullOrEmpty());
-        cut.FindAll("input[type=password]").ShouldBeEmpty();
+        cut.WaitForAssertion(() => Box(cut, "Story").ShouldNotBeNull());
+        cut.Markup.ShouldNotContain(">Article<");
     }
 
     [Fact]
-    public void AWebhookWithoutAnEventIsNotSentAndTheFormSaysWhy()
+    public void ANewWebhookIsCheckedBeforeItIsSentAndCreatedWithTheEventsChosen()
     {
-        var cut = Render<WebhookForm>();
-        Field(cut, "Name").Input("Publisher");
-        Field(cut, "Address").Input("https://hooks.example.com/in");
+        WebhookSaved? saved = null;
+        var cut = Render<WebhookForm>(parameters => parameters.Add(form => form.Open, true).Add(form => form.OnSaved, (WebhookSaved answer) => saved = answer));
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Article"));
+        // A type with no display name is named as the sidebar names it.
+        cut.Markup.ShouldContain("Site settings");
+        // The headers group is named by its label with no header row yet.
+        var headers = cut.Find("#webhook-form-headers");
+        cut.Find($"#{headers.GetAttribute("aria-labelledby")}").TextContent.ShouldBe("Headers");
 
-        cut.Find("form").Submit();
+        cut.Find("#webhook-form").Submit();
 
-        cut.WaitForAssertion(() => cut.Find("fieldset [role=alert]").TextContent.ShouldBe("Choose one or more events."));
+        var summary = cut.Find(".fl-problem-summary").TextContent;
+        summary.ShouldContain("The webhook was not saved. The fields say why.");
+        summary.ShouldContain("Name: Enter a name.");
+        summary.ShouldContain("Address: Enter the address.");
+        summary.ShouldContain("Events: Choose one or more events.");
+        Error(cut, "webhook-form-name").ShouldBe("Enter a name.");
         Server.Requests.ShouldBeEmpty();
-        Announcer.Messages.ShouldBe(["Choose one or more events."]);
-    }
 
-    [Fact]
-    public async Task AStoredHeaderSentBackToTheSameHostKeepsItsValueAndShowsNone()
-    {
-        var id = Server.Add("Receiver", "https://hooks.example.com/in", ["content.published"], new() { ["Authorization"] = "Bearer old" });
-        WebhookSaved? saved = null;
-        var stored = await Services.GetRequiredService<IManagementApi>().GetWebhookAsync(id, Xunit.TestContext.Current.CancellationToken);
-        var cut = Render<WebhookForm>(parameters => parameters
-            .Add(form => form.Webhook, stored)
-            .Add(form => form.OnSaved, (WebhookSaved value) => saved = value));
-
-        Field(cut, "Name of header 1").GetAttribute("value").ShouldBe("Authorization");
-        Field(cut, "Name of header 1").HasAttribute("readonly").ShouldBeTrue();
-        Field(cut, "Value of header 1").GetAttribute("value").ShouldBeNullOrEmpty();
-        Message(cut, "Value of header 1").ShouldBe("Leave it empty to keep the stored value.");
-
-        // A new path on the same host keeps the stored value.
-        Field(cut, "Address").Input("https://hooks.example.com/other");
-        Message(cut, "Value of header 1").ShouldBe("Leave it empty to keep the stored value.");
-        cut.Find("form").Submit();
+        Input(cut, "webhook-form-name").Input("Website rebuild");
+        Input(cut, "webhook-form-url").Input("https://deploy.example.com/hooks");
+        Box(cut, "Published").Change(true);
+        Box(cut, "Article").Change(true);
+        cut.Find("#webhook-form").Submit();
 
         cut.WaitForAssertion(() => saved.ShouldNotBeNull());
-        saved!.ShouldNotBeNull();
-        Server.Requests.Single(request => request.Method == HttpMethod.Put).Body!["headers"]!.ToJsonString().ShouldBe("""{"Authorization":"***"}""");
-        Server.Headers[id]["Authorization"].ShouldBe("Bearer old");
-        (saved.Secret, saved.Created).ShouldBe((null, false));
-        cut.Markup.ShouldNotContain("Bearer old");
+        saved!.Created.ShouldBeTrue();
+        saved.Secret.ShouldBe(Secret);
+        var body = Server.Requests.Single(request => request.Method == HttpMethod.Post).Body!.AsObject();
+        body["events"]!.AsArray().Select(item => item!.GetValue<string>()).ShouldBe(["content.published"]);
+        body["types"]!.AsArray().Select(item => item!.GetValue<string>()).ShouldBe(["article"]);
+        body.ContainsKey("secret").ShouldBeFalse();
     }
 
     [Fact]
-    public async Task AChangeOfTheAddressAsksForEachHeadersValueAgainAndASaveWithoutItShowsTheRefusalOnTheHeader()
+    public void AChangeIsSavedOnceSomethingChangedAndAStoredHeaderIsSentRedacted()
     {
-        var id = Server.Add("Receiver", "https://hooks.example.com/in", ["content.published"], new() { ["Authorization"] = "Bearer old", ["X-Tenant"] = "blue" });
+        var id = Server.Add("Search sync", "https://search.example.com/in", ["content.published"], new() { ["Authorization"] = "Bearer one" });
+        var webhook = Read(id);
         WebhookSaved? saved = null;
-        var stored = await Services.GetRequiredService<IManagementApi>().GetWebhookAsync(id, Xunit.TestContext.Current.CancellationToken);
-        var cut = Render<WebhookForm>(parameters => parameters
-            .Add(form => form.Webhook, stored)
-            .Add(form => form.OnSaved, (WebhookSaved value) => saved = value));
+        var cut = Render<WebhookForm>(parameters => parameters.Add(form => form.Open, true).Add(form => form.Webhook, webhook).Add(form => form.OnSaved, (WebhookSaved answer) => saved = answer));
 
-        Field(cut, "Address").Input("https://elsewhere.example.com/in");
+        SaveButton(cut).HasAttribute("disabled").ShouldBeTrue();
+        Input(cut, "webhook-form-header-1-value").GetAttribute("placeholder").ShouldBe("Stored");
+        Input(cut, "webhook-form-header-1-name").HasAttribute("readonly").ShouldBeTrue();
 
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("The address now has another scheme, host or port, so each header needs its value again."));
-        Message(cut, "Value of header 1").ShouldBe("Enter the value again: the stored one is not sent to another host.");
-        cut.Find($"label[for='{Field(cut, "Value of header 2").Id}'] .cms-field-required").ShouldNotBeNull();
+        Input(cut, "webhook-form-name").Input("Search sync (production)");
+        SaveButton(cut).HasAttribute("disabled").ShouldBeFalse();
+        cut.Find("#webhook-form").Submit();
 
-        Field(cut, "Value of header 2").Input("green");
-        cut.Find("form").Submit();
+        cut.WaitForAssertion(() => saved.ShouldNotBeNull());
+        saved!.Secret.ShouldBeNull();
+        Server.Requests.Single(request => request.Method == HttpMethod.Put).Body!["headers"]!["Authorization"]!.GetValue<string>().ShouldBe("***");
+        Server.Headers[id]["Authorization"].ShouldBe("Bearer one");
+    }
 
-        cut.WaitForAssertion(() => Message(cut, "Value of header 1").ShouldBe(
+    [Fact]
+    public void AnAddressThatMovesAsksForEachStoredValueAgainAndTheRefusalIsShownOnTheHeader()
+    {
+        var id = Server.Add("Search sync", "https://search.example.com/in", ["content.published"], new() { ["Authorization"] = "Bearer one" });
+        WebhookSaved? saved = null;
+        var cut = Render<WebhookForm>(parameters => parameters.Add(form => form.Open, true).Add(form => form.Webhook, Read(id)).Add(form => form.OnSaved, (WebhookSaved answer) => saved = answer));
+
+        Input(cut, "webhook-form-url").Input("https://other.example.com/in");
+
+        cut.Markup.ShouldContain("The address now has another scheme, host or port, so each header needs its value again.");
+        Input(cut, "webhook-form-header-1-value").HasAttribute("placeholder").ShouldBeFalse();
+        cut.Find("#webhook-form").Submit();
+
+        cut.WaitForAssertion(() => Error(cut, "webhook-form-header-1-value").ShouldBe(
             "Enter this header's value again: its stored value is kept only while the address keeps its scheme, host and port."));
-        Field(cut, "Value of header 1").GetAttribute("aria-invalid").ShouldBe("true");
-        Field(cut, "Value of header 2").GetAttribute("aria-invalid").ShouldNotBe("true");
-        Server.Requests.Single(request => request.Method == HttpMethod.Put).Body!["headers"]!.ToJsonString().ShouldBe("""{"Authorization":"***","X-Tenant":"green"}""");
-        Server.Headers[id]["Authorization"].ShouldBe("Bearer old");
-        saved.ShouldBeNull();
-        Announcer.Messages.ShouldContain("The webhook was not saved. The fields say why.");
+        cut.Find(".fl-alert--danger").TextContent.ShouldContain("Value of header 1:");
 
-        Field(cut, "Value of header 1").Input("Bearer new");
-        cut.Find("form").Submit();
+        Input(cut, "webhook-form-header-1-value").Input("Bearer two");
+        cut.Find("#webhook-form").Submit();
 
         cut.WaitForAssertion(() => saved.ShouldNotBeNull());
-        saved!.ShouldNotBeNull();
-        Server.Headers[id].ShouldBe(new Dictionary<string, string> { ["Authorization"] = "Bearer new", ["X-Tenant"] = "green" });
-        ((string)Server.Webhooks[id]["url"]!).ShouldBe("https://elsewhere.example.com/in");
+        Server.Headers[id]["Authorization"].ShouldBe("Bearer two");
     }
 
     [Fact]
-    public async Task ARotationSendsANewSecretAndHandsItOverToBeShownOnce()
+    public void UnreadableHeadersAreAskedAgainWhenTheAddressMovesWithoutThem()
     {
-        var id = Server.Add("Receiver", "https://hooks.example.com/in", ["content.published"]);
+        var id = Server.Add("Search sync", "https://search.example.com/in", ["content.published"]);
+        Server.Unreadable.Add(id);
         WebhookSaved? saved = null;
-        var stored = await Services.GetRequiredService<IManagementApi>().GetWebhookAsync(id, Xunit.TestContext.Current.CancellationToken);
-        var cut = Render<WebhookForm>(parameters => parameters
-            .Add(form => form.Webhook, stored)
-            .Add(form => form.OnSaved, (WebhookSaved value) => saved = value));
-        cut.Markup.ShouldNotContain("The server makes the signing secret");
+        var cut = Render<WebhookForm>(parameters => parameters.Add(form => form.Open, true).Add(form => form.Webhook, Read(id)).Add(form => form.OnSaved, (WebhookSaved answer) => saved = answer));
 
-        Box(cut, "Make a new secret").Change(true);
-        cut.Find("form").Submit();
+        Input(cut, "webhook-form-url").Input("https://other.example.com/in");
+        cut.Find("#webhook-form").Submit();
+
+        const string Again = "Add the headers again: the stored ones could not be read, and are kept only while the address keeps its scheme, host and port.";
+        cut.WaitForAssertion(() => cut.Find(".fl-problem-summary").TextContent.ShouldContain("Headers: " + Again));
+        cut.Markup.ShouldNotContain("A webhook has at most 20 headers.");
+
+        Button(cut, "Add a header").Click();
+        Input(cut, "webhook-form-header-1-name").Input("Authorization");
+        Input(cut, "webhook-form-header-1-value").Input("Bearer two");
+        cut.Find("#webhook-form").Submit();
 
         cut.WaitForAssertion(() => saved.ShouldNotBeNull());
-        saved!.ShouldNotBeNull();
-        var sent = Server.Requests.Single(request => request.Method == HttpMethod.Put).Body!["secret"]!.GetValue<string>();
-        sent.ShouldStartWith("whsec_");
-        sent.Length.ShouldBe(70);
-        (saved.Secret, saved.Created).ShouldBe((sent, false));
-        saved.Webhook.PreviousSecretExpiresAt.ShouldNotBeNull();
+        saved!.Webhook.HeadersUnreadable.ShouldBeFalse();
+        Server.Headers[id]["Authorization"].ShouldBe("Bearer two");
     }
 
     [Fact]
-    public void ANameTheSiteHasAlreadyIsShownByTheName()
+    public void UnreadableHeadersAreSaidBeforeASaveAndKeptWhileTheAddressStays()
     {
-        Server.Refuse = request => request.Method == HttpMethod.Post ? Problem(409, "FCMS1566") : null;
-        var cut = Render<WebhookForm>();
-        Field(cut, "Name").Input("Publisher");
-        Field(cut, "Address").Input("https://hooks.example.com/in");
-        Box(cut, Published).Change(true);
+        var id = Server.Add("Search sync", "https://search.example.com/in", ["content.published"]);
+        Server.Unreadable.Add(id);
+        WebhookSaved? saved = null;
+        var cut = Render<WebhookForm>(parameters => parameters.Add(form => form.Open, true).Add(form => form.Webhook, Read(id) with { HeadersUnreadable = true })
+            .Add(form => form.OnSaved, (WebhookSaved answer) => saved = answer));
 
-        cut.Find("form").Submit();
+        cut.WaitForAssertion(() => cut.FindAll("#webhook-form-headers .fl-alert--warning").ShouldNotBeEmpty());
+        var warning = cut.Find("#webhook-form-headers .fl-alert--warning");
+        warning.TextContent.ShouldContain("The stored headers could not be read, so each delivery fails.");
+        warning.GetAttribute("role").ShouldBeNull();
+        Announcer.Messages.ShouldBeEmpty();
 
-        cut.WaitForAssertion(() => Message(cut, "Name").ShouldBe("The site has a webhook of this name already."));
-        Field(cut, "Name").GetAttribute("aria-invalid").ShouldBe("true");
-        Field(cut, "Name").GetAttribute("value").ShouldBe("Publisher");
+        Input(cut, "webhook-form-name").Input("Search sync (production)");
+        cut.Find("#webhook-form").Submit();
+
+        cut.WaitForAssertion(() => saved.ShouldNotBeNull());
+        Server.Requests.Single(request => request.Method == HttpMethod.Put).Body!["headers"]!.AsObject().ShouldBeEmpty();
+        Server.Unreadable.ShouldContain(id);
+        saved!.Webhook.HeadersUnreadable.ShouldBeTrue();
+    }
+
+    // The schema lists only the types the caller may read, so a stored type it lacks is kept, not called gone.
+    [Fact]
+    public void AStoredTypeTheCallerCannotReadIsKeptAndAnEventOfANewerServerToo()
+    {
+        var id = Server.Add("Search sync", "https://search.example.com/in", ["content.published", "content.archived"]);
+        Server.Webhooks[id]["types"] = new JsonArray("article", "recipe");
+        WebhookSaved? saved = null;
+        var cut = Render<WebhookForm>(parameters => parameters.Add(form => form.Open, true).Add(form => form.Webhook, Read(id)).Add(form => form.OnSaved, (WebhookSaved answer) => saved = answer));
+
+        cut.WaitForAssertion(() => Box(cut, "recipe").HasAttribute("checked").ShouldBeTrue());
+        cut.Find("#webhook-form-types").TextContent.ShouldContain("Not among the content types you can read.");
+        cut.Find("#webhook-form-types").TextContent.ShouldNotContain("No longer in the schema");
+        Input(cut, "webhook-form-name").Input("Search sync (production)");
+        cut.Find("#webhook-form").Submit();
+
+        cut.WaitForAssertion(() => saved.ShouldNotBeNull());
+        var body = Server.Requests.Single(request => request.Method == HttpMethod.Put).Body!;
+        body["types"]!.AsArray().Select(item => item!.GetValue<string>()).ShouldBe(["article", "recipe"]);
+        body["events"]!.AsArray().Select(item => item!.GetValue<string>()).ShouldBe(["content.published", "content.archived"]);
+    }
+
+    [Fact]
+    public void AStoredTypeTheServerRefusesIsCalledGoneAndClearingItRemovesOnlyThatType()
+    {
+        var id = Server.Add("Search sync", "https://search.example.com/in", ["content.published"]);
+        Server.Webhooks[id]["types"] = new JsonArray("article", "event", "recipe");
+        WebhookSaved? saved = null;
+        var cut = Render<WebhookForm>(parameters => parameters.Add(form => form.Open, true).Add(form => form.Webhook, Read(id)).Add(form => form.OnSaved, (WebhookSaved answer) => saved = answer));
+        cut.WaitForAssertion(() => Box(cut, "event").HasAttribute("checked").ShouldBeTrue());
+        Server.Refuse = request => request.Body?["types"]?.AsArray().Select(item => item!.GetValue<string>()).ToList() is { } sent && sent.IndexOf("event") is var index and >= 0
+            ? Problem(422, WebhookProblems.InvalidField, $"types[{index}]")
+            : null;
+
+        Input(cut, "webhook-form-name").Input("Search sync (production)");
+        cut.Find("#webhook-form").Submit();
+
+        cut.WaitForAssertion(() => Box(cut, "event").ParentElement!.TextContent.ShouldContain("No longer in the schema. Clear it to save."));
+        Box(cut, "recipe").ParentElement!.TextContent.ShouldContain("Not among the content types you can read.");
+        Box(cut, "event").Change(false);
+        cut.Find("#webhook-form").Submit();
+
+        cut.WaitForAssertion(() => saved.ShouldNotBeNull());
+        Server.Requests.Last(request => request.Method == HttpMethod.Put).Body!["types"]!.AsArray().Select(item => item!.GetValue<string>()).ShouldBe(["article", "recipe"]);
+    }
+
+    [Fact]
+    public void TheRefusalsOfTheServerAreShownAtTheirFieldsOrAsAnAlert()
+    {
+        var id = Server.Add("Search sync", "https://search.example.com/in", ["content.published"]);
+        var gone = false;
+        var cut = Render<WebhookForm>(parameters => parameters.Add(form => form.Open, true).Add(form => form.Webhook, Read(id)).Add(form => form.OnGone, () => gone = true));
+        Input(cut, "webhook-form-url").Input("https://10.0.0.1/in");
+
+        Server.Refuse = _ => new FluentCMS.Admin.Api.ApiProblemException(new FluentCMS.Admin.Api.ApiProblem
+        {
+            Status = 422,
+            Errors = [new FluentCMS.Admin.Api.ApiProblemError { Path = "url", Code = WebhookProblems.PrivateAddress, Message = "Private." }],
+        });
+        cut.Find("#webhook-form").Submit();
+        cut.WaitForAssertion(() => Error(cut, "webhook-form-url").ShouldBe("The address is not a public one, and the server does not deliver to private networks."));
+
+        Server.Refuse = _ => Problem(409, WebhookProblems.NameTaken, "name");
+        cut.Find("#webhook-form").Submit();
+        cut.WaitForAssertion(() => Error(cut, "webhook-form-name").ShouldBe("The site has a webhook of this name already."));
+
+        Server.Refuse = _ => Problem(403, "FCMS1100");
+        cut.Find("#webhook-form").Submit();
+        cut.WaitForAssertion(() => cut.Find(".fl-alert").TextContent.ShouldContain("You may not manage the webhooks of this site."));
+
+        Server.Refuse = _ => Problem(404, WebhookProblems.NotFound);
+        cut.Find("#webhook-form").Submit();
+        cut.WaitForAssertion(() => cut.Find(".fl-alert").TextContent.ShouldContain("The webhook was deleted meanwhile."));
+        gone.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void ARefusalOfNoFieldTheFormShowsIsStillInTheSummary()
+    {
+        var id = Server.Add("Search sync", "https://search.example.com/in", ["content.published"]);
+        var cut = Render<WebhookForm>(parameters => parameters.Add(form => form.Open, true).Add(form => form.Webhook, Read(id)));
+        Input(cut, "webhook-form-name").Input("Search sync (new)");
+
+        Server.Refuse = _ => new FluentCMS.Admin.Api.ApiProblemException(new FluentCMS.Admin.Api.ApiProblem
+        {
+            Status = 422,
+            Errors = [new FluentCMS.Admin.Api.ApiProblemError { Path = "enabled", Code = "FCMS1100", Message = "Enabled is refused." }],
+        });
+        cut.Find("#webhook-form").Submit();
+
+        cut.WaitForAssertion(() => cut.Find(".fl-problem-summary").TextContent.ShouldContain("Enabled is refused."));
+        cut.Find(".fl-problem-summary").TextContent.ShouldContain("The webhook was not saved. The fields say why.");
+        cut.Find(".fl-problem-summary").QuerySelectorAll("a").ShouldBeEmpty();
+    }
+
+    private static AngleSharp.Dom.IElement SaveButton(IRenderedComponent<WebhookForm> cut) => Button(cut, "Save");
+
+    private WebhookRecord Read(Guid id) =>
+        System.Text.Json.JsonSerializer.Deserialize(Redacted(id), WebhooksJsonContext.Default.WebhookRecord)!;
+
+    private JsonObject Redacted(Guid id)
+    {
+        var copy = Server.Webhooks[id].DeepClone().AsObject();
+        copy["headers"] = new JsonObject(Server.Headers[id].Keys.Select(name => KeyValuePair.Create(name, (JsonNode?)"***")));
+        return copy;
     }
 }

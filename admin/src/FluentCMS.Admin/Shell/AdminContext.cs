@@ -51,6 +51,11 @@ internal sealed class AdminContext(
 
     // The reads of ReadAccessAsync, of which only the last one started applies.
     private int _accessReads;
+
+    // The reads of ReadAccessAsync and ReadPluginsAsync that applied. The reads of a site or a new locale began before such a
+    // read, and what they read is older: they leave what it applied.
+    private int _accessApplied;
+    private int _pluginsApplied;
     private Task _localeReads = Task.CompletedTask;
     private Task<IReadOnlyDictionary<string, MyAccessInfo>>? _localeAccess;
 
@@ -232,14 +237,15 @@ internal sealed class AdminContext(
         if (generation == _generation && read == _pluginReads)
         {
             Plugins = installed;
+            ++_pluginsApplied;
             Changed?.Invoke();
         }
     }
 
     // After a change of the caller's own roles (spec 4.15), so that the gates and the menu follow what it may now do without a
-    // reload: the access and the schema of the content locale are read again. The access of each locale and the schema read
-    // before are dropped first, as the change made them stale; a read that fails, or that a switch, a change of locale or a
-    // later read overtook, changes nothing else.
+    // reload: the user's roles, and the access and the schema of the content locale, are read again. The access of each locale
+    // and the schema read before are dropped first, as the change made them stale; a read that fails, or that a switch, a
+    // change of locale or a later read overtook, changes nothing else.
     public async Task ReadAccessAsync()
     {
         if (Status != ShellStatus.Ready)
@@ -250,6 +256,7 @@ internal sealed class AdminContext(
         var (generation, read, locale) = (_generation, ++_accessReads, site.ContentLocale);
         _localeAccess = null;
         metadata.ForgetSchema();
+        var me = ReadMeAsync();
         MyAccessInfo access;
         (SchemaDescription? Schema, bool Refused) schema;
         try
@@ -263,10 +270,26 @@ internal sealed class AdminContext(
             return;
         }
 
+        var user = await me;
         if (generation == _generation && read == _accessReads)
         {
-            (AccessInfo, _accessLocale, Schema, SchemaRefused) = (access, locale, schema.Schema, schema.Refused);
+            (User, AccessInfo, _accessLocale, Schema, SchemaRefused) = (user ?? User, access, locale, schema.Schema, schema.Refused);
+            ++_accessApplied;
             Changed?.Invoke();
+        }
+    }
+
+    // The user's roles, which a failed read leaves as they were: the access applies without them.
+    private async Task<MeResponse?> ReadMeAsync()
+    {
+        try
+        {
+            return await client.GetMeAsync(CancellationToken.None);
+        }
+        catch (Exception exception) when (exception is ApiProblemException or HttpRequestException or JsonException or TaskCanceledException)
+        {
+            ShellLog.AccessNotRead(logger, exception);
+            return null;
         }
     }
 
@@ -344,9 +367,17 @@ internal sealed class AdminContext(
         return [.. ContentLocales.Where(code => code != ContentLocale && access.TryGetValue(code, out var found) && found.Types.Count > 0)];
     }
 
-    // /me/access in each enabled locale of the site, read once per site when a view first needs it.
-    private Task<IReadOnlyDictionary<string, MyAccessInfo>> LocaleAccessAsync() =>
-        _localeAccess ??= ReadLocaleAccessAsync(site.Site, ContentLocales);
+    // /me/access in each enabled locale of the site, read once per site when a view first needs it. A read in which a locale
+    // failed is not kept, so the next view that needs it reads again rather than leave that locale out until a reload.
+    private Task<IReadOnlyDictionary<string, MyAccessInfo>> LocaleAccessAsync()
+    {
+        if (_localeAccess is { IsCompletedSuccessfully: true } read && read.Result.Count < ContentLocales.Count)
+        {
+            _localeAccess = null;
+        }
+
+        return _localeAccess ??= ReadLocaleAccessAsync(site.Site, ContentLocales);
+    }
 
     private async Task<IReadOnlyDictionary<string, MyAccessInfo>> ReadLocaleAccessAsync(string? siteId, IReadOnlyList<string> codes)
     {
@@ -393,11 +424,15 @@ internal sealed class AdminContext(
         return held.Any(name => name.Length > start.Length + end.Length && name.StartsWith(start, StringComparison.Ordinal) && name.EndsWith(end, StringComparison.Ordinal));
     }
 
-    // Whether the user holds the permission of a page of an admin half, for the instance when the page is instance-only, and
-    // otherwise in the site for some resources at least: which ones the page's own calls answer, as the media library's
-    // folders. A page that names none is open to everyone, but an instance-only one, which has nothing to hold for the instance.
-    public bool Allows(string? permission, bool instanceOnly) =>
-        permission is null ? !instanceOnly : instanceOnly ? AllowsForInstance(permission) : AllowsForSomeResources(permission);
+    // Whether the user holds the permission of a page of an admin half, for the instance when the page is instance-only, with
+    // no limit to resources when the page asks for all of them, and otherwise in the site for some resources at least: which
+    // ones the page's own calls answer, as the media library's folders. A page that names none is open to everyone, but an
+    // instance-only one, which has nothing to hold for the instance.
+    public bool Allows(string? permission, bool instanceOnly, bool allResources = false) =>
+        permission is null ? !instanceOnly
+            : instanceOnly ? AllowsForInstance(permission)
+            : allResources ? Allows(permission)
+            : AllowsForSomeResources(permission);
 
     public TypeAccessInfo? ForType(string type) => AccessInfo is { } access && access.Types.TryGetValue(type, out var found) ? found : null;
 
@@ -497,7 +532,7 @@ internal sealed class AdminContext(
 
     private async Task SiteReadsAsync(int generation, CancellationToken token)
     {
-        var locale = site.ContentLocale;
+        var (locale, accessApplied, pluginsApplied) = (site.ContentLocale, _accessApplied, _pluginsApplied);
         var access = await client.GetMyAccessAsync(site.Site, locale, token);
         var plugins = metadata.GetPluginsAsync(token);
         var (schema, refused) = await ReadSchemaAsync(access, token);
@@ -507,7 +542,16 @@ internal sealed class AdminContext(
             return;
         }
 
-        (AccessInfo, _accessLocale, Schema, SchemaRefused, Plugins) = (access, locale, schema, refused, installed);
+        if (accessApplied == _accessApplied)
+        {
+            (AccessInfo, _accessLocale, Schema, SchemaRefused) = (access, locale, schema, refused);
+        }
+
+        if (pluginsApplied == _pluginsApplied)
+        {
+            Plugins = installed;
+        }
+
         Status = ShellStatus.Ready;
     }
 

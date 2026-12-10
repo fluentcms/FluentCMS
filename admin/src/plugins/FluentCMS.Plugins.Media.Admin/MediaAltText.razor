@@ -1,17 +1,11 @@
-@* The alt text of an asset in the locale it was read in, saved when the field loses focus. The panel of the library and
-   the field editor of a media field show it. *@
+@* The alt text of an asset in the locale it was read in, saved when the field loses focus. Its label carries the mark of a
+   value per locale. *@
 @inherits MediaAssetPart
 
-<div class="media-part">
-    <CmsTextInput Label="@L["Media.Alt.Label"]"
-                  Help="@L["Media.Alt.Help"]"
-                  Value="@text"
-                  ValueChanged="@(value => text = value)"
-                  OnBlur="SaveTextAsync"
-                  ReadOnly="@ReadOnly"
-                  Disabled="@Busy"
-                  Lang="@Asset.Locale"
-                  MaxLength="1000" />
+<div class="fl-stack" @onfocusout="SaveTextAsync">
+    <FlField Label="@L["Media.Alt.Label"]" Help="@L[ReadOnly ? "Media.Alt.HelpReadOnly" : "Media.Alt.Help"]" Mark="FlIcons.Globe" MarkText="@L["Media.PerLocale"]">
+        <FlTextInput Value="@text" ValueChanged="@(value => text = value)" ValueExpression="() => text" ReadOnly="@ReadOnly" MaxLength="1000" lang="@Asset.Locale" />
+    </FlField>
     <MediaSaveNotice Error="@Error" Conflicted="@Conflicted" OnTakeTheirs="TakeTheirsAsync" OnKeepMine="KeepMineAsync" />
 </div>
 
@@ -33,6 +27,7 @@
         shown = Asset;
     }
 
-    private Task SaveTextAsync() =>
-        (text ?? "") == (Asset.Alt ?? "") ? Task.CompletedTask : SaveAsync(new JsonObject { ["alt"] = text ?? "" });
+    // The value reaches .NET on change, which comes before the focus leaves.
+    internal Task SaveTextAsync() =>
+        ReadOnly || (text ?? "") == (Asset.Alt ?? "") ? Task.CompletedTask : SaveAsync(new JsonObject { ["alt"] = text ?? "" });
 }

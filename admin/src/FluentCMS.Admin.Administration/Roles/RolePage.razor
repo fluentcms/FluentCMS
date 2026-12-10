@@ -1,133 +1,241 @@
-@* A role and its grants (spec 4.15): name, description, site, requireTwoFactor and the grants from the catalogue. A save
-   replaces every grant (PUT), so each grant goes back with its constraints as read. A role has no ETag: a save that met
-   another's change is refused with FCMS3045, and the page reads the role again and puts back on it what the user changed.
-   The page edits a role the caller manages only, as the list shows them; the server stays the authority, and its refusals
-   are shown on the role by their code. A site switch drops the page while the new site loads, since the layout shows no
-   page until the shell is ready, and builds it again then: the role is read in the new site, where what the caller manages
-   and holds differs, and what was not saved is gone, so the switch asks first while the role differs from its read. A
-   change of the content locale keeps the page and changes the access, so the marks only. *@
+@* A role and its grants (spec 4.15; admin/design/roles-role.html, roles-new.html, roles-states.html): name, description, site,
+   second factor, the permissions and the limits in force. A save replaces every grant (PUT), so each grant goes back with its
+   constraints as read. A role has no ETag: a save that met another's change is refused with FCMS3045, and the page reads the
+   role again and puts back on it what the user changed. The page edits a role the caller manages only, as the list shows
+   them; the server stays the authority, and its refusals are shown on the role by their code. A site switch drops the page
+   while the new site loads, and builds it again then, since what the caller manages and holds differs there; what was not
+   saved is gone, so the switch asks first while the role differs from its read. A change of the content locale keeps the page
+   and changes the access, so the marks only. While the role differs from its read, leaving it asks first; nothing of it is
+   kept as a draft. *@
 @page "/roles/new"
 @page "/roles/{Id:guid}"
 @implements IDisposable
+@using FluentCMS.Admin.Forms
 @inject IManagementApi Api
 @inject AdminContext Context
 @inject NavigationManager Navigation
-@inject IAnnouncer Announcer
+@inject IFlToastService Toasts
+@inject FormDrafts Drafts
 @inject IStringLocalizer<RolesResources> L
+@inject IStringLocalizer<CommonResources> CommonL
 
-<UnsavedGuard Unsaved="@(() => Unsaved)" />
-
-@if (state != State.Ready || catalogue is null || draft is null || !Manageable)
+@if (state == State.Loading)
 {
-    <h1 tabindex="-1">@StateHeading</h1>
-    @if (state == State.Loading)
+    <div class="fl-stack fl-app-shell__page">
+        <header class="fl-page-header">
+            @BackButton()
+            <div class="fl-page-header__main">
+                <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">@(Id is null ? L["Roles.Editor.NewHeading"] : L["Roles.Editor.Heading"])</h1></div>
+            </div>
+        </header>
+        <p class="fl-cluster fl-cluster--gap-2" role="status"><FlIcon Icon="FlIcons.LoaderCircle" Spin />@L["Roles.Editor.Loading"]</p>
+        <div class="fl-stack" aria-hidden="true">
+            <div class="fl-card"><div class="fl-card__body"><div class="fl-stack fl-stack--gap-4"><span class="fl-skeleton fl-skeleton--l fl-skeleton--short"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span></div></div></div>
+            <div class="fl-card"><div class="fl-card__body"><div class="fl-stack fl-stack--gap-4"><span class="fl-skeleton fl-skeleton--l fl-skeleton--short"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton"></span><span class="fl-skeleton fl-skeleton--short"></span></div></div></div>
+        </div>
+    </div>
+}
+else if (state == State.Failed)
+{
+    <div class="fl-stack fl-app-shell__page">
+        <FlCard aria-labelledby="role-state-title" role="alert">
+            <FlEmptyState id="role-state" HeadingLevel="1" Icon="FlIcons.TriangleAlert" Title="@L["Roles.Editor.Failed"]">
+                <Actions><FlButton Icon="FlIcons.RefreshCw" OnClick="ReadAsync">@L["Roles.Editor.TryAgain"]</FlButton></Actions>
+            </FlEmptyState>
+        </FlCard>
+    </div>
+}
+else if (state != State.Ready || catalogue is null || draft is null || !Manageable)
+{
+    var (icon, heading, text) = state switch
     {
-        <p role="status">@L["Roles.Editor.Loading"]</p>
-    }
-    else if (state == State.Failed)
-    {
-        <p role="alert">@L["Roles.Editor.Failed"] <CmsButton OnClick="ReadAsync">@L["Roles.Editor.TryAgain"]</CmsButton></p>
-    }
-    else
-    {
-        <p>@(state == State.NotFound ? L["Roles.Editor.NotFoundNote"] : L["Roles.Editor.NotManagedNote"])</p>
-        <p><a href="roles">@L["Roles.Editor.BackToList"]</a></p>
-    }
+        State.NotFound => (FlIcons.Search, L["Roles.Editor.NotFound"].Value, L["Roles.Editor.NotFoundNote"].Value),
+        State.Gone => (FlIcons.Search, L["Roles.Editor.Gone"].Value, L["Roles.Editor.GoneNote"].Value),
+        _ => (FlIcons.Lock, L["Roles.Editor.NotManaged"].Value, L["Roles.Editor.NotManagedNote"].Value),
+    };
+    <StateCard Icon="@icon" Heading="@heading" Text="@text">
+        <Actions><FlButton Icon="FlIcons.ArrowLeft" DirectionalIcon Href="roles">@L["Roles.Editor.BackToList"]</FlButton></Actions>
+    </StateCard>
 }
 else
 {
     <PageCrumb Text="@Heading" />
-    <h1 tabindex="-1">@Heading</h1>
-
-    @if (read is { } role && RoleScope.IsPublic(role.Id, role.SiteId, role.Name))
-    {
-        <p role="note"><strong>@(role.SiteId is null ? L["Roles.Editor.PublicEverySite"] : L["Roles.Editor.PublicNotice"])</strong></p>
-    }
-
-    <form @onsubmit="SaveAsync">
-        <CmsCard Title="@L["Roles.Editor.Details"]">
-            <CmsStack>
-                <CmsTextInput Label="@L["Roles.Editor.Name"]"
-                              Value="@draft.Name"
-                              ValueChanged="@(value => draft.Name = value ?? string.Empty)"
-                              Required="true"
-                              MaxLength="@NameLength"
-                              ReadOnly="@(read?.BuiltIn == true)"
-                              Disabled="@busy"
-                              Help="@(read?.BuiltIn == true ? L["Roles.Editor.BuiltInName"].Value : null)"
-                              Error="@nameError" />
-                <CmsTextArea Label="@L["Roles.Editor.Description"]"
-                             Value="@draft.Description"
-                             ValueChanged="@(value => draft.Description = value)"
-                             MaxLength="@DescriptionLength"
-                             ReadOnly="@Fixed"
-                             Disabled="@busy"
-                             Error="@descriptionError" />
-                @if (read is null && RoleScope.ForInstance(Context))
-                {
-                    <CmsSelect Label="@L["Roles.Editor.Site"]"
-                               Options="@SiteOptions"
-                               Value="@siteChoice"
-                               ValueChanged="@(value => siteChoice = value ?? EverySite)"
-                               Disabled="@busy"
-                               Help="@L["Roles.Editor.SiteHelp"]" />
-                }
-                else
-                {
-                    <dl>
-                        <dt>@L["Roles.Editor.Site"]</dt>
-                        <dd>@SiteName(RoleSite)</dd>
-                    </dl>
-                }
-                <CmsCheckbox Label="@L["Roles.Editor.RequireTwoFactor"]"
-                             Value="@draft.RequireTwoFactor"
-                             ValueChanged="@(value => draft.RequireTwoFactor = value)"
-                             Disabled="@busy" />
-                @if (Fixed)
-                {
-                    <p>@L["Roles.Editor.SuperAdminNote"]</p>
-                }
-            </CmsStack>
-        </CmsCard>
-
-        <RoleGrants Grants="@draft.Grants" Catalogue="@catalogue" RoleSite="@RoleSite" ReadOnly="@Fixed" Disabled="@busy" OnChanged="@StateHasChanged" />
-
-        <div role="alert">
-            <p tabindex="-1" @ref="messageElement">@message</p>
-            @if (detail is { Length: > 0 })
-            {
-                <p>@detail</p>
-            }
-        </div>
-
-        @if (asking)
-        {
-            <div role="group" aria-labelledby="@QuestionId">
-                <p id="@QuestionId" tabindex="-1" @ref="questionElement">@L["Roles.Editor.DeleteQuestion", Heading]</p>
-                <CmsStack Orientation="CmsStackOrientation.Horizontal" Wrap="true">
-                    <CmsButton Appearance="CmsButtonAppearance.Primary" Disabled="@busy" OnClick="DeleteAsync">@L["Roles.Editor.DeleteConfirm"]</CmsButton>
-                    <CmsButton Disabled="@busy" OnClick="Cancel">@L["Roles.Editor.Cancel"]</CmsButton>
-                </CmsStack>
+    <div class="fl-app-shell__band fl-app-shell__band--sticky">
+        <header class="fl-page-header">
+            @BackButton()
+            <div class="fl-page-header__main">
+                <div class="fl-page-header__heading">
+                    <h1 class="fl-page-header__title" tabindex="-1">@Heading</h1>
+                    @if (read is { } shown && (shown.BuiltIn || IsPublic))
+                    {
+                        <span class="fl-page-header__state">
+                            @if (IsPublic)
+                            {
+                                <FlBadge Tone="FlTone.Info">@L["Roles.List.PublicBadge"]</FlBadge>
+                            }
+                            @if (shown.BuiltIn)
+                            {
+                                <FlBadge>@L["Roles.List.BuiltIn"]</FlBadge>
+                            }
+                        </span>
+                    }
+                </div>
+                <ul class="fl-page-header__meta">
+                    <li>@(read is null ? L["Roles.Editor.NotSavedYet"] : SiteName(read.SiteId))</li>
+                    @if (read is not null && Unsaved)
+                    {
+                        <li>@L["Roles.Editor.Unsaved"]</li>
+                    }
+                </ul>
             </div>
+            <div class="fl-page-header__actions">
+                <FlButton class="fl-app-shell__repeated" Variant="FlButtonVariant.Primary" Busy="@busy" OnClick="SaveAsync">@SaveText</FlButton>
+                @if (read is { BuiltIn: false })
+                {
+                    <FlButton Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.EllipsisVertical" Label="@L["Roles.Editor.More"]" popovertarget="role-menu" aria-haspopup="menu" />
+                    <FlMenu id="role-menu" Label="@L["Roles.Editor.More"]" Align="FlAlign.End">
+                        <FlMenuItem Icon="FlIcons.Trash2" Danger aria-haspopup="dialog" OnClick="@(() => deleting = true)">@L["Roles.Editor.DeleteAsk"]</FlMenuItem>
+                    </FlMenu>
+                }
+            </div>
+        </header>
+    </div>
+
+    <div class="fl-stack fl-app-shell__page">
+        @if (message is not null)
+        {
+            <div tabindex="-1" @ref="messageElement">
+                <FlAlert Tone="FlTone.Danger" Assertive>
+                    @message
+                    @if (detail is { Length: > 0 })
+                    {
+                        <br />@detail
+                    }
+                </FlAlert>
+            </div>
+        }
+        @if (IsPublic)
+        {
+            <div role="note"><FlAlert Tone="FlTone.Info" Announce="false">@(read!.SiteId is null ? L["Roles.Editor.PublicEverySite"] : L["Roles.Editor.PublicNotice"])</FlAlert></div>
+        }
+
+        <FlCard Title="@L["Roles.Editor.Details"]">
+            <div class="admin-fields">
+                <FlField class="admin-span-6" Label="@L["Roles.Editor.Name"]" Required Error="@nameError"
+                         Help="@(read?.BuiltIn == true ? L["Roles.Editor.BuiltInName"].Value : null)">
+                    <FlTextInput id="role-name" Value="@draft.Name" ValueExpression="@(() => draft.Name)" ValueChanged="@(value => draft.Name = value ?? string.Empty)"
+                                 MaxLength="@NameLength" ReadOnly="@(read?.BuiltIn == true)" Disabled="@busy" autocomplete="off" />
+                </FlField>
+                <FlField class="admin-span-6" Label="@L["Roles.Editor.Site"]" Help="@(read is null ? L["Roles.Editor.SiteHelp"] : L["Roles.Editor.SiteFixed"])">
+                    @if (read is null && RoleScope.ForInstance(Context))
+                    {
+                        <FlSelect id="role-site" Options="@SiteOptions" Value="@siteChoice" ValueExpression="@(() => siteChoice)"
+                                  ValueChanged="@((string? value) => siteChoice = value ?? EverySite)" Disabled="@busy" />
+                    }
+                    else
+                    {
+                        <FlTextInput id="role-site" Value="@SiteName(RoleSite)" ValueExpression="@(() => siteShown)" ReadOnly autocomplete="off" />
+                    }
+                </FlField>
+                <FlField Label="@L["Roles.Editor.Description"]" Error="@descriptionError">
+                    <FlTextArea id="role-description" Rows="2" Value="@draft.Description" ValueExpression="@(() => draft.Description)" ValueChanged="@(value => draft.Description = value)"
+                                MaxLength="@DescriptionLength" ReadOnly="@Fixed" Disabled="@busy" />
+                </FlField>
+                <FlSwitch id="role-two-factor" Label="@L["Roles.Editor.RequireTwoFactor"]"
+                          Description="@(Fixed ? L["Roles.Editor.SuperAdminNote"] : L["Roles.Editor.RequireTwoFactorHelp"])"
+                          Value="@draft.RequireTwoFactor" ValueExpression="@(() => draft.RequireTwoFactor)" ValueChanged="@(value => draft.RequireTwoFactor = value)" Disabled="@busy" />
+            </div>
+        </FlCard>
+
+        @if (Fixed)
+        {
+            <FlCard Title="@L["Roles.Grants.Heading"]">
+                <div class="fl-cluster fl-cluster--gap-2"><code dir="ltr">@GrantCatalogue.Everything</code><span>@L["Roles.Grants.EverythingDescribed"]</span></div>
+            </FlCard>
         }
         else
         {
-            <CmsStack Orientation="CmsStackOrientation.Horizontal" Wrap="true">
-                <CmsButton Appearance="CmsButtonAppearance.Primary" Submit="true" Disabled="@busy">@(read is null ? L["Roles.Editor.Create"] : L["Roles.Editor.Save"])</CmsButton>
-                @if (read is { BuiltIn: false })
+            <RolePermissions Grants="@draft.Grants" Catalogue="@catalogue" RoleSite="@RoleSite" Disabled="@busy" Refused="@grantsRefused"
+                             Tab="@tab" TabChanged="@(value => tab = value)" OnChanged="@StateHasChanged" OnLimits="OpenLimits" OnGrants="OpenGrants" />
+
+            <FlCard Title="@L["Roles.Limits.Heading"]">
+                @if (Limited is { Count: > 0 } limited)
                 {
-                    <CmsButton Disabled="@busy" OnClick="Ask">@L["Roles.Editor.Delete"]</CmsButton>
+                    <div class="fl-stack fl-stack--gap-4">
+                        <div>@L["Roles.Limits.Help"]</div>
+                        <ul class="fl-sortable-list" aria-label="@L["Roles.Limits.Label"]">
+                            @foreach (var grant in limited)
+                            {
+                                <li class="fl-sortable-list__item" @key="grant.Key" data-limited="@grant.Permission">
+                                    <div class="fl-sortable-list__content">
+                                        <div class="fl-stack fl-stack--gap-2"><strong><code dir="ltr">@grant.Permission</code></strong>@Tags(grant)</div>
+                                    </div>
+                                    <FlButton Size="FlSize.Small" aria-haspopup="dialog" Disabled="@busy" OnClick="@(() => OpenLimits(grant))">@L["Roles.Limits.Change"]<span class="fl-visually-hidden">@L["Roles.Limits.ChangeOf", grant.Permission]</span></FlButton>
+                                </li>
+                            }
+                        </ul>
+                    </div>
                 }
-            </CmsStack>
+                else
+                {
+                    <FlEmptyState Size="FlSize.Small" Icon="FlIcons.SlidersHorizontal" Title="@L["Roles.Limits.None"]" Text="@L["Roles.Limits.NoneText"]" />
+                }
+            </FlCard>
         }
-    </form>
+    </div>
+
+    <div class="fl-app-shell__bar">
+        <FlButton Variant="FlButtonVariant.Primary" Busy="@busy" OnClick="SaveAsync">@SaveText</FlButton>
+        @if (Unsaved)
+        {
+            <span>@L["Roles.Editor.Unsaved"]</span>
+        }
+    </div>
+
+    <FlDrawer id="role-drawer" Title="@DrawerTitle" Open="@(drawerGrant is not null || drawerPermission is not null)" OpenChanged="@(open => { if (!open) CloseDrawer(); })">
+        <ChildContent>
+            @if (drawerGrant is { } limitedGrant)
+            {
+                <GrantLimits @key="limitedGrant.Key" Grant="@limitedGrant" Catalogue="@catalogue" RoleSite="@RoleSite" Disabled="@busy" OnChanged="@StateHasChanged" />
+            }
+            else if (drawerPermission is { } permission)
+            {
+                @GrantsOf(permission)
+            }
+        </ChildContent>
+        <Footer>
+            @if (drawerGrant is { Constraints: not null } withLimits)
+            {
+                <FlButton Variant="FlButtonVariant.Subtle" Disabled="@busy" OnClick="@(() => RemoveLimits(withLimits))">@L["Roles.Limits.Remove"]</FlButton>
+            }
+            <FlButton Variant="FlButtonVariant.Primary" OnClick="CloseDrawer">@L["Roles.Limits.Done"]</FlButton>
+        </Footer>
+    </FlDrawer>
+
+    @if (read is { BuiltIn: false } deletable)
+    {
+        <FlDialog id="role-delete-dialog" Alert Size="FlSize.Small" Title="@L["Roles.Editor.DeleteTitle"]"
+                  Description="@L["Roles.Editor.DeleteText", deletable.Name, SiteName(deletable.SiteId), deletable.Grants.Count]"
+                  Open="@deleting" OpenChanged="@(open => deleting = open)">
+            <Footer>
+                <FlButton autofocus OnClick="@(() => deleting = false)">@L["Roles.Editor.Cancel"]</FlButton>
+                <FlButton Variant="FlButtonVariant.Primary" Danger Icon="FlIcons.Trash2" Busy="@busy" OnClick="DeleteAsync">@L["Roles.Editor.Delete"]</FlButton>
+            </Footer>
+        </FlDialog>
+    }
 }
+<FlDialog id="role-leave-dialog" Alert Size="FlSize.Small" Title="@CommonL["Common.Leave.Title"]" Description="@L["Roles.Leave.Text"]"
+          Open="@(leaveAnswer is not null)" OpenChanged="@(open => { if (!open) AnswerLeave(false); })">
+    <Footer>
+        <FlButton autofocus OnClick="@(() => AnswerLeave(false))">@CommonL["Common.Leave.Cancel"]</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" OnClick="@(() => AnswerLeave(true))">@CommonL["Common.Leave.Confirm"]</FlButton>
+    </Footer>
+</FlDialog>
 
 @code {
     private const int NameLength = 128;
     private const int DescriptionLength = 512;
     private const string EverySite = "every-site";
-    private const string QuestionId = "roles-editor-question";
 
     private State state = State.Loading;
     private GrantCatalogue? catalogue;
@@ -137,16 +245,24 @@ else
     private bool shown;
     private string? siteChoice;
     private string? siteRead;
+    private string? siteShown = null;
     private string? nameError;
     private string? descriptionError;
     private string? message;
     private string? detail;
+    private bool grantsRefused;
+    private string? tab;
     private bool busy;
-    private bool asking;
+    private bool deleting;
+    private GrantDraft? drawerGrant;
+    private string? drawerPermission;
+    private string? drawerProblem;
     private ElementReference messageElement;
-    private ElementReference questionElement;
-    private Func<ElementReference>? focusAfterRender;
+    private bool focusMessage;
     private CancellationTokenSource? reading;
+    private IDisposable? tracking;
+    private IDisposable? leaveGuard;
+    private TaskCompletionSource<bool>? leaveAnswer;
 
     // The site and the access the page last read with.
     private Guid? readInSite;
@@ -161,14 +277,15 @@ else
         Loading,
         Ready,
         NotFound,
+        Gone,
         Failed,
     }
 
     private string Heading => read?.Name ?? L["Roles.Editor.NewHeading"];
 
-    private string StateHeading => state == State.NotFound ? L["Roles.Editor.NotFound"]
-        : state == State.Ready ? L["Roles.Editor.NotManaged"]
-        : Id is null ? L["Roles.Editor.NewHeading"] : L["Roles.Editor.Heading"];
+    private string SaveText => read is null ? L["Roles.Editor.Create"] : L["Roles.Editor.Save"];
+
+    private bool IsPublic => read is { } role && RoleScope.IsPublic(role.Id, role.SiteId, role.Name);
 
     // What the user changed since the role was read, or since the page opened for a new one; a save takes the role answered
     // as the read.
@@ -186,8 +303,14 @@ else
         : !RoleScope.ForInstance(Context) ? Context.Site?.Id
         : Guid.TryParse(siteChoice, out var site) ? site : null;
 
-    private IReadOnlyList<CmsOption> SiteOptions =>
-        [new(EverySite, L["Roles.Editor.EverySite"]), .. Context.Sites.Select(site => new CmsOption(site.Id.ToString("D"), site.Name))];
+    private IReadOnlyList<FlSelectOption> SiteOptions =>
+        [new(EverySite, L["Roles.Editor.EverySite"]), .. Context.Sites.Select(site => new FlSelectOption(site.Id.ToString("D"), site.Name))];
+
+    private IReadOnlyList<GrantDraft> Limited => draft is null || catalogue is null ? [] : new GrantBoxes(draft.Grants, catalogue).Limited;
+
+    private string DrawerTitle => drawerGrant is { } grant ? L["Roles.Limits.Of", grant.Permission]
+        : drawerPermission is { } permission ? L["Roles.Grid.GrantsOf", permission]
+        : L["Roles.Limits.Heading"];
 
     protected override void OnInitialized()
     {
@@ -205,10 +328,31 @@ else
         }
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        Track();
+        if (focusMessage && message is not null)
+        {
+            focusMessage = false;
+            await messageElement.FocusAsync();
+        }
+    }
+
+    public void Dispose()
+    {
+        Context.Changed -= OnContextChanged;
+        reading?.Cancel();
+        reading?.Dispose();
+        Release();
+        leaveAnswer?.TrySetResult(false);
+        leaveGuard?.Dispose();
+    }
+
     // What the user typed is the role's in the site it was read in, so another site starts again from the role as it is.
     private Task ReadAgainAsync()
     {
-        (read, draft, nameError, descriptionError, message, detail, asking) = (null, null, null, null, null, null, false);
+        (read, draft, nameError, descriptionError, message, detail, grantsRefused, deleting) = (null, null, null, null, null, null, false, false);
+        (drawerGrant, drawerPermission, tab) = (null, null, null);
         siteChoice = siteRead = Context.Site?.Id.ToString("D") ?? EverySite;
         return ReadAsync();
     }
@@ -234,22 +378,6 @@ else
 
             StateHasChanged();
         });
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (focusAfterRender?.Invoke() is { Id: not null } element)
-        {
-            focusAfterRender = null;
-            await element.FocusAsync();
-        }
-    }
-
-    public void Dispose()
-    {
-        Context.Changed -= OnContextChanged;
-        reading?.Cancel();
-        reading?.Dispose();
     }
 
     // A read that a later one overtook, or that ends after the page is gone, shows nothing, even when it was answered before
@@ -334,7 +462,7 @@ else
             return;
         }
 
-        (nameError, descriptionError, message, detail) = (null, null, null, null);
+        (nameError, descriptionError, message, detail, grantsRefused) = (null, null, null, null, false);
         foreach (var grant in draft.Grants)
         {
             grant.Refusals = [];
@@ -358,14 +486,16 @@ else
                 body["siteId"] = RoleSite?.ToString("D");
                 var created = await Api.CreateRoleAsync(body, CancellationToken.None);
                 (read, draft, shownId) = (created, RoleDraft.From(created), created.Id);
-                Announcer.Announce(L["Roles.Editor.Created", created.Name]);
+                CloseDrawer();
+                Tell(L["Roles.Editor.Created", created.Name]);
                 Navigation.NavigateTo($"roles/{created.Id:D}", replace: true);
                 return;
             }
 
             var saved = await Api.UpdateRoleAsync(read.Id, draft.ToJson(), CancellationToken.None);
             (read, draft) = (saved, RoleDraft.From(saved));
-            Say(L["Roles.Editor.Saved"]);
+            CloseDrawer();
+            Tell(L["Roles.Editor.Saved"]);
         }
         catch (Exception exception) when (RoleProblems.Has(exception, RoleProblems.RoleChanged) && read is not null)
         {
@@ -384,7 +514,26 @@ else
                 sent[refused.Key].LimitsRefused = refused.Any(refusal => refusal.Path == "constraints" || refusal.Path.StartsWith("constraints.", StringComparison.Ordinal));
             }
 
-            Say(nameError is null && descriptionError is null ? L["Roles.Editor.GrantsRefused"] : L["Roles.Editor.NotSaved"]);
+            grantsRefused = sent.Any(grant => grant.Refused);
+            if (catalogue is not null && new GrantBoxes(draft.Grants, catalogue).RefusedTab is { } refusedTab)
+            {
+                tab = refusedTab.ToString();
+            }
+
+            // The limits the server refused open in the drawer, where the user clears the refusal.
+            if (drawerGrant is null && sent.FirstOrDefault(grant => grant.LimitsRefused) is { } limitsRefused)
+            {
+                OpenLimits(limitsRefused);
+            }
+
+            if (nameError is not null || descriptionError is not null)
+            {
+                Say(L["Roles.Editor.NotSaved"]);
+            }
+        }
+        catch (Exception exception) when (RoleProblems.Has(exception, RoleProblems.RoleNotFound))
+        {
+            Gone();
         }
         catch (Exception exception) when (Refused(exception) is { } refusal)
         {
@@ -408,28 +557,17 @@ else
             var current = await Api.GetRoleAsync(read!.Id, CancellationToken.None);
             var (rebased, dropped) = RoleDraft.Rebase(read, draft!, current);
             (draft, read) = (rebased, current);
+            CloseDrawer();
             Say(dropped.Count == 0 ? L["Roles.Editor.Changed"] : L["Roles.Editor.ChangedLimitsDropped", string.Join(", ", dropped)]);
         }
         catch (Exception exception) when (RoleProblems.Has(exception, RoleProblems.RoleNotFound))
         {
-            Say(L["Roles.Editor.Gone"]);
+            Gone();
         }
         catch (Exception exception) when (RoleProblems.IsFailure(exception))
         {
             Say(L["Roles.Editor.ChangedNotRead"]);
         }
-    }
-
-    private void Ask()
-    {
-        (asking, message, detail) = (true, null, null);
-        focusAfterRender = () => questionElement;
-    }
-
-    private void Cancel()
-    {
-        asking = false;
-        Say(L["Roles.Editor.NothingDeleted"]);
     }
 
     private async Task DeleteAsync()
@@ -443,13 +581,18 @@ else
         try
         {
             await Api.DeleteRoleAsync(read.Id, CancellationToken.None);
-            Announcer.Announce(L["Roles.Editor.Deleted", read.Name]);
+            Release();
+            Tell(L["Roles.Editor.Deleted", read.Name]);
             Navigation.NavigateTo("roles");
             return;
         }
         catch (Exception exception) when (RoleProblems.Has(exception, RoleProblems.RoleInUse))
         {
             Say(L["Roles.Editor.InUse"]);
+        }
+        catch (Exception exception) when (RoleProblems.Has(exception, RoleProblems.RoleNotFound))
+        {
+            Gone();
         }
         catch (Exception exception) when (Refused(exception) is { } refusal)
         {
@@ -461,7 +604,7 @@ else
         }
         finally
         {
-            (busy, asking) = (false, false);
+            (busy, deleting) = (false, false);
         }
     }
 
@@ -469,19 +612,192 @@ else
     private string? Refused(Exception exception) =>
         RoleProblems.Has(exception, RoleProblems.RoleFixed) ? L["Roles.Editor.Fixed"].Value
         : RoleProblems.Has(exception, RoleProblems.LastSuperAdmin) ? L["Roles.Editor.LastSuperAdmin"].Value
-        : RoleProblems.Has(exception, RoleProblems.RoleNotFound) ? L["Roles.Editor.Gone"].Value
         : RoleProblems.IsAboveReach(exception) ? L["Roles.Editor.AboveReach", read?.Name ?? draft?.Name ?? string.Empty].Value
         : null;
 
-    // The outcome, where the focus goes: with the server's detail of a refusal, which names what it refused.
+    // Someone deleted the role while it was open: the page is that state, and nothing is left to save.
+    private void Gone()
+    {
+        state = State.Gone;
+        Release();
+    }
+
+    // The outcome at the top of the page, where the focus goes: with the server's detail of a refusal, which names what it
+    // refused.
     private void Say(string text, Exception? refusal = null)
     {
         message = text;
         detail = refusal is ApiProblemException { Problem.Detail: { Length: > 0 } said } ? said : null;
-        focusAfterRender = () => messageElement;
+        focusMessage = true;
     }
+
+    private void Tell(string text) => Toasts.Show(new FlToastMessage { Title = text, Tone = FlTone.Success });
+
+    private void OpenLimits(GrantDraft grant) => (drawerGrant, drawerPermission, drawerProblem) = (grant, null, null);
+
+    private void OpenGrants(string permission) => (drawerGrant, drawerPermission, drawerProblem) = (null, permission, null);
+
+    private void CloseDrawer() => (drawerGrant, drawerPermission, drawerProblem) = (null, null, null);
+
+    private void RemoveLimits(GrantDraft grant)
+    {
+        grant.Refusals = [.. grant.Refusals.Where(path => path != "constraints" && !path.StartsWith("constraints.", StringComparison.Ordinal))];
+        grant.LimitsRefused = false;
+        grant.Constraints = null;
+        CloseDrawer();
+    }
+
+    // The grants of a permission the role grants more than once (A14). "Change" of one turns this drawer to its limits, the
+    // simplest of the two ways the mockups left open: one drawer, never two over each other.
+    private RenderFragment GrantsOf(string permission) => __builder =>
+    {
+        List<GrantDraft> grants = [.. draft!.Grants.Where(grant => grant.Permission == permission)];
+        <div class="fl-stack fl-stack--gap-4">
+            <div>@L["Roles.Grid.SeveralHelp"]</div>
+            <ul class="fl-sortable-list" aria-label="@L["Roles.Grid.GrantsOf", permission]">
+                @for (var index = 0; index < grants.Count; index++)
+                {
+                    var grant = grants[index];
+                    var number = index + 1;
+                    <li class="fl-sortable-list__item" @key="grant.Key">
+                        <div class="fl-sortable-list__content">
+                            <div class="fl-stack fl-stack--gap-2">
+                                <strong>@L["Roles.Grid.Grant", number]</strong>
+                                @if (LimitTexts.Tags(grant, catalogue!, Context, L).Count > 0)
+                                {
+                                    @Tags(grant)
+                                }
+                                else
+                                {
+                                    <span>@L["Roles.Grid.NoLimit"]</span>
+                                }
+                            </div>
+                        </div>
+                        <span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1">
+                            <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Disabled="@busy" OnClick="@(() => OpenLimits(grant))">@L["Roles.Limits.Change"]<span class="fl-visually-hidden">@L["Roles.Grid.ChangeGrant", number]</span></FlButton>
+                            <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.X" Label="@L["Roles.Grid.RemoveGrant", number]" Disabled="@busy"
+                                      OnClick="@(() => RemoveGrant(grant))" />
+                        </span>
+                    </li>
+                }
+            </ul>
+            @if (drawerProblem is { } problem)
+            {
+                <FlAlert Tone="FlTone.Danger" Assertive>@problem</FlAlert>
+            }
+            <div><FlButton Icon="FlIcons.Plus" Disabled="@busy" OnClick="@(() => AddGrantOf(permission))">@L["Roles.Grid.AddGrant"]</FlButton></div>
+        </div>
+    };
+
+    private void RemoveGrant(GrantDraft grant)
+    {
+        draft!.Grants.Remove(grant);
+        Toasts.Show(new FlToastMessage { Title = L["Roles.Toast.Removed", grant.Permission], Text = L["Roles.Toast.KeepChange"], Tone = FlTone.Success });
+        if (draft.Grants.All(other => other.Permission != grant.Permission))
+        {
+            CloseDrawer();
+        }
+    }
+
+    // Another grant of the permission, without limits until the user sets them: the drawer turns to them. A second grant
+    // without limits would be the same grant, so it is refused as the field of "All grants" refuses it.
+    private void AddGrantOf(string permission)
+    {
+        if (draft!.Grants.Any(grant => grant.Identity == GrantDraft.IdentityOf(permission, null)))
+        {
+            drawerProblem = L["Roles.Grants.AlreadyGranted", permission];
+            return;
+        }
+
+        var added = new GrantDraft(permission, null);
+        draft.Grants.Add(added);
+        OpenLimits(added);
+    }
+
+    private RenderFragment Tags(GrantDraft grant) => __builder =>
+    {
+        <ul class="fl-tag-list">
+            @foreach (var tag in LimitTexts.Tags(grant, catalogue!, Context, L))
+            {
+                <FlTag Text="@tag" InList />
+            }
+        </ul>
+    };
+
+    private RenderFragment BackButton() => __builder =>
+    {
+        <FlButton class="fl-page-header__back" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.ArrowLeft" DirectionalIcon Label="@L["Roles.Editor.BackToList"]" Href="roles" />
+    };
 
     private string SiteName(Guid? site) => site is not { } id
         ? L["Roles.Editor.EverySite"]
         : Context.Sites.FirstOrDefault(item => item.Id == id)?.Name ?? id.ToString("D");
+
+    // The question before unsaved changes are left (#3511): tracked from the first change, so the site switch, sign-out and a
+    // closed tab ask first, and registered then, not as the page starts: while a handler is registered, Blazor takes each
+    // Back back, asks and goes again (#3395). It keeps no draft, as the editors of administration do not.
+    private void Track()
+    {
+        if (!Unsaved)
+        {
+            Release();
+        }
+        else if (tracking is null)
+        {
+            tracking = Drafts.TrackUnsaved();
+            leaveGuard ??= Navigation.RegisterLocationChangingHandler(OnLocationChanging);
+        }
+    }
+
+    private void Release()
+    {
+        tracking?.Dispose();
+        tracking = null;
+    }
+
+    // A confirmed site switch or sign-out gives the tracking up, which then stays given up until the role is saved or changed
+    // back.
+    private bool Asks => tracking is not null && Drafts.HasTracked && Unsaved;
+
+    private async ValueTask OnLocationChanging(LocationChangingContext context)
+    {
+        if (!Asks || SamePage(context.TargetLocation))
+        {
+            return;
+        }
+
+        leaveAnswer?.TrySetResult(false);
+        var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        leaveAnswer = answer;
+        await InvokeAsync(StateHasChanged);
+        bool leave;
+        using (context.CancellationToken.Register(() => answer.TrySetResult(false)))
+        {
+            leave = await answer.Task;
+        }
+
+        if (leaveAnswer == answer)
+        {
+            leaveAnswer = null;
+            await InvokeAsync(StateHasChanged);
+        }
+
+        if (context.CancellationToken.IsCancellationRequested)
+        {
+            return;
+        }
+
+        if (!leave)
+        {
+            context.PreventNavigation();
+            return;
+        }
+
+        Release();
+    }
+
+    private void AnswerLeave(bool leave) => leaveAnswer?.TrySetResult(leave);
+
+    private bool SamePage(string target) =>
+        string.Equals(Navigation.ToAbsoluteUri(target).GetLeftPart(UriPartial.Path), new Uri(Navigation.Uri).GetLeftPart(UriPartial.Path), StringComparison.Ordinal);
 }

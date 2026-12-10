@@ -1,30 +1,30 @@
 @* The editor of a JSON field: a text area, left to right, without spelling checks. Text that does not parse names its line
-   and is not sent: the form keeps the last value that parsed until the text does again. Format indents the text. *@
+   and is not sent: the form keeps the last value that parsed until the text does again. Format indents the text that parses. *@
 @inherits FieldEditorBase
 @inject IStringLocalizer<AdminResources> L
 
-<div class="field-json">
-    <CmsTextArea @ref="input"
-                 Label="@Label"
-                 Help="@Help"
-                 Error="@FieldValues.Errors(parseError, ErrorText)"
-                 Required="@Required"
-                 ReadOnly="@ReadOnly"
-                 Placeholder="@Placeholder"
-                 Rows="6"
-                 AutoGrow="true"
-                 Spellcheck="false"
-                 Dir="@LeftToRight"
-                 Value="@text"
-                 ValueChanged="@TypeAsync"
-                 OnBlur="@OnBlur" />
-    @if (!ReadOnly)
+<FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@Error" Help="@Help" After="@(ReadOnly ? null : FormatButton)">
+    @if (ReadOnly && Value is null)
     {
-        <div class="field-json-actions">
-            <CmsButton Appearance="CmsButtonAppearance.Subtle" Disabled="@(parseError is not null)" OnClick="Format">@L["Content.Field.JsonFormat"]</CmsButton>
-        </div>
+        <FlTextInput id="@id" ReadOnly="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => empty)" />
     }
-</div>
+    else
+    {
+        <FlTextArea @ref="input"
+                    id="@id"
+                    Rows="6"
+                    Mono="true"
+                    ReadOnly="@ReadOnly"
+                    UpdateOnInput="true"
+                    Value="@text"
+                    ValueChanged="@TypeAsync"
+                    ValueExpression="@(() => text)"
+                    placeholder="@Placeholder"
+                    spellcheck="false"
+                    dir="@LeftToRight"
+                    @onblur="OnBlur" />
+    }
+</FieldFrame>
 
 @code {
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true, NewLine = "\n" };
@@ -32,7 +32,10 @@
     // A name twice in one object is refused, as the server refuses it; System.Text.Json would otherwise keep the last.
     private static readonly JsonDocumentOptions Strict = new() { AllowDuplicateProperties = false };
 
-    private CmsTextArea? input;
+    private readonly string ownId = ElementIds.Next("field");
+    private string id => Parts?.Id ?? ownId;
+    private readonly string? empty = null;
+    private FlTextArea? input;
     private string text = "";
     private string? parseError;
 
@@ -40,7 +43,11 @@
     private JsonNode? shown;
     private bool started;
 
-    public override ValueTask FocusAsync() => input?.FocusAsync() ?? ValueTask.CompletedTask;
+    private string? Error => FieldValues.Errors(parseError, ErrorText);
+
+    private RenderFragment FormatButton => @<div class="fl-cluster">
+        <FlButton Size="FlSize.Small" Icon="FlIcons.Code" Disabled="@(parseError is not null)" OnClick="Format">@L["Content.Field.JsonFormat"]<span class="fl-visually-hidden">@(" " + L["Content.Field.JsonFormatOf", Label])</span></FlButton>
+    </div>;
 
     protected override void OnParametersSet()
     {
@@ -48,6 +55,14 @@
         {
             started = true;
             (text, shown, parseError) = (Value is null ? "" : Value.ToJsonString(Indented), Value?.DeepClone(), null);
+        }
+    }
+
+    public override async ValueTask FocusAsync()
+    {
+        if (input is not null)
+        {
+            await input.FocusAsync();
         }
     }
 
@@ -98,6 +113,7 @@
         }
     }
 
+    // Text that does not parse is left as it is, to be corrected first.
     private void Format()
     {
         if (parseError is null)

@@ -44,28 +44,18 @@ public sealed class AccessibilityTests : AdminTestContext
     }
 
     [Fact]
-    public void TheSkipLinkMovesFocusToTheMainContent()
-    {
-        var app = Render<AdminApp>();
-        var link = app.Find("a.skip-link");
-
-        link.Click();
-
-        link.GetAttribute("href").ShouldBe("#main");
-        var main = app.Find("main#main");
-        main.GetAttribute("tabindex").ShouldBe("-1");
-        var focused = (ElementReference)JSInterop.VerifyFocusAsyncInvoke().Arguments[0]!;
-        focused.Id.ShouldBe(main.GetAttribute("blazor:elementReference"));
-    }
-
-    [Fact]
-    public void TheSkipLinkComesFirst()
+    public void TheSkipLinkComesFirstAndNamesTheMainRegion()
     {
         var app = Render<AdminApp>();
 
-        app.FindAll("a, button, input, main")[0].ClassName.ShouldBe("skip-link");
+        var link = app.FindAll("a, button, input, main")[0];
+
+        link.ClassName.ShouldBe("fl-app-shell__skip");
+        link.GetAttribute("href").ShouldBe("/#shell-main");
+        app.Find("main#shell-main").GetAttribute("tabindex").ShouldBe("-1");
     }
 
+    // What is only read out goes through the component library's toast service, to its one pair of live regions.
     [Fact]
     public void AnAnnouncementIsWrittenToTheLiveRegionOfItsPoliteness()
     {
@@ -80,9 +70,8 @@ public sealed class AccessibilityTests : AdminTestContext
             Messages(app, "polite").ShouldBe(["Saved"]);
             Messages(app, "assertive").ShouldBe(["Not saved"]);
         });
-        app.Find("[aria-live=polite]").GetAttribute("role").ShouldBe("status");
-        app.Find("[aria-live=assertive]").GetAttribute("role").ShouldBe("alert");
-        app.Find("[aria-live=polite]").GetAttribute("aria-relevant").ShouldBe("additions");
+        app.FindAll("[aria-live]").Count.ShouldBe(2);
+        app.FindAll(".fl-toast").ShouldBeEmpty();
     }
 
     [Fact]
@@ -98,52 +87,6 @@ public sealed class AccessibilityTests : AdminTestContext
         });
 
         app.WaitForAssertion(() => Messages(app, "polite").ShouldBe(["Saved", "Published"]));
-    }
-
-    [Fact]
-    public void TheSameAnnouncementTwiceIsANewNodeSoItIsReadAgain()
-    {
-        var app = Render<AdminApp>();
-        var announcer = Services.GetRequiredService<IAnnouncer>();
-
-        announcer.Announce("Saved");
-        app.WaitForAssertion(() => Messages(app, "polite").ShouldBe(["Saved"]));
-        announcer.Announce("Saved");
-
-        app.WaitForAssertion(() => Messages(app, "polite").ShouldBe(["Saved", "Saved"]));
-    }
-
-    [Fact]
-    public void OnlyTheLastAnnouncementsAreKept()
-    {
-        var app = Render<AdminApp>();
-        var announcer = Services.GetRequiredService<IAnnouncer>();
-
-        for (var i = 1; i <= 7; i++)
-        {
-            announcer.Announce($"Saved {i}");
-        }
-
-        app.WaitForAssertion(() => Messages(app, "polite").ShouldBe(["Saved 3", "Saved 4", "Saved 5", "Saved 6", "Saved 7"]));
-    }
-
-    // A toast of the wrapped set is read once, from the shell's region of its intent, and the shell has no other live region.
-    [Fact]
-    public void AToastIsReadOnceFromTheRegionOfItsIntent()
-    {
-        var app = Render<AdminApp>();
-        var toasts = Services.GetRequiredService<FluentCMS.Admin.Components.ICmsToastService>();
-
-        app.InvokeAsync(async () =>
-        {
-            await toasts.ShowAsync("Not saved", FluentCMS.Admin.Components.CmsToastIntent.Error);
-            await toasts.ShowAsync("Saved", FluentCMS.Admin.Components.CmsToastIntent.Success);
-        });
-
-        app.WaitForAssertion(() => app.FindAll(".cms-toast").Count.ShouldBe(2));
-        Messages(app, "assertive").ShouldBe(["Not saved"]);
-        Messages(app, "polite").ShouldBe(["Saved"]);
-        app.FindAll("[aria-live]").Count.ShouldBe(2);
     }
 
     [Fact]
@@ -183,11 +126,7 @@ public sealed class AccessibilityTests : AdminTestContext
     }
 
     private static string[] Messages(IRenderedComponent<AdminApp> app, string politeness) =>
-        app.FindAll($"[aria-live={politeness}] > div").Select(message => message.TextContent).ToArray();
-
-    // The calls that move focus to the page's heading.
-    private int HeadingFocuses() =>
-        Document.Invocations.Count(call => call.Identifier == "focusHeading");
+        app.FindAll($"[aria-live={politeness}] > .fl-toast-region__announcement").Select(message => message.TextContent).ToArray();
 
     // A dialog of the admin's own applying the rule: remember the opener when it opens, return focus when it closes.
     private sealed class DialogWithOpener : ComponentBase

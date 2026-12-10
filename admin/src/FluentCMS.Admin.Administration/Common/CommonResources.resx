@@ -15,41 +15,56 @@
   <data name="Common.List.Search" xml:space="preserve">
     <value>Search</value>
   </data>
-  <data name="Common.List.SearchSubmit" xml:space="preserve">
-    <value>Search</value>
-  </data>
   <data name="Common.List.Empty" xml:space="preserve">
     <value>Nothing here yet.</value>
   </data>
-  <data name="Common.List.NoMatch" xml:space="preserve">
+  <data name="Common.List.SearchAndFilters" xml:space="preserve">
+    <value>Search and filters</value>
+  </data>
+  <data name="Common.List.Filters" xml:space="preserve">
+    <value>Filters</value>
+  </data>
+  <data name="Common.List.ClearSearch" xml:space="preserve">
+    <value>Clear the search</value>
+  </data>
+  <data name="Common.List.NoMatchSearch" xml:space="preserve">
     <value>Nothing matches the search.</value>
   </data>
   <data name="Common.List.NoMatchFilters" xml:space="preserve">
+    <value>Nothing matches the filters.</value>
+  </data>
+  <data name="Common.List.NoMatchBoth" xml:space="preserve">
     <value>Nothing matches the search and filters.</value>
+  </data>
+  <data name="Common.List.ClearFilters" xml:space="preserve">
+    <value>Clear filters</value>
+  </data>
+  <data name="Common.List.CountMatchSearch" xml:space="preserve">
+    <value>{0} match the search</value>
+  </data>
+  <data name="Common.List.CountMatchSearchOne" xml:space="preserve">
+    <value>{0} matches the search</value>
+  </data>
+  <data name="Common.List.CountMatchFilters" xml:space="preserve">
+    <value>{0} match the filters</value>
+  </data>
+  <data name="Common.List.CountMatchFiltersOne" xml:space="preserve">
+    <value>{0} matches the filters</value>
+  </data>
+  <data name="Common.List.CountMatchBoth" xml:space="preserve">
+    <value>{0} match the search and filters</value>
+  </data>
+  <data name="Common.List.CountMatchBothOne" xml:space="preserve">
+    <value>{0} matches the search and filters</value>
+  </data>
+  <data name="Common.List.Pages" xml:space="preserve">
+    <value>Pages of {0}</value>
   </data>
   <data name="Common.List.Found" xml:space="preserve">
     <value>{0} found.</value>
   </data>
   <data name="Common.List.FoundOne" xml:space="preserve">
     <value>1 found.</value>
-  </data>
-  <data name="Common.List.Paging" xml:space="preserve">
-    <value>Pages</value>
-  </data>
-  <data name="Common.List.Total" xml:space="preserve">
-    <value>{0} in all</value>
-  </data>
-  <data name="Common.List.TotalOne" xml:space="preserve">
-    <value>1 in all</value>
-  </data>
-  <data name="Common.List.Previous" xml:space="preserve">
-    <value>Previous page</value>
-  </data>
-  <data name="Common.List.Next" xml:space="preserve">
-    <value>Next page</value>
-  </data>
-  <data name="Common.List.PageOf" xml:space="preserve">
-    <value>Page {0} of {1}</value>
   </data>
   <data name="Common.List.Forbidden" xml:space="preserve">
     <value>Your roles do not let you read this list.</value>
@@ -92,5 +107,35 @@
   </data>
   <data name="Common.Leave.Cancel" xml:space="preserve">
     <value>Keep editing</value>
+  </data>
+  <data name="Common.Roles.EverySite" xml:space="preserve">
+    <value>Every site</value>
+  </data>
+  <data name="Common.Dialog.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Common.Sessions.EndTitle" xml:space="preserve">
+    <value>End the session?</value>
+  </data>
+  <data name="Common.Sessions.EndText" xml:space="preserve">
+    <value>The session of {0}, signed in {1}, ends at its next request. {2} signs in again to go on there.</value>
+  </data>
+  <data name="Common.Sessions.EndTextNoTime" xml:space="preserve">
+    <value>The session of {0} ends at its next request. {1} signs in again to go on there.</value>
+  </data>
+  <data name="Common.Sessions.EndConfirm" xml:space="preserve">
+    <value>End the session</value>
+  </data>
+  <data name="Common.Sessions.SignedIn" xml:space="preserve">
+    <value>Signed in</value>
+  </data>
+  <data name="Common.Sessions.NoTime" xml:space="preserve">
+    <value>Sign-in time unknown</value>
+  </data>
+  <data name="Common.Logins.RemoveTitle" xml:space="preserve">
+    <value>Remove the login?</value>
+  </data>
+  <data name="Common.Logins.RemoveConfirm" xml:space="preserve">
+    <value>Remove the login</value>
   </data>
 </root>

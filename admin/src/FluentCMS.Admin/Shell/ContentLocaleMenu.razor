@@ -1,0 +1,42 @@
+@* The content locale of the header (spec 4.17), absent when the site has one locale: an item per enabled locale of the site,
+   in its order, each a link that puts the locale in the address of the page, so that a form with unsaved changes asks
+   first, as for any route change (A-49). Each names its language in itself beside its code. *@
+@implements IDisposable
+@inject AdminContext Context
+@inject NavigationManager Navigation
+@inject IStringLocalizer<AdminResources> L
+
+@if (Context.ContentLocales.Count > 1 && Context.ContentLocale is { } current)
+{
+    <FlButton id="locale-menu-button" Icon="FlIcons.Globe" popovertarget="locale-menu" aria-haspopup="menu"
+              aria-label="@L["Shell.ContentLocale.Open", current.ToUpperInvariant(), ShellNavigation.LocaleName(current)]">
+        <span class="fl-app-shell__detail">@current.ToUpperInvariant()</span>
+        <FlIcon Icon="FlIcons.ChevronDown" Size="FlSize.Small" class="fl-app-shell__detail" />
+    </FlButton>
+    <FlMenu id="locale-menu" Label="@L["Content.Locale.Label"]" Align="FlAlign.End">
+        <FlMenuGroup Label="@L["Content.Locale.Label"]" Value="@current">
+            @foreach (var locale in Context.ContentLocales)
+            {
+                <FlMenuItem @key="locale" Choice="@locale" Badge="@locale.ToUpperInvariant()" Href="@ShellNavigation.LocaleHref(Navigation, locale)" hreflang="@locale">@ShellNavigation.LocaleName(locale)</FlMenuItem>
+            }
+        </FlMenuGroup>
+    </FlMenu>
+}
+
+@code {
+    protected override void OnInitialized()
+    {
+        Navigation.LocationChanged += OnLocationChanged;
+        Context.Changed += OnChanged;
+    }
+
+    public void Dispose()
+    {
+        Navigation.LocationChanged -= OnLocationChanged;
+        Context.Changed -= OnChanged;
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+}
