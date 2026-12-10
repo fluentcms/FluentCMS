@@ -123,6 +123,27 @@ public sealed partial class HostedPagesTests : IClassFixture<HostedPagesFixture>
         Details(succeeded)["method"].ShouldBe(LoginMethods.Password);
     }
 
+    // Identity's normalizer refuses a name of more than 256 characters that is not all ASCII (#3952).
+    [Fact]
+    public async Task ANameTooLongToNormalizeIsAnUnknownName()
+    {
+        using var browser = new HostedPagesBrowser(_host, "10.1.9.52");
+        var page = await browser.PageAsync("/account/login");
+
+        string[] names = [new('é', 300), new string('é', 300) + "@example.com", new('é', 256), new('a', 300)];
+        foreach (var name in names)
+        {
+            using var refused = await browser.PostAsync("/account/login", page, Credentials(name, Password));
+            refused.StatusCode.ShouldBe(HttpStatusCode.OK);
+            (await refused.Content.ReadAsStringAsync(Token)).ShouldContain(LoginModel.Refused);
+        }
+
+        var rows = await ActivityAsync(_host, "user.login_failed", count: names.Length, of: row => row.Ip == "10.1.9.52");
+        rows.Count.ShouldBe(names.Length);
+        rows.ShouldAllBe(row => row.TargetId == null && !row.Details!.Contains("éé"));
+        rows.Select(row => Details(row)["reason"]).ShouldAllBe(reason => reason == LoginFailureReasons.UnknownUser);
+    }
+
     [Fact]
     public async Task ALockedOutUserGetsTheSameAnswerAsAWrongPassword()
     {

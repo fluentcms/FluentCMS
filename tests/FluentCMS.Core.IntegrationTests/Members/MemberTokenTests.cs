@@ -261,6 +261,24 @@ public sealed class MemberTokenTests(MemberFixture fixture) : IClassFixture<Memb
         fixture.Logs.Entries.Where(entry => entry.EventId.Id == MemberLog.DirectLoginRefusedId).ShouldAllBe(entry => !entry.Message.Contains(unverified, StringComparison.Ordinal));
     }
 
+    // Identity's normalizer refuses an address of more than 256 characters that is not all ASCII (#3952).
+    [Fact]
+    public async Task AnAddressTooLongToNormalizeIsAnUnknownAddressAtTheDirectLogin()
+    {
+        string[] addresses = [new('é', 300), new string('é', 300) + "@example.com", new string('é', 244) + "@example.com", new string('a', 300) + "@example.com"];
+        foreach (var address in addresses)
+        {
+            var refused = await fixture.DirectLoginAsync(address, Password, address: "10.9.9.52");
+            refused.Status.ShouldBe(HttpStatusCode.BadRequest);
+            refused.Json["error"]!.GetValue<string>().ShouldBe("invalid_grant");
+        }
+
+        var rows = (await fixture.ActivityAsync("member.login_failed")).Where(row => row.Ip == "10.9.9.52").ToList();
+        rows.Count.ShouldBe(addresses.Length);
+        rows.ShouldAllBe(row => row.TargetId == null && !row.Details!.Contains("éé"));
+        rows.Select(row => JsonSerializer.Deserialize<Dictionary<string, string?>>(row.Details!)!["reason"]).ShouldAllBe(reason => reason == LoginFailureReasons.UnknownUser);
+    }
+
     [Fact]
     public async Task AWrongPasswordAtTheDirectLoginCountsTowardsTheLockout()
     {
