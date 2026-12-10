@@ -2,6 +2,9 @@
 
   <PropertyGroup>
     <PublishTrimmed>true</PublishTrimmed>
+    <!-- Expressions, regular expressions and dependency injection take the paths without emitted code, which the runtime
+         interprets anyway, and the trim leaves the emitting paths out: 39.6 KB of System.Linq.Expressions (spec 7, #3960). -->
+    <DynamicCodeSupport>false</DynamicCodeSupport>
     <SuppressTrimAnalysisWarnings>false</SuppressTrimAnalysisWarnings>
     <ILLinkTreatWarningsAsErrors>true</ILLinkTreatWarningsAsErrors>
     <!-- The app and its project references report every trim warning, and each fails the publish. An assembly that is not a
@@ -18,9 +21,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <TrimmableAssembly Include="Microsoft.Extensions.Localization" />
     <ProjectReference Include="../FluentCMS.Admin/FluentCMS.Admin.csproj" />
     <ProjectReference Include="../FluentCMS.Admin.Administration/FluentCMS.Admin.Administration.csproj" />
     <BlazorWebAssemblyLazyLoad Include="FluentCMS.Admin.Administration.wasm" />
+    <ProjectReference Include="../FluentCMS.Admin.Editor/FluentCMS.Admin.Editor.csproj" />
+    <BlazorWebAssemblyLazyLoad Include="FluentCMS.Admin.Editor.wasm" />
     <ProjectReference Include="../plugins/FluentCMS.Plugins.Media.Admin/FluentCMS.Plugins.Media.Admin.csproj" />
     <BlazorWebAssemblyLazyLoad Include="FluentCMS.Plugins.Media.Admin.wasm" />
     <ProjectReference Include="../plugins/FluentCMS.Plugins.Webhooks.Admin/FluentCMS.Plugins.Webhooks.Admin.csproj" />

@@ -5,7 +5,9 @@ using FluentCMS.Admin.Api;
 using FluentCMS.Admin.Fields;
 using FluentCMS.Admin.Shell;
 
-namespace FluentCMS.Admin.Content;
+using FluentCMS.Admin.Content;
+
+namespace FluentCMS.Admin.Editor;
 
 internal enum DiffKind
 {

@@ -49,6 +49,7 @@
     <Project Path="admin/src/FluentCMS.Admin.Abstractions/FluentCMS.Admin.Abstractions.csproj" />
     <Project Path="admin/src/FluentCMS.Admin/FluentCMS.Admin.csproj" />
     <Project Path="admin/src/FluentCMS.Admin.Administration/FluentCMS.Admin.Administration.csproj" />
+    <Project Path="admin/src/FluentCMS.Admin.Editor/FluentCMS.Admin.Editor.csproj" />
     <Project Path="admin/src/FluentCMS.Admin.RichText/FluentCMS.Admin.RichText.csproj" />
     <Project Path="admin/src/FluentCMS.Admin.App/FluentCMS.Admin.App.csproj" />
     <Project Path="admin/src/FluentCMS.Admin.Hosting/FluentCMS.Admin.Hosting.csproj" />

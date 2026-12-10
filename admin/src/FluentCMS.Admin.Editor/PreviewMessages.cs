@@ -2,7 +2,9 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace FluentCMS.Admin.Content;
+using FluentCMS.Admin.Content;
+
+namespace FluentCMS.Admin.Editor;
 
 internal enum PreviewMessageType
 {

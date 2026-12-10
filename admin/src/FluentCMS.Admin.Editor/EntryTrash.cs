@@ -2,7 +2,9 @@ using System.Text.Json;
 using FluentCMS.Admin.Api;
 using FluentCMS.Admin.Shell;
 
-namespace FluentCMS.Admin.Content;
+using FluentCMS.Admin.Content;
+
+namespace FluentCMS.Admin.Editor;
 
 // An entry whose read answered 404 may be in the trash (decided in slice S3, point 2). The trash is read in one locale with
 // no fallback, so it is looked up in the content locale first and then in each other locale the user reads. Only a row found

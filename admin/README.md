@@ -7,6 +7,7 @@ The Blazor WebAssembly admin of FluentCMS, a pure client of the Management API. 
 | `src/FluentCMS.Admin.Abstractions` | The contract of an admin half, tracked by the public API analyzer |
 | `src/FluentCMS.Admin` | The shell, sign-in, the API client and the logic of the core areas |
 | `src/FluentCMS.Admin.Administration` | The logic of the administration pages, one area a folder, loaded lazily |
+| `src/FluentCMS.Admin.Editor` | The entry form, with its version history, preview, schedule and field actions, loaded lazily |
 | `src/FluentCMS.Admin.RichText` | The rich text editor's bundle and resources, loaded lazily |
 | `src/FluentCMS.Admin.App` | The standalone app, published trimmed; not a package |
 | `src/FluentCMS.Admin.Hosting` | Serves the app from an ASP.NET Core host |
@@ -16,7 +17,7 @@ The Blazor WebAssembly admin of FluentCMS, a pure client of the Management API. 
 | `tests/FluentCMS.Admin.EndToEnd` | The browser harness against the reference host, with its smoke cases, in full CI |
 | `tests/FluentCMS.Plugins.*.Admin.Tests` | The tests of each half, with its manifest test |
 
-The view layer is being rebuilt on [FluentCMS.Components](https://github.com/fluentcms/FluentCMS.Components), the `Fl*` components, slice by slice ([#3743](https://github.com/fluentcms/FluentCMS/issues/3743)). The wrapped set `FluentCMS.Admin.Components`, the Fluent UI packages and every page went first; what has no look stayed: the API client, the sign-in, `AdminContext`, configuration, localization, the plugin loader and the draft store. Until a slice brings a page back its route answers the not-found page, and the manifest of each half lists no contribution. The shell, administration, the rich text editor and the halves reference the library directly, with no wrapper layer.
+The view layer is being rebuilt on [FluentCMS.Components](https://github.com/fluentcms/FluentCMS.Components), the `Fl*` components, slice by slice ([#3743](https://github.com/fluentcms/FluentCMS/issues/3743)). The wrapped set `FluentCMS.Admin.Components`, the Fluent UI packages and every page went first; what has no look stayed: the API client, the sign-in, `AdminContext`, configuration, localization, the plugin loader and the draft store. Until a slice brings a page back its route answers the not-found page, and the manifest of each half lists no contribution. The shell, administration, the entry form, the rich text editor and the halves reference the library directly, with no wrapper layer.
 
 The library is the package `FluentCMS.Components` at the exact version of `Directory.Packages.props`. To build against a checkout of it instead, pass its path: `dotnet build -p:FluentCmsComponentsSource=<path>` swaps the package for a reference to `<path>/src/FluentCMS.Components/FluentCMS.Components.csproj`, in the root `Directory.Build.targets` alone.
 

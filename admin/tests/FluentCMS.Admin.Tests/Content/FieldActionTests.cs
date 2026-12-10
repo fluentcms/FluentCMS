@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using Bunit;
 using FluentCMS.Admin.Api;
 using FluentCMS.Admin.Content;
+using FluentCMS.Admin.Editor;
 using FluentCMS.Admin.Fields;
 using FluentCMS.Admin.Forms;
 using FluentCMS.Admin.Plugins;
@@ -398,6 +399,11 @@ public sealed class FieldActionFormTests : ContentFormTestContext
 
         public Task<Assembly> LoadAsync(string assemblyName, CancellationToken cancellationToken)
         {
+            if (assemblyName == EditorAssembly.AssemblyName)
+            {
+                return Task.FromResult(typeof(ContentForm).Assembly);
+            }
+
             Interlocked.Increment(ref loads);
             return Task.FromResult(typeof(ReviewsAdminPlugin).Assembly);
         }

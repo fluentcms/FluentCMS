@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Bunit;
 using Bunit.TestDoubles;
 using FluentCMS.Admin.Content;
+using FluentCMS.Admin.Editor;
 using FluentCMS.Admin.Forms;
 using FluentCMS.Admin.Interop;
 using FluentCMS.Admin.Shell;

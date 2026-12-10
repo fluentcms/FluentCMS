@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using AngleSharp.Dom;
 using Bunit;
 using FluentCMS.Admin.Content;
+using FluentCMS.Admin.Editor;
 using FluentCMS.Admin.Interop;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Plugins.Sample;
@@ -303,7 +304,8 @@ public sealed class RelationPanelTests : RelationTesting
 
     private sealed class SampleLoader : IAdminAssemblyLoader
     {
-        public Task<System.Reflection.Assembly> LoadAsync(string assemblyName, CancellationToken cancellationToken) => Task.FromResult(typeof(ReviewsAdminPlugin).Assembly);
+        public Task<System.Reflection.Assembly> LoadAsync(string assemblyName, CancellationToken cancellationToken) =>
+            Task.FromResult(assemblyName == EditorAssembly.AssemblyName ? typeof(ContentForm).Assembly : typeof(ReviewsAdminPlugin).Assembly);
     }
 
     // Save at the foot of the panel; its press is not dispatched up through the panel, which the save renders again.

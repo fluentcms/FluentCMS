@@ -24,6 +24,7 @@ public class AdminRulesTests
 
     // Core's administration pages, which the app loads lazily: a part of the shell, and no half.
     private const string AdminAdministration = "FluentCMS.Admin.Administration";
+    private const string AdminEditor = "FluentCMS.Admin.Editor";
 
     // The repository's own halves, which every list of halves holds.
     private static readonly string[] RepositoryHalves = ["AiAssist", "Mcp", "Media", "MultiSite", "Search", "Webhooks"];
@@ -55,7 +56,7 @@ public class AdminRulesTests
     private const string TemplateApp = "templates/fluentcms-admin/FluentCms-AdminApp.csproj";
 
     // The packages of admin/src/ itself; any other project there, or elsewhere, may be a half.
-    private static readonly string[] AdminPackages = [Admin, AdminAbstractions, AdminAdministration, AdminRichText, AdminApp, AdminHosting];
+    private static readonly string[] AdminPackages = [Admin, AdminAbstractions, AdminAdministration, AdminEditor, AdminRichText, AdminApp, AdminHosting];
 
     // A development-only FluentCMS package is left out of the rules only when it is one of these, which run in the compiler.
     private static readonly string[] CompilerPackages = ["FluentCMS.Analyzers", "FluentCMS.Generators"];
@@ -245,6 +246,7 @@ public class AdminRulesTests
                 "Ratings.Admin references Microsoft.FluentUI.AspNetCore.Components",
                 "FluentCMS.Admin references Microsoft.FluentUI.AspNetCore.Components.Icons",
                 "FluentCMS.Admin.Administration references Microsoft.FluentUI.AspNetCore.Components.Icons",
+                "FluentCMS.Admin.Editor references Microsoft.FluentUI.AspNetCore.Components.Icons",
                 "FluentCMS.Admin.App references Microsoft.FluentUI.AspNetCore.Components.Icons",
             ],
             ignoreOrder: true);
@@ -354,7 +356,7 @@ public class AdminRulesTests
             """);
 
         AdminProjectsReachingCore(With(careless)).ShouldBe(
-            [AdminHosting, Admin, AdminAbstractions, AdminAdministration, AdminApp, AdminRichText, .. RepositoryHalves.Select(HalfName), "FluentCms-Plugin1.Admin"],
+            [AdminHosting, Admin, AdminAbstractions, AdminAdministration, AdminEditor, AdminApp, AdminRichText, .. RepositoryHalves.Select(HalfName), "FluentCms-Plugin1.Admin"],
             ignoreOrder: true);
 
         // That no assembly of the browser references the hosting package is checked by the first rule, which does not count
@@ -393,19 +395,22 @@ public class AdminRulesTests
         InteropTypesByAssembly.Select(listed => listed.Assembly).Distinct().ShouldBe([Admin, AdminRichText], ignoreOrder: true);
     }
 
-    // Spec 2.6: the administration pages are a part of the shell that loads lazily, so the shell does not reference their
-    // assembly, which would put it in the first download, and the app that references it lists it as lazy, as each half.
+    // Spec 2.6: the administration pages and the entry form are parts of the shell that load lazily, so the shell does not
+    // reference their assemblies, which would put them in the first download, and the app that references them lists them as
+    // lazy, as each half.
     [Fact]
     public void TheAdministrationPagesAndTheHalvesAreLazyInTheApp()
     {
         var app = ProjectFile.Load(AdminFolder + $"{AdminApp}/{AdminApp}.csproj");
-        string[] lazy = [AdminAdministration, AdminRichText, .. RepositoryHalves.Select(HalfName)];
+        string[] lazy = [AdminAdministration, AdminEditor, AdminRichText, .. RepositoryHalves.Select(HalfName)];
 
         app.ProjectReferences.ShouldBe([Admin, .. lazy], ignoreOrder: true);
         LazyAssemblies(AdminFolder + $"{AdminApp}/{AdminApp}.csproj").ShouldBe([.. lazy.Select(name => name + ".wasm")], ignoreOrder: true);
 
         Reachable(ProjectFile.RepositoryProjects.Single(project => project.Name == Admin), ProjectFile.RepositoryProjects).ShouldNotContain(AdminAdministration);
+        Reachable(ProjectFile.RepositoryProjects.Single(project => project.Name == Admin), ProjectFile.RepositoryProjects).ShouldNotContain(AdminEditor);
         ProjectFile.Load(AdminFolder + $"{AdminAdministration}/{AdminAdministration}.csproj").ProjectReferences.ShouldBe([Admin]);
+        ProjectFile.Load(AdminFolder + $"{AdminEditor}/{AdminEditor}.csproj").ProjectReferences.ShouldBe([Admin]);
     }
 
     // Spec 6.2: the app of the fluentcms-admin template is FluentCMS.Admin.App made of packages, so a half, a property of the

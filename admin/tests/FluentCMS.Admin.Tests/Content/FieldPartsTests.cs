@@ -1,6 +1,8 @@
 using System.Reflection;
 using System.Text.Json.Nodes;
 using Bunit;
+using FluentCMS.Admin.Content;
+using FluentCMS.Admin.Editor;
 using FluentCMS.Admin.Fields;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Plugins.Sample;
@@ -71,6 +73,7 @@ public sealed class FieldPartsTests : ContentFormTestContext
 
     private sealed class SampleLoader : IAdminAssemblyLoader
     {
-        public Task<Assembly> LoadAsync(string assemblyName, CancellationToken cancellationToken) => Task.FromResult(typeof(ReviewsAdminPlugin).Assembly);
+        public Task<Assembly> LoadAsync(string assemblyName, CancellationToken cancellationToken) =>
+            Task.FromResult(assemblyName == EditorAssembly.AssemblyName ? typeof(ContentForm).Assembly : typeof(ReviewsAdminPlugin).Assembly);
     }
 }

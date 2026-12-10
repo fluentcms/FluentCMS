@@ -12,6 +12,7 @@
    locale's draft once it has loaded. Its version history (A-28) is a side panel, whose restore the form runs as a status
    action, and its preview (A-29) a pane beside the form or under it. *@
 @implements IUnsavedForm
+@implements IEntryForm
 @implements IAsyncDisposable
 @using System.Net
 @using FluentCMS.Admin.Forms
@@ -2103,6 +2104,12 @@
 
     // A panel closed on its unsaved changes gives them up, and any draft of them, as a confirmed leave does.
     internal Task DiscardChangesAsync() => DropChangesAsync();
+
+    bool IEntryForm.HasUnsavedChanges => HasUnsavedChanges;
+
+    RenderFragment IEntryForm.PanelFoot => PanelFoot;
+
+    Task IEntryForm.DiscardChangesAsync() => DiscardChangesAsync();
 
     // Decided in slice S3, point 1: by the delete access, never on a singleton, and not from a panel.
     private bool MayTrash => access?.Delete == true && type?.Kind == "collection" && entryId is not null && !InPanel;
