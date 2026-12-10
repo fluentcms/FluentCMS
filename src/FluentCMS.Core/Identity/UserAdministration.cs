@@ -59,7 +59,11 @@ internal sealed class UserAdministration(
         await RequireAsync(cancellationToken);
 
         var query = users.Users.AsNoTracking();
-        if (!string.IsNullOrWhiteSpace(search) && users.NormalizeName(search.Trim()) is { } term)
+        if (LookupNames.Refused(search?.Trim()))
+        {
+            query = query.Where(user => false);
+        }
+        else if (!string.IsNullOrWhiteSpace(search) && users.NormalizeName(search.Trim()) is { } term)
         {
             query = query.Where(user => user.NormalizedUserName!.Contains(term) || user.NormalizedEmail!.Contains(term));
         }
@@ -78,7 +82,7 @@ internal sealed class UserAdministration(
     {
         ArgumentNullException.ThrowIfNull(address);
         await RequireAsync(cancellationToken);
-        return await users.FindByEmailAsync(address.Trim()) is { } user ? await InfoAsync(user, cancellationToken) : null;
+        return !LookupNames.Refused(address.Trim()) && await users.FindByEmailAsync(address.Trim()) is { } user ? await InfoAsync(user, cancellationToken) : null;
     }
 
     // An active user with a password and the roles given, which is how `fluentcms user create` makes the first administrator
@@ -94,7 +98,7 @@ internal sealed class UserAdministration(
         await roles.RequireAssignableAsync(roleIds, cancellationToken);
 
         var trimmed = address.Trim();
-        if (!MailAddress.TryCreate(trimmed, out var parsed) || parsed.Address != trimmed)
+        if (!MailAddress.TryCreate(trimmed, out var parsed) || parsed.Address != trimmed || LookupNames.Refused(trimmed))
         {
             throw new ValidationException([new ValidationError("email", IdentityErrorCodes.InvalidEmail, "The address is not a valid email address.")]);
         }
@@ -134,6 +138,17 @@ internal sealed class UserAdministration(
         if (change.MustChangePassword == true && !await users.HasPasswordAsync(user))
         {
             throw new ValidationException([new ValidationError("mustChangePassword", IdentityErrorCodes.InvalidUser, "The user has no password to change: it signs in through a provider only.")]);
+        }
+
+        // Identity's validation would throw for a name or address that LookupNames refuses, so its own error is given here.
+        if (LookupNames.Refused(change.UserName?.Trim()))
+        {
+            UserViews.Check(IdentityResult.Failed(users.ErrorDescriber.InvalidUserName(change.UserName)));
+        }
+
+        if (LookupNames.Refused(change.Email?.Trim()))
+        {
+            UserViews.Check(IdentityResult.Failed(users.ErrorDescriber.InvalidEmail(change.Email)));
         }
 
         var (oldName, oldEmail) = (user.UserName, user.Email);
