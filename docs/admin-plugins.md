@@ -1,6 +1,6 @@
 # Writing an admin half
 
-A plugin of FluentCMS has two halves: the server half, which the host loads, and the admin half, a Razor Class Library that the admin loads in the browser the first time one of its contributions is used. The admin half adds pages, menu items, a settings page, field editors, list cells, actions, dashboard widgets and services to the admin. It declares each with an attribute and lists the same in a manifest, `fluentcms-admin.json`, which the admin reads before it loads the half. The contract is the package `FluentCMS.Admin.Abstractions`.
+A plugin of FluentCMS has two halves: the server half, which the host loads, and the admin half, a Razor Class Library that the admin loads in the browser the first time one of its contributions is used. The admin half adds pages, menu items, a settings page, field editors, list cells, actions, dashboard widgets and services to the admin. It declares each with an attribute and lists the same in a manifest, `fluentcms-admin.json`, which the admin reads before it loads the half. The contract is the package `FluentCMS.Admin.Abstractions`, and a half draws itself with the components of [FluentCMS.Components](https://github.com/fluentcms/FluentCMS.Components), the `Fl*` components.
 
 Each example on this page is a file of the plugin template, under `templates/fluentcms-plugin/` in this repository, or of the sample half of the admin's tests, `admin/tests/FluentCMS.Admin.Plugins.Sample`. The templates job of CI builds and tests the template's output, and the admin's tests build and use the sample half, so both stay true to the contract. The [admin overview](admin.md) has the distributions, and [plugin migrations](plugin-migrations.md) the tables of the server half.
 
@@ -30,11 +30,11 @@ The template writes the server half in `src/Acme.Reviews` and the admin half in 
 
 ## The project
 
-The half is a Razor Class Library for the browser (`<SupportedPlatform Include="browser" />`). Among the FluentCMS packages it references `FluentCMS.Admin.Abstractions`, the contract, and `FluentCMS.Admin.Components`, the wrapped component set, and no other. It adds `Microsoft.Extensions.Localization` for `IStringLocalizer<T>` over its own resources, which the two packages do not bring.
+The half is a Razor Class Library for the browser (`<SupportedPlatform Include="browser" />`). It references `FluentCMS.Admin.Abstractions`, the contract, and `FluentCMS.Components`, the component library, and no other package of FluentCMS's own. It adds `Microsoft.Extensions.Localization` for `IStringLocalizer<T>` over its own resources, which the two packages do not bring.
 
 - **Never the server half.** The half runs in the browser and the server half on the host; the half reads the server half through the Management API, with records of its own, and repeats the plugin's name and permissions as constants (`StarterAdminPlugin.Name` and `NotesManage`).
 - **Never `FluentCMS.Admin`.** The shell is the app's, and what a half may use of it is in the contract.
-- **The wrapped set, not the library under it.** `FluentCMS.Admin.Components` keeps the compile assets of its component library private, so a half that names the library's types does not compile. Use the `Cms` components, such as `CmsCard`, `CmsButton` and `CmsNumberInput` in `StarterSettingsPage.razor`.
+- **The library's components, directly.** There is no wrapper layer: a page, a settings page and a widget use `Fl*` components and the library's `fl-` classes, as the admin's own pages do, such as `FlCard`, `FlButton`, `FlTable` and `FlDialog` in the template. The theme and the direction come from the admin's document, so a half sets neither. A toast is the library's `IFlToastService`, as `StarterPage.razor` injects it. The template names the version of `FluentCMS.Components` that the admin of its release was built with; keep the two the same. A bUnit test that renders `Fl*` components calls `SetRendererInfo`, as `StarterPageTests.cs` does.
 - **Records with source-generated JSON.** The admin is published trimmed, so a record the half reads has a `JsonSerializerContext`, as `StarterAdminJson` in `StarterApi.cs`.
 
 The half's project does not set `IsTrimmable`: the app's partial trimming then keeps the half whole, the classes the manifest names among them. A half that sets it keeps its contribution classes itself.
@@ -168,6 +168,8 @@ A field editor edits a field of a field type the server half registers, in the g
 
 `FieldEditorBase` of `FluentCMS.Admin.Fields` gives the editor the field's description (`Field`), its value as JSON (`Value`), its errors, `ReadOnly`, `Required`, the content locale and its text direction (`ContentLocale`, `TextDirection`), the values of the other fields (`Document`) and `OnBlur`. The editor raises a change with `ChangeAsync`. It may override `FocusAsync`, which the form calls for the first field with an error, and `FlushAsync`, which the form calls before a save, for an editor that holds a change back. The manifest names it in `fieldEditors`, with `fieldType`. A field type without an editor shows its JSON read-only.
 
+The form also cascades what it knows of the field, `FieldEditorBase.Parts`, null outside a form. An editor draws `Parts.Class` as the class of its field's root, gives its control the id `Parts.Id`, which the summary of problems links to, draws `Parts.Mark` after the label's text and `Parts.Actions` in a cluster (`fl-cluster`) after the help. `FlField` takes the actions as `Actions`, and a mark as an icon and its text (`Mark` and `MarkText`), so an editor on `FlField` passes its own icon and text when `Parts.Mark` is set. An editor that renders other editors never passes its own parts on.
+
 A `[FieldEditor]` for a core field type, such as `text` or `date`, is allowed: it takes the place of the admin's own editor of that type in every form of a site where the plugin is enabled, not only beside it. Where the plugin is disabled, and while the half is not loaded or when it fails to load, the core editor edits the type. A `[ListCell]` for a core field type takes the core cell's place in the same way, and the core cell stays the fallback; so do the filters of a core type that the half names again in `Configure`.
 
 A list cell shows the value of such a field in a list. `RatingCell.razor` of the sample derives from `ListCellBase` of `FluentCMS.Admin.Lists`, which gives it `Field` and `Entry`, and `Value`; `[ListCell(fieldType, Populate = true)]` asks the list to read the field populated, for a type the server populates as a reference. The filter operators of the type are registered in `Configure`, as `ReviewsAdminPlugin.cs` of the sample does:
@@ -195,7 +197,7 @@ A half has no action on one entry: the contract had one, which no view drew, and
 @attribute [DashboardWidget("Starter.Widget.Title", Size = WidgetSize.Small, Permission = StarterAdminPlugin.NotesManage)]
 ```
 
-The home page shows the widgets of the enabled halves after its own tiles, by the plugin's name and then in the order of the manifest. `Size` is `Small`, `Medium` or `Wide`: one column, two, or the whole row. A widget shows to a user who holds its `Permission` and has its `Role`, for each that is set, as `LatestReviewsWidget.razor` of the sample sets both. Only a widget that shows loads its half. The widget draws its own title, a `CmsCard` with its `Title` from the half's resources, and keeps a failure in its tile, as the template's does.
+The home page shows the widgets of the enabled halves after its own tiles, by the plugin's name and then in the order of the manifest. `Size` is `Small`, `Medium` or `Wide`: one column, two, or the whole row. A widget shows to a user who holds its `Permission` and has its `Role`, for each that is set, as `LatestReviewsWidget.razor` of the sample sets both. Only a widget that shows loads its half. The widget draws its own title, an `FlCard` with its `Title` from the half's resources, and keeps a failure in its tile, as the template's does.
 
 ### Services for other halves
 
@@ -222,13 +224,13 @@ A component of a half injects these services of the admin, all in `FluentCMS.Adm
 | `IAdminSchema` | the schema of the site, and `TypeLabel(type)`, a content type's name as the sidebar shows it: the app's `ContentType.{name}` text, which the half's own resources do not hold, else its display name, else its name as words |
 | `IAnnouncer` | a message for the shell's polite or assertive live region |
 | `IAdminOverlays` | a dialog or another overlay shown over the page |
-| `IBulkProgressService` | the progress of a long task of a page |
+| `IBulkProgressService` | the progress of a long task of a page; `Start` throws while another run reads or sends, and an item's `BulkItemResult.Label` names it in the results |
 | `IRelationPicker` | the admin's picker of entries |
 | `IFormDraftStore` | the unsaved forms, kept across the end of a session |
 | `IAdminPluginServices` | the provider of a loaded half, and the services of other halves |
 | `AdminConfiguration` | the admin's `config.json` ([admin configuration](admin-configuration.md#configjson)) |
 
-`IStringLocalizer<T>` reads the half's own resources, and the wrapped components of `FluentCMS.Admin.Components` draw the page. A page that shows a moment formats it with `IAdminFormats`, in the user's time zone, as `ReviewPage.razor` of the sample does. The admin gives no service of its own to a half that the contract does not name.
+`IStringLocalizer<T>` reads the half's own resources, and the `Fl*` components draw the page. A page that shows a moment formats it with `IAdminFormats`, in the user's time zone, as `ReviewPage.razor` of the sample does. The admin gives no service of its own to a half that the contract does not name.
 
 ## Access for the site and for the instance
 
@@ -255,7 +257,7 @@ A half that fails to load gives an error state with a retry. A component that th
 
 ## Versions
 
-The half's package has a version of its own, the `Version` of `[FluentCmsAdminPlugin]` and `version` of the manifest. `AdminRange` says which versions of the contract it runs on: `FluentCMS.Admin.Abstractions` and `FluentCMS.Admin.Components` follow semantic versioning from 1.0.0 on, so a range of one major version, such as `[1.0.0,2.0.0)`, holds every admin of that major version. A preview of the packages may break the contract between previews, and every preview of 1.0.0 has the assembly version 1.0.0, which the range is compared with, so an admin loads a half built against another preview: build the half again for each preview. The other admin packages are a preview without that promise ([releasing](releasing.md#the-admin-packages)).
+The half's package has a version of its own, the `Version` of `[FluentCmsAdminPlugin]` and `version` of the manifest. `AdminRange` says which versions of the contract it runs on: `FluentCMS.Admin.Abstractions` follows semantic versioning from 1.0.0 on, so a range of one major version, such as `[1.0.0,2.0.0)`, holds every admin of that major version. A preview of the packages may break the contract between previews, and every preview of 1.0.0 has the assembly version 1.0.0, which the range is compared with, so an admin loads a half built against another preview: build the half again for each preview. The other admin packages are a preview without that promise ([releasing](releasing.md#the-admin-packages)), and `FluentCMS.Components` has versions of its own, which `AdminRange` does not cover.
 
 ## The half's records and the OpenAPI document
 
@@ -271,16 +273,14 @@ A translation of the half adds a file per culture beside the neutral one, such a
 
 The admin's target is WCAG 2.2 AA, and a field editor of a half sits in the admin's forms among the admin's own. An editor that users see meets the rules of the admin's own editors, such as `admin/src/FluentCMS.Admin/Fields/TextFieldEditor.razor`:
 
-- **Draw a wrapped input** of `FluentCMS.Admin.Components`, such as `CmsTextInput`, `CmsNumberInput` or `CmsSelect`, and pass it `Label`, `Help`, `Error` (from `ErrorText`), `Required` and `ReadOnly`. The input then has a visible label, `aria-describedby` for its help and its error, `aria-required` and `aria-invalid`, and a read-only input stays in the tab order.
+- **Draw the library's field and input**, an `FlField` around an `FlTextInput`, `FlNumberInput` or `FlSelect`, and give the field `Label`, `Help`, `Error` (from `ErrorText`) and `Required`, and the input `ReadOnly`. The field wires its label, error and help to the library's own control, and a read-only input stays in the tab order.
 - **Set the language and direction of the value**, `Lang` from `ContentLocale` and `Dir` from `TextDirection`, so that the value is in the content locale while the label stays in the interface's language and direction. A value that is not text in a language, such as an email address, stays left to right.
 - **Override `FocusAsync`** to move focus to the input, so that the form can take the user to the first field with an error.
 - **Raise `OnBlur`** when focus leaves the input, so that the form can check the field as the user leaves it.
 - **Work by keyboard alone**, with a visible focus and targets of at least 24 by 24 CSS pixels, and give a dragged interaction another way.
-- **Put every text in the resources**, so that it is translated with the half and marked under the pseudo-cultures ([translating the admin](admin-translating.md#the-pseudo-cultures)).
+- **Put every text in the resources**, so that it is translated with the half.
 
-An editor that wraps its input in `FieldFrame` gets the library's field for a labelled frame of one control. There, `Note` is joined to the help, so there is no `{id}__note` part, and `Meta` is drawn as the field's hint. A blank `Label` throws, so pass a label or leave it null. The library's field wires only the library's own controls, so an editor with a native input of its own still sets `aria-describedby` and `aria-invalid` on it itself.
-
-[Accessibility of the admin](admin-accessibility.md) says what CI checks of every page, a half's among them, and holds the script of the screen reader pass, whose steps a half's page can follow.
+The library's field wires only the library's own controls, so an editor with a native input of its own sets `aria-describedby` and `aria-invalid` on it itself. [Accessibility of the admin](admin-accessibility.md) says what is checked and what is not, and holds the script of the screen reader pass, whose steps a half's page can follow.
 
 ## What a half cannot do
 
