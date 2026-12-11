@@ -59,7 +59,11 @@
             "required": false,
             "unique": false
           },
-          "settings": {}
+          "settings": {
+            "blocks": [
+              "callout"
+            ]
+          }
         },
         {
           "name": "author",
@@ -414,6 +418,31 @@
     }
   ],
   "blocks": [
+    {
+      "name": "callout",
+      "kind": "block",
+      "localized": false,
+      "previewable": false,
+      "fields": [
+        {
+          "name": "text",
+          "type": "longText",
+          "multiple": false,
+          "localizable": false,
+          "indexed": false,
+          "searchable": false,
+          "readOnly": false,
+          "hidden": false,
+          "formerNames": [],
+          "validation": {
+            "required": true,
+            "unique": false
+          },
+          "settings": {}
+        }
+      ],
+      "reverseRelations": []
+    },
     {
       "name": "gallery",
       "kind": "block",

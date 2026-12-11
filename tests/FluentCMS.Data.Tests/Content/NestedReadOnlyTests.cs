@@ -18,6 +18,7 @@ namespace FluentCMS.Data.Tests.Content;
 public sealed class NestedReadOnlyTests : IDisposable
 {
     private static readonly string[] Cards = ["card", "story"];
+    private static readonly string[] Inline = ["card"];
 
     private static SchemaModel Model() => SampleSchema.NewBuilder()
         .AddComponent("seo", component => component
@@ -28,14 +29,14 @@ public sealed class NestedReadOnlyTests : IDisposable
             .Field("label", "text")
             .Field("stamp", "text", field => field.IsReadOnly())
             .Field("internal", "text", field => field.Hidden()))
-        .AddBlock("story", block => block.Field("text", "richText"))
+        .AddBlock("story", block => block.Field("text", "richText", field => field.Setting(FieldSettings.Blocks, Inline)))
         .AddCollection("article", type => type
             .Localized()
             .Field("title", "text", field => field.Localizable())
             .Field("seo", "component", field => field.Setting(FieldSettings.Component, "seo"))
             .Field("list", "component", field => field.Multiple().Setting(FieldSettings.Component, "seo"))
             .Field("cards", "blocks", field => field.Setting(FieldSettings.Blocks, Cards))
-            .Field("body", "richText", field => field.Localizable()))
+            .Field("body", "richText", field => field.Localizable().Setting(FieldSettings.Blocks, Inline)))
         .Build();
 
     private readonly ServiceDatabase _database = new(schema: Model());

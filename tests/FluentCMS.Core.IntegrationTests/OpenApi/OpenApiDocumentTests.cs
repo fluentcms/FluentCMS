@@ -153,7 +153,7 @@ public sealed class OpenApiDocumentTests(BlogOpenApiFixture fixture) : IClassFix
     [Fact]
     public void EachContentTypeComponentAndBlockHasItsOwnSchema()
     {
-        foreach (var name in new[] { "entry-article", "input-article", "entry-author", "entry-tag", "component-seo", "block-gallery", "block-hero", "block-quote" })
+        foreach (var name in new[] { "entry-article", "input-article", "entry-author", "entry-tag", "component-seo", "block-gallery", "block-hero", "block-quote", "block-callout" })
         {
             Schemas[name].ShouldNotBeNull(name);
         }
@@ -232,6 +232,22 @@ public sealed class OpenApiDocumentTests(BlogOpenApiFixture fixture) : IClassFix
             .ShouldBe(["#/components/schemas/block-hero", "#/components/schemas/block-quote", "#/components/schemas/block-gallery"]);
         items["discriminator"]!["propertyName"]!.GetValue<string>().ShouldBe("type");
         items["discriminator"]!["mapping"]!["quote"]!.GetValue<string>().ShouldBe("#/components/schemas/block-quote");
+    }
+
+    [Fact]
+    public void ARichTextFieldNamesItsBlocksAndOneWithoutTheSettingNone()
+    {
+        var read = Schemas["entry-article"]!["properties"]!["body"]!["anyOf"]![0]!;
+        var write = Schemas["input-article"]!["properties"]!["body"]!;
+
+        foreach (var body in new[] { read, write })
+        {
+            body["x-fluentcms-blocks"]!.AsArray().Select(item => item!.GetValue<string>()).ShouldBe(["callout"]);
+            body["description"]!.GetValue<string>().ShouldContain("callout (#/components/schemas/block-callout)");
+        }
+
+        var bio = Schemas["entry-author"]!["properties"]!["bio"]!.ToJsonString();
+        bio.ShouldNotContain("x-fluentcms-blocks");
     }
 
     [Fact]

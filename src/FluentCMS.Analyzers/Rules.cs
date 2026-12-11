@@ -104,8 +104,8 @@ internal static class Rules
 
     public static readonly DiagnosticDescriptor NoBlockTypes = new(
         "FCMS0011",
-        "A blocks field lists no block types",
-        "The blocks field '{0}' must list the block types it accepts; the host refuses it with FCMS1211",
+        "A blocks or rich text field lists no block types",
+        "The {0} field '{1}' must list the block types it accepts; the host refuses it with FCMS1211",
         Schema,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
@@ -113,8 +113,8 @@ internal static class Rules
 
     public static readonly DiagnosticDescriptor NotABlock = new(
         "FCMS0012",
-        "A blocks field lists a class that is not a block",
-        "The blocks field '{0}' lists '{1}', which is not marked with [Block]; the host refuses it with FCMS1210",
+        "A blocks or rich text field lists a class that is not a block",
+        "The {0} field '{1}' lists '{2}', which is not marked with [Block]; the host refuses it with FCMS1210",
         Schema,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,

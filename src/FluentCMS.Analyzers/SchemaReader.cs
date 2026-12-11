@@ -314,24 +314,11 @@ internal static class SchemaReader
                 return false;
 
             case "blocks":
-                var blocks = Array(attribute);
-                if (blocks.Length == 0)
-                {
-                    findings?.Add(new Finding(Rules.NoBlockTypes, LocationOf(attribute), [location]));
-                    return false;
-                }
+                return ReadBlocks("blocks", Array(attribute), attribute, location, findings);
 
-                var accepted = true;
-                foreach (var block in blocks.Select(value => value.Value).OfType<ITypeSymbol>())
-                {
-                    if (KindsOf(block) is not { Count: 1 } blockKinds || blockKinds[0].Kind != SchemaKind.Block)
-                    {
-                        findings?.Add(new Finding(Rules.NotABlock, LocationOf(attribute), [location, block.Name]));
-                        accepted = false;
-                    }
-                }
-
-                return accepted;
+            // Without Blocks, or with Blocks = null, a rich text field takes no block, as the reader has it.
+            case "richText":
+                return !HasNamed(attribute, "Blocks") || ReadBlocks("rich text", NamedArray(attribute, "Blocks"), attribute, location, findings);
 
             case "media":
                 var accepts = true;
@@ -417,6 +404,30 @@ internal static class SchemaReader
 
     private static ITypeSymbol NotNullable(ITypeSymbol type) =>
         type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable ? nullable.TypeArguments[0] : type;
+
+    private static bool ReadBlocks(string kind, ImmutableArray<TypedConstant> blocks, AttributeData attribute, string location, List<Finding>? findings)
+    {
+        if (blocks.Length == 0)
+        {
+            findings?.Add(new Finding(Rules.NoBlockTypes, LocationOf(attribute), [kind, location]));
+            return false;
+        }
+
+        var accepted = true;
+        foreach (var block in blocks.Select(value => value.Value).OfType<ITypeSymbol>())
+        {
+            if (KindsOf(block) is not { Count: 1 } blockKinds || blockKinds[0].Kind != SchemaKind.Block)
+            {
+                findings?.Add(new Finding(Rules.NotABlock, LocationOf(attribute), [kind, location, block.Name]));
+                accepted = false;
+            }
+        }
+
+        return accepted;
+    }
+
+    private static bool HasNamed(AttributeData attribute, string name) =>
+        attribute.NamedArguments.Any(argument => argument.Key == name && !argument.Value.IsNull);
 
     private static ImmutableArray<TypedConstant> NamedArray(AttributeData attribute, string name)
     {

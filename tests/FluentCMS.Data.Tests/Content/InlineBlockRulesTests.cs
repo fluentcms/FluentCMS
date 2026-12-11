@@ -35,11 +35,13 @@ public sealed class InlineBlockRulesTests : IDisposable
             .Field("label", "text")
             .Field("kind", "select", field => field.Hidden().Setting(FieldSettings.Options, Kinds))
             .Field("approval", "text", field => field.Hidden().Required()))
+        .AddBlock("other", block => block.Field("label", "text"))
         .AddCollection("author", type => type.Field("name", "text"))
         .AddCollection("article", type => type
             .Field("title", "text")
             .Field("cards", "blocks", field => field.Setting(FieldSettings.Blocks, Cards))
-            .Field("body", "richText"))
+            .Field("body", "richText", field => field.Setting(FieldSettings.Blocks, Cards))
+            .Field("plain", "richText"))
         .AddCollection("page", type => type.Field("name", "text").Field("article", "relation", field => field.Relation("article")))
         .Build();
 
@@ -146,14 +148,47 @@ public sealed class InlineBlockRulesTests : IDisposable
         _database.References(id).ShouldHaveSingleItem().TargetId.ShouldBe(author);
     }
 
-    [Fact]
-    public async Task AnInlineBlockOfAnUnknownTypeIsLeftAsWritten()
+    [Theory]
+    [MemberData(nameof(Both))]
+    public async Task ABlockOfATypeTheFieldDoesNotNameIsRefused(bool inline)
     {
-        var id = IdOf(await _database.CreateAsync(Editor, new() { ["body"] = new RichText("""{"type":"doc","content":[{"type":"inlineBlock","attrs":{"blockType":"pluginThing","data":{"internal":"anything","count":"many"}}}]}""") }));
+        var error = (await Should.ThrowAsync<ValidationException>(() => _database.CreateAsync(Editor, Placed(inline, """card:{"label":"A"}""", """other:{"label":"B"}""")))).Errors.ShouldHaveSingleItem();
 
-        var read = (await _database.GetAsync(Editor, id))!["body"].ShouldBeOfType<RichText>().Json;
-        read.ShouldContain("anything");
-        read.ShouldContain("many");
+        error.Path.ShouldBe(inline ? "body.content[0].content[2].attrs.blockType" : "cards[1]");
+        error.Code.ShouldBe(ValidationErrorCodes.NotAnAllowedOption);
+        error.Message.ShouldBe("The block type other is not one of: card, strict, gated.");
+    }
+
+    // The import, the seed and the SDK write as the system principal, through the content service every surface uses.
+    [Fact]
+    public async Task AnInlineBlockOfAnUnknownTypeIsRefusedEvenToTheSystemPrincipal()
+    {
+        var body = new RichText("""{"type":"doc","content":[{"type":"inlineBlock","attrs":{"blockType":"pluginThing","data":{"internal":"anything"}}}]}""");
+
+        var error = (await Should.ThrowAsync<ValidationException>(() => SystemAsync(service => service.CreateAsync("article", new() { ["body"] = body }, Token)))).Errors.ShouldHaveSingleItem();
+
+        error.Path.ShouldBe("body.content[0].attrs.blockType");
+        error.Code.ShouldBe(ValidationErrorCodes.NotAnAllowedOption);
+    }
+
+    [Fact]
+    public async Task ARichTextFieldWithoutTheSettingTakesNoBlock()
+    {
+        var plain = (RichText)Blocks(inline: true, """card:{"label":"A"}""")!;
+
+        var error = (await Should.ThrowAsync<ValidationException>(() => _database.CreateAsync(Editor, new() { ["plain"] = plain }))).Errors.ShouldHaveSingleItem();
+
+        error.Path.ShouldBe("plain.content[0].content[1].attrs.blockType");
+        error.Code.ShouldBe(ValidationErrorCodes.NotAnAllowedOption);
+        error.Message.ShouldBe("The block type card is not allowed: the field takes no blocks.");
+    }
+
+    [Fact]
+    public async Task ARichTextFieldWithoutTheSettingTakesAPlainDocument()
+    {
+        var id = IdOf(await _database.CreateAsync(Editor, new() { ["plain"] = new RichText("""{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Plain"}]}]}""") }));
+
+        (await _database.GetAsync(Editor, id))!["plain"].ShouldBeOfType<RichText>().Json.ShouldContain("Plain");
     }
 
     [Theory]

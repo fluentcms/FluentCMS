@@ -34,7 +34,7 @@ public sealed class NestedTargetTests : IDisposable
             .Field("cards", "blocks", field => field.Setting(FieldSettings.Blocks, Cards))
             .Field("other", "blocks", field => field.Setting(FieldSettings.Blocks, Cards))
             .Field("box", "component", field => field.Setting(FieldSettings.Component, "box"))
-            .Field("body", "richText"))
+            .Field("body", "richText", field => field.Setting(FieldSettings.Blocks, Cards)))
         .Build();
 
     private readonly ServiceDatabase _database = new(schema: Model());
@@ -414,13 +414,14 @@ public sealed class NestedTargetTests : IDisposable
     }
 
     [Fact]
-    public async Task TheDataOfAnInlineBlockOfAnUnknownTypeIsLeftAlone()
+    public async Task AnInlineBlockOfAnUnknownTypeIsRefused()
     {
         var body = new RichText("{\"type\":\"doc\",\"content\":[{\"type\":\"inlineBlock\",\"attrs\":{\"blockType\":\"pluginThing\",\"data\":{\"who\":\"anything\"}}}]}");
-        var id = await ArticleAsync(new() { ["title"] = "x", ["body"] = body });
 
-        (await PublishedReadAsync(Editor, id))!["body"].ShouldBeOfType<RichText>().Json.ShouldContain("anything");
-        _database.References(id, Core.Storage.ContentState.Draft).ShouldBeEmpty();
+        var error = (await Should.ThrowAsync<ValidationException>(() => ArticleAsync(new() { ["title"] = "x", ["body"] = body }))).Errors.ShouldHaveSingleItem();
+
+        error.Path.ShouldBe("body.content[0].attrs.blockType");
+        error.Code.ShouldBe(ValidationErrorCodes.NotAnAllowedOption);
     }
 
     [Fact]

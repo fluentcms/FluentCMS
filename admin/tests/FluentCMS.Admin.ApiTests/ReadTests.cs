@@ -38,7 +38,7 @@ public sealed class ReadTests
 
         schema.Types.Select(type => type.Name).ShouldBe(["article", "author", "tag"], ignoreOrder: true);
         schema.Components.Select(type => type.Name).ShouldBe(["seo"]);
-        schema.Blocks.Select(type => type.Name).ShouldBe(["gallery", "hero", "quote"], ignoreOrder: true);
+        schema.Blocks.Select(type => type.Name).ShouldBe(["callout", "gallery", "hero", "quote"], ignoreOrder: true);
         var article = schema.Types.Single(type => type.Name == "article");
         article.Localized.ShouldBeTrue();
         article.Fields.Single(field => field.Name == "title").Validation.Required.ShouldBeTrue();

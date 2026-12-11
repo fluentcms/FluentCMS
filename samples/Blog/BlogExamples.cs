@@ -23,6 +23,8 @@ public static class BlogExamples
 
     public static JsonObject Gallery => new() { ["type"] = "gallery", ["caption"] = "Screenshots", ["columns"] = 2, ["images"] = new JsonArray(FirstScreenshotId, SecondScreenshotId) };
 
+    public static JsonObject Callout => new() { ["type"] = "callout", ["text"] = "Every field is typed." };
+
     public static JsonObject Seo => new() { ["metaTitle"] = "Welcome to FluentCMS", ["metaDescription"] = "What FluentCMS is and who it is for." };
 
     public static JsonObject Article => Entry(WelcomeId, "en", new()
@@ -61,7 +63,8 @@ public static class BlogExamples
             .AddExample<Seo>(Seo)
             .AddExample<HeroBlock>(Hero)
             .AddExample<QuoteBlock>(Quote)
-            .AddExample<GalleryBlock>(Gallery);
+            .AddExample<GalleryBlock>(Gallery)
+            .AddExample<CalloutBlock>(Callout);
         return cms;
     }
 
