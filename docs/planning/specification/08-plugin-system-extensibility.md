@@ -20,7 +20,7 @@ A plugin is a NuGet package: a Razor Class Library plus a registration against a
 | 5 | Custom field types | Must | A field type = storage mapping + validation + OpenAPI schema + Blazor editor + Blazor list cell. Registered once, available to all content types. |
 | 6 | Custom API endpoints | Must | Minimal-API style endpoints mounted under the CMS route group, protected by CMS auth and RBAC by default. GraphQL schema contributions for the GraphQL plugin. |
 | 7 | Admin pages, menu items and settings pages | Must | Full admin pages, sidebar sections, and a typed settings model that renders a settings page and persists per site. |
-| 8 | Content list and entry actions | Must | Buttons and bulk actions in list and edit views, targeted by content type, with confirmation and progress. |
+| 8 | Content list and entry actions | Must | Buttons and bulk actions in list and edit views, targeted by content type, with confirmation and progress. The admin's contract for 1.0 has the list's bulk actions and no entry action (decided on 7 Dec 2026, [#3610](https://github.com/fluentcms/FluentCMS/issues/3610)). |
 | 9 | Dashboard widgets | Must | Admin home widgets with size hints and per-role visibility. |
 | 10 | Background jobs | Must | Plugin-owned queued and scheduled jobs on the core job runner, with retries and a visible job log. |
 | 11 | Provider slots | Must | Replaceable providers behind core abstractions: file storage, email, search index, distributed cache, AI model (via Microsoft.Extensions.AI), image processing. |
