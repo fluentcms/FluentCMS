@@ -1,8 +1,8 @@
 @* The invitation (admin/design/records-users.html#invite-dialog, users-invitations.html#invite-*): an address and the roles
    the new user gets, in one combobox (decided in slice S4, A9). A refusal of the server shows in the dialog, which stays
    open: under the address when it is not one or is taken, in the alert on top otherwise; a role that no longer exists
-   clears the roles. Cancel and Escape drop what was typed without a question (A4). Sending needs every grant of the roles,
-   and of those of a pending invitation to the address, which the new one ends (FCMS3103). *@
+   clears the roles. Cancel and Escape drop what was typed without a question (A4); leaving the page asks first. Sending
+   needs every grant of the roles, and of those of a pending invitation to the address, which the new one ends (FCMS3103). *@
 @implements IDisposable
 @inject IManagementApi Api
 @inject FormatService Formats
@@ -48,6 +48,8 @@
         <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="invite-form" Icon="FlIcons.Send" Busy="@busy">@L["Users.Invite.Send"]</FlButton>
     </Footer>
 </FlDialog>
+<LeaveGuard Id="invite-leave-dialog" Asks="@(() => Open && (!string.IsNullOrWhiteSpace(email) || chosen.Count > 0))" Title="@Common["Common.Leave.Title"]" Text="@Common["Common.Leave.Text"]"
+            Leave="@Common["Common.Leave.Confirm"]" Stay="@Common["Common.Leave.Cancel"]" />
 
 @code {
     private string? email;

@@ -37,4 +37,7 @@ internal static partial class ShellLog
 
     [LoggerMessage(EventId = 29, EventName = "LanguageNotSaved", Level = LogLevel.Warning, Message = "The interface language chosen in the user menu could not be saved to the preferences; the admin stays in this one.")]
     public static partial void LanguageNotSaved(ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 30, EventName = "SiteNotKept", Level = LogLevel.Warning, Message = "The tab's storage refused the site chosen in the switcher; a reload of the tab starts in the site it kept before.")]
+    public static partial void SiteNotKept(ILogger logger, Exception exception);
 }

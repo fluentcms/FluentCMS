@@ -175,6 +175,8 @@ else
             <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="name-form" Busy="@busy">@L["Members.Detail.Rename"]</FlButton>
         </Footer>
     </FlDialog>
+    <LeaveGuard Id="name-leave-dialog" Asks="@(() => naming && (displayName ?? "") != (member?.DisplayName ?? ""))" Title="@Common["Common.Leave.Title"]" Text="@Common["Common.Leave.Text"]"
+                Leave="@Common["Common.Leave.Confirm"]" Stay="@Common["Common.Leave.Cancel"]" />
 
     <ConfirmDialog Id="delete-dialog" Open="@deleting" Title="@L["Members.Detail.DeleteTitle"]" Text="@L["Members.Detail.DeleteText", MemberTexts.Named(member, L)]"
                    Confirm="@L["Members.Detail.DeleteConfirm"]" Busy="@busy" OnCancel="@(() => deleting = false)" OnConfirm="DeleteAsync" />

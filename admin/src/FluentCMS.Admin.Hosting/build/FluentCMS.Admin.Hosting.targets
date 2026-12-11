@@ -4,8 +4,8 @@
        spec 6.1). -->
 
   <!-- A host that references an admin app's project, such as one of `dotnet new fluentcms-admin` (spec 6.2), serves that app:
-       its files are static web assets of the host at the paths of the package's first-party build, which then leaves the
-       host's assets with its endpoints. An admin app is told by fluentcms-admin.plugins.json, the manifest its build gathers
+       its files are static web assets of the host at the root of its web root, and the package's first-party build, under
+       its own base path, then leaves the host's assets with its endpoints. An admin app is told by fluentcms-admin.plugins.json, the manifest its build gathers
        from its halves (spec 2.6), which no other WebAssembly project has. -->
   <PropertyGroup>
     <_FluentCmsAdminBuild>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', 'staticwebassets'))</_FluentCmsAdminBuild>

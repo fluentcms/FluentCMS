@@ -148,12 +148,51 @@ internal static class Checks
             problems.Add($"its assembly {id}.dll");
         }
 
+        if (id == Mcp)
+        {
+            problems.AddRange(assemblies.SelectMany(McpDocumentation));
+        }
+
         if (id == AdminHosting)
         {
             problems.AddRange(AdminBuild(package));
         }
 
         return (id.Length > 0 ? id : Path.GetFileName(path), problems);
+    }
+
+    private const string Mcp = "FluentCMS.Plugins.Mcp";
+
+    private const string McpDocs = "FluentCMS.Plugins.Mcp.docs.json.gz";
+
+    // The documentation the MCP plugin serves (spec 11.8), which eng/docs-llms.cs writes before the build: the index and at
+    // least one page, as a resource of its assembly.
+    private static IEnumerable<string> McpDocumentation(ZipArchiveEntry assembly)
+    {
+        using var copy = Copy(assembly);
+        using var pe = new PEReader(copy);
+        var reader = pe.GetMetadataReader();
+        var handle = reader.ManifestResources.FirstOrDefault(resource => reader.GetString(reader.GetManifestResource(resource).Name) == McpDocs);
+        if (handle.IsNil)
+        {
+            return [$"the documentation {McpDocs} in {assembly.FullName} (run eng/docs-llms.cs before the build)"];
+        }
+
+        var resources = pe.GetSectionData(pe.PEHeaders.CorHeader!.ResourcesDirectory.RelativeVirtualAddress).GetReader();
+        resources.Offset = (int)reader.GetManifestResource(handle).Offset;
+        var bytes = resources.ReadBytes(resources.ReadInt32());
+        try
+        {
+            using var json = new GZipStream(new MemoryStream(bytes), CompressionMode.Decompress);
+            var pages = JsonDocument.Parse(json).RootElement;
+            return pages.GetArrayLength() > 1 && pages[0].GetProperty("path").GetString() == "llms.txt"
+                ? []
+                : [$"the index and the pages in {McpDocs} of {assembly.FullName}"];
+        }
+        catch (Exception exception) when (exception is InvalidDataException or JsonException or KeyNotFoundException or InvalidOperationException)
+        {
+            return [$"a readable {McpDocs} in {assembly.FullName}"];
+        }
     }
 
     private const string AdminHosting = "FluentCMS.Admin.Hosting";

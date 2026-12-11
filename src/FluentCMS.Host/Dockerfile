@@ -47,6 +47,9 @@ COPY LICENSE THIRD-PARTY-NOTICES.md ./
 COPY src/ src/
 COPY samples/Blog/ samples/Blog/
 COPY admin/src/ admin/src/
+# The documentation the MCP plugin embeds, when eng/docs-llms.cs wrote it before the build (as CI and Publish do); the
+# pattern matches nothing without it, and the plugin then serves none.
+COPY --parents artifacts/docs/mcp/docs.json.g[z] ./
 # The Publish workflow passes the version of the release; without it the host is the 1.0.0-dev of a local build.
 ARG VERSION
 RUN dotnet publish src/FluentCMS.Host/FluentCMS.Host.csproj -c Release -a $TARGETARCH --no-restore -o /app -p:UseAppHost=false \

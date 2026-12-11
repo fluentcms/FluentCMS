@@ -131,9 +131,22 @@ internal sealed class AdminContext(
         Enter(chosen);
         await RunAsync(generation, async () =>
         {
-            await storage.SetAsync(TabStorageKeys.Site, chosen.Id.ToString("D"));
+            await KeepSiteAsync(chosen.Id);
             await SiteReadsAsync(generation);
         });
+    }
+
+    // A tab whose storage is full or blocked still switches; only a reload of the tab forgets the choice.
+    private async Task KeepSiteAsync(Guid id)
+    {
+        try
+        {
+            await storage.SetAsync(TabStorageKeys.Site, id.ToString("D"));
+        }
+        catch (TabStorageRefusedException exception)
+        {
+            ShellLog.SiteNotKept(logger, exception);
+        }
     }
 
     // After a change of a site or its locales (spec 4.16), so that the switchers follow. The site shown takes its new name and

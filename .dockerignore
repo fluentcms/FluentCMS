@@ -11,6 +11,8 @@
 !src/
 !samples/Blog/
 !admin/src/
+# The documentation the MCP plugin embeds, which eng/docs-llms.cs writes before an image build in CI and Publish.
+!artifacts/docs/mcp/docs.json.gz
 
 **/bin/
 **/obj/

@@ -25,6 +25,7 @@ The options are in `FluentCms:Mcp`:
 | --- | --- | --- |
 | `Name` | `fluentcms` | What the server calls itself to a client: 1 to 64 letters, digits, hyphens, underscores and dots. |
 | `Title` | `FluentCMS` | Its name for people, which the resource metadata carries too. |
+| `Documentation` | `true` | Whether the documentation of this version is served as resources ([Documentation](#documentation)). |
 
 The permission `mcp.manage` is for managing the MCP clients, instructions and prompts of a site.
 
@@ -268,6 +269,17 @@ A provider is a scoped service. Every call runs inside the operation of its requ
 A failure is an error result that names its code first, such as `FCMS3103: ...`, and carries it under `_meta` as `fluentcms/code`. An exception a provider lets through is answered with the code the REST APIs give it, with each validation error on a line of its own. For a resource or a prompt it is a protocol error with the code in its message. A name no provider answers for is a protocol error too: `FCMS1600` for a tool, `FCMS1601` for a resource and `FCMS1602` for a prompt.
 
 The providers of a plugin that is disabled for the site of a request are not asked. When two providers list one name, the one of the earlier plugin is served.
+
+## Documentation
+
+The server serves the documentation of its own version as resources, so that an agent reads the guides that match the instance it works on, offline too. They are the pages of the [documentation site](https://fluentcms.github.io/FluentCMS/)'s tables of contents, carried in the plugin's assembly:
+
+| URI | Holds |
+| --- | --- |
+| `fluentcms://docs/llms.txt` | The index, as the site's `llms.txt`: a section for each audience, with a line and a link for each page. |
+| `fluentcms://docs/{path}` | One page as Markdown, at its path in the site, such as `fluentcms://docs/docker.md` or `fluentcms://docs/templates/README.md`. Its links to other pages are relative, so they resolve against its URI, and a link to anything else, such as a REST page, is to the documentation site of the version. |
+
+Each is listed with its title and its first sentence as its description, as `text/markdown`, in the order of the tables of contents. They are the same for every caller the server answers, so they need no permission beyond what any request to `/mcp` needs. `FluentCms:Mcp:Documentation` set to `false` leaves them out of the list and answers a read of one as an unknown resource. The package carries about 260 KB of them, compressed. A build of the plugin from source carries them only when `dotnet run eng/docs-llms.cs -- mcp artifacts/docs/mcp` ran before it; without them the server lists none and logs so once, with event id 9290, when the host starts. The image of the reference host carries them as the package does.
 
 ## Schema, guidelines and instructions
 

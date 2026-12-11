@@ -1,6 +1,6 @@
 @* The breadcrumbs of the route (spec 4.1): section, type, entry, view; the start page names itself. A page of an admin half
-   is named by its title or menu item, under the group it names and its section. A route the user may not open, or one with no page, has
-   none, as its page is the state that says so. *@
+   is named by its title or menu item, under the group it names and its section. A route the user may not open, or one with
+   no page, has none, as its page is the state that says so. *@
 @implements IDisposable
 @inject AdminContext Context
 @inject AdminPlugins Plugins
@@ -63,8 +63,8 @@
     }
 
     // A page of a half: its title, else its menu item's label, under its group, if it names one, and the section of the
-    // group's first item or of its own item. The group links to the group's first item the user may open. A name the crumb
-    // before it has is named once. A page without a title or an item of its own has none.
+    // group's first item or of its own item. The group links to the group's first item the user may open, unless that is
+    // the page itself. A name the crumb before it has is named once. A page without a title or an item of its own has none.
     private List<FlBreadcrumbItem>? PluginItems(string path)
     {
         var culture = System.Globalization.CultureInfo.CurrentUICulture;
@@ -80,9 +80,15 @@
         var first = group is null ? null : Menu.Entries
             .Where(entry => entry.Plugin == half!.Name && AdminPluginRoutes.Match(half.Pages, entry.Route)?.Group == page!.Group)
             .OrderBy(entry => entry.Order)
+            .ThenBy(entry => entry.Item?.LabelFor(culture), StringComparer.Create(culture, ignoreCase: false))
             .ToList();
         var section = (first?.FirstOrDefault() ?? own) is { } placed ? L[$"Shell.Sidebar.{placed.Section}"].Value : null;
         var link = first?.FirstOrDefault(entry => Plugins.Gate(entry.Route) == PluginPageGate.Allowed)?.Route;
+        if (string.Equals(link, path, StringComparison.OrdinalIgnoreCase))
+        {
+            link = null;
+        }
+
         List<FlBreadcrumbItem> items = [];
         if (section is not null && section != (group ?? title))
         {

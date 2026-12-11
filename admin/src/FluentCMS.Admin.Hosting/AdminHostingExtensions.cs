@@ -20,7 +20,7 @@ public static class AdminHostingExtensions
     private const int BeforeStaticAssets = -1_000;
 
     // MapStaticAssets gives its endpoints the order -100: where a host's own mapping has a file of its wwwroot/admin/ at a path
-    // of the admin's, the admin's wins.
+    // of the admin's, the admin's wins, from the package's build or from an admin app's project alike.
     private const int BeforeHostAssets = -101;
 
     private const string Surface = "admin";
