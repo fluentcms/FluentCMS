@@ -271,7 +271,7 @@ A translation of the half adds a file per culture beside the neutral one, such a
 
 ## Field editors and accessibility
 
-The admin's target is WCAG 2.2 AA, and a field editor of a half sits in the admin's forms among the admin's own. An editor that users see meets the rules of the admin's own editors, such as `admin/src/FluentCMS.Admin/Fields/TextFieldEditor.razor`. That editor draws its field through `FieldFrame`, a part internal to the admin, so a half draws the library's parts itself:
+The admin's target is WCAG 2.2 AA, and a field editor of a half sits in the admin's forms among the admin's own. An editor that users see meets the rules of the admin's own editors, such as `admin/src/FluentCMS.Admin/Fields/TextFieldEditor.razor`. That editor draws its field through `FieldFrame`, a part of `FluentCMS.Admin`, not of the contract, so a half draws the library's parts itself:
 
 - **Draw the library's field and input**, an `FlField` around an `FlTextInput`, `FlNumberInput` or `FlSelect`, and give the field `Label`, `Help`, `Error` (from `ErrorText`) and `Required`, and the input `ReadOnly`. The field wires its label, error and help to the library's own control, and a read-only input stays in the tab order.
 - **Set the language and direction of the value**, `Lang` from `ContentLocale` and `Dir` from `TextDirection`, so that the value is in the content locale while the label stays in the interface's language and direction. A value that is not text in a language, such as an email address, stays left to right.
