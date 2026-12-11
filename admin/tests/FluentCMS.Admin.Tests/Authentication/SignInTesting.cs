@@ -51,8 +51,16 @@ internal sealed class MemorySessionStorage : ISessionStorage
         }
     }
 
+    // The keys whose writes fail as in a full storage.
+    public HashSet<string> Full { get; } = new(StringComparer.Ordinal);
+
     public ValueTask SetAsync(string key, string value)
     {
+        if (Full.Contains(key))
+        {
+            throw new TabStorageFullException(new InvalidOperationException("The quota is exceeded."));
+        }
+
         lock (_gate)
         {
             _items[key] = value;

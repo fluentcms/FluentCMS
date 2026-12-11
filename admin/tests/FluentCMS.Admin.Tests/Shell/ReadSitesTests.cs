@@ -74,6 +74,21 @@ public sealed class ReadSitesTests : AdminTestContext
         Context.Status.ShouldBe(ShellStatus.Ready);
     }
 
+    // A full storage of the tab took the switch's exception up to the page and left the shell loading (#3610).
+    [Fact]
+    public async Task ASwitchGoesOnWhenTheTabsStorageCannotKeepTheSite()
+    {
+        Management.AddSite(Shop, "Shop", "shop");
+        var app = Load();
+        Storage.Full.Add(TabStorageKeys.Site);
+
+        await app.InvokeAsync(() => Context.SwitchSiteAsync(Shop));
+
+        Context.Site!.Id.ShouldBe(Shop);
+        Context.Status.ShouldBe(ShellStatus.Ready);
+        Storage[TabStorageKeys.Site].ShouldBeNull();
+    }
+
     // A deleted site, as the multi-site half deletes the one the shell shows.
     [Fact]
     public async Task WhenTheSiteShownIsGoneTheShellMovesToTheDefaultSite()

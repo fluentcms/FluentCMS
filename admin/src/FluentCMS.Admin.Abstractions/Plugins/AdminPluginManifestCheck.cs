@@ -513,7 +513,7 @@ public static class AdminPluginManifestCheck
     // Every contribution of a manifest in one shape: its kind, its class, the member that names it, and its other members.
     private static List<Item> Items(AdminPluginManifest manifest) =>
     [
-        .. Present(manifest.Pages).Select(page => new Item("page", page.Type, "route", page.Route, 
+        .. Present(manifest.Pages).Select(page => new Item("page", page.Type, "route", page.Route,
         [
             ("permission", page.Permission), ("instanceOnly", Flag(page.InstanceOnly)), ("allResources", Flag(page.AllResources)), ("title", page.Title), ("group", page.Group),
         ])),
