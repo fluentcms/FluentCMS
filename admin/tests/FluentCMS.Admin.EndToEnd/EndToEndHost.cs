@@ -401,8 +401,8 @@ public sealed partial class EndToEndHost : IAsyncLifetime
     // seconds, so that the admin refreshes it on demand, two and a half seconds after it was issued, at the next call of a
     // test's action; the preview origin of PreviewTests, which no server holds; a mail server of the run's own (SmtpSink),
     // which takes the invitations the users page sends and keeps none; an AI provider of the run's own (AiProviderStub),
-    // the one endpoint a site may name in its AI settings; and webhooks that may deliver to private networks, so that the
-    // receiver of WebhooksTests is reached. The admin at /admin signs in with the client the hosting package registers
+    // the one endpoint a site may name in its AI settings; and webhooks that may deliver to private networks, so that a
+    // case may save a receiver on this machine (the webhook of SmokeTests stays disabled). The admin at /admin signs in with the client the hosting package registers
     // (AdminClientRegistration), as a host's does. The static build of StaticBuildTests has a client of its own, configured
     // as for an admin on another origin (spec 6.4): a public client of the admin pool with no consent, the static build's
     // addresses and the five scopes, and its origin is in the Management API's CORS list. The paths and the address Kestrel listens on are where the host finds them, and

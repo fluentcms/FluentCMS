@@ -171,7 +171,7 @@ public sealed class AnswerCheckTests : IDisposable
                     await stream.WriteAsync(Encoding.ASCII.GetBytes(answer), Token);
                 }
             }
-            catch (Exception exception) when (exception is SocketException or ObjectDisposedException or OperationCanceledException or IOException)
+            catch (Exception exception) when (exception is SocketException or ObjectDisposedException or OperationCanceledException or IOException or InvalidOperationException)
             {
             }
         }, Token);
