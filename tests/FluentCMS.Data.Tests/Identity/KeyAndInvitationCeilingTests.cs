@@ -270,6 +270,18 @@ public sealed class KeyAndInvitationCeilingTests : IDisposable
     private async Task<List<string>> ListedAsync() =>
         [.. (await _fixture.WithAsync(services => services.GetRequiredService<InvitationService>().ListPendingAsync(Token))).Select(invitation => invitation.Email)];
 
+    // An expired invitation is left out by the query, and stays a row, since nothing removes it (#3609).
+    [Fact]
+    public async Task ThePendingListLeavesOutAnExpiredInvitation()
+    {
+        await _fixture.WithAsync(services => services.GetRequiredService<InvitationService>().InviteAsync("bob@example.com", [BuiltInRoles.Editor], AcceptUrl, Token));
+        _fixture.Clock.Advance(TimeSpan.FromDays(8));
+        await _fixture.WithAsync(services => services.GetRequiredService<InvitationService>().InviteAsync("carl@example.com", [BuiltInRoles.Editor], AcceptUrl, Token));
+
+        (await ListedAsync()).ShouldBe(["carl@example.com"]);
+        _fixture.Invitations().Count.ShouldBe(2);
+    }
+
     // The list leaves out what accept would refuse for its sender, and writes nothing to it (#3391).
     [Fact]
     public async Task ThePendingListLeavesOutInvitationsWhoseSenderNoLongerStands()

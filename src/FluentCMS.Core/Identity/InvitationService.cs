@@ -133,12 +133,14 @@ internal sealed class InvitationService(
         await authority.RequireAsync(CorePermissions.UsersManage, site: null, cancellationToken);
 
         var now = time.GetUtcNow();
+        // Only the columns the list shows, of the invitations that can still be accepted: expired ones are never removed (#3609).
         var rows = await context.Set<Invitation>().AsNoTracking()
-            .Where(row => row.AcceptedAt == null && row.RevokedAt == null)
+            .Where(row => row.AcceptedAt == null && row.RevokedAt == null && row.ExpiresAt > now)
+            .Select(row => new { row.Id, row.Email, row.RoleIds, row.CreatedAt, row.CreatedByKind, row.CreatedBy, row.ExpiresAt })
             .ToListAsync(cancellationToken);
 
         List<InvitationInfo> pending = [];
-        foreach (var sent in rows.Where(row => row.ExpiresAt > now).GroupBy(row => (row.CreatedByKind, row.CreatedBy)))
+        foreach (var sent in rows.GroupBy(row => (row.CreatedByKind, row.CreatedBy)))
         {
             var invitations = sent.Select(row => new InvitationInfo(row.Id, row.Email, JsonSerializer.Deserialize<List<Guid>>(row.RoleIds) ?? [], row.CreatedAt, row.CreatedBy, row.ExpiresAt)).ToList();
             var stands = await InviterStandsAsync(sent.Key.CreatedByKind, sent.Key.CreatedBy, [.. invitations.Select(invitation => invitation.RoleIds)], cancellationToken);
