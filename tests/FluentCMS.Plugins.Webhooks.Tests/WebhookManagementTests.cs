@@ -96,6 +96,7 @@ public sealed class WebhookManagementTests(WebhookFixture hosts) : IClassFixture
 
         using var stale = await SwitchAsync(client, id, "disable", "\"7\"");
         using var disabled = await SwitchAsync(client, id, "disable", "\"1\"");
+        using var staleNoChange = await SwitchAsync(client, id, "disable", "\"1\"");
         using var again = await SwitchAsync(client, id, "disable", ifMatch: null);
         using var enabled = await SwitchAsync(client, id, "enable", ifMatch: null);
         using var unknown = await SwitchAsync(client, Guid.NewGuid(), "enable", ifMatch: null);
@@ -108,6 +109,7 @@ public sealed class WebhookManagementTests(WebhookFixture hosts) : IClassFixture
         disabled.Headers.ETag!.Tag.ShouldBe("\"2\"");
         var off = JsonNode.Parse(await TextAsync(disabled))!;
         (off["enabled"]!.GetValue<bool>(), off["name"]!.GetValue<string>(), off["headers"]!["X-Build"]!.GetValue<string>()).ShouldBe((false, "builds", WebhookService.RedactedValue));
+        staleNoChange.StatusCode.ShouldBe(HttpStatusCode.PreconditionFailed);
         again.StatusCode.ShouldBe(HttpStatusCode.OK);
         again.Headers.ETag!.Tag.ShouldBe("\"2\"");
         enabled.StatusCode.ShouldBe(HttpStatusCode.OK);

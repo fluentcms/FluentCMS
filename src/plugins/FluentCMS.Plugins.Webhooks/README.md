@@ -29,7 +29,7 @@ A delivery whose sixth attempt fails is dead, and its activity row is `webhook.d
 
 ## Changes and If-Match
 
-A webhook has a `version`, 1 on create, that each change moves on by one. Every answer carries it, the list's items included, and a read, a create and each change give it as the `ETag`, `"7"`. `PUT /{id}` replaces the whole webhook and requires it back as `If-Match`, as a save of an entry or of settings does: without the header the `PUT` is refused with `FCMS3130` (428). `POST /{id}/enable` and `POST /{id}/disable` change only whether the webhook is on, and take `If-Match` optionally. When the webhook is at another version than the one sent, the change is refused with `412` and `FCMS3105` and changes nothing; read the webhook again and retry.
+A webhook has a `version`, 1 on create, that each change moves on by one. Every answer carries it, the list's items included, and a read, a create and each change give it as the `ETag`, `"7"`. `PUT /{id}` replaces the whole webhook and requires it back as `If-Match`, as a save of an entry or of settings does: without the header the `PUT` is refused with `FCMS3130` (428). `POST /{id}/enable` and `POST /{id}/disable` change only whether the webhook is on, and take `If-Match` optionally. A stale `If-Match` is refused even when the webhook is already in the state asked for. When the webhook is at another version than the one sent, the change is refused with `412` and `FCMS3105` and changes nothing; read the webhook again and retry.
 
 ## Secrets and headers
 
