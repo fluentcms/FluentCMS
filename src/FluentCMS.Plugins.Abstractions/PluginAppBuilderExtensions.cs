@@ -88,6 +88,19 @@ public static class PluginAppBuilderExtensions
         return builder.WithMetadata(new VersionMetadata(IfMatch: true));
     }
 
+    /// <summary>
+    /// Describes, in the OpenAPI document, the required <c>If-Match</c> an endpoint reads with
+    /// <see cref="EntityVersions.RequiredIfMatch"/>: a 428 without it, and a 412 when the record is at another version.
+    /// </summary>
+    /// <param name="builder">An endpoint of a plugin.</param>
+    /// <returns>The builder.</returns>
+    public static RouteHandlerBuilder RequiresIfMatch(this RouteHandlerBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+
+        return builder.WithMetadata(new VersionMetadata(IfMatch: true, Required: true));
+    }
+
     /// <summary>Describes, in the OpenAPI document, the <c>ETag</c> an endpoint's success gives with <see cref="EntityVersions.SetETag"/>.</summary>
     /// <param name="builder">An endpoint of a plugin.</param>
     /// <returns>The builder.</returns>

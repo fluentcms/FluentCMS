@@ -229,6 +229,26 @@ public sealed class WebhookFormTests : WebhooksTestContext
         gone.ShouldBeTrue();
     }
 
+    // A save is based on the version read, so one made elsewhere since is refused: the form says so and keeps what was typed.
+    [Fact]
+    public void ASaveOfAWebhookChangedElsewhereChangesNothingAndKeepsWhatWasTyped()
+    {
+        var id = Server.Add("Search sync", "https://search.example.com/in", ["content.published"]);
+        var changed = false;
+        var cut = Render<WebhookForm>(parameters => parameters.Add(form => form.Open, true).Add(form => form.Webhook, Read(id)).Add(form => form.OnChanged, () => changed = true));
+        Server.ChangeElsewhere(id, "Search sync (production)");
+
+        Input(cut, "webhook-form-name").Input("Search sync (mine)");
+        cut.Find("#webhook-form").Submit();
+
+        cut.WaitForAssertion(() => cut.Find(".fl-alert--warning").TextContent.ShouldContain("The webhook was changed elsewhere after you opened it, so your changes were not saved."));
+        changed.ShouldBeTrue();
+        Announcer.Messages.ShouldContain(message => message.StartsWith("The webhook was changed elsewhere", StringComparison.Ordinal));
+        Input(cut, "webhook-form-name").GetAttribute("value").ShouldBe("Search sync (mine)");
+        Server.Requests.Single(request => request.Method == HttpMethod.Put).IfMatch.ShouldBe("1");
+        Server.Webhooks[id]["name"]!.GetValue<string>().ShouldBe("Search sync (production)");
+    }
+
     [Fact]
     public void ARefusalOfNoFieldTheFormShowsIsStillInTheSummary()
     {

@@ -35,6 +35,10 @@ internal sealed class Webhook
     public DateTimeOffset UpdatedAt { get; set; }
 
     public Guid UpdatedBy { get; set; }
+
+    // Goes up by one with every change of what a read gives, and is the ETag of the webhook. It is a concurrency token, so a
+    // save that was based on another version changes nothing.
+    public int Version { get; set; } = 1;
 }
 
 // One attempt of a delivery. The attempts of a delivery share its DeliveryId, which is the X-FluentCMS-Delivery header,
@@ -123,6 +127,7 @@ internal sealed class WebhookModel : IPluginModelContributor
             webhook.Property(item => item.CreatedBy).HasColumnName("created_by");
             webhook.Property(item => item.UpdatedAt).HasColumnName("updated_at");
             webhook.Property(item => item.UpdatedBy).HasColumnName("updated_by");
+            webhook.Property(item => item.Version).HasColumnName("version").IsConcurrencyToken();
             webhook.HasIndex(item => new { item.SiteId, item.Name }).IsUnique().HasDatabaseName("ux_cms_webhooks_subscription_site_name");
         });
 

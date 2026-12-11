@@ -33,7 +33,8 @@ public sealed record WebhookInfo(
     DateTimeOffset CreatedAt,
     Guid CreatedBy,
     DateTimeOffset UpdatedAt,
-    Guid UpdatedBy)
+    Guid UpdatedBy,
+    int Version)
 {
     // Only in the answer of a create that generated the secret.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -134,13 +135,15 @@ internal sealed partial class WebhookService(
     // The whole webhook; a request without a secret keeps the one that is stored. A new secret keeps the one it replaces
     // signing beside it for SecretOverlap, and every write drops a replaced secret whose overlap has ended. Writing
     // protects headers that a row from before their protection holds in plain JSON. Headers the key ring cannot read are kept
-    // by a request that sends none, since a client that read the webhook was given none to send back.
-    public async Task<WebhookInfo> UpdateAsync(Guid id, WebhookRequest request, CancellationToken cancellationToken)
+    // by a request that sends none, since a client that read the webhook was given none to send back. It is based on the
+    // version the caller read, so that a change made meanwhile is refused rather than written over.
+    public async Task<WebhookInfo> UpdateAsync(Guid id, WebhookRequest request, int expectedVersion, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
 
         var site = await RequireAsync(cancellationToken);
         var webhook = await FindAsync(site, id, tracked: true, cancellationToken);
+        Expect(webhook, expectedVersion);
         var stored = signing.TryUnprotectHeaders(webhook.Headers);
         var valid = await ValidateAsync(request, stored ?? new Dictionary<string, string>(), cancellationToken, webhook.Url, unreadable: stored is null);
         var keptHeaders = webhook.Headers;
@@ -154,13 +157,7 @@ internal sealed partial class WebhookService(
         // read must not keep its URL beside these headers.
         database.Entry(webhook).Property(item => item.Url).IsModified = true;
 
-        var now = time.GetUtcNow();
-        if (webhook.PreviousSecretExpiresAt <= now)
-        {
-            webhook.PreviousSecret = null;
-            webhook.PreviousSecretExpiresAt = null;
-        }
-
+        var now = Changed(webhook);
         if (request.Secret is not null)
         {
             var overlap = options.Value.SecretOverlap;
@@ -169,13 +166,59 @@ internal sealed partial class WebhookService(
             webhook.Secret = signing.Protect(request.Secret);
         }
 
-        webhook.UpdatedAt = now;
-        webhook.UpdatedBy = Operation().AuditPrincipal.Id;
-
         await SaveAsync(site, webhook, added: false, cancellationToken);
         await events.PublishAsync(new WebhookUpdatedEvent(webhook.Id, webhook.Name, request.Secret is not null), cancellationToken);
         return Info(webhook);
     }
+
+    // Turns the webhook on or off and changes nothing else, so that a switch need not send the whole webhook back. A webhook
+    // already so is answered as it is, without a write or an event. Without an expected version it applies to whatever version
+    // is stored.
+    public async Task<WebhookInfo> SetEnabledAsync(Guid id, bool enabled, int? expectedVersion, CancellationToken cancellationToken)
+    {
+        var site = await RequireAsync(cancellationToken);
+        var webhook = await FindAsync(site, id, tracked: true, cancellationToken);
+        Expect(webhook, expectedVersion);
+        if (webhook.Enabled == enabled)
+        {
+            return Info(webhook);
+        }
+
+        webhook.Enabled = enabled;
+        Changed(webhook);
+        await SaveAsync(site, webhook, added: false, cancellationToken);
+        await events.PublishAsync(new WebhookUpdatedEvent(webhook.Id, webhook.Name, SecretChanged: false), cancellationToken);
+        return Info(webhook);
+    }
+
+    // What every change of a webhook writes beside its members: a new version, who and when, and the end of a replaced
+    // secret whose overlap is over.
+    private DateTimeOffset Changed(Webhook webhook)
+    {
+        var now = time.GetUtcNow();
+        if (webhook.PreviousSecretExpiresAt <= now)
+        {
+            webhook.PreviousSecret = null;
+            webhook.PreviousSecretExpiresAt = null;
+        }
+
+        webhook.Version++;
+        webhook.UpdatedAt = now;
+        webhook.UpdatedBy = Operation().AuditPrincipal.Id;
+        return now;
+    }
+
+    private static void Expect(Webhook webhook, int? expectedVersion)
+    {
+        if (expectedVersion is { } expected && expected != webhook.Version)
+        {
+            throw Conflict(expected, webhook.Version);
+        }
+    }
+
+    // A 412 as an entry's, with core's code of a version conflict, worded for a webhook.
+    private static PluginException Conflict(int expected, int current) =>
+        new(WebhookErrorCodes.VersionConflict, $"The write was based on version {expected}, but the webhook is at version {current}.");
 
     // The webhook and its delivery log, in one transaction. A retry already scheduled finds no webhook and sends nothing; an
     // attempt that was running as the log went is left to the retention job. The event follows the commit, since a publish
@@ -304,6 +347,14 @@ internal sealed partial class WebhookService(
             {
                 await database.SaveChangesAsync(cancellationToken);
             }
+        }
+        catch (DbUpdateConcurrencyException) when (!added)
+        {
+            // Another write committed between the read and this save.
+            var current = await database.Set<Webhook>().AsNoTracking().Where(item => item.Id == webhook.Id).Select(item => (int?)item.Version).FirstOrDefaultAsync(CancellationToken.None);
+            throw current is { } version
+                ? Conflict(webhook.Version - 1, version)
+                : new PluginException(WebhookErrorCodes.NotFound, $"The site has no webhook {webhook.Id:D}.");
         }
         catch (DbUpdateException)
         {
@@ -442,7 +493,8 @@ internal sealed partial class WebhookService(
             webhook.CreatedAt,
             webhook.CreatedBy,
             webhook.UpdatedAt,
-            webhook.UpdatedBy)
+            webhook.UpdatedBy,
+            webhook.Version)
         {
             PreviousSecretExpiresAt = webhook.PreviousSecretExpiresAt > time.GetUtcNow() ? webhook.PreviousSecretExpiresAt : null,
             HeadersUnreadable = headers is null,

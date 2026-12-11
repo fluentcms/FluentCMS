@@ -49,7 +49,7 @@ internal sealed class FluentCmsOperationTransformer : IOpenApiOperationTransform
         var versions = description.ActionDescriptor.EndpointMetadata.OfType<VersionMetadata>().ToList();
         if (versions.Any(version => version.IfMatch))
         {
-            operation.Parameters.Add(new OpenApiParameterReference("if-match-optional", document));
+            operation.Parameters.Add(new OpenApiParameterReference(versions.Any(version => version.Required) ? SharedComponents.VersionIfMatch : "if-match-optional", document));
         }
 
         operation.Responses ??= [];

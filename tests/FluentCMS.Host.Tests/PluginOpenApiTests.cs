@@ -17,10 +17,13 @@ public sealed partial class PluginOpenApiTests : IAsyncDisposable
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    // The writes that read no body: their handlers take no body parameter, HttpRequest or HttpContext.
+    // The writes that read no body: their handlers take no body parameter, and HttpRequest or HttpContext only when they
+    // are listed below as reading headers alone.
     private static readonly string[] TakeNoBody =
     [
         "post /api/management/v1/media/{id}/download-url",
+        "post /api/management/v1/webhooks/{id}/enable",
+        "post /api/management/v1/webhooks/{id}/disable",
         "post /api/management/v1/webhooks/{id}/deliveries/{delivery}/redeliver",
         "post /api/management/v1/webhooks/{id}/ping",
         "post /api/management/v1/mcp/clients/{id}/reject",
@@ -33,6 +36,9 @@ public sealed partial class PluginOpenApiTests : IAsyncDisposable
         ["patch /api/management/v1/media/{id}"] = "it reads If-Match, which TakesIfMatch describes; the body is its MediaAssetChanges parameter",
         ["post /api/management/v1/media/{id}/move"] = "it reads If-Match, which TakesIfMatch describes; the body is its AssetMove parameter",
         ["delete /api/management/v1/media/{id}"] = "it reads If-Match, which TakesIfMatch describes, and takes no body",
+        ["put /api/management/v1/webhooks/{id}"] = "it reads If-Match, which RequiresIfMatch describes; the body is its WebhookRequest parameter",
+        ["post /api/management/v1/webhooks/{id}/enable"] = "it reads If-Match, which TakesIfMatch describes, and takes no body",
+        ["post /api/management/v1/webhooks/{id}/disable"] = "it reads If-Match, which TakesIfMatch describes, and takes no body",
     };
 
     private readonly HostUnderTest _host = new();
@@ -67,7 +73,7 @@ public sealed partial class PluginOpenApiTests : IAsyncDisposable
                 gaps.Add($"{name} reads the request by itself and declares no Takes<T>");
             }
 
-            if (TakeNoBody.Contains(name) && (readsTheRequest || endpoint.Metadata.OfType<IAcceptsMetadata>().Any()))
+            if (TakeNoBody.Contains(name) && ((readsTheRequest && !ReadTheRequestOnlyForHeaders.ContainsKey(name)) || endpoint.Metadata.OfType<IAcceptsMetadata>().Any()))
             {
                 gaps.Add($"{name} is listed as taking no body but its handler can read one");
             }
@@ -139,6 +145,22 @@ public sealed partial class PluginOpenApiTests : IAsyncDisposable
         }
 
         paths["/api/management/v1/media/{id}"]!["get"]!["responses"]!["200"]!["headers"]!["ETag"].ShouldNotBeNull();
+
+        // The change of a webhook needs If-Match, as a save of an entry does; its switches take it as a publish does. Each of
+        // them, the read and the create give the version as the ETag (#3920).
+        static IEnumerable<string?> References(JsonNode operation) => operation["parameters"]!.AsArray().Select(parameter => parameter!["$ref"]?.GetValue<string>());
+        References(paths["/api/management/v1/webhooks/{id}"]!["put"]!).ShouldContain("#/components/parameters/version-if-match");
+        document["components"]!["parameters"]!["version-if-match"]!["required"]!.GetValue<bool>().ShouldBeTrue();
+        foreach (var action in (string[])["enable", "disable"])
+        {
+            References(paths[$"/api/management/v1/webhooks/{{id}}/{action}"]!["post"]!).ShouldContain("#/components/parameters/if-match-optional", action);
+            paths[$"/api/management/v1/webhooks/{{id}}/{action}"]!["post"]!["responses"]!["200"]!["headers"]!["ETag"].ShouldNotBeNull(action);
+        }
+
+        paths["/api/management/v1/webhooks/{id}"]!["get"]!["responses"]!["200"]!["headers"]!["ETag"].ShouldNotBeNull();
+        paths["/api/management/v1/webhooks/{id}"]!["put"]!["responses"]!["200"]!["headers"]!["ETag"].ShouldNotBeNull();
+        paths["/api/management/v1/webhooks"]!["post"]!["responses"]!["201"]!["headers"]!["ETag"].ShouldNotBeNull();
+        schemas["WebhookInfo"]!["properties"]!["version"].ShouldNotBeNull();
         paths["/api/management/v1/media/{id}"]!["get"]!["parameters"]!.AsArray().Select(parameter => parameter!["$ref"]?.GetValue<string>()).ShouldNotContain("#/components/parameters/if-match-optional");
         paths["/api/delivery/v1/media/{id}"]!["get"]!["responses"]!["200"]!["content"]!["application/json"]!["schema"]!["$ref"]!.GetValue<string>()
             .ShouldBe("#/components/schemas/DeliveredAsset");

@@ -24,28 +24,46 @@ public sealed class WebhooksPageTests : WebhooksTestContext
         cut.Find("[aria-label='Enabled: Search sync']").Change(false);
 
         cut.WaitForAssertion(() => Toasts.Titles.ShouldContain("The webhook Search sync is disabled."));
-        var body = Server.Requests.Single(request => request.Method == HttpMethod.Put).Body!;
-        body["enabled"]!.GetValue<bool>().ShouldBeFalse();
+        var sent = Server.Requests.Single(request => request.Method == HttpMethod.Post);
+        (sent.Path, sent.IfMatch, sent.Body).ShouldBe(($"webhooks/{Server.Webhooks.Keys.Single():D}/disable", "1", null));
+        Server.Requests.ShouldNotContain(request => request.Method == HttpMethod.Put);
     }
 
+    // The switch is based on the version the list shows, so a change made elsewhere since is refused, said, and read again.
     [Fact]
-    public void TheSwitchReadsTheWebhookAgainSoThatAChangeMadeElsewhereIsKept()
+    public void TheSwitchOfAWebhookChangedElsewhereChangesNothingAndTheListShowsItAsItIs()
     {
         var id = Server.Add("Search sync", "https://search.example.com/in", ["content.published"]);
         var cut = Render<WebhooksPage>();
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("https://search.example.com/in"));
-        Server.Webhooks[id]["name"] = "Search sync (production)";
-        Server.Webhooks[id]["events"] = new JsonArray("content.published", "media.uploaded");
+        Server.ChangeElsewhere(id, "Search sync (production)");
 
         cut.Find("[aria-label='Enabled: Search sync']").Change(false);
 
-        cut.WaitForAssertion(() => Server.Webhooks[id]["enabled"]!.GetValue<bool>().ShouldBeFalse());
-        var put = Server.Requests.FindIndex(request => request.Method == HttpMethod.Put);
-        Server.Requests[put - 1].Method.ShouldBe(HttpMethod.Get);
-        Server.Requests[put - 1].Path.ShouldBe($"webhooks/{id:D}");
-        var body = Server.Requests[put].Body!;
-        body["name"]!.GetValue<string>().ShouldBe("Search sync (production)");
-        body["events"]!.AsArray().Select(item => item!.GetValue<string>()).ShouldBe(["content.published", "media.uploaded"]);
+        cut.WaitForAssertion(() => cut.Find(".fl-alert--warning").TextContent.ShouldContain("The webhook Search sync was changed elsewhere, so it was not turned on or off. It is shown as it is now."));
+        cut.WaitForAssertion(() => cut.Find("[aria-label='Enabled: Search sync (production)']").HasAttribute("checked").ShouldBeTrue());
+        Server.Webhooks[id]["enabled"]!.GetValue<bool>().ShouldBeTrue();
+        Server.Requests.Single(request => request.Method == HttpMethod.Post).IfMatch.ShouldBe("1");
+        Toasts.Titles.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void TheSwitchOfTheWebhooksPageIsBasedOnItsVersionAndAChangeElsewhereIsReadAgain()
+    {
+        var id = Server.Add("Search sync", "https://search.example.com/in", ["content.published"]);
+        var cut = Render<WebhooksPage>(parameters => parameters.Add(page => page.Id, id));
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Nothing was delivered yet."));
+        Server.ChangeElsewhere(id, "Search sync (production)");
+
+        cut.Find("#webhook-enabled").Change(false);
+
+        cut.WaitForAssertion(() => cut.Find(".fl-alert--warning").TextContent.ShouldContain("The webhook Search sync was changed elsewhere"));
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Search sync (production)"));
+        Server.Webhooks[id]["enabled"]!.GetValue<bool>().ShouldBeTrue();
+
+        cut.Find("#webhook-enabled").Change(false);
+        cut.WaitForAssertion(() => Toasts.Titles.ShouldContain("The webhook Search sync (production) is disabled."));
+        Server.Requests.Where(request => request.Method == HttpMethod.Post).Select(request => request.IfMatch).ShouldBe(["1", "2"]);
     }
 
     [Fact]
@@ -136,6 +154,7 @@ public sealed class WebhooksPageTests : WebhooksTestContext
         Button(cut, "Rotate the secret").Click();
 
         cut.WaitForAssertion(() => cut.FindAll("#webhook-secret").ShouldNotBeEmpty());
+        Server.Requests.Single(request => request.Method == HttpMethod.Put).IfMatch.ShouldBe("1");
         var body = Server.Requests.Single(request => request.Method == HttpMethod.Put).Body!;
         var sent = body["secret"]!.GetValue<string>();
         sent.ShouldStartWith("whsec_");
@@ -154,6 +173,28 @@ public sealed class WebhooksPageTests : WebhooksTestContext
         Button(cut, "Rotate the secret").Click();
         cut.WaitForAssertion(() => Input(cut, "webhook-secret").GetAttribute("value").ShouldNotBe(sent));
         cut.FindComponent<WebhookSecretCard>().Instance.ShouldNotBeSameAs(first);
+        Server.Requests.Last(request => request.Method == HttpMethod.Put).IfMatch.ShouldBe("2");
+    }
+
+    [Fact]
+    public void ARotationOfAWebhookChangedElsewhereMakesNoSecretAndReadsItAgain()
+    {
+        var id = Server.Add("Search sync", "https://search.example.com/in", ["content.published"]);
+        var cut = Render<WebhooksPage>(parameters => parameters.Add(page => page.Id, id));
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Nothing was delivered yet."));
+        Server.ChangeElsewhere(id, "Search sync (production)");
+
+        Button(cut, "Rotate the secret…").Click();
+        Button(cut, "Rotate the secret").Click();
+
+        cut.WaitForAssertion(() => cut.Find("#webhook-rotate-dialog .fl-alert--warning").TextContent.ShouldContain("The webhook was changed elsewhere, so no new secret was made."));
+        cut.FindAll("#webhook-secret").ShouldBeEmpty();
+        Server.Webhooks[id]["previousSecretExpiresAt"].ShouldBeNull();
+
+        Button(cut, "Rotate the secret").Click();
+        cut.WaitForAssertion(() => cut.FindAll("#webhook-secret").ShouldNotBeEmpty());
+        Server.Requests.Where(request => request.Method == HttpMethod.Put).Select(request => request.IfMatch).ShouldBe(["1", "2"]);
+        Server.Webhooks[id]["name"]!.GetValue<string>().ShouldBe("Search sync (production)");
     }
 
     [Fact]
@@ -327,11 +368,11 @@ public sealed class WebhooksPageTests : WebhooksTestContext
         Announcer.Messages.ShouldNotContain(Warning);
         cut.Markup.ShouldContain("Could not be read");
 
-        // The switch sends no headers, which keeps the stored ones, so the warning stays.
+        // The switch sends nothing but the switch, which keeps the stored headers, so the warning stays.
         cut.Find("#webhook-enabled").Change(false);
         cut.WaitForAssertion(() => Toasts.Titles.ShouldContain("The webhook Search sync is disabled."));
         cut.WaitForAssertion(() => cut.Find("#webhook-enabled").HasAttribute("disabled").ShouldBeFalse());
-        Server.Requests.Last(request => request.Method == HttpMethod.Put).Body!["headers"]!.AsObject().ShouldBeEmpty();
+        Server.Requests.Last(request => request.Method == HttpMethod.Post).Body.ShouldBeNull();
         cut.Markup.ShouldContain(Warning);
 
         Button(cut, "Change…").Click();

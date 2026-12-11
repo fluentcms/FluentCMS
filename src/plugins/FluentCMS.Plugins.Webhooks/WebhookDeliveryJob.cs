@@ -313,7 +313,7 @@ internal sealed class WebhookDeliveryJob(
         // Only a webhook still enabled, so that of two deliveries that die at once one reports it.
         var disabled = await database.Set<Webhook>()
             .Where(item => item.Id == webhook.Id && item.Enabled)
-            .ExecuteUpdateAsync(item => item.SetProperty(row => row.Enabled, false).SetProperty(row => row.UpdatedAt, now).SetProperty(row => row.UpdatedBy, Principal.System.Id), cancellationToken);
+            .ExecuteUpdateAsync(item => item.SetProperty(row => row.Enabled, false).SetProperty(row => row.UpdatedAt, now).SetProperty(row => row.UpdatedBy, Principal.System.Id).SetProperty(row => row.Version, row => row.Version + 1), cancellationToken);
         if (disabled == 1)
         {
             WebhookLog.Disabled(logger, webhook.Id, since);

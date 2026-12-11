@@ -56,8 +56,8 @@ public sealed class WebhookSecretTests
                 // Sent back as read, with one header renamed in case, one changed and one added, the redacted value keeps
                 // the stored one.
                 var replaced = new { name = "builds", url, events = new List<string> { "content.published" }, headers = new Dictionary<string, string> { ["authorization"] = WebhookService.RedactedValue, ["X-Build"] = "pages", ["X-Second"] = Token2 } };
-                using var changed = await client.PutAsJsonAsync(new Uri(webhook, UriKind.Relative), replaced, Token);
-                using var unknown = await client.PutAsJsonAsync(new Uri(webhook, UriKind.Relative), new { name = "builds", url, events = new List<string> { "content.published" }, headers = new Dictionary<string, string> { ["X-Missing"] = WebhookService.RedactedValue } }, Token);
+                using var changed = await ChangeAsync(client, new Uri(webhook, UriKind.Relative), replaced);
+                using var unknown = await ChangeAsync(client, new Uri(webhook, UriKind.Relative), new { name = "builds", url, events = new List<string> { "content.published" }, headers = new Dictionary<string, string> { ["X-Missing"] = WebhookService.RedactedValue } });
                 using var redactedCreate = await client.PostAsJsonAsync(new Uri(Root, UriKind.Relative), new { name = "other", url, events = new List<string> { "content.published" }, headers = new Dictionary<string, string> { ["Authorization"] = WebhookService.RedactedValue } }, Token);
 
                 answers.AddRange([created.ToJsonString(), await TextAsync(read), await TextAsync(list), await TextAsync(changed)]);
@@ -132,7 +132,7 @@ public sealed class WebhookSecretTests
                 await PumpAsync(before);
                 receiver.Requests.Count.ShouldBe(2);
 
-                using var resaved = await client.PutAsJsonAsync(new Uri($"{Root}/{saved:D}", UriKind.Relative), new { name = "on save", url, events = new List<string> { "content.published" }, headers = new Dictionary<string, string> { ["Authorization"] = "***" } }, Token);
+                using var resaved = await ChangeAsync(client, new Uri($"{Root}/{saved:D}", UriKind.Relative), new { name = "on save", url, events = new List<string> { "content.published" }, headers = new Dictionary<string, string> { ["Authorization"] = "***" } });
                 resaved.StatusCode.ShouldBe(HttpStatusCode.OK, await TextAsync(resaved));
                 (await RawAsync(before, "headers", saved))!.ShouldNotStartWith("{", customMessage: "a write protects them");
             }
@@ -174,7 +174,7 @@ public sealed class WebhookSecretTests
         var webhook = new Uri($"{Root}/{id:D}", UriKind.Relative);
         var rotatedAt = host.Time.GetUtcNow();
 
-        using var rotated = await client.PutAsJsonAsync(webhook, new { name = "rotated", url, events = new List<string> { "content.published" }, secret = New }, Token);
+        using var rotated = await ChangeAsync(client, webhook, new { name = "rotated", url, events = new List<string> { "content.published" }, secret = New });
         rotated.StatusCode.ShouldBe(HttpStatusCode.OK, await TextAsync(rotated));
         JsonNode.Parse(await TextAsync(rotated))!["previousSecretExpiresAt"]!.GetValue<DateTimeOffset>().ShouldBe(rotatedAt + TimeSpan.FromHours(24));
         var previous = (await RawAsync(host, "previous_secret"))!;
@@ -205,7 +205,7 @@ public sealed class WebhookSecretTests
         using var read = await client.GetAsync(webhook, Token);
         JsonNode.Parse(await TextAsync(read))!.AsObject().ContainsKey("previousSecretExpiresAt").ShouldBeFalse();
         (await RawAsync(host, "previous_secret")).ShouldNotBeNull("an ended overlap needs nothing to clear it");
-        using var saved = await client.PutAsJsonAsync(webhook, new { name = "renamed", url, events = new List<string> { "content.published" } }, Token);
+        using var saved = await ChangeAsync(client, webhook, new { name = "renamed", url, events = new List<string> { "content.published" } });
         saved.StatusCode.ShouldBe(HttpStatusCode.OK, await TextAsync(saved));
         (await RawAsync(host, "previous_secret")).ShouldBeNull("the next write drops it");
     }
@@ -219,7 +219,7 @@ public sealed class WebhookSecretTests
         var url = receiver.Url().ToString();
         var id = Id(await CreateAsync(client, new { name = "rotated", url, events = new List<string> { "content.published" }, secret = Old }));
 
-        using var rotated = await client.PutAsJsonAsync(new Uri($"{Root}/{id:D}", UriKind.Relative), new { name = "rotated", url, events = new List<string> { "content.published" }, secret = New }, Token);
+        using var rotated = await ChangeAsync(client, new Uri($"{Root}/{id:D}", UriKind.Relative), new { name = "rotated", url, events = new List<string> { "content.published" }, secret = New });
         rotated.StatusCode.ShouldBe(HttpStatusCode.OK, await TextAsync(rotated));
         JsonNode.Parse(await TextAsync(rotated))!.AsObject().ContainsKey("previousSecretExpiresAt").ShouldBeFalse();
         (await RawAsync(host, "previous_secret")).ShouldBeNull();
@@ -247,7 +247,7 @@ public sealed class WebhookSecretTests
         object Replaced(string to, string value) => new { name = "builds", url = to, events = new List<string> { "content.published" }, headers = new Dictionary<string, string> { ["Authorization"] = value } };
         foreach (var moved in (string[])[$"http://localhost:{url.Port}/hook", other.Url().ToString()])
         {
-            using var refused = await client.PutAsJsonAsync(new Uri(webhook, UriKind.Relative), Replaced(moved, WebhookService.RedactedValue), Token);
+            using var refused = await ChangeAsync(client, new Uri(webhook, UriKind.Relative), Replaced(moved, WebhookService.RedactedValue));
             var text = await TextAsync(refused);
             refused.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity, text);
             var error = JsonNode.Parse(text)!["errors"]!.AsArray().ShouldHaveSingleItem()!;
@@ -256,7 +256,7 @@ public sealed class WebhookSecretTests
         }
 
         // Another path, query or case of the scheme keeps it.
-        using (var kept = await client.PutAsJsonAsync(new Uri(webhook, UriKind.Relative), Replaced($"HTTP://127.0.0.1:{url.Port}/other?build=1", WebhookService.RedactedValue), Token))
+        using (var kept = await ChangeAsync(client, new Uri(webhook, UriKind.Relative), Replaced($"HTTP://127.0.0.1:{url.Port}/other?build=1", WebhookService.RedactedValue)))
         {
             kept.StatusCode.ShouldBe(HttpStatusCode.OK, await TextAsync(kept));
         }
@@ -268,7 +268,7 @@ public sealed class WebhookSecretTests
         (request.Path, request.Headers["Authorization"]).ShouldBe(("/other", Token1));
 
         // Sent again, the value goes with the new host.
-        using (var moved = await client.PutAsJsonAsync(new Uri(webhook, UriKind.Relative), Replaced(other.Url().ToString(), Token2), Token))
+        using (var moved = await ChangeAsync(client, new Uri(webhook, UriKind.Relative), Replaced(other.Url().ToString(), Token2)))
         {
             moved.StatusCode.ShouldBe(HttpStatusCode.OK, await TextAsync(moved));
         }
@@ -287,7 +287,7 @@ public sealed class WebhookSecretTests
             ($"https://localhost:{port}/b", WebhookService.RedactedValue, HttpStatusCode.UnprocessableEntity),
         ])
         {
-            using var response = await client.PutAsJsonAsync(new Uri(webhook, UriKind.Relative), Replaced(to, value), Token);
+            using var response = await ChangeAsync(client, new Uri(webhook, UriKind.Relative), Replaced(to, value));
             response.StatusCode.ShouldBe(status, $"{to}: {await TextAsync(response)}");
         }
     }
@@ -316,7 +316,7 @@ public sealed class WebhookSecretTests
         body["headers"]!.AsObject().Count.ShouldBe(0);
         body["headersUnreadable"]!.GetValue<bool>().ShouldBeTrue();
 
-        using (var disabled = await client.PutAsJsonAsync(webhook, new { name = "builds", url = receiver.Url("/other").ToString(), events = new List<string> { "content.published" }, headers = new Dictionary<string, string>(), enabled = false }, Token))
+        using (var disabled = await ChangeAsync(client, webhook, new { name = "builds", url = receiver.Url("/other").ToString(), events = new List<string> { "content.published" }, headers = new Dictionary<string, string>(), enabled = false }))
         {
             disabled.StatusCode.ShouldBe(HttpStatusCode.OK, await TextAsync(disabled));
             JsonNode.Parse(await TextAsync(disabled))!["headersUnreadable"]!.GetValue<bool>().ShouldBeTrue();
@@ -324,7 +324,7 @@ public sealed class WebhookSecretTests
 
         (await RawAsync(host, "headers")).ShouldBe(unreadable);
 
-        using (var moved = await client.PutAsJsonAsync(webhook, new { name = "builds", url = other.Url().ToString(), events = new List<string> { "content.published" } }, Token))
+        using (var moved = await ChangeAsync(client, webhook, new { name = "builds", url = other.Url().ToString(), events = new List<string> { "content.published" } }))
         {
             var text = await TextAsync(moved);
             moved.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity, text);
@@ -333,7 +333,7 @@ public sealed class WebhookSecretTests
 
         (await RawAsync(host, "headers")).ShouldBe(unreadable);
 
-        using (var replaced = await client.PutAsJsonAsync(webhook, new { name = "builds", url = other.Url().ToString(), events = new List<string> { "content.published" }, headers = new Dictionary<string, string> { ["Authorization"] = Token2 } }, Token))
+        using (var replaced = await ChangeAsync(client, webhook, new { name = "builds", url = other.Url().ToString(), events = new List<string> { "content.published" }, headers = new Dictionary<string, string> { ["Authorization"] = Token2 } }))
         {
             var text = await TextAsync(replaced);
             replaced.StatusCode.ShouldBe(HttpStatusCode.OK, text);
@@ -352,19 +352,41 @@ public sealed class WebhookSecretTests
     public async Task AKeptHeaderIsWrittenWithTheUrlItWasCheckedAgainst()
     {
         await using var receiver = await TestReceiver.StartAsync();
-        var moved = new MoveBeforeUpdate("https://elsewhere.example/hook");
+        var moved = new ChangeBeforeUpdate("url = 'https://elsewhere.example/hook'");
         await using var host = Host().Configure(cms => cms.Services.ConfigureDbContext<PluginDbContext<WebhooksPlugin>>(options => options.AddInterceptors(moved)));
         using var client = await AdminAsync(host);
         var url = receiver.Url().ToString();
         var id = Id(await CreateAsync(client, new { name = "builds", url, events = new List<string> { "content.published" }, headers = new Dictionary<string, string> { ["Authorization"] = Token1 } }));
 
         moved.Armed = true;
-        using var kept = await client.PutAsJsonAsync(new Uri($"{Root}/{id:D}", UriKind.Relative), new { name = "builds", url, events = new List<string> { "content.published" }, headers = new Dictionary<string, string> { ["Authorization"] = WebhookService.RedactedValue } }, Token);
+        using var kept = await ChangeAsync(client, new Uri($"{Root}/{id:D}", UriKind.Relative), new { name = "builds", url, events = new List<string> { "content.published" }, headers = new Dictionary<string, string> { ["Authorization"] = WebhookService.RedactedValue } });
         kept.StatusCode.ShouldBe(HttpStatusCode.OK, await TextAsync(kept));
         moved.Armed.ShouldBeFalse("the other write ran before this one's update");
 
         await using var scope = host.Services.CreateAsyncScope();
         (await scope.ServiceProvider.GetRequiredService<PluginDbContext<WebhooksPlugin>>().Set<Webhook>().AsNoTracking().SingleAsync(webhook => webhook.Id == id, Token)).Url.ShouldBe(url);
+    }
+
+    // The version is the row's concurrency token, so a write that commits between the read and the save makes the save
+    // change nothing and answer 412, as a stale If-Match does.
+    [Fact]
+    public async Task AWriteThatCommitsBetweenTheReadAndTheSaveMakesItAConflict()
+    {
+        var changed = new ChangeBeforeUpdate("version = version + 1");
+        await using var host = Host().Configure(cms => cms.Services.ConfigureDbContext<PluginDbContext<WebhooksPlugin>>(options => options.AddInterceptors(changed)));
+        using var client = await AdminAsync(host);
+        var id = Id(await CreateAsync(client, new { name = "builds", url = "https://example.com/hooks", events = new List<string> { "content.published" } }));
+
+        changed.Armed = true;
+        using var refused = await ChangeAsync(client, new Uri($"{Root}/{id:D}", UriKind.Relative), new { name = "renamed", url = "https://example.com/hooks", events = new List<string> { "content.published" } });
+
+        refused.StatusCode.ShouldBe(HttpStatusCode.PreconditionFailed, await TextAsync(refused));
+        (await CodeAsync(refused)).ShouldBe(WebhookErrorCodes.VersionConflict);
+        changed.Armed.ShouldBeFalse("the other write ran before this one's update");
+        await using var scope = host.Services.CreateAsyncScope();
+        var stored = await scope.ServiceProvider.GetRequiredService<PluginDbContext<WebhooksPlugin>>().Set<Webhook>().AsNoTracking().SingleAsync(webhook => webhook.Id == id, Token);
+        // The other write ran in the save's transaction, which the refusal rolled back with it.
+        (stored.Name, stored.Version).ShouldBe(("builds", 1));
     }
 
     [Fact]
@@ -402,8 +424,8 @@ public sealed class WebhookSecretTests
         public string? PreviousSecret { get; set; }
     }
 
-    // Moves the webhook to another URL just before the next update of it, as a PUT that commits in between would.
-    private sealed class MoveBeforeUpdate(string url) : DbCommandInterceptor
+    // Changes the webhook, by the SET clause given, just before the next update of it, as a write that commits in between would.
+    private sealed class ChangeBeforeUpdate(string set) : DbCommandInterceptor
     {
         public bool Armed { get; set; }
 
@@ -429,7 +451,7 @@ public sealed class WebhookSecretTests
             Armed = false;
             await using var other = command.Connection!.CreateCommand();
             other.Transaction = command.Transaction;
-            other.CommandText = $"UPDATE cms_webhooks_subscription SET url = '{url}'";
+            other.CommandText = $"UPDATE cms_webhooks_subscription SET {set}";
             await other.ExecuteNonQueryAsync(cancellationToken);
         }
     }

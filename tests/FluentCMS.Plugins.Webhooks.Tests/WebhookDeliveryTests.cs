@@ -173,7 +173,7 @@ public sealed class WebhookDeliveryTests(WebhookFixture hosts) : IClassFixture<W
         await articles.PublishAsync((await articles.CreateAsync(new Article { Title = "Paused" }, Token)).Id, cancellationToken: Token);
         await PumpAsync(host);
 
-        using var disabled = await client.PutAsJsonAsync(new Uri($"/api/management/v1/webhooks/{Id(webhook):D}", UriKind.Relative), new { name = "paused", url, events = new List<string> { "content.published" }, enabled = false }, Token);
+        using var disabled = await ChangeAsync(client, new Uri($"/api/management/v1/webhooks/{Id(webhook):D}", UriKind.Relative), new { name = "paused", url, events = new List<string> { "content.published" }, enabled = false });
         disabled.StatusCode.ShouldBe(HttpStatusCode.OK, await TextAsync(disabled));
         host.Time.Advance(TimeSpan.FromMinutes(1));
         (await RunDueJobsAsync(host)).ShouldBe(1);

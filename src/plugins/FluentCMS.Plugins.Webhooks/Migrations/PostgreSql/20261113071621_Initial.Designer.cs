@@ -95,6 +95,11 @@ namespace FluentCMS.Plugins.Webhooks.Migrations.PostgreSql
                         .HasColumnType("character varying(2048)")
                         .HasColumnName("url");
 
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
                     b.HasKey("Id");
 
                     b.HasIndex("SiteId", "Name")

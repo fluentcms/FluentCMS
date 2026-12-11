@@ -15,6 +15,7 @@ public static class EntityVersions
     /// <summary>The header that carries the version a write was based on.</summary>
     public const string IfMatchHeader = "If-Match";
 
+    internal const string IfMatchRequired = "FCMS3130";
     internal const string IfMatchInvalid = "FCMS3131";
 
     /// <summary>
@@ -25,6 +26,18 @@ public static class EntityVersions
     /// <returns>The version, or <see langword="null"/>.</returns>
     /// <exception cref="ValidationException">The header holds more than one tag, or a tag that is not a version.</exception>
     public static int? IfMatch(HttpRequest request) => Read(request, allowAny: true);
+
+    /// <summary>
+    /// The version a write was based on, from <c>If-Match</c>, for a write that replaces the whole record, as a save of an
+    /// entry or of settings: without the header it is refused with a 428, and <c>*</c> is refused. A weak tag is read as a
+    /// strong one.
+    /// </summary>
+    /// <param name="request">The request.</param>
+    /// <returns>The version.</returns>
+    /// <exception cref="ValidationException">The header is missing, holds more than one tag, or a tag that is not a version.</exception>
+    public static int RequiredIfMatch(HttpRequest request) =>
+        Read(request, allowAny: false)
+            ?? throw new ValidationException([new ValidationError(IfMatchHeader, IfMatchRequired, $"The write needs the version it was based on, as {IfMatchHeader}: \"<version>\".")]);
 
     /// <summary>Gives a version as the <c>ETag</c> of a response.</summary>
     /// <param name="response">The response.</param>

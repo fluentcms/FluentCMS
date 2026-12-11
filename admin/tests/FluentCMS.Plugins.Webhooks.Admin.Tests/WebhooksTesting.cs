@@ -137,7 +137,8 @@ internal sealed class FakeSchema(Func<string, string>? label = null) : IAdminSch
 // The webhooks routes as the server answers them, over webhooks in memory. A header's value never comes back: an answer gives
 // *** for each, and *** sent in a PUT keeps the stored value only while the URL keeps its scheme, host and port, else it is
 // refused with FCMS1560 on headers.{name}. A create without a secret answers Secret. A ping or a redelivery queues a
-// delivery that the next read of the log shows with the result Outcome gives it.
+// delivery that the next read of the log shows with the result Outcome gives it. A webhook has a version that each change
+// moves on: a PUT needs it as If-Match (428 without, 412 when another), and enable and disable check it when sent.
 internal sealed class FakeWebhooks : IManagementApi
 {
     public Dictionary<Guid, JsonObject> Webhooks { get; } = [];
@@ -179,10 +180,18 @@ internal sealed class FakeWebhooks : IManagementApi
             ["createdBy"] = Guid.Empty,
             ["updatedAt"] = "2026-11-20T08:00:00+00:00",
             ["updatedBy"] = Guid.Empty,
+            ["version"] = 1,
         };
         Headers[id] = headers ?? [];
         Deliveries[id] = [];
         return id;
+    }
+
+    // A change made elsewhere, as by another user: the name changes and the version moves on.
+    public void ChangeElsewhere(Guid id, string name)
+    {
+        Webhooks[id]["name"] = name;
+        Moved(Webhooks[id]);
     }
 
     public JsonObject AddDelivery(Guid webhook, string @event, string state, int? status, string? response = null, string? error = null, Guid? deliveryId = null, int attempt = 1)
@@ -227,7 +236,8 @@ internal sealed class FakeWebhooks : IManagementApi
             ("GET", ["webhooks"]) => new JsonObject { ["items"] = new JsonArray([.. Webhooks.Values.OrderBy(item => (string)item["name"]!, StringComparer.Ordinal).Select(Redacted)]) },
             ("POST", ["webhooks"]) => Create(request.Body!.AsObject()),
             ("GET", ["webhooks", var id]) => Redacted(Webhook(Guid.Parse(id))),
-            ("PUT", ["webhooks", var id]) => Update(Guid.Parse(id), request.Body!.AsObject()),
+            ("PUT", ["webhooks", var id]) => Update(Guid.Parse(id), request.Body!.AsObject(), request.IfMatch),
+            ("POST", ["webhooks", var id, var action]) when action is "enable" or "disable" => Switch(Guid.Parse(id), action == "enable", request.IfMatch),
             ("DELETE", ["webhooks", var id]) => Delete(Guid.Parse(id)),
             ("GET", ["webhooks", var id, "deliveries"]) => Log(Guid.Parse(id), parts[1]),
             ("POST", ["webhooks", var id, "ping"]) => Queue(Guid.Parse(id), "ping", "{\"event\":\"ping\"}"),
@@ -275,9 +285,10 @@ internal sealed class FakeWebhooks : IManagementApi
         return answer;
     }
 
-    private JsonObject Update(Guid id, JsonObject body)
+    private JsonObject Update(Guid id, JsonObject body, string? ifMatch)
     {
         var webhook = Webhook(id);
+        Expect(webhook, ifMatch ?? throw WebhooksTestContext.Problem(428, "FCMS3130"));
         var stored = Headers[id];
         var url = body["url"]!.GetValue<string>();
         var sameOrigin = SameOrigin((string)webhook["url"]!, url);
@@ -330,8 +341,36 @@ internal sealed class FakeWebhooks : IManagementApi
             webhook["previousSecretExpiresAt"] = "2999-01-01T00:00:00+00:00";
         }
 
+        Moved(webhook);
         return Redacted(webhook);
     }
+
+    private JsonObject Switch(Guid id, bool enabled, string? ifMatch)
+    {
+        var webhook = Webhook(id);
+        if (ifMatch is not null)
+        {
+            Expect(webhook, ifMatch);
+        }
+
+        if ((bool)webhook["enabled"]! != enabled)
+        {
+            webhook["enabled"] = enabled;
+            Moved(webhook);
+        }
+
+        return Redacted(webhook);
+    }
+
+    private static void Expect(JsonObject webhook, string ifMatch)
+    {
+        if (ifMatch != webhook["version"]!.ToJsonString())
+        {
+            throw WebhooksTestContext.Problem(412, "FCMS3105");
+        }
+    }
+
+    private static void Moved(JsonObject webhook) => webhook["version"] = (int)webhook["version"]! + 1;
 
     private JsonObject Delete(Guid id)
     {
