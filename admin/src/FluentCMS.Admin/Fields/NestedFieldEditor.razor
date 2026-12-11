@@ -306,7 +306,7 @@
 
     private RenderFragment List => __builder =>
     {
-        <FlSortableList TItem="NestedItem" id="@listId" Label="@Label" Items="@Listed" ItemsChanged="ReorderedAsync" ReadOnly="@ReadOnly"
+        <FlSortableList TItem="NestedItem" id="@listId" class="fl-sortable-list--wrap" Label="@Label" Items="@Listed" ItemsChanged="ReorderedAsync" ReadOnly="@ReadOnly"
                         ItemId="@(item => item.Key)" ItemLabel="@(item => PositionOf(item) is var at and >= 0 ? NameOf(at) : item.Key)">
             <ItemTemplate>@Item(context)</ItemTemplate>
         </FlSortableList>

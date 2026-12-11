@@ -26,7 +26,7 @@ Open `index.html` from the file system. No server, no build, no network: every p
 
 | File | What it is |
 | --- | --- |
-| `assets/fluentcms-components.css` | The stylesheet of FluentCMS.Components 0.1.0-preview.7, the version the admin pins, byte for byte: `staticwebassets/fluentcms-components.css` of the package `fluentcms.components.0.1.0-preview.7.nupkg` from nuget.org (278,961 bytes, SHA-256 `b7c7a3ffb483639279dbc436a2c976cdb56460b68c83e0126c5a8a7367741e5d`). [The stylesheet of the library](#the-stylesheet-of-the-library) says how to replace it. |
+| `assets/fluentcms-components.css` | The stylesheet of FluentCMS.Components 0.1.0-preview.8, the version the admin pins, byte for byte: `staticwebassets/fluentcms-components.css` of the package `fluentcms.components.0.1.0-preview.8.nupkg` from nuget.org (278,961 bytes, SHA-256 `b7c7a3ffb483639279dbc436a2c976cdb56460b68c83e0126c5a8a7367741e5d`). [The stylesheet of the library](#the-stylesheet-of-the-library) says how to replace it. |
 | `design.css` | What the screens need and the library lacks. Every rule is listed under [Rules of design.css](#rules-of-designcss) for the lists under [Rules of design.css for the lists](#rules-of-designcss-for-the-lists), for the entry editor under [Rules of design.css for the editor](#rules-of-designcss-for-the-editor), for slice S4 under [Rules of design.css for S4](#rules-of-designcss-for-s4), and for its media screens under [Rules of design.css for the media screens](#rules-of-designcss-for-the-media-screens). The rules that wait for the library are under [The stylesheet of the library](#the-stylesheet-of-the-library). |
 | `assets/mockups.css`, `assets/mockups.js` | The chrome of the mockup pages: the bar, the index, the frames of the narrow pages, the switch between the states of a page, and the dashed note that stands for a part another slice or another file draws. No part of the admin. |
 | `assets/sample-spring.svg`, `assets/sample-lisbon.svg` | Two invented pictures that stand for files of the media half. |
@@ -38,7 +38,7 @@ The icons are the library's own set (Lucide). A page inlines the symbols it uses
 
 ## The stylesheet of the library
 
-The mockups were drawn on 0.1.0-preview.1 and moved to 0.1.0-preview.3 with issue #3809, to 0.1.0-preview.5 with issue #3884, and to 0.1.0-preview.7 with issue #3916. The copy in `assets/` is never edited.
+The mockups were drawn on 0.1.0-preview.1 and moved to 0.1.0-preview.3 with issue #3809, to 0.1.0-preview.5 with issue #3884, to 0.1.0-preview.7 with issue #3916, and to 0.1.0-preview.8 with issue #3978. The copy in `assets/` is never edited.
 
 To replace it at the next preview:
 
@@ -79,6 +79,10 @@ With 0.1.0-preview.5:
 With 0.1.0-preview.7:
 
 - The stylesheet only adds rules (`fl-label`, `fl-truncate`, `fl-card__intro` in a padded card, `fl-sortable-list--wrap`, the page count of a pager, the text and the refused cell of a checkbox grid), and no page uses them yet, so no screen looks different. The stand-ins move to them in the areas of #3916.
+
+With 0.1.0-preview.8:
+
+- The stylesheet is the same file, byte for byte, as that of 0.1.0-preview.7, so no screen looks different.
 
 ## The screens
 
