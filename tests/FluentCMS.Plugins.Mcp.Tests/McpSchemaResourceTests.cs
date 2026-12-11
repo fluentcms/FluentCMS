@@ -65,7 +65,7 @@ public sealed class McpSchemaResourceTests(McpSiteFixture fixture) : IClassFixtu
         var schema = await RefusalAsync(client, McpSiteResources.Schema);
         var type = await RefusalAsync(client, "fluentcms://schema/article");
 
-        resources.ShouldAllBe(resource => !resource.Uri.StartsWith("fluentcms://", StringComparison.Ordinal));
+        resources.ShouldAllBe(resource => !resource.Uri.StartsWith("fluentcms://", StringComparison.Ordinal) || resource.Uri.StartsWith(McpDocumentationResources.Prefix, StringComparison.Ordinal));
         templates.ShouldAllBe(template => !template.UriTemplate.StartsWith("fluentcms://", StringComparison.Ordinal));
         schema.ShouldContain("FCMS3103");
         type.ShouldContain("FCMS3103");

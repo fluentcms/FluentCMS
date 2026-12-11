@@ -15,6 +15,7 @@ on:
       - CHANGELOG.md
       - CONTRIBUTING.md
       - eng/docs-openapi.cs
+      - eng/docs-llms.cs
       - templates/README.md
       - "templates/*/README.md"
       - src/FluentCMS.Cli/README.md
@@ -40,6 +41,7 @@ on:
       - CHANGELOG.md
       - CONTRIBUTING.md
       - eng/docs-openapi.cs
+      - eng/docs-llms.cs
       - templates/README.md
       - "templates/*/README.md"
       - src/FluentCMS.Cli/README.md
@@ -161,6 +163,17 @@ jobs:
 
       - name: Build the site
         run: dotnet docfx docfx.json --warningsAsErrors
+
+      # llms.txt, llms-full.txt and the Markdown of each page beside its HTML (spec 11.8), from the tables of contents.
+      - name: Write the documentation for agents
+        shell: bash
+        env:
+          FOLDER: ${{ steps.folder.outputs.folder }}
+        run: |
+          # A release links the files of its tag on GitHub; next and a pull request, those of main.
+          release=()
+          if [ -n "$FOLDER" ] && [ "$FOLDER" != next ]; then release=(--release "$FOLDER"); fi
+          dotnet run eng/docs-llms.cs -- site artifacts/docs/site "${release[@]}"
 
       - name: Upload the site
         if: steps.folder.outputs.folder != ''

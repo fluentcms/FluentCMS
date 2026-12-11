@@ -36,6 +36,9 @@ public sealed class McpOptions
     // The characters of a text that a list shows before it shortens it. {type}_get reads it whole.
     public int MaxListTextLength { get; set; } = 500;
 
+    // Whether the documentation of this version is served as resources, fluentcms://docs/{path}.
+    public bool Documentation { get; set; } = true;
+
     // The tool calls a client may make in a minute.
     public McpCallLimitOptions Limits { get; set; } = new();
 

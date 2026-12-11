@@ -50,6 +50,13 @@ dotnet docfx docfx.json --serve
 
 Without the REST pages, this build reports two warnings, for the links of `docs/rest-api.md` to `rest/delivery.html` and `rest/management.html`. To build them as well, run the workflow's steps **Get the OpenAPI document** and **Make the REST pages** first, which put them in `docs/rest/`; then `dotnet docfx docfx.json --warningsAsErrors` builds the site as CI does. `docs/api/` and `docs/rest/` are generated and ignored by git.
 
+After DocFX, `eng/docs-llms.cs` writes the documentation for agents from the same tables of contents: `llms.txt`, `llms-full.txt` and the Markdown of each published page beside its HTML. It fails when a table of contents names a page that `docfx.json` does not publish, and `DocsForAgentsTests` checks that both files hold every page of the tables of contents and no other. Its `mcp` mode writes the same pages to `artifacts/docs/mcp`, which the MCP plugin embeds when the folder is there at its build; the `Pack` job of CI, the Compose workflow and the Publish workflow run it before they build the package or the image, whose Dockerfile copies the file when it is there, and `eng/check-packages.cs` fails a package of the plugin without them. A release passes `--release <version>`, so that a link to a file the site does not publish goes to the tag on GitHub, not to `main`, and a link of the plugin's pages to the site goes to the folder of the version, not to `/next/`. To write them after a local build of the site, and for a local build of the plugin:
+
+```bash
+dotnet run eng/docs-llms.cs -- site artifacts/docs/site
+dotnet run eng/docs-llms.cs -- mcp artifacts/docs/mcp
+```
+
 ### Feature branches and validation
 
 For a batch of related issues, create a branch such as `feature/media` from `main`. Each issue branches from it and opens its pull request back into it. The `Feature CI` workflow builds the whole solution on Linux and Windows and runs the fast tests, the same as the Windows job of `CI`: SDK unit tests, core unit tests, architecture tests, the admin's component tests and, on Linux only, those of its six halves, the tool's tests and the host's commands on SQLite, and Markdown lint. The rest of the integration tests, the data, host and plugin tests, packaging and the templates job run in full CI.

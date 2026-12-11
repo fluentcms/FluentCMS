@@ -23,6 +23,17 @@
     <PackageReference Include="System.Security.Cryptography.Pkcs" PrivateAssets="all" />
   </ItemGroup>
 
+  <!-- The documentation of this version, which eng/docs-llms.cs writes in its mcp mode. The pack steps of CI and Publish
+       run it first, and eng/check-packages.cs fails a package without it. A build without the folder serves no
+       documentation, so the ordinary build of the plugin does not depend on the docs build. -->
+  <PropertyGroup>
+    <FluentCmsDocsFile>$(MSBuildThisFileDirectory)../../../artifacts/docs/mcp/docs.json.gz</FluentCmsDocsFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="$(FluentCmsDocsFile)" LogicalName="FluentCMS.Plugins.Mcp.docs.json.gz" Condition="Exists('$(FluentCmsDocsFile)')" />
+  </ItemGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="FluentCMS.Plugins.Mcp.Tests" />
     <InternalsVisibleTo Include="FluentCMS.Data.Tests" />
