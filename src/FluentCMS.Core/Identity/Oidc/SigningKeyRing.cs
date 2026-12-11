@@ -251,14 +251,15 @@ internal sealed class KeyChangeTokenSource<TOptions> : IOptionsChangeTokenSource
 }
 
 // Reads the keys again when this instance's copy is 30 seconds old, before the request is authenticated against them. The
-// probes, the docs and the static files a surface marks are never authenticated (ApiAuthenticationMiddleware), so they
-// neither read nor wait for a read: a database that hangs must not hold /health/live for its timeout.
+// probes and the static files a surface marks are never authenticated (ApiAuthenticationMiddleware), so they neither read
+// nor wait for a read: a database that hangs must not hold /health/live for its timeout. The docs read, since a host may
+// put a bearer policy on them (#3609).
 internal sealed class SigningKeyRefreshMiddleware(RequestDelegate next, SigningKeyRing ring)
 {
     public Task InvokeAsync(HttpContext context)
     {
         var endpoint = context.GetEndpoint();
-        if (FluentCmsSurfaceMetadata.IsHealth(endpoint) || FluentCmsSurfaceMetadata.IsDocs(endpoint) || PreAuthRateLimiter.LimitOf(context) == PreAuthLimit.StaticFiles)
+        if (FluentCmsSurfaceMetadata.IsHealth(endpoint) || PreAuthRateLimiter.LimitOf(context) == PreAuthLimit.StaticFiles)
         {
             return next(context);
         }

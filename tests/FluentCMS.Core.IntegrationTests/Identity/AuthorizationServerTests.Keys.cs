@@ -13,7 +13,9 @@ using FluentCMS.Core.Storage;
 using FluentCMS.Jobs;
 using FluentCMS.Sites;
 using FluentCMS.Testing;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
@@ -562,6 +564,40 @@ public sealed partial class AuthorizationServerTests
         await KeySetAsync(client);
         failure.Failed.ShouldBe(1);
         logs.Entries.Count(entry => entry.EventId.Id == OidcLog.KeysNotReadId).ShouldBe(1);
+    }
+
+    // A host may put a bearer policy on the docs, so a request to them reads the keys as any authenticated one does (#3609).
+    [Fact]
+    public async Task ARequestToTheDocsReadsTheKeys()
+    {
+        var failure = new SigningKeyReadFailure();
+        await using var host = NewHost()
+            .Configure(cms =>
+            {
+                cms.OpenApi.Enabled = true;
+                cms.Services.ConfigureDbContext<SystemDbContext>(options => options.AddInterceptors(failure));
+            })
+            .WithServices(services => services.AddSingleton<IStartupFilter, MapsTheDocs>());
+        using var client = host.CreateSecureClient();
+        await KeySetAsync(client);
+        failure.Fails = true;
+        host.Time.Advance(SigningKeyRing.ReadInterval);
+
+        using (var document = await client.GetAsync("/openapi/v1.json", Token))
+        {
+            document.StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        failure.Failed.ShouldBe(1);
+    }
+
+    private sealed class MapsTheDocs : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            next(app);
+            app.UseEndpoints(endpoints => endpoints.MapFluentCmsOpenApi());
+        };
     }
 
     [Fact]
