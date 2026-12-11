@@ -295,7 +295,7 @@
         }
         catch (Exception exception) when (McpProblems.IsChanged(exception))
         {
-            (saveError, saveChanged) = (L["Mcp.Instructions.Changed"], true);
+            (saveError, saveChanged) = (L["Mcp.Instructions.ChangedElsewhere"], true);
         }
         catch (Exception exception) when (McpProblems.IsFailure(exception))
         {

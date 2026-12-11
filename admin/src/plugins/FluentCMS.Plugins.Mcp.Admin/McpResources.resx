@@ -294,7 +294,7 @@
   <data name="Mcp.Instructions.Remove" xml:space="preserve">
     <value>Remove…</value>
   </data>
-  <data name="Mcp.Instructions.Changed" xml:space="preserve">
+  <data name="Mcp.Instructions.ChangedElsewhere" xml:space="preserve">
     <value>The text was changed elsewhere after you opened it, so your changes were not saved. Close the dialog and open it again to start from the text as it is now.</value>
   </data>
   <data name="Mcp.Instructions.SaveFailed" xml:space="preserve">
