@@ -130,6 +130,7 @@ public sealed class UserPageTests : UsersTestContext
         app.WaitForAssertion(() => Card(app, "Sessions").QuerySelectorAll(".fl-sortable-list__item").ShouldHaveSingleItem());
 
         StartingWith(Card(app, "Sessions"), "End the session of Admin").Click();
+        Bodies(HttpMethod.Delete, $"users/{Grace:D}/sessions/{Session:D}").ShouldBeEmpty();
         Button(Dialog(app, "sessions-end-session-dialog").Find("dialog"), "End the session").Click();
 
         app.WaitForAssertion(() => Toasts(app).ShouldContain("The session of Admin was ended."));
