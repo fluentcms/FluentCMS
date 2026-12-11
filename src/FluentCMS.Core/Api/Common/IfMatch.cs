@@ -10,9 +10,7 @@ internal static class IfMatch
     public const string Header = EntityVersions.IfMatchHeader;
 
     // For a write that needs the version, such as a save.
-    public static int Required(HttpRequest request) =>
-        EntityVersions.Read(request, allowAny: false)
-            ?? throw new ValidationException([new ValidationError(Header, PreconditionErrorCodes.IfMatchRequired, $"The write needs the version it was based on, as {Header}: \"<version>\".")]);
+    public static int Required(HttpRequest request) => EntityVersions.RequiredIfMatch(request);
 
     // For a write that may name the version it reviewed; none, or *, is whatever the stored version is.
     public static int? Optional(HttpRequest request) => EntityVersions.Read(request, allowAny: true);

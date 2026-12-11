@@ -59,6 +59,19 @@ internal static class WebhookTesting
         return JsonNode.Parse(text)!;
     }
 
+    // A PUT of the webhook based on the version a read finds now, as a client that read it first sends.
+    public static async Task<HttpResponseMessage> ChangeAsync(HttpClient client, Uri webhook, object body)
+    {
+        using var read = await client.GetAsync(webhook, Token);
+        using var request = new HttpRequestMessage(HttpMethod.Put, webhook) { Content = JsonContent.Create(body) };
+        if (read.Headers.ETag is { } tag)
+        {
+            request.Headers.IfMatch.Add(tag);
+        }
+
+        return await client.SendAsync(request, Token);
+    }
+
     public static Guid Id(JsonNode node, string name = "id") => Guid.Parse(node[name]!.GetValue<string>());
 
     // Rounds of the outbox and the due jobs until neither has anything left. Counts the deliveries, as RunDueJobsAsync does.

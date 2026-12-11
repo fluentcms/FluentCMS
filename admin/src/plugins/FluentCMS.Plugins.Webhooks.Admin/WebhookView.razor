@@ -82,7 +82,7 @@
                 </div>
                 <div class="fl-page-header__actions">
                     <FlButton Icon="FlIcons.Send" Disabled="@busy" OnClick="PingAsync">@L["Webhooks.Log.Ping"]</FlButton>
-                    <FlButton Icon="FlIcons.Pencil" aria-haspopup="dialog" Disabled="@Held" OnClick="@(() => (changing, changedGone) = (true, false))">@L["Webhooks.List.Change"]</FlButton>
+                    <FlButton Icon="FlIcons.Pencil" aria-haspopup="dialog" Disabled="@Held" OnClick="@(() => (changing, changedGone, changedElsewhere) = (true, false, false))">@L["Webhooks.List.Change"]</FlButton>
                     <FlButton Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.EllipsisVertical" Label="@L["Webhooks.Webhook.More"]" popovertarget="webhook-menu" aria-haspopup="menu" />
                     <FlMenu id="webhook-menu" Label="@L["Webhooks.Webhook.More"]" Align="FlAlign.End">
                         <FlMenuItem Icon="FlIcons.KeyRound" aria-haspopup="dialog" Disabled="@Held" OnClick="@(() => Ask(Change.Rotate))">@L["Webhooks.Rotate.Action"]</FlMenuItem>
@@ -133,7 +133,7 @@
                         <div class="fl-stack fl-stack--gap-4">
                             @if (factsAlert is { } refusal)
                             {
-                                <FlAlert Tone="@(factsGone ? FlTone.Warning : FlTone.Danger)" Assertive>
+                                <FlAlert Tone="@(factsGone || factsChanged ? FlTone.Warning : FlTone.Danger)" Assertive>
                                     <span>@refusal</span>
                                     @if (factsGone)
                                     {
@@ -187,7 +187,7 @@
             </div>
         </div>
 
-        <WebhookForm Open="@changing" Webhook="@shown" OnSaved="Saved" OnClose="CloseChangeAsync" OnGone="@(() => changedGone = true)" BusyChanged="@(value => saving = value)" />
+        <WebhookForm Open="@changing" Webhook="@shown" OnSaved="Saved" OnClose="CloseChangeAsync" OnGone="@(() => changedGone = true)" OnChanged="@(() => changedElsewhere = true)" BusyChanged="@(value => saving = value)" />
 
         <FlDrawer id="webhook-attempt-drawer" Size="FlSize.Large" Title="@(opened is { } title ? L["Webhooks.Log.AttemptTitle", title.Event, WebhookTexts.Number(title.Attempt)].Value : L["Webhooks.Log.Heading"].Value)"
                   Open="@(opened is not null)" OpenChanged="@(open => { if (!open) opened = null; })" Footer="@AttemptButtons">
@@ -295,8 +295,10 @@
     private FlTone logAlertTone = FlTone.Danger;
     private string? factsAlert;
     private bool factsGone;
+    private bool factsChanged;
     private bool changing;
     private bool changedGone;
+    private bool changedElsewhere;
     private WebhookDeliveryRecord? opened;
     private Change? asked;
     private string? dialogError;
@@ -563,7 +565,7 @@
         Announcer.Announce(text, tone == FlTone.Danger ? AnnouncementPoliteness.Assertive : AnnouncementPoliteness.Polite);
     }
 
-    // The whole webhook, as read again, is sent with Enabled changed; its headers keep their values, since the address is the same.
+    // Only the switch is sent, based on the version shown; a change made elsewhere meanwhile is refused, said, and read again.
     private async Task ToggleAsync(bool on)
     {
         if (Held || webhook is not { } current)
@@ -571,10 +573,10 @@
             return;
         }
 
-        (busy, factsAlert, factsGone) = (true, null, false);
+        (busy, factsAlert, factsGone, factsChanged) = (true, null, false, false);
         try
         {
-            webhook = await Api.ToggleWebhookAsync(current.Id, on, Closing);
+            webhook = await Api.ToggleWebhookAsync(current, on, Closing);
             Toasts.Show(new FlToastMessage { Title = L[on ? "Webhooks.List.TurnedOn" : "Webhooks.List.TurnedOff", current.Name], Tone = FlTone.Success });
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
@@ -584,6 +586,10 @@
         {
             (factsAlert, factsGone) = (L["Webhooks.List.Gone", current.Name], true);
         }
+        catch (Exception exception) when (WebhookProblems.IsChanged(exception))
+        {
+            (factsAlert, factsChanged) = (L["Webhooks.List.Changed", current.Name], true);
+        }
         catch (Exception exception) when (WebhookProblems.IsFailure(exception))
         {
             factsAlert = L[WebhookProblems.IsForbidden(exception) ? "Webhooks.List.Forbidden" : "Webhooks.List.ToggleFailed", current.Name];
@@ -591,6 +597,31 @@
         finally
         {
             busy = false;
+        }
+
+        if (factsChanged)
+        {
+            await ReadAgainAsync();
+        }
+    }
+
+    // The webhook as it is now, after a change was refused for one made elsewhere; the log is left as it is.
+    private async Task ReadAgainAsync()
+    {
+        try
+        {
+            webhook = await Api.GetWebhookAsync(Id, Closing);
+        }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (WebhookProblems.IsGone(exception))
+        {
+            (webhook, state) = (null, State.NotFound);
+        }
+        catch (Exception exception) when (WebhookProblems.IsFailure(exception))
+        {
+            // The page keeps what it showed; the next change is refused again until a read succeeds.
         }
     }
 
@@ -600,7 +631,8 @@
         Toasts.Show(new FlToastMessage { Title = L["Webhooks.List.Saved", saved.Webhook.Name], Tone = FlTone.Success });
     }
 
-    // A webhook deleted while its drawer was open is read again once the drawer closes, and shows as not found.
+    // A webhook deleted while its drawer was open is read again once the drawer closes, and shows as not found; one changed
+    // elsewhere is read again then too, so that the form keeps what was typed while it is open.
     private async Task CloseChangeAsync()
     {
         changing = false;
@@ -608,6 +640,11 @@
         {
             changedGone = false;
             await ReadAsync();
+        }
+        else if (changedElsewhere)
+        {
+            changedElsewhere = false;
+            await ReadAgainAsync();
         }
     }
 
@@ -635,7 +672,7 @@
         await RotatingChanged.InvokeAsync(true);
         try
         {
-            webhook = await Api.UpdateWebhookAsync(current.Id, WebhooksApi.Toggled(current, current.Enabled) with { Secret = secret }, CancellationToken.None);
+            webhook = await Api.UpdateWebhookAsync(current.Id, current.Version, WebhooksApi.Unchanged(current) with { Secret = secret }, CancellationToken.None);
             asked = null;
 
             // A page left meanwhile shows the secret nowhere, and it is not kept for a later visit.
@@ -648,6 +685,11 @@
         catch (Exception exception) when (WebhookProblems.IsGone(exception))
         {
             (dialogError, dialogGone) = (L["Webhooks.List.Gone", current.Name], true);
+        }
+        catch (Exception exception) when (WebhookProblems.IsChanged(exception))
+        {
+            (dialogError, dialogGone) = (L["Webhooks.Secret.Changed"], true);
+            await ReadAgainAsync();
         }
         catch (Exception exception) when (WebhookProblems.IsFailure(exception))
         {

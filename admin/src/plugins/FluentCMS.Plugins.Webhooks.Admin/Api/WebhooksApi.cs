@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
@@ -7,7 +8,8 @@ namespace FluentCMS.Plugins.Webhooks.Admin.Api;
 
 // A webhook as the routes answer it, public since WebhookForm takes one. Every header's value is RedactedValue; Secret is only in the answer of a create that let
 // the server make it, and PreviousSecretExpiresAt only while the secret a rotation replaced still signs. HeadersUnreadable is
-// true while the key ring cannot read the stored headers: Headers is then empty, and a PUT without headers keeps them.
+// true while the key ring cannot read the stored headers: Headers is then empty, and a PUT without headers keeps them. Version
+// is what a change sends back as If-Match, so that one made meanwhile elsewhere is refused with a 412 rather than written over.
 public sealed record WebhookRecord
 {
     public required Guid Id { get; init; }
@@ -39,6 +41,8 @@ public sealed record WebhookRecord
     public DateTimeOffset? PreviousSecretExpiresAt { get; init; }
 
     public bool HeadersUnreadable { get; init; }
+
+    public int Version { get; init; }
 }
 
 // One attempt of a delivery; the attempts of a delivery share its DeliveryId. Request is the body sent, and Response the
@@ -117,8 +121,9 @@ internal static class WebhooksApi
     public static async Task<WebhookRecord> CreateWebhookAsync(this IManagementApi api, WebhookDraft draft, CancellationToken cancellationToken) =>
         (await api.SendAsync(Request(HttpMethod.Post, "webhooks", Body(draft)), WebhooksJsonContext.Default.WebhookRecord, cancellationToken)).Value;
 
-    public static async Task<WebhookRecord> UpdateWebhookAsync(this IManagementApi api, Guid id, WebhookDraft draft, CancellationToken cancellationToken) =>
-        (await api.SendAsync(Request(HttpMethod.Put, Webhook(id), Body(draft)), WebhooksJsonContext.Default.WebhookRecord, cancellationToken)).Value;
+    // The whole webhook, based on the version read.
+    public static async Task<WebhookRecord> UpdateWebhookAsync(this IManagementApi api, Guid id, int version, WebhookDraft draft, CancellationToken cancellationToken) =>
+        (await api.SendAsync(Request(HttpMethod.Put, Webhook(id), Body(draft), version), WebhooksJsonContext.Default.WebhookRecord, cancellationToken)).Value;
 
     public static Task DeleteWebhookAsync(this IManagementApi api, Guid id, CancellationToken cancellationToken) =>
         api.SendAsync(Request(HttpMethod.Delete, Webhook(id)), cancellationToken);
@@ -133,13 +138,13 @@ internal static class WebhooksApi
     public static async Task<Guid> PingAsync(this IManagementApi api, Guid id, CancellationToken cancellationToken) =>
         (await api.SendAsync(Request(HttpMethod.Post, $"{Webhook(id)}/ping"), WebhooksJsonContext.Default.WebhookDeliveryQueued, cancellationToken)).Value.DeliveryId;
 
-    // The webhook is read right before the PUT, so that a change made meanwhile elsewhere is not sent back over.
-    public static async Task<WebhookRecord> ToggleWebhookAsync(this IManagementApi api, Guid id, bool enabled, CancellationToken cancellationToken) =>
-        await api.UpdateWebhookAsync(id, Toggled(await api.GetWebhookAsync(id, cancellationToken), enabled), cancellationToken);
+    // Turns the webhook on or off and sends nothing else, based on the version shown.
+    public static async Task<WebhookRecord> ToggleWebhookAsync(this IManagementApi api, WebhookRecord webhook, bool enabled, CancellationToken cancellationToken) =>
+        (await api.SendAsync(Request(HttpMethod.Post, $"{Webhook(webhook.Id)}/{(enabled ? "enable" : "disable")}", version: webhook.Version), WebhooksJsonContext.Default.WebhookRecord, cancellationToken)).Value;
 
-    // The webhook as it is, with only Enabled changed: its headers go back redacted to the same URL, which keeps their values.
-    public static WebhookDraft Toggled(WebhookRecord webhook, bool enabled) =>
-        new(webhook.Name, webhook.Url, webhook.Events, webhook.Types, webhook.Headers.ToDictionary(header => header.Key, _ => RedactedValue), enabled);
+    // The webhook as it is: its headers go back redacted to the same URL, which keeps their values.
+    public static WebhookDraft Unchanged(WebhookRecord webhook) =>
+        new(webhook.Name, webhook.Url, webhook.Events, webhook.Types, webhook.Headers.ToDictionary(header => header.Key, _ => RedactedValue), webhook.Enabled);
 
     private static string Webhook(Guid id) => $"webhooks/{id:D}";
 
@@ -168,7 +173,8 @@ internal static class WebhooksApi
         return body;
     }
 
-    private static ApiRequest Request(HttpMethod method, string path, JsonNode? body = null) => new(method, path) { Body = body, NoLocale = true };
+    private static ApiRequest Request(HttpMethod method, string path, JsonNode? body = null, int? version = null) =>
+        new(method, path) { Body = body, NoLocale = true, IfMatch = version?.ToString(CultureInfo.InvariantCulture) };
 }
 
 // The answers of the routes the pages tell apart, by status, code and path only (spec 2.7).
@@ -181,6 +187,7 @@ internal static class WebhookProblems
     public const string NotFound = "FCMS1564";
     public const string DeliveryNotFound = "FCMS1565";
     public const string NameTaken = "FCMS1566";
+    public const string VersionConflict = "FCMS3105";
 
     // What a call may throw: a problem, or a server that did not answer or answered nonsense.
     public static bool IsFailure(Exception exception) =>
@@ -192,6 +199,9 @@ internal static class WebhookProblems
     public static bool IsForbidden(Exception exception) => exception is ApiProblemException { Problem.Status: 403 };
 
     public static bool IsGone(Exception exception) => Has(exception, NotFound) || exception is ApiProblemException { Problem.Status: 404 };
+
+    // A change based on a version that another change replaced meanwhile, which wrote nothing.
+    public static bool IsChanged(Exception exception) => exception is ApiProblemException { Problem.Status: 412 };
 
     // The error of a member, as name, or of an item of it, as events[2] or headers.Authorization.
     public static ApiProblemError? FieldError(ApiProblem? problem, string member) =>

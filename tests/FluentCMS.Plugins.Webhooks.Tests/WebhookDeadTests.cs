@@ -114,7 +114,7 @@ public sealed class WebhookDeadTests(WebhookFixture hosts, DisablingWebhookFixtu
         await RetryUntilDeadAsync(host);
         host.Time.Advance(TimeSpan.FromDays(1));
 
-        using (var changed = await client.PutAsJsonAsync(new Uri($"/api/management/v1/webhooks/{id:D}", UriKind.Relative), new { name = "moved", url = receiver.Url("/new").ToString(), events = new List<string> { "content.published" } }, Token))
+        using (var changed = await ChangeAsync(client, new Uri($"/api/management/v1/webhooks/{id:D}", UriKind.Relative), new { name = "moved", url = receiver.Url("/new").ToString(), events = new List<string> { "content.published" } }))
         {
             changed.StatusCode.ShouldBe(HttpStatusCode.OK);
         }

@@ -72,7 +72,7 @@
     </section>
 </div>
 
-<WebhookForm Open="@editing" Webhook="@changing" OnSaved="SavedAsync" OnClose="@(() => editing = false)" OnGone="ReadAsync" BusyChanged="SavingAsync" />
+<WebhookForm Open="@editing" Webhook="@changing" OnSaved="SavedAsync" OnClose="@(() => editing = false)" OnGone="ReadAsync" OnChanged="ReadAsync" BusyChanged="SavingAsync" />
 
 <FlDialog id="webhook-delete-dialog" Alert Size="FlSize.Small" Title="@L["Webhooks.Delete.Title", deleting?.Name ?? ""]" aria-describedby="webhook-delete-dialog-text"
           Open="@(deleting is not null)" OpenChanged="@(open => { if (!open) CancelDelete(); })">
@@ -232,7 +232,8 @@
         await ReadAsync();
     }
 
-    // The whole webhook, as read again, is sent with Enabled changed; its headers keep their values, since the address is the same.
+    // Only the switch is sent, based on the version the list shows, so a change made elsewhere since the list was read is
+    // refused, said, and shown by the list read again.
     private async Task ToggleAsync(WebhookRecord webhook, bool on)
     {
         if (Held)
@@ -243,7 +244,7 @@
         (busy, alert) = (true, null);
         try
         {
-            await Api.ToggleWebhookAsync(webhook.Id, on, Closing);
+            await Api.ToggleWebhookAsync(webhook, on, Closing);
             Say(L[on ? "Webhooks.List.TurnedOn" : "Webhooks.List.TurnedOff", webhook.Name]);
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
@@ -253,6 +254,10 @@
         catch (Exception exception) when (WebhookProblems.IsGone(exception))
         {
             Warn(L["Webhooks.List.Gone", webhook.Name], FlTone.Warning);
+        }
+        catch (Exception exception) when (WebhookProblems.IsChanged(exception))
+        {
+            Warn(L["Webhooks.List.Changed", webhook.Name], FlTone.Warning);
         }
         catch (Exception exception) when (WebhookProblems.IsFailure(exception))
         {

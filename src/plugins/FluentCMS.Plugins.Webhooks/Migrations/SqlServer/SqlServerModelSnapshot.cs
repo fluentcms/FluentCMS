@@ -92,6 +92,11 @@ namespace FluentCMS.Plugins.Webhooks.Migrations.SqlServer
                         .HasColumnType("nvarchar(2048)")
                         .HasColumnName("url");
 
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int")
+                        .HasColumnName("version");
+
                     b.HasKey("Id");
 
                     b.HasIndex("SiteId", "Name")

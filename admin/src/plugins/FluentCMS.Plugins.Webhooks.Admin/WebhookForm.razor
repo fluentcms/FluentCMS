@@ -3,8 +3,10 @@
    with its code under it (P7). Header values are secrets the server never gives back: a stored header shows no value and
    sends the redacted value, which keeps the stored one while the address keeps its scheme, host and port; once the address
    moves elsewhere the form asks for each value again (P17), and a save without them shows the server's refusal on the
-   header. Stored headers the key ring cannot read are said before a save. A refusal is a summary that links to each field (P15). A create lets the server make the secret, which is handed
-   to OnSaved to be shown once and kept nowhere else; a rotation is an act of the webhook's page (P3). *@
+   header. Stored headers the key ring cannot read are said before a save. A refusal is a summary that links to each field (P15). A change is
+   based on the version of Webhook, so one made elsewhere meanwhile is refused and said, and the form keeps what was typed.
+   A create lets the server make the secret, which is handed to OnSaved to be shown once and kept nowhere else; a rotation
+   is an act of the webhook's page (P3). *@
 @inject IManagementApi Api
 @inject IAdminSchema Schema
 @inject IAnnouncer Announcer
@@ -15,7 +17,7 @@
     <form id="webhook-form" class="fl-stack fl-stack--gap-6" novalidate @onsubmit="SaveAsync">
         @if (formError is { } refusal)
         {
-            <FlAlert Tone="@(gone ? FlTone.Warning : FlTone.Danger)" Assertive>@refusal</FlAlert>
+            <FlAlert Tone="@(gone || changed ? FlTone.Warning : FlTone.Danger)" Assertive>@refusal</FlAlert>
         }
         else if (attempted)
         {
@@ -145,6 +147,7 @@
     private string? eventsError;
     private string? formError;
     private bool gone;
+    private bool changed;
     private bool attempted;
     private ApiProblem? problem;
     private bool sentNoHeaders;
@@ -173,6 +176,10 @@
     // Raised when the webhook being changed is gone, as one deleted in another tab.
     [Parameter]
     public EventCallback OnGone { get; set; }
+
+    // Raised when a save was refused because the webhook changed elsewhere since it was read, so that the page reads it again.
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
 
     // Whether the address now goes to another scheme, host or port than the stored one, where no stored header value is kept.
     private bool Moved => Webhook is { } stored && headers.Any(row => row.Stored) && !SameOrigin(stored.Url, url);
@@ -247,7 +254,7 @@
         otherTypes = OtherTypes(webhook);
         refusedTypes.Clear();
         headers = [.. (webhook?.Headers.Keys ?? []).Select(header => new HeaderRow { Name = header, Stored = true })];
-        (nameError, urlError, eventsError, formError, gone, attempted, problem) = (null, null, null, null, false, false, null);
+        (nameError, urlError, eventsError, formError, gone, changed, attempted, problem) = (null, null, null, null, false, false, false, null);
         original = Snapshot();
     }
 
@@ -390,7 +397,7 @@
             return;
         }
 
-        (formError, gone, problem, attempted) = (null, false, null, true);
+        (formError, gone, changed, problem, attempted) = (null, false, false, null, true);
         refusedTypes.Clear();
         nameError = string.IsNullOrWhiteSpace(name) ? L["Webhooks.Form.NameRequired"].Value : null;
         urlError = string.IsNullOrWhiteSpace(url) ? L["Webhooks.Form.UrlRequired"].Value : null;
@@ -436,7 +443,7 @@
         {
             var answer = stored is null
                 ? await Api.CreateWebhookAsync(draft, CancellationToken.None)
-                : await Api.UpdateWebhookAsync(stored.Id, draft, CancellationToken.None);
+                : await Api.UpdateWebhookAsync(stored.Id, stored.Version, draft, CancellationToken.None);
             saved = new WebhookSaved(answer, stored is null ? answer.Secret : null, stored is null);
         }
         catch (Exception failure) when (WebhookProblems.IsForbidden(failure))
@@ -447,6 +454,11 @@
         {
             Refuse(L["Webhooks.Form.Gone"]);
             gone = true;
+        }
+        catch (Exception failure) when (stored is not null && WebhookProblems.IsChanged(failure))
+        {
+            Refuse(L["Webhooks.Form.Changed"]);
+            changed = true;
         }
         catch (Exception failure) when (WebhookProblems.Has(failure, WebhookProblems.NameTaken))
         {
@@ -472,6 +484,10 @@
         if (gone)
         {
             await OnGone.InvokeAsync();
+        }
+        else if (changed)
+        {
+            await OnChanged.InvokeAsync();
         }
         else if (saved is not null)
         {

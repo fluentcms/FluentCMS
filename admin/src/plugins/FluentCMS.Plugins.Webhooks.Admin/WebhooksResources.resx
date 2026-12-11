@@ -78,6 +78,9 @@
   <data name="Webhooks.List.Gone" xml:space="preserve">
     <value>The webhook {0} was deleted meanwhile.</value>
   </data>
+  <data name="Webhooks.List.Changed" xml:space="preserve">
+    <value>The webhook {0} was changed elsewhere, so it was not turned on or off. It is shown as it is now.</value>
+  </data>
   <data name="Webhooks.Form.NewHeading" xml:space="preserve">
     <value>New webhook</value>
   </data>
@@ -219,6 +222,9 @@
   <data name="Webhooks.Form.Gone" xml:space="preserve">
     <value>The webhook was deleted meanwhile.</value>
   </data>
+  <data name="Webhooks.Form.Changed" xml:space="preserve">
+    <value>The webhook was changed elsewhere after you opened it, so your changes were not saved. Close the form and open it again to start from the webhook as it is now.</value>
+  </data>
   <data name="Webhooks.Form.Failed" xml:space="preserve">
     <value>The webhook could not be saved. Try again.</value>
   </data>
@@ -245,6 +251,9 @@
   </data>
   <data name="Webhooks.Secret.RotatedTitle" xml:space="preserve">
     <value>Copy the new signing secret</value>
+  </data>
+  <data name="Webhooks.Secret.Changed" xml:space="preserve">
+    <value>The webhook was changed elsewhere, so no new secret was made. It is shown as it is now; make a new secret again.</value>
   </data>
   <data name="Webhooks.Secret.Label" xml:space="preserve">
     <value>Signing secret</value>

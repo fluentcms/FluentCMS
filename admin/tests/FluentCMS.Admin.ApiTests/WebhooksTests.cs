@@ -34,6 +34,8 @@ public sealed class WebhooksTests
         Check(records.WebhookRecord, "webhooks", "post", "201");
         Check(records.WebhookRecord, "webhooks/{id}", "get");
         Check(records.WebhookRecord, "webhooks/{id}", "put");
+        Check(records.WebhookRecord, "webhooks/{id}/enable", "post");
+        Check(records.WebhookRecord, "webhooks/{id}/disable", "post");
         Check(records.WebhookDeliveryPage, "webhooks/{id}/deliveries", "get");
         Check(records.WebhookDeliveryQueued, "webhooks/{id}/deliveries/{delivery}/redeliver", "post", "202");
         Check(records.WebhookDeliveryQueued, "webhooks/{id}/ping", "post", "202");
@@ -80,17 +82,28 @@ public sealed class WebhooksTests
         (await api.GetWebhooksAsync(Token)).Select(webhook => webhook.Id).ShouldContain(created.Id);
 
         // Sent back redacted to a new path of the same host, the header keeps its value; to another host it needs it again.
-        var kept = await api.UpdateWebhookAsync(created.Id, Draft("Publisher", ["content.published"], "https://receiver.invalid/other", Redacted(read)), Token);
+        var kept = await api.UpdateWebhookAsync(created.Id, read.Version, Draft("Publisher", ["content.published"], "https://receiver.invalid/other", Redacted(read)), Token);
         kept.Url.ShouldBe("https://receiver.invalid/other");
-        var moved = await Should.ThrowAsync<ApiProblemException>(() => api.UpdateWebhookAsync(created.Id, Draft("Publisher", ["content.published"], "https://elsewhere.invalid/hooks", Redacted(read)), Token));
+        var moved = await Should.ThrowAsync<ApiProblemException>(() => api.UpdateWebhookAsync(created.Id, kept.Version, Draft("Publisher", ["content.published"], "https://elsewhere.invalid/hooks", Redacted(read)), Token));
         var refusal = WebhookProblems.HeaderError(moved.Problem, "Authorization").ShouldNotBeNull();
         refusal.Code.ShouldBe(WebhookProblems.InvalidField);
         (await api.GetWebhookAsync(created.Id, Token)).Url.ShouldBe("https://receiver.invalid/other");
-        (await api.UpdateWebhookAsync(created.Id, Draft("Publisher", ["content.published"], "https://elsewhere.invalid/hooks", headers), Token)).Url.ShouldBe("https://elsewhere.invalid/hooks");
+        var elsewhere = await api.UpdateWebhookAsync(created.Id, kept.Version, Draft("Publisher", ["content.published"], "https://elsewhere.invalid/hooks", headers), Token);
+        elsewhere.Url.ShouldBe("https://elsewhere.invalid/hooks");
 
-        var disabled = await api.UpdateWebhookAsync(created.Id, WebhooksApi.Toggled(kept with { Url = "https://elsewhere.invalid/hooks" }, enabled: false), Token);
-        (disabled.Enabled, disabled.Headers.Keys.Single()).ShouldBe((false, "Authorization"));
-        var rotated = await api.UpdateWebhookAsync(created.Id, WebhooksApi.Toggled(disabled, enabled: true) with { Secret = "whsec_" + new string('a', 64) }, Token);
+        // A change or a switch based on a version that moved on is refused and changes nothing.
+        var stale = await Should.ThrowAsync<ApiProblemException>(() => api.UpdateWebhookAsync(created.Id, kept.Version, Draft("Stale", ["content.published"], headers: headers), Token));
+        (WebhookProblems.IsChanged(stale), stale.Problem.Code).ShouldBe((true, WebhookProblems.VersionConflict));
+        WebhookProblems.IsChanged(await Should.ThrowAsync<ApiProblemException>(() => api.ToggleWebhookAsync(kept, enabled: false, Token))).ShouldBeTrue();
+        (await api.GetWebhookAsync(created.Id, Token)).ShouldSatisfyAllConditions(
+            webhook => webhook.Name.ShouldBe("Publisher"),
+            webhook => webhook.Enabled.ShouldBeTrue(),
+            webhook => webhook.Version.ShouldBe(elsewhere.Version));
+
+        var disabled = await api.ToggleWebhookAsync(elsewhere, enabled: false, Token);
+        (disabled.Enabled, disabled.Headers.Keys.Single(), disabled.Version).ShouldBe((false, "Authorization", elsewhere.Version + 1));
+        var enabled = await api.ToggleWebhookAsync(disabled, enabled: true, Token);
+        var rotated = await api.UpdateWebhookAsync(created.Id, enabled.Version, WebhooksApi.Unchanged(enabled) with { Secret = "whsec_" + new string('a', 64) }, Token);
         (rotated.Enabled, rotated.Secret).ShouldBe((true, null));
         rotated.PreviousSecretExpiresAt.ShouldNotBeNull().ShouldBeGreaterThan(DateTimeOffset.UtcNow);
 

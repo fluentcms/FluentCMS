@@ -30,3 +30,5 @@ static FluentCMS.Plugins.EntityVersions.SetETag(Microsoft.AspNetCore.Http.HttpRe
 static FluentCMS.Plugins.PluginAppBuilderExtensions.GivesETag(this Microsoft.AspNetCore.Builder.RouteHandlerBuilder! builder) -> Microsoft.AspNetCore.Builder.RouteHandlerBuilder!
 static FluentCMS.Plugins.PluginAppBuilderExtensions.TakesIfMatch(this Microsoft.AspNetCore.Builder.RouteHandlerBuilder! builder) -> Microsoft.AspNetCore.Builder.RouteHandlerBuilder!
 FluentCMS.Plugins.PluginDbContext<TPlugin>.HoldSiteAsync(FluentCMS.Sites.SiteId site, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static FluentCMS.Plugins.EntityVersions.RequiredIfMatch(Microsoft.AspNetCore.Http.HttpRequest! request) -> int
+static FluentCMS.Plugins.PluginAppBuilderExtensions.RequiresIfMatch(this Microsoft.AspNetCore.Builder.RouteHandlerBuilder! builder) -> Microsoft.AspNetCore.Builder.RouteHandlerBuilder!

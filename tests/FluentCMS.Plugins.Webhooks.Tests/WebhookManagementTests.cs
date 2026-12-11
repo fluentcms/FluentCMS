@@ -6,6 +6,7 @@ using FluentCMS.Core.Storage;
 using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Sites;
 using FluentCMS.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
@@ -31,7 +32,7 @@ public sealed class WebhookManagementTests(WebhookFixture hosts) : IClassFixture
 
         using var read = await client.GetAsync(new Uri($"{Root}/{id:D}", UriKind.Relative), Token);
         using var list = await client.GetAsync(new Uri(Root, UriKind.Relative), Token);
-        using var changed = await client.PutAsJsonAsync(new Uri($"{Root}/{id:D}", UriKind.Relative), new { name = "deploys", url = "https://example.com/deploy", events = new List<string> { "content.unpublished" }, types = new List<string> { "article" }, enabled = false }, Token);
+        using var changed = await ChangeAsync(client, new Uri($"{Root}/{id:D}", UriKind.Relative), new { name = "deploys", url = "https://example.com/deploy", events = new List<string> { "content.unpublished" }, types = new List<string> { "article" }, enabled = false });
         using var deleted = await client.DeleteAsync(new Uri($"{Root}/{id:D}", UriKind.Relative), Token);
         using var gone = await client.GetAsync(new Uri($"{Root}/{id:D}", UriKind.Relative), Token);
 
@@ -47,6 +48,99 @@ public sealed class WebhookManagementTests(WebhookFixture hosts) : IClassFixture
         deleted.StatusCode.ShouldBe(HttpStatusCode.NoContent);
         gone.StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await CodeAsync(gone)).ShouldBe(WebhookErrorCodes.NotFound);
+    }
+
+    [Fact]
+    public async Task AChangeNeedsTheVersionItWasBasedOnAndAStaleOneChangesNothing()
+    {
+        var host = await hosts.HostAsync();
+        using var client = await AdminAsync(host);
+        var webhook = new Uri($"{Root}/{Id(await CreateAsync(client, new { name = "builds", url = "https://example.com/hooks", events = new List<string> { "content.published" } })):D}", UriKind.Relative);
+        object Body(string name) => new { name, url = "https://example.com/hooks", events = new List<string> { "content.published" } };
+
+        using var read = await client.GetAsync(webhook, Token);
+        using var fresh = await PutAsync(client, webhook, Body("first"), read.Headers.ETag!.Tag);
+        using var stale = await PutAsync(client, webhook, Body("second"), read.Headers.ETag.Tag);
+        using var missing = await PutAsync(client, webhook, Body("third"), ifMatch: null);
+        using var any = await PutAsync(client, webhook, Body("fourth"), "*");
+        using var weak = await PutAsync(client, webhook, Body("fifth"), "W/\"2\"");
+        using var after = await client.GetAsync(webhook, Token);
+        using var list = await client.GetAsync(new Uri(Root, UriKind.Relative), Token);
+
+        read.StatusCode.ShouldBe(HttpStatusCode.OK);
+        read.Headers.ETag.Tag.ShouldBe("\"1\"");
+        JsonNode.Parse(await TextAsync(read))!["version"]!.GetValue<int>().ShouldBe(1);
+        fresh.StatusCode.ShouldBe(HttpStatusCode.OK, await TextAsync(fresh));
+        fresh.Headers.ETag!.Tag.ShouldBe("\"2\"");
+        JsonNode.Parse(await TextAsync(fresh))!["version"]!.GetValue<int>().ShouldBe(2);
+        stale.StatusCode.ShouldBe(HttpStatusCode.PreconditionFailed);
+        (await CodeAsync(stale)).ShouldBe(WebhookErrorCodes.VersionConflict);
+        missing.StatusCode.ShouldBe(HttpStatusCode.PreconditionRequired);
+        (await CodeAsync(missing)).ShouldBe("FCMS3130");
+        any.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await CodeAsync(any)).ShouldBe("FCMS3131");
+        weak.StatusCode.ShouldBe(HttpStatusCode.OK, await TextAsync(weak));
+        weak.Headers.ETag!.Tag.ShouldBe("\"3\"");
+        var stored = JsonNode.Parse(await TextAsync(after))!;
+        (stored["name"]!.GetValue<string>(), stored["version"]!.GetValue<int>()).ShouldBe(("fifth", 3));
+        after.Headers.ETag!.Tag.ShouldBe("\"3\"");
+        JsonNode.Parse(await TextAsync(list))!["items"]!.AsArray().ShouldHaveSingleItem()!["version"]!.GetValue<int>().ShouldBe(3);
+    }
+
+    [Fact]
+    public async Task EnableAndDisableChangeOnlyTheFlagAndAStaleIfMatchChangesNothing()
+    {
+        var host = await hosts.HostAsync();
+        using var client = await AdminAsync(host);
+        var id = Id(await CreateAsync(client, new { name = "builds", url = "https://example.com/hooks", events = new List<string> { "content.published" }, headers = new Dictionary<string, string> { ["X-Build"] = "site" } }));
+
+        using var stale = await SwitchAsync(client, id, "disable", "\"7\"");
+        using var disabled = await SwitchAsync(client, id, "disable", "\"1\"");
+        using var again = await SwitchAsync(client, id, "disable", ifMatch: null);
+        using var enabled = await SwitchAsync(client, id, "enable", ifMatch: null);
+        using var unknown = await SwitchAsync(client, Guid.NewGuid(), "enable", ifMatch: null);
+        await PumpAsync(host);
+        using var activity = await client.GetAsync(new Uri($"/api/management/v1/activity?action=webhook.updated&targetId={id:D}", UriKind.Relative), Token);
+
+        stale.StatusCode.ShouldBe(HttpStatusCode.PreconditionFailed);
+        (await CodeAsync(stale)).ShouldBe(WebhookErrorCodes.VersionConflict);
+        disabled.StatusCode.ShouldBe(HttpStatusCode.OK, await TextAsync(disabled));
+        disabled.Headers.ETag!.Tag.ShouldBe("\"2\"");
+        var off = JsonNode.Parse(await TextAsync(disabled))!;
+        (off["enabled"]!.GetValue<bool>(), off["name"]!.GetValue<string>(), off["headers"]!["X-Build"]!.GetValue<string>()).ShouldBe((false, "builds", WebhookService.RedactedValue));
+        again.StatusCode.ShouldBe(HttpStatusCode.OK);
+        again.Headers.ETag!.Tag.ShouldBe("\"2\"");
+        enabled.StatusCode.ShouldBe(HttpStatusCode.OK);
+        enabled.Headers.ETag!.Tag.ShouldBe("\"3\"");
+        JsonNode.Parse(await TextAsync(enabled))!["enabled"]!.GetValue<bool>().ShouldBeTrue();
+        unknown.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        JsonNode.Parse(await TextAsync(activity))!["items"]!.AsArray().Count.ShouldBe(2);
+
+        await using var scope = host.Services.CreateAsyncScope();
+        var stored = await scope.ServiceProvider.GetRequiredService<PluginDbContext<WebhooksPlugin>>().Set<Webhook>().AsNoTracking().SingleAsync(webhook => webhook.Id == id, Token);
+        scope.ServiceProvider.GetRequiredService<WebhookSigning>().UnprotectHeaders(stored.Headers).ShouldBe(new Dictionary<string, string> { ["X-Build"] = "site" });
+    }
+
+    private static async Task<HttpResponseMessage> PutAsync(HttpClient client, Uri webhook, object body, string? ifMatch)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Put, webhook) { Content = JsonContent.Create(body) };
+        if (ifMatch is not null)
+        {
+            request.Headers.TryAddWithoutValidation("If-Match", ifMatch);
+        }
+
+        return await client.SendAsync(request, Token);
+    }
+
+    private static async Task<HttpResponseMessage> SwitchAsync(HttpClient client, Guid id, string action, string? ifMatch)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri($"{Root}/{id:D}/{action}", UriKind.Relative));
+        if (ifMatch is not null)
+        {
+            request.Headers.TryAddWithoutValidation("If-Match", ifMatch);
+        }
+
+        return await client.SendAsync(request, Token);
     }
 
     [Fact]
@@ -92,8 +186,8 @@ public sealed class WebhookManagementTests(WebhookFixture hosts) : IClassFixture
                 var id = Id(created);
                 using var read = await client.GetAsync(new Uri($"{Root}/{id:D}", UriKind.Relative), Token);
                 using var list = await client.GetAsync(new Uri(Root, UriKind.Relative), Token);
-                using var changed = await client.PutAsJsonAsync(new Uri($"{Root}/{id:D}", UriKind.Relative), new { name = "builds", url = "https://example.com/hooks", events = new List<string> { "content.published" }, secret = rotated }, Token);
-                using var invalid = await client.PutAsJsonAsync(new Uri($"{Root}/{id:D}", UriKind.Relative), new { name = "", url = "https://example.com/hooks", events = new List<string> { "content.published" }, secret = "short" }, Token);
+                using var changed = await ChangeAsync(client, new Uri($"{Root}/{id:D}", UriKind.Relative), new { name = "builds", url = "https://example.com/hooks", events = new List<string> { "content.published" }, secret = rotated });
+                using var invalid = await ChangeAsync(client, new Uri($"{Root}/{id:D}", UriKind.Relative), new { name = "", url = "https://example.com/hooks", events = new List<string> { "content.published" }, secret = "short" });
                 await PumpAsync(host);
                 using var activity = await client.GetAsync(new Uri("/api/management/v1/activity", UriKind.Relative), Token);
                 bodies = [created.ToJsonString(), await TextAsync(read), await TextAsync(list), await TextAsync(changed), await TextAsync(invalid), await TextAsync(activity)];
