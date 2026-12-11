@@ -68,7 +68,13 @@ The password is read from standard input, at least 12 characters. A key is shown
 
 ## Add a content type
 
-1. Add a class under `Content/`, derived from `ContentItem` and marked `[Collection("name")]`, with an attribute of `FluentCMS.Schema` on each field, such as `[Text]`, `[Slug]`, `[RichText]`, `[DateTime]`, `[Relation]` or `[Media]`. Copy the shape of an existing type.
+<!--#if (blog) -->
+New types go in `Blog/`, beside the types of the sample, or in a folder of their own.
+<!--#else -->
+New types go in `Content/`, beside `Article.cs`.
+<!--#endif -->
+
+1. Add a class there, derived from `ContentItem` and marked `[Collection("name")]`, with an attribute of `FluentCMS.Schema` on each field, such as `[Text]`, `[Slug]`, `[RichText]`, `[DateTime]`, `[Relation]` or `[Media]`. Copy the shape of an existing type.
 2. Build: `dotnet build`. The analyzers report a wrong attribute as an `FCMS0xxx` error, and the source generator writes a typed filter and sort builder per type, such as `ArticleFields`.
 
 <!--#if (sqlite) -->

@@ -107,6 +107,8 @@ for host in "${hosts[@]}"; do
 done
 for host in "${hosts[@]}" "${apis[@]}"; do
   [ -f "$work/$host/AGENTS.md" ] || fail "$host has no AGENTS.md"
+  types=$(sed -nE 's/^New types go in `([^`]+)`.*/\1/p' "$work/$host/AGENTS.md")
+  [ -n "$types" ] && [ -d "$work/$host/$types" ] || fail "the AGENTS.md of $host does not name the folder of its content types"
   if grep -l '<!--#\|^#if\|^#else\|^#endif\|//#' "$work/$host/README.md" "$work/$host/AGENTS.md" "$work/$host/Program.cs" "$work/$host/appsettings.json" "$work/$host/$host.csproj"; then
     fail "$host kept a template conditional"
   fi
