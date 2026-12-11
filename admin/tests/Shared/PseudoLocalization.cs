@@ -1,15 +1,7 @@
 global using FluentCMS.Admin.PseudoLocalization;
 using System.Globalization;
-using System.Reflection;
 using AngleSharp.Dom;
-using Bunit;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
-using Shouldly;
-using Xunit;
 
 namespace FluentCMS.Admin.PseudoLocalization;
 
@@ -123,54 +115,4 @@ internal sealed class PseudoStringLocalizer(IStringLocalizer inner, CultureInfo 
         value.ResourceNotFound
             ? value
             : new LocalizedString(value.Name, PseudoCulture.Transform(value.Value, culture.Name), false, value.SearchedLocation);
-}
-
-internal static class PseudoCultureContext
-{
-    // The resources of every assembly marked in the culture, and the culture the current one: call after the context's own
-    // registrations, before the first render.
-    public static void UsePseudoCulture(this BunitContext context, string culture)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-        var info = CultureInfo.GetCultureInfo(culture);
-        CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = info;
-        var resources = new ResourceManagerStringLocalizerFactory(Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance);
-        var factory = new PseudoStringLocalizerFactory(resources, info);
-        context.Services.Replace(ServiceDescriptor.Singleton<IStringLocalizerFactory>(factory));
-    }
-}
-
-// The sweep of spec 7 in the test project of each assembly: every routable page under both pseudo-cultures, with one heading
-// and no text that is not from the resources. Data a fake serves is marked as a resource is, with PseudoCulture.Transform.
-internal static class PseudoSweep
-{
-    public static TheoryData<string, string> Pages(Assembly assembly)
-    {
-        var data = new TheoryData<string, string>();
-        foreach (var culture in PseudoCulture.Names)
-        {
-            foreach (var page in RoutablePages(assembly))
-            {
-                data.Add(culture, page.Name);
-            }
-        }
-
-        return data;
-    }
-
-    public static IEnumerable<Type> RoutablePages(Assembly assembly) =>
-        assembly.GetTypes().Where(type => type.IsDefined(typeof(Microsoft.AspNetCore.Components.RouteAttribute))).OrderBy(type => type.Name, StringComparer.Ordinal);
-
-    // A page has one heading; a part of a page, such as a field editor, none of its own.
-    public static void ShouldBeLocalized<T>(this IRenderedComponent<T> cut, bool page = true)
-        where T : Microsoft.AspNetCore.Components.IComponent
-    {
-        ArgumentNullException.ThrowIfNull(cut);
-        cut.FindAll("h1").Count.ShouldBe(page ? 1 : 0);
-        PseudoCulture.TextCount(cut.Nodes).ShouldBeGreaterThan(1);
-        PseudoCulture.Unlocalized(cut.Nodes).ShouldBeEmpty();
-    }
-
-    public static Exception NoSweep(string page) =>
-        new InvalidOperationException($"The page {page} has no sweep: render it in this test with what it reads.");
 }
