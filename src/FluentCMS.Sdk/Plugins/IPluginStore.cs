@@ -19,9 +19,10 @@ public sealed record PluginStoreValue(string Key, string Value, long Version, Da
 /// <para>
 /// A key has 1 to 128 characters: lower case letters and digits, in groups joined by a single <c>.</c>, <c>-</c>, <c>_</c>
 /// or <c>:</c>, such as <c>media.dimensions.backfill</c>. A value is text of at most 4,000 characters; a plugin that keeps
-/// a structure serializes it, as JSON for example, and holds no U+0000 character. Each call is one statement that commits on
-/// its own, so a call inside a transaction that the caller has open is refused: its outcome would not follow a later rollback
-/// of the transaction.
+/// a structure serializes it, as JSON for example, and holds no U+0000 character and no lone surrogate. Each call is one
+/// statement that commits on its own, so a call inside a transaction that the caller has open, or under an ambient
+/// <see cref="System.Transactions.TransactionScope"/>, is refused: its outcome would not follow a later rollback of the
+/// transaction.
 /// </para>
 /// <para>
 /// A version is compared for equality only and is not a count of writes; a value added again after a delete starts at a
@@ -39,7 +40,7 @@ public interface IPluginStore<TPlugin>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>The value with its version, or <see langword="null"/> when there is none.</returns>
     /// <exception cref="ArgumentException">The key breaks the rule of keys.</exception>
-    /// <exception cref="InvalidOperationException">The caller has a transaction open.</exception>
+    /// <exception cref="InvalidOperationException">The caller has a transaction open, or an ambient <see cref="System.Transactions.TransactionScope"/>.</exception>
     Task<PluginStoreValue?> GetAsync(string key, CancellationToken cancellationToken = default);
 
     /// <summary>Adds a value when the key has none.</summary>
@@ -47,8 +48,8 @@ public interface IPluginStore<TPlugin>
     /// <param name="value">The value.</param>
     /// <param name="cancellationToken">Cancels the write.</param>
     /// <returns>The value added, at a version of its own, or <see langword="null"/> when the key has a value already.</returns>
-    /// <exception cref="ArgumentException">The key breaks the rule of keys, or the value is longer than 4,000 characters or holds U+0000.</exception>
-    /// <exception cref="InvalidOperationException">The caller has a transaction open.</exception>
+    /// <exception cref="ArgumentException">The key breaks the rule of keys, or the value is longer than 4,000 characters, holds U+0000 or holds a lone surrogate.</exception>
+    /// <exception cref="InvalidOperationException">The caller has a transaction open, or an ambient <see cref="System.Transactions.TransactionScope"/>.</exception>
     Task<PluginStoreValue?> TryAddAsync(string key, string value, CancellationToken cancellationToken = default);
 
     /// <summary>Replaces a value when its version is still the one given.</summary>
@@ -60,8 +61,8 @@ public interface IPluginStore<TPlugin>
     /// The value written, at the version given plus one, or <see langword="null"/> when another write moved the version on or
     /// removed the value.
     /// </returns>
-    /// <exception cref="ArgumentException">The key breaks the rule of keys, or the value is longer than 4,000 characters or holds U+0000.</exception>
-    /// <exception cref="InvalidOperationException">The caller has a transaction open.</exception>
+    /// <exception cref="ArgumentException">The key breaks the rule of keys, or the value is longer than 4,000 characters, holds U+0000 or holds a lone surrogate.</exception>
+    /// <exception cref="InvalidOperationException">The caller has a transaction open, or an ambient <see cref="System.Transactions.TransactionScope"/>.</exception>
     Task<PluginStoreValue?> TrySetAsync(string key, string value, long version, CancellationToken cancellationToken = default);
 
     /// <summary>Removes a value, whatever its version or only at the version given.</summary>
@@ -70,6 +71,6 @@ public interface IPluginStore<TPlugin>
     /// <param name="cancellationToken">Cancels the write.</param>
     /// <returns>Whether a value was removed.</returns>
     /// <exception cref="ArgumentException">The key breaks the rule of keys.</exception>
-    /// <exception cref="InvalidOperationException">The caller has a transaction open.</exception>
+    /// <exception cref="InvalidOperationException">The caller has a transaction open, or an ambient <see cref="System.Transactions.TransactionScope"/>.</exception>
     Task<bool> DeleteAsync(string key, long? version = null, CancellationToken cancellationToken = default);
 }
