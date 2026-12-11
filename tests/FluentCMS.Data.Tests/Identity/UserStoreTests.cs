@@ -688,6 +688,27 @@ public sealed class UserStoreTests : IDisposable
         (await _fixture.UsersAsync(users => users.CheckPasswordAsync(stored, Password))).ShouldBeTrue();
     }
 
+    // Failures counted at once, as wrong passwords or recovery codes at sign-in are, all read the user before any of them
+    // saved; one that lost its save is counted again on what is stored then, so that each counts (#3609).
+    [Fact]
+    public async Task FailedSignInsCountedAtOnceAreEachCounted()
+    {
+        var user = await _fixture.CreateUserAsync("ann");
+        var gate = new Gate(new AdminUserOptions().Lockout.MaxFailedAccessAttempts - 1);
+
+        var results = await Task.WhenAll(Enumerable.Range(0, gate.Count).Select(_ => _fixture.UsersAsync(async users =>
+        {
+            var ann = (await users.FindByIdAsync(user.Id.ToString("D")))!;
+            await gate.PassAsync();
+            return (await users.AccessFailedAsync(ann)).Succeeded;
+        }))).WaitAsync(TimeSpan.FromMinutes(1), Token);
+
+        results.ShouldAllBe(succeeded => succeeded);
+        var stored = await _fixture.FindAsync(user.Id);
+        stored.AccessFailedCount.ShouldBe(gate.Count);
+        (await _fixture.UsersAsync(users => users.IsLockedOutAsync(stored))).ShouldBeFalse();
+    }
+
     // A right password sent with wrong ones read the user before any of them saved, and loses its save to the first wrong
     // one. It is not answered with that failure, which would tell the sender it was right: it is made again and taken, and
     // every wrong one is answered as wrong (#3447).

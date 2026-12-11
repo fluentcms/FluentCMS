@@ -232,10 +232,15 @@ public sealed class CmsUserManager : UserManager<CmsUser>
         if (Store is not IUserLockoutStore<CmsUser> store)
         {
             return await base.AccessFailedAsync(user);
+    // A failure whose save loses to another save of the user is counted again on what is stored then, at sign-in as for a
+    // signed-in user, so that failures sent at once each count (#3609).
         }
 
-        await ClockedLockout.CountFailureAsync(store, user, Options.Lockout, _time, CancellationToken);
-        return await UpdateUserAsync(user);
+        return await RetryingAsync(user, async () =>
+        {
+            await ClockedLockout.CountFailureAsync(store, user, Options.Lockout, _time, CancellationToken);
+            return await UpdateUserAsync(user);
+        });
     }
 
     // Anyone who knows a user name raises the lockout with wrong passwords, so it holds for a new sign-in only and not for
@@ -301,7 +306,7 @@ public sealed class CmsUserManager : UserManager<CmsUser>
     {
         if (SupportsUserLockout)
         {
-            await RetryingAsync(user, () => AccessFailedAsync(user));
+            await AccessFailedAsync(user);
         }
     }
 
