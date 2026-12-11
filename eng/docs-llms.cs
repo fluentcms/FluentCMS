@@ -7,10 +7,13 @@
 //                  the folder is there at its build.
 //
 // Links are relative to the folder of the version, so the files work under any base path. A link of a page to a page of
-// another content group of docfx.json, which DocFX moves, is written as the site has it. Run it from the repository root:
+// another content group of docfx.json, which DocFX moves, is written as the site has it. In mcp mode a link to what is not
+// one of the pages, such as a REST page or an image, is to the site of the version. --release names the version of a
+// release, whose site is its folder and whose files on GitHub are those of its tag; without it they are next and main.
+// Run it from the repository root:
 //
-//   dotnet run eng/docs-llms.cs -- site artifacts/docs/site
-//   dotnet run eng/docs-llms.cs -- mcp artifacts/docs/mcp
+//   dotnet run eng/docs-llms.cs -- site artifacts/docs/site [--release 1.0.0]
+//   dotnet run eng/docs-llms.cs -- mcp artifacts/docs/mcp [--release 1.0.0]
 
 #:property PublishAot=false
 
@@ -21,14 +24,15 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
-if (args is not [("site" or "mcp") and var mode, var output] || !File.Exists("docfx.json"))
+if (args is not [("site" or "mcp") and var mode, var output, .. var options] || options is not ([] or ["--release", _]) || !File.Exists("docfx.json"))
 {
-    Console.Error.WriteLine("Usage, from the repository root: dotnet run eng/docs-llms.cs -- site|mcp <folder>");
+    Console.Error.WriteLine("Usage, from the repository root: dotnet run eng/docs-llms.cs -- site|mcp <folder> [--release <version>]");
     return 2;
 }
 
+var release = options is [_, var version] ? version : null;
 var site = Site.Load();
-var docs = new Docs(site);
+var docs = new Docs(site, release is null ? "main" : $"v{release}", mode == "mcp" ? $"{Docs.SiteUrl}{release ?? "next"}/" : null);
 List<string> problems = [];
 var sections = docs.Sections(problems);
 if (problems.Count > 0)
@@ -45,6 +49,7 @@ if (mode == "site" && !File.Exists(Path.Combine(output, "index.html")))
 
 var listed = sections.SelectMany(section => section.Links).Where(link => link.Page is not null).ToList();
 var pages = listed.Select(link => link.Page!).ToList();
+docs.Resources.UnionWith(["llms.txt", .. pages.Select(page => page.SitePath)]);
 var index = docs.Index(sections);
 Directory.CreateDirectory(output);
 File.WriteAllText(Path.Combine(output, "llms.txt"), index);
@@ -93,7 +98,8 @@ internal sealed record Page(string RepoPath, string SitePath, string Note, strin
 
 internal sealed record Link(string Name, string Href, string Note, Page? Page);
 
-internal sealed record Section(string Name, string? Summary, List<Link> Links);
+// A section of llms.txt; Reference is the HTML landing page of a generated reference, which has no Markdown.
+internal sealed record Section(string Name, string? Reference, List<Link> Links);
 
 // What docfx.json publishes: each file of a content or resource group at its path under the group's src.
 internal sealed class Site
@@ -198,9 +204,16 @@ internal sealed class Site
     }
 }
 
-internal sealed partial class Docs(Site site)
+// gitRef names the files on GitHub that the site does not publish. siteUrl, in mcp mode, is the site of the version, where
+// a link to what is not one of the Resources points.
+internal sealed partial class Docs(Site site, string gitRef, string? siteUrl)
 {
     public const string Repository = "https://github.com/fluentcms/FluentCMS";
+
+    public const string SiteUrl = "https://fluentcms.github.io/FluentCMS/";
+
+    // The site paths of the pages that are served beside the index, in mcp mode as resources.
+    public HashSet<string> Resources { get; } = new(StringComparer.Ordinal);
 
     // The sections of llms.txt: an audience of docs/guides/toc.yml each, then the other entries of docs/toc.yml.
     public List<Section> Sections(List<string> problems)
@@ -226,7 +239,7 @@ internal sealed partial class Docs(Site site)
                 // A folder without a table of contents of its own is a generated reference: its landing page is listed,
                 // and the reference itself is HTML only.
                 var landing = Normalize(folder + "index.md");
-                sections.Add(new Section(entry.Name, $"The reference pages are generated from the code and are HTML only, from [{href}index.html]({href}index.html).", [PageLink(entry.Name, landing, problems)]));
+                sections.Add(new Section(entry.Name, $"{href}index.html", [PageLink(entry.Name, landing, problems)]));
                 continue;
             }
 
@@ -246,18 +259,21 @@ internal sealed partial class Docs(Site site)
         var summary = Regex.Replace(overview.Split("\n\n")[1].Replace('\n', ' '), @"\[([^\]]*)\]\([^)]*\)", "$1");
         var text = new StringBuilder();
         text.Append("# FluentCMS\n\n> ").Append(summary).Append("\n\n");
-        text.Append("Each link is to the Markdown of a page, beside its HTML (`.html` in place of `.md`). [llms-full.txt](llms-full.txt) holds every page listed here in one file.\n");
+        text.Append(siteUrl is null
+            ? "Each link to a page is to its Markdown, beside its HTML (`.html` in place of `.md`)."
+            : "Each link to a page is to its Markdown, beside this index; a link to what is not such a page is to the documentation site of this version.");
+        text.Append(" [llms-full.txt](").Append(Href("llms-full.txt", "llms.txt")).Append(") holds every page listed here in one file.\n");
         foreach (var section in sections)
         {
             text.Append("\n## ").Append(section.Name).Append("\n\n");
-            if (section.Summary is not null)
+            if (section.Reference is { } reference)
             {
-                text.Append(section.Summary).Append("\n\n");
+                text.Append("The reference pages are generated from the code and are HTML only, from [").Append(reference).Append("](").Append(Href(reference, "llms.txt")).Append(").\n\n");
             }
 
             foreach (var link in section.Links)
             {
-                text.Append("- [").Append(link.Name).Append("](").Append(link.Href).Append(')');
+                text.Append("- [").Append(link.Name).Append("](").Append(Href(link.Href, "llms.txt")).Append(')');
                 if (link.Note.Length > 0)
                 {
                     text.Append(": ").Append(link.Note);
@@ -361,12 +377,13 @@ internal sealed partial class Docs(Site site)
             }
             else if (File.Exists(repoPath) || Directory.Exists(repoPath))
             {
-                return $"{Repository}/{(File.Exists(repoPath) ? "blob" : "tree")}/main/{repoPath.TrimEnd('/')}{rest}";
+                return $"{Repository}/{(File.Exists(repoPath) ? "blob" : "tree")}/{gitRef}/{repoPath.TrimEnd('/')}{rest}";
             }
             else
             {
                 // A page the docs build makes, such as a REST page, is where the link already points.
-                return target;
+                var folder = Path.GetDirectoryName(page.SitePath)!.Replace('\\', '/');
+                return siteUrl is null ? target : siteUrl + Normalize((folder.Length > 0 ? folder + "/" : "") + path) + rest;
             }
         }
 
@@ -375,8 +392,12 @@ internal sealed partial class Docs(Site site)
             return target;
         }
 
-        return Relative(from, sitePath) + rest;
+        return Href(sitePath, from) + rest;
     }
+
+    // A file of the site as seen from another: relative, or in mcp mode on the site of the version when it is not a resource.
+    private string Href(string sitePath, string from) =>
+        siteUrl is not null && !Resources.Contains(sitePath) ? siteUrl + sitePath : Relative(from, sitePath);
 
     // The path of a file of the site as seen from another file of the site.
     private static string Relative(string from, string to)

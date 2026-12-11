@@ -22,7 +22,7 @@ public sealed partial class DocsForAgentsTests : IClassFixture<DocsForAgentsTest
 
         index.ShouldStartWith("# FluentCMS\n\n> ");
         LinkLine().Matches(index).Select(match => match.Groups[1].Value).Where(href => href.EndsWith(".md", StringComparison.Ordinal)).ShouldBe(TablesOfContents());
-        LinkLine().Matches(index).Select(match => match.Groups[1].Value).Where(href => !href.EndsWith(".md", StringComparison.Ordinal)).ShouldBe(["rest/delivery.html", "rest/management.html"]);
+        LinkLine().Matches(index).Select(match => match.Groups[1].Value).Where(href => !href.EndsWith(".md", StringComparison.Ordinal)).ShouldBe(["https://fluentcms.github.io/FluentCMS/next/rest/delivery.html", "https://fluentcms.github.io/FluentCMS/next/rest/management.html"]);
     }
 
     [Fact]
@@ -31,7 +31,9 @@ public sealed partial class DocsForAgentsTests : IClassFixture<DocsForAgentsTest
         var full = File.ReadAllText(Path.Combine(written.Folder, "llms-full.txt"));
 
         Source().Matches(full).Select(match => match.Groups[1].Value).ShouldBe(TablesOfContents());
-        full.ShouldContain(File.ReadAllText(Path.Combine(ProjectFile.FindRepositoryRoot(), "docs", "backups.md")).Replace("\r\n", "\n", StringComparison.Ordinal).Trim());
+        // The script rewrites the targets of links, so the page is compared without them.
+        var page = File.ReadAllText(Path.Combine(ProjectFile.FindRepositoryRoot(), "docs", "backups.md")).Replace("\r\n", "\n", StringComparison.Ordinal).Trim();
+        WithoutTargets(full).ShouldContain(WithoutTargets(page));
     }
 
     [Fact]
@@ -72,6 +74,8 @@ public sealed partial class DocsForAgentsTests : IClassFixture<DocsForAgentsTest
         return pages;
     }
 
+    private static string WithoutTargets(string markdown) => LinkTarget().Replace(markdown, "]()");
+
     private static IEnumerable<string> Hrefs(string toc) => Href().Matches(File.ReadAllText(toc)).Select(match => match.Groups[1].Value);
 
     // A page of docs/ is at its path under docs/, and a README or another file of the repository at its path in it.
@@ -87,6 +91,9 @@ public sealed partial class DocsForAgentsTests : IClassFixture<DocsForAgentsTest
 
     [GeneratedRegex(@"^- \[[^\]]+\]\(([^)]+)\)", RegexOptions.Multiline)]
     private static partial Regex LinkLine();
+
+    [GeneratedRegex(@"\]\([^)\s]*(\s+""[^""]*"")?\)")]
+    private static partial Regex LinkTarget();
 
     [GeneratedRegex(@"^---\n\nSource: \[[^\]]+\]\(([^)]+)\)$", RegexOptions.Multiline)]
     private static partial Regex Source();

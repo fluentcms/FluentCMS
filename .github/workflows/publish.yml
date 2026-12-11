@@ -219,7 +219,10 @@ jobs:
 
       # The documentation that the MCP plugin embeds (spec 11.8); eng/check-packages.cs fails the plugin's package without it.
       - name: Write the documentation of the MCP plugin
-        run: dotnet run eng/docs-llms.cs -- mcp artifacts/docs/mcp
+        # A release links the files of its tag on GitHub and its own folder of the site; a dry run, main and next.
+        env:
+          RELEASE: ${{ github.ref_type == 'tag' && needs.check.outputs.version || '' }}
+        run: dotnet run eng/docs-llms.cs -- mcp artifacts/docs/mcp ${RELEASE:+--release "$RELEASE"}
 
       - name: Pack
         run: dotnet pack FluentCMS.slnx -c Release -o artifacts/packages -p:Version="$VERSION" -p:FluentCmsAdminPublishDir="$PWD/artifacts/admin"
@@ -269,6 +272,18 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      # The documentation the MCP plugin embeds (spec 11.8), which the Dockerfile copies when it is there. This job can only read.
+      - name: Write the documentation of the MCP plugin
+        # A release links the files of its tag on GitHub and its own folder of the site; a dry run, main and next.
+        env:
+          RELEASE: ${{ github.ref_type == 'tag' && needs.check.outputs.version || '' }}
+        run: dotnet run eng/docs-llms.cs -- mcp artifacts/docs/mcp ${RELEASE:+--release "$RELEASE"}
 
       - name: Set up a builder for both platforms
         run: docker buildx create --name fluentcms --driver docker-container --use --bootstrap

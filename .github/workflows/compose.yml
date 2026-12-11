@@ -107,6 +107,18 @@ jobs:
           echo "COMPOSE_FILE=compose.yaml:$RUNNER_TEMP/compose.ci.yaml" >> "$GITHUB_ENV"
 
       # After .env: compose interpolates the whole file for any command, a build included.
+      - name: Set up .NET
+        if: ${{ !inputs.image }}
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      # The documentation the MCP plugin embeds (spec 11.8), so that the image tested is the one Publish builds.
+      - name: Write the documentation of the MCP plugin
+        if: ${{ !inputs.image }}
+        working-directory: .
+        run: dotnet run eng/docs-llms.cs -- mcp artifacts/docs/mcp
+
       - name: Build the image
         if: ${{ !inputs.image }}
         run: docker compose build cms
@@ -378,6 +390,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      # The documentation the MCP plugin embeds (spec 11.8), so that the image tested is the one Publish builds.
+      - name: Write the documentation of the MCP plugin
+        if: ${{ !inputs.image }}
+        run: dotnet run eng/docs-llms.cs -- mcp artifacts/docs/mcp
+
       - name: Build the image
         if: ${{ !inputs.image }}
         run: docker build -f src/FluentCMS.Host/Dockerfile -t "$FLUENTCMS_E2E_IMAGE" .
@@ -385,11 +407,6 @@ jobs:
       - name: Pull the published image
         if: ${{ inputs.image }}
         run: docker pull "$FLUENTCMS_E2E_IMAGE"
-
-      - name: Set up .NET
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
-        with:
-          global-json-file: global.json
 
       - name: Build the tests
         run: dotnet build admin/tests/FluentCMS.Admin.EndToEnd -c Release -warnaserror

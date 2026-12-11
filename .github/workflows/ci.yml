@@ -739,6 +739,20 @@ jobs:
             echo "Without its $part, FluentCMS.Sdk fails the check, as expected."
           done
 
+      # The MCP plugin built without the documentation it embeds, which the check must refuse and name.
+      - name: Check that the MCP package without its documentation fails the check
+        shell: bash
+        run: |
+          broken="$RUNNER_TEMP/broken-mcp"
+          dotnet pack src/plugins/FluentCMS.Plugins.Mcp -c Release -o "$broken" -p:FluentCmsDocsFile=missing
+          if dotnet run eng/check-packages.cs -- "$broken" "$PACKAGE_VERSION" > "$broken.log"; then
+            cat "$broken.log"
+            echo "::error::The check passed FluentCMS.Plugins.Mcp without its documentation."
+            exit 1
+          fi
+          grep -q "misses the documentation FluentCMS.Plugins.Mcp.docs.json.gz" "$broken.log" || { cat "$broken.log"; echo "::error::The check did not name the missing documentation."; exit 1; }
+          echo "Without its documentation, FluentCMS.Plugins.Mcp fails the check, as expected."
+
       # A copy of FluentCMS.Admin.Hosting without the page or the Blazor script of its build, and one with a resource of a
       # pseudo-culture, which the check must refuse and name.
       - name: Check that the hosting package without the admin's build fails the check

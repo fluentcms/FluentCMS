@@ -277,9 +277,9 @@ The server serves the documentation of its own version as resources, so that an 
 | URI | Holds |
 | --- | --- |
 | `fluentcms://docs/llms.txt` | The index, as the site's `llms.txt`: a section for each audience, with a line and a link for each page. |
-| `fluentcms://docs/{path}` | One page as Markdown, at its path in the site, such as `fluentcms://docs/docker.md` or `fluentcms://docs/templates/README.md`. Its links are relative, so they resolve against its URI. |
+| `fluentcms://docs/{path}` | One page as Markdown, at its path in the site, such as `fluentcms://docs/docker.md` or `fluentcms://docs/templates/README.md`. Its links to other pages are relative, so they resolve against its URI, and a link to anything else, such as a REST page, is to the documentation site of the version. |
 
-Each is listed with its title and its first sentence as its description, as `text/markdown`, in the order of the tables of contents. They are the same for every caller the server answers, so they need no permission beyond what any request to `/mcp` needs. `FluentCms:Mcp:Documentation` set to `false` leaves them out of the list and answers a read of one as an unknown resource. The package carries about 260 KB of them, compressed. A build of the plugin from source carries them only when `dotnet run eng/docs-llms.cs -- mcp artifacts/docs/mcp` ran before it; without them the server lists none and logs so once, with event id 9290, when the host starts. The image of the reference host is such a build.
+Each is listed with its title and its first sentence as its description, as `text/markdown`, in the order of the tables of contents. They are the same for every caller the server answers, so they need no permission beyond what any request to `/mcp` needs. `FluentCms:Mcp:Documentation` set to `false` leaves them out of the list and answers a read of one as an unknown resource. The package carries about 260 KB of them, compressed. A build of the plugin from source carries them only when `dotnet run eng/docs-llms.cs -- mcp artifacts/docs/mcp` ran before it; without them the server lists none and logs so once, with event id 9290, when the host starts. The image of the reference host carries them as the package does.
 
 ## Schema, guidelines and instructions
 
