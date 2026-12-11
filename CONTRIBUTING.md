@@ -40,14 +40,15 @@ The `Publish` workflow publishes a release from a tag `v*` on `main`: the packag
 
 The `Docs` workflow builds the site of `docfx.json` with [DocFX](https://dotnet.github.io/docfx/), pinned in `dotnet-tools.json`: the guides of `docs/` (not `docs/planning/` or the verification records), the READMEs of the templates, the tool, the clients, the test host, the plugins and the admin, the change log and this guide; the .NET API of `FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions` and `FluentCMS.Admin.Abstractions` from their built assemblies; and a REST page each for the Delivery and the Management API, made by `@redocly/cli` from the OpenAPI document of the reference host with the Blog sample (`eng/docs-openapi.cs` splits it). A pull request that changes the docs, a README or the site's files builds it, and a warning, a broken link or a missing bookmark fails the build. A push to `main` publishes it as `/next/` on the `gh-pages` branch, and a release as `/{version}/` ([releasing](docs/releasing.md)). Each page of the site is its Markdown file, at the path of that file in the repository: a link to a file the site does not publish, such as a specification, a script or a workflow, is a link to it on GitHub. A guide added to `docs/` goes into `docs/guides/toc.yml`.
 
-To build the site locally, after `dotnet build` of the three packages in Release:
+To build the site locally and serve it at `http://localhost:8080`:
 
 ```bash
 dotnet tool restore
-dotnet docfx docfx.json --warningsAsErrors --serve
+for project in src/FluentCMS.Sdk src/FluentCMS.Plugins.Abstractions admin/src/FluentCMS.Admin.Abstractions; do dotnet build "$project" -c Release; done
+dotnet docfx docfx.json --serve
 ```
 
-The REST pages are left out of a local build unless `docs/rest/` holds them, as the workflow's steps **Get the OpenAPI document** and **Make the REST pages** make them; `docs/api/` and `docs/rest/` are generated and ignored by git.
+Without the REST pages, this build reports two warnings, for the links of `docs/rest-api.md` to `rest/delivery.html` and `rest/management.html`. To build them as well, run the workflow's steps **Get the OpenAPI document** and **Make the REST pages** first, which put them in `docs/rest/`; then `dotnet docfx docfx.json --warningsAsErrors` builds the site as CI does. `docs/api/` and `docs/rest/` are generated and ignored by git.
 
 ### Feature branches and validation
 

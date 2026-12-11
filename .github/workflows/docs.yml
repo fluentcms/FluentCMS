@@ -10,13 +10,50 @@ on:
       - .github/workflows/docs.yml
       - docfx.json
       - dotnet-tools.json
+      - global.json
       - "docs/**"
-      - "**/README.md"
       - CHANGELOG.md
       - CONTRIBUTING.md
       - eng/docs-openapi.cs
+      - templates/README.md
+      - "templates/*/README.md"
+      - src/FluentCMS.Cli/README.md
+      - src/FluentCMS.Client/README.md
+      - src/FluentCMS.Testing/README.md
+      - src/FluentCMS.Analyzers/README.md
+      - "src/plugins/*/README.md"
+      - clients/typescript/README.md
+      - admin/README.md
+      - admin/src/FluentCMS.Admin/README.md
+      - "src/FluentCMS.Sdk/**"
+      - "src/FluentCMS.Plugins.Abstractions/**"
+      - "admin/src/FluentCMS.Admin.Abstractions/**"
+      - "src/FluentCMS.Host/**"
   push:
     branches: [main]
+    paths:
+      - .github/workflows/docs.yml
+      - docfx.json
+      - dotnet-tools.json
+      - global.json
+      - "docs/**"
+      - CHANGELOG.md
+      - CONTRIBUTING.md
+      - eng/docs-openapi.cs
+      - templates/README.md
+      - "templates/*/README.md"
+      - src/FluentCMS.Cli/README.md
+      - src/FluentCMS.Client/README.md
+      - src/FluentCMS.Testing/README.md
+      - src/FluentCMS.Analyzers/README.md
+      - "src/plugins/*/README.md"
+      - clients/typescript/README.md
+      - admin/README.md
+      - admin/src/FluentCMS.Admin/README.md
+      - "src/FluentCMS.Sdk/**"
+      - "src/FluentCMS.Plugins.Abstractions/**"
+      - "admin/src/FluentCMS.Admin.Abstractions/**"
+      - "src/FluentCMS.Host/**"
   workflow_run:
     workflows: [Publish]
     types: [completed]
@@ -145,6 +182,11 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+    # One at a time per folder, so that an older run never writes over a newer /next/. A group per folder, since a run that
+    # waits is cancelled by the next one of its group, which would drop a release waiting behind pushes to main.
+    concurrency:
+      group: docs-gh-pages-${{ needs.build.outputs.folder }}
+      cancel-in-progress: false
     env:
       FOLDER: ${{ needs.build.outputs.folder }}
       COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
