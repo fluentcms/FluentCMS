@@ -28,10 +28,10 @@ public sealed class RichTextTests(EndToEndHost host) : BrowserTest(host)
         var main = page.Locator("main");
         await Expect(page.Locator("main h1")).ToHaveTextAsync($"{Mark} Callout");
 
-        await main.Locator(".admin-editor__body [contenteditable='true']").ClickAsync();
+        await main.Locator(".admin-editor__body[contenteditable='true']").ClickAsync();
         await page.Keyboard.TypeAsync("Before the block");
         await main.Locator("[data-command='inlineBlock']").ClickAsync();
-        var dialog = page.Locator("[id^='rich-text-block-']");
+        var dialog = page.Locator("dialog[id^='rich-text-block-']");
         await Expect(dialog).ToBeVisibleAsync();
         await dialog.GetByRole(AriaRole.Textbox, new LocatorGetByRoleOptions { Name = "Text", Exact = true }).FillAsync($"{Mark} aside");
         await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Repository.RichTextText("RichText.Block.Done"), Exact = true }).ClickAsync();
