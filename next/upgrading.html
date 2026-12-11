@@ -95,12 +95,13 @@
 
 <p>Each release has notes that name what it changes and what breaks a plugin or a host built on the release before:</p>
 <ul>
+<li><a href="releases/1.0.0.html">1.0.0</a></li>
 <li><a href="releases/1.0.0-preview.4.html">1.0.0-preview.4</a></li>
 <li><a href="releases/1.0.0-preview.3.html">1.0.0-preview.3</a></li>
 <li><a href="releases/1.0.0-preview.2.html">1.0.0-preview.2</a></li>
 <li><a href="releases/1.0.0-preview.1.html">1.0.0-preview.1</a></li>
 </ul>
-<p>The <a href="CHANGELOG.html">change log</a> lists every release. Until 1.0.0 the public contract can change between previews, and a preview makes no promise to upgrade a database.</p>
+<p>The <a href="CHANGELOG.html">change log</a> lists every release. From 1.0.0 the contract packages follow semantic versioning and a release upgrades the database of the release before it in place, with its migrations; a preview could break the contract and made no promise to upgrade a database (<a href="releasing.html">releasing</a>).</p>
 
 </article>
 

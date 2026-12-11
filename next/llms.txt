@@ -73,6 +73,7 @@ Each link to a page is to its Markdown, beside its HTML (`.html` in place of `.m
 
 - [Upgrade guides](upgrading.md): Each release has notes that name what it changes and what breaks a plugin or a host built on the release before.
 - [Change log](CHANGELOG.md): The releases of FluentCMS, newest first.
+- [1.0.0](releases/1.0.0.md): The first release of FluentCMS, a headless CMS for .NET, that is not a preview.
 - [1.0.0-preview.4](releases/1.0.0-preview.4.md): The fourth preview of FluentCMS, a headless CMS for .NET.
 - [1.0.0-preview.3](releases/1.0.0-preview.3.md): The third preview of FluentCMS, a headless CMS for .NET.
 - [1.0.0-preview.2](releases/1.0.0-preview.2.md): The second preview of FluentCMS, a headless CMS for .NET, and the first with its admin.

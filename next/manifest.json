@@ -7587,6 +7587,16 @@
     },
     {
       "type": "Conceptual",
+      "source_relative_path": "docs/releases/1.0.0.md",
+      "output": {
+        ".html": {
+          "relative_path": "releases/1.0.0.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
       "source_relative_path": "docs/releasing.md",
       "output": {
         ".html": {

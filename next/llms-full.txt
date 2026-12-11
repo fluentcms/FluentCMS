@@ -1439,7 +1439,7 @@ A plugin with tables has a migration stream of its own: the migrations in its as
 
 ## The baseline
 
-The first migration of each set of the first-party plugins (media, webhooks, MCP, multi-site, AI assist and search) is the baseline, `Initial`, scaffolded from the plugin's model of the first preview, as the system stream's is ([system migrations](system-migrations.md#the-baseline), [#3052](https://github.com/fluentcms/FluentCMS/issues/3052)). It replaced the nine migrations of those plugins, none of which was published. Previews make no promise to upgrade a database until 1.0.0. A host refuses, with `FCMS1307` at start and in `fluentcms migrate`, a plugin stream whose history holds migrations but not the first of its set, which is also what a plugin that replaces its migrations with a new first one gets for every database of the old ones. The search baseline keeps the SQL written by hand that its first migration had (below), and the webhooks baseline leaves out the default that the chain gave `cms_webhooks_delivery.manual` when it added the column to a table with rows.
+The first migration of each set of the first-party plugins (media, webhooks, MCP, multi-site, AI assist and search) is the baseline, `Initial`, scaffolded from the plugin's model of the first preview, as the system stream's is ([system migrations](system-migrations.md#the-baseline), [#3052](https://github.com/fluentcms/FluentCMS/issues/3052)). It replaced the nine migrations of those plugins, none of which was published. The previews of 1.0.0 made no promise to upgrade a database; the baselines shipped in 1.0.0, and from it a change of a plugin's model is a migration of its own in each set. A host refuses, with `FCMS1307` at start and in `fluentcms migrate`, a plugin stream whose history holds migrations but not the first of its set, which is also what a plugin that replaces its migrations with a new first one gets for every database of the old ones. The search baseline keeps the SQL written by hand that its first migration had (below), and the webhooks baseline leaves out the default that the chain gave `cms_webhooks_delivery.manual` when it added the column to a table with rows.
 
 ## A set per provider
 
@@ -3222,10 +3222,10 @@ The reference host, `src/FluentCMS.Host`, is FluentCMS as one container: the Del
 
 ## The published image
 
-Each release pushes the image to `ghcr.io/fluentcms/fluentcms`, for `linux/amd64` and `linux/arm64`, with three kinds of tag: the version, such as `1.0.0-preview.4`; `preview`, the newest preview; and `latest`, the newest release that is not a preview, which comes with 1.0.0. Pin a version in production. The commands on this page name the image `fluentcms`, as a local build tags it; use the published name in its place:
+Each release pushes the image to `ghcr.io/fluentcms/fluentcms`, for `linux/amd64` and `linux/arm64`, with three kinds of tag: the version, such as `1.0.0`; `preview`, the newest preview; and `latest`, the newest release that is not a preview. Pin a version in production. The commands on this page name the image `fluentcms`, as a local build tags it; use the published name in its place:
 
 ```bash
-docker pull ghcr.io/fluentcms/fluentcms:1.0.0-preview.4
+docker pull ghcr.io/fluentcms/fluentcms:1.0.0
 ```
 
 The `Publish` workflow builds it once from the tag, with the version of the packages in the host, runs the compose smoke test below on that build, and pushes the digest the smoke test ran: the version and its channel tag name that one digest ([releasing](releasing.md)). A version is never pushed again with another image.
@@ -3238,7 +3238,7 @@ Build the image from the repository root:
 docker build -f src/FluentCMS.Host/Dockerfile -t fluentcms .
 ```
 
-The Dockerfile builds for the platform it runs on, and for both `linux/amd64` and `linux/arm64` with `docker buildx build --platform linux/amd64,linux/arm64`. The SDK compiles for the target on the build machine, so no emulation is needed. A local build is version `1.0.0-dev`; `--build-arg VERSION=1.0.0-preview.4` gives another, as the `Publish` workflow does. The image is `mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra`, pinned with the SDK image by digest, which Dependabot moves on: no shell and no package manager, ICU and time zone data for localized content and schedules, and the non-root user `app` (uid 1654).
+The Dockerfile builds for the platform it runs on, and for both `linux/amd64` and `linux/arm64` with `docker buildx build --platform linux/amd64,linux/arm64`. The SDK compiles for the target on the build machine, so no emulation is needed. A local build is version `1.0.0-dev`; `--build-arg VERSION=1.0.0` gives another, as the `Publish` workflow does. The image is `mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra`, pinned with the SDK image by digest, which Dependabot moves on: no shell and no package manager, ICU and time zone data for localized content and schedules, and the non-root user `app` (uid 1654).
 
 The image runs in the Production environment, which, like every environment but Development, refuses to start on the defaults that are only safe for a trial. Run with nothing set, it stops before it touches the database, exits with code 1 and prints one line per refusal, each naming the setting and the key that lifts it:
 
@@ -3541,7 +3541,7 @@ docker compose up -d --build
 
 `docker compose` refuses to start while a value is missing or empty, and names it. The example names the two opt-ins of an evaluation, `FLUENTCMS_ALLOW_GENERATED_SIGNING_KEY` and `FLUENTCMS_ALLOW_UNENCRYPTED_KEY_RING`, commented out, so a copy of it lifts no refusal: the host stops with `FCMS1102` and `FCMS1106` until you mount the certificates of [before production](docker.md#before-production) or, to evaluate, uncomment both. The public origin is `https://localhost` and `AllowedHosts` is `localhost` unless `FLUENTCMS_PUBLIC_ORIGIN` and `FLUENTCMS_ALLOWED_HOSTS` say otherwise. The admin is served at `/admin/`, with its client registered for that origin, unless `FluentCms__Admin__Enabled: "false"` is added to the environment of `cms` ([the admin](docker.md#the-admin)); its sign-in, like every one, waits for https. `GET http://localhost:8080/health/ready` answers `Healthy` once the database, the job runner and the bucket (`media-storage`) answer. PostgreSQL takes its password when it creates its volume, so a changed `FLUENTCMS_POSTGRES_PASSWORD` needs `docker compose down -v`, which deletes the data too.
 
-To run the published image instead of building one, set `FLUENTCMS_IMAGE=ghcr.io/fluentcms/fluentcms:1.0.0-preview.4` in `.env` and start without a build; `migrate`, `schema-apply` and `cms` all run it:
+To run the published image instead of building one, set `FLUENTCMS_IMAGE=ghcr.io/fluentcms/fluentcms:1.0.0` in `.env` and start without a build; `migrate`, `schema-apply` and `cms` all run it:
 
 ```bash
 docker compose pull
@@ -3555,7 +3555,7 @@ docker compose run --rm -T --no-deps cms fluentcms user create --email ada@examp
 docker compose run --rm -T --no-deps cms fluentcms apikey create --name deploy --class management --role "Super Admin"
 ```
 
-The key works over plain http at once. Signing in on the hosted pages needs https, so it waits for the proxy below. The `Compose` workflow in CI starts this file with throwaway values on every push to `main` and to a `feature/*` branch, signs an administrator in through the hosted pages with a proxy's forwarded headers, publishes an article through the Management API, reads it through the Delivery API, uploads an image that it reads back from MinIO, and, with nothing set about the admin, reads `/admin/` and `/admin/config.json` and signs the administrator in with the admin's client and PKCE. **Actions → Compose → Run workflow** with an image, such as `ghcr.io/fluentcms/fluentcms:1.0.0-preview.4`, runs the same test on the published image instead of a build. The `Publish` workflow runs it too, before a release and on the pull requests that change the packaging, on the image it built, loaded from the run's archive.
+The key works over plain http at once. Signing in on the hosted pages needs https, so it waits for the proxy below. The `Compose` workflow in CI starts this file with throwaway values on every push to `main` and to a `feature/*` branch, signs an administrator in through the hosted pages with a proxy's forwarded headers, publishes an article through the Management API, reads it through the Delivery API, uploads an image that it reads back from MinIO, and, with nothing set about the admin, reads `/admin/` and `/admin/config.json` and signs the administrator in with the admin's client and PKCE. **Actions → Compose → Run workflow** with an image, such as `ghcr.io/fluentcms/fluentcms:1.0.0`, runs the same test on the published image instead of a build. The `Publish` workflow runs it too, before a release and on the pull requests that change the packaging, on the image it built, loaded from the run's archive.
 
 What to change for production:
 
@@ -4444,13 +4444,13 @@ Source: [system-migrations.md](system-migrations.md)
 
 The first migration of each provider's set is the baseline, `Initial`, scaffolded from the model of the first preview ([#3052](https://github.com/fluentcms/FluentCMS/issues/3052)). It replaced the twenty migrations (twenty-one on SQL Server) that the build had made up to then, none of which was published, and so does `Initial` in each plugin's stream ([plugin migrations](plugin-migrations.md)).
 
-Previews make no promise to upgrade a database until 1.0.0: a later preview may need a new one. A database made by the migrations from before the baseline is refused at start and by `fluentcms migrate`, before anything is applied, with `FCMS1307`, and `fluentcms doctor` names it among the reasons the host would not start. The check reads the history of the system stream and of each plugin stream, and refuses one that holds migrations but not the stream's first:
+The previews of 1.0.0 made no promise to upgrade a database: a later preview could need a new one. The baselines shipped in 1.0.0 and are never edited, and from 1.0.0 a change of the model is a migration of its own ("Adding a migration", below). A database made by the migrations from before the baseline is refused at start and by `fluentcms migrate`, before anything is applied, with `FCMS1307`, and `fluentcms doctor` names it among the reasons the host would not start. The check reads the history of the system stream and of each plugin stream, and refuses one that holds migrations but not the stream's first:
 
 ```text
 FCMS1307: stream system has applied 20261102151133_InitialSystem but not its baseline 20261113071031_Initial; nothing was applied: the database was made by the migrations from before the baseline, which a preview does not upgrade, so recreate it (on SQLite, delete its file) and apply the migrations again
 ```
 
-Until 1.0.0 a change of the model goes into the baseline itself, so a database made by an earlier build of `Initial` has it in its history, has nothing pending and lacks what was added since. Such a database is refused the same way, at start, by `fluentcms migrate` and by `fluentcms doctor`, when a system or plugin stream whose history holds its baseline lacks a table of its model, or a column of one it has, which it names as `table.column`, such as `cms_version.author_kind`. The columns of `cms_schema_history` are left out, since a history that cannot be read or written is logged and the start goes on. The catalog is read after the histories, so a database that another process is creating at that moment is not taken for one ([#3528](https://github.com/fluentcms/FluentCMS/issues/3528)):
+Until 1.0.0 a change of the model went into the baseline itself, so a database made by an earlier build of `Initial` has it in its history, has nothing pending and lacks what was added since. Such a database is refused the same way, at start, by `fluentcms migrate` and by `fluentcms doctor`, when a system or plugin stream whose history holds its baseline lacks a table of its model, or a column of one it has, which it names as `table.column`, such as `cms_version.author_kind`. The columns of `cms_schema_history` are left out, since a history that cannot be read or written is logged and the start goes on. The catalog is read after the histories, so a database that another process is creating at that moment is not taken for one ([#3528](https://github.com/fluentcms/FluentCMS/issues/3528)):
 
 ```text
 FCMS1308: stream system has applied its baseline 20261113071031_Initial but lacks cms_default_grant; nothing was applied: the database was made by an earlier build of the baseline, which a preview does not upgrade, so recreate it (on SQLite, delete its file) and apply the migrations again
@@ -4462,7 +4462,7 @@ The baseline carries what the model cannot say and the scaffold therefore does n
 
 ## Adding a migration
 
-Do this in the pull request that changes `SystemModelBuilder`, such as one that adds `cms_site` or `cms_job`. Until 1.0.0 the change goes into the baseline instead, since a preview does not upgrade a database: scaffold it as below under a name of its own, move its operations into `Up` and `Down` of each provider's `Initial`, replace the model in `Initial.Designer.cs` with the one of the new snapshot, delete the scaffolded files, and add a new table to `TablesAddedToTheBaseline` in `BaselineTests`, or a new column of an existing table to `ColumnsAddedToTheBaseline`. You need the `dotnet-ef` tool (`dotnet tool install --global dotnet-ef`). No database is needed, because the design-time factory in each package never connects.
+Do this in the pull request that changes `SystemModelBuilder`, such as one that adds `cms_site` or `cms_job`. Until 1.0.0 such a change went into each provider's `Initial`; from 1.0.0 `Initial` has shipped and a change is a migration of its own. You need the `dotnet-ef` tool (`dotnet tool install --global dotnet-ef`). No database is needed, because the design-time factory in each package never connects.
 
 1. Map the table in `SystemModelBuilder`.
 
@@ -5413,12 +5413,13 @@ Source: [upgrading.md](upgrading.md)
 
 Each release has notes that name what it changes and what breaks a plugin or a host built on the release before:
 
+- [1.0.0](releases/1.0.0.md)
 - [1.0.0-preview.4](releases/1.0.0-preview.4.md)
 - [1.0.0-preview.3](releases/1.0.0-preview.3.md)
 - [1.0.0-preview.2](releases/1.0.0-preview.2.md)
 - [1.0.0-preview.1](releases/1.0.0-preview.1.md)
 
-The [change log](CHANGELOG.md) lists every release. Until 1.0.0 the public contract can change between previews, and a preview makes no promise to upgrade a database.
+The [change log](CHANGELOG.md) lists every release. From 1.0.0 the contract packages follow semantic versioning and a release upgrades the database of the release before it in place, with its migrations; a preview could break the contract and made no promise to upgrade a database ([releasing](releasing.md)).
 
 ---
 
@@ -5431,6 +5432,12 @@ The releases of FluentCMS, newest first. Each links to its notes, which name eve
 ## Versions
 
 Every package, the image of the reference host and `@fluentcms/client` carry one version. A version with a pre-release part, such as `1.0.0-preview.1`, is a preview: it may break the public contract and makes no promise to upgrade a database. From 1.0.0 the contract packages (`FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions` and `FluentCMS.Admin.Abstractions`) follow semantic versioning. [Releasing](releasing.md) has the details.
+
+## 1.0.0 (11 Dec 2026)
+
+The first release that is not a preview. It has the code of `1.0.0-preview.4` and freezes the public contract: `FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions` and `FluentCMS.Admin.Abstractions` follow semantic versioning from now on, and a database of `1.0.0-preview.4` upgrades in place. The other packages of the admin and the six admin halves stay a preview.
+
+[Notes](releases/1.0.0.md) and [GitHub release](https://github.com/fluentcms/FluentCMS/releases/tag/v1.0.0).
 
 ## 1.0.0-preview.4 (11 Dec 2026)
 
@@ -5459,6 +5466,50 @@ The first public preview of the backend: the engine with the Delivery and Manage
 ## Before the restart
 
 The 0.0.x releases of 2024 belong to the earlier code, which stays under `archive/*` and is not maintained.
+
+---
+
+Source: [releases/1.0.0.md](releases/1.0.0.md)
+
+The first release of FluentCMS, a headless CMS for .NET, that is not a preview. It has the code of `1.0.0-preview.4` and freezes the public contract. Every package is on nuget.org as `1.0.0`, the twelve of the admin among them, and the image of the reference host is `ghcr.io/fluentcms/fluentcms:1.0.0`, also tagged `latest`, for `linux/amd64` and `linux/arm64`; the prebuilt static build of the admin, `fluentcms-admin-1.0.0.zip`, is on the GitHub release; `@fluentcms/client` for TypeScript is on npm as `@fluentcms/client@1.0.0` under the dist-tag `latest`.
+
+These notes name what to do when upgrading from `1.0.0-preview.4` first, then what 1.0.0 promises and what changed.
+
+## Upgrading from 1.0.0-preview.4
+
+### Database
+
+No migration of the system stream or of a plugin's stream changed since `1.0.0-preview.4`, so a database of `1.0.0-preview.4` upgrades in place: start the host, or run `fluentcms migrate`, with nothing to apply.
+
+An older database is refused with `FCMS1308`, at start, by `fluentcms migrate` and by `fluentcms doctor`, with nothing applied, as with `1.0.0-preview.4`: every database of `1.0.0-preview.2` or earlier ([notes of 1.0.0-preview.3](releases/1.0.0-preview.3.md)), and a database of `1.0.0-preview.3` that the webhooks or MCP plugin wrote. A database of `1.0.0-preview.3` of a host with neither plugin upgrades in place. The [notes of 1.0.0-preview.4](releases/1.0.0-preview.4.md#database) say how a refused database is recreated and what an export package keeps of it.
+
+### Hosts, plugins and admin halves
+
+- Move every FluentCMS package of a host, the `fluentcms` tool of `.config/dotnet-tools.json` among them, to `1.0.0` at once. `FluentCMS.Admin.Hosting` depends on exactly the `FluentCMS.Core` it was built with ([releasing](releasing.md#the-admin-packages)), so a host with `FluentCMS.Admin.Hosting` 1.0.0 and another version of Core gets `NU1608`, `NU1605` or `NU1107` at restore. An app of `dotnet new fluentcms-admin` moves its `FluentCMS.Admin` packages and its admin halves to `1.0.0` too.
+- Install the templates of the release with `dotnet new install FluentCMS.Templates@1.0.0`.
+- A frontend moves `@fluentcms/client` to `1.0.0`, now under npm's dist-tag `latest`; the dist-tag `next` stays on `1.0.0-preview.4` until the next preview.
+- No public member of `FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions`, `FluentCMS.Client` or `FluentCMS.Admin.Abstractions` changed since `1.0.0-preview.4`, so a plugin, a host or an admin half built against it compiles against 1.0.0 without a change of code.
+- An admin half keeps `AdminRange = "[1.0.0,2.0.0)"`, as the `fluentcms-plugin` template has it, and references `FluentCMS.Components` at exactly `0.1.0-preview.8`, as the admin packages of 1.0.0 do.
+
+## What 1.0.0 promises
+
+- `FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions` and `FluentCMS.Admin.Abstractions` follow semantic versioning from now on: a change that breaks a plugin, host code or an admin half built on them ships only in a major version, and every removal is announced with `[Obsolete]` at least one minor version earlier ([releasing](releasing.md)). Their public API entries are in `PublicAPI.Shipped.txt`, as are those of `FluentCMS.Client`, so the build of a change that removes or changes one fails with `RS0017`.
+- The other packages of the admin, `FluentCMS.Admin`, `FluentCMS.Admin.Administration`, `FluentCMS.Admin.Editor`, `FluentCMS.Admin.RichText` and `FluentCMS.Admin.Hosting`, and the six admin halves of the first-party plugins, `FluentCMS.Plugins.Media.Admin`, `FluentCMS.Plugins.Webhooks.Admin`, `FluentCMS.Plugins.Mcp.Admin`, `FluentCMS.Plugins.AiAssist.Admin`, `FluentCMS.Plugins.MultiSite.Admin` and `FluentCMS.Plugins.Search.Admin`, stay a preview without that promise, and may change in any release ([the admin packages](releasing.md#the-admin-packages)).
+- The migration baselines, `Initial` of the system stream and of each first-party plugin's stream, have shipped and are never edited; a later release changes a table with a migration of its own ([system migrations](system-migrations.md), [plugin migrations](plugin-migrations.md)).
+
+## Changes
+
+- The public API entries of `FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions`, `FluentCMS.Client` and `FluentCMS.Admin.Abstractions` moved from `PublicAPI.Unshipped.txt` to `PublicAPI.Shipped.txt`. Those of `FluentCMS.Admin` and `FluentCMS.Admin.Hosting` stay unshipped.
+- The image's `latest` tag, npm's `latest` dist-tag of `@fluentcms/client` and the "Latest" release on GitHub name 1.0.0, and the start page of the [documentation site](https://fluentcms.github.io/FluentCMS/) opens `/1.0.0/`.
+- The guides say what holds from 1.0.0: the public API files ([releasing](releasing.md#through-the-previews)), the migrations ([system migrations](system-migrations.md), [plugin migrations](plugin-migrations.md)) and the upgrade guides ([upgrading](upgrading.md)).
+- Left out of the notes of `1.0.0-preview.4`: the first download of the admin, without its lazy assemblies, is at most 3,507,541 B in Brotli, under its budget of 3,600,000 B, as the `Pack` job of CI measures it on the commit of the release.
+
+## Known and left
+
+- The follow-ups after 1.0.0, which no release blocks on: the admin ([#3986](https://github.com/fluentcms/FluentCMS/issues/3986)), storage, jobs, events and settings ([#3991](https://github.com/fluentcms/FluentCMS/issues/3991)), tests and test fixtures ([#3992](https://github.com/fluentcms/FluentCMS/issues/3992)), content ([#3996](https://github.com/fluentcms/FluentCMS/issues/3996)), and identity and access ([#3997](https://github.com/fluentcms/FluentCMS/issues/3997)).
+- Deferred: the frontend starter kits for Next.js, Astro and Blazor, to 1.1 ([#3981](https://github.com/fluentcms/FluentCMS/issues/3981)); content text on SQL Server sorting by code point as on SQLite and PostgreSQL ([#3581](https://github.com/fluentcms/FluentCMS/issues/3581)); and a safe way to remove the stored settings of an area no class registers ([#3587](https://github.com/fluentcms/FluentCMS/issues/3587)).
+- The package-validation baselines of `FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions` and `FluentCMS.Admin.Abstractions` are set to 1.0.0 in a pull request after this release ([releasing](releasing.md#cutting-a-release), step 7); until then `dotnet pack` compares no assembly with a release.
+- `FluentCMS.Client` is not in the .NET API of the documentation site, since it has no XML docs yet, and has no package validation.
 
 ---
 
@@ -6474,7 +6525,7 @@ Source: [releasing.md](releasing.md)
 
 # Releasing
 
-`FluentCMS.Sdk` and `FluentCMS.Plugins.Abstractions` are the public contract that plugins and host code compile against, and `FluentCMS.Admin.Abstractions` the contract that an admin half compiles against. From 1.0.0 the three follow semantic versioning: breaking changes ship only in a major version, and every removal is announced with `[Obsolete]` at least one minor version earlier. Until 1.0.0 a preview may break the contract ("Through the previews", below). The build enforces this with two checks, described below. The other packages of the admin are a preview without that promise ("The admin packages", below).
+`FluentCMS.Sdk` and `FluentCMS.Plugins.Abstractions` are the public contract that plugins and host code compile against, and `FluentCMS.Admin.Abstractions` the contract that an admin half compiles against. From 1.0.0 the three follow semantic versioning: breaking changes ship only in a major version, and every removal is announced with `[Obsolete]` at least one minor version earlier. The previews of 1.0.0 could break the contract ("Through the previews", below). The build enforces this with two checks, described below. The other packages of the admin are a preview without that promise ("The admin packages", below).
 
 ## How the build enforces the contract
 
@@ -6486,12 +6537,14 @@ During development, add new public members to `PublicAPI.Unshipped.txt`. The `RS
 
 ## Through the previews
 
-Until 1.0.0 the contract may break between previews (spec 10.4, H1), and the public API files and the baseline of the three packages are kept so:
+The previews of 1.0.0 could break the contract between them (spec 10.4, H1), and the public API files and the baseline of the three packages were kept so:
 
-- Every entry stays in `PublicAPI.Unshipped.txt`, and `PublicAPI.Shipped.txt` holds only its `#nullable enable` line. A preview moves no entry (step 2 of "Cutting a release").
-- An entry that a change removes or changes is deleted or edited in place, since it never shipped; a `*REMOVED*` line is for a shipped entry only.
-- No project sets `PackageValidationBaselineVersion`, since no preview is a promise to keep to. The first release that is not a preview adds it (step 7).
-- The notes of a preview, `docs/releases/{version}.md`, name each change that breaks a plugin or host built on the code before it.
+- Every entry stayed in `PublicAPI.Unshipped.txt`, and `PublicAPI.Shipped.txt` held only its `#nullable enable` line.
+- An entry that a change removed or changed was deleted or edited in place, since it had never shipped.
+- No project set `PackageValidationBaselineVersion`, since no preview was a promise to keep to.
+- The notes of each preview, `docs/releases/{version}.md`, named each change that broke a plugin or host built on the code before it.
+
+1.0.0 moved the entries of `FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions`, `FluentCMS.Client` and `FluentCMS.Admin.Abstractions` to `PublicAPI.Shipped.txt` (step 2 of "Cutting a release"), and the follow-up after it sets the baseline (step 7). A preview of a later version, such as `1.1.0-preview.1`, keeps to the contract of the release before it: it moves no entry, and a change of a shipped member waits for a major version ("Breaking changes", below).
 
 ## The admin packages
 
@@ -6506,7 +6559,7 @@ A release pushes twelve packages of the admin: `FluentCMS.Admin.Abstractions`, `
 
 Every package, the image and `@fluentcms/client` carry one version. `Directory.Build.props` holds its prefix, `VersionPrefix` (1.0.0, decision 61), and a release takes the whole version from its tag: the tag `v1.0.0-preview.1` packs every package as `1.0.0-preview.1`. Any other build is a pre-release that no release has: `1.0.0-ci.{run id}.{attempt}` on GitHub Actions, `1.0.0-dev` elsewhere, and `1.0.0-fresh.{time}` from a local run of `eng/fresh-machine.ps1`, so a package of CI can never be taken for a release. `FluentCMS.Templates` names its own version in the projects it makes, the image is built with `--build-arg VERSION`, and the Pack job sets the version of `@fluentcms/client` with `npm version`.
 
-A version with a pre-release part, such as `1.0.0-preview.1`, is a preview. Until 1.0.0 the contract may break between previews, and "Through the previews" above says how the public API files and the baseline are kept. A tag must name a version of the prefix in `Directory.Build.props`, so raise the prefix in a pull request before the tag of a new version, and after a release that is not a preview, so that the builds of CI come after it.
+A version with a pre-release part, such as `1.1.0-preview.1`, is a preview, and a version without one, such as `1.0.0`, is a release. The previews of 1.0.0 could break the contract ("Through the previews", above); a preview of a later version keeps to the contract of the release before it. A tag must name a version of the prefix in `Directory.Build.props`, so raise the prefix in a pull request before the tag of a new version, and after a release that is not a preview, so that the builds of CI come after it.
 
 ## Package metadata
 
@@ -6550,11 +6603,11 @@ For `1.0.0`, finish the [before-1.0 checklist](https://github.com/fluentcms/Flue
 4. Rehearse with **Actions → Publish → Run workflow** on `main` and the tag, such as `v1.0.0-preview.1`. The run lists every package with its symbols, the twelve of the admin among them, `fluentcms-admin-{version}.zip`, the image and its tags, and warns of what a release would refuse.
 5. Tag the commit and push the tag: `git tag -a v1.0.0-preview.1 -m "FluentCMS 1.0.0-preview.1"` and `git push origin v1.0.0-preview.1`. Check the list of the run, and that its commit, which the run's page and the summary of **Check the release** name, is in the history of `main` on GitHub, since the workflow that ran is the tagged commit's own; then approve the `release` environment under **Review deployments**.
 6. After the first publish, make the image public (above). Then run the new user's path against what was published: **Actions → Fresh machine → Run workflow** with the feed `https://api.nuget.org/v3/index.json` and the version, a run named `Fresh machine of the published {version}` whose jobs are `Published packages (…)`, once nuget.org lists the packages (indexing takes some minutes), which takes `@fluentcms/client` from the GitHub release while it is not on npm and makes the hosts and the plugin of the templates with their admin, from the admin packages of the release; and **Actions → Compose → Run workflow** with the image, such as `ghcr.io/fluentcms/fluentcms:1.0.0-preview.1`, which runs the smoke test and the admin's end-to-end tests on the published image. These runs are the maintainer's, after the tag; no workflow starts them. Locally, `pwsh eng/fresh-machine.ps1 -Feed https://api.nuget.org/v3/index.json -Version 1.0.0-preview.1 -Client <the .tgz of the release>` does the same.
-7. For a release that is not a preview, open a follow-up pull request that sets `PackageValidationBaselineVersion` in `src/FluentCMS.Sdk/FluentCMS.Sdk.csproj`, `src/FluentCMS.Plugins.Abstractions/FluentCMS.Plugins.Abstractions.csproj` and `admin/src/FluentCMS.Admin.Abstractions/FluentCMS.Admin.Abstractions.csproj` to the version that was just released, so the next release is compared with it, and raises `VersionPrefix`. Until 1.0.0 has shipped there is no baseline and the property is absent; the first release adds it.
+7. For a release that is not a preview, open a follow-up pull request that sets `PackageValidationBaselineVersion` in `src/FluentCMS.Sdk/FluentCMS.Sdk.csproj`, `src/FluentCMS.Plugins.Abstractions/FluentCMS.Plugins.Abstractions.csproj` and `admin/src/FluentCMS.Admin.Abstractions/FluentCMS.Admin.Abstractions.csproj` to the version that was just released, so the next release is compared with it, and raises `VersionPrefix`. 1.0.0 is the first release with a baseline: the property is absent until the follow-up of 1.0.0 adds it.
 
 A run that fails after the approval is rerun with **Re-run failed jobs**, within the 30 days the archive is kept: the image is the same archive, so a version tag that the registry holds already with its digest is left as it is, and nuget.org skips the packages it holds already. **Re-run all jobs** builds the image again, with another digest, so once the version is in the registry its publish job stops before any push and names both digests, and the next version is released instead. Use **Re-run failed jobs** after a failed publish, never **Re-run all jobs**. A version that reached nuget.org is never published again; the next preview takes the next number. A tag that the check refused is deleted and made again on the right commit.
 
-A release is checked once both runs of step 6 pass: the two `Published packages` jobs of `Fresh machine of the published {version}`, on Linux with SQLite and PostgreSQL and on Windows with SQLite, and the `Compose` run on the published image, which brings it to ready on PostgreSQL. To check the image by hand, set `FLUENTCMS_IMAGE` to it in the `.env` of `src/FluentCMS.Host`, run `docker compose pull` and `docker compose up -d --no-build` there, and wait until `GET http://localhost:8080/health/ready` answers `Healthy` ([compose](docker.md#compose-with-postgresql-and-minio)). A check that fails on what was published, and not on the runner, is fixed in the next preview.
+A release is checked once both runs of step 6 pass: the two `Published packages` jobs of `Fresh machine of the published {version}`, on Linux with SQLite and PostgreSQL and on Windows with SQLite, and the `Compose` run on the published image, which brings it to ready on PostgreSQL. To check the image by hand, set `FLUENTCMS_IMAGE` to it in the `.env` of `src/FluentCMS.Host`, run `docker compose pull` and `docker compose up -d --no-build` there, and wait until `GET http://localhost:8080/health/ready` answers `Healthy` ([compose](docker.md#compose-with-postgresql-and-minio)). A check that fails on what was published, and not on the runner, is fixed in the next release.
 
 ## Breaking changes
 
