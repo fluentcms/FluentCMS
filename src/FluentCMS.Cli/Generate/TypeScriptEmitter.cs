@@ -110,6 +110,15 @@ internal static class TypeScriptEmitter
             return module + _body.ToString();
         }
 
+        private bool InList(SchemaType block) =>
+            _model.ContentTypes.Concat(_model.Components).Concat(_model.Blocks).SelectMany(type => type.Fields)
+                .Any(field => field.FieldType == "blocks" && SettingValues(field).Contains(block.Name))
+            || !_model.ContentTypes.Concat(_model.Components).Concat(_model.Blocks).SelectMany(type => type.Fields)
+                .Any(field => field.FieldType == "richText" && SettingValues(field).Contains(block.Name));
+
+        private static List<string> SettingValues(SchemaField field) =>
+            field.Settings.TryGetValue(FieldSettings.Blocks, out var value) && value is IEnumerable<string> list ? [.. list] : [];
+
         private void Interface(SchemaType type, string name)
         {
             var isEntry = type.Kind is SchemaTypeKind.Collection or SchemaTypeKind.Singleton;
@@ -123,7 +132,8 @@ internal static class TypeScriptEmitter
                 _body.Open($"export interface {name} {{");
             }
 
-            if (type.Kind == SchemaTypeKind.Block)
+            // The data of a block that only rich text holds has no type and no id: the inline node's attributes hold them.
+            if (type.Kind == SchemaTypeKind.Block && InList(type))
             {
                 _body.Line($"type: {Literal(type.Name)};");
                 _body.Line("id?: string;");

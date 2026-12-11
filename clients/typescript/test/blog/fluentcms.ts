@@ -61,8 +61,6 @@ export interface SeoComponent {
 
 /** A block of the type `callout`. */
 export interface CalloutBlock {
-    type: "callout";
-    id?: string;
     /** longText */
     text?: string | null;
 }
@@ -115,19 +113,6 @@ export class SeoComponentFields {
 
     get metaDescription(): fluentcms.TextField {
         return new fluentcms.TextField(this.#path + ".metaDescription");
-    }
-}
-
-/** Typed filters on the fields of the block type `callout` in a block list, one level deep. */
-export class CalloutBlockFields {
-    readonly #path: string;
-
-    constructor(path: string) {
-        this.#path = path;
-    }
-
-    get text(): fluentcms.BlockContainsField {
-        return new fluentcms.BlockContainsField(this.#path + ".callout.text");
     }
 }
 

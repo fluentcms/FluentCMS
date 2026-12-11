@@ -369,6 +369,46 @@ public sealed class GeneratorTests
         text.ShouldNotContain("Body");
     }
 
+    // A block builder filters the items of a block list, so a block type that only rich text holds gets none (#3608).
+    [Fact]
+    public void ABlockTypeThatOnlyRichTextNamesGetsNoBuilder()
+    {
+        const string source = """
+            using FluentCMS.Schema;
+
+            namespace Shop;
+
+            [Collection("page")]
+            public sealed class Page : ContentItem
+            {
+                [RichText(Blocks = [typeof(Callout), typeof(Banner)])]
+                public RichText? Body { get; set; }
+
+                [Blocks(typeof(Banner))]
+                public BlockList Sections { get; set; } = [];
+            }
+
+            [Block("callout")]
+            public sealed class Callout
+            {
+                [Text]
+                public string? Note { get; set; }
+            }
+
+            [Block("banner")]
+            public sealed class Banner
+            {
+                [Text]
+                public string? Heading { get; set; }
+            }
+            """;
+
+        var result = Generation.Run(Generation.Compile(("Page.cs", source)));
+
+        result.Diagnostics.ShouldBeEmpty();
+        result.GeneratedSources.Select(generated => generated.HintName).ShouldBe(["Shop.PageFields.g.cs", "Shop.BannerBlockFields.g.cs"], ignoreOrder: true);
+    }
+
     [Fact]
     public void AClassTheAttributeReaderRefusesGetsNoBuilder()
     {

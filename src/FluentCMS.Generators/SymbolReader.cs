@@ -188,6 +188,16 @@ internal static class SymbolReader
 
                 return blocks.Count == 0 ? null : new FieldDescription(name, fieldType, false, null, blocks.ToEquatableArray());
 
+            // The blocks a rich text field names only tell the emitter which block types no block list reaches.
+            case "richText":
+                var named = attribute.NamedArguments.Where(argument => argument.Key == "Blocks" && argument.Value.Kind == TypedConstantKind.Array && !argument.Value.IsNull)
+                    .SelectMany(argument => argument.Value.Values)
+                    .Select(argument => argument.Value as INamedTypeSymbol)
+                    .Where(block => block is not null && KindOf(block)?.Kind == BuilderKind.Block)
+                    .Select(block => NameOf(block!))
+                    .ToEquatableArray();
+                return new FieldDescription(name, fieldType, false, null, named);
+
             case "media":
                 return Field(name, fieldType, multiple || FullName(property.Type as INamedTypeSymbol) == "FluentCMS.Media.MediaRefList");
 

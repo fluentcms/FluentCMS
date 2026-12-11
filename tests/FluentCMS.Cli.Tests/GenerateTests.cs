@@ -101,6 +101,8 @@ public sealed class GenerateTests(BlogInstance blog) : IClassFixture<BlogInstanc
         typeScript.ShouldContain("tags?: (fluentcms.Relation<Tag, \"tag\">)[] | null;");
         typeScript.ShouldContain("/** media, accepts image/* */\n    hero?: fluentcms.MediaReference | null;");
         typeScript.ShouldContain("/** richText, localizable, blocks callout */\n    body?:");
+        typeScript.ShouldContain("export interface CalloutBlock {\n    /** longText */");
+        typeScript.ShouldNotContain("CalloutBlockFields");
         typeScript.ShouldContain("images?: (fluentcms.MediaReference)[] | null;");
         typeScript.ShouldContain("fallbacks?: { title?: string; slug?: string; body?: string; };");
         typeScript.ShouldContain("category?: \"news\" | \"opinion\" | \"video\" | null;");
