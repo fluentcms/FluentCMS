@@ -1153,15 +1153,26 @@ internal sealed partial class ContentService(
 
     // The canonicalizer refuses a value as it reads it, before EntryErrors sorts what the principal may hear of, and its
     // refusal of a block names the block's type and node: on a field the principal cannot read it names nothing (#3608).
+    // The entry is read again only then, and a value too deep to read, which the canonicalizer refuses first, is left out.
     private ContentDocument Canonicalize(WriteScope write, ContentDocument entry, Func<ContentDocument> canonicalize)
     {
         try
         {
             return canonicalize();
         }
-        catch (ValidationException refused) when (!write.Permissions.IsSystem)
+        catch (ValidationException refused) when (!write.Permissions.IsSystem && refused.Errors.Any(error => !ReadsTopField(write, error.Path)))
         {
-            var errors = new EntryErrors(schema, write.Type, write.Permissions, write.Target).Hide(refused.Errors, EntryJson.Fields(write.Type, entry), EntryErrors.UnreadableStored);
+            JsonObject now;
+            try
+            {
+                now = EntryJson.Fields(write.Type, entry);
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                now = [];
+            }
+
+            var errors = new EntryErrors(schema, write.Type, write.Permissions, write.Target).Hide(refused.Errors, now, EntryErrors.UnreadableStored);
             if (errors.SequenceEqual(refused.Errors))
             {
                 throw;
@@ -1169,6 +1180,13 @@ internal sealed partial class ContentService(
 
             throw new ValidationException(errors);
         }
+    }
+
+    private static bool ReadsTopField(WriteScope write, string path)
+    {
+        var end = path.IndexOfAny(['.', '[']);
+        return write.Type.FindField(end >= 0 ? path[..end] : path) is not { } field
+            || (!field.Hidden && write.Permissions.CanReadField(write.Type, field.Name, write.Target));
     }
 
     private ContentDocument Prepare(WriteScope write, ContentDocument composed, Document document, ContentDocument? stored)
