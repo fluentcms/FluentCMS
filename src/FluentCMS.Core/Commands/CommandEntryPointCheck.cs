@@ -34,7 +34,7 @@ internal sealed class CommandEntryPointCheck(ProcessArguments arguments) : IHost
         var command = string.Join(' ', arguments.Values.TakeWhile(argument => !argument.StartsWith('-')));
         throw new FluentCmsConfigurationException(
             CommandErrorCodes.NoEntryPoint,
-            $"the process was started with '{command}', but this host does not run commands; add '{EntryPointLine}' to Program.cs between Build() and Run()");
+            $"the process was started with '{command}', but this host does not run commands; add '{EntryPointLine}' to Program.cs after the endpoints are mapped and before Run()");
     }
 
     public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;

@@ -40,8 +40,10 @@ public sealed class PluginDbContext<TPlugin> : DbContext, IPluginModelKey
     /// <remarks>
     /// The wait for the hold, behind a queued deletion of the site for example, ends at <c>FluentCms:Content:LockTimeout</c> on
     /// PostgreSQL and SQL Server: the call then throws an exception of core's that the HTTP layer answers with 503
-    /// <c>FCMS2411</c> and a <c>Retry-After</c>, so the caller tries the whole write again. The ascending order over several
-    /// sites is the caller's to keep: a hold does not check it.
+    /// <c>FCMS2411</c> and a <c>Retry-After</c>, so the caller tries the whole write again. On SQLite the wait is at the
+    /// context's own <c>BEGIN IMMEDIATE</c>, before the hold, for the one write lock that any writer holds, and it ends at the
+    /// command timeout of the connection. The ascending order over several sites is the caller's to keep: a hold does not
+    /// check it.
     /// </remarks>
     public Task HoldSiteAsync(SiteId site, CancellationToken cancellationToken = default)
     {

@@ -84,17 +84,18 @@ With `MigrateOnStartup` set to `false`, startup changes nothing in the database,
 
 ## Applying migrations
 
-The commands below run inside the host, so they use its configuration, its provider and its plugins. In the project directory, the tool builds the project and starts it with `fluentcms <command>`; `--project` names another directory, `--no-build` runs the last build, `--assembly` names a built host and `--environment` the environment it runs in. The host must call the command entry point in `Program.cs`, between `Build()` and `Run()`:
+The commands below run inside the host, so they use its configuration, its provider and its plugins. In the project directory, the tool builds the project and starts it with `fluentcms <command>`; `--project` names another directory, `--no-build` runs the last build, `--assembly` names a built host and `--environment` the environment it runs in. The host must call the command entry point in `Program.cs`, after its endpoints are mapped and before `Run()`, so that `openapi document`, which `fluentcms generate openapi` runs in a project, sees them:
 
 ```csharp
 var app = builder.Build();
+app.UseFluentCms();
+app.MapFluentCms();
+app.MapFluentCmsOpenApi();
 if (await app.RunFluentCmsCommandAsync(args) is { } exitCode)
 {
     return exitCode;
 }
 
-app.UseFluentCms();
-app.MapFluentCms();
 await app.RunAsync();
 return 0;
 ```

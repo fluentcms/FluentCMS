@@ -23,12 +23,6 @@ builder.Services.AddFluentCms(cms => CmsSetup.Configure(cms, builder.Configurati
 
 await using var app = builder.Build();
 
-// "fluentcms <command>", as the fluentcms tool or an init container runs it, runs the command and ends with its exit code.
-if (await app.RunFluentCmsCommandAsync(args) is { } exitCode)
-{
-    return exitCode;
-}
-
 app.UseFluentCms();
 app.MapFluentCms();
 
@@ -39,6 +33,14 @@ app.MapFluentCmsOpenApi();
 // The admin at /admin: its page with the base set, its files, and its config.json built from FluentCms:Admin.
 app.MapFluentCmsAdmin();
 #endif
+
+// "fluentcms <command>", as the fluentcms tool or an init container runs it, runs the command and ends with its exit code.
+// After the endpoints are mapped, which touches no database, so that `openapi document` sees them; before RunAsync, so
+// that nothing migrates, seeds or listens.
+if (await app.RunFluentCmsCommandAsync(args) is { } exitCode)
+{
+    return exitCode;
+}
 
 await app.RunAsync();
 return 0;
