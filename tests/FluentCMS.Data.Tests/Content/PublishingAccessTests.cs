@@ -134,6 +134,18 @@ public sealed class PublishingAccessTests : IDisposable
         (await Should.ThrowAsync<ValidationException>(() => _database.VersionsAsync(Principal.Anonymous, id))).Errors.ShouldHaveSingleItem().Path.ShouldBe("type");
     }
 
+    // #3919: a limit above the cap is judged only once the versions may be read.
+    [Fact]
+    public async Task ALimitAboveTheCapIsRefusedAsWithoutItWhereTheVersionsMayNotBeRead()
+    {
+        var id = await SecretiveEntryAsync();
+        var token = AuthorizationDatabase.User([_database.Database.AddRoleForTest("Reader", ("content.article.read", null))], [TokenScopes.Preview]);
+
+        await Should.ThrowAsync<ContentAccessDeniedException>(() => _database.VersionsAsync(token, id, limit: 101));
+        (await Should.ThrowAsync<ValidationException>(() => _database.VersionsAsync(Principal.Anonymous, id, limit: 101))).Errors.ShouldHaveSingleItem().Path.ShouldBe("type");
+        await Should.ThrowAsync<EntryNotFoundException>(() => _database.VersionsAsync(Editor, Guid.CreateVersion7(), limit: 101));
+    }
+
     [Fact]
     public async Task NoTransitionWorksForATokenWithoutTheManagementScope()
     {
