@@ -1079,6 +1079,97 @@ public sealed class UserStoreTests : IDisposable
         (await fixture.UsersAsync(users => users.CountRecoveryCodesAsync(stored))).ShouldBe(0);
     }
 
+    // Verifying turns two-factor on in the save of its codes, so a save that loses once is made again whole, and one that
+    // keeps losing leaves neither the codes nor two-factor on (#3609).
+    [Theory]
+    [InlineData(1)]
+    [InlineData(int.MaxValue)]
+    public async Task VerifyingTurnsTwoFactorOnInTheSaveOfItsCodes(int losing)
+    {
+        using var fixture = CodesFixture(out var between, out _);
+        var (user, code, _) = await TwoFactorUserAsync(fixture, on: false);
+        between.Arm(losing, () => fixture.Read(context => context.Set<CmsUser>().Where(row => row.Id == user.Id)
+            .ExecuteUpdate(setters => setters.SetProperty(row => row.ConcurrencyStamp, Guid.NewGuid().ToString()))));
+
+        var verify = fixture.WithAsync(async services =>
+            await services.GetRequiredService<TwoFactorService>().VerifyAsync((await services.GetRequiredService<CmsUserManager>().FindByIdAsync(user.Id.ToString("D")))!, code));
+        if (losing == 1)
+        {
+            await verify;
+        }
+        else
+        {
+            await Should.ThrowAsync<FluentCMS.Content.ValidationException>(verify);
+        }
+
+        between.Disarm();
+        between.Enabled.ShouldNotBeEmpty();
+        between.Enabled.ShouldAllBe(enabled => enabled);
+        var stored = await fixture.FindAsync(user.Id);
+        stored.TwoFactorEnabled.ShouldBe(losing == 1);
+        (await fixture.UsersAsync(users => users.CountRecoveryCodesAsync(stored))).ShouldBe(losing == 1 ? TwoFactorService.RecoveryCodeCount : 0);
+    }
+
+    // New codes asked for with a code of one key are not stored once another request replaced the key: the try made again
+    // compares the key, and the codes the user holds stay (#3609).
+    [Fact]
+    public async Task RecoveryCodesWhoseSaveLostToANewKeyAreRefused()
+    {
+        using var fixture = CodesFixture(out var between, out _);
+        var (user, code, old) = await TwoFactorUserAsync(fixture, on: true);
+        between.Arm(1, () => fixture.Read(context =>
+        {
+            context.Set<IdentityUserToken<Guid>>().Where(row => row.UserId == user.Id && row.LoginProvider == "[AspNetUserStore]" && row.Name == "AuthenticatorKey")
+                .ExecuteUpdate(setters => setters.SetProperty(row => row.Value, "ANOTHERKEYANOTHERKEYANOTHERKEY23"));
+            return context.Set<CmsUser>().Where(row => row.Id == user.Id).ExecuteUpdate(setters => setters.SetProperty(row => row.ConcurrencyStamp, Guid.NewGuid().ToString()));
+        }));
+
+        var refused = await Should.ThrowAsync<FluentCMS.Content.ValidationException>(() => fixture.WithAsync(async services =>
+            await services.GetRequiredService<TwoFactorService>().RegenerateRecoveryCodesAsync((await services.GetRequiredService<CmsUserManager>().FindByIdAsync(user.Id.ToString("D")))!, code)));
+
+        refused.Errors.ShouldHaveSingleItem().Code.ShouldBe(IdentityErrorCodes.InvalidTwoFactorCode);
+        between.Disarm().ShouldBe(1);
+        var stored = await fixture.FindAsync(user.Id);
+        (await fixture.UsersAsync(users => users.CountRecoveryCodesAsync(stored))).ShouldBe(old.Count);
+    }
+
+    // A failed sign-in whose save lost to a request that locked the user out counts nothing more, so the count does not run
+    // on past the lockout (#3609).
+    [Fact]
+    public async Task AFailureWhoseSaveLostToALockoutCountsNoMore()
+    {
+        var before = new BeforeUserSave();
+        using var fixture = new IdentityFixture(cms => cms.Services.AddScoped<IUserValidator<CmsUser>>(_ => before));
+        var user = await fixture.CreateUserAsync("ann");
+        before.Arm(() => fixture.Read(context => context.Set<CmsUser>().Where(row => row.Id == user.Id).ExecuteUpdate(setters => setters
+            .SetProperty(row => row.LockoutEnd, Start.AddMinutes(5))
+            .SetProperty(row => row.ConcurrencyStamp, Guid.NewGuid().ToString()))));
+
+        var result = await fixture.UsersAsync(async users => await users.AccessFailedAsync((await users.FindByIdAsync(user.Id.ToString("D")))!));
+
+        result.Succeeded.ShouldBeTrue();
+        before.Disarm().ShouldBe(1);
+        var stored = await fixture.FindAsync(user.Id);
+        (stored.AccessFailedCount, stored.LockoutEnd).ShouldBe((0, Start.AddMinutes(5)));
+    }
+
+    // A failed sign-in whose saves all lose is not counted, and since a sign-in drops the answer, it is logged (#3609).
+    [Fact]
+    public async Task AFailureWhoseSavesKeepLosingIsLogged()
+    {
+        var losing = new LosingSaves();
+        using var fixture = new IdentityFixture(cms => cms.Services.ConfigureDbContext<SystemDbContext>(options => options.AddInterceptors(losing)));
+        var user = await fixture.CreateUserAsync("ann");
+        losing.Arm();
+
+        var result = await fixture.UsersAsync(async users => await users.AccessFailedAsync((await users.FindByIdAsync(user.Id.ToString("D")))!));
+
+        losing.Disarm();
+        result.Succeeded.ShouldBeFalse();
+        fixture.Logs.Messages.ShouldContain(message => message.Contains($"A failed sign-in of user {user.Id} was not counted", StringComparison.Ordinal));
+        (await fixture.FindAsync(user.Id)).AccessFailedCount.ShouldBe(0);
+    }
+
     // A failed save that reloaded the user with what another request stored puts nothing the call changed back over it, so a
     // later save of the scope keeps the other request's flag, deactivation or reactivation. No caller of core saves again
     // after such a failure, so this was latent (#3447).
@@ -1252,7 +1343,14 @@ public sealed class UserStoreTests : IDisposable
         // Also before a save that removes them, as turning two-factor off does.
         public bool OnRemoval { get; set; }
 
-        public void Arm(int times, Action other) => (_other, _left, _made) = (other, times, 0);
+        // Whether two-factor was on in each save of the codes, armed or not, since Arm.
+        public List<bool> Enabled { get; } = [];
+
+        public void Arm(int times, Action other)
+        {
+            (_other, _left, _made) = (other, times, 0);
+            Enabled.Clear();
+        }
 
         public int Disarm()
         {
@@ -1264,13 +1362,17 @@ public sealed class UserStoreTests : IDisposable
         {
             public Task<IdentityResult> ValidateAsync(UserManager<CmsUser> manager, CmsUser user)
             {
-                if (before._other is { } other && before._left > 0 && context.ChangeTracker.Entries<IdentityUserToken<Guid>>()
+                if (context.ChangeTracker.Entries<IdentityUserToken<Guid>>()
                     .Any(entry => entry.Entity.UserId == user.Id && entry.Entity.Name == "RecoveryCodes"
                         && (entry.State is EntityState.Added or EntityState.Modified || (before.OnRemoval && entry.State == EntityState.Deleted))))
                 {
-                    before._left--;
-                    before._made++;
-                    other();
+                    before.Enabled.Add(user.TwoFactorEnabled);
+                    if (before._other is { } other && before._left > 0)
+                    {
+                        before._left--;
+                        before._made++;
+                        other();
+                    }
                 }
 
                 return Task.FromResult(IdentityResult.Success);
@@ -1294,6 +1396,33 @@ public sealed class UserStoreTests : IDisposable
             }
 
             return _open.Task.WaitAsync(TimeSpan.FromSeconds(20), Token);
+        }
+    }
+
+    // While armed, another request's save of the user, made through a connection of its own, comes once just before the next
+    // save of a user, so that the save loses to it. It runs in a user validator, before the save's transaction opens.
+    private sealed class BeforeUserSave : IUserValidator<CmsUser>
+    {
+        private Action? _other;
+        private int _made;
+
+        public void Arm(Action other) => (_other, _made) = (other, 0);
+
+        public int Disarm()
+        {
+            _other = null;
+            return _made;
+        }
+
+        public Task<IdentityResult> ValidateAsync(UserManager<CmsUser> manager, CmsUser user)
+        {
+            if (Interlocked.Exchange(ref _other, null) is { } other)
+            {
+                _made++;
+                other();
+            }
+
+            return Task.FromResult(IdentityResult.Success);
         }
     }
 

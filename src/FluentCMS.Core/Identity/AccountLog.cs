@@ -2,7 +2,7 @@ using Microsoft.Extensions.Logging;
 
 namespace FluentCMS.Core.Identity;
 
-// 90xx, the event ids of the identity family (FCMS30xx); the hosted pages have 9004 to 9019.
+// 90xx, the event ids of the identity family (FCMS30xx); the hosted pages have 9004, 9012 and 9024, admin users 9007.
 internal static partial class AccountLog
 {
     public const int ResetEmailFailedId = 9004;
@@ -19,4 +19,9 @@ internal static partial class AccountLog
 
     [LoggerMessage(EventId = SessionEndNotRecordedId, EventName = "SessionEndNotRecorded", Level = LogLevel.Error, Message = "The activity row of the end of a sign-in of {Pool} {Id} ({Reason}) could not be written ({ExceptionType}, SQLSTATE {SqlState}, error code {ErrorCode}); the sign-in ended without it, and this line is its only trace.")]
     public static partial void SessionEndNotRecorded(ILogger logger, string pool, Guid id, string reason, string? exceptionType, string? sqlState, int? errorCode);
+
+    public const int FailureNotCountedId = 9024;
+
+    [LoggerMessage(EventId = FailureNotCountedId, EventName = "FailureNotCounted", Level = LogLevel.Warning, Message = "A failed sign-in of user {UserId} was not counted towards the lockout: its save lost to other saves of the user on every try ({Errors}).")]
+    public static partial void FailureNotCounted(ILogger logger, Guid userId, string errors);
 }
