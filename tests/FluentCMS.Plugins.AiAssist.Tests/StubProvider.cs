@@ -51,6 +51,10 @@ public sealed class StubProvider : IAsyncDisposable
     // second with the usage, which it sends only there.
     public bool Router { get; set; }
 
+    // As Azure OpenAI answered on 10 Dec 2026: a stream opens with a chunk of its content filter, which has no choices and
+    // an empty id, model and object.
+    public bool ContentFilter { get; set; }
+
     // How long a stream waits before the chunk of its own that carries the usage.
     public TimeSpan UsageDelay { get; set; }
 
@@ -158,6 +162,11 @@ public sealed class StubProvider : IAsyncDisposable
         if (Router)
         {
             await context.Response.WriteAsync(": OPENROUTER PROCESSING\n\n", context.RequestAborted);
+        }
+
+        if (ContentFilter)
+        {
+            await ChunkAsync(context, new { choices = Array.Empty<object>(), created = 0, id = "", model = "", @object = "", prompt_filter_results = new[] { new { prompt_index = 0, content_filter_results = new { hate = new { filtered = false, severity = "safe" } } } } });
         }
 
         var half = Answer.Length / 2;
