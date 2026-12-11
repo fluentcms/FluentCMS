@@ -117,6 +117,22 @@ public sealed class InvitationTests : UsersTestContext
         app.WaitForAssertion(() => app.Find("#invite-email").GetAttribute("value").ShouldBeNullOrEmpty());
     }
 
+    // Back, or a link, takes the open dialog away with its page, so a typed address asks first (#3610).
+    [Fact]
+    public async Task LeavingThePageWithATypedAddressAsksAndStayingKeepsIt()
+    {
+        var app = Open();
+        Type(app, "new@example.com");
+
+        await app.InvokeAsync(() => Navigation.NavigateTo("roles"));
+
+        app.WaitForAssertion(() => Dialog(app, "invite-leave-dialog").Instance.Open.ShouldBeTrue());
+        Button(Dialog(app, "invite-leave-dialog").Find("dialog"), "Keep editing").Click();
+        app.WaitForAssertion(() => Dialog(app, "invite-leave-dialog").Instance.Open.ShouldBeFalse());
+        Navigation.Uri.ShouldEndWith("/users");
+        app.Find("#invite-email").GetAttribute("value").ShouldBe("new@example.com");
+    }
+
     [Fact]
     public void TheTabUsersReadsTheRolesOnlyWhenTheInvitationOpens()
     {

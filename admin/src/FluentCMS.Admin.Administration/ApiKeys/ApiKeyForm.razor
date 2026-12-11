@@ -109,7 +109,7 @@
     <span>@L["ApiKeys.New.NotSaved"]</span>
 </div>
 
-<ApiKeyLeaveGuard Id="key-leave-dialog" Asks="@(() => Unsaved || busy)" Title="@Common["Common.Leave.Title"]" Text="@Common["Common.Leave.Text"]"
+<LeaveGuard Id="key-leave-dialog" Asks="@(() => Unsaved || busy)" Title="@Common["Common.Leave.Title"]" Text="@Common["Common.Leave.Text"]"
                   Leave="@Common["Common.Leave.Confirm"]" Stay="@Common["Common.Leave.Cancel"]" />
 
 @code {

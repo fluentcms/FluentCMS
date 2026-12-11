@@ -85,6 +85,18 @@ public sealed class AddMemberTests : MembersTestContext
         Navigation.Uri.ShouldEndWith("/members");
     }
 
+    [Fact]
+    public async Task LeavingThePageWithTypedInputAsksFirst()
+    {
+        var app = Open();
+        Type(app, "kofi@example.org", "");
+
+        await app.InvokeAsync(() => Navigation.NavigateTo("members/groups"));
+
+        app.WaitForAssertion(() => Dialog(app, "add-member-leave-dialog").Instance.Open.ShouldBeTrue());
+        Navigation.Uri.ShouldEndWith("/members");
+    }
+
     private Bunit.IRenderedComponent<AdminApp> Open()
     {
         var app = Load("members");
