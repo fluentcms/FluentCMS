@@ -26,7 +26,7 @@ public sealed class ReferenceIntegrityTests : IDisposable
             .Field("author", "relation", field => field.Relation("author"))
             .Field("secretAuthor", "relation", field => field.Hidden().Relation("author"))
             .Field("cards", "blocks", field => field.Setting(FieldSettings.Blocks, Cards))
-            .Field("body", "richText"))
+            .Field("body", "richText", field => field.Setting(FieldSettings.Blocks, Cards)))
         .Build();
 
     private readonly ServiceDatabase _warning = new(schema: Model(UnpublishedReferencePolicy.Warn));

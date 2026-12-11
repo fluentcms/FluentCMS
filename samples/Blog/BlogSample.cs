@@ -15,6 +15,7 @@ public static class BlogSample
         typeof(HeroBlock),
         typeof(QuoteBlock),
         typeof(GalleryBlock),
+        typeof(CalloutBlock),
     ];
 
     // Registers the settings, the seed set and the OpenAPI examples. The content types still go to the schema, from ContentTypes,

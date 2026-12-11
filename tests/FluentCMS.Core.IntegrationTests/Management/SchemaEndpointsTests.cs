@@ -129,7 +129,7 @@ public sealed class SchemaEndpointsTests(SchemaFixture fixture) : IClassFixture<
         schema.ToJsonString().ShouldNotContain("\"author\"");
         schema.ToJsonString().ShouldNotContain("\"tag\"");
         Names(schema["components"]!).ShouldBe(["seo"]);
-        Names(schema["blocks"]!).ShouldBe(["gallery", "hero", "quote"]);
+        Names(schema["blocks"]!).ShouldBe(["callout", "gallery", "hero", "quote"]);
 
         var unreadable = await SchemaFixture.GetAsync("schema/types/author", reader);
         var unknown = await SchemaFixture.GetAsync("schema/types/nothing", reader);
@@ -166,9 +166,9 @@ public sealed class SchemaEndpointsTests(SchemaFixture fixture) : IClassFixture<
         var described = await SchemaFixture.GetAsync("schema/types/article", reader);
         JsonNode.DeepEquals(described.Json, article).ShouldBeTrue();
 
-        // Only the fields that went used the component. The blocks stay: the author's rich text bio may hold any of them inline.
+        // Only the fields that went used the component and the blocks: the author's rich text bio takes no block.
         Names(schema["components"]!).ShouldBeEmpty();
-        Names(schema["blocks"]!).ShouldBe(["gallery", "hero", "quote"]);
+        Names(schema["blocks"]!).ShouldBeEmpty();
     }
 
     // The slug's source is the title and the video URL's conditions read the category.

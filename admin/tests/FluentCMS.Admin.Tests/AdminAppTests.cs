@@ -135,7 +135,7 @@ public sealed class AdminAppTests : AdminTestContext
         shell.QuerySelector("main#shell-main")!.GetAttribute("tabindex").ShouldBe("-1");
         shell.QuerySelector("header #user-menu-button")!.GetAttribute("popovertarget").ShouldBe("user-menu");
         shell.QuerySelectorAll("#user-menu [role=menuitem]")[^1].TextContent.Trim().ShouldBe("Sign out");
-        app.FindComponents<FlToastRegion>().ShouldHaveSingleItem();
+        app.FindComponents<FlToastRegion>().ShouldHaveSingleItem().Instance.Limit.ShouldBe(3);
         app.FindAll("[aria-live]").Select(region => region.GetAttribute("aria-live")).Order().ShouldBe(["assertive", "polite"]);
     }
 

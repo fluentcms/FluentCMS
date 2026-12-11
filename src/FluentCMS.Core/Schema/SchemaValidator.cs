@@ -421,11 +421,18 @@ internal sealed class SchemaValidator(IFieldTypeRegistry fieldTypes)
 
                 break;
 
-            case FieldTypeNames.Blocks when !wrongKind.Contains(FieldSettings.Blocks):
+            case FieldTypeNames.Blocks or FieldTypeNames.RichText when !wrongKind.Contains(FieldSettings.Blocks):
+                if (field.FieldType == FieldTypeNames.RichText && !field.Settings.ContainsKey(FieldSettings.Blocks))
+                {
+                    break;
+                }
+
                 var allowed = SettingList(field, FieldSettings.Blocks);
                 if (allowed.Length == 0)
                 {
-                    Report(SchemaErrorCodes.InvalidField, $"blocks field {location} must list the blocks it accepts");
+                    Report(SchemaErrorCodes.InvalidField, field.FieldType == FieldTypeNames.Blocks
+                        ? $"blocks field {location} must list the blocks it accepts"
+                        : $"rich text field {location} must list the blocks it accepts, or leave the setting out");
                 }
 
                 foreach (var block in allowed.Where(name => !blocks.ContainsKey(name)))
@@ -623,7 +630,7 @@ internal sealed class SchemaValidator(IFieldTypeRegistry fieldTypes)
                 {
                     yield return component;
                 }
-                else if (field.FieldType == FieldTypeNames.Blocks)
+                else if (field.FieldType is FieldTypeNames.Blocks or FieldTypeNames.RichText)
                 {
                     foreach (var block in SettingList(field, FieldSettings.Blocks))
                     {

@@ -21,18 +21,19 @@ public sealed partial class BlockIdTests : IDisposable
 {
     private static readonly string[] Cards = ["card"];
     private static readonly string[] TopLevel = ["card", "panel"];
+    private static readonly string[] InBody = ["card", "wrap"];
 
     private static SchemaModel Model() => SampleSchema.NewBuilder()
         .AddBlock("card", block => block
             .Field("label", "text")
             .Field("stamp", "text", field => field.IsReadOnly())
             .Field("internal", "text", field => field.Hidden()))
-        .AddBlock("wrap", block => block.Field("text", "richText"))
+        .AddBlock("wrap", block => block.Field("text", "richText", field => field.Setting(FieldSettings.Blocks, Cards)))
         .AddBlock("panel", block => block.Field("items", "blocks", field => field.Setting(FieldSettings.Blocks, Cards)))
         .AddCollection("article", type => type
             .Field("title", "text")
             .Field("cards", "blocks", field => field.Setting(FieldSettings.Blocks, TopLevel))
-            .Field("body", "richText"))
+            .Field("body", "richText", field => field.Setting(FieldSettings.Blocks, InBody)))
         .Build();
 
     private readonly ServiceDatabase _database = new(schema: Model());

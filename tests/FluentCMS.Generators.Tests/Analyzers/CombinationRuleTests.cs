@@ -395,6 +395,49 @@ public sealed class NoBlockTypesTests
         """);
 }
 
+public sealed class RichTextBlocksTests
+{
+    [Fact]
+    public Task AnEmptyListIsReported() => Analysis.Reports("""
+        [Collection("page")]
+        public sealed class Page : ContentItem
+        {
+            [{|FCMS0011:RichText(Blocks = [])|}] public RichText Body { get; set; } = RichText.Empty;
+        }
+        """, "FCMS1211");
+
+    [Fact]
+    public Task AClassThatIsNotABlockIsReported() => Analysis.Reports("""
+        public sealed class Hero
+        {
+            [Text] public string Heading { get; set; } = "";
+        }
+
+        [Collection("page")]
+        public sealed class Page : ContentItem
+        {
+            [{|FCMS0012:RichText(Blocks = [typeof(Hero)])|}] public RichText Body { get; set; } = RichText.Empty;
+        }
+        """, "FCMS1210");
+
+    [Fact]
+    public Task BlocksAndNoBlocksAreAccepted() => Analysis.Accepts("""
+        [Block("hero")]
+        public sealed class Hero
+        {
+            [Text] public string Heading { get; set; } = "";
+        }
+
+        [Collection("page")]
+        public sealed class Page : ContentItem
+        {
+            [RichText(Blocks = [typeof(Hero)])] public RichText Body { get; set; } = RichText.Empty;
+
+            [RichText] public RichText Summary { get; set; } = RichText.Empty;
+        }
+        """);
+}
+
 public sealed class NotABlockTests
 {
     [Fact]

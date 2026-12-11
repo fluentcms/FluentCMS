@@ -284,6 +284,44 @@ public class SchemaValidationTests
     }
 
     [Fact]
+    public void RichTextBlockThatDoesNotExistIsFCMS1210()
+    {
+        var builder = new SchemaBuilder()
+            .AddBlock("hero", type => type.Field("heading", "text"))
+            .AddCollection("article", type => type.Field("body", "richText", field => field.Setting(FieldSettings.Blocks, Names("hero", "quote"))));
+
+        ShouldReportOnly(builder, "FCMS1210", "block 'quote' used by article.body does not exist");
+    }
+
+    [Fact]
+    public void RichTextWithAnEmptyListOfBlocksIsFCMS1211()
+    {
+        var builder = new SchemaBuilder().AddCollection("article", type => type.Field("body", "richText", field => field.Setting(FieldSettings.Blocks, Names())));
+
+        ShouldReportOnly(builder, "FCMS1211", "rich text field article.body must list the blocks it accepts, or leave the setting out");
+    }
+
+    [Fact]
+    public void RichTextWithBlocksThatExistIsAccepted()
+    {
+        var model = new SchemaBuilder()
+            .AddBlock("hero", type => type.Field("heading", "text"))
+            .AddCollection("article", type => type.Field("body", "richText", field => field.Setting(FieldSettings.Blocks, Names("hero"))))
+            .Build();
+
+        ((IEnumerable<string>)model.FindContentType("article")!.FindField("body")!.Settings[FieldSettings.Blocks]).ShouldBe(["hero"]);
+    }
+
+    [Fact]
+    public void BlockWhoseRichTextTakesItselfIsFCMS1207()
+    {
+        var builder = new SchemaBuilder()
+            .AddBlock("note", type => type.Field("text", "richText", field => field.Setting(FieldSettings.Blocks, Names("note"))));
+
+        ShouldReportOnly(builder, "FCMS1207", "note > note nests block 'note' inside itself");
+    }
+
+    [Fact]
     public void SelectWithoutOptionsIsFCMS1211()
     {
         var builder = new SchemaBuilder().AddCollection("article", type => type.Field("category", "select"));

@@ -37,7 +37,7 @@ public sealed class RichTextLinkTests : IDisposable
             .Field("box", "component", field => field.Setting(FieldSettings.Component, "box"))
             .Field("boxes", "component", field => field.Multiple().Setting(FieldSettings.Component, "box"))
             .Field("locked", "richText", field => field.IsReadOnly())
-            .Field("body", "richText"))
+            .Field("body", "richText", field => field.Setting(FieldSettings.Blocks, Cards)))
         .Build();
 
     public void Dispose() => _database.Dispose();
@@ -104,10 +104,11 @@ public sealed class RichTextLinkTests : IDisposable
         { "repeated component", "boxes[0].note.content[0].content[0].marks[0].attrs.href" },
     };
 
+    // The places a write can store; an inline block of a type the field does not name is refused whatever its data.
     public static TheoryData<string> PlaceNames()
     {
         var names = new TheoryData<string>();
-        foreach (var row in Places())
+        foreach (var row in Places().Where(row => row.Data.Item1 != "unknown inline block data"))
         {
             names.Add(row.Data.Item1);
         }
@@ -162,6 +163,10 @@ public sealed class RichTextLinkTests : IDisposable
         return entry;
     }
 
+    // An inline block of a type the field does not name, as the gallery of these cases, is refused for that too.
+    private static ValidationError Unsafe(ValidationException exception) =>
+        exception.Errors.Where(error => error.Code != ValidationErrorCodes.NotAnAllowedOption).ShouldHaveSingleItem();
+
     [Theory]
     [MemberData(nameof(UnsafeHrefs))]
     public async Task AnUnsafeHrefIsRefusedAtItsPath(string href)
@@ -176,7 +181,7 @@ public sealed class RichTextLinkTests : IDisposable
     [MemberData(nameof(Places))]
     public async Task AnUnsafeUrlIsRefusedWhereverItIs(string place, string path)
     {
-        var error = (await Should.ThrowAsync<ValidationException>(() => _database.CreateAsync(Editor, Placed(place, Script)))).Errors.ShouldHaveSingleItem();
+        var error = Unsafe(await Should.ThrowAsync<ValidationException>(() => _database.CreateAsync(Editor, Placed(place, Script))));
 
         error.Path.ShouldBe(path);
         error.Code.ShouldBe(ValidationErrorCodes.UnsafeUrl);
@@ -318,7 +323,7 @@ public sealed class RichTextLinkTests : IDisposable
     public async Task AValueThatIsNotASafeStringIsRefusedAtItsPath(string inline, string path, string absent)
     {
         _ = absent;
-        var error = (await Should.ThrowAsync<ValidationException>(() => _database.CreateAsync(Editor, new() { ["title"] = "T", ["body"] = Paragraph("""{"type":"text","text":"Click"}""", inline) }))).Errors.ShouldHaveSingleItem();
+        var error = Unsafe(await Should.ThrowAsync<ValidationException>(() => _database.CreateAsync(Editor, new() { ["title"] = "T", ["body"] = Paragraph("""{"type":"text","text":"Click"}""", inline) })));
 
         error.Path.ShouldBe(path);
         error.Code.ShouldBe(ValidationErrorCodes.UnsafeUrl);

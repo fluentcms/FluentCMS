@@ -264,6 +264,29 @@ public class AttributeReaderTests
     }
 
     [Fact]
+    public void TheBlocksOfARichTextFieldAreItsSettingAndNoBlocksSetsNone()
+    {
+        var model = Builder().AddContentType<InlineBlocks>().Build();
+        var type = model.FindContentType("inline-blocks")!;
+
+        Strings(type.FindField("body")!.Settings[FieldSettings.Blocks]).ShouldBe(["hero"]);
+        type.FindField("plain")!.Settings.ContainsKey(FieldSettings.Blocks).ShouldBeFalse();
+        model.FindBlock("hero").ShouldNotBeNull();
+    }
+
+    [Fact]
+    public void RichTextWithAClassThatIsNotABlockIsFCMS1210()
+    {
+        ShouldReport(typeof(BadInlineBlocks), "FCMS1210", "rich text field BadInlineBlocks.Body lists Seo, which is not marked with [Block]");
+    }
+
+    [Fact]
+    public void RichTextWithAnEmptyListOfBlocksIsFCMS1211()
+    {
+        ShouldReport(typeof(EmptyInlineBlocks), "FCMS1211", "rich text field EmptyInlineBlocks.Body must list the block types");
+    }
+
+    [Fact]
     public void SelectWithoutOptionsOnAStringIsFCMS1216()
     {
         ShouldReport(typeof(SelectWithoutOptions), "FCMS1216", "SelectWithoutOptions.Kind is not an enum, so [Select] must list its options");
@@ -484,6 +507,30 @@ public class AttributeReaderTests
     {
         [Blocks]
         public BlockList Sections { get; set; } = [];
+    }
+
+    [Collection]
+    private sealed class InlineBlocks : ContentItem
+    {
+        [RichText(Blocks = [typeof(HeroBlock)])]
+        public RichText Body { get; set; } = RichText.Empty;
+
+        [RichText]
+        public RichText Plain { get; set; } = RichText.Empty;
+    }
+
+    [Collection]
+    private sealed class BadInlineBlocks : ContentItem
+    {
+        [RichText(Blocks = [typeof(Seo)])]
+        public RichText Body { get; set; } = RichText.Empty;
+    }
+
+    [Collection]
+    private sealed class EmptyInlineBlocks : ContentItem
+    {
+        [RichText(Blocks = [])]
+        public RichText Body { get; set; } = RichText.Empty;
     }
 
     [Collection]
