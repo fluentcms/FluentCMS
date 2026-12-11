@@ -554,7 +554,8 @@ public sealed class SchedulingTests : IDisposable
             On ? throw Error() : ValueTask.CompletedTask;
     }
 
-    // A schedule moved between the rollback of a failed job and its cleanup is the new job's, and keeps its time (#3608).
+    // A schedule moved between the rollback of a failed job and its cleanup is the new job's, and keeps its time; the refusal
+    // is the old job's, which ends superseded (#3608).
     [Fact]
     public async Task AFailedJobLeavesTheTimeOfAScheduleMovedAfterItsRollback()
     {
@@ -579,7 +580,7 @@ public sealed class SchedulingTests : IDisposable
         var row = fixture.Schedules(id).Single();
         beforeClose.Then = async () => await fixture.ScheduleAsync(user, id, At(Start.AddHours(3)));
 
-        (await fixture.RunAsync(row.Id, row.JobId!.Value, user, lastAttempt: true)).ShouldBe(ScheduleOutcome.Failed);
+        (await fixture.RunAsync(row.Id, row.JobId!.Value, user, lastAttempt: true)).ShouldBe(ScheduleOutcome.Superseded);
 
         beforeClose.Then.ShouldBeNull();
         var moved = fixture.Schedules(id).Single();
