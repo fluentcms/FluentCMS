@@ -3222,10 +3222,10 @@ The reference host, `src/FluentCMS.Host`, is FluentCMS as one container: the Del
 
 ## The published image
 
-Each release pushes the image to `ghcr.io/fluentcms/fluentcms`, for `linux/amd64` and `linux/arm64`, with three kinds of tag: the version, such as `1.0.0-preview.3`; `preview`, the newest preview; and `latest`, the newest release that is not a preview, which comes with 1.0.0. Pin a version in production. The commands on this page name the image `fluentcms`, as a local build tags it; use the published name in its place:
+Each release pushes the image to `ghcr.io/fluentcms/fluentcms`, for `linux/amd64` and `linux/arm64`, with three kinds of tag: the version, such as `1.0.0-preview.4`; `preview`, the newest preview; and `latest`, the newest release that is not a preview, which comes with 1.0.0. Pin a version in production. The commands on this page name the image `fluentcms`, as a local build tags it; use the published name in its place:
 
 ```bash
-docker pull ghcr.io/fluentcms/fluentcms:1.0.0-preview.3
+docker pull ghcr.io/fluentcms/fluentcms:1.0.0-preview.4
 ```
 
 The `Publish` workflow builds it once from the tag, with the version of the packages in the host, runs the compose smoke test below on that build, and pushes the digest the smoke test ran: the version and its channel tag name that one digest ([releasing](releasing.md)). A version is never pushed again with another image.
@@ -3238,7 +3238,7 @@ Build the image from the repository root:
 docker build -f src/FluentCMS.Host/Dockerfile -t fluentcms .
 ```
 
-The Dockerfile builds for the platform it runs on, and for both `linux/amd64` and `linux/arm64` with `docker buildx build --platform linux/amd64,linux/arm64`. The SDK compiles for the target on the build machine, so no emulation is needed. A local build is version `1.0.0-dev`; `--build-arg VERSION=1.0.0-preview.3` gives another, as the `Publish` workflow does. The image is `mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra`, pinned with the SDK image by digest, which Dependabot moves on: no shell and no package manager, ICU and time zone data for localized content and schedules, and the non-root user `app` (uid 1654).
+The Dockerfile builds for the platform it runs on, and for both `linux/amd64` and `linux/arm64` with `docker buildx build --platform linux/amd64,linux/arm64`. The SDK compiles for the target on the build machine, so no emulation is needed. A local build is version `1.0.0-dev`; `--build-arg VERSION=1.0.0-preview.4` gives another, as the `Publish` workflow does. The image is `mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra`, pinned with the SDK image by digest, which Dependabot moves on: no shell and no package manager, ICU and time zone data for localized content and schedules, and the non-root user `app` (uid 1654).
 
 The image runs in the Production environment, which, like every environment but Development, refuses to start on the defaults that are only safe for a trial. Run with nothing set, it stops before it touches the database, exits with code 1 and prints one line per refusal, each naming the setting and the key that lifts it:
 
@@ -3541,7 +3541,7 @@ docker compose up -d --build
 
 `docker compose` refuses to start while a value is missing or empty, and names it. The example names the two opt-ins of an evaluation, `FLUENTCMS_ALLOW_GENERATED_SIGNING_KEY` and `FLUENTCMS_ALLOW_UNENCRYPTED_KEY_RING`, commented out, so a copy of it lifts no refusal: the host stops with `FCMS1102` and `FCMS1106` until you mount the certificates of [before production](docker.md#before-production) or, to evaluate, uncomment both. The public origin is `https://localhost` and `AllowedHosts` is `localhost` unless `FLUENTCMS_PUBLIC_ORIGIN` and `FLUENTCMS_ALLOWED_HOSTS` say otherwise. The admin is served at `/admin/`, with its client registered for that origin, unless `FluentCms__Admin__Enabled: "false"` is added to the environment of `cms` ([the admin](docker.md#the-admin)); its sign-in, like every one, waits for https. `GET http://localhost:8080/health/ready` answers `Healthy` once the database, the job runner and the bucket (`media-storage`) answer. PostgreSQL takes its password when it creates its volume, so a changed `FLUENTCMS_POSTGRES_PASSWORD` needs `docker compose down -v`, which deletes the data too.
 
-To run the published image instead of building one, set `FLUENTCMS_IMAGE=ghcr.io/fluentcms/fluentcms:1.0.0-preview.3` in `.env` and start without a build; `migrate`, `schema-apply` and `cms` all run it:
+To run the published image instead of building one, set `FLUENTCMS_IMAGE=ghcr.io/fluentcms/fluentcms:1.0.0-preview.4` in `.env` and start without a build; `migrate`, `schema-apply` and `cms` all run it:
 
 ```bash
 docker compose pull
@@ -3555,7 +3555,7 @@ docker compose run --rm -T --no-deps cms fluentcms user create --email ada@examp
 docker compose run --rm -T --no-deps cms fluentcms apikey create --name deploy --class management --role "Super Admin"
 ```
 
-The key works over plain http at once. Signing in on the hosted pages needs https, so it waits for the proxy below. The `Compose` workflow in CI starts this file with throwaway values on every push to `main` and to a `feature/*` branch, signs an administrator in through the hosted pages with a proxy's forwarded headers, publishes an article through the Management API, reads it through the Delivery API, uploads an image that it reads back from MinIO, and, with nothing set about the admin, reads `/admin/` and `/admin/config.json` and signs the administrator in with the admin's client and PKCE. **Actions → Compose → Run workflow** with an image, such as `ghcr.io/fluentcms/fluentcms:1.0.0-preview.3`, runs the same test on the published image instead of a build. The `Publish` workflow runs it too, before a release and on the pull requests that change the packaging, on the image it built, loaded from the run's archive.
+The key works over plain http at once. Signing in on the hosted pages needs https, so it waits for the proxy below. The `Compose` workflow in CI starts this file with throwaway values on every push to `main` and to a `feature/*` branch, signs an administrator in through the hosted pages with a proxy's forwarded headers, publishes an article through the Management API, reads it through the Delivery API, uploads an image that it reads back from MinIO, and, with nothing set about the admin, reads `/admin/` and `/admin/config.json` and signs the administrator in with the admin's client and PKCE. **Actions → Compose → Run workflow** with an image, such as `ghcr.io/fluentcms/fluentcms:1.0.0-preview.4`, runs the same test on the published image instead of a build. The `Publish` workflow runs it too, before a release and on the pull requests that change the packaging, on the image it built, loaded from the run's archive.
 
 What to change for production:
 
@@ -5413,6 +5413,7 @@ Source: [upgrading.md](upgrading.md)
 
 Each release has notes that name what it changes and what breaks a plugin or a host built on the release before:
 
+- [1.0.0-preview.4](releases/1.0.0-preview.4.md)
 - [1.0.0-preview.3](releases/1.0.0-preview.3.md)
 - [1.0.0-preview.2](releases/1.0.0-preview.2.md)
 - [1.0.0-preview.1](releases/1.0.0-preview.1.md)
@@ -5430,6 +5431,12 @@ The releases of FluentCMS, newest first. Each links to its notes, which name eve
 ## Versions
 
 Every package, the image of the reference host and `@fluentcms/client` carry one version. A version with a pre-release part, such as `1.0.0-preview.1`, is a preview: it may break the public contract and makes no promise to upgrade a database. From 1.0.0 the contract packages (`FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions` and `FluentCMS.Admin.Abstractions`) follow semantic versioning. [Releasing](releasing.md) has the details.
+
+## 1.0.0-preview.4 (11 Dec 2026)
+
+The fourth preview, with the contract changes made before 1.0.0 freezes the contract: a rich text field names the block types it takes, webhooks and MCP prompts and instructions require `If-Match` on their saves, and a host calls `RunFluentCmsCommandAsync` after `MapFluentCmsOpenApi`. A database that the webhooks or MCP plugin wrote with an earlier preview is recreated. A documentation site, `llms.txt` and the documentation as MCP resources are new.
+
+[Notes](releases/1.0.0-preview.4.md) and [GitHub release](https://github.com/fluentcms/FluentCMS/releases/tag/v1.0.0-preview.4).
 
 ## 1.0.0-preview.3 (10 Dec 2026)
 
@@ -5452,6 +5459,118 @@ The first public preview of the backend: the engine with the Delivery and Manage
 ## Before the restart
 
 The 0.0.x releases of 2024 belong to the earlier code, which stays under `archive/*` and is not maintained.
+
+---
+
+Source: [releases/1.0.0-preview.4.md](releases/1.0.0-preview.4.md)
+
+The fourth preview of FluentCMS, a headless CMS for .NET. It carries the contract changes made before 1.0.0 freezes the contract, so that they are tried in a preview first, with a documentation site and the documentation for agents. Every package is on nuget.org as `1.0.0-preview.4`, the twelve of the admin among them, and the image of the reference host is `ghcr.io/fluentcms/fluentcms:1.0.0-preview.4`, for `linux/amd64` and `linux/arm64`; the prebuilt static build of the admin, `fluentcms-admin-1.0.0-preview.4.zip`, is on the GitHub release; `@fluentcms/client` for TypeScript is on npm as `@fluentcms/client@1.0.0-preview.4` under the dist-tag `next`. The contract can still break between previews, and a preview makes no promise to upgrade a database.
+
+These notes name the changes since `1.0.0-preview.3`: what to do when upgrading first, then what was added and what was fixed.
+
+## Upgrading from 1.0.0-preview.3
+
+### Database
+
+No table or column of the system stream changed, but the webhooks and MCP plugins have a new `version` column in their baseline `Initial`: `cms_webhooks_subscription.version`, and `cms_mcp_prompt.version` and `cms_mcp_instruction.version`. Until 1.0.0 a model change goes into the baseline ([system migrations](system-migrations.md), [plugin migrations](plugin-migrations.md)), so a database that one of these plugins wrote with `1.0.0-preview.3` or earlier is refused with `FCMS1308`, at start, by `fluentcms migrate` and by `fluentcms doctor`, with nothing applied. That is every database of the reference host image and of `dotnet new fluentcms`, which both add the webhooks plugin. A database of a host with neither plugin upgrades in place.
+
+Such a database is recreated, and **recreating it deletes everything in it**: content and its versions, users and members, roles, API keys, settings, webhooks, MCP prompts and instructions, and the records of the media library. To keep the content of a site, move it in an export package:
+
+1. **Before upgrading**, export each site with the `1.0.0-preview.3` host: `fluentcms export --output <file> --roles --media-files`, with `--site <slug>` for a site other than the default. The package format is the same in both previews. A package holds the site's schema, its content as it stands (drafts and published), its settings, with `--roles` its roles, and the media library's folders and assets, with `--media-files` their files. It does not hold users, members, API keys, versions, schedules, the trash, the activity log, webhooks, or MCP prompts and instructions, so these are made again by hand ([backups](backups.md#an-export-package-is-not-a-backup)).
+2. Upgrade the host, recreate the database (on SQLite, delete its file) and run `fluentcms migrate`. Make each site other than the default again, then the first administrator and the keys.
+3. In the host's code or schema files, add `blocks` to each rich text field whose entries hold blocks (below). The import takes the schema of the host, not the package's, and refuses an entry whose rich text holds a block its field does not name with `FCMS2107`.
+4. Run `fluentcms import <file> --roles --dry-run`, then without `--dry-run`. A refused entry or role is an item of the report with its code, and the rest of the package is imported; run the import again after a fix. A role with a `locales` limit on a grant outside content is refused with `FCMS3053` (below): remove that grant or its limit from the role in the package, or make the role again after the import.
+
+Then make the users, API keys, webhooks, and MCP prompts and instructions again.
+
+### Hosts
+
+- Move the call of `RunFluentCmsCommandAsync` in `Program.cs` after `UseFluentCms`, `MapFluentCms` and `MapFluentCmsOpenApi`, and keep it before `MapFluentCmsAdmin`, as the `fluentcms` template now has it. A host made from `1.0.0-preview.3` or earlier calls it before them: its other commands work as before, but the host command `openapi document`, and so `fluentcms generate openapi` in a project, now fails with `FCMS3382` and writes nothing, where it wrote a document without paths. A call after `MapFluentCmsAdmin` stops the commands with `FCMS1103` when the tool runs the host outside Development.
+- The admin and its halves reference `FluentCMS.Components` at exactly `0.1.0-preview.8`. A host or an app of `dotnet new fluentcms-admin` that references the library itself moves to that version.
+
+### Content types and rich text
+
+- A rich text field takes only the block types it names, with `[RichText(Blocks = [typeof(CalloutBlock)])]` or `"blocks": ["callout"]` in a schema file; a field without the setting takes no block. Before, any block could go into any rich text field. Add the setting to each rich text field that holds blocks. An empty list is `FCMS1211`, and a name that is no block or a class without `[Block]` is `FCMS1210`; the analyzers report them as `FCMS0011` and `FCMS0012`. The named blocks count in the nesting depth and in cycles (`FCMS1207`).
+- A write that puts an inline block of a type the field does not name into a rich text field is refused with `FCMS2107` at `{field}{node path}.attrs.blockType`, through every surface: REST, GraphQL, MCP, an import and the SDK.
+- An entry stored before its field named a block keeps that block while a save leaves the field unchanged, by any caller. A save that changes the field must drop the block, and a publish of such a draft is refused until it does; a version restore or an import that changes the field is refused as a save is. In rich text, a read of the entry, draft or published, and a read of a version keep the block. A caller who cannot read the field gets one `InvalidValue` on the entry instead of `FCMS2107` with a path. A blocks field follows the same rule for a block type that left its list, where every save failed before, but its reads leave such a block out of the list; a stored option of a select that left its list still fails every save.
+- `GET /api/management/v1/schema` lists only the blocks a field names, where it listed every block for any rich text field.
+
+### Generated code and the clients
+
+- `fluentcms generate` and the source generator no longer give a block that only rich text names a `{Name}BlockFields` filter builder, nor `type` and `id` in its TypeScript interface. Generate again; code that used those members of such a block stops compiling. Generated files name a field's blocks in its comment (`richText, blocks callout`).
+- The webhooks and MCP plugins require `If-Match` on these saves; the C# and TypeScript clients have no members for them, so a script of your own that calls them sends the header:
+  - `PUT /api/management/v1/webhooks/{id}`. A webhook answers its `ETag` and `version`.
+  - `PUT /api/management/v1/mcp/prompts/{id}`, `PUT /api/management/v1/mcp/instructions` and `PUT /api/management/v1/mcp/instructions/{type}`. A prompt or text answers its `ETag` and `version`; the instructions have no read of one text, so each item of `GET /api/management/v1/mcp/instructions` carries its `version`. A text not written yet is version 0: its first save sends `If-Match: "0"`.
+  - Without the header a save is refused with `FCMS3130` (428), with `If-Match: *` with `FCMS3131` (400), and with a stale version with `FCMS3105` (412); nothing is written. Deletes take no `If-Match`, and a text deleted and written again starts at version 1 again.
+- The roles API (`/api/management/v1/roles`) refuses a grant whose permission names no content permission, such as `users.manage` or `schema.read`, when it has a `locales` limit: 422 `FCMS3053` at `grants[i].constraints.locales`. Only a check of content has a locale, so such a grant gave nothing. Remove the grant, or drop the limit only if the role should hold that permission, which then widens what the role gives. A role stored with such a grant still loads, and the grant still gives nothing.
+
+### Plugins and code on the SDK
+
+- `IContentService.UpdateAsync` with `UpdateOptions` is the member to implement: it has no default, and the overload without options forwards to it. An implementation or a decorator of `IContentService` that implemented only the overload without options implements the one with options.
+- `IContentService.GetVersionsAsync` and `IContentService<T>.GetVersionsAsync` take `int? limit = null` before the cancellation token. An implementation adds it, and a call that passes the token by position names it.
+- `IPluginStore<TPlugin>` calls and `ISettings<T>` writes refuse a call under an ambient `TransactionScope` with `InvalidOperationException` (`FCMS2807` for settings), as they refuse an open transaction. Before, the call enlisted, and a value reported as written could roll back with the scope. Call them before the scope or after it ends.
+- A value of `IPluginStore<TPlugin>` that holds a lone surrogate is refused with `ArgumentException` before any statement, on every provider. Before, PostgreSQL failed with a provider error and SQLite and SQL Server stored it.
+
+### Admin halves
+
+- Build a half again against `FluentCMS.Components` `0.1.0-preview.8`, the exact version the admin packages require; the `fluentcms-plugin` template references it. The first-party halves built against it without a change of code, and its stylesheet is that of `0.1.0-preview.7`.
+- A half that calls the webhooks or MCP routes above sends `If-Match`, as the first-party halves do.
+
+## Additions
+
+- **A documentation site**, built with DocFX from this repository and published to GitHub Pages at <https://fluentcms.github.io/FluentCMS/>, with a folder per release from this one and `/next/` from `main`. It holds the guides by audience, the READMEs of the templates, the tool, the clients and the plugins, the change log, the .NET API of `FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions` and `FluentCMS.Admin.Abstractions`, and a REST page for each of the Delivery and Management APIs.
+- **Documentation for agents.** The site has `llms.txt`, `llms-full.txt` and the Markdown of each page beside its HTML. The MCP plugin serves the same pages of its own version as resources, `fluentcms://docs/llms.txt` and `fluentcms://docs/{path}`, as `text/markdown`, to any caller `/mcp` admits; `FluentCms:Mcp:Documentation` (`true` by default) turns them off. A build of the plugin from source without them lists none and logs event 9290 once.
+- **Agent instructions.** `AGENTS.md` at the root of the repository and in each project of `dotnet new fluentcms`, `fluentcms-admin` and `fluentcms-plugin`, with step-by-step guides for a content type, a plugin with its admin half and a frontend on the Delivery API under `docs/agents/`.
+- **A limit on the versions read.** `GET /api/management/v1/content/{type}/{id}/versions` takes `limit`, the newest that many versions, held to the bounds of a list's `limit` (`FCMS2204`, and `FCMS2207` above `FluentCms:Query:MaxPageSize`). Without it the answer is as before.
+- **Enabling and disabling a webhook.** `POST /api/management/v1/webhooks/{id}/enable` and `/disable` change only the flag, and take `If-Match` optionally.
+- `[RichText(Blocks = …)]` and the `blocks` setting of a rich text field, above. The OpenAPI document names a field's blocks in the description of its schema and in `x-fluentcms-blocks`. The Blog sample and the `blog` option of `dotnet new fluentcms` have a `callout` block, which `Article.Body` names.
+- For a plugin: `EntityVersions.RequiredIfMatch` and the endpoint convention `RequiresIfMatch()` in `FluentCMS.Plugins.Abstractions`.
+- In the admin, the invitation, add member, group and member display name dialogs ask before the page is left with typed input.
+
+## Fixes
+
+### Admin
+
+- The toast region shows at most three toasts, so errors that stay until closed no longer stack without end.
+- At narrow widths the move buttons of the blocks of an entry, and the move and remove buttons of a media field with several assets, go under the item instead of squeezing it.
+- After "Keep editing" or a closed dialog, Back is no longer held by the question to leave.
+- A site switch goes on when the browser refuses to keep the chosen site.
+- The crumb of a plugin page's group sorts by label and has no link when it is the page shown.
+- The text announced when a block or an item is moved is in the interface language.
+- A save of a webhook, a prompt or a text that someone else changed meanwhile shows a warning, keeps what was typed and reads the record again, where it wrote over the other change.
+- The role editor reads restore and purge from `GET /api/management/v1/me/access`.
+
+### Content
+
+- A save leaves a stored block of a type its field no longer names as it is while the field is unchanged (above).
+- A trash, a restore, an unpublish and an import decide on the rows they hold: an unpublish raced by a trash answers 404, an import refuses a trash or conflict committed meanwhile, the events carry the versions held, and the 412 of a trash names the version of the write's locale.
+- A failed scheduled run whose schedule was moved meanwhile no longer clears the new time, and ends `Superseded` instead of `Failed`.
+- The log and the message of an `Idempotency-Key` taken over name what took it.
+
+### Identity and access
+
+- A save of a user that deadlocks is made again on what is stored, and a failed sign-in whose save loses is counted again; the count stops when another request locked the user out meanwhile, and a count whose saves all lose is logged (event 9024).
+- Turning two-factor on stores the codes and the flag in one save, and turning it off is retried.
+- The pending invitations are filtered by their expiry in the query.
+
+### Server and tools
+
+- `openapi document`, and so `fluentcms generate openapi` in a project, writes the paths of a host that is built and not started; it wrote none.
+- The documentation endpoints read the signing keys, so a host can put a bearer policy on them.
+
+### Security
+
+- A member deactivated while a password change runs gets no new password, turning two-factor off is refused for a user deactivated meanwhile, and new recovery codes are refused once the user's two-factor key changed meanwhile.
+- An API key bound to content types counts for a site, on `GET /api/management/v1/me/sites` and for MCP, only through grants of those types.
+- Every read of a stored package that goes through the size budget is checked against its CRC-32, not only files read to the end.
+- `IPluginStore<TPlugin>` and settings writes under an ambient `TransactionScope` are refused (above), so no value is reported as written and then rolled back.
+
+## Known and left
+
+- The follow-ups after 1.0.0, which no release blocks on: the admin ([#3986](https://github.com/fluentcms/FluentCMS/issues/3986)), storage, jobs, events and settings ([#3991](https://github.com/fluentcms/FluentCMS/issues/3991)), tests and test fixtures ([#3992](https://github.com/fluentcms/FluentCMS/issues/3992)), content ([#3996](https://github.com/fluentcms/FluentCMS/issues/3996)), and identity and access ([#3997](https://github.com/fluentcms/FluentCMS/issues/3997)).
+- Deferred: the frontend starter kits for Next.js, Astro and Blazor, after 1.0.0 ([#3981](https://github.com/fluentcms/FluentCMS/issues/3981)); content text on SQL Server sorting by code point as on SQLite and PostgreSQL ([#3581](https://github.com/fluentcms/FluentCMS/issues/3581)); and a safe way to remove the stored settings of an area no class registers ([#3587](https://github.com/fluentcms/FluentCMS/issues/3587)).
+- `FluentCMS.Client` is not in the .NET API of the documentation site, since it has no XML docs yet.
+- Member sign-in against Entra ID is recorded ([member sign-in verification](https://github.com/fluentcms/FluentCMS/blob/main/docs/member-sign-in-verification.md)); both real-provider runs of the [before-1.0 checklist](https://github.com/fluentcms/FluentCMS/blob/main/ROADMAP.md#before-100) are done.
 
 ---
 
