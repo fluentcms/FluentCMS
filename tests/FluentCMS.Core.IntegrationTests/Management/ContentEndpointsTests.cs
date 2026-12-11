@@ -290,6 +290,44 @@ public sealed class ContentEndpointsTests(ManagementFixture fixture) : IClassFix
         (await fixture.GetAsync($"page/{id}/versions?locale=all")).Status.ShouldBe(HttpStatusCode.BadRequest);
     }
 
+    [Fact]
+    public async Task ALimitReadsTheNewestVersions()
+    {
+        var id = await fixture.CreatePageAsync("One");
+        await fixture.PatchAsync($"page/{id}", """{ "title": "Two" }""", "\"1\"");
+        await fixture.PatchAsync($"page/{id}", """{ "title": "Three" }""", "\"2\"");
+
+        var limited = await fixture.GetAsync($"page/{id}/versions?limit=2");
+
+        limited.Status.ShouldBe(HttpStatusCode.OK);
+        limited.Json["items"]!.AsArray().Select(item => item!["number"]!.GetValue<int>()).ShouldBe([3, 2]);
+        (await fixture.GetAsync($"page/{id}/versions?limit=100")).Json["items"]!.AsArray().Count.ShouldBe(3);
+    }
+
+    // #3919: the limit of a read of versions is refused as the limit of a list is.
+    [Theory]
+    [InlineData("0", "FCMS2204")]
+    [InlineData("-1", "FCMS2204")]
+    [InlineData("two", "FCMS2204")]
+    [InlineData("101", "FCMS2207")]
+    public async Task ALimitOutOfBoundsIsRefusedAsAListRefusesIt(string limit, string code)
+    {
+        var id = await fixture.CreatePageAsync("One");
+
+        var list = await fixture.GetAsync($"page?limit={limit}");
+        var versions = await fixture.GetAsync($"page/{id}/versions?limit={limit}");
+
+        foreach (var refused in new[] { list, versions })
+        {
+            refused.Status.ShouldBe(HttpStatusCode.BadRequest);
+            refused.Json["code"]!.GetValue<string>().ShouldBe(code);
+            refused.Json["errors"]![0]!["path"]!.GetValue<string>().ShouldBe("limit");
+        }
+
+        (await fixture.GetAsync($"page/{id}/versions?limit=1&limit=2")).Json["errors"]![0]!["path"]!.GetValue<string>().ShouldBe("limit");
+        (await fixture.GetAsync($"page/{id}/versions?pageSize=2")).Json["code"]!.GetValue<string>().ShouldBe("FCMS2201");
+    }
+
     // #3097: a version names the kind of its author and the name it had then, which a later rename leaves as it was.
     [Fact]
     public async Task AVersionNamesItsAuthorAsItWasWhenItWasSaved()

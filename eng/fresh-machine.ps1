@@ -3,7 +3,8 @@
 # the solution packed into a folder feed, FluentCMS.Templates and the fluentcms tool installed from it, a Blog host made with
 # `dotnet new fluentcms`, its migrations added and applied, an administrator and a management key made with the tool, its admin
 # read at /admin, the TypeScript of the instance generated and compiled, the site exported and imported into a second new host
-# and compared there through the Delivery API, and a plugin made with `dotnet new fluentcms-plugin`, built and tested.
+# and compared there through the Delivery API, and a plugin made with `dotnet new fluentcms-plugin`, built and tested. Each
+# project a template makes has its AGENTS.md.
 #
 #   pwsh eng/fresh-machine.ps1 [-WorkDirectory <dir>] [-Version <version>] [-Feed <dir or URL>] [-Client <.tgz or npm spec>]
 #                              [-PostgreSql <connection string> -PostgreSqlImport <connection string>]
@@ -271,6 +272,24 @@ function New-Host([string] $name, [string] $provider, [string] $directory) {
 # Whether the installed template has the option, which a template of an earlier release may not.
 function Test-TemplateOption([string] $template, [string] $option) {
     [bool]((& dotnet new $template --help --debug:custom-hive $hive) -match $option)
+}
+
+# Whether the installed FluentCMS.Templates writes an AGENTS.md into what it makes, which a template of 1.0.0-preview.2 and
+# earlier does not.
+function Test-TemplatesWriteAgents {
+    $installed = Get-ChildItem (Join-Path $hive 'packages') -Filter 'FluentCMS.Templates.*.nupkg' | Select-Object -First 1
+    if ($null -eq $installed) {
+        Fail "no FluentCMS.Templates package is installed in $hive"
+    }
+
+    $archive = [IO.Compression.ZipFile]::OpenRead($installed.FullName)
+    try { $null -ne $archive.GetEntry('content/fluentcms/AGENTS.md') } finally { $archive.Dispose() }
+}
+
+function Assert-Agents([string] $directory) {
+    if ($script:templatesWriteAgents -and -not (Test-Path (Join-Path $directory 'AGENTS.md'))) {
+        Fail "$directory, made by a template, has no AGENTS.md"
+    }
 }
 
 # The host's admin at /admin: the page with its base set, from the prebuilt build of FluentCMS.Admin.Hosting.
@@ -567,6 +586,7 @@ function Test-Provider([string] $provider, [hashtable] $sourceVariables, [hashta
 
     Start-Step "dotnet new fluentcms --provider $provider --sample blog ($sourceName)"
     Use-Location $WorkDirectory { New-Host $sourceName $provider $source }
+    Assert-Agents $source
     Initialize-Host $sourceName $source
     Initialize-Database $sourceName $source $sourceVariables
 
@@ -761,6 +781,7 @@ try {
 
     # The template of 1.0.0-preview.1 has no --admin, and its host no admin to read.
     $script:hostHasAdmin = Test-TemplateOption 'fluentcms' '--admin'
+    $script:templatesWriteAgents = Test-TemplatesWriteAgents
 
     Test-Provider 'sqlite' @{} @{}
     if ($withPostgreSql) {
@@ -773,6 +794,7 @@ try {
     Use-Location $WorkDirectory {
         Invoke-Checked dotnet @('new', 'fluentcms-plugin', '-n', $plugin, '-o', $pluginDirectory, '--debug:custom-hive', $hive)
     }
+    Assert-Agents $pluginDirectory
     Assert-TemplateVersions $pluginDirectory
     Invoke-Checked dotnet @('restore', (Join-Path $pluginDirectory "$plugin.slnx"))
     Assert-FromFeed (Join-Path $pluginDirectory "src/$plugin")

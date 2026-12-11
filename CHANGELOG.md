@@ -6,11 +6,11 @@ The releases of FluentCMS, newest first. Each links to its notes, which name eve
 
 Every package, the image of the reference host and `@fluentcms/client` carry one version. A version with a pre-release part, such as `1.0.0-preview.1`, is a preview: it may break the public contract and makes no promise to upgrade a database. From 1.0.0 the contract packages (`FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions` and `FluentCMS.Admin.Abstractions`) follow semantic versioning. [Releasing](docs/releasing.md) has the details.
 
-## 1.0.0-preview.3 (unreleased)
+## 1.0.0-preview.3 (10 Dec 2026)
 
 The third preview. The admin's view layer is rebuilt on the [FluentCMS.Components](https://github.com/fluentcms/FluentCMS.Components) package: `FluentCMS.Admin.Components` is no longer a package, an admin half references `FluentCMS.Components`, and a database of an earlier preview is recreated.
 
-[Notes](docs/releases/1.0.0-preview.3.md).
+[Notes](docs/releases/1.0.0-preview.3.md) and [GitHub release](https://github.com/fluentcms/FluentCMS/releases/tag/v1.0.0-preview.3).
 
 ## 1.0.0-preview.2 (25 Nov 2026)
 

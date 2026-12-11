@@ -27,7 +27,7 @@ public sealed class TypedContentServiceDefaultsTests
         await posts.PurgeAsync(Id, token);
         await posts.ScheduleAsync(Id, schedule, locale, token);
         await posts.CancelScheduleAsync(Id, ScheduleAction.Unpublish, locale, token);
-        await posts.GetVersionsAsync(Id, locale, token);
+        await posts.GetVersionsAsync(Id, locale, 4, token);
         await posts.DiffAsync(Id, 1, 2, locale, token);
         await posts.CountAsync(count, token);
         await posts.BulkAsync(bulk, token);
@@ -38,7 +38,7 @@ public sealed class TypedContentServiceDefaultsTests
             ("PurgeAsync", ["post", Id, token]),
             ("ScheduleAsync", ["post", Id, schedule, locale, token]),
             ("CancelScheduleAsync", ["post", Id, ScheduleAction.Unpublish, locale, token]),
-            ("GetVersionsAsync", ["post", Id, locale, token]),
+            ("GetVersionsAsync", ["post", Id, locale, 4, token]),
             ("DiffAsync", ["post", Id, 1, 2, locale, token]),
             ("CountAsync", ["post", count, token]),
             ("BulkAsync", ["post", bulk, token]),

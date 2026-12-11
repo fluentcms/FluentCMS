@@ -199,12 +199,13 @@ public interface IContentService
     /// <param name="type">The name of the content type.</param>
     /// <param name="id">The id of the entry.</param>
     /// <param name="options">The locale, or <see langword="null"/> for that of the operation.</param>
+    /// <param name="limit">The most versions to return, the newest; <see langword="null"/> for all of them.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The versions, without their values.</returns>
-    /// <exception cref="ValidationException">The type does not exist or the principal may not read it in the locale; the two read the same.</exception>
+    /// <exception cref="ValidationException">The type does not exist or the principal may not read it in the locale; the two read the same. Or the limit is below 1 or above the most a page of a list holds.</exception>
     /// <exception cref="ContentAccessDeniedException">The principal may read the type but does not manage content.</exception>
     /// <exception cref="EntryNotFoundException">The entry has no row in the locale, is in the trash, or the principal may not reach it.</exception>
-    Task<IReadOnlyList<VersionInfo>> GetVersionsAsync(string type, Guid id, LocaleOptions? options = null, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<VersionInfo>> GetVersionsAsync(string type, Guid id, LocaleOptions? options = null, int? limit = null, CancellationToken cancellationToken = default);
 
     /// <summary>Reads the values of one version, without what the principal may not read today, whatever it could when the version was saved.</summary>
     /// <param name="type">The name of the content type.</param>
@@ -377,8 +378,8 @@ public interface IContentService<T>
     Task<T> DiscardDraftAsync(Guid id, LocaleWriteOptions? options = null, CancellationToken cancellationToken = default);
 
     /// <inheritdoc cref="IContentService.GetVersionsAsync"/>
-    Task<IReadOnlyList<VersionInfo>> GetVersionsAsync(Guid id, LocaleOptions? options = null, CancellationToken cancellationToken = default) =>
-        Documents.GetVersionsAsync(Type, id, options, cancellationToken);
+    Task<IReadOnlyList<VersionInfo>> GetVersionsAsync(Guid id, LocaleOptions? options = null, int? limit = null, CancellationToken cancellationToken = default) =>
+        Documents.GetVersionsAsync(Type, id, options, limit, cancellationToken);
 
     /// <inheritdoc cref="IContentService.GetVersionAsync"/>
     Task<T?> GetVersionAsync(Guid id, int number, LocaleOptions? options = null, CancellationToken cancellationToken = default);

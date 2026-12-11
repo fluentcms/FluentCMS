@@ -100,8 +100,8 @@ internal sealed class ScopedContentService(OperationRunner runner) : IContentSer
     public Task<ContentDocument> DiscardDraftAsync(string type, Guid id, LocaleWriteOptions? options = null, CancellationToken cancellationToken = default) =>
         runner.RunAsync<IContentService, ContentDocument>(service => service.DiscardDraftAsync(type, id, options, cancellationToken));
 
-    public Task<IReadOnlyList<VersionInfo>> GetVersionsAsync(string type, Guid id, LocaleOptions? options = null, CancellationToken cancellationToken = default) =>
-        runner.RunAsync<IContentService, IReadOnlyList<VersionInfo>>(service => service.GetVersionsAsync(type, id, options, cancellationToken));
+    public Task<IReadOnlyList<VersionInfo>> GetVersionsAsync(string type, Guid id, LocaleOptions? options = null, int? limit = null, CancellationToken cancellationToken = default) =>
+        runner.RunAsync<IContentService, IReadOnlyList<VersionInfo>>(service => service.GetVersionsAsync(type, id, options, limit, cancellationToken));
 
     public Task<ContentDocument?> GetVersionAsync(string type, Guid id, int number, LocaleOptions? options = null, CancellationToken cancellationToken = default) =>
         runner.RunAsync<IContentService, ContentDocument?>(service => service.GetVersionAsync(type, id, number, options, cancellationToken));

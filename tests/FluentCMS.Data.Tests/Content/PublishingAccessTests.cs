@@ -134,6 +134,18 @@ public sealed class PublishingAccessTests : IDisposable
         (await Should.ThrowAsync<ValidationException>(() => _database.VersionsAsync(Principal.Anonymous, id))).Errors.ShouldHaveSingleItem().Path.ShouldBe("type");
     }
 
+    // #3919: a limit above the cap is judged only once the versions may be read.
+    [Fact]
+    public async Task ALimitAboveTheCapIsRefusedAsWithoutItWhereTheVersionsMayNotBeRead()
+    {
+        var id = await SecretiveEntryAsync();
+        var token = AuthorizationDatabase.User([_database.Database.AddRoleForTest("Reader", ("content.article.read", null))], [TokenScopes.Preview]);
+
+        await Should.ThrowAsync<ContentAccessDeniedException>(() => _database.VersionsAsync(token, id, limit: 101));
+        (await Should.ThrowAsync<ValidationException>(() => _database.VersionsAsync(Principal.Anonymous, id, limit: 101))).Errors.ShouldHaveSingleItem().Path.ShouldBe("type");
+        await Should.ThrowAsync<EntryNotFoundException>(() => _database.VersionsAsync(Editor, Guid.CreateVersion7(), limit: 101));
+    }
+
     [Fact]
     public async Task NoTransitionWorksForATokenWithoutTheManagementScope()
     {
@@ -849,7 +861,7 @@ public sealed class PublishingAccessTests : IDisposable
         var id = IdOf(await _database.CreateAsync(Editor, Titled("One")));
         var before = _database.Trace(id);
         await Should.ThrowAsync<EntryNotFoundException>(() => _database.AsAsync(Editor, services => services.GetRequiredService<IContentService>().PublishAsync("article", id, null, Token), site: SiteB));
-        await Should.ThrowAsync<EntryNotFoundException>(() => _database.AsAsync(Editor, services => services.GetRequiredService<IContentService>().GetVersionsAsync("article", id, null, Token), site: SiteB));
+        await Should.ThrowAsync<EntryNotFoundException>(() => _database.AsAsync(Editor, services => services.GetRequiredService<IContentService>().GetVersionsAsync("article", id, cancellationToken: Token), site: SiteB));
         await Should.ThrowAsync<EntryNotFoundException>(() => _database.PublishAsync(Editor, id, type: "author"));
         _database.Trace(id).ShouldBe(before);
 
