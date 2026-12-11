@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using System.Transactions;
 using FluentCMS.Core.Events;
 using FluentCMS.Core.Storage;
 using FluentCMS.Core.Storage.Entities;
@@ -109,11 +110,35 @@ internal sealed class PluginStore<TPlugin> : IPluginStore<TPlugin>
             throw new ArgumentException("A value of a plugin's store holds no U+0000 character.", nameof(value));
         }
 
-        // The statement commits at once, so a rollback of the caller's transaction would not take it back.
-        if (_transaction.InTransaction)
+        // PostgreSQL refuses a lone surrogate, which is not text in UTF-8, as a provider error; the other providers keep it.
+        if (value is not null && HasLoneSurrogate(value))
+        {
+            throw new ArgumentException("A value of a plugin's store holds no lone surrogate: each high surrogate is followed by a low one.", nameof(value));
+        }
+
+        // The statement commits at once, so a rollback of the caller's transaction would not take it back. Under an ambient
+        // TransactionScope it would enlist, and a value told as written could still roll back.
+        if (_transaction.InTransaction || Transaction.Current is not null)
         {
             throw new InvalidOperationException("A plugin's store is read and written outside a transaction, because each call commits on its own and a rollback of the transaction would not take it back; call it before the transaction or after it ends.");
         }
+    }
+
+    private static bool HasLoneSurrogate(string value)
+    {
+        for (var i = 0; i < value.Length; i++)
+        {
+            if (char.IsHighSurrogate(value[i]) && i + 1 < value.Length && char.IsLowSurrogate(value[i + 1]))
+            {
+                i++;
+            }
+            else if (char.IsSurrogate(value[i]))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
 

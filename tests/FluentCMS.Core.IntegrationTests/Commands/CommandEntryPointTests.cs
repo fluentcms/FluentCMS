@@ -1,9 +1,12 @@
+using System.Text.Json.Nodes;
 using FluentCMS.Content;
 using FluentCMS.Core.Commands;
 using FluentCMS.Core.DependencyInjection;
 using FluentCMS.Core.Sites;
+using FluentCMS.Data.Sqlite;
 using FluentCMS.Sites;
 using FluentCMS.Testing;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -65,7 +68,7 @@ public sealed class CommandEntryPointTests : IDisposable
 
         exception.Code.ShouldBe("FCMS3301");
         exception.Message.ShouldBe(
-            "FCMS3301: the process was started with 'fluentcms migrate', but this host does not run commands; add 'if (await app.RunFluentCmsCommandAsync(args) is { } exitCode) return exitCode;' to Program.cs between Build() and Run()");
+            "FCMS3301: the process was started with 'fluentcms migrate', but this host does not run commands; add 'if (await app.RunFluentCmsCommandAsync(args) is { } exitCode) return exitCode;' to Program.cs after MapFluentCmsOpenApi and before MapFluentCmsAdmin and Run()");
         Tables(file).ShouldBeEmpty();
     }
 
@@ -129,6 +132,41 @@ public sealed class CommandEntryPointTests : IDisposable
         error.ToString().ShouldNotContain("hunter2");
     }
 
+    // As the template's Program.cs: the command entry point after UseFluentCms and the Map calls, on a host never started.
+    [Fact]
+    public async Task TheOpenApiDocumentOfAHostThatMapsBeforeTheEntryPointHasThePathsOfTheApis()
+    {
+        await using var app = BuildWebApplication();
+        app.UseFluentCms();
+        app.MapFluentCms();
+        app.MapFluentCmsOpenApi();
+        var file = Path.Combine(_directory.FullName, "openapi.json");
+
+        (await app.RunFluentCmsCommandAsync(["fluentcms", "openapi", "document", "--output", file], Token)).ShouldBe(0);
+
+        var paths = JsonNode.Parse(await File.ReadAllTextAsync(file, Token))!["paths"]!.AsObject().Select(path => path.Key).ToList();
+        paths.ShouldContain("/api/management/v1/schema/snapshot");
+        File.Exists(Path.Combine(_directory.FullName, "cms.db")).ShouldBeFalse();
+    }
+
+    // A host made from an earlier preview calls the entry point before it maps anything, so its document would have no paths.
+    [Fact]
+    public async Task AHostThatCallsTheEntryPointBeforeItMapsIsToldWhereTheCallGoesAndGetsNoDocument()
+    {
+        await using var app = BuildWebApplication();
+        var file = Path.Combine(_directory.FullName, "openapi.json");
+        string[] args = ["fluentcms", "openapi", "document", "--output", file];
+
+        (await app.RunFluentCmsCommandAsync(args, Token)).ShouldBe(1);
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        (await CommandRunner.RunAsync(app.Services, args, output, error, Token)).ShouldBe(1);
+
+        error.ToString().ShouldStartWith("FCMS3382: ");
+        error.ToString().ShouldContain("call RunFluentCmsCommandAsync after UseFluentCms, MapFluentCms and MapFluentCmsOpenApi, and before MapFluentCmsAdmin");
+        File.Exists(file).ShouldBeFalse();
+    }
+
     [Fact]
     public async Task ArgumentsThatNameNoCommandAreLeftToTheHost()
     {
@@ -176,6 +214,13 @@ public sealed class CommandEntryPointTests : IDisposable
         result.ExitCode.ShouldBe(0, result.Error);
         result.Output.ShouldContain("  applied  ");
         result.Output.ShouldNotContain("  pending  ");
+    }
+
+    private WebApplication BuildWebApplication()
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = Environments.Development, ContentRootPath = _directory.FullName });
+        builder.Services.AddFluentCms(cms => cms.UseSqlite($"Data Source={Path.Combine(_directory.FullName, "cms.db")}"));
+        return builder.Build();
     }
 
     private static List<string> Tables(string file)

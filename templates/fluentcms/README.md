@@ -72,7 +72,11 @@ dotnet tool restore
 dotnet fluentcms --help
 ```
 
-A command runs inside the host, with its configuration, provider and plugins, so `Program.cs` keeps the call to `RunFluentCmsCommandAsync` between `Build()` and `Run()`. It runs in the environment of the shell, Production unless `DOTNET_ENVIRONMENT` says otherwise, so the commands below pass `--environment Development` to read `appsettings.Development.json` and the user secrets, as `dotnet run` does. Against another database, leave it out and set `ConnectionStrings__FluentCms`.
+<!--#if (admin) -->
+A command runs inside the host, with its configuration, provider and plugins, so `Program.cs` keeps the call to `RunFluentCmsCommandAsync` after `MapFluentCmsOpenApi` and before `MapFluentCmsAdmin` and `Run()`. It runs in the environment of the shell, Production unless `DOTNET_ENVIRONMENT` says otherwise, so the commands below pass `--environment Development` to read `appsettings.Development.json` and the user secrets, as `dotnet run` does. Against another database, leave it out and set `ConnectionStrings__FluentCms`.
+<!--#else -->
+A command runs inside the host, with its configuration, provider and plugins, so `Program.cs` keeps the call to `RunFluentCmsCommandAsync` after `MapFluentCmsOpenApi` and before `Run()`. It runs in the environment of the shell, Production unless `DOTNET_ENVIRONMENT` says otherwise, so the commands below pass `--environment Development` to read `appsettings.Development.json` and the user secrets, as `dotnet run` does. Against another database, leave it out and set `ConnectionStrings__FluentCms`.
+<!--#endif -->
 
 ## A server database: migrations
 

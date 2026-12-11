@@ -33,6 +33,13 @@ internal sealed class OpenApiDocumentCommand : HostCommand
             ?? throw new CommandException(GenerateErrorCodes.OpenApiUnavailable, $"the host has no OpenAPI document '{OpenApiRegistration.DocumentName}'; AddFluentCms registers it.");
 
         var document = await provider.GetOpenApiDocumentAsync(cancellationToken);
+        if (document.Paths is not { Count: > 0 })
+        {
+            throw new CommandException(
+                GenerateErrorCodes.NoPaths,
+                "the host had mapped no endpoint of the Delivery or Management API when the command ran, so the document would have no paths and was not written; in Program.cs, call RunFluentCmsCommandAsync after UseFluentCms, MapFluentCms and MapFluentCmsOpenApi, and before MapFluentCmsAdmin (a host made from 1.0.0-preview.3 or earlier calls it before them).");
+        }
+
         using var text = new StringWriter();
         document.SerializeAsV31(new OpenApiJsonWriter(text));
 
@@ -53,4 +60,5 @@ internal sealed class OpenApiDocumentCommand : HostCommand
 internal static class GenerateErrorCodes
 {
     public const string OpenApiUnavailable = "FCMS3379";
+    public const string NoPaths = "FCMS3382";
 }

@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Transactions;
 using FluentCMS.Core.Storage;
 using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Data.Tests.Jobs;
@@ -298,6 +299,26 @@ public sealed class PluginStoreTests : IDisposable
         _statements.Count.ShouldBe(before);
     }
 
+    // PostgreSQL refuses a lone surrogate as a provider error, so every provider refuses it before a statement; a pair is text.
+    // Built here, since a string of an attribute is kept as UTF-8 and would hold U+FFFD instead.
+    [Fact]
+    public async Task AValueWithALoneSurrogateIsRefusedBeforeAnyStatement()
+    {
+        var store = Store<StoreAlphaPlugin>();
+        var (high, low) = ((char)0xD83D, (char)0xDE00);
+        var before = _statements.Count;
+
+        foreach (var value in new[] { $"a{high}b", $"{low}", $"end{high}", $"{low}{high}" })
+        {
+            await Should.ThrowAsync<ArgumentException>(() => store.TryAddAsync(Key, value, Token));
+            await Should.ThrowAsync<ArgumentException>(() => store.TrySetAsync(Key, value, 1, Token));
+        }
+
+        _statements.Count.ShouldBe(before);
+        (await store.TryAddAsync(Key, $"smile {high}{low}", Token)).ShouldNotBeNull();
+        (await store.GetAsync(Key, Token)).ShouldNotBeNull().Value.ShouldBe($"smile {high}{low}");
+    }
+
     // Each call commits on its own, so inside a transaction of the caller it would outlive a rollback.
     [Fact]
     public async Task ACallInsideATransactionOfTheCallerIsRefused()
@@ -312,6 +333,24 @@ public sealed class PluginStoreTests : IDisposable
             await Should.ThrowAsync<InvalidOperationException>(() => store.GetAsync(Key, Token));
             await transaction.RollbackAsync(Token);
         }
+
+        (await store.TryAddAsync(Key, "after", Token)).ShouldNotBeNull();
+    }
+
+    // Under an ambient TransactionScope the call's connection would enlist, so a value told as written could roll back.
+    [Fact]
+    public async Task ACallUnderAnAmbientTransactionScopeIsRefused()
+    {
+        var store = Store<StoreAlphaPlugin>();
+        var before = _statements.Count;
+
+        using (new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
+        {
+            (await Should.ThrowAsync<InvalidOperationException>(() => store.TryAddAsync(Key, "in", Token))).Message.ShouldStartWith("A plugin's store is read and written outside a transaction");
+            (await Should.ThrowAsync<InvalidOperationException>(() => store.GetAsync(Key, Token))).Message.ShouldStartWith("A plugin's store is read and written outside a transaction");
+        }
+
+        _statements.Count.ShouldBe(before);
 
         (await store.TryAddAsync(Key, "after", Token)).ShouldNotBeNull();
     }
