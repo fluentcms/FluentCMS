@@ -129,6 +129,15 @@ public sealed class MediaFieldEditorTests : MediaTestContext
         Announcer.Messages.ShouldContain("c.png removed.");
     }
 
+    // At 320 CSS pixels a row of several assets would leave the name a few characters beside the buttons: the buttons go under it.
+    [Fact]
+    public void TheRowsOfSeveralAssetsWrapTheirButtonsUnderTheName()
+    {
+        var cut = Edit(Field(multiple: true), Ids(Library.AddAsset("a.png"), Library.AddAsset("b.png")));
+
+        cut.WaitForAssertion(() => cut.Find(".fl-sortable-list").ClassList.ShouldContain("fl-sortable-list--wrap"));
+    }
+
     // The value may hold an asset twice: removing its first copy takes that copy's row, and focus goes to the copy that took its
     // place.
     [Fact]

@@ -42,7 +42,7 @@
     }
     else
     {
-        <FlSortableList TItem="ChosenAsset" id="@listId" Label="@Label" Items="@Chosen" ItemsChanged="ReorderedAsync" ReadOnly="@(!CanOrder)"
+        <FlSortableList TItem="ChosenAsset" id="@listId" class="fl-sortable-list--wrap" Label="@Label" Items="@Chosen" ItemsChanged="ReorderedAsync" ReadOnly="@(!CanOrder)"
                         ItemId="@(item => item.Key)" ItemLabel="@(item => NameOf(item.Id))" ItemTemplate="@Item" ItemActions="@(ReadOnly ? null : RemoveButton)" />
     }
     @if (CanChoose)

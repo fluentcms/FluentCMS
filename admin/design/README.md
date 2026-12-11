@@ -78,7 +78,7 @@ With 0.1.0-preview.5:
 
 With 0.1.0-preview.7:
 
-- The stylesheet only adds rules (`fl-label`, `fl-truncate`, `fl-card__intro` in a padded card, `fl-sortable-list--wrap`, the page count of a pager, the text and the refused cell of a checkbox grid), and no page uses them yet, so no screen looks different. The stand-ins move to them in the areas of #3916.
+- The stylesheet only adds rules (`fl-label`, `fl-truncate`, `fl-card__intro` in a padded card, `fl-sortable-list--wrap`, the page count of a pager, the text and the refused cell of a checkbox grid), and no page used them then, so no screen looked different. The stand-ins move to them in the areas of #3916. `fl-sortable-list--wrap` is now on the blocks and components field, the hosts of a site and the media field, whose rows of several assets put their buttons under the name at narrow widths.
 
 With 0.1.0-preview.8:
 
