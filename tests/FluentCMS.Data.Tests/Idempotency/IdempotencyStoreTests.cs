@@ -298,6 +298,16 @@ public sealed class IdempotencyStoreTests : IDisposable
         _logs.Of(9140).ShouldBeEmpty();
     }
 
+    // After the window any request with the key claims it afresh, so the answer of a request that lost it names no repeat (#3608).
+    [Fact]
+    public void TheAnswerOfARequestThatLostItsKeyNamesAnyRequestThatTookItOver()
+    {
+        var error = IdempotencyStore.TakenOver().Errors.ShouldHaveSingleItem();
+
+        error.Code.ShouldBe(IdempotencyErrorCodes.InProgress);
+        error.Message.ShouldContain("another request with the key took it over");
+    }
+
     // A claim a repeat took over, after renewals failed for a whole lease, is lost at the next turn, which cancels the
     // request's work rather than leave it running beside the repeat.
     [Fact]
