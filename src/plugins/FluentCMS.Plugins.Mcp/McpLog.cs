@@ -34,6 +34,9 @@ internal static partial class McpLog
     [LoggerMessage(EventId = 9289, Level = LogLevel.Warning, Message = "MCP media_upload did not fetch from the host {Host}: {Reason}")]
     public static partial void UploadSourceRefused(ILogger logger, string host, string reason);
 
+    [LoggerMessage(EventId = 9290, Level = LogLevel.Information, Message = "This build of the MCP plugin carries no documentation, so it lists no fluentcms://docs/ resources. A build of the package runs eng/docs-llms.cs first.")]
+    public static partial void NoDocumentation(ILogger logger);
+
     // 9291 to 9294: the agent instructions and the stored prompts. A line names what changed and never holds its text.
     [LoggerMessage(EventId = 9291, Level = LogLevel.Information, Message = "The agent instructions of {Type} were {Change} in site {SiteId}; no type is the guidelines of the site.")]
     public static partial void InstructionChanged(ILogger logger, string change, string? type, Guid siteId);

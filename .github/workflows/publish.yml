@@ -28,6 +28,7 @@ on:
       - Directory.Build.props
       - Directory.Build.targets
       - eng/check-packages.cs
+      - eng/docs-llms.cs
       - eng/check-dependencies.cs
       - eng/admin-zip.cs
       - "src/**/*.csproj"
@@ -215,6 +216,10 @@ jobs:
         run: |
           dotnet publish admin/src/FluentCMS.Admin.App -c Release -o artifacts/admin -p:Version="$VERSION"
           dotnet run eng/admin-zip.cs -- pack artifacts/admin "$VERSION" artifacts/packages
+
+      # The documentation that the MCP plugin embeds (spec 11.8); eng/check-packages.cs fails the plugin's package without it.
+      - name: Write the documentation of the MCP plugin
+        run: dotnet run eng/docs-llms.cs -- mcp artifacts/docs/mcp
 
       - name: Pack
         run: dotnet pack FluentCMS.slnx -c Release -o artifacts/packages -p:Version="$VERSION" -p:FluentCmsAdminPublishDir="$PWD/artifacts/admin"

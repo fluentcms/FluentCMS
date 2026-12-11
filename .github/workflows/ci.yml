@@ -596,6 +596,10 @@ jobs:
             Directory.Packages.props
             **/*.csproj
 
+      # The documentation that the MCP plugin embeds (spec 11.8), which the build takes from artifacts/docs/mcp.
+      - name: Write the documentation of the MCP plugin
+        run: dotnet run eng/docs-llms.cs -- mcp artifacts/docs/mcp
+
       - name: Build
         run: dotnet build -c Release
 

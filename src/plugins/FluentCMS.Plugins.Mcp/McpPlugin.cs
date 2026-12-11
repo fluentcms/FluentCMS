@@ -5,6 +5,8 @@ using FluentCMS.Plugins.Mcp;
 using FluentCMS.Schema;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 [assembly: FluentCmsPlugin(typeof(McpPlugin))]
@@ -34,11 +36,13 @@ public sealed class McpPlugin : IPlugin
                 $"{McpOptions.Section}: ExposedTypes names a content type the schema does not have.")
             .ValidateOnStart();
         plugin.Services.AddScoped<McpRequests>();
+        plugin.Services.TryAddSingleton<McpDocumentation>();
         McpTools.Add(plugin);
         McpServerSetup.Add(plugin.Services);
         McpClientSetup.Add(plugin);
         McpSiteSetup.Add(plugin);
         McpSafety.Add(plugin);
+        plugin.AddMcpResources<McpDocumentationResources>();
 
         plugin
             .AddPermissions<McpPermissions>()
@@ -60,6 +64,12 @@ public sealed class McpPlugin : IPlugin
         app.MapManagement("/mcp/clients").MapMcpClientEndpoints();
         app.MapManagement("/mcp/consents").MapMcpConsentEndpoints();
         McpSiteSetup.Map(app);
+
+        if (options.Documentation && app.Services.GetRequiredService<McpDocumentation>().Pages.Count == 0)
+        {
+            var logger = app.Services.GetRequiredService<ILogger<McpPlugin>>();
+            McpLog.NoDocumentation(logger);
+        }
     }
 }
 
