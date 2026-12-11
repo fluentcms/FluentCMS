@@ -6,6 +6,12 @@ The releases of FluentCMS, newest first. Each links to its notes, which name eve
 
 Every package, the image of the reference host and `@fluentcms/client` carry one version. A version with a pre-release part, such as `1.0.0-preview.1`, is a preview: it may break the public contract and makes no promise to upgrade a database. From 1.0.0 the contract packages (`FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions` and `FluentCMS.Admin.Abstractions`) follow semantic versioning. [Releasing](docs/releasing.md) has the details.
 
+## 1.0.0 (11 Dec 2026)
+
+The first release that is not a preview. It has the code of `1.0.0-preview.4` and freezes the public contract: `FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions` and `FluentCMS.Admin.Abstractions` follow semantic versioning from now on, and a database of `1.0.0-preview.4` upgrades in place. The other packages of the admin and the six admin halves stay a preview.
+
+[Notes](docs/releases/1.0.0.md) and [GitHub release](https://github.com/fluentcms/FluentCMS/releases/tag/v1.0.0).
+
 ## 1.0.0-preview.4 (11 Dec 2026)
 
 The fourth preview, with the contract changes made before 1.0.0 freezes the contract: a rich text field names the block types it takes, webhooks and MCP prompts and instructions require `If-Match` on their saves, and a host calls `RunFluentCmsCommandAsync` after `MapFluentCmsOpenApi`. A database that the webhooks or MCP plugin wrote with an earlier preview is recreated. A documentation site, `llms.txt` and the documentation as MCP resources are new.

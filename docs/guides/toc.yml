@@ -98,6 +98,8 @@
   items:
   - name: Change log
     href: ../../CHANGELOG.md
+  - name: 1.0.0
+    href: ../releases/1.0.0.md
   - name: 1.0.0-preview.4
     href: ../releases/1.0.0-preview.4.md
   - name: 1.0.0-preview.3
