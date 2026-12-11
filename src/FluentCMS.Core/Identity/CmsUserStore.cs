@@ -217,7 +217,7 @@ internal sealed class CmsUserStore(SystemDbContext context, IdentityChanges chan
         }
     }
 
-    public bool InNoTransaction => Context.Database.CurrentTransaction is null;
+    public bool InNoTransaction => !changes.InTransaction;
 
     // Whether the caller's next save adds a token row of the user, which may meet another's on its key.
     public bool StagesTokenRow(CmsUser user) =>
