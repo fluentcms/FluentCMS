@@ -127,6 +127,31 @@ public sealed class MemberPasswordGuessTests : IDisposable
         (await MembersAsync(async members => await members.CheckPasswordAsync((await members.FindByIdAsync(member.Id.ToString("D")))!, NewPassword))).ShouldBeTrue();
     }
 
+    // A member deactivated while its right password is checked: the change's save loses to the deactivation and reloads the
+    // member, which then changes no password (#3609).
+    [Fact]
+    public async Task APasswordChangeThatLostItsSaveToADeactivationChangesNothing()
+    {
+        var member = await CreateMemberAsync();
+        var deactivated = 0;
+        _hasher.BeforeCheck = provided =>
+        {
+            if (provided == Password && Interlocked.Exchange(ref deactivated, 1) == 0)
+            {
+                MembersAsync(async members => (await members.DeactivateAsync((await members.FindByIdAsync(member.Id.ToString("D")))!)).Succeeded)
+                    .GetAwaiter().GetResult().ShouldBeTrue();
+            }
+        };
+
+        var result = await MembersAsync(async members => await members.ChangePasswordAsync((await members.FindByIdAsync(member.Id.ToString("D")))!, Password, NewPassword));
+
+        _hasher.BeforeCheck = null;
+        result.Errors.ShouldHaveSingleItem().Code.ShouldBe(nameof(IdentityErrorDescriber.ConcurrencyFailure));
+        var stored = await StoredAsync(member.Id);
+        stored.DeactivatedAt.ShouldNotBeNull();
+        (await MembersAsync(members => members.CheckPasswordAsync(stored, Password))).ShouldBeTrue();
+    }
+
     // Saves that keep losing, as under a flood of other saves of the member. A guess whose count is never saved is never
     // checked: it ends with the concurrency failure after the same saves whether it was right or wrong. A guess that is
     // counted is checked, and a wrong one is answered then; a right one checks the password and hashes the new one again on

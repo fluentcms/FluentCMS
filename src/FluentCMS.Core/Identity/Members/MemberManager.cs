@@ -230,6 +230,12 @@ internal sealed class MemberManager : UserManager<CmsMember>
         var locked = user.LockoutEnd != before ? user.LockoutEnd : null;
         for (var attempt = 0; attempt < SaveAttempts; attempt++)
         {
+            // A save that lost may have reloaded a member deactivated meanwhile, which changes no password (#3609).
+            if (user.DeactivatedAt is not null)
+            {
+                return IdentityResult.Failed(ErrorDescriber.ConcurrencyFailure());
+            }
+
             if (await VerifyPasswordAsync(MemberStore, user, currentPassword) == PasswordVerificationResult.Failed)
             {
                 return IdentityResult.Failed(ErrorDescriber.PasswordMismatch());

@@ -20,6 +20,8 @@ internal sealed class IdentityChanges(SystemDbContext context, EventBuffer buffe
     private int _depth;
     private bool _names;
 
+    public bool InTransaction => _depth > 0 || context.Database.CurrentTransaction is not null;
+
     public async Task<T> RunAsync<T>(Func<Task<T>> work, CancellationToken cancellationToken)
     {
         if (_depth > 0)

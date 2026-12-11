@@ -105,8 +105,8 @@ public sealed class GrantCatalogue
 
     // Whether the caller's access shows that it holds what the grant names, with no limit it shows, in the role's site, or
     // for the instance for a role of every site. A Super Admin holds every permission. Of the content permissions, the
-    // access shows those of the role's site when it is the shell's, and not restore and purge; for the rest the editor
-    // cannot tell, and marks the grant. A mark never stops a save.
+    // access shows those of the role's site when it is the shell's; for the rest the editor cannot tell, and marks the
+    // grant. A mark never stops a save.
     public bool Holds(string grant, Guid? roleSite)
     {
         if (_context.User?.Roles.Any(role => role.Id == RoleScope.SuperAdmin && role.SiteId is null) == true)
@@ -148,6 +148,8 @@ public sealed class GrantCatalogue
                     "delete" => may.Delete,
                     "publish" => may.Publish,
                     "unpublish" => may.Unpublish,
+                    "restore" => may.Restore,
+                    "purge" => may.Purge,
                     _ => false,
                 };
         }

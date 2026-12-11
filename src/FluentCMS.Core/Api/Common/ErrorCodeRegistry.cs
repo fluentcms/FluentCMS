@@ -239,6 +239,7 @@ public static class ErrorCodeRegistry
         new(RoleErrorCodes.RoleFixed, StatusCodes.Status409Conflict, "Role cannot be changed"),
         new(RoleErrorCodes.RoleInUse, StatusCodes.Status409Conflict, "Role in use"),
         new(RoleErrorCodes.RoleChanged, StatusCodes.Status409Conflict, "Role changed"),
+        Invalid(RoleErrorCodes.LocalesOutsideContent, "Locale limit outside content"),
         new(IdentityErrorCodes.UserNotFound, StatusCodes.Status404NotFound, "User not found"),
         new(IdentityErrorCodes.SessionNotFound, StatusCodes.Status404NotFound, "Session not found"),
         new(IdentityErrorCodes.InvitationNotFound, StatusCodes.Status404NotFound, "Invitation not found"),

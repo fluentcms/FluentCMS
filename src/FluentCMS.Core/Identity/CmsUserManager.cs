@@ -185,14 +185,32 @@ public sealed class CmsUserManager : UserManager<CmsUser>
 
     // Two-factor off, without its key and recovery codes, in one save with a new security stamp, which ends what the user
     // signed in to with the second factor.
-    public async Task<IdentityResult> DisableTwoFactorAsync(CmsUser user)
+    public Task<IdentityResult> DisableTwoFactorAsync(CmsUser user) => DisableTwoFactorAsync(user, check: null);
+
+    // A save that loses to another save of the user is made again on what is stored then, each try after check (#3609).
+    // The user's own request, which has a check, turns nothing off for a user deactivated meanwhile and is answered as a
+    // save that lost, as in ReplaceRecoveryCodesAsync; an administrator's reset has none.
+    internal Task<IdentityResult> DisableTwoFactorAsync(CmsUser user, Func<Task>? check)
     {
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(user);
 
-        await RoleStore.ForgetTwoFactorAsync(user, CancellationToken);
-        await RoleStore.SetTwoFactorEnabledAsync(user, false, CancellationToken);
-        return await UpdateSecurityStampAsync(user);
+        return RetryingAsync(user, async () =>
+        {
+            if (check is not null)
+            {
+                if (user.DeactivatedAt is not null)
+                {
+                    return IdentityResult.Failed(ErrorDescriber.ConcurrencyFailure());
+                }
+
+                await check();
+            }
+
+            await RoleStore.ForgetTwoFactorAsync(user, CancellationToken);
+            await RoleStore.SetTwoFactorEnabledAsync(user, false, CancellationToken);
+            return await UpdateSecurityStampAsync(user);
+        });
     }
 
     public override async Task<bool> CheckPasswordAsync(CmsUser user, string password)
@@ -224,6 +242,10 @@ public sealed class CmsUserManager : UserManager<CmsUser>
             : await base.IsLockedOutAsync(user);
     }
 
+    // A failure whose save loses to another save of the user is counted again on what is stored then, at sign-in as for a
+    // signed-in user, so that failures sent at once each count, unless another request locked the user out meanwhile, as
+    // MemberManager does: the count does not run on past the lockout (#3609). Identity's sign-in and CmsSignInManager drop
+    // the answer, so a count that never landed is logged here.
     public override async Task<IdentityResult> AccessFailedAsync(CmsUser user)
     {
         ThrowIfDisposed();
@@ -234,8 +256,24 @@ public sealed class CmsUserManager : UserManager<CmsUser>
             return await base.AccessFailedAsync(user);
         }
 
-        await ClockedLockout.CountFailureAsync(store, user, Options.Lockout, _time, CancellationToken);
-        return await UpdateUserAsync(user);
+        var retry = false;
+        var result = await RetryingAsync(user, async () =>
+        {
+            if (retry && await IsLockedOutAsync(user))
+            {
+                return IdentityResult.Success;
+            }
+
+            retry = true;
+            await ClockedLockout.CountFailureAsync(store, user, Options.Lockout, _time, CancellationToken);
+            return await UpdateUserAsync(user);
+        });
+        if (!result.Succeeded)
+        {
+            AccountLog.FailureNotCounted(Logger, user.Id, string.Join(", ", result.Errors.Select(error => error.Code)));
+        }
+
+        return result;
     }
 
     // Anyone who knows a user name raises the lockout with wrong passwords, so it holds for a new sign-in only and not for
@@ -270,8 +308,9 @@ public sealed class CmsUserManager : UserManager<CmsUser>
     // nothing when that save loses to another save of the user; here the save is made again on what is stored then, with new
     // codes, so that the caller gets those of the save that went through, and no code is checked again (#3666). Each try
     // first runs check on the user as stored, which throws when the user no longer holds what the codes were asked for. A
-    // user deactivated meanwhile gets none and is answered as a save that lost.
-    internal async Task<(IdentityResult Result, IReadOnlyList<string> Codes)> ReplaceRecoveryCodesAsync(CmsUser user, int number, Func<Task> check)
+    // user deactivated meanwhile gets none and is answered as a save that lost. With enable, the same save turns two-factor
+    // on, with a new security stamp, so that codes are never stored with it left off (#3609).
+    internal async Task<(IdentityResult Result, IReadOnlyList<string> Codes)> ReplaceRecoveryCodesAsync(CmsUser user, int number, Func<Task> check, bool enable = false)
     {
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(user);
@@ -289,7 +328,13 @@ public sealed class CmsUserManager : UserManager<CmsUser>
             await check();
             codes = [.. Enumerable.Range(0, number).Select(_ => CreateTwoFactorRecoveryCode()).Distinct()];
             await store.ReplaceCodesAsync(user, codes, CancellationToken);
-            return await UpdateUserAsync(user);
+            if (!enable)
+            {
+                return await UpdateUserAsync(user);
+            }
+
+            await RoleStore.SetTwoFactorEnabledAsync(user, true, CancellationToken);
+            return await UpdateSecurityStampAsync(user);
         });
 
         return (result, result.Succeeded ? codes : []);
@@ -301,7 +346,7 @@ public sealed class CmsUserManager : UserManager<CmsUser>
     {
         if (SupportsUserLockout)
         {
-            await RetryingAsync(user, () => AccessFailedAsync(user));
+            await AccessFailedAsync(user);
         }
     }
 
@@ -402,6 +447,12 @@ public sealed class CmsUserManager : UserManager<CmsUser>
         }
         catch (DbUpdateException exception) when (addsToken && _services.GetService<IDataProvider>() is { } provider && store!.IsTokenKeyViolation(provider, exception))
         {
+            result = IdentityResult.Failed(ErrorDescriber.ConcurrencyFailure());
+        }
+        catch (Exception exception) when (store is not null && store.InNoTransaction && _services.GetService<IDataProvider>() is { } provider && provider.IsDeadlock(exception))
+        {
+            // A deadlock victim lost to another save of the user, as on SQL Server two that meet on its rows do (#3609). In a
+            // transaction the victim's transaction is gone, so the deadlock is thrown and the request fails.
             result = IdentityResult.Failed(ErrorDescriber.ConcurrencyFailure());
         }
 

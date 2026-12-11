@@ -22,10 +22,11 @@ namespace FluentCMS.Data.Tests.Identity;
 public sealed class KeyAndInvitationCeilingTests : IDisposable
 {
     private readonly Window _window = new();
+    private readonly Commands _commands = new();
     private readonly IdentityFixture _fixture;
 
     public KeyAndInvitationCeilingTests() =>
-        _fixture = new IdentityFixture(cms => cms.Services.ConfigureDbContext<SystemDbContext>(options => options.AddInterceptors(_window)));
+        _fixture = new IdentityFixture(cms => cms.Services.ConfigureDbContext<SystemDbContext>(options => options.AddInterceptors(_window, _commands)));
 
     public void Dispose() => _fixture.Dispose();
 
@@ -270,6 +271,24 @@ public sealed class KeyAndInvitationCeilingTests : IDisposable
     private async Task<List<string>> ListedAsync() =>
         [.. (await _fixture.WithAsync(services => services.GetRequiredService<InvitationService>().ListPendingAsync(Token))).Select(invitation => invitation.Email)];
 
+    // An expired invitation is left out by the query, which reads no token hash, and stays a row, since nothing removes it
+    // (#3609).
+    [Fact]
+    public async Task ThePendingListLeavesOutAnExpiredInvitation()
+    {
+        await _fixture.WithAsync(services => services.GetRequiredService<InvitationService>().InviteAsync("bob@example.com", [BuiltInRoles.Editor], AcceptUrl, Token));
+        _fixture.Clock.Advance(TimeSpan.FromDays(8));
+        await _fixture.WithAsync(services => services.GetRequiredService<InvitationService>().InviteAsync("carl@example.com", [BuiltInRoles.Editor], AcceptUrl, Token));
+
+        _commands.Texts.Clear();
+        (await ListedAsync()).ShouldBe(["carl@example.com"]);
+
+        var query = _commands.Texts.Where(text => text.Contains("cms_invitation", StringComparison.Ordinal)).ShouldHaveSingleItem();
+        query.ShouldNotContain("token_hash");
+        query[query.IndexOf("WHERE", StringComparison.Ordinal)..].ShouldContain("expires_at");
+        _fixture.Invitations().Count.ShouldBe(2);
+    }
+
     // The list leaves out what accept would refuse for its sender, and writes nothing to it (#3391).
     [Fact]
     public async Task ThePendingListLeavesOutInvitationsWhoseSenderNoLongerStands()
@@ -507,6 +526,22 @@ public sealed class KeyAndInvitationCeilingTests : IDisposable
             return context.Set<OpenIddictEntityFrameworkCoreApplication<Guid>>().Where(row => row.Id == client)
                 .ExecuteUpdate(setters => setters.SetProperty(row => row.Properties, properties));
         });
+
+    // The text of each command run on the system tables.
+    private sealed class Commands : Microsoft.EntityFrameworkCore.Diagnostics.DbCommandInterceptor
+    {
+        public System.Collections.Concurrent.ConcurrentQueue<string> Texts { get; } = new();
+
+        public override ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<System.Data.Common.DbDataReader>> ReaderExecutingAsync(
+            System.Data.Common.DbCommand command,
+            Microsoft.EntityFrameworkCore.Diagnostics.CommandEventData eventData,
+            Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<System.Data.Common.DbDataReader> result,
+            CancellationToken cancellationToken = default)
+        {
+            Texts.Enqueue(command.CommandText);
+            return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
+        }
+    }
 
     // Runs code once as the next transaction of the system tables is about to open, which is after the checks a change makes
     // before its transaction, as another request that commits then would.

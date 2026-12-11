@@ -74,23 +74,15 @@ internal sealed class TwoFactorService(CmsUserManager users, SystemDbContext con
         }
 
         await RequireCodeAsync(user, code, recoveryCode: false);
-        var codes = await NewRecoveryCodesAsync(user, async () =>
-        {
-            await RequireOffAsync(user);
-            if (!string.Equals(await users.GetAuthenticatorKeyAsync(user), key, StringComparison.Ordinal))
-            {
-                throw WrongCode();
-            }
-        });
-        UserViews.Check(await users.SetTwoFactorEnabledAsync(user, true));
-        return codes;
+        return await NewRecoveryCodesAsync(user, () => RequireKeyAsync(user, key, on: false), enable: true);
     }
 
     public async Task<IReadOnlyList<string>> RegenerateRecoveryCodesAsync(CmsUser user, string? code)
     {
         await RequireOnAsync(user);
+        var key = await users.GetAuthenticatorKeyAsync(user);
         await RequireCodeAsync(user, code, recoveryCode: false);
-        return await NewRecoveryCodesAsync(user, () => RequireOnAsync(user));
+        return await NewRecoveryCodesAsync(user, () => RequireKeyAsync(user, key, on: true));
     }
 
     // A recovery code will do, for a user who lost the app and signed in with one.
@@ -98,7 +90,7 @@ internal sealed class TwoFactorService(CmsUserManager users, SystemDbContext con
     {
         await RequireOnAsync(user);
         await RequireCodeAsync(user, code, recoveryCode: true);
-        UserViews.Check(await users.DisableTwoFactorAsync(user));
+        UserViews.Check(await users.DisableTwoFactorAsync(user, () => RequireOnAsync(user)));
     }
 
     public static string FormatKey(string key) =>
@@ -106,11 +98,21 @@ internal sealed class TwoFactorService(CmsUserManager users, SystemDbContext con
 
     // A save of the codes that keeps losing to other saves of the user is refused as any such save is. A try made again runs on
     // the user as stored then, and check answers as this request would have if it came after the save it lost to (#3666).
-    private async Task<IReadOnlyList<string>> NewRecoveryCodesAsync(CmsUser user, Func<Task> check)
+    private async Task<IReadOnlyList<string>> NewRecoveryCodesAsync(CmsUser user, Func<Task> check, bool enable = false)
     {
-        var (result, codes) = await users.ReplaceRecoveryCodesAsync(user, RecoveryCodeCount, check);
+        var (result, codes) = await users.ReplaceRecoveryCodesAsync(user, RecoveryCodeCount, check, enable);
         UserViews.Check(result);
         return codes;
+    }
+
+    // The code proved the key it was checked against, so a try made again needs that key still, and two-factor as it was.
+    private async Task RequireKeyAsync(CmsUser user, string? key, bool on)
+    {
+        await (on ? RequireOnAsync(user) : RequireOffAsync(user));
+        if (!string.Equals(await users.GetAuthenticatorKeyAsync(user), key, StringComparison.Ordinal))
+        {
+            throw WrongCode();
+        }
     }
 
     private async Task RequireOffAsync(CmsUser user)

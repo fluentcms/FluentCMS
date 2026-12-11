@@ -184,6 +184,11 @@ internal sealed class MemberAccountService(
 
         var member = await CallerAsync();
         var changed = await members.ChangePasswordAsync(member, currentPassword, newPassword);
+        if (!changed.Succeeded && member.DeactivatedAt is not null)
+        {
+            throw new MemberAccessDeniedException("This needs the access token of a member.");
+        }
+
         if (changed.Errors.Any(error => error.Code == nameof(IdentityErrorDescriber.PasswordMismatch)))
         {
             throw WrongPassword();
