@@ -1,7 +1,9 @@
 using System.Net;
+using System.Reflection;
 using System.Text.Json.Nodes;
 using Bunit;
 using FluentCMS.Admin.Administration.Common;
+using Microsoft.AspNetCore.Components;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
@@ -133,6 +135,26 @@ public sealed class InvitationTests : UsersTestContext
         app.Find("#invite-email").GetAttribute("value").ShouldBe("new@example.com");
     }
 
+    // Once the dialog holds nothing, the guard lets go of navigation, so Back is not held by a question that no longer asks.
+    [Fact]
+    public async Task AfterKeepEditingAndCancelLeavingAsksNothing()
+    {
+        var app = Open();
+        var clean = await Guards(app);
+        Type(app, "new@example.com");
+        await app.InvokeAsync(() => Navigation.NavigateTo("roles"));
+        app.WaitForAssertion(() => Dialog(app, "invite-leave-dialog").Instance.Open.ShouldBeTrue());
+        Button(Dialog(app, "invite-leave-dialog").Find("dialog"), "Keep editing").Click();
+        app.WaitForAssertion(() => Dialog(app, "invite-leave-dialog").Instance.Open.ShouldBeFalse());
+        Button(Dialog(app, "invite-dialog").Find("dialog"), "Cancel").Click();
+        app.WaitForAssertion(() => Dialog(app, "invite-dialog").Instance.Open.ShouldBeFalse());
+        (await Guards(app)).ShouldBe(clean);
+
+        await app.InvokeAsync(() => Navigation.NavigateTo("roles"));
+
+        app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("/roles"));
+    }
+
     [Fact]
     public void TheTabUsersReadsTheRolesOnlyWhenTheInvitationOpens()
     {
@@ -156,6 +178,14 @@ public sealed class InvitationTests : UsersTestContext
     }
 
     private static void Type(Bunit.IRenderedComponent<AdminApp> app, string text) => app.Find("#invite-email").Change(text);
+
+    // The location-changing handlers registered with the navigation, read from Blazor's private list as the content form's tests do.
+    private Task<int> Guards(Bunit.IRenderedComponent<AdminApp> app)
+    {
+        var handlers = typeof(NavigationManager).GetField("_locationChangingHandlers", BindingFlags.Instance | BindingFlags.NonPublic)
+            .ShouldNotBeNull("NavigationManager no longer has _locationChangingHandlers; count the handlers another way.");
+        return app.InvokeAsync(() => handlers.GetValue(Navigation).ShouldBeAssignableTo<System.Collections.ICollection>().ShouldNotBeNull().Count);
+    }
 
     // The combobox's own list is driven by the library's script, so the roles are chosen as it hands them to its host.
     private static void Choose(Bunit.IRenderedComponent<AdminApp> app, params Guid[] roles)

@@ -1,7 +1,7 @@
 @* The question before the page is left while it holds what would be lost (#3511): a new key filled in and not made, or a
    secret that is shown once (decided in slice S4, A4 and A23), and a dialog with typed input, which Back would otherwise
-   take away with its page (#3610). Tracked from the first moment it asks, so the site switch,
-   sign-out and a closed tab ask first, and registered then, not as the page starts: while a handler is registered, Blazor
+   take away with its page (#3610). Tracked from the first moment it asks, so the site switch, sign-out and a closed tab
+   ask first, and registered then, not as the page starts, and only while it asks: while a handler is registered, Blazor
    takes each Back back, asks and goes again (#3395). Nothing is kept as a draft. *@
 @implements IDisposable
 @using FluentCMS.Admin.Forms
@@ -64,10 +64,16 @@
         handler?.Dispose();
     }
 
+    // The handler goes with the tracking unless a question is open, so that Back is not held once nothing would be lost.
     private void Release()
     {
         tracking?.Dispose();
         tracking = null;
+        if (answer is null)
+        {
+            handler?.Dispose();
+            handler = null;
+        }
     }
 
     // A confirmed site switch or sign-out gives the tracking up, which then stays given up until the page asks again.
