@@ -554,6 +554,69 @@ public sealed class SchedulingTests : IDisposable
             On ? throw Error() : ValueTask.CompletedTask;
     }
 
+    // A schedule moved between the rollback of a failed job and its cleanup is the new job's, and keeps its time (#3608).
+    [Fact]
+    public async Task AFailedJobLeavesTheTimeOfAScheduleMovedAfterItsRollback()
+    {
+        var beforeClose = new BeforeClose();
+        var explodes = new Explodes
+        {
+            Error = () =>
+            {
+                beforeClose.Armed = true;
+                return new ValidationException([new ValidationError("title", ValidationErrorCodes.InvalidValue, "No.")]);
+            },
+        };
+        using var fixture = new SchedulingFixture(more: cms =>
+        {
+            cms.Services.AddSingleton(explodes);
+            cms.Services.AddSingleton<IBeforePublishHook<ContentDocument>>(services => services.GetRequiredService<Explodes>());
+            cms.Services.ConfigureDbContext<CmsDbContext>(options => options.AddInterceptors(beforeClose));
+        });
+        var user = fixture.Publisher();
+        var id = await fixture.DraftAsync();
+        await fixture.ScheduleAsync(user, id, At(Start.AddHours(1)));
+        var row = fixture.Schedules(id).Single();
+        beforeClose.Then = async () => await fixture.ScheduleAsync(user, id, At(Start.AddHours(3)));
+
+        (await fixture.RunAsync(row.Id, row.JobId!.Value, user, lastAttempt: true)).ShouldBe(ScheduleOutcome.Failed);
+
+        beforeClose.Then.ShouldBeNull();
+        var moved = fixture.Schedules(id).Single();
+        (moved.Status, moved.RunAtUtc).ShouldBe((ScheduleRow.Pending, Start.AddHours(3)));
+        fixture.Database.Document(id).SchedulePublishAt.ShouldBe(Start.AddHours(3));
+    }
+
+    // Runs Then before the first statement on cms_schedule after the hook failed, which is the job's cleanup: the job's
+    // transaction is rolled back by then.
+    private sealed class BeforeClose : DbCommandInterceptor
+    {
+        private Func<Task>? _then;
+        private volatile bool _armed;
+
+        public bool Armed
+        {
+            get => _armed;
+            set => _armed = value;
+        }
+
+        public Func<Task>? Then
+        {
+            get => Volatile.Read(ref _then);
+            set => Volatile.Write(ref _then, value);
+        }
+
+        public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (_armed && command.CommandText.Contains("cms_schedule", StringComparison.OrdinalIgnoreCase) && Interlocked.Exchange(ref _then, null) is { } then)
+            {
+                await then();
+            }
+
+            return result;
+        }
+    }
+
     [Fact]
     public async Task ACancellationThatIsNotTheJobsOwnIsAnOrdinaryFailureAndIsRecordedOnTheLastAttempt()
     {

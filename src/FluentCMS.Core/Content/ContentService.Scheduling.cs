@@ -166,8 +166,11 @@ internal sealed partial class ContentService
             // A scope that left a hook running saves nothing more, so the failure is then written in a scope of its own.
             await using var own = scopes.CreateAsyncScope();
             var ending = hooks.LeftRunning ? own.ServiceProvider.GetRequiredService<ScheduleStore>() : schedules;
-            await ending.CloseAsync(row.Id, jobId, ScheduleRow.Failed, time.GetUtcNow(), ErrorText(exception), CancellationToken.None);
-            await ending.SetMirrorAsync(row.DocumentId, row.Locale, row.Action, null, CancellationToken.None);
+            // A schedule moved since the rollback belongs to another job, whose time stays (#3608).
+            if (await ending.CloseAsync(row.Id, jobId, ScheduleRow.Failed, time.GetUtcNow(), ErrorText(exception), CancellationToken.None))
+            {
+                await ending.SetMirrorAsync(row.DocumentId, row.Locale, row.Action, null, CancellationToken.None);
+            }
             if (!IsRefusal(exception))
             {
                 throw;
