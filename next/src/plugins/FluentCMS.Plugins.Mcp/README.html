@@ -125,6 +125,11 @@
 <td><code>FluentCMS</code></td>
 <td>Its name for people, which the resource metadata carries too.</td>
 </tr>
+<tr>
+<td><code>Documentation</code></td>
+<td><code>true</code></td>
+<td>Whether the documentation of this version is served as resources (<a href="#documentation">Documentation</a>).</td>
+</tr>
 </tbody>
 </table>
 <p>The permission <code>mcp.manage</code> is for managing the MCP clients, instructions and prompts of a site.</p>
@@ -551,6 +556,27 @@ plugin.AddMcpPrompts&lt;NotePrompts&gt;();
 </ul>
 <p>A failure is an error result that names its code first, such as <code>FCMS3103: ...</code>, and carries it under <code>_meta</code> as <code>fluentcms/code</code>. An exception a provider lets through is answered with the code the REST APIs give it, with each validation error on a line of its own. For a resource or a prompt it is a protocol error with the code in its message. A name no provider answers for is a protocol error too: <code>FCMS1600</code> for a tool, <code>FCMS1601</code> for a resource and <code>FCMS1602</code> for a prompt.</p>
 <p>The providers of a plugin that is disabled for the site of a request are not asked. When two providers list one name, the one of the earlier plugin is served.</p>
+<h2 id="documentation">Documentation</h2>
+<p>The server serves the documentation of its own version as resources, so that an agent reads the guides that match the instance it works on, offline too. They are the pages of the <a href="https://fluentcms.github.io/FluentCMS/">documentation site</a>'s tables of contents, carried in the plugin's assembly:</p>
+<table>
+<thead>
+<tr>
+<th>URI</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fluentcms://docs/llms.txt</code></td>
+<td>The index, as the site's <code>llms.txt</code>: a section for each audience, with a line and a link for each page.</td>
+</tr>
+<tr>
+<td><code>fluentcms://docs/{path}</code></td>
+<td>One page as Markdown, at its path in the site, such as <code>fluentcms://docs/docker.md</code> or <code>fluentcms://docs/templates/README.md</code>. Its links to other pages are relative, so they resolve against its URI, and a link to anything else, such as a REST page, is to the documentation site of the version.</td>
+</tr>
+</tbody>
+</table>
+<p>Each is listed with its title and its first sentence as its description, as <code>text/markdown</code>, in the order of the tables of contents. They are the same for every caller the server answers, so they need no permission beyond what any request to <code>/mcp</code> needs. <code>FluentCms:Mcp:Documentation</code> set to <code>false</code> leaves them out of the list and answers a read of one as an unknown resource. The package carries about 260 KB of them, compressed. A build of the plugin from source carries them only when <code>dotnet run eng/docs-llms.cs -- mcp artifacts/docs/mcp</code> ran before it; without them the server lists none and logs so once, with event id 9290, when the host starts. The image of the reference host carries them as the package does.</p>
 <h2 id="schema-guidelines-and-instructions">Schema, guidelines and instructions</h2>
 <p>The server offers these resources itself:</p>
 <table>
