@@ -185,14 +185,22 @@ public sealed class CmsUserManager : UserManager<CmsUser>
 
     // Two-factor off, without its key and recovery codes, in one save with a new security stamp, which ends what the user
     // signed in to with the second factor.
-    public async Task<IdentityResult> DisableTwoFactorAsync(CmsUser user)
+    public Task<IdentityResult> DisableTwoFactorAsync(CmsUser user) => DisableTwoFactorAsync(user, () => Task.CompletedTask);
+
+    // A save that loses to another save of the user is made again on what is stored then, each try after check (#3609).
+    internal Task<IdentityResult> DisableTwoFactorAsync(CmsUser user, Func<Task> check)
     {
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(user);
+        ArgumentNullException.ThrowIfNull(check);
 
-        await RoleStore.ForgetTwoFactorAsync(user, CancellationToken);
-        await RoleStore.SetTwoFactorEnabledAsync(user, false, CancellationToken);
-        return await UpdateSecurityStampAsync(user);
+        return RetryingAsync(user, async () =>
+        {
+            await check();
+            await RoleStore.ForgetTwoFactorAsync(user, CancellationToken);
+            await RoleStore.SetTwoFactorEnabledAsync(user, false, CancellationToken);
+            return await UpdateSecurityStampAsync(user);
+        });
     }
 
     public override async Task<bool> CheckPasswordAsync(CmsUser user, string password)
@@ -224,6 +232,8 @@ public sealed class CmsUserManager : UserManager<CmsUser>
             : await base.IsLockedOutAsync(user);
     }
 
+    // A failure whose save loses to another save of the user is counted again on what is stored then, at sign-in as for a
+    // signed-in user, so that failures sent at once each count (#3609).
     public override async Task<IdentityResult> AccessFailedAsync(CmsUser user)
     {
         ThrowIfDisposed();
@@ -232,8 +242,6 @@ public sealed class CmsUserManager : UserManager<CmsUser>
         if (Store is not IUserLockoutStore<CmsUser> store)
         {
             return await base.AccessFailedAsync(user);
-    // A failure whose save loses to another save of the user is counted again on what is stored then, at sign-in as for a
-    // signed-in user, so that failures sent at once each count (#3609).
         }
 
         return await RetryingAsync(user, async () =>
@@ -275,8 +283,9 @@ public sealed class CmsUserManager : UserManager<CmsUser>
     // nothing when that save loses to another save of the user; here the save is made again on what is stored then, with new
     // codes, so that the caller gets those of the save that went through, and no code is checked again (#3666). Each try
     // first runs check on the user as stored, which throws when the user no longer holds what the codes were asked for. A
-    // user deactivated meanwhile gets none and is answered as a save that lost.
-    internal async Task<(IdentityResult Result, IReadOnlyList<string> Codes)> ReplaceRecoveryCodesAsync(CmsUser user, int number, Func<Task> check)
+    // user deactivated meanwhile gets none and is answered as a save that lost. With enable, the same save turns two-factor
+    // on, with a new security stamp, so that codes are never stored with it left off (#3609).
+    internal async Task<(IdentityResult Result, IReadOnlyList<string> Codes)> ReplaceRecoveryCodesAsync(CmsUser user, int number, Func<Task> check, bool enable = false)
     {
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(user);
@@ -294,7 +303,13 @@ public sealed class CmsUserManager : UserManager<CmsUser>
             await check();
             codes = [.. Enumerable.Range(0, number).Select(_ => CreateTwoFactorRecoveryCode()).Distinct()];
             await store.ReplaceCodesAsync(user, codes, CancellationToken);
-            return await UpdateUserAsync(user);
+            if (!enable)
+            {
+                return await UpdateUserAsync(user);
+            }
+
+            await RoleStore.SetTwoFactorEnabledAsync(user, true, CancellationToken);
+            return await UpdateSecurityStampAsync(user);
         });
 
         return (result, result.Succeeded ? codes : []);
@@ -409,6 +424,11 @@ public sealed class CmsUserManager : UserManager<CmsUser>
         {
             result = IdentityResult.Failed(ErrorDescriber.ConcurrencyFailure());
         }
+        catch (Exception exception) when (store is not null && _services.GetService<IDataProvider>() is { } provider && provider.IsDeadlock(exception))
+        {
+            // A deadlock victim lost to another save of the user, as on SQL Server two that meet on its rows do (#3609).
+            result = IdentityResult.Failed(ErrorDescriber.ConcurrencyFailure());
+        }
 
         if (!result.Succeeded && store is not null)
         {
@@ -429,11 +449,6 @@ public sealed class CmsUserManager : UserManager<CmsUser>
     private int SaveAttempts => 2 * Math.Max(Options.Lockout.MaxFailedAccessAttempts, 1);
 
     // A guess of a signed-in user takes its place in its count, in a save that goes through, before it is checked, so that
-        catch (Exception exception) when (store is not null && _services.GetService<IDataProvider>() is { } provider && provider.IsDeadlock(exception))
-        {
-            // A deadlock victim lost to another save of the user, as on SQL Server two that meet on its rows do (#3609).
-            result = IdentityResult.Failed(ErrorDescriber.ConcurrencyFailure());
-        }
     // no more guesses are checked in the lockout's time than its limit, however many are sent at once, and an answer that
     // depends on a guess never comes before the save that counted it (#3447). The place that reaches the limit keeps the
     // sessions out from then on: a request that finds them kept out is refused with its guess unchecked. A save that loses

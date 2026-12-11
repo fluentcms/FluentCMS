@@ -1024,7 +1024,8 @@ public sealed class UserStoreTests : IDisposable
     }
 
     // A try made again runs on the user as stored: one whose two-factor the other save turned off gets no codes and is told
-    // two-factor is off, and one the other save deactivated gets none and is refused as a save that lost, without a try more.
+    // two-factor is off, and one the other save deactivated gets none and is refused as a save that lost, without a try more:
+    // the other save is armed for every try, and comes before one alone.
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -1033,7 +1034,7 @@ public sealed class UserStoreTests : IDisposable
         using var fixture = CodesFixture(out var between, out _);
         var (user, code, old) = await TwoFactorUserAsync(fixture, on: true);
         List<string> twoFactorTokens = ["AuthenticatorKey", "RecoveryCodes", OneTimeAuthenticatorTokenProvider.LastStepName];
-        between.Arm(1, () => fixture.Read(context =>
+        between.Arm(int.MaxValue, () => fixture.Read(context =>
         {
             if (!deactivate)
             {
@@ -1053,6 +1054,29 @@ public sealed class UserStoreTests : IDisposable
         between.Disarm().ShouldBe(1);
         var stored = await fixture.FindAsync(user.Id);
         (await fixture.UsersAsync(users => users.CountRecoveryCodesAsync(stored))).ShouldBe(deactivate ? old.Count : 0);
+    }
+
+    // Turning two-factor off with a right code, whose save loses to another save of the user, is made again on what is stored
+    // then, and goes through: the code, already taken, is not refused (#3609).
+    [Fact]
+    public async Task TurningTwoFactorOffWhoseSaveLostIsMadeAgain()
+    {
+        using var fixture = CodesFixture(out var between, out var counting);
+        var (user, code, _) = await TwoFactorUserAsync(fixture, on: true);
+        between.OnRemoval = true;
+        between.Arm(1, () => fixture.Read(context => context.Set<CmsUser>().Where(row => row.Id == user.Id)
+            .ExecuteUpdate(setters => setters.SetProperty(row => row.ConcurrencyStamp, Guid.NewGuid().ToString()))));
+
+        await fixture.WithAsync(async services =>
+        {
+            await services.GetRequiredService<TwoFactorService>().DisableAsync((await services.GetRequiredService<CmsUserManager>().FindByIdAsync(user.Id.ToString("D")))!, code);
+            return true;
+        });
+
+        (between.Disarm(), counting.Checked.Count).ShouldBe((1, 1));
+        var stored = await fixture.FindAsync(user.Id);
+        stored.TwoFactorEnabled.ShouldBeFalse();
+        (await fixture.UsersAsync(users => users.CountRecoveryCodesAsync(stored))).ShouldBe(0);
     }
 
     // A failed save that reloaded the user with what another request stored puts nothing the call changed back over it, so a
@@ -1225,6 +1249,9 @@ public sealed class UserStoreTests : IDisposable
         private int _left;
         private int _made;
 
+        // Also before a save that removes them, as turning two-factor off does.
+        public bool OnRemoval { get; set; }
+
         public void Arm(int times, Action other) => (_other, _left, _made) = (other, times, 0);
 
         public int Disarm()
@@ -1238,7 +1265,8 @@ public sealed class UserStoreTests : IDisposable
             public Task<IdentityResult> ValidateAsync(UserManager<CmsUser> manager, CmsUser user)
             {
                 if (before._other is { } other && before._left > 0 && context.ChangeTracker.Entries<IdentityUserToken<Guid>>()
-                    .Any(entry => entry.Entity.UserId == user.Id && entry.Entity.Name == "RecoveryCodes" && entry.State is EntityState.Added or EntityState.Modified))
+                    .Any(entry => entry.Entity.UserId == user.Id && entry.Entity.Name == "RecoveryCodes"
+                        && (entry.State is EntityState.Added or EntityState.Modified || (before.OnRemoval && entry.State == EntityState.Deleted))))
                 {
                     before._left--;
                     before._made++;
