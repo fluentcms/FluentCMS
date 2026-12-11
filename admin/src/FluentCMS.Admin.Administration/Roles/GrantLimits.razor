@@ -1,5 +1,5 @@
 @* The limits of one grant, in the drawer of the role (A17; spec 4.15, rows 4.4 to 4.7): the sites the caller manages for a
-   role of every site, the locales of the sites the role reaches, the fields GET /schema shows of the type a content grant
+   role of every site, the locales of the sites the role reaches for a content grant, the fields GET /schema shows of the type a content grant
    names, and the rules of GET /permissions/row-rules registered for that type or for every type. A value stored that is not
    offered is shown, marked so, and can be taken off. A list left empty is left out, as the server stores a limit that does
    not narrow; an object left without a member is none. Only the member the user changes is written: resources and members
@@ -19,7 +19,7 @@
     {
         @Choices(Sites, L["Roles.Constraints.Sites"], null, siteChoices)
     }
-    @if (LocaleChoices is { Count: > 0 } localeChoices)
+    @if ((GrantCatalogue.IsContent(Grant.Permission) || Strings(Grant.Constraints, Locales) is not null) && LocaleChoices is { Count: > 0 } localeChoices)
     {
         @Choices(Locales, L["Roles.Constraints.Locales"], null, localeChoices)
     }

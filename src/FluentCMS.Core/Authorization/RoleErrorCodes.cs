@@ -8,4 +8,5 @@ internal static class RoleErrorCodes
     public const string RoleFixed = "FCMS3043";
     public const string RoleInUse = "FCMS3044";
     public const string RoleChanged = "FCMS3045";
+    public const string LocalesOutsideContent = "FCMS3053";
 }

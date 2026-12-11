@@ -541,6 +541,13 @@ internal sealed class RoleService(
             {
                 errors.Add(Invalid(path + ".constraints.locales", "A grant is limited to at least one locale, or to none by leaving locales out."));
             }
+
+            // Only a check of content passes a locale, so the limit would leave such a grant giving nothing. A role stored
+            // before this keeps loading, and its grant still gives nothing (#3609).
+            if (PermissionPattern.Intersect(grant.Permission, FluentCMS.Authorization.Permission.ContentPrefix + ".*.*") is null)
+            {
+                errors.Add(new ValidationError(path + ".constraints.locales", RoleErrorCodes.LocalesOutsideContent, $"'{grant.Permission}' names no content permission, and only content permissions take a locale limit."));
+            }
         }
 
         if (constraints.Fields is { } fields && (fields.Count == 0 || fields.Any(string.IsNullOrWhiteSpace)))

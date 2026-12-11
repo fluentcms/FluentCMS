@@ -73,6 +73,30 @@ public sealed class IdentityEndpointsTests(AdminFixture fixture) : IClassFixture
         gone.Json["code"]!.GetValue<string>().ShouldBe("FCMS3040");
     }
 
+    // Only a check of content passes a locale, so a locale limit on a grant that names no content permission is refused
+    // (#3609); one whose pattern matches content as well is taken.
+    [Fact]
+    public async Task ALocaleLimitOnAGrantOutsideContentIsRefused()
+    {
+        var refused = await fixture.PostAsync("roles", """
+            { "name": "Translators", "grants": [
+              { "permission": "content.page.read", "constraints": { "locales": ["en"] } },
+              { "permission": "users.manage", "constraints": { "locales": ["en"] } },
+              { "permission": "schema.read", "constraints": { "locales": ["en"] } } ] }
+            """);
+
+        refused.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        refused.Json["errors"]!.AsArray().Select(error => (error!["path"]!.GetValue<string>(), error["code"]!.GetValue<string>()))
+            .ShouldBe([("grants[1].constraints.locales", "FCMS3053"), ("grants[2].constraints.locales", "FCMS3053")], ignoreOrder: true);
+
+        var taken = await fixture.PostAsync("roles", """
+            { "name": "Translators", "grants": [
+              { "permission": "content.*.read", "constraints": { "locales": ["en"] } },
+              { "permission": "*", "constraints": { "locales": ["en"] } } ] }
+            """);
+        taken.Status.ShouldBe(HttpStatusCode.Created);
+    }
+
     [Fact]
     public async Task ARoleIsRefusedForWhatTheCatalogueAndTheRowRulesDoNotHave()
     {

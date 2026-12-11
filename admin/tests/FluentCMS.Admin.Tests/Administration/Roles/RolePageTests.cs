@@ -166,30 +166,32 @@ public sealed class RolePageTests : RolesTestContext
     [Fact]
     public void ALimitIsSetInTheDrawerListedInTheLimitsCardAndSent()
     {
+        RoleOf(Reviewers)["grants"]![0]!["permission"] = "content.article.read";
         var app = Open($"roles/{Reviewers:D}");
-        app.WaitForAssertion(() => Box(app, "schema.read"));
+        app.WaitForAssertion(() => Box(app, "content.article.read"));
         app.Find("main").TextContent.ShouldContain("No grant of this role is limited.");
 
-        Button(app, "Limits of schema.read").Click();
+        Button(app, "Limits of content.article.read").Click();
         app.Find("dialog#role-drawer input[type=checkbox]").Change(true);
         Button(app, "Done").Click();
 
-        app.Find("main [data-limited='schema.read']").TextContent.ShouldContain("Locales: en");
-        Box(app, "schema.read").TextContent.ShouldContain("Limited");
+        app.Find("main [data-limited='content.article.read']").TextContent.ShouldContain("Locales: en");
+        Box(app, "content.article.read").TextContent.ShouldContain("Limited");
         Save(app);
         app.WaitForAssertion(() => Writes.Count.ShouldBe(1));
-        LastWrite(HttpMethod.Put)["grants"]![0]!.ToJsonString().ShouldBe("""{"permission":"schema.read","constraints":{"locales":["en"]}}""");
+        LastWrite(HttpMethod.Put)["grants"]![0]!.ToJsonString().ShouldBe("""{"permission":"content.article.read","constraints":{"locales":["en"]}}""");
     }
 
     // Only the member the user changed is written: one the editor does not know, and the resources, go back as read.
     [Fact]
     public void AMemberTheEditorDoesNotKnowAndTheResourcesAreKeptThroughAnEditOfAnotherLimit()
     {
+        RoleOf(Reviewers)["grants"]![0]!["permission"] = "content.article.read";
         RoleOf(Reviewers)["grants"]![0]!["constraints"] = new JsonObject { ["tenants"] = new JsonArray("north"), ["resources"] = new JsonArray(PressKit) };
         var app = Open($"roles/{Reviewers:D}");
-        app.WaitForAssertion(() => Box(app, "schema.read"));
+        app.WaitForAssertion(() => Box(app, "content.article.read"));
 
-        app.Find("main [data-limited='schema.read'] button").Click();
+        app.Find("main [data-limited='content.article.read'] button").Click();
         app.Find("dialog#role-drawer").TextContent.ShouldContain("kept as they are");
         app.Find("dialog#role-drawer input[type=checkbox]").Change(true);
         Button(app, "Done").Click();
