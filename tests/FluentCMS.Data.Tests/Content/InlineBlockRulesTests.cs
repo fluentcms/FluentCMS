@@ -21,8 +21,14 @@ public sealed class InlineBlockRulesTests : IDisposable
     private static readonly string[] Cards = ["card", "strict", "gated"];
     private static readonly string[] Kinds = ["ok", "fine"];
 
-    private static SchemaModel Model() => SampleSchema.NewBuilder()
-        .AddComponent("box", component => component.Field("note", "text").Field("internal", "text", field => field.Hidden()))
+    private static readonly string[] InList = ["card", "strict", "gated", "panel"];
+    private static readonly string[] Narrowed = ["strict"];
+
+    private static SchemaModel Model(string[]? listed = null) => SampleSchema.NewBuilder()
+        .AddComponent("box", component => component
+            .Field("note", "text")
+            .Field("internal", "text", field => field.Hidden())
+            .Field("text", "richText", field => field.Setting(FieldSettings.Blocks, Narrowed)))
         .AddBlock("card", block => block
             .Field("label", "text", field => field.Length(null, 10))
             .Field("count", "integer", field => field.Range(0, 5))
@@ -36,12 +42,14 @@ public sealed class InlineBlockRulesTests : IDisposable
             .Field("kind", "select", field => field.Hidden().Setting(FieldSettings.Options, Kinds))
             .Field("approval", "text", field => field.Hidden().Required()))
         .AddBlock("other", block => block.Field("label", "text"))
+        .AddBlock("panel", block => block.Field("text", "richText", field => field.Setting(FieldSettings.Blocks, Narrowed)))
         .AddCollection("author", type => type.Field("name", "text"))
         .AddCollection("article", type => type
             .Field("title", "text")
-            .Field("cards", "blocks", field => field.Setting(FieldSettings.Blocks, Cards))
-            .Field("body", "richText", field => field.Setting(FieldSettings.Blocks, Cards))
-            .Field("plain", "richText"))
+            .Field("cards", "blocks", field => field.Setting(FieldSettings.Blocks, listed ?? InList))
+            .Field("body", "richText", field => field.Setting(FieldSettings.Blocks, listed ?? Cards))
+            .Field("plain", "richText")
+            .Field("box", "component", field => field.Setting(FieldSettings.Component, "box")))
         .AddCollection("page", type => type.Field("name", "text").Field("article", "relation", field => field.Relation("article")))
         .Build();
 
@@ -156,7 +164,70 @@ public sealed class InlineBlockRulesTests : IDisposable
 
         error.Path.ShouldBe(inline ? "body.content[0].content[2].attrs.blockType" : "cards[1]");
         error.Code.ShouldBe(ValidationErrorCodes.NotAnAllowedOption);
-        error.Message.ShouldBe("The block type other is not one of: card, strict, gated.");
+        error.Message.ShouldBe(inline ? "The block type other is not one of: card, strict, gated." : "The block type other is not one of: card, strict, gated, panel.");
+    }
+
+    // A type taken off the field's list after a block of it was stored: a read of the entry keeps an inline block, without its
+    // hidden field, where a block list leaves the block out. The read of a version leaves the whole rich text field out, as it
+    // does a value its schema no longer reads, and gives the block list without the block, as a read of the entry does.
+    [Theory]
+    [MemberData(nameof(Both))]
+    public async Task AStoredBlockOfATypeTheFieldNoLongerNamesIsReadAsItsFieldTypeHasIt(bool inline)
+    {
+        var id = await SystemCreateAsync(inline, """card:{"label":"Kept","internal":"SECRET"}""");
+        await _database.PublishAsync(Editor, id);
+        var published = _database.Versions(id).Last().Number;
+        using var narrowed = _database.Database.NewInstance(Model(Narrowed));
+
+        var draft = await AsAsync(narrowed, Editor, services => services.GetRequiredService<IContentService>().GetAsync("article", id, new GetOptions { Status = QueryStatus.Draft }, Token));
+        var live = await AsAsync(narrowed, Editor, services => services.GetRequiredService<IContentService>().GetAsync("article", id, new GetOptions { Status = QueryStatus.Published }, Token));
+        var version = await AsAsync(narrowed, Editor, services => services.GetRequiredService<IContentService>().GetVersionAsync("article", id, published, null, Token));
+
+        foreach (var read in new[] { draft, live })
+        {
+            var text = Text(read![Field(inline)]);
+            text.ShouldNotContain("SECRET");
+            if (inline)
+            {
+                text.ShouldContain("Kept");
+            }
+            else
+            {
+                text.ShouldBe("[]");
+            }
+        }
+
+        if (inline)
+        {
+            version.ShouldNotBeNull().ContainsKey(Field(inline)).ShouldBeFalse();
+        }
+        else
+        {
+            Text(version.ShouldNotBeNull()[Field(inline)]).ShouldBe("[]");
+        }
+
+        version["title"].ShouldBe("T");
+    }
+
+    public static TheoryData<string, string> Nested() => new()
+    {
+        { "block", "cards[0].text.content[0].content[1].attrs.blockType" },
+        { "component", "box.text.content[0].content[1].attrs.blockType" },
+    };
+
+    [Theory]
+    [MemberData(nameof(Nested))]
+    public async Task ABlockOfATypeTheRichTextOfABlockOrComponentDoesNotNameIsRefused(string place, string path)
+    {
+        var text = (RichText)Blocks(inline: true, """other:{"label":"B"}""")!;
+        ContentDocument entry = place == "block"
+            ? new() { ["cards"] = new JsonArray(new JsonObject { ["type"] = "panel", ["text"] = JsonNode.Parse(text.Json) }) }
+            : new() { ["box"] = new ContentDocument { ["text"] = text } };
+
+        var error = (await Should.ThrowAsync<ValidationException>(() => _database.CreateAsync(Editor, entry))).Errors.ShouldHaveSingleItem();
+
+        error.Path.ShouldBe(path);
+        error.Code.ShouldBe(ValidationErrorCodes.NotAnAllowedOption);
     }
 
     // The import, the seed and the SDK write as the system principal, through the content service every surface uses.
