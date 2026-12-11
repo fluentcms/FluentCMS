@@ -28,7 +28,7 @@
         else
         {
             <ol class="fl-timeline">
-                @foreach (var version in versions.Take(Shown))
+                @foreach (var version in versions)
                 {
                     var who = Who(version, L);
                     <li class="fl-timeline__item" @key="version.Number">
@@ -121,7 +121,7 @@
         failed = false;
         try
         {
-            var found = await Client.GetVersionsAsync(Type, EntryId, Site, Locale, token);
+            var found = await Client.GetVersionsAsync(Type, EntryId, Site, Locale, Shown, token);
             if (token.IsCancellationRequested)
             {
                 return;

@@ -243,7 +243,7 @@
         (versions, failed, showing) = (null, false, PageSize);
         try
         {
-            var read = await Client.GetVersionsAsync(Type.Name, EntryId, Site, Locale, token);
+            var read = await Client.GetVersionsAsync(Type.Name, EntryId, Site, Locale, limit: null, token);
             if (token.IsCancellationRequested)
             {
                 return;

@@ -305,6 +305,14 @@ public sealed class OpenApiDocumentTests(BlogOpenApiFixture fixture) : IClassFix
     }
 
     [Fact]
+    public void TheListOfVersionsTakesALimitAndTheReadOfOneDoesNot()
+    {
+        QueryParameters(Paths["/api/management/v1/content/article/{id}/versions"]!["get"]!).Select(parameter => parameter["name"]!.GetValue<string>()).ShouldBe(["site", "locale", "limit"]);
+        QueryParameters(Paths["/api/management/v1/content/article/{id}/versions/{number}"]!["get"]!).Select(parameter => parameter["name"]!.GetValue<string>()).ShouldBe(["site", "locale"]);
+        Parameters["versions-limit"]!["schema"]!["minimum"]!.GetValue<int>().ShouldBe(1);
+    }
+
+    [Fact]
     public void TheFilterParametersAreDocumented()
     {
         var filter = Parameters["filter-article"]!;

@@ -631,6 +631,33 @@ public sealed class PublishingTransitionTests : IDisposable
     }
 
     [Fact]
+    public async Task ALimitReadsTheNewestVersionsOnly()
+    {
+        var id = IdOf(await _database.CreateAsync(Editor, Titled("v1")));
+        for (var number = 2; number <= 6; number++)
+        {
+            await _database.PatchAsync(Editor, id, Titled($"v{number}"), number - 1);
+        }
+
+        (await _database.VersionsAsync(Editor, id, limit: 4)).Select(version => version.Number).ShouldBe([6, 5, 4, 3]);
+        (await _database.VersionsAsync(Editor, id, limit: 10)).Select(version => version.Number).ShouldBe([6, 5, 4, 3, 2, 1]);
+        (await _database.VersionsAsync(Editor, id)).Count.ShouldBe(6);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(101)]
+    public async Task ALimitOutOfTheBoundsOfAPageIsRefused(int limit)
+    {
+        var id = IdOf(await _database.CreateAsync(Editor, Titled("v1")));
+
+        var error = (await Should.ThrowAsync<ValidationException>(() => _database.VersionsAsync(Editor, id, limit: limit))).Errors.ShouldHaveSingleItem();
+
+        (error.Path, error.Code).ShouldBe(("limit", "FCMS2207"));
+    }
+
+    [Fact]
     public async Task AVersionReadsLikeTheEntryItWas()
     {
         var author = IdOf(await _database.CreateAsync(Editor, new() { ["name"] = "Ann" }, "author"));

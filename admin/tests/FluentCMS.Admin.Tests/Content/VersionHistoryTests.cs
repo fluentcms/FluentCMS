@@ -44,6 +44,7 @@ public sealed class VersionHistoryTests : ContentFormTestContext
         var app = Load($"content/post/{id:D}");
 
         app.WaitForAssertion(() => Timeline(app).Count.ShouldBe(4));
+        Content.Reads.Where(read => read.Contains("/versions", StringComparison.Ordinal)).ShouldBe([$"/api/management/v1/content/post/{id:D}/versions?limit=4"]);
         Timeline(app).Select(item => item.QuerySelector(".fl-timeline__text")!.TextContent.Trim()).ShouldBe(
             ["Ada Lovelace saved version 6", "Ada Lovelace saved version 5Published", "Ada Lovelace saved version 4", "System saved version 3"]);
         Timeline(app)[0].QuerySelector(".fl-timeline__text strong")!.TextContent.ShouldBe("Ada Lovelace");
@@ -243,7 +244,7 @@ public sealed class VersionHistoryTests : ContentFormTestContext
 
         Controls(app).ShouldNotContain("Version history");
         app.FindAll("#card-versions").ShouldBeEmpty();
-        Content.Reads.ShouldNotContain($"/api/management/v1/content/post/{id:D}/versions");
+        Content.Reads.ShouldNotContain(read => read.Contains("/versions", StringComparison.Ordinal));
     }
 
     [Fact]

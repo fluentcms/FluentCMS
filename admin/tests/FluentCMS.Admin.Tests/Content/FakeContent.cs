@@ -164,7 +164,7 @@ internal sealed class FakeContent
                 [var id] when Guid.TryParse(id, out var key) && _entries.ContainsKey((key, locale)) => Entry(key, locale, HttpStatusCode.OK),
                 [var id, "versions"] when Guid.TryParse(id, out var key) && _entries.ContainsKey((key, locale)) => FakeManagementServer.Json(new JsonObject
                 {
-                    ["items"] = new JsonArray([.. VersionsOf(key, locale).AsEnumerable().Reverse().Select(version => (JsonNode)version.Item.DeepClone())]),
+                    ["items"] = new JsonArray([.. VersionsOf(key, locale).AsEnumerable().Reverse().Take(Limit(request) ?? int.MaxValue).Select(version => (JsonNode)version.Item.DeepClone())]),
                 }),
                 [var id, "versions", var number] when Guid.TryParse(id, out var key) && VersionsOf(key, locale).FirstOrDefault(version => version.Item["number"]!.ToString() == number) is { Fields: not null } version =>
                     FakeManagementServer.Json(VersionDocument(key, locale, version.Item, version.Fields)),
@@ -439,6 +439,9 @@ internal sealed class FakeContent
     }
 
     private List<(JsonObject Item, JsonObject Fields)> VersionsOf(Guid id, string locale) => Versions.GetValueOrDefault((id, locale)) ?? [];
+
+    private static int? Limit(HttpRequestMessage request) =>
+        int.TryParse(System.Web.HttpUtility.ParseQueryString(request.RequestUri!.Query)["limit"], out var limit) ? limit : null;
 
     private static JsonObject VersionDocument(Guid id, string locale, JsonObject item, JsonObject fields)
     {

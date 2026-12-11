@@ -289,17 +289,24 @@ internal sealed partial class ContentService
         return values;
     }
 
-    public Task<IReadOnlyList<VersionInfo>> GetVersionsAsync(string type, Guid id, LocaleOptions? options = null, CancellationToken cancellationToken = default) =>
-        GetVersionsAsync(type, id, options?.Locale, cancellationToken);
+    public Task<IReadOnlyList<VersionInfo>> GetVersionsAsync(string type, Guid id, LocaleOptions? options = null, int? limit = null, CancellationToken cancellationToken = default) =>
+        GetVersionsAsync(type, id, options?.Locale, limit, cancellationToken);
 
-    internal async Task<IReadOnlyList<VersionInfo>> GetVersionsAsync(string type, Guid id, string? locale, CancellationToken cancellationToken)
+    // The limit has the bounds of a list's page size, so that a read of versions answers no more than a page would. It is
+    // checked after access, so that a caller who may not read the versions learns nothing more from a limit.
+    internal async Task<IReadOnlyList<VersionInfo>> GetVersionsAsync(string type, Guid id, string? locale, int? limit, CancellationToken cancellationToken)
     {
         using var span = Span("versions", type);
 
         ArgumentNullException.ThrowIfNull(type);
 
         var (_, document) = await BeginVersionReadAsync(type, id, locale, cancellationToken);
-        return await store.VersionsAsync(id, document.Locale, cancellationToken);
+        if (limit is < 1 || limit > queryOptions.MaxPageSize)
+        {
+            throw new ValidationException([new ValidationError("limit", QueryErrorCodes.LimitExceeded, $"The limit must be between 1 and {queryOptions.MaxPageSize}.")]);
+        }
+
+        return await store.VersionsAsync(id, document.Locale, limit, cancellationToken);
     }
 
     public Task<ContentDocument?> GetVersionAsync(string type, Guid id, int number, LocaleOptions? options = null, CancellationToken cancellationToken = default) =>

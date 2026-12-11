@@ -22,8 +22,8 @@ internal static class PublishingDatabase
     public static Task<ContentDocument> DiscardAsync(this ServiceDatabase database, Principal principal, Guid id, string? locale = null, int? expected = null, string type = "article", string operationLocale = "en") =>
         database.AsAsync(principal, services => services.GetRequiredService<IContentService>().DiscardDraftAsync(type, id, new LocaleWriteOptions { Locale = locale, ExpectedVersion = expected }, Token), operationLocale);
 
-    public static Task<IReadOnlyList<VersionInfo>> VersionsAsync(this ServiceDatabase database, Principal principal, Guid id, string? locale = null, string type = "article") =>
-        database.AsAsync(principal, services => services.GetRequiredService<IContentService>().GetVersionsAsync(type, id, new LocaleOptions { Locale = locale }, Token));
+    public static Task<IReadOnlyList<VersionInfo>> VersionsAsync(this ServiceDatabase database, Principal principal, Guid id, string? locale = null, string type = "article", int? limit = null) =>
+        database.AsAsync(principal, services => services.GetRequiredService<IContentService>().GetVersionsAsync(type, id, new LocaleOptions { Locale = locale }, limit, Token));
 
     public static Task<ContentDocument?> VersionAsync(this ServiceDatabase database, Principal principal, Guid id, int number, string? locale = null, string type = "article") =>
         database.AsAsync(principal, services => services.GetRequiredService<IContentService>().GetVersionAsync(type, id, number, new LocaleOptions { Locale = locale }, Token));
