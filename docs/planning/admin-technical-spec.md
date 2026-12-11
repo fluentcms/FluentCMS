@@ -555,7 +555,7 @@ Rows 3.12, 6.3, 6.4.
 
 | Endpoint | Use | Status |
 | --- | --- | --- |
-| `GET /content/{type}/{id}/versions`, `GET .../versions/{n}` | list and read | exist |
+| `GET /content/{type}/{id}/versions`, `GET .../versions/{n}` | list and read; the list takes `limit` ([#3919]) | exist |
 | `GET .../versions/{a}/diff/{b}` | compare | exists |
 | `POST .../versions/{n}/restore` | restore | exists |
 | `authorKind`, `authorName` on version items | the author | [#3097] |
@@ -1462,3 +1462,4 @@ The draft asked sixteen questions, each with a recommendation. All were decided 
 [#3743]: https://github.com/fluentcms/FluentCMS/issues/3743
 [#3960]: https://github.com/fluentcms/FluentCMS/issues/3960
 [#3961]: https://github.com/fluentcms/FluentCMS/issues/3961
+[#3919]: https://github.com/fluentcms/FluentCMS/issues/3919

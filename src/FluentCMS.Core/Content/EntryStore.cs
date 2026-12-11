@@ -635,12 +635,20 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
     }
 
     // Without the snapshot, the large column of cms_version.
-    public Task<List<VersionInfo>> VersionsAsync(Guid id, string locale, CancellationToken cancellationToken) =>
-        context.Versions.AsNoTracking()
+    public Task<List<VersionInfo>> VersionsAsync(Guid id, string locale, int? limit, CancellationToken cancellationToken)
+    {
+        IQueryable<ContentVersion> versions = context.Versions.AsNoTracking()
             .Where(version => version.DocumentId == id && version.Locale == locale)
-            .OrderByDescending(version => version.Number)
+            .OrderByDescending(version => version.Number);
+        if (limit is { } most)
+        {
+            versions = versions.Take(most);
+        }
+
+        return versions
             .Select(version => new VersionInfo(version.Number, version.Locale, version.StatusAfter, version.AuthorId, version.AuthorKind, version.AuthorName, version.Origin, version.ClientId, version.Message, version.CreatedAt))
             .ToListAsync(cancellationToken);
+    }
 
     public Task<ContentVersion?> VersionAsync(Guid id, string locale, int number, CancellationToken cancellationToken) =>
         context.Versions.AsNoTracking()

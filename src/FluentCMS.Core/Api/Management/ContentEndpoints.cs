@@ -74,7 +74,7 @@ internal static class ContentEndpoints
             .Describe(new("previewToken", "Mints a short-lived token that reads this entry's draft on the Delivery API") { Request = ContentPayload.PreviewToken, Response = ContentPayload.PreviewToken });
 
         content.MapGet("/{id}/versions", VersionsAsync)
-            .Describe(new("listVersions", "Lists the versions of one locale, newest first") { Response = ContentPayload.Versions });
+            .Describe(new("listVersions", "Lists the versions of one locale, newest first") { Query = ContentParameters.Limit, Response = ContentPayload.Versions });
         content.MapGet("/{id}/versions/{number}", VersionAsync)
             .Describe(new("getVersion", "Reads a version") { ETag = false });
         content.MapPost("/{id}/versions/{number}/restore", RestoreVersionAsync)
@@ -191,7 +191,12 @@ internal static class ContentEndpoints
 
     private static Task<IResult> VersionsAsync(string type, string id, HttpContext httpContext, [FromServices] IContentService content) =>
         VersionReadAsync(httpContext, type, async () =>
-            Results.Json(ManagementJson.Versions(await content.GetVersionsAsync(type, EntryId(id), cancellationToken: httpContext.RequestAborted))));
+        {
+            var entryId = EntryId(id);
+            var limit = ContentRequests.Limit(httpContext.Request);
+            return Results.Json(ManagementJson.Versions(await content.GetVersionsAsync(type, entryId, limit: limit, cancellationToken: httpContext.RequestAborted)));
+        },
+        limit: true);
 
     private static Task<IResult> VersionAsync(string type, string id, string number, HttpContext httpContext, [FromServices] IContentService content) =>
         VersionReadAsync(httpContext, type, async () =>
@@ -262,11 +267,11 @@ internal static class ContentEndpoints
         }
     }
 
-    // Versions are of one locale and take no query parameters but the site and the locale.
-    private static async Task<IResult> VersionReadAsync(HttpContext httpContext, string type, Func<Task<IResult>> handler)
+    // Versions are of one locale and take no query parameters but the site and the locale, and their list a limit.
+    private static async Task<IResult> VersionReadAsync(HttpContext httpContext, string type, Func<Task<IResult>> handler, bool limit = false)
     {
         await TypeAccess.EnsureReadableAsync(httpContext, type);
-        ContentRequests.OnlyParameters(httpContext.Request, filter: false);
+        ContentRequests.OnlyParameters(httpContext.Request, filter: false, limit: limit);
         EnsureOneLocale(httpContext);
         return await handler();
     }

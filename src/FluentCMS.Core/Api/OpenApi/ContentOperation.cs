@@ -13,6 +13,9 @@ internal enum ContentParameters
 
     // How the values of a full update were read.
     ReadFallback,
+
+    // The most items of a list that is not paged.
+    Limit,
 }
 
 // A body of a content route, which the OpenAPI document writes for each content type.

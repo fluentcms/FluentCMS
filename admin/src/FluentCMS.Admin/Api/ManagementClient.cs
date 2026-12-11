@@ -222,9 +222,12 @@ internal sealed class ManagementClient(IManagementApi api, ICurrentSite currentS
     public async Task<ContentEntry> RestoreEntryAsync(string type, Guid id, string? site, string? locale, CancellationToken cancellationToken) =>
         (await api.SendAsync(Pinned(HttpMethod.Post, $"{Content(type)}/trash/{id:D}/restore", site, locale), Json.ContentEntry, cancellationToken)).Value;
 
-    // The versions of the entry in the locale of the read, newest first (spec 4.11); the server answers them all at once.
-    public async Task<IReadOnlyList<EntryVersionInfo>> GetVersionsAsync(string type, Guid id, string? site, string? locale, CancellationToken cancellationToken) =>
-        (await api.SendAsync(Pinned(HttpMethod.Get, $"{Entry(type, id)}/versions", site, locale), Json.ItemListEntryVersionInfo, cancellationToken)).Value.Items;
+    // The versions of the entry in the locale of the read, newest first (spec 4.11): the newest limit of them, or all at once.
+    public async Task<IReadOnlyList<EntryVersionInfo>> GetVersionsAsync(string type, Guid id, string? site, string? locale, int? limit, CancellationToken cancellationToken)
+    {
+        var query = limit is { } most ? $"?limit={most.ToString(System.Globalization.CultureInfo.InvariantCulture)}" : "";
+        return (await api.SendAsync(Pinned(HttpMethod.Get, $"{Entry(type, id)}/versions{query}", site, locale), Json.ItemListEntryVersionInfo, cancellationToken)).Value.Items;
+    }
 
     // A version's values as a read gives them, without what the caller may not read today.
     public async Task<ContentEntry> GetVersionAsync(string type, Guid id, int number, string? site, string? locale, CancellationToken cancellationToken) =>

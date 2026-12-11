@@ -849,7 +849,7 @@ public sealed class PublishingAccessTests : IDisposable
         var id = IdOf(await _database.CreateAsync(Editor, Titled("One")));
         var before = _database.Trace(id);
         await Should.ThrowAsync<EntryNotFoundException>(() => _database.AsAsync(Editor, services => services.GetRequiredService<IContentService>().PublishAsync("article", id, null, Token), site: SiteB));
-        await Should.ThrowAsync<EntryNotFoundException>(() => _database.AsAsync(Editor, services => services.GetRequiredService<IContentService>().GetVersionsAsync("article", id, null, Token), site: SiteB));
+        await Should.ThrowAsync<EntryNotFoundException>(() => _database.AsAsync(Editor, services => services.GetRequiredService<IContentService>().GetVersionsAsync("article", id, cancellationToken: Token), site: SiteB));
         await Should.ThrowAsync<EntryNotFoundException>(() => _database.PublishAsync(Editor, id, type: "author"));
         _database.Trace(id).ShouldBe(before);
 

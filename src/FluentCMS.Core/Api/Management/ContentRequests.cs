@@ -17,6 +17,7 @@ internal static class ContentRequests
     private static readonly string[] BulkKeys = ["operation", "entries", "items", "cap", "patch"];
     private static readonly string[] ItemKeys = ["id", "patch", "expectedVersion"];
     private const string FallbackParameter = "fallback";
+    private const string LimitParameter = "limit";
 
     // With a time zone, at is the wall-clock time there and has no offset; without one, it is an instant and has one.
     public static ScheduleRequest Schedule(JsonElement body)
@@ -76,13 +77,25 @@ internal static class ContentRequests
             _ => throw new ValidationException([new ValidationError(FallbackParameter, QueryErrorCodes.InvalidValue, "fallback takes none.")]),
         };
 
-    // What the bridge reads, the site and the locale, for a bulk request its filter and for a full update its fallback.
-    public static void OnlyParameters(HttpRequest request, bool filter, bool fallback = false)
+    // The limit of a read of versions, read as a list reads its own; the service holds it to a list's page size.
+    public static int? Limit(HttpRequest request) =>
+        request.Query[LimitParameter] switch
+        {
+            [] => null,
+            [var text] when int.TryParse(text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var limit) && limit >= 1 => limit,
+            [_] => throw new ValidationException([new ValidationError(LimitParameter, QueryErrorCodes.InvalidValue, "limit takes a whole number of at least 1.")]),
+            _ => throw new ValidationException([new ValidationError(LimitParameter, QueryErrorCodes.InvalidParameter, "'limit' is given more than once.")]),
+        };
+
+    // What the bridge reads, the site and the locale, for a bulk request its filter, for a full update its fallback and for
+    // a read of versions its limit.
+    public static void OnlyParameters(HttpRequest request, bool filter, bool fallback = false, bool limit = false)
     {
         var refused = request.Query.Keys
             .Where(key => key is not (RequestBridge.SiteParameter or RequestBridge.LocaleParameter)
                 && !(filter && (key == "filter" || key.StartsWith("filter[", StringComparison.Ordinal)))
-                && !(fallback && key == FallbackParameter))
+                && !(fallback && key == FallbackParameter)
+                && !(limit && key == LimitParameter))
             .Select(key => new ValidationError(key, QueryErrorCodes.InvalidParameter, $"'{key}' does not apply to this request."))
             .ToList();
         if (refused.Count > 0)
