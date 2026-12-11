@@ -253,7 +253,9 @@ internal sealed partial class ContentService(
 
                 // One statement marks every row, in whatever order the database takes them, so each is held first in the lock order.
                 // A trash that committed while this one waited for them has marked and announced them already.
-                if ((await HoldEveryRowAsync(id, documents, held => TrashConflictAsync(write, id, row, held), cancellationToken)).Any(document => document.DeletedAt is not null))
+                // Its events carry the versions as held, which a save that committed while it waited may have moved (#3608).
+                var held = await HoldEveryRowAsync(id, documents, rows => TrashConflictAsync(write, id, row, rows), cancellationToken);
+                if (held.Any(document => document.DeletedAt is not null))
                 {
                     throw new EntryNotFoundException(write.Type.Name, id);
                 }
@@ -261,7 +263,7 @@ internal sealed partial class ContentService(
                 await store.SetTrashedAsync(id, write.Operation.Timestamp, write.Operation.AuditPrincipal.Id, cancellationToken);
                 await hooks.RunAsync(HookKind.AfterDelete, write.Type, write.Operation, working, ContentCopy.Of(stored), locales, cancellationToken);
 
-                _pending.AddRange(documents.Select(document => new EntryChange(EntryChangeKind.Trashed, write.Type.Name, id, document.Locale, document.DraftVersion, write.Operation)));
+                _pending.AddRange(held.Select(document => new EntryChange(EntryChangeKind.Trashed, write.Type.Name, id, document.Locale, document.DraftVersion, write.Operation)));
                 return row;
             },
             cancellationToken);
@@ -283,7 +285,8 @@ internal sealed partial class ContentService(
                 var locales = LocalesOf(documents);
                 await hooks.RunAsync(HookKind.BeforeRestore, write.Type, write.Operation, working, ContentCopy.Of(stored), locales, cancellationToken);
                 // As for a trash, a restore that committed while this one waited for the rows has restored them.
-                if ((await HoldEveryRowAsync(id, documents, held => TrashConflictAsync(write, id, row, held), cancellationToken)).Any(document => document.DeletedAt is null))
+                var held = await HoldEveryRowAsync(id, documents, rows => TrashConflictAsync(write, id, row, rows), cancellationToken);
+                if (held.Any(document => document.DeletedAt is null))
                 {
                     throw new EntryNotFoundException(write.Type.Name, id);
                 }
@@ -291,7 +294,7 @@ internal sealed partial class ContentService(
                 await store.SetTrashedAsync(id, null, null, cancellationToken);
                 await hooks.RunAsync(HookKind.AfterRestore, write.Type, write.Operation, working, ContentCopy.Of(stored), locales, cancellationToken);
 
-                _pending.AddRange(documents.Select(document => new EntryChange(EntryChangeKind.Restored, write.Type.Name, id, document.Locale, document.DraftVersion, write.Operation)));
+                _pending.AddRange(held.Select(document => new EntryChange(EntryChangeKind.Restored, write.Type.Name, id, document.Locale, document.DraftVersion, write.Operation)));
                 return row;
             },
             cancellationToken);
@@ -1246,9 +1249,6 @@ internal sealed partial class ContentService(
         }
     }
 
-    private async Task<List<ValidationError>> ReportableAsync(WriteScope write, IReadOnlyList<ValidationError> errors, JsonObject now, JsonObject sent, SaveContext save, CancellationToken cancellationToken)
-    {
-        var (reportable, toCompare, produced) = new EntryErrors(schema, write.Type, write.Permissions, write.Target).Sort(errors, now, sent, save.FromClient);
     // A block list holds its list of blocks to what the save changes, as EntryCanonicalizer does (#3608).
     private static List<ValidationError> Changed(SchemaType type, IReadOnlyList<ValidationError> errors, ContentDocument working, ContentDocument? stored) =>
         [.. errors.Where(error => error.Code != ValidationErrorCodes.NotAnAllowedOption
@@ -1257,6 +1257,9 @@ internal sealed partial class ContentService(
             || !stored.TryGetValue(field.Name, out var was)
             || !EntryJson.Same(working.GetValueOrDefault(field.Name), was))];
 
+    private async Task<List<ValidationError>> ReportableAsync(WriteScope write, IReadOnlyList<ValidationError> errors, JsonObject now, JsonObject sent, SaveContext save, CancellationToken cancellationToken)
+    {
+        var (reportable, toCompare, produced) = new EntryErrors(schema, write.Type, write.Permissions, write.Target).Sort(errors, now, sent, save.FromClient);
         if (!produced && toCompare.Count > 0)
         {
             var before = save.Stored is { } stored ? await ValidateStoredAsync(write, stored, save.Document.DocumentId, cancellationToken) : [];
@@ -1315,8 +1318,12 @@ internal sealed partial class ContentService(
     private static string AddedMessage(Document document) => string.Create(CultureInfo.InvariantCulture, $"Added the locale {document.Locale}.");
 
     // The locale added moved the version of this row since the trash read it, so the stored one is that of the holds.
+    // The row is the write's locale, or another when the entry has none in it, and the 412 shows that row (#3608).
     private async Task<Exception> TrashConflictAsync(WriteScope write, Guid id, Document row, List<Document> held) =>
-        await ConflictAsync(write, id, row.DraftVersion, held.Find(item => item.Id == row.Id)?.DraftVersion ?? row.DraftVersion, CancellationToken.None);
+        new VersionConflictException(
+            row.DraftVersion,
+            held.Find(item => item.Id == row.Id)?.DraftVersion ?? row.DraftVersion,
+            await ReadDraftOrNullAsync(write, id, row.Locale, LocaleFallback.None, CancellationToken.None));
 
     // A row of the entry that appeared between the read of its rows and their holds (HoldEveryRowAsync). Conflict is what a
     // client is answered where the write cannot run again. A job and an import have none: the job's attempt fails, which its

@@ -184,6 +184,12 @@ internal sealed partial class ContentService
                 var isLast = !(await store.DocumentsAsync(write.Type, id, write.Site, trashed: false, cancellationToken)).Any(other => other.Id != document.Id && other.PublishedVersion is not null);
                 if (!await store.MarkUnpublishedAsync(document, write.Operation.Timestamp, write.Operation.AuditPrincipal.Id, cancellationToken))
                 {
+                    // A trash that committed while it waited leaves no entry, as a publish of it would find (#3608).
+                    if (await store.LiveDraftVersionAsync(id, document.Locale, cancellationToken) is null)
+                    {
+                        throw new EntryNotFoundException(write.Type.Name, id);
+                    }
+
                     throw await ConflictAsync(write, id, document.DraftVersion, await store.DraftVersionAsync(id, document.Locale, cancellationToken), cancellationToken);
                 }
 
