@@ -26,7 +26,7 @@ Open `index.html` from the file system. No server, no build, no network: every p
 
 | File | What it is |
 | --- | --- |
-| `assets/fluentcms-components.css` | The stylesheet of FluentCMS.Components 0.1.0-preview.7, the version the admin pins, byte for byte: `staticwebassets/fluentcms-components.css` of the package `fluentcms.components.0.1.0-preview.7.nupkg` from nuget.org (278,961 bytes, SHA-256 `b7c7a3ffb483639279dbc436a2c976cdb56460b68c83e0126c5a8a7367741e5d`). [The stylesheet of the library](#the-stylesheet-of-the-library) says how to replace it. |
+| `assets/fluentcms-components.css` | The stylesheet of FluentCMS.Components 0.1.0-preview.8, the version the admin pins, byte for byte: `staticwebassets/fluentcms-components.css` of the package `fluentcms.components.0.1.0-preview.8.nupkg` from nuget.org (278,961 bytes, SHA-256 `b7c7a3ffb483639279dbc436a2c976cdb56460b68c83e0126c5a8a7367741e5d`). [The stylesheet of the library](#the-stylesheet-of-the-library) says how to replace it. |
 | `design.css` | What the screens need and the library lacks. Every rule is listed under [Rules of design.css](#rules-of-designcss) for the lists under [Rules of design.css for the lists](#rules-of-designcss-for-the-lists), for the entry editor under [Rules of design.css for the editor](#rules-of-designcss-for-the-editor), for slice S4 under [Rules of design.css for S4](#rules-of-designcss-for-s4), and for its media screens under [Rules of design.css for the media screens](#rules-of-designcss-for-the-media-screens). The rules that wait for the library are under [The stylesheet of the library](#the-stylesheet-of-the-library). |
 | `assets/mockups.css`, `assets/mockups.js` | The chrome of the mockup pages: the bar, the index, the frames of the narrow pages, the switch between the states of a page, and the dashed note that stands for a part another slice or another file draws. No part of the admin. |
 | `assets/sample-spring.svg`, `assets/sample-lisbon.svg` | Two invented pictures that stand for files of the media half. |
@@ -38,7 +38,7 @@ The icons are the library's own set (Lucide). A page inlines the symbols it uses
 
 ## The stylesheet of the library
 
-The mockups were drawn on 0.1.0-preview.1 and moved to 0.1.0-preview.3 with issue #3809, to 0.1.0-preview.5 with issue #3884, and to 0.1.0-preview.7 with issue #3916. The copy in `assets/` is never edited.
+The mockups were drawn on 0.1.0-preview.1 and moved to 0.1.0-preview.3 with issue #3809, to 0.1.0-preview.5 with issue #3884, to 0.1.0-preview.7 with issue #3916, and to 0.1.0-preview.8 with issue #3978. The copy in `assets/` is never edited.
 
 To replace it at the next preview:
 
@@ -79,6 +79,10 @@ With 0.1.0-preview.5:
 With 0.1.0-preview.7:
 
 - The stylesheet only adds rules (`fl-label`, `fl-truncate`, `fl-card__intro` in a padded card, `fl-sortable-list--wrap`, the page count of a pager, the text and the refused cell of a checkbox grid), and no page uses them yet, so no screen looks different. The stand-ins move to them in the areas of #3916.
+
+With 0.1.0-preview.8:
+
+- The stylesheet is the same file, byte for byte, as that of 0.1.0-preview.7, so no screen looks different.
 
 ## The screens
 
@@ -727,7 +731,7 @@ A page of settings makes the reads it makes today. The account makes one read fo
 
 | Left out | Why |
 | --- | --- |
-| The settings of blocks inside rich text (`blocks`, issue #3804, `FCMS1211`) | No area holds them yet; left for a follow-up issue (decided, point 14) |
+| The settings of blocks inside rich text (`blocks`, issue #3804) | The server took the setting with #3922; the insert menu offers the field's `blocks` (decided, point 14) |
 | An editor for a map or a list of a settings area | The schema of an area gives its shape as JSON, and today's form edits it as JSON |
 | Creating or deleting a site, and a list of all sites | Today's page changes the site of the request only; "All sites" of the navigation belongs to the administration screens |
 | Changing the slug of a site | The API does not change it |
@@ -1090,7 +1094,7 @@ Decided on 6 December 2026 with the mockups, for the maintainer's approval. Each
 11. **A relation is chosen in place in a filter inside the relation picker** (`entry-relation.html#picker-filter`, issue #3792). Before the rebuild the filter opened a second picker; a picker cannot open itself, and the rebuilt one takes ids as text. Drawn: the library's combobox for several values; typing finds the entries of the target type by their label, the first 25 that match, and the chosen ones are tags in the box. No second dialog opens over the filter. The filter of the list keeps its picker.
 12. **A dialog that is cancelled says nothing.** Today "Cancel" of the fallbacks form says "The fallbacks were not changed." and "Cancel" of a two-factor step says "Nothing was changed.". Drawn: closing the dialog is the answer, for the fallbacks, "Add a locale" and the steps of two-factor sign-in alike; both texts are gone. "The recovery codes are no longer shown." stays, since it follows an action.
 13. **A failure of a step in a dialog is an alert in that dialog** (`account-two-factor.html#set-up-failed`), by point 2; today it is the line of text under the card.
-14. **Blocks inside rich text have no setting in S4** (issue #3804, `FCMS1211`): nothing is drawn, and the setting is left for a follow-up issue.
+14. **Blocks inside rich text have no setting in S4** (issue #3804): nothing is drawn, and the setting is left for a follow-up issue. The server took it with #3922, and the insert menu offers the blocks the field names.
 15. **An area shows the other areas as tabs, and its scopes as tabs of its card.** Today the page of an area has the shell's trail and, above the form, a navigation list of the two scopes; another area is reached through the list of the areas, two steps away. ("Back to the settings" stands in the state of a missing area only.) Drawn: the areas the user manages are link tabs under the title, each to its page (`settings/{area}`, or `settings/{area}/defaults` for an area every site reads from the defaults), and "This site" and "Instance defaults" are link tabs inside the card of the form, since they change whose values the form holds and not which form it is. A tab leaves the page, so unsaved changes ask first, as any link does. No route and no call is new: the page reads the areas today. **Costly to change later.**
 16. **Where the values come from is a badge beside the title; reset is under "More actions".** Today the source is a sentence above the form, and "Reset to the defaults" is a button beside Save whenever the scope has values of its own. Drawn: "Follows the defaults" or "Own values" in the site, "The code's defaults" or "Set for the instance" in the defaults, beside the title, where it stays in view with Save; today's sentence stays as plain text at the head of the form. Under the title stands who registered the area, "Core" or "Plugin {0}", from the `GET /settings` the page makes; today the list of the areas alone says it. The reset is the one item of the menu beside Save, shown as the button is today, and is confirmed as before (point 3): it is rare and takes values away, and Save stands alone as the action of the page.
 17. **The locales are the page; the site is a card of facts beside them.** Today the site is a form above the locales (name, slug as a line of text, a select of the default locale, Save) and the locales are a table under it. Drawn: the locales in the wide column, since they are what is worked on, and the site beside them as three facts, each changed where it stands. "Rename…" opens a dialog with the name alone, whose Save is off until the name changes and which shows today's refusals; the slug is a fact; the default locale is changed from the locales (point 18). Below the width of the two columns the site follows the locales. **Costly to change later.**

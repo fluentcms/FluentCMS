@@ -12,7 +12,7 @@ public static class FieldSettings
     /// <summary>For a component field, the name of the component. A string.</summary>
     public const string Component = "component";
 
-    /// <summary>For a blocks field, the names of the allowed blocks. A list of strings.</summary>
+    /// <summary>For a blocks field, the names of the allowed blocks; for a rich text field, the blocks it may hold inline. A list of strings.</summary>
     public const string Blocks = "blocks";
 
     /// <summary>For a decimal field, the number of significant digits. A whole number.</summary>

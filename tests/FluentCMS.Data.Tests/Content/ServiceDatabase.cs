@@ -107,9 +107,15 @@ internal sealed class ServiceDatabase : IDisposable
 
     public static Principal WithRole(Guid role, Guid? id = null) => AuthorizationDatabase.User([role], [TokenScopes.Management], id);
 
-    public async Task<T> AsAsync<T>(Principal principal, Func<IServiceProvider, Task<T>> work, string locale = "en", SiteId? site = null, Origin origin = Origin.Api)
+    public Task<T> AsAsync<T>(Principal principal, Func<IServiceProvider, Task<T>> work, string locale = "en", SiteId? site = null, Origin origin = Origin.Api) =>
+        AsAsync(Database.NewScope(), principal, work, locale, site, origin);
+
+    public static Task<T> AsAsync<T>(IServiceProvider instance, Principal principal, Func<IServiceProvider, Task<T>> work, string locale = "en") =>
+        AsAsync(instance.CreateScope(), principal, work, locale, null, Origin.Api);
+
+    private static async Task<T> AsAsync<T>(IServiceScope scope, Principal principal, Func<IServiceProvider, Task<T>> work, string locale, SiteId? site, Origin origin)
     {
-        using var scope = Database.NewScope();
+        using var _ = scope;
         var accessor = scope.ServiceProvider.GetRequiredService<IOperationContextAccessor>();
         accessor.Current = new OperationContext(principal, origin, site ?? SiteA, locale, "client", "correlation", DateTimeOffset.UtcNow);
         try

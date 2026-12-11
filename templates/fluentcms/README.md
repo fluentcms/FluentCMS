@@ -14,7 +14,7 @@ dotnet new fluentcms -n FluentCms-App --provider sqlite --sample none
 | Option | Values | Default |
 | --- | --- | --- |
 | `--provider` | `sqlite`, `postgresql`, `sqlserver`: the database the host runs on | `sqlite` |
-| `--sample` | `none`: one `Article` type; `blog`: the Blog types (articles, authors, tags, an SEO component, hero, quote and gallery blocks), its settings and a seeder that writes sample content | `none` |
+| `--sample` | `none`: one `Article` type; `blog`: the Blog types (articles, authors, tags, an SEO component, hero, quote and gallery blocks, and a callout block that the article body takes inline), its settings and a seeder that writes sample content | `none` |
 <!--#if (admin) -->
 | `--admin` | `true`: the admin at `/admin`, from the prebuilt build of `FluentCMS.Admin.Hosting`; `false`: the API host only | `true` |
 <!--#endif -->

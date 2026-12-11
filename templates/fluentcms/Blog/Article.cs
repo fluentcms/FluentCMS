@@ -12,7 +12,7 @@ public sealed class Article : ContentItem
     [Slug(Source = nameof(Title)), Localizable, Unique]
     public string Slug { get; set; } = "";
 
-    [RichText, Localizable]
+    [RichText(Blocks = [typeof(CalloutBlock)]), Localizable]
     public RichText Body { get; set; } = RichText.Empty;
 
     // The reverse side shows in introspection only; an author's articles are a list of article filtered by author.

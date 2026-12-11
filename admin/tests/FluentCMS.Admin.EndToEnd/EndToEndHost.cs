@@ -356,6 +356,15 @@ public sealed partial class EndToEndHost : IAsyncLifetime
         return client;
     }
 
+    // A client of the Delivery API with a delivery key of its own, which reads published content only.
+    public async Task<HttpClient> DeliveryClientAsync()
+    {
+        var key = (await CommandAsync(null, secretOutput: true, "apikey", "create", "--name", $"end-to-end-{Guid.NewGuid():N}", "--class", "delivery", "--role", "Super Admin")).Trim();
+        var client = Client();
+        client.DefaultRequestHeaders.Add("X-Api-Key", key);
+        return client;
+    }
+
     // The fingerprint the browser context accepts, which is this certificate's alone.
     public string ServerCertificateHash => Convert.ToBase64String(SHA256.HashData(_certificates!.Server.PublicKey.ExportSubjectPublicKeyInfo()));
 

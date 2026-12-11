@@ -119,6 +119,9 @@ internal sealed class QueryDatabase : IDisposable
     // Another process on the same database file, with its own container.
     public ServiceProvider NewInstance(Action<FluentCmsBuilder>? configure = null) => _database.CreateServices(_schema, configure);
 
+    // The same database read by another schema, as after a change of the schema that changes no table.
+    public ServiceProvider NewInstance(SchemaModel schema) => _database.CreateServices(schema);
+
     public ContentQueryEngine Engine(IContentQueryAccess? access = null, ContentQueryOptions? options = null, ISearchIndex? search = null) => new(
         Context,
         _schema,

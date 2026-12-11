@@ -320,7 +320,11 @@ internal sealed class AttributeSchemaReader(SchemaBuilder builder)
                 break;
 
             case BlocksAttribute blocks:
-                ReadBlocks(blocks, location, steps, fail);
+                ReadBlocks("blocks", blocks.BlockTypes, location, steps, fail);
+                break;
+
+            case RichTextAttribute { Blocks: { } inline }:
+                ReadBlocks("rich text", inline, location, steps, fail);
                 break;
 
             case MediaAttribute media:
@@ -368,17 +372,17 @@ internal sealed class AttributeSchemaReader(SchemaBuilder builder)
         }
     }
 
-    private void ReadBlocks(BlocksAttribute blocks, string location, List<Action<IFieldBuilder>> steps, Action<string, string> fail)
+    private void ReadBlocks(string kind, IReadOnlyList<Type>? blockTypes, string location, List<Action<IFieldBuilder>> steps, Action<string, string> fail)
     {
         // [Blocks(null)] gives no list at all.
-        if (blocks.BlockTypes is not { Count: > 0 })
+        if (blockTypes is not { Count: > 0 })
         {
-            fail(SchemaErrorCodes.InvalidField, $"blocks field {location} must list the block types it accepts");
+            fail(SchemaErrorCodes.InvalidField, $"{kind} field {location} must list the block types it accepts");
             return;
         }
 
         List<string> names = [];
-        foreach (var blockType in blocks.BlockTypes)
+        foreach (var blockType in blockTypes)
         {
             if (KindsOf(blockType) is [{ Kind: SchemaTypeKind.Block }])
             {
@@ -387,7 +391,7 @@ internal sealed class AttributeSchemaReader(SchemaBuilder builder)
             }
             else
             {
-                fail(SchemaErrorCodes.ComponentOrBlockMissing, $"blocks field {location} lists {blockType.Name}, which is not marked with [Block]");
+                fail(SchemaErrorCodes.ComponentOrBlockMissing, $"{kind} field {location} lists {blockType.Name}, which is not marked with [Block]");
             }
         }
 

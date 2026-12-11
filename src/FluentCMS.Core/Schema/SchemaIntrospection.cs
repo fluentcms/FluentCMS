@@ -125,8 +125,7 @@ internal sealed class SchemaIntrospection(
     private static bool Reaches(SchemaField field, Dictionary<string, SchemaType> readable) =>
         field.Relation is not { } relation || readable.ContainsKey(relation.Target);
 
-    // The components and blocks that entries of these types can hold: through component and blocks fields at any depth, and
-    // every block through a rich text field, whose inline blocks may be of any registered block.
+    // The components and blocks that entries of these types can hold: through component, blocks and rich text fields at any depth.
     private static HashSet<SchemaType> Used(SchemaModel schema, IEnumerable<SchemaType> roots)
     {
         HashSet<SchemaType> used = [];
@@ -138,8 +137,7 @@ internal sealed class SchemaIntrospection(
                 IEnumerable<SchemaType?> parts = field.FieldType switch
                 {
                     FieldTypeNames.Component => [SettingValues.Text(field, FieldSettings.Component) is { } name ? schema.FindComponent(name) : null],
-                    FieldTypeNames.Blocks => SettingValues.List(field, FieldSettings.Blocks).Select(schema.FindBlock),
-                    FieldTypeNames.RichText => schema.Blocks,
+                    FieldTypeNames.Blocks or FieldTypeNames.RichText => SettingValues.List(field, FieldSettings.Blocks).Select(schema.FindBlock),
                     _ => [],
                 };
 

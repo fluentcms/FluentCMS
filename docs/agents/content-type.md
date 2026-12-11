@@ -40,7 +40,7 @@ public sealed class Product : ContentItem
 - The name in `[Collection("product")]` is the type's name in the routes and the tables (`/api/delivery/v1/product`, `cms_product`): lower kebab case, at most 64 characters. A field's name in the API is the camel case of its property (`inStock`).
 - Field types: `[Text]`, `[LongText]`, `[RichText]`, `[Slug]`, `[Email]`, `[Url]`, `[Integer]`, `[Decimal]`, `[Boolean]`, `[Date]`, `[DateTime]`, `[Select]` (on an enum), `[Json]`, `[Relation]` (on `Ref<T>` or `RefList<T>`), `[Media]` (on `MediaRef?`, from the media plugin the template adds), `[Component]` and `[Blocks]`.
 - Rules and options: `[Required]`, `[Unique]`, `[Indexed]`, `[Searchable]`, `[Localizable]` (with `Localized = true` on the type), `[Length]`, `[Range]`, `[RegularExpression]`, `[DefaultValue]`, `[Hidden]`, `[ReadOnly]`, `[VisibleWhen]` and `[RequiredWhen]`.
-- A reusable group of fields is a class marked `[Component("name")]`, and a block of a block list one marked `[Block("name")]`; the Blog sample of `dotnet new fluentcms --sample blog` has both (`Seo.cs`, `Blocks.cs`).
+- A reusable group of fields is a class marked `[Component("name")]`, and a block of a block list one marked `[Block("name")]`; the Blog sample of `dotnet new fluentcms --sample blog` has both (`Seo.cs`, `Blocks.cs`). A rich text field names the blocks an author may insert into it, as `[RichText(Blocks = [typeof(CalloutBlock)])]` does on the sample's `Article.Body`; without `Blocks` it takes none.
 
 ## 2. Build
 
