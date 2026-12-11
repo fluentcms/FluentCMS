@@ -550,7 +550,7 @@ internal sealed partial class ContentService
     // A publish makes no slug: the draft's values are what was reviewed.
     private (ContentDocument Working, JsonObject Fields) Settle(WriteScope write, ContentDocument working, JsonObject baseline, ContentDocument stored, WritableFields writable)
     {
-        var canonical = canonicalizer.Canonicalize(write.Type, working, static (_, _) => false, stored);
+        var canonical = Canonicalize(write, working, () => canonicalizer.Canonicalize(write.Type, working, static (_, _) => false, stored));
         var fields = EntryJson.Fields(write.Type, canonical);
         write.Access.RejectHookChanges(write.Type.Fields.Select(field => field.Name).Where(name => !JsonNode.DeepEquals(baseline[name], fields[name])), write.Type, writable);
         return (canonical, fields);

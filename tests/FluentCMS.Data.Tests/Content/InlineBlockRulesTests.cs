@@ -24,9 +24,13 @@ public sealed class InlineBlockRulesTests : IDisposable
     private static readonly string[] InList = ["card", "strict", "gated", "panel"];
     private static readonly string[] Narrowed = ["strict"];
 
-    private static SchemaModel Model(string[]? listed = null) => SampleSchema.NewBuilder()
+    private static readonly string[] Tones = ["warm", "cold"];
+
+    private static SchemaModel Model(string[]? listed = null, string[]? tones = null) => SampleSchema.NewBuilder()
         .AddComponent("box", component => component
             .Field("note", "text")
+            .Field("tone", "select", field => field.Setting(FieldSettings.Options, tones ?? Tones))
+            .Field("moods", "select", field => field.Multiple().Setting(FieldSettings.Options, tones ?? Tones))
             .Field("internal", "text", field => field.Hidden())
             .Field("text", "richText", field => field.Setting(FieldSettings.Blocks, Narrowed)))
         .AddBlock("card", block => block
@@ -233,6 +237,51 @@ public sealed class InlineBlockRulesTests : IDisposable
             services.GetRequiredService<IContentService>().PatchAsync("article", id, new() { [Field(inline)] = changed }, 3, Token)))).Errors.ShouldHaveSingleItem();
         error.Code.ShouldBe(ValidationErrorCodes.NotAnAllowedOption);
         error.Path.ShouldBe(inline ? "body.content[0].content[1].attrs.blockType" : "cards[0]");
+    }
+
+    // The canonicalizer refuses a stale block before the errors are sorted for the caller; one who cannot read the field
+    // hears neither the block's type nor where it is on a publish. A restore of a version by that caller keeps the field,
+    // since one who may write a field it cannot read is refused a restore (#3608).
+    [Theory]
+    [MemberData(nameof(Both))]
+    public async Task AStaleBlockIsNotNamedToACallerWhoCannotReadItsField(bool inline)
+    {
+        var id = await SystemCreateAsync(inline, """card:{"label":"Kept"}""");
+        await SystemAsync(service => service.PatchAsync("article", id, new() { [Field(inline)] = Blocks(inline, """strict:{"title":"New"}""") }, 1, Token));
+        await SystemAsync(service => service.PatchAsync("article", id, new() { [Field(inline)] = Blocks(inline, """card:{"label":"Back"}""") }, 2, Token));
+        using var narrowed = _database.Database.NewInstance(Model(Narrowed));
+        var blind = WithRole(_database.Database.AddRoleForTest(
+            Guid.NewGuid().ToString("N"),
+            [("content.article.read", new PermissionConstraints { Fields = ["title"] }), ("content.article.update", new PermissionConstraints { Fields = ["title"] }), ("content.article.publish", null)]));
+
+        var error = (await Should.ThrowAsync<ValidationException>(() => AsAsync(narrowed, blind, services =>
+            services.GetRequiredService<IContentService>().PublishAsync("article", id, null, Token)))).Errors.ShouldHaveSingleItem();
+        await AsAsync(narrowed, blind, services => services.GetRequiredService<IContentService>().RestoreVersionAsync("article", id, 1, cancellationToken: Token));
+
+        error.Path.ShouldBeEmpty();
+        error.Code.ShouldBe(ValidationErrorCodes.InvalidValue);
+        error.Message.ShouldNotContain("card");
+        Stored(id, inline).ShouldContain("Back");
+        (await Should.ThrowAsync<ValidationException>(() => AsAsync(narrowed, Editor, services => services.GetRequiredService<IContentService>().PublishAsync("article", id, null, Token))))
+            .Errors.ShouldHaveSingleItem().Code.ShouldBe(ValidationErrorCodes.NotAnAllowedOption);
+    }
+
+    // Only the list of blocks is held to what a save changes: a select option taken off the list fails every save, inside
+    // a component as at the top.
+    [Theory]
+    [InlineData(false, "box.tone")]
+    [InlineData(true, "box.moods[1]")]
+    public async Task AStoredSelectOptionTakenOffTheListFailsASaveOfAnotherField(bool multiple, string path)
+    {
+        ContentDocument box = multiple ? new() { ["moods"] = new List<string> { "cold", "warm" } } : new() { ["tone"] = "warm" };
+        var id = IdOf(await SystemAsync(service => service.CreateAsync("article", new() { ["title"] = "T", ["box"] = box }, Token)));
+        using var narrowed = _database.Database.NewInstance(Model(tones: ["cold"]));
+
+        var error = (await Should.ThrowAsync<ValidationException>(() => AsAsync(narrowed, Editor, services =>
+            services.GetRequiredService<IContentService>().PatchAsync("article", id, new() { ["title"] = "Two" }, 1, Token)))).Errors.ShouldHaveSingleItem();
+
+        error.Path.ShouldBe(path);
+        error.Code.ShouldBe(ValidationErrorCodes.NotAnAllowedOption);
     }
 
     public static TheoryData<string, string> Nested() => new()

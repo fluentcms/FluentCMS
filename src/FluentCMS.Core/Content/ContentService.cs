@@ -1151,9 +1151,29 @@ internal sealed partial class ContentService(
     private static bool MayDerive(WriteScope write, SchemaType owner, SchemaField source) =>
         !source.Hidden && (owner != write.Type || write.Permissions.CanReadField(write.Type, source.Name, write.Target));
 
+    // The canonicalizer refuses a value as it reads it, before EntryErrors sorts what the principal may hear of, and its
+    // refusal of a block names the block's type and node: on a field the principal cannot read it names nothing (#3608).
+    private ContentDocument Canonicalize(WriteScope write, ContentDocument entry, Func<ContentDocument> canonicalize)
+    {
+        try
+        {
+            return canonicalize();
+        }
+        catch (ValidationException refused) when (!write.Permissions.IsSystem)
+        {
+            var errors = new EntryErrors(schema, write.Type, write.Permissions, write.Target).Hide(refused.Errors, EntryJson.Fields(write.Type, entry), EntryErrors.UnreadableStored);
+            if (errors.SequenceEqual(refused.Errors))
+            {
+                throw;
+            }
+
+            throw new ValidationException(errors);
+        }
+    }
+
     private ContentDocument Prepare(WriteScope write, ContentDocument composed, Document document, ContentDocument? stored)
     {
-        var working = canonicalizer.Canonicalize(write.Type, composed, (owner, source) => MayDerive(write, owner, source), stored, keepUnchanged: true);
+        var working = Canonicalize(write, composed, () => canonicalizer.Canonicalize(write.Type, composed, (owner, source) => MayDerive(write, owner, source), stored, keepUnchanged: true));
         ContentDocument withSystem = [];
         EntryStore.ApplySystem(withSystem, document);
         foreach (var (key, value) in working)
@@ -1232,7 +1252,7 @@ internal sealed partial class ContentService(
                 await resolvers.CheckAddedAsync(store, write.Type, working, save.Stored, context, token, ProvidedTargets);
             });
 
-        var errors = await ReportableAsync(write, Changed(write.Type, result.Errors, working, save.Stored), now, sent, save, cancellationToken);
+        var errors = await ReportableAsync(write, Changed(write.Type, result.Errors, now, working, save.Stored), now, sent, save, cancellationToken);
 
         // The pipeline skips uniqueness after an error, and a dropped error is no reason to.
         if (errors.Count == 0 && !checkedUnique)
@@ -1249,9 +1269,11 @@ internal sealed partial class ContentService(
         }
     }
 
-    // A block list holds its list of blocks to what the save changes, as EntryCanonicalizer does (#3608).
-    private static List<ValidationError> Changed(SchemaType type, IReadOnlyList<ValidationError> errors, ContentDocument working, ContentDocument? stored) =>
+    // A block list holds its list of blocks to what the save changes, as EntryCanonicalizer does (#3608). The refusal of a
+    // block's type is on the block itself; that of a select option, whose value is a string, is checked on every save.
+    private static List<ValidationError> Changed(SchemaType type, IReadOnlyList<ValidationError> errors, JsonObject now, ContentDocument working, ContentDocument? stored) =>
         [.. errors.Where(error => error.Code != ValidationErrorCodes.NotAnAllowedOption
+            || EntryErrors.ValueAt(now, error.Path) is not JsonObject
             || stored is null
             || type.FindField(error.Path[..(error.Path.IndexOfAny(['.', '[']) is var end and >= 0 ? end : error.Path.Length)]) is not { FieldType: FieldTypeNames.Blocks or FieldTypeNames.Component } field
             || !stored.TryGetValue(field.Name, out var was)
