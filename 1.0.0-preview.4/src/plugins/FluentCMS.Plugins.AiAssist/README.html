@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>FluentCMS.Plugins.AiAssist | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="FluentCMS.Plugins.AiAssist | FluentCMS ">
+      
+      
+      <link rel="icon" href="../../../resources/icon.png">
+      <link rel="stylesheet" href="../../../public/docfx.min.css">
+      <link rel="stylesheet" href="../../../public/main.css">
+      <meta name="docfx:navrel" content="../../../toc.html">
+      <meta name="docfx:tocrel" content="../../../guides/toc.html">
+      
+      <meta name="docfx:rel" content="../../../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/src/plugins/FluentCMS.Plugins.AiAssist/README.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../../../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../../../index.html">
+            <img id="logo" class="svg" src="../../../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="fluentcmspluginsaiassist">FluentCMS.Plugins.AiAssist</h1>
+
+<p>AI actions on the fields of an entry: rewrite, shorten, expand, fix the grammar, write a title, a summary, SEO texts, a translation or the alternative text of an image. The answer is a suggestion for the editor, and the plugin writes nothing to content. Each site chooses its provider, and the usage is logged per caller and action. Section 5.5 of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/backend-technical-spec.md">backend technical specification</a> has the full design.</p>
+<p>The plugin is named <code>ai</code>. It is off until a site names a provider and opts fields in.</p>
+<h2 id="settings-of-a-site">Settings of a site</h2>
+<p>The settings area <code>ai</code> (<code>GET</code> and <code>PUT /api/management/v1/settings/ai</code>, permission <code>settings.ai.manage</code>), per site, with instance defaults under <code>/settings/ai/defaults</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>provider</code></td>
+<td><code>none</code></td>
+<td><code>openAi</code>, <code>azureOpenAi</code>, <code>openAiCompatible</code>, or <code>none</code>, which leaves AI assist off.</td>
+</tr>
+<tr>
+<td><code>model</code></td>
+<td>unset</td>
+<td>The model, or for Azure OpenAI the deployment.</td>
+</tr>
+<tr>
+<td><code>endpoint</code></td>
+<td>unset</td>
+<td>The endpoint of the provider, one of <code>FluentCms:Ai:AllowedEndpoints</code>. OpenAI uses its own when it is unset; the other providers need one.</td>
+</tr>
+<tr>
+<td><code>apiKey</code></td>
+<td>unset</td>
+<td>The key, a secret: it is written and never returned. Unset, the key is <code>FluentCms:Ai:{Provider}:ApiKey</code>, for the endpoint it is configured for. <code>openAiCompatible</code> also works with no key at all.</td>
+</tr>
+<tr>
+<td><code>maxOutputTokens</code></td>
+<td><code>1024</code></td>
+<td>The most tokens an answer has, from 1 to 32000.</td>
+</tr>
+<tr>
+<td><code>legacyMaxTokens</code></td>
+<td><code>false</code></td>
+<td>Sends <code>maxOutputTokens</code> as the older <code>max_tokens</code> instead of <code>max_completion_tokens</code>, for an endpoint that reads only that one, such as Ollama's.</td>
+</tr>
+<tr>
+<td><code>requestTimeout</code></td>
+<td><code>60</code></td>
+<td>How long a call may take, in seconds, from 1 to 600.</td>
+</tr>
+<tr>
+<td><code>callsPerMinute</code></td>
+<td><code>20</code></td>
+<td>The calls a principal may make in a minute in the site, counted on each instance.</td>
+</tr>
+<tr>
+<td><code>dailyTokenBudget</code></td>
+<td><code>0</code></td>
+<td>The prompt and completion tokens the site may use in a day, from midnight UTC. 0 sets no budget. A call that does not go with a credential of the site's own is also held by <code>FluentCms:Ai:DailyTokenBudget</code>, which this may lower and not raise.</td>
+</tr>
+<tr>
+<td><code>assetAltText</code></td>
+<td><code>false</code></td>
+<td>Lets images of the media library go to the provider: it covers every <code>altText</code>, for a field and for an asset alone, the only action that sends an image. An opted-in field opts in its text, not the images the caller may read. Off, every <code>altText</code> is refused with <code>FCMS1683</code>; the text actions are not affected. A site whose settings were saved before the setting existed reads it off.</td>
+</tr>
+<tr>
+<td><code>fields</code></td>
+<td>empty</td>
+<td>The opt-in: a map of content type to the fields that take actions, such as <code>{ &quot;article&quot;: [&quot;title&quot;, &quot;summary&quot;, &quot;body&quot;] }</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>A field that takes actions is a text, long text or rich text field of a content type. A rich text field is sent and answered as Markdown.</p>
+<h2 id="providers">Providers</h2>
+<p>The plugin speaks the chat completions API of OpenAI, through <code>Microsoft.Extensions.AI.OpenAI</code>, and nothing else:</p>
+<ul>
+<li><code>openAi</code> is OpenAI, at <code>https://api.openai.com/v1</code> unless the site names another endpoint. It needs a key.</li>
+<li><code>azureOpenAi</code> is Azure OpenAI through its OpenAI-compatible endpoint, <code>https://{resource}.openai.azure.com/openai/v1</code>, with the deployment as the model and an API key. Signing in to Azure with an identity instead of a key is a <a href="#a-provider-of-the-hosts-own">factory of the host's own</a>.</li>
+<li><code>openAiCompatible</code> is any other endpoint that speaks that API. It works with a key or without one, and without one the request carries no <code>Authorization</code> header.</li>
+</ul>
+<h3 id="ollama">Ollama</h3>
+<p>Ollama serves the OpenAI API under <code>/v1</code>, without a key. Allow the endpoint in the host:</p>
+<pre><code class="lang-text">FluentCms__Ai__AllowedEndpoints__0=http://ollama:11434/v1
+</code></pre>
+<p>and name it in the settings of the site:</p>
+<pre><code class="lang-json">{
+  &quot;provider&quot;: &quot;openAiCompatible&quot;,
+  &quot;model&quot;: &quot;llama3.2&quot;,
+  &quot;endpoint&quot;: &quot;http://ollama:11434/v1&quot;,
+  &quot;legacyMaxTokens&quot;: true,
+  &quot;fields&quot;: { &quot;article&quot;: [&quot;title&quot;, &quot;summary&quot;] }
+}
+</code></pre>
+<p>When the instance defaults hold a key, a site that saves its settings without <code>apiKey</code> inherits that key (see below), and the call is refused with <code>FCMS1685</code> because the key belongs to the endpoint of the defaults. Send <code>&quot;apiKey&quot;: null</code> to save the site with no key and inherit none.</p>
+<p>A site with no key of its own gets <code>FluentCms:Ai:OpenAiCompatible:ApiKey</code> from the configuration when it names <code>FluentCms:Ai:OpenAiCompatible:Endpoint</code>, the endpoint that key is for. An <code>openAiCompatible</code> site at another endpoint, such as a keyless Ollama, is called with no key.</p>
+<h3 id="other-models">Other models</h3>
+<p>A model that has no OpenAI-compatible endpoint is reached in one of two ways:</p>
+<ul>
+<li>through a gateway that gives it one, such as a proxy in front of several providers, named as <code>openAiCompatible</code> with the gateway's endpoint and key. Many providers also serve an OpenAI-compatible endpoint of their own, which is used the same way;</li>
+<li>through a <a href="#a-provider-of-the-hosts-own">factory of the host's own</a>, which brings any <code>IChatClient</code>, such as the client of the provider's own package that the host references.</li>
+</ul>
+<p><code>anthropic</code> and <code>ollama</code> were providers of the plugin until M7. Settings that name one are refused when they are saved (<code>FCMS2805</code> on <code>provider</code>), and a site that still holds them is refused at every call (<code>FCMS1692</code>), each time with what to use instead. A site that moves off <code>anthropic</code> sends a new key with its new provider, or <code>&quot;apiKey&quot;: null</code>, since a save without <code>apiKey</code> keeps its stored Anthropic key, which would then go to the new endpoint. A section <code>FluentCms:Ai:Anthropic</code> or <code>FluentCms:Ai:Ollama</code> in the configuration stops the host.</p>
+<h2 id="settings-of-the-host">Settings of the host</h2>
+<p>The options are in <code>FluentCms:Ai</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AllowedEndpoints</code></td>
+<td>empty</td>
+<td>The endpoints a site may name in its settings, each an absolute <code>http</code> or <code>https</code> URL with no user, query or fragment. Empty leaves a site OpenAI at its own endpoint.</td>
+</tr>
+<tr>
+<td><code>{Provider}:ApiKey</code></td>
+<td>unset</td>
+<td>The key of a provider for the sites whose settings hold none, such as <code>FluentCms:Ai:OpenAi:ApiKey</code>. Keep it in a secret store, not in a file of the repository.</td>
+</tr>
+<tr>
+<td><code>{Provider}:Endpoint</code></td>
+<td>OpenAI's own for <code>OpenAi</code></td>
+<td>The endpoint the key of the provider is sent to, and to no other. <code>AzureOpenAi</code> and <code>OpenAiCompatible</code> need it beside a key, or the host does not start.</td>
+</tr>
+<tr>
+<td><code>SiteBilledEndpoints</code></td>
+<td>empty</td>
+<td>The endpoints of <code>AllowedEndpoints</code> that bill the holder of the key, such as a public provider's. There a key a site sets is its own account, and its calls are held by its own <code>dailyTokenBudget</code> only. OpenAI's own endpoint is one without being named. Leave out every endpoint you run yourself.</td>
+</tr>
+<tr>
+<td><code>DailyTokenBudget</code></td>
+<td><code>0</code></td>
+<td>The tokens a day of each site for its calls with the operator's credential: every call the factory does not say goes with the site's own. A site's <code>dailyTokenBudget</code> may lower it and cannot raise it or turn it off. 0 sets none.</td>
+</tr>
+<tr>
+<td><code>MaxInputLength</code></td>
+<td><code>20000</code></td>
+<td>The most characters of text an action takes.</td>
+</tr>
+<tr>
+<td><code>UsageRetention</code></td>
+<td><code>90.00:00:00</code></td>
+<td>How long the usage log keeps a row.</td>
+</tr>
+</tbody>
+</table>
+<p>The allow-list is a security control. A site administrator who could name any endpoint could make the server call an address inside the network, so an endpoint is used only when it is on the list: the same scheme, host, port and path, whatever the case of the host and with or without a slash at the end. The list is read when the host starts, so a change to it applies after a restart. An endpoint is checked against it at every call and not only when the settings are saved, so an endpoint that was saved while it was on the list is refused once the host runs with a list that no longer holds it. Redirects are not followed, and a refusal is <code>FCMS1684</code>.</p>
+<p>The key of a provider in the configuration is the operator's account at one endpoint, so it is sent to <code>{Provider}:Endpoint</code> only: OpenAI's own endpoint for <code>OpenAi</code> unless the configuration names another. A site that names another endpoint, even an allowed one, holds its own key; <code>openAi</code> and <code>azureOpenAi</code> are refused without one (<code>FCMS1685</code>), and <code>openAiCompatible</code> is called with no key.</p>
+<p>A key in the instance defaults of the settings is the operator's as well. A site with no settings of its own follows the defaults whole, and a site that saves its settings without a key inherits the key of the defaults, as for every secret of every settings area: the site's settings do not hold it, and each call reads it from the defaults. The settings read shows this as <code>secretsInherited</code>. The plugin sends an inherited key only to the provider and the endpoint the defaults name: a site that names another provider or endpoint sets a key of its own, and is refused with <code>FCMS1685</code> until it does. A key replaced in the defaults reaches every site that inherits it at its next call, and a site that inherits it is held to the defaults just the same. A site that has set a key of its own, or <code>&quot;apiKey&quot;: null</code>, keeps it when it saves without <code>apiKey</code>; it inherits again once its <code>ai</code> settings are reset (<code>DELETE /api/management/v1/settings/ai</code> with the version read as <code>If-Match</code>, or <code>ISettings&lt;AiSettings&gt;.ResetAsync</code> in the host's code).</p>
+<h2 id="actions">Actions</h2>
+<p><code>POST /api/management/v1/ai/actions/{action}</code>, where the action is <code>rewrite</code>, <code>shorten</code>, <code>expand</code>, <code>fixGrammar</code>, <code>title</code>, <code>summary</code>, <code>seo</code>, <code>translate</code> or <code>altText</code>:</p>
+<pre><code class="lang-json">{
+  &quot;type&quot;: &quot;article&quot;,
+  &quot;field&quot;: &quot;summary&quot;,
+  &quot;locale&quot;: &quot;en&quot;,
+  &quot;text&quot;: &quot;Ships are big boats.&quot;,
+  &quot;options&quot;: { &quot;targetLocale&quot;: &quot;fr&quot; }
+}
+</code></pre>
+<ul>
+<li><code>type</code> and <code>field</code> name the field the suggestion is for.</li>
+<li><code>text</code> is the text to work on. <code>documentId</code> in its place names an entry, and the plugin reads that field of its draft, as the caller.</li>
+<li><code>locale</code> is the locale the suggestion is for, an enabled locale of the site: the draft is read in it and the right to update is asked in it. Left out, it is the locale of the request.</li>
+<li><code>translate</code> takes <code>options.targetLocale</code>, an enabled locale of the site.</li>
+<li><code>altText</code> takes <code>options.mediaId</code>, an image of the media library. It runs only where the site's <code>assetAltText</code> is on. The plugin sends a copy of the image that fits 1024 by 1024 pixels and carries no metadata, read through the media service as the caller.</li>
+<li><code>altText</code> for a field needs <code>documentId</code>, and describes an image of that entry only: <code>options.mediaId</code> is an image that the entry's draft refers to in <code>locale</code>, by a media field or by a media node of a rich text field, among the fields the caller may read. The draft is read as the caller and without the fallback chain of the site, so an entry with no row in that locale is not found (404). Only the entry's own media and rich text fields count: an image in a media field of a component, a block or an inline block is refused with <code>FCMS1680</code>. The field's own text is not read, so the call takes no <code>text</code> either.</li>
+<li><code>altText</code> with neither <code>type</code> nor <code>field</code> is for the asset alone: its own alt text in <code>locale</code>, as the media field and the library edit it with <code>PATCH /media/{id}</code>. It takes no <code>documentId</code>. The plugin never writes the asset; the caller saves the suggestion if it keeps it.</li>
+</ul>
+<p>The answer:</p>
+<pre><code class="lang-json">{
+  &quot;suggestion&quot;: &quot;Ships are large vessels.&quot;,
+  &quot;usage&quot;: { &quot;provider&quot;: &quot;openAi&quot;, &quot;model&quot;: &quot;gpt-5&quot;, &quot;promptTokens&quot;: 212, &quot;completionTokens&quot;: 9, &quot;durationMs&quot;: 840 }
+}
+</code></pre>
+<p><code>suggestion</code> is text, and for <code>seo</code> an object with <code>metaTitle</code> and <code>metaDescription</code>. Every answer is <code>no-store</code>.</p>
+<h3 id="streaming">Streaming</h3>
+<p>With <code>Accept: text/event-stream</code> the answer is server-sent events:</p>
+<pre><code class="lang-text">event: delta
+data: {&quot;text&quot;:&quot;Ships are &quot;}
+
+event: delta
+data: {&quot;text&quot;:&quot;large vessels.&quot;}
+
+event: done
+data: {&quot;suggestion&quot;:&quot;Ships are large vessels.&quot;,&quot;usage&quot;:{&quot;provider&quot;:&quot;openAi&quot;,&quot;model&quot;:&quot;gpt-5&quot;,&quot;promptTokens&quot;:212,&quot;completionTokens&quot;:9,&quot;durationMs&quot;:840}}
+</code></pre>
+<p><code>delta</code> carries each piece of text as it arrives, and <code>done</code> the body of the plain answer. A call that fails once the provider was asked ends with <code>error</code>, whose data is the problem: <code>type</code>, <code>title</code>, <code>status</code>, <code>detail</code> and <code>code</code>. A request that is refused before the provider is asked is answered with the problem itself and its status, as without the header. <code>seo</code> sends no <code>delta</code>, since its suggestion is an object that exists only at the end.</p>
+<h3 id="who-may-call">Who may call</h3>
+<p>The checks run in this order:</p>
+<ol>
+<li>the permission <code>ai.use</code> in the site;</li>
+<li>the type and field opted in under <code>fields</code> (<code>FCMS1683</code>), and for <code>altText</code> the site's <code>assetAltText</code> too (<code>FCMS1683</code> when it is off, before the image or anything of the asset is read);</li>
+<li>the caller's right to update that field of the type in the locale of the suggestion, since a suggestion is for a field the caller edits (<code>FCMS3103</code>). A grant limited to locales gives suggestions for those locales only.</li>
+</ol>
+<p>With <code>documentId</code> the content service decides whether the caller may read the draft, and with <code>mediaId</code> the media service whether it may read the image.</p>
+<p>Every <code>altText</code> then needs the right to update the image, which the check of <code>PATCH /media/{id}</code> asks, made by the media service itself after the body is read: without <code>media.update</code> in the site the call is refused with <code>FCMS3103</code> whatever the id, and an asset outside the folders of a limited grant is not found (<code>FCMS1585</code>), as an asset that does not exist is. <code>media.read</code> alone is not enough, for a field either, since the image is what leaves the site. For an asset alone, which names no field, step 2 is the site's <code>assetAltText</code> alone and this check takes the place of step 3.</p>
+<p><code>altText</code> for a field then needs an image of the entry: without <code>documentId</code> the call is refused with <code>FCMS1680</code> on <code>documentId</code>, as the rest of the body; an entry that does not exist or that the caller may not read is not found; and an image the draft does not refer to in the locale of the suggestion, or only in a field the caller may not read, is refused with <code>FCMS1680</code> on <code>options.mediaId</code>. The image is asked first and the entry after it, so that a caller refused for an image learns nothing of the entry, and the entry is asked only about an image the caller may update, with an answer that tells nothing beyond what the caller may read in the draft. Both checks come before the call limit, so a refused call takes nothing from it.</p>
+<p>The first time the plugin starts on an instance, the built-in Editor and Author get <code>ai.use</code> with no constraints. The default is given once, so a grant you take away later is not given back at the next start, and a role that already holds a limited grant of an AI permission does not get it. <code>ai.usage.read</code> goes to no role by default.</p>
+<h3 id="which-fields-take-actions">Which fields take actions</h3>
+<p><code>GET /api/management/v1/ai/fields</code>, with the permission <code>ai.use</code>, tells an editor where to offer the actions, without the settings area and its <code>settings.ai.manage</code>:</p>
+<pre><code class="lang-json">{
+  &quot;enabled&quot;: true,
+  &quot;locale&quot;: &quot;en&quot;,
+  &quot;fields&quot;: { &quot;article&quot;: [&quot;title&quot;, &quot;summary&quot;] },
+  &quot;assets&quot;: true
+}
+</code></pre>
+<ul>
+<li><code>enabled</code> is whether the site names a provider the plugin has. A site whose <code>provider</code> is <code>none</code>, or a removed one (<code>anthropic</code>, <code>ollama</code>), is off and lists no field, and its actions are refused (<code>FCMS1682</code>, <code>FCMS1692</code>).</li>
+<li><code>locale</code> is the locale of the request, which <code>?locale=</code> or <code>X-Cms-Locale</code> names.</li>
+<li><code>fields</code> maps each content type to the fields, in the order of the schema, that pass the checks above for the caller in that locale: opted in, a field that takes actions, and one the caller may update. A type the caller may not read is left out, and so is a field it may set on a new entry only, which an action refuses too.</li>
+<li><code>assets</code> is whether the caller may ask for the alt text of an asset alone: the site is on and so is its <code>assetAltText</code>, the media plugin is enabled for it, and the caller holds <code>media.read</code> and <code>media.update</code> there, for every folder or some. Whether a given asset is in those folders is learnt at the call.</li>
+</ul>
+<p><code>fields</code> does not follow <code>assetAltText</code>, since the text actions do not: where it is off, <code>altText</code> for a listed field is refused.</p>
+<p>The answer holds nothing of the provider's configuration: not the provider, the model, the endpoint or the key, nor whether a key is set. A provider that is not configured well enough to answer is learnt at the call (<code>FCMS1684</code>, <code>FCMS1685</code>).</p>
+<h3 id="limits">Limits</h3>
+<ul>
+<li>The text has at most <code>MaxInputLength</code> characters (<code>FCMS1686</code>).</li>
+<li>The answer has at most <code>maxOutputTokens</code> tokens, sent as <code>max_completion_tokens</code>, or with <code>legacyMaxTokens</code> as <code>max_tokens</code> alone. Ollama reads only <code>max_tokens</code>, so an Ollama site turns it on; it stays off elsewhere, since OpenAI's reasoning models refuse <code>max_tokens</code>, also through a gateway.</li>
+<li>A call ends at <code>requestTimeout</code> (<code>FCMS1688</code>) or when the caller goes away.</li>
+<li>A principal makes at most <code>callsPerMinute</code> calls in a site (<code>FCMS1687</code>). The count is kept in memory on each instance. A call is counted before its draft is read or its image decoded, so calls sent together pass only as often as the limit allows, and a call refused before it is sent is not counted. The checks of <code>altText</code> on the image and on the entry come before it.</li>
+<li>A site's daily token budget is the lower of its <code>dailyTokenBudget</code> and, for a call with the operator's credential, <code>FluentCms:Ai:DailyTokenBudget</code>. The default factory says a call goes with the site's own credential only for a key the site set itself at an endpoint that bills the holder of the key: OpenAI's own, or one of <code>FluentCms:Ai:SiteBilledEndpoints</code>. At an endpoint the operator runs, such as a local Ollama, any key the site types stays under the ceiling. A factory of the host's own counts as the operator's unless it sets <code>SiteCredential</code>. It is counted from the site's usage rows since midnight UTC and the calls in flight (<code>FCMS1693</code>, whose detail says when it resets, logged as event 9369 once a day for the site on each instance). The <code>dailyTokenBudget</code> of the instance defaults holds the sites that follow the defaults, not a site that saved settings of its own.</li>
+<li>A budgeted call reserves an estimate while it is in flight: a token for each UTF-8 byte of its instructions and text (until a draft named by <code>documentId</code> is read, <code>MaxInputLength</code> characters of three bytes; a call that reads none, such as <code>altText</code>, whose <code>documentId</code> names the entry of its image and reads no text, reckons only the text it was given), 25,600 for an image (gpt-4o-mini's count of the 1024 by 1024 copy at high detail, the most of the models whose formula is published: an estimate, not a bound for any model, so on a provider that counts an image as more, image calls in flight together can each pass the budget by the excess) and <code>maxOutputTokens</code>. A call with the operator's credential that ends before the provider reports its usage, whose provider reports none, or that is reported at 0 for a prompt or for an answer with text, is written to the usage log at that estimate; the answer gives what the provider reported. So a site passes its budget by at most one call on each instance, of at most that estimate, as long as the provider counts no more than that. A row is written within five seconds; one that fails or takes longer is not written (event 9365) and still counts for its day on the instance. A call with the site's own credential is written as its provider reported it. The Management rate limit holds beside it.</li>
+<li>A call is one request to the provider: the retries of the client package are off.</li>
+</ul>
+<h3 id="the-text-is-content">The text is content</h3>
+<p>The instructions of an action are the system message, and the text is the user message. The model gets no tools, so a text that holds instructions can change the suggestion and nothing else. The plugin keeps neither the text nor the suggestion: they are in no row, log line or span. A provider's failure is logged by its type and status, without its message, which may repeat what the provider was sent.</p>
+<h2 id="usage">Usage</h2>
+<p>Every call that is sent to a provider writes one row to <code>cms_ai_usage</code>: the site, the principal by kind and id with the name it had at the call (a later rename leaves the row as it was; the name is stored as a version stores its author's, with a value shaped like a secret masked and cut to 128 characters), the action, the type and field, the provider and model, the prompt and completion tokens, the duration and whether it succeeded. A call that failed, timed out or was cancelled writes its row too. A request that was refused before the provider was asked writes none. A provider that reports no usage leaves 0 prompt and 0 completion tokens in the row and in the answer, and the call still succeeds.</p>
+<p><code>GET /api/management/v1/ai/usage</code> pages the rows of the site, the newest first, with the permission <code>ai.usage.read</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>principalId</code></td>
+<td>The rows of one principal.</td>
+</tr>
+<tr>
+<td><code>action</code></td>
+<td>The rows of one action.</td>
+</tr>
+<tr>
+<td><code>from</code>, <code>to</code></td>
+<td>The rows from a time and before a time, each with an offset, such as <code>2026-11-01T00:00:00Z</code>.</td>
+</tr>
+<tr>
+<td><code>page</code>, <code>pageSize</code></td>
+<td>The page, from 1, and its size, 50 and at most 100.</td>
+</tr>
+</tbody>
+</table>
+<p>It answers <code>{ &quot;items&quot;, &quot;total&quot;, &quot;page&quot;, &quot;pageSize&quot;, &quot;totals&quot; }</code>, where <code>totals</code> is <code>{ &quot;calls&quot;, &quot;promptTokens&quot;, &quot;completionTokens&quot;, &quot;groups&quot;, &quot;groupsTruncated&quot; }</code> over every row the filter matches, and <code>groups</code> gives the same three for each principal and action, with <code>principalKind</code>, <code>principalId</code> and <code>action</code>, ordered by kind, id and action. <code>groups</code> holds at most 100 of them, those that used the most tokens, and <code>groupsTruncated</code> is true when the filter matched more; the three totals still count every row. To see every group, narrow the filter by <code>principalId</code>, <code>action</code>, <code>from</code> or <code>to</code> until <code>groupsTruncated</code> is false. Each row names its principal with <code>principalKind</code>, <code>principalId</code> and <code>principalName</code>, so a caller with <code>ai.usage.read</code> alone, who cannot read users or keys, sees who made each call. A row of <code>altText</code> for an asset alone has an empty <code>type</code> and <code>field</code>. The rows also count against the daily token budget (see &quot;Limits&quot;); there is no billing.</p>
+<p>The recurring job <code>ai.usage-retention</code> (daily at 04:30 UTC) removes the rows older than <code>UsageRetention</code>.</p>
+<h2 id="a-provider-of-the-hosts-own">A provider of the host's own</h2>
+<p>The plugin declares the provider slot <code>IAiClientFactory</code>, which gives the <code>IChatClient</code> and the model of a site. A host fills it to reach a model that has no OpenAI-compatible endpoint, or to sign in another way than with a key. The host references the package of that client itself, and the plugin depends on none. Here every site that names a provider gets the one client the host registers, under the model its settings name:</p>
+<pre><code class="lang-csharp">public sealed class HostClientFactory(IChatClient client) : IAiClientFactory
+{
+    public ValueTask&lt;AiClient?&gt; CreateAsync(SiteId site, AiSettings settings, CancellationToken cancellationToken = default) =&gt;
+        ValueTask.FromResult&lt;AiClient?&gt;(settings.Provider == AiProvider.None
+            ? null
+            : new AiClient(client, &quot;host&quot;, settings.Model ?? &quot;default&quot;));
+}
+</code></pre>
+<pre><code class="lang-csharp">// Any IChatClient, such as the one of a provider's own package.
+builder.Services.AddSingleton&lt;IChatClient&gt;(services =&gt; CreateChatClient(builder.Configuration));
+
+builder.Services.AddFluentCms(cms =&gt;
+{
+    cms.AddPlugin&lt;AiAssistPlugin&gt;();
+    cms.Providers.Use&lt;IAiClientFactory, HostClientFactory&gt;();
+});
+</code></pre>
+<p>The factory is a singleton and owns its clients: the plugin calls a client and does not dispose it. Returning <code>null</code> leaves AI assist off for that site (<code>FCMS1682</code>). The plugin does not ask the factory for a site whose <code>provider</code> is <code>none</code>, or a removed one, and refuses the call itself, so such a site is off whatever the factory would give. The allow-list is the default factory's, so a factory of the host's own decides itself which endpoints it calls. The permission, the opt-in, the limits and the usage log stay the plugin's. A client the factory gives is counted as the operator's for the budget of <code>FluentCms:Ai:DailyTokenBudget</code> unless the factory sets <code>SiteCredential = true</code> on the <code>AiClient</code>, which it does only when the client calls with a credential the site holds and pays for.</p>
+<p>The plugin ends a call at the site's <code>requestTimeout</code>, and when the caller goes away, through the cancellation token it passes to the client, so the host's client must honour that token: one that ignores it can run past <code>requestTimeout</code>. The client must also have no network timeout of its own that is shorter than <code>requestTimeout</code>, which goes up to 600 seconds. The clients built on <code>System.ClientModel</code>, such as OpenAI's, stop a request after 100 seconds unless told otherwise, and a call that such a timeout ends is answered as a failure of the provider (<code>FCMS1689</code>), not as a timeout (<code>FCMS1688</code>). The default factory gives its client no timeout of its own.</p>
+<h2 id="telemetry">Telemetry</h2>
+<p>A call is a span of the <code>FluentCMS</code> activity source named <code>ai {action}</code>, with <code>fluentcms.operation</code>, <code>fluentcms.site</code>, <code>fluentcms.type</code>, <code>fluentcms.provider</code> and <code>fluentcms.outcome</code> (<code>succeeded</code>, <code>failed</code>, <code>timeout</code> or <code>cancelled</code>), and for a failure the Error status and <code>fluentcms.code</code>. The counter <code>fluentcms.ai.calls</code> of the <code>FluentCMS</code> meter counts the calls by <code>fluentcms.operation</code>, <code>fluentcms.provider</code> and <code>fluentcms.outcome</code>. Log event ids 9360 to 9369; 9369, a site over its daily budget, is written once a day for the site on each instance.</p>
+<h2 id="verification">Verification</h2>
+<p>CI calls no provider. <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/ai-assist-verification.md">Verifying AI assist against real endpoints</a> records what the plugin has been run against and holds the walk-through for a run against Ollama or a paid endpoint. Both were run on 15 Nov 2026, against OpenRouter and a local Ollama, and Azure OpenAI on 10 Dec 2026.</p>
+<h2 id="codes">Codes</h2>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FCMS1680</code></td>
+<td>422</td>
+<td>A request that cannot be read: a missing type, field, text, locale, option or, for <code>altText</code> for a field, <code>documentId</code>, an image the entry does not refer to, or a parameter of the usage list.</td>
+</tr>
+<tr>
+<td><code>FCMS1681</code></td>
+<td>404</td>
+<td>No such action.</td>
+</tr>
+<tr>
+<td><code>FCMS1682</code></td>
+<td>409</td>
+<td>The site has no provider.</td>
+</tr>
+<tr>
+<td><code>FCMS1683</code></td>
+<td>403</td>
+<td>The field is not opted in, or <code>assetAltText</code> is off for <code>altText</code>.</td>
+</tr>
+<tr>
+<td><code>FCMS1684</code></td>
+<td>409</td>
+<td>The endpoint of the site is not on the allow-list.</td>
+</tr>
+<tr>
+<td><code>FCMS1685</code></td>
+<td>409</td>
+<td>The provider of the site has no model, key or endpoint.</td>
+</tr>
+<tr>
+<td><code>FCMS1686</code></td>
+<td>413</td>
+<td>The text is over the input limit.</td>
+</tr>
+<tr>
+<td><code>FCMS1687</code></td>
+<td>429</td>
+<td>The caller is over its calls a minute.</td>
+</tr>
+<tr>
+<td><code>FCMS1688</code></td>
+<td>504</td>
+<td>The provider did not answer within the timeout.</td>
+</tr>
+<tr>
+<td><code>FCMS1689</code></td>
+<td>502</td>
+<td>The provider failed the call.</td>
+</tr>
+<tr>
+<td><code>FCMS1690</code></td>
+<td>502</td>
+<td>The provider answered with no text, or for <code>seo</code> with no title and description.</td>
+</tr>
+<tr>
+<td><code>FCMS1691</code></td>
+<td>422</td>
+<td>The media asset is not an image, or the site has no media library.</td>
+</tr>
+<tr>
+<td><code>FCMS1692</code></td>
+<td>409</td>
+<td>The settings of the site name <code>anthropic</code> or <code>ollama</code>, which are no longer providers of the plugin.</td>
+</tr>
+<tr>
+<td><code>FCMS1693</code></td>
+<td>429</td>
+<td>The site has used its daily token budget.</td>
+</tr>
+</tbody>
+</table>
+<p>Where the plugin is disabled for a site, its endpoints answer 404 (<code>FCMS1550</code>).</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/src/plugins/FluentCMS.Plugins.AiAssist/README.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

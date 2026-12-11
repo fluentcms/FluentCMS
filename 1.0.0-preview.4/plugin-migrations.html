@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Plugin migrations | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Plugin migrations | FluentCMS ">
+      
+      
+      <link rel="icon" href="resources/icon.png">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:navrel" content="toc.html">
+      <meta name="docfx:tocrel" content="guides/toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/plugin-migrations.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="index.html">
+            <img id="logo" class="svg" src="resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="plugin-migrations">Plugin migrations</h1>
+
+<p>A plugin with tables has a migration stream of its own: the migrations in its assembly that name <code>PluginDbContext&lt;TPlugin&gt;</code> in <code>[DbContext]</code>, with the history table <code>cms_{plugin}__migrations</code> (<a href="decisions/0003-plugin-contribution-contracts.html">ADR 0003</a>).</p>
+<h2 id="the-baseline">The baseline</h2>
+<p>The first migration of each set of the first-party plugins (media, webhooks, MCP, multi-site, AI assist and search) is the baseline, <code>Initial</code>, scaffolded from the plugin's model of the first preview, as the system stream's is (<a href="system-migrations.html#the-baseline">system migrations</a>, <a href="https://github.com/fluentcms/FluentCMS/issues/3052">#3052</a>). It replaced the nine migrations of those plugins, none of which was published. Previews make no promise to upgrade a database until 1.0.0. A host refuses, with <code>FCMS1307</code> at start and in <code>fluentcms migrate</code>, a plugin stream whose history holds migrations but not the first of its set, which is also what a plugin that replaces its migrations with a new first one gets for every database of the old ones. The search baseline keeps the SQL written by hand that its first migration had (below), and the webhooks baseline leaves out the default that the chain gave <code>cms_webhooks_delivery.manual</code> when it added the column to a table with rows.</p>
+<h2 id="a-set-per-provider">A set per provider</h2>
+<p>A migration set applies only to the provider it was scaffolded for, because it carries that provider's store types. So one plugin assembly holds a set per provider, each in a namespace that ends in the provider's set name:</p>
+<table>
+<thead>
+<tr>
+<th>Provider</th>
+<th>Set name</th>
+<th>Folder</th>
+<th>Snapshot</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SQLite</td>
+<td><code>Sqlite</code></td>
+<td><code>Migrations/Sqlite</code></td>
+<td><code>SqliteModelSnapshot</code></td>
+</tr>
+<tr>
+<td>PostgreSQL</td>
+<td><code>PostgreSql</code></td>
+<td><code>Migrations/PostgreSql</code></td>
+<td><code>PostgreSqlModelSnapshot</code></td>
+</tr>
+<tr>
+<td>SQL Server</td>
+<td><code>SqlServer</code></td>
+<td><code>Migrations/SqlServer</code></td>
+<td><code>SqlServerModelSnapshot</code></td>
+</tr>
+</tbody>
+</table>
+<p>Each data provider's <code>ConfigurePluginMigrations</code> calls <code>UsePluginMigrationSet</code> with its set name, and the plugin's context then sees only the migrations and the snapshot in that namespace. The host, the foreign-set check and <code>dotnet ef</code> all read the migrations through it. The sets share migration names and steps; their ids differ by the time each was scaffolded. The history table keeps the ids only, so a database never needs to know which namespace a migration came from.</p>
+<p>EF finds a context's migrations by the context type, which every provider's set shares here. EF supports several providers with a migrations assembly or a context type per provider, but a plugin is one assembly with one context type, <code>PluginDbContext&lt;TPlugin&gt;</code>. The plugin's context therefore replaces EF's <code>IMigrationsAssembly</code> with one that keeps a single namespace. <code>dotnet ef migrations add --output-dir Migrations/PostgreSql</code> writes that namespace, so scaffolding needs nothing more than the provider argument below.</p>
+<p>An assembly with no set under any of these names holds one set, as every plugin did before <a href="https://github.com/fluentcms/FluentCMS/issues/2711">#2711</a>. Every provider takes it. A host on another provider than the one it was scaffolded for stops at startup with <code>FCMS1306</code>, before anything is applied, and the message names the set the plugin lacks:</p>
+<pre><code class="lang-text">FCMS1306: stream acme was scaffolded for SQLite and has no set in a namespace ending in .PostgreSql; this host runs PostgreSQL, and a migration set applies only to the provider it was scaffolded for
+</code></pre>
+<p>Once an assembly has a set under any provider's name, a migration outside those namespaces belongs to no set and never runs, so a migration that every provider needs goes into each set. A plugin that has sets per provider but none for the host's provider, or a set with a snapshot and no migration, stops with <code>stream acme has no set in a namespace ending in .SqlServer</code>. A set in a provider's namespace that was scaffolded for another provider is still refused, as <code>stream acme was scaffolded for SQLite</code>. A hand-written migration with no target model names no provider and is never refused. Moving an existing database to another provider is not supported.</p>
+<p>The PostgreSQL and SQL Server sets call their provider's model builder extensions, such as <code>UseIdentityByDefaultColumns</code>. The plugin references <code>Npgsql.EntityFrameworkCore.PostgreSQL</code> and <code>Microsoft.EntityFrameworkCore.SqlServer</code> with <code>PrivateAssets=&quot;all&quot;</code>, so it compiles them while its package depends on neither provider. A host loads a set, and the provider assembly it calls, only when it runs on that provider. The plugin also references <code>System.Security.Cryptography.Pkcs</code> the same way, as <code>FluentCMS.Data.SqlServer</code> does, because <code>Microsoft.Data.SqlClient</code> brings a vulnerable version.</p>
+<p>On SQL Server, the set is the <code>nvarchar(max)</code> form that core's system migrations use, on 2019 and 2025 alike: the webhooks and media plugins keep their JSON in text columns.</p>
+<h2 id="the-design-time-factory">The design-time factory</h2>
+<p><code>PluginDbContext&lt;TPlugin&gt;</code> is generic, and a plugin references neither Core nor a data provider, so <code>dotnet ef</code> cannot build the context from the plugin's project. A startup project that references the plugin and the three providers holds a design-time factory for the closed type, which builds the context as a host does with <code>PluginDbContextDesignTime.Create</code>. The argument after <code>--</code> names the set to scaffold into. For the webhooks, media, MCP, multi-site, AI assist and search plugins, that is the plugin's test project, and for the sample plugin of the tests, <code>FluentCMS.Plugins.Tests</code>:</p>
+<pre><code class="lang-csharp">public sealed class WebhooksDbContextFactory : IDesignTimeDbContextFactory&lt;PluginDbContext&lt;WebhooksPlugin&gt;&gt;
+{
+    public PluginDbContext&lt;WebhooksPlugin&gt; CreateDbContext(string[] args) =&gt;
+        PluginDbContextDesignTime.Create&lt;WebhooksPlugin&gt;(
+            args,
+            [
+                new SqliteDataProvider(&quot;Data Source=:memory:&quot;),
+                new PostgreSqlDataProvider(&quot;Host=localhost;Database=never_opened&quot;),
+                new SqlServerDataProvider(&quot;Server=localhost;Database=never_opened&quot;),
+            ],
+            new WebhookModel());
+}
+</code></pre>
+<p>The factory names every model contributor the plugin adds. It never opens a database. The startup project references <code>Microsoft.EntityFrameworkCore.Design</code> with <code>PrivateAssets</code> set to <code>all</code>. A missing or unknown set name stops the command with the names it takes.</p>
+<h2 id="names-of-the-model">Names of the model</h2>
+<p>The tables and views a model contributor maps are named <code>cms_{plugin}_...</code>, or the host stops with <code>FCMS1523</code>. Each name of the model has at most 63 bytes in UTF-8, the most of a name PostgreSQL keeps, or the host stops in <code>AddFluentCms</code> with <code>FCMS1529</code>, on every provider (<a href="https://github.com/fluentcms/FluentCMS/issues/3533">#3533</a>). That holds for each table, view, column, key, foreign key, index and check constraint, with the name the model gives or else the one EF derives, such as <code>IX_{table}_{columns}</code> for an index given none. EF cuts a name it derives to 63 characters, which is 63 bytes only in ASCII, so a derived name built from names with other characters can be refused although each name the model gives fits. The refusal then says that EF derived the name and which call gives a shorter one: <code>HasColumnName</code>, <code>HasName</code> for a key, <code>HasConstraintName</code> for a foreign key or <code>HasDatabaseName</code> for an index (<a href="https://github.com/fluentcms/FluentCMS/issues/3562">#3562</a>).</p>
+<p>EF cuts a check constraint's given name of more than 63 characters to 63 in the same way before it is measured, so a longer ASCII name passes and PostgreSQL keeps it cut, ending in <code>~</code>. Give a check constraint a name of at most 63 bytes to keep the one you chose.</p>
+<p>The check maps the contributor on a model without EF's conventions, so what only the conventions find or make is not measured: a property that no call of the contributor configures, and the foreign key that links the table of a TPT type or of an entity splitting fragment to the table it extends, such as <code>FK_{table}_{main table}_{key}</code>.</p>
+<p>Without conventions that model also has two names that EF never emits, so they are left out (<a href="https://github.com/fluentcms/FluentCMS/issues/3562">#3562</a>). This is where an owned type maps to its owner's table, or a type maps to its principal's table with a foreign key on its own primary key to the principal's (table splitting): the two types are one row. EF emits no foreign key for that link, and it maps the dependent's key to the principal's key columns, whose names the principal's measure. The model without conventions still has the foreign key, such as <code>FK_{table}_{table}_OrderId</code>, and gives an owned type a key column of its own, such as <code>Address_OrderId</code>. Every other foreign key is measured: one to another table, an owned type's on a table of its own included, and one to the same table on other columns, such as a parent reference.</p>
+<h2 id="adding-a-migration">Adding a migration</h2>
+<p>You need the <code>dotnet-ef</code> tool (<code>dotnet tool install --global dotnet-ef</code>).</p>
+<ol>
+<li><p>Change the plugin's model contributor.</p>
+</li>
+<li><p>Scaffold the migration once per set, with the same name, into the folder of that set, with the factory's project as the startup project. <code>dotnet ef</code> starts a fresh context each time.</p>
+<pre><code class="lang-bash">dotnet ef migrations add AddWebhookFilters --project src/plugins/FluentCMS.Plugins.Webhooks --startup-project tests/FluentCMS.Plugins.Webhooks.Tests --output-dir Migrations/Sqlite -- Sqlite
+</code></pre>
+<pre><code class="lang-bash">dotnet ef migrations add AddWebhookFilters --project src/plugins/FluentCMS.Plugins.Webhooks --startup-project tests/FluentCMS.Plugins.Webhooks.Tests --output-dir Migrations/PostgreSql -- PostgreSql
+</code></pre>
+<pre><code class="lang-bash">dotnet ef migrations add AddWebhookFilters --project src/plugins/FluentCMS.Plugins.Webhooks --startup-project tests/FluentCMS.Plugins.Webhooks.Tests --output-dir Migrations/SqlServer -- SqlServer
+</code></pre>
+<p>Where the startup project sees more than one plugin context, as <code>FluentCMS.Plugins.Tests</code> does, add <code>--context</code> with the full name of the closed type, as <code>dotnet ef dbcontext list</code> prints it.</p>
+</li>
+<li><p>Add <code>// &lt;auto-generated /&gt;</code> as the first line of each new migration file, as for the <a href="system-migrations.html">system migrations</a>.</p>
+</li>
+<li><p>Run the plugin's tests. A model ahead of its migrations stops the host with EF's pending model changes error, and the tests of the webhooks, media, MCP, multi-site, AI assist, search and sample plugins check that each set matches the model on its provider and makes the same tables, columns and indexes as the SQLite set.</p>
+</li>
+</ol>
+<p>The first migration of a new set needs one more step: rename its snapshot, <code>PluginDbContextModelSnapshot</code>, class and file, to the set's name, such as <code>PostgreSqlModelSnapshot</code>. <code>dotnet ef</code> looks for an existing snapshot file by its name anywhere in the project, so two sets whose snapshots share a name would write over each other. A plugin whose single set is still in <code>Migrations</code> moves it to <code>Migrations/Sqlite</code>, with its namespace and snapshot renamed, before it scaffolds a set for another provider: until then that set is every provider's, and the new set would be scaffolded on top of it. The history keeps the ids, so nothing changes for a database.</p>
+<p>Do not edit a migration that has shipped. The PostgreSQL and SQL Server sets are checked against the model offline, by the plugin's own tests.</p>
+<p>A set can add, by hand, SQL that only its provider has and that EF cannot model, as the search plugin adds an FTS5 table and its triggers on SQLite and a GIN index on PostgreSQL. Add it with <code>migrationBuilder.Sql</code> after the scaffolded steps, and drop what its table does not take with it in <code>Down</code>. The sets then differ by that SQL, so the plugin's test compares them with <code>MatchesTheSqliteSet(context, sqlite, exceptSql: true)</code> and checks the SQL of each set with <code>PluginMigrationSetChecks.Sql</code>, and a data test checks on the provider of the run that the objects exist and work.</p>
+<h2 id="applying-the-sets-on-every-provider">Applying the sets on every provider</h2>
+<p>The data tests apply the stream of every first-party plugin on the provider of the run (<code>FLUENTCMS_TEST_PROVIDER</code>), so the PostgreSQL and SQL Server sets are applied to a server in CI. <code>PluginStreamTests</code> in <code>tests/FluentCMS.Data.Tests/Migrations</code> migrates a host that adds the plugins, checks that each stream wrote its history table, and reads every table of each plugin through its model, so a table or a column that the model has and the applied set lacks fails on that provider.</p>
+<p>A plugin that gets a migration stream is added in two places:</p>
+<ol>
+<li>a <code>ProjectReference</code> to the plugin in <code>tests/FluentCMS.Data.Tests/FluentCMS.Data.Tests.csproj</code>, beside the others;</li>
+<li>a line in <code>PluginStreamTests.Streams</code>: <code>PluginStream.Of&lt;AiAssistPlugin&gt;()</code>.</li>
+</ol>
+<p>A test of that class fails when a project under <code>src/plugins</code> has a <code>Migrations</code> folder and no line there.</p>
+<p>The other data tests start hosts of their own, which must not load these plugins. So the project turns plugin discovery off with the <code>AppContext</code> switch <code>FluentCMS.Plugins.DisableDiscovery</code>, set in its project file, and the hosts of <code>PluginStreamTests</code> add the plugins with <code>AddPlugin</code>.</p>
+<h2 id="a-plugin-taken-out-of-a-host">A plugin taken out of a host</h2>
+<p>A host that no longer adds a plugin leaves the plugin's tables and its history table <code>cms_{plugin}__migrations</code> in the database, and nothing drops them. The history table tells that the prefix <code>cms_{plugin}_</code> is a plugin's, so schema sync does not report those tables and <code>fluentcms schema apply</code> lists them under <code>Left alone:</code>, also with <code>--allow-destructive</code> (<a href="https://github.com/fluentcms/FluentCMS/issues/3072">#3072</a>). Added back, the plugin applies only the migrations its history does not hold. To remove its data, drop its tables and its history table by hand.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/plugin-migrations.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

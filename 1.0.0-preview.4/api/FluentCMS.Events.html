@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Namespace FluentCMS.Events | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Namespace FluentCMS.Events | FluentCMS ">
+      
+      
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="FluentCMS.Events">
+
+  <h1 id="FluentCMS_Events" data-uid="FluentCMS.Events" class="text-break">Namespace FluentCMS.Events</h1>
+  <div class="markdown level0 summary"></div>
+  <div class="markdown level0 conceptual"></div>
+  <div class="markdown level0 remarks"></div>
+
+    <h3 id="classes">
+Classes
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.ApiKeyAddressRefusedEvent.html">ApiKeyAddressRefusedEvent</a></dt>
+      <dd><p>A valid API key was refused because the request came from an address the key is not allowed from.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.ApiKeyAllowedAddressesChangedEvent.html">ApiKeyAllowedAddressesChangedEvent</a></dt>
+      <dd><p>The addresses an API key is accepted from were changed.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.ApiKeyCreatedEvent.html">ApiKeyCreatedEvent</a></dt>
+      <dd><p>An API key was created. The event never carries the key or its hash.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.ApiKeyExpiryChangedEvent.html">ApiKeyExpiryChangedEvent</a></dt>
+      <dd><p>An API key's expiry was brought forward. A key expired this way is refused from that time on.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.ApiKeyRevokedEvent.html">ApiKeyRevokedEvent</a></dt>
+      <dd><p>An API key was revoked. It is refused from then on.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.ApiKeyRotatedEvent.html">ApiKeyRotatedEvent</a></dt>
+      <dd><p>An API key was rotated: a new secret replaced the one it had, which is still accepted until
+<code class="paramref">PreviousKeyExpiresAt</code>. The event never carries either secret or its hash.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.CacheInvalidatedEvent.html">CacheInvalidatedEvent</a></dt>
+      <dd><p>Cached output was evicted, for a CDN to purge too.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.CmsEvent.html">CmsEvent</a></dt>
+      <dd><p>The base of every event. An event is a record that survives a round trip through JSON, because a handler that
+subscribes through the outbox receives it from the database.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.EntryDraftDiscardedEvent.html">EntryDraftDiscardedEvent</a></dt>
+      <dd><p>A draft was thrown away in favor of the published version.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.EntryDraftSavedEvent.html">EntryDraftSavedEvent</a></dt>
+      <dd><p>A draft was created or changed.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.EntryEvent.html">EntryEvent</a></dt>
+      <dd><p>An event about one locale of one entry.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.EntryPublishedEvent.html">EntryPublishedEvent</a></dt>
+      <dd><p>A draft was published.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.EntryPurgedEvent.html">EntryPurgedEvent</a></dt>
+      <dd><p>An entry was deleted for good.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.EntryRestoredEvent.html">EntryRestoredEvent</a></dt>
+      <dd><p>An entry came back from the trash.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.EntryScheduleCancelledEvent.html">EntryScheduleCancelledEvent</a></dt>
+      <dd><p>A schedule was cancelled before it came due.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.EntryScheduledEvent.html">EntryScheduledEvent</a></dt>
+      <dd><p>A publish or an unpublish was scheduled.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.EntryTrashedEvent.html">EntryTrashedEvent</a></dt>
+      <dd><p>An entry was moved to the trash.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.EntryUnpublishedEvent.html">EntryUnpublishedEvent</a></dt>
+      <dd><p>A published entry was taken offline.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.EntryVersionRestoredEvent.html">EntryVersionRestoredEvent</a></dt>
+      <dd><p>An older version became the draft again.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.EventDelivery.html">EventDelivery</a></dt>
+      <dd><p>One delivery of an event to an outbox handler.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.EventSource.html">EventSource</a></dt>
+      <dd><p>Where and when an event happened: the operation that raised it.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.FailedEventDelivery.html">FailedEventDelivery</a></dt>
+      <dd><p>A delivery to an outbox handler that failed: it ran out of attempts, or waited longer than the outbox allows for a handler
+that is missing or whose plugin is disabled. The event is left out, because it can hold secrets.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.JobDeadLetteredEvent.html">JobDeadLetteredEvent</a></dt>
+      <dd><p>A job is out of attempts and will not run again unless someone retries it.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.JobFailedEvent.html">JobFailedEvent</a></dt>
+      <dd><p>An attempt of a job failed. It may be retried.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.LoginFailedEvent.html">LoginFailedEvent</a></dt>
+      <dd><p>A sign-in on the hosted pages was refused. It never carries what was typed: a name that matched no user is not kept.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.LoginFailureReasons.html">LoginFailureReasons</a></dt>
+      <dd><p>The names <a class="xref" href="FluentCMS.Events.LoginFailedEvent.html#FluentCMS_Events_LoginFailedEvent_Reason">Reason</a> uses.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.LoginMethods.html">LoginMethods</a></dt>
+      <dd><p>The names <a class="xref" href="FluentCMS.Events.LoginSucceededEvent.html#FluentCMS_Events_LoginSucceededEvent_Method">Method</a> and <a class="xref" href="FluentCMS.Events.LoginFailedEvent.html#FluentCMS_Events_LoginFailedEvent_Method">Method</a> use for a step of a sign-in.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.LoginSucceededEvent.html">LoginSucceededEvent</a></dt>
+      <dd><p>An admin user signed in on the hosted pages.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.McpClientApprovedEvent.html">McpClientApprovedEvent</a></dt>
+      <dd><p>An administrator approved a pending MCP client and gave it a role.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.McpClientRegisteredEvent.html">McpClientRegisteredEvent</a></dt>
+      <dd><p>An MCP client registered itself at the authorization server, or an administrator registered one.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.McpClientRejectedEvent.html">McpClientRejectedEvent</a></dt>
+      <dd><p>An administrator rejected a pending MCP client.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.McpClientRevokedEvent.html">McpClientRevokedEvent</a></dt>
+      <dd><p>An MCP client was removed with its sessions and tokens.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.McpClientRoleChangedEvent.html">McpClientRoleChangedEvent</a></dt>
+      <dd><p>An administrator changed the role of an approved MCP client, which ended its tokens and the users' consents to it.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.MediaAssetDeletedEvent.html">MediaAssetDeletedEvent</a></dt>
+      <dd><p>An asset was deleted.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.MediaAssetEvent.html">MediaAssetEvent</a></dt>
+      <dd><p>An event about one asset of the media plugin.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.MediaAssetMovedEvent.html">MediaAssetMovedEvent</a></dt>
+      <dd><p>An asset moved to another folder.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.MediaAssetReplacedEvent.html">MediaAssetReplacedEvent</a></dt>
+      <dd><p>The file of an asset was replaced; its id and metadata stay, and its variants are gone.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.MediaAssetUpdatedEvent.html">MediaAssetUpdatedEvent</a></dt>
+      <dd><p>The metadata of an asset changed.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.MediaAssetUploadedEvent.html">MediaAssetUploadedEvent</a></dt>
+      <dd><p>An asset was uploaded.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.MemberChanges.html">MemberChanges</a></dt>
+      <dd><p>The names <a class="xref" href="FluentCMS.Events.MemberUpdatedEvent.html#FluentCMS_Events_MemberUpdatedEvent_Changes">Changes</a> uses for what changed on a member.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.MemberDeactivatedEvent.html">MemberDeactivatedEvent</a></dt>
+      <dd><p>A member was deactivated. It cannot sign in, and its tokens are refused, until it is reactivated.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.MemberDeletedEvent.html">MemberDeletedEvent</a></dt>
+      <dd><p>A member was deleted, with its logins, tokens and group memberships. Activity rows keep its id.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.MemberGroupChangedEvent.html">MemberGroupChangedEvent</a></dt>
+      <dd><p>A member was put in member groups or taken out of them.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.MemberGroupCreatedEvent.html">MemberGroupCreatedEvent</a></dt>
+      <dd><p>A member group was created.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.MemberGroupDeletedEvent.html">MemberGroupDeletedEvent</a></dt>
+      <dd><p>A member group was deleted. Its members are members still, without what the group gave them.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.MemberGroupUpdatedEvent.html">MemberGroupUpdatedEvent</a></dt>
+      <dd><p>A member group was changed: its name, its description or the role its members hold.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.MemberLoginFailedEvent.html">MemberLoginFailedEvent</a></dt>
+      <dd><p>A sign-in of a member was refused. It never carries what was typed: an address that matched no member is not kept.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.MemberLoginLinkedEvent.html">MemberLoginLinkedEvent</a></dt>
+      <dd><p>An external login was linked to a member: at its first sign-in through a provider, or by the member on the hosted pages.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.MemberLoginMethods.html">MemberLoginMethods</a></dt>
+      <dd><p>The names <a class="xref" href="FluentCMS.Events.MemberLoginSucceededEvent.html#FluentCMS_Events_MemberLoginSucceededEvent_Method">Method</a> and <a class="xref" href="FluentCMS.Events.MemberLoginFailedEvent.html#FluentCMS_Events_MemberLoginFailedEvent_Method">Method</a> use for a sign-in that no external provider made.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.MemberLoginSucceededEvent.html">MemberLoginSucceededEvent</a></dt>
+      <dd><p>A member signed in, on the hosted pages or with the direct login grant.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.MemberLoginUnlinkedEvent.html">MemberLoginUnlinkedEvent</a></dt>
+      <dd><p>An external login of a member was removed. The member no longer signs in through that provider.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.MemberRegisteredEvent.html">MemberRegisteredEvent</a></dt>
+      <dd><p>A member was added to the member pool, by registering or by an administrator. Its address is not verified yet.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.MemberSessionsEndedEvent.html">MemberSessionsEndedEvent</a></dt>
+      <dd><p>Sessions of a member ended: one session by its id, or together the sessions of a sign-in or every session of the member.
+The actor of its source is the one who ended them: the member, an administrator, or the system. It never carries a token.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.MemberUpdatedEvent.html">MemberUpdatedEvent</a></dt>
+      <dd><p>A member was changed, such as its display name or its password.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.MemberVerifiedEvent.html">MemberVerifiedEvent</a></dt>
+      <dd><p>A member's email address was verified, with the link of the verification mail or by setting a password through a mailed link.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.PluginDisabledEvent.html">PluginDisabledEvent</a></dt>
+      <dd><p>A plugin was disabled for a site.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.PluginEnabledEvent.html">PluginEnabledEvent</a></dt>
+      <dd><p>A plugin was enabled for a site.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.SessionEndReasons.html">SessionEndReasons</a></dt>
+      <dd><p>The names <a class="xref" href="FluentCMS.Events.UserSessionsEndedEvent.html#FluentCMS_Events_UserSessionsEndedEvent_Reason">Reason</a> and <a class="xref" href="FluentCMS.Events.MemberSessionsEndedEvent.html#FluentCMS_Events_MemberSessionsEndedEvent_Reason">Reason</a> use.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.SettingsChangedEvent.html">SettingsChangedEvent</a></dt>
+      <dd><p>A settings area was changed.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.SiteCreatedEvent.html">SiteCreatedEvent</a></dt>
+      <dd><p>A site was created.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.SiteDeletedEvent.html">SiteDeletedEvent</a></dt>
+      <dd><p>A site was deleted. Its source names no site, since the site is gone.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.SiteUpdatedEvent.html">SiteUpdatedEvent</a></dt>
+      <dd><p>A site, or its locales, was changed.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.UserChanges.html">UserChanges</a></dt>
+      <dd><p>The names <a class="xref" href="FluentCMS.Events.UserUpdatedEvent.html#FluentCMS_Events_UserUpdatedEvent_Changes">Changes</a> uses for what changed on an admin user.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.UserCreatedEvent.html">UserCreatedEvent</a></dt>
+      <dd><p>An admin user was created.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.UserDeactivatedEvent.html">UserDeactivatedEvent</a></dt>
+      <dd><p>An admin user was deactivated. It cannot sign in, and holds no roles, until it is reactivated.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.UserLoginLinkedEvent.html">UserLoginLinkedEvent</a></dt>
+      <dd><p>An external login was linked to an admin user, so the user signs in through that provider.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.UserLoginUnlinkedEvent.html">UserLoginUnlinkedEvent</a></dt>
+      <dd><p>An external login was removed from an admin user.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.UserRoleChangedEvent.html">UserRoleChangedEvent</a></dt>
+      <dd><p>Roles were given to or taken from an admin user.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.UserSessionsEndedEvent.html">UserSessionsEndedEvent</a></dt>
+      <dd><p>Sessions of an admin user ended: one session by its id, or together the sessions of a sign-in or every session of the
+user. The actor of its source is the one who ended them: the user, an administrator, or the system. It never carries a
+token.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.UserTwoFactorResetEvent.html">UserTwoFactorResetEvent</a></dt>
+      <dd><p>An administrator reset another admin user's two-factor sign-in: its authenticator key and recovery codes are gone,
+two-factor is off and its sessions are ended. The source names the administrator.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.UserUpdatedEvent.html">UserUpdatedEvent</a></dt>
+      <dd><p>An admin user was changed, such as its email, its password or whether it must change its password.</p>
+</dd>
+    </dl>
+    <h3 id="interfaces">
+Interfaces
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.IEventBus.html">IEventBus</a></dt>
+      <dd><p>Raises events. Inside a transaction of the content service an event is held back until the outermost commit and
+never delivered if that rolls back; outside any transaction it is delivered at once. Inside any other open transaction,
+on a context of core or on a plugin's <code>PluginDbContext&lt;TPlugin&gt;</code>, the publish is refused with <code>FCMS2602</code>,
+because the end of that transaction cannot be seen: a plugin publishes after its own transaction commits. A handler that
+throws is logged and does not affect the caller.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.IEventDeadLetters.html">IEventDeadLetters</a></dt>
+      <dd><p>Lists the outbox deliveries that failed, gives them another chance, or removes them.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.IEventHandler-1.html">IEventHandler&lt;TEvent&gt;</a></dt>
+      <dd><p>Hears events of one type in this process, after the commit of the write that raised them. A handler can be lost
+to a crash; one that must not be lost implements <a class="xref" href="FluentCMS.Events.IOutboxEventHandler-1.html">IOutboxEventHandler&lt;TEvent&gt;</a> instead. Register it in the service collection,
+or with <code>cms.Events.AddHandler</code>. Handlers run in <a class="xref" href="FluentCMS.Hooks.HookOrderAttribute.html">HookOrderAttribute</a> order. The caller of the write
+waits for each one up to the host's timeout (<code>FluentCms:Events:Handlers:Timeout</code>, five seconds by default); one that
+takes longer has its token cancelled and is left to end on its own, so slow work belongs in an outbox handler or a job.
+It is built in a scope of its own, not the scope of the request that raised the event, so its scoped services are not the request's.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Events.IOutboxEventHandler-1.html">IOutboxEventHandler&lt;TEvent&gt;</a></dt>
+      <dd><p>Hears events of one type and never misses one. The event is recorded in the transaction that raised it and a job
+delivers it, so a handler runs after a crash too, at least once and possibly more than once: use
+<a class="xref" href="FluentCMS.Events.EventDelivery.html#FluentCMS_Events_EventDelivery_Key">Key</a> to ignore a repeat. Register it with <code>cms.Events.AddOutboxHandler</code>.
+On one instance, the outbox handlers of one plugin (or all of core's) are delivered one after another in the order the events were recorded, whatever their types; the handlers of different plugins run side by side.
+A failed delivery waits for its retry while later events go on, and another instance may deliver the next events of the same plugin at the same time, so do not depend on order.</p>
+</dd>
+    </dl>
+
+
+</article>
+
+        <div class="contribution d-print-none">
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

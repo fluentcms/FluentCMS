@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>0006 One GraphQL schema per instance, with permissions enforced at execution | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="0006 One GraphQL schema per instance, with permissions enforced at execution | FluentCMS ">
+      
+      
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="../toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0006-one-graphql-schema-per-instance.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="0006-one-graphql-schema-per-instance-with-permissions-enforced-at-execution">0006 One GraphQL schema per instance, with permissions enforced at execution</h1>
+
+<h2 id="status">Status</h2>
+<p>Accepted.</p>
+<h2 id="date">Date</h2>
+<p>2026-11-10</p>
+<h2 id="context">Context</h2>
+<p>The GraphQL plugin builds its schema from the content schema (<a href="https://github.com/fluentcms/FluentCMS/issues/2982">#2982</a>, section 5.3 of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/backend-technical-spec.md">backend technical specification</a>). The REST schema routes show a caller only what it may read: <code>/schema</code> leaves out a type or a field the caller may not read, so that no name of such a type shows (4.10). A GraphQL schema is a document that every query is validated against, and a client fetches it by introspection. The question is whether it follows the caller's permissions too.</p>
+<p>Options considered:</p>
+<ul>
+<li><strong>A. One schema per instance.</strong> The schema holds every content type and field that is not hidden. What a caller may read or write is decided when a query runs, by the content service, as for REST.</li>
+<li><strong>B. A schema per permission set.</strong> Each distinct set of grants gets a schema with only the types and fields it may read. A query that names anything else fails validation as an unknown field.</li>
+</ul>
+<p>Option B hides names, but:</p>
+<ul>
+<li>A grant can be limited to a site, a locale, a field list and a row rule, and a principal's set is the union of its roles' grants. The number of distinct schemas has no bound, each costs a HotChocolate schema and executor in memory, and each must be rebuilt when a role changes. A cache of them would be a new thing to evict on every instance.</li>
+<li>A persisted query, a generated client and a cached document would be valid for one caller and not for another, and would stop being valid when a role changes.</li>
+<li>A field a caller may not read would be a validation error for the whole request, where REST answers the rest of the entry.</li>
+</ul>
+<h2 id="decision">Decision</h2>
+<p>We will build one schema per instance when the host starts, and enforce permissions when a query runs: the plugin asks <code>IContentService</code> for content and <code>IContentSurface</code> for what the principal may read, and a type or a field the principal may not read is null with an error that carries the code REST gives it (<code>FCMS3104</code> for a type, <code>FCMS2202</code> for a field).</p>
+<p>Introspection therefore shows every type and field name of the schema, whatever the caller may read. Outside Development it needs a signed-in caller that holds <code>schema.read</code> in the site of the request, and it is open in Development. The schema download and the IDE of HotChocolate are not mapped.</p>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>A caller with <code>schema.read</code> sees through GraphQL introspection the names of types and fields that <code>/schema</code> would hide from it. It sees names, argument and input shapes, and no content. An operator who needs those names hidden from a role does not grant it <code>schema.read</code>, or turns the plugin off for the site.</li>
+<li>A caller without <code>schema.read</code> can still learn whether a name exists: a query that names an unknown field fails validation, and one that names a field it may not read answers null with an error. REST hides this on its content routes by answering both as an unknown field. Hidden fields are in no GraphQL type, so they stay unknown to everyone.</li>
+<li>The schema is built once, and a role change takes effect on the next request with nothing to rebuild or evict.</li>
+<li>One document is valid for every caller, so persisted queries and generated clients do not depend on who runs them.</li>
+<li>A response can be partial: the fields the principal may read are answered beside the errors of those it may not.</li>
+<li>A schema per permission set stays possible later for introspection alone, by filtering the introspection result per caller as <code>/schema</code> does, without changing execution.</li>
+</ul>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0006-one-graphql-schema-per-instance.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

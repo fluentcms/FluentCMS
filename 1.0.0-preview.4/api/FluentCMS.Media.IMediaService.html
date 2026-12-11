@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Interface IMediaService | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Interface IMediaService | FluentCMS ">
+      
+      <meta name="description" content="The assets, folders and image presets of the media plugin in the site of the current operation, for its endpoints, the media field type and other plugins. Every call but  and  checks the permission it needs (media.read, media.upload, media.update, media.delete, media.folders.manage or media.presets.manage) and throws  without it. A grant of one of them may be limited to folders, and then reaches those folders and their subfolders only. An asset or folder of another site, or outside the caller&#39;s folders, is not found. Refusals are s with the plugin&#39;s codes.">
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="FluentCMS.Media.IMediaService">
+
+
+
+  <h1 id="FluentCMS_Media_IMediaService" data-uid="FluentCMS.Media.IMediaService" class="text-break">
+    <span dir="auto">Interface IMediaService</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IMediaService.cs"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">FluentCMS</span>.<a class="xref" href="FluentCMS.Media.html">Media</a></dd></dl>
+  <dl><dt>Assembly</dt><dd>FluentCMS.Sdk.dll</dd></dl>
+  </div>
+
+  <div class="markdown summary"><p>The assets, folders and image presets of the media plugin in the site of the current operation, for its endpoints, the
+media field type and other plugins. Every call but <a class="xref" href="FluentCMS.Media.IMediaService.html#FluentCMS_Media_IMediaService_GetImageUrlAsync_FluentCMS_Media_MediaAsset_FluentCMS_Media_MediaImageOptions_System_Threading_CancellationToken_">GetImageUrlAsync(MediaAsset, MediaImageOptions?, CancellationToken)</a> and <a class="xref" href="FluentCMS.Media.IMediaService.html#FluentCMS_Media_IMediaService_DeliverAsync_System_Guid_System_Threading_CancellationToken_">DeliverAsync(Guid, CancellationToken)</a> checks the permission it needs
+(<code>media.read</code>, <code>media.upload</code>, <code>media.update</code>, <code>media.delete</code>, <code>media.folders.manage</code> or
+<code>media.presets.manage</code>) and throws <a class="xref" href="FluentCMS.Authorization.PermissionDeniedException.html">PermissionDeniedException</a> without it. A grant of one of them may be limited to folders, and then reaches those folders and their subfolders only.
+An asset or folder of another site, or outside the caller's folders, is not found. Refusals are
+<a class="xref" href="FluentCMS.Plugins.PluginException.html">PluginException</a>s with the plugin's codes.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public interface IMediaService</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="FluentCMS_Media_IMediaService_CreateFolderAsync_" data-uid="FluentCMS.Media.IMediaService.CreateFolderAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Media_IMediaService_CreateFolderAsync_System_String_System_Nullable_System_Guid__System_Threading_CancellationToken_" data-uid="FluentCMS.Media.IMediaService.CreateFolderAsync(System.String,System.Nullable{System.Guid},System.Threading.CancellationToken)">
+    <span dir="auto">CreateFolderAsync(string, Guid?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IMediaService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Creates a folder. Names are unique within their parent.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;MediaFolder&gt; CreateFolderAsync(string name, Guid? parentId, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>name</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The name.</p>
+</dd>
+    <dt><code>parentId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a>?</dt>
+    <dd><p>The parent, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> for the root.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Media.MediaFolder.html">MediaFolder</a>&gt;</dt>
+    <dd><p>The folder.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Media_IMediaService_DeleteAsync_" data-uid="FluentCMS.Media.IMediaService.DeleteAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Media_IMediaService_DeleteAsync_System_Guid_System_Boolean_System_Threading_CancellationToken_" data-uid="FluentCMS.Media.IMediaService.DeleteAsync(System.Guid,System.Boolean,System.Threading.CancellationToken)">
+    <span dir="auto">DeleteAsync(Guid, bool, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IMediaService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Deletes an asset softly: it is found no more, and the daily cleanup removes its bytes and its row once the deleted
+retention of the instance has passed. An asset that entries outside the trash refer to is refused, unless
+<code class="paramref">force</code>, which deletes it and removes every reference to it, so that the fields that held it read as empty.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task DeleteAsync(Guid id, bool force, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the asset.</p>
+</dd>
+    <dt><code>force</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd><p>Whether to delete an asset that entries refer to.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></dt>
+    <dd><p>A task that completes when the asset is deleted.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Media_IMediaService_DeleteFolderAsync_" data-uid="FluentCMS.Media.IMediaService.DeleteFolderAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Media_IMediaService_DeleteFolderAsync_System_Guid_System_Threading_CancellationToken_" data-uid="FluentCMS.Media.IMediaService.DeleteFolderAsync(System.Guid,System.Threading.CancellationToken)">
+    <span dir="auto">DeleteFolderAsync(Guid, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IMediaService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Deletes a folder that holds no folder and no asset.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task DeleteFolderAsync(Guid id, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the folder.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></dt>
+    <dd><p>A task that completes when the folder is deleted.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Media_IMediaService_DeletePresetAsync_" data-uid="FluentCMS.Media.IMediaService.DeletePresetAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Media_IMediaService_DeletePresetAsync_System_String_System_Threading_CancellationToken_" data-uid="FluentCMS.Media.IMediaService.DeletePresetAsync(System.String,System.Threading.CancellationToken)">
+    <span dir="auto">DeletePresetAsync(string, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IMediaService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Deletes a preset of the site. It needs <code>media.presets.manage</code> without a folder limit.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task DeletePresetAsync(string name, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>name</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The name.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></dt>
+    <dd><p>A task that completes when the preset is deleted.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Media_IMediaService_DeliverAsync_" data-uid="FluentCMS.Media.IMediaService.DeliverAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Media_IMediaService_DeliverAsync_System_Guid_System_Threading_CancellationToken_" data-uid="FluentCMS.Media.IMediaService.DeliverAsync(System.Guid,System.Threading.CancellationToken)">
+    <span dir="auto">DeliverAsync(Guid, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IMediaService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Reads an asset for the Delivery API, with its alternative text and caption in the locale of the operation. A public
+asset is read by any caller, with its URLs; a private one only by a caller whose <code>media.read</code> reaches its folder,
+and without URLs. Any other asset is not found.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;MediaDelivery&gt; DeliverAsync(Guid id, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the asset.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Media.MediaDelivery.html">MediaDelivery</a>&gt;</dt>
+    <dd><p>The asset and its URLs.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Media_IMediaService_GetAsync_" data-uid="FluentCMS.Media.IMediaService.GetAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Media_IMediaService_GetAsync_System_Guid_System_Threading_CancellationToken_" data-uid="FluentCMS.Media.IMediaService.GetAsync(System.Guid,System.Threading.CancellationToken)">
+    <span dir="auto">GetAsync(Guid, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IMediaService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Reads an asset, with its alternative text and caption in the locale of the operation.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;MediaAsset&gt; GetAsync(Guid id, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the asset.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Media.MediaAsset.html">MediaAsset</a>&gt;</dt>
+    <dd><p>The asset.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Plugins.PluginException.html">PluginException</a></dt>
+    <dd><p>No such asset is found in the site or the caller's folders, with the media plugin's code for it, as for every member that names an asset.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="FluentCMS_Media_IMediaService_GetDownloadUrlAsync_" data-uid="FluentCMS.Media.IMediaService.GetDownloadUrlAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Media_IMediaService_GetDownloadUrlAsync_System_Guid_System_Threading_CancellationToken_" data-uid="FluentCMS.Media.IMediaService.GetDownloadUrlAsync(System.Guid,System.Threading.CancellationToken)">
+    <span dir="auto">GetDownloadUrlAsync(Guid, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IMediaService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Builds a short-lived signed URL of the original file of an asset, private or public,
+<code>/media/{id}/original/{fileName}?exp=&amp;sig=</code>, relative to the base of the CMS. It needs <code>media.read</code> in the
+asset's folder. The URL lives for the <code>DownloadUrlSeconds</code> of the site's media settings, and serves the file of
+the asset as it is when the URL is used.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;MediaDownloadUrl&gt; GetDownloadUrlAsync(Guid id, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the asset.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Media.MediaDownloadUrl.html">MediaDownloadUrl</a>&gt;</dt>
+    <dd><p>The URL and when it expires.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Media_IMediaService_GetImageUrlAsync_" data-uid="FluentCMS.Media.IMediaService.GetImageUrlAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Media_IMediaService_GetImageUrlAsync_FluentCMS_Media_MediaAsset_FluentCMS_Media_MediaImageOptions_System_Threading_CancellationToken_" data-uid="FluentCMS.Media.IMediaService.GetImageUrlAsync(FluentCMS.Media.MediaAsset,FluentCMS.Media.MediaImageOptions,System.Threading.CancellationToken)">
+    <span dir="auto">GetImageUrlAsync(MediaAsset, MediaImageOptions?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IMediaService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Builds the signed URL of a transform of an image, <code>/media/{id}/{fileName}?…&amp;sig=</code>, relative to the base of
+the CMS. It checks no permission and reads no asset: the URL serves only an asset that is public and not deleted,
+and only within the limits of the site's media settings, which the request checks.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;string&gt; GetImageUrlAsync(MediaAsset asset, MediaImageOptions? options = null, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>asset</code> <a class="xref" href="FluentCMS.Media.MediaAsset.html">MediaAsset</a></dt>
+    <dd><p>The asset, whose id and file name the URL carries.</p>
+</dd>
+    <dt><code>options</code> <a class="xref" href="FluentCMS.Media.MediaImageOptions.html">MediaImageOptions</a></dt>
+    <dd><p>The parameters, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> for the image as it is.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
+    <dd><p>The URL, signed with the instance's signing key.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Media_IMediaService_GetUsageAsync_" data-uid="FluentCMS.Media.IMediaService.GetUsageAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Media_IMediaService_GetUsageAsync_System_Guid_System_Threading_CancellationToken_" data-uid="FluentCMS.Media.IMediaService.GetUsageAsync(System.Guid,System.Threading.CancellationToken)">
+    <span dir="auto">GetUsageAsync(Guid, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IMediaService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Lists the fields, blocks and rich text of entries outside the trash that refer to an asset. It needs <code>media.read</code>,
+and leaves out the entries, locales and fields the caller may not read.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;IReadOnlyList&lt;ContentReference&gt;&gt; GetUsageAsync(Guid id, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the asset.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="FluentCMS.Content.ContentReference.html">ContentReference</a>&gt;&gt;</dt>
+    <dd><p>The references.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Media_IMediaService_ListAsync_" data-uid="FluentCMS.Media.IMediaService.ListAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Media_IMediaService_ListAsync_FluentCMS_Media_MediaQuery_System_Threading_CancellationToken_" data-uid="FluentCMS.Media.IMediaService.ListAsync(FluentCMS.Media.MediaQuery,System.Threading.CancellationToken)">
+    <span dir="auto">ListAsync(MediaQuery, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IMediaService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Lists the assets the caller may read, newest first.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;PagedResult&lt;MediaAsset&gt;&gt; ListAsync(MediaQuery query, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>query</code> <a class="xref" href="FluentCMS.Media.MediaQuery.html">MediaQuery</a></dt>
+    <dd><p>The filters and the page.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Content.PagedResult-1.html">PagedResult</a>&lt;<a class="xref" href="FluentCMS.Media.MediaAsset.html">MediaAsset</a>&gt;&gt;</dt>
+    <dd><p>The page, with the total.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Media_IMediaService_ListFoldersAsync_" data-uid="FluentCMS.Media.IMediaService.ListFoldersAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Media_IMediaService_ListFoldersAsync_System_Threading_CancellationToken_" data-uid="FluentCMS.Media.IMediaService.ListFoldersAsync(System.Threading.CancellationToken)">
+    <span dir="auto">ListFoldersAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IMediaService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Lists the folders the caller may read, by name within their parent.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;IReadOnlyList&lt;MediaFolder&gt;&gt; ListFoldersAsync(CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="FluentCMS.Media.MediaFolder.html">MediaFolder</a>&gt;&gt;</dt>
+    <dd><p>The folders.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Media_IMediaService_ListPresetsAsync_" data-uid="FluentCMS.Media.IMediaService.ListPresetsAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Media_IMediaService_ListPresetsAsync_System_Threading_CancellationToken_" data-uid="FluentCMS.Media.IMediaService.ListPresetsAsync(System.Threading.CancellationToken)">
+    <span dir="auto">ListPresetsAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IMediaService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Lists the presets of the site, by name. It needs <code>media.read</code>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;IReadOnlyList&lt;MediaPreset&gt;&gt; ListPresetsAsync(CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="FluentCMS.Media.MediaPreset.html">MediaPreset</a>&gt;&gt;</dt>
+    <dd><p>The presets.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Media_IMediaService_MoveAsync_" data-uid="FluentCMS.Media.IMediaService.MoveAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Media_IMediaService_MoveAsync_System_Guid_System_Nullable_System_Guid__System_Threading_CancellationToken_" data-uid="FluentCMS.Media.IMediaService.MoveAsync(System.Guid,System.Nullable{System.Guid},System.Threading.CancellationToken)">
+    <span dir="auto">MoveAsync(Guid, Guid?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IMediaService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Moves an asset to another folder. It needs <code>media.update</code> in both folders.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;MediaAsset&gt; MoveAsync(Guid id, Guid? folderId, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the asset.</p>
+</dd>
+    <dt><code>folderId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a>?</dt>
+    <dd><p>The folder, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> for the root.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Media.MediaAsset.html">MediaAsset</a>&gt;</dt>
+    <dd><p>The asset as it is now.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Media_IMediaService_MoveFolderAsync_" data-uid="FluentCMS.Media.IMediaService.MoveFolderAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Media_IMediaService_MoveFolderAsync_System_Guid_System_Nullable_System_Guid__System_Threading_CancellationToken_" data-uid="FluentCMS.Media.IMediaService.MoveFolderAsync(System.Guid,System.Nullable{System.Guid},System.Threading.CancellationToken)">
+    <span dir="auto">MoveFolderAsync(Guid, Guid?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IMediaService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Moves a folder, with its subfolders and assets, under another parent, which must not be inside it.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;MediaFolder&gt; MoveFolderAsync(Guid id, Guid? parentId, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the folder.</p>
+</dd>
+    <dt><code>parentId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a>?</dt>
+    <dd><p>The new parent, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> for the root.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Media.MediaFolder.html">MediaFolder</a>&gt;</dt>
+    <dd><p>The folder as it is now.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Media_IMediaService_OpenImageAsync_" data-uid="FluentCMS.Media.IMediaService.OpenImageAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Media_IMediaService_OpenImageAsync_System_Guid_FluentCMS_Media_MediaImageOptions_System_Threading_CancellationToken_" data-uid="FluentCMS.Media.IMediaService.OpenImageAsync(System.Guid,FluentCMS.Media.MediaImageOptions,System.Threading.CancellationToken)">
+    <span dir="auto">OpenImageAsync(Guid, MediaImageOptions, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IMediaService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Opens a copy of an image for code that runs in the host and needs its pixels, such as a plugin that describes the
+image: decoded, resized as the parameters say and encoded again without its metadata. It needs <code>media.read</code> in
+the asset's folder, reads a private asset too, and is held to the limits of the site's media settings.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;MediaImage&gt; OpenImageAsync(Guid id, MediaImageOptions options, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the asset, an image the image processor reads.</p>
+</dd>
+    <dt><code>options</code> <a class="xref" href="FluentCMS.Media.MediaImageOptions.html">MediaImageOptions</a></dt>
+    <dd><p>The size, quality and type of the copy. A preset is not taken.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Media.MediaImage.html">MediaImage</a>&gt;</dt>
+    <dd><p>The copy, whose stream the caller disposes.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Media_IMediaService_RenameFolderAsync_" data-uid="FluentCMS.Media.IMediaService.RenameFolderAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Media_IMediaService_RenameFolderAsync_System_Guid_System_String_System_Threading_CancellationToken_" data-uid="FluentCMS.Media.IMediaService.RenameFolderAsync(System.Guid,System.String,System.Threading.CancellationToken)">
+    <span dir="auto">RenameFolderAsync(Guid, string, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IMediaService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Renames a folder.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;MediaFolder&gt; RenameFolderAsync(Guid id, string name, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the folder.</p>
+</dd>
+    <dt><code>name</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The new name.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Media.MediaFolder.html">MediaFolder</a>&gt;</dt>
+    <dd><p>The folder as it is now.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Media_IMediaService_ReplaceAsync_" data-uid="FluentCMS.Media.IMediaService.ReplaceAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Media_IMediaService_ReplaceAsync_System_Guid_FluentCMS_Media_MediaUploadFile_System_Threading_CancellationToken_" data-uid="FluentCMS.Media.IMediaService.ReplaceAsync(System.Guid,FluentCMS.Media.MediaUploadFile,System.Threading.CancellationToken)">
+    <span dir="auto">ReplaceAsync(Guid, MediaUploadFile, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IMediaService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Replaces the file of an asset. It needs <code>media.update</code>. The new file passes the checks of an upload, and its name,
+type, size, checksum and image size replace those of the old one; the id, the metadata and the references stay, and
+the variants of the old file are removed, so that the next transform reads the new one.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;MediaAsset&gt; ReplaceAsync(Guid id, MediaUploadFile file, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the asset.</p>
+</dd>
+    <dt><code>file</code> <a class="xref" href="FluentCMS.Media.MediaUploadFile.html">MediaUploadFile</a></dt>
+    <dd><p>The new file.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Media.MediaAsset.html">MediaAsset</a>&gt;</dt>
+    <dd><p>The asset as it is now.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Media_IMediaService_RequireUpdateAsync_" data-uid="FluentCMS.Media.IMediaService.RequireUpdateAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Media_IMediaService_RequireUpdateAsync_System_Guid_System_Threading_CancellationToken_" data-uid="FluentCMS.Media.IMediaService.RequireUpdateAsync(System.Guid,System.Threading.CancellationToken)">
+    <span dir="auto">RequireUpdateAsync(Guid, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IMediaService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Checks that the caller may change the metadata of an asset, as <a class="xref" href="FluentCMS.Media.IMediaService.html#FluentCMS_Media_IMediaService_UpdateAsync_System_Guid_FluentCMS_Media_MediaAssetChanges_System_Threading_CancellationToken_">UpdateAsync(Guid, MediaAssetChanges, CancellationToken)</a> checks it, and writes nothing:
+for code that suggests a change, such as an alternative text, that the caller saves itself. It refuses as
+<a class="xref" href="FluentCMS.Media.IMediaService.html#FluentCMS_Media_IMediaService_UpdateAsync_System_Guid_FluentCMS_Media_MediaAssetChanges_System_Threading_CancellationToken_">UpdateAsync(Guid, MediaAssetChanges, CancellationToken)</a> refuses: without <code>media.update</code> in the site, and for an asset that is not found, which
+includes one in the bin and one outside the folders of a limited grant. The default refuses every call, so that an
+implementation that does not make the check answers no caller as allowed.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task RequireUpdateAsync(Guid id, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the asset.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></dt>
+    <dd><p>A task that completes when the caller may update the asset.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.notsupportedexception">NotSupportedException</a></dt>
+    <dd><p>The implementation does not make the check.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="FluentCMS_Media_IMediaService_SetPresetAsync_" data-uid="FluentCMS.Media.IMediaService.SetPresetAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Media_IMediaService_SetPresetAsync_System_String_FluentCMS_Media_MediaImageOptions_System_Threading_CancellationToken_" data-uid="FluentCMS.Media.IMediaService.SetPresetAsync(System.String,FluentCMS.Media.MediaImageOptions,System.Threading.CancellationToken)">
+    <span dir="auto">SetPresetAsync(string, MediaImageOptions, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IMediaService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Creates or replaces a preset of the site. It needs <code>media.presets.manage</code> without a folder limit, and the
+parameters must be within the limits of the site's media settings.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;MediaPreset&gt; SetPresetAsync(string name, MediaImageOptions options, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>name</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The name, of lower-case letters, digits and hyphens.</p>
+</dd>
+    <dt><code>options</code> <a class="xref" href="FluentCMS.Media.MediaImageOptions.html">MediaImageOptions</a></dt>
+    <dd><p>The parameters, without a preset.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Media.MediaPreset.html">MediaPreset</a>&gt;</dt>
+    <dd><p>The preset as it is now.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Media_IMediaService_UpdateAsync_" data-uid="FluentCMS.Media.IMediaService.UpdateAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Media_IMediaService_UpdateAsync_System_Guid_FluentCMS_Media_MediaAssetChanges_System_Threading_CancellationToken_" data-uid="FluentCMS.Media.IMediaService.UpdateAsync(System.Guid,FluentCMS.Media.MediaAssetChanges,System.Threading.CancellationToken)">
+    <span dir="auto">UpdateAsync(Guid, MediaAssetChanges, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IMediaService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Changes the metadata of an asset; the alternative text and caption are those of the locale of the operation.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;MediaAsset&gt; UpdateAsync(Guid id, MediaAssetChanges changes, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the asset.</p>
+</dd>
+    <dt><code>changes</code> <a class="xref" href="FluentCMS.Media.MediaAssetChanges.html">MediaAssetChanges</a></dt>
+    <dd><p>The changes; what is left out stays.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Media.MediaAsset.html">MediaAsset</a>&gt;</dt>
+    <dd><p>The asset as it is now.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Media_IMediaService_UploadAsync_" data-uid="FluentCMS.Media.IMediaService.UploadAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Media_IMediaService_UploadAsync_FluentCMS_Media_MediaUpload_System_Threading_CancellationToken_" data-uid="FluentCMS.Media.IMediaService.UploadAsync(FluentCMS.Media.MediaUpload,System.Threading.CancellationToken)">
+    <span dir="auto">UploadAsync(MediaUpload, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IMediaService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Stores files as new assets, all of them or none. Each file's type is read from its bytes, never from its name, and must
+be on the site's allow-list; executables are always refused, and an SVG is sanitised or refused as the site's media
+settings say. Size, SHA-256 checksum, and the width and height of images are read on the way.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;IReadOnlyList&lt;MediaAsset&gt;&gt; UploadAsync(MediaUpload upload, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>upload</code> <a class="xref" href="FluentCMS.Media.MediaUpload.html">MediaUpload</a></dt>
+    <dd><p>The files and the folder they go to.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="FluentCMS.Media.MediaAsset.html">MediaAsset</a>&gt;&gt;</dt>
+    <dd><p>The new assets, in the order of the files.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IMediaService.cs" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

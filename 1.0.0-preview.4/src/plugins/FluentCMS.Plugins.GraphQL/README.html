@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>FluentCMS.Plugins.GraphQL | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="FluentCMS.Plugins.GraphQL | FluentCMS ">
+      
+      
+      <link rel="icon" href="../../../resources/icon.png">
+      <link rel="stylesheet" href="../../../public/docfx.min.css">
+      <link rel="stylesheet" href="../../../public/main.css">
+      <meta name="docfx:navrel" content="../../../toc.html">
+      <meta name="docfx:tocrel" content="../../../guides/toc.html">
+      
+      <meta name="docfx:rel" content="../../../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/src/plugins/FluentCMS.Plugins.GraphQL/README.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../../../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../../../index.html">
+            <img id="logo" class="svg" src="../../../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="fluentcmspluginsgraphql">FluentCMS.Plugins.GraphQL</h1>
+
+<p>GraphQL as a second surface over the services of the REST APIs: one endpoint, <code>/graphql</code>, whose schema is built from the content schema when the host starts. Every read and write goes through <code>IContentService</code>, so permissions, row rules, field limits, validation, versions, events and the activity log are those of REST. Section 5.3 of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/backend-technical-spec.md">backend technical specification</a> has the full design, and <a href="../../../decisions/0006-one-graphql-schema-per-instance.html">ADR 0006</a> the choice of one schema per instance.</p>
+<p>A host adds the plugin with <code>cms.AddPlugin&lt;GraphQLPlugin&gt;()</code>, or by referencing the package, which is discovered. It builds on <a href="https://chillicream.com/docs/hotchocolate">HotChocolate</a> 16, and its schema is named <code>FluentCMS</code>, so a host with a HotChocolate schema of its own keeps the default one.</p>
+<h2 id="settings">Settings</h2>
+<p>The options are in <code>FluentCms:GraphQL</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MaxDepth</code></td>
+<td><code>12</code></td>
+<td>The deepest a query may nest its fields. Introspection fields are not counted.</td>
+</tr>
+<tr>
+<td><code>MaxFieldCost</code></td>
+<td><code>1000</code></td>
+<td>The most a query may cost by HotChocolate's cost analysis. A root field costs 10 and a populated relation or media field 1 for each entry of the page above it, by the <code>pageSize</code> sent, as a variable too. Every other field, <code>total</code> among them, costs nothing.</td>
+</tr>
+<tr>
+<td><code>MaxTypeCost</code></td>
+<td><code>1000</code></td>
+<td>The most objects a query may return, by the same analysis.</td>
+</tr>
+<tr>
+<td><code>MaxRequestSize</code></td>
+<td><code>262144</code></td>
+<td>The body of a request, in bytes, refused with 413 and <code>FCMS3111</code>; a body sent in chunks is read up to it before the query is parsed. <code>FluentCms:Limits:MaxBodySize</code> still caps it.</td>
+</tr>
+<tr>
+<td><code>ExecutionTimeout</code></td>
+<td><code>00:00:30</code></td>
+<td>How long a request may run.</td>
+</tr>
+<tr>
+<td><code>OpenIntrospection</code></td>
+<td>unset</td>
+<td>Whether any caller may introspect the schema. Unset, it is open in Development, and elsewhere needs a signed-in caller with <code>schema.read</code>.</td>
+</tr>
+<tr>
+<td><code>PersistedQueries</code></td>
+<td>unset</td>
+<td>A folder of query files, each named <code>{id}.graphql</code>. A relative path is under the content root.</td>
+</tr>
+<tr>
+<td><code>OnlyPersisted</code></td>
+<td><code>false</code></td>
+<td>Refuses every query that is not in the folder.</td>
+</tr>
+</tbody>
+</table>
+<p>The page size and the populate depth are those of REST, in <code>FluentCms:Query</code>. Options that are not valid, a folder that does not exist and two content types that would share a GraphQL name stop the host (<code>FCMS1640</code>, <code>FCMS1641</code>).</p>
+<h2 id="the-schema">The schema</h2>
+<table>
+<thead>
+<tr>
+<th>Content schema</th>
+<th>GraphQL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Content type <code>site-settings</code></td>
+<td>Object type <code>SiteSettings</code>, with <code>id</code>, <code>status</code>, <code>locale</code>, <code>version</code>, <code>createdAt</code>, <code>updatedAt</code> and <code>publishedAt</code> beside its fields</td>
+</tr>
+<tr>
+<td>Component <code>seo</code></td>
+<td>Object type <code>SeoComponent</code></td>
+</tr>
+<tr>
+<td>Block <code>hero</code></td>
+<td>Object type <code>HeroBlock</code></td>
+</tr>
+<tr>
+<td>Blocks field <code>sections</code> of <code>article</code></td>
+<td>A list of the union <code>ArticleSectionsBlock</code></td>
+</tr>
+<tr>
+<td>Select field <code>category</code> of <code>article</code></td>
+<td>Enum <code>ArticleCategory</code>, each option as an upper-case value (<code>release-notes</code> is <code>RELEASE_NOTES</code>)</td>
+</tr>
+<tr>
+<td>Relation</td>
+<td>The target's object type, or a list of it</td>
+</tr>
+<tr>
+<td>Rich text</td>
+<td>The scalar <code>JSON</code>: the document, or HTML or Markdown text with <code>richText: HTML</code> or <code>MARKDOWN</code> on the root field</td>
+</tr>
+<tr>
+<td>Media, and any other field type a plugin stores as a reference</td>
+<td>The scalar <code>JSON</code>: what the Delivery API answers for the asset, populated when the field is selected</td>
+</tr>
+<tr>
+<td><code>json</code></td>
+<td>The scalar <code>JSON</code></td>
+</tr>
+<tr>
+<td>Numbers, dates and text</td>
+<td><code>Long</code>, <code>Decimal</code>, <code>Boolean</code>, <code>DateTime</code>, <code>Date</code>, <code>ID</code> and <code>String</code>, by the JSON schema the field type gives the OpenAPI document</td>
+</tr>
+</tbody>
+</table>
+<p>A hidden field is in no type, and a read-only field in no input. A select whose options cannot be enum values is a <code>String</code>. A relation inside a block or a repeated component is an <code>EntryReference</code>, its <code>id</code> and <code>type</code>, since those are stored whole and never populated. Reverse relations are metadata only, as in REST, and have no field.</p>
+<h2 id="queries">Queries</h2>
+<p>A collection has a list field and a single field, and a singleton one field:</p>
+<pre><code class="lang-graphql">{
+  articleList(
+    filter: { category: { eq: NEWS }, author: { where: { name: { contains: &quot;ada&quot; } } } }
+    sort: [{ field: PUBLISHED_ON, direction: DESC }]
+    pageSize: 10
+    locale: &quot;fr&quot;
+  ) {
+    total
+    nextCursor
+    items { id title author { name avatar } sections { ... on HeroBlock { heading image } } }
+  }
+  article(slug: &quot;welcome-to-fluentcms&quot;) { title body }
+  siteSettings { tagline }
+}
+</code></pre>
+<ul>
+<li><strong>Arguments.</strong> <code>locale</code>, <code>status</code> (<code>PUBLISHED</code>, the default, or <code>DRAFT</code>), <code>fallback</code> (<code>CHAIN</code> or <code>NONE</code>) and <code>richText</code> are those of REST. A field reads one locale; read another under an alias. Without <code>locale</code> it is the locale of the request, from <code>X-Cms-Locale</code> or the site.</li>
+<li><strong>Filters</strong> mirror the REST operators (<code>eq ne in nin lt lte gt gte between contains startsWith null notNull</code>, and <code>hasBlock</code> on a block list) with <code>and</code>, <code>or</code> and <code>not</code>, and build the AST the bracket parser builds. A single component nests its fields (<code>seo: { metaTitle: { startsWith: &quot;T&quot; } }</code> is <code>filter[seo.metaTitle][startsWith]=T</code>), and a relation takes the id of its target (<code>eq</code>, <code>in</code>) or the target's own fields under <code>where</code> (<code>filter[author.name]</code>). A field named <code>and</code>, <code>or</code> or <code>not</code> cannot be filtered here.</li>
+<li><strong>Sort</strong> takes the sortable fields of the type and <code>ID</code>, <code>CREATED_AT</code>, <code>UPDATED_AT</code> and <code>PUBLISHED_AT</code>.</li>
+<li><strong>Pagination</strong> is REST's: <code>page</code> or <code>offset</code> with <code>pageSize</code>, or <code>cursor</code> with the <code>nextCursor</code> of the page before. <code>total</code> runs its count only when it is selected. <code>searchTruncated</code> is true when <code>search</code> returned the most matches the search index gives (<code>FluentCms:Query:MaxSearchResults</code>), so that entries beyond them may be missing from the list and its total, as REST's <code>searchTruncated</code>. A page over <code>FluentCms:Query:MaxPageSize</code> is refused with <code>FCMS2207</code>, as in REST.</li>
+<li><strong>Single entries</strong> are read by <code>id</code> or by one unique field, such as <code>slug</code>. An entry that is not there is null.</li>
+<li><strong>Population</strong> follows the selection: a relation whose fields are selected is populated with those fields, a level at a time, and a media field, a block list and a repeated component with the references inside them. A selection deeper than <code>FluentCms:Query:MaxPopulateDepth</code> is refused with <code>FCMS2207</code> before anything runs. A relation selected for its <code>id</code> alone costs no read.</li>
+</ul>
+<h2 id="mutations">Mutations</h2>
+<p>Each content type has <code>create</code>, <code>update</code>, <code>delete</code>, <code>publish</code> and <code>unpublish</code>:</p>
+<pre><code class="lang-graphql">mutation {
+  createArticle(input: { title: &quot;Hello&quot;, slug: &quot;hello&quot;, author: &quot;0192f2a4-...&quot;, category: NEWS, sections: [{ type: &quot;quote&quot;, text: &quot;Hi&quot; }] }) { id version }
+  updateArticle(id: &quot;0192f2a4-...&quot;, expectedVersion: 1, input: { title: &quot;Hello again&quot; }) { version }
+  publishArticle(id: &quot;0192f2a4-...&quot;) { entry { status } warnings { code path message } }
+}
+</code></pre>
+<ul>
+<li><code>update</code> is a merge patch, as <code>PATCH</code> on the Management API: a field the input leaves out keeps its value and <code>null</code> clears it. <code>expectedVersion</code> is required, and <code>0</code> adds a locale the entry does not have. A stale version is refused with <code>FCMS3105</code>, with the current entry in <code>extensions.current</code>.</li>
+<li>A relation and a media field are written as ids, and a block list as JSON, each block an object with its <code>type</code>, since a GraphQL input cannot be a union.</li>
+<li><code>delete</code> moves the entry to the trash and answers its id. <code>locale</code> names the locale of a write.</li>
+<li>A write answers the entry it wrote. A selection that goes into a relation or a media field reads it again, as a draft, with that population; one deeper than <code>MaxPopulateDepth</code> is refused with <code>FCMS2207</code> before anything is written. If that read fails after the write, for instance over <code>FluentCms:Query:MaxPopulatedEntries</code>, the write stands: the entry is answered, and each field the read was to populate is null with the error at its path.</li>
+<li>Scheduling, versions, bulk writes, the trash and discarding a draft stay with the Management API. Subscriptions and uploads are not served.</li>
+</ul>
+<h2 id="who-may-do-what">Who may do what</h2>
+<p>The request is authenticated as the REST APIs authenticate it, with a bearer token or an API key, and an anonymous caller is the Public role of its site. The content service decides the rest:</p>
+<ul>
+<li>A Delivery key or an anonymous caller reads published entries only (<code>FCMS2209</code> for a draft) and is refused every mutation (<code>FCMS3103</code>, or <code>FCMS3102</code> when not signed in).</li>
+<li>A Preview key or the <code>draft</code> scope reads drafts. A principal with the <code>management</code> scope runs the mutations its roles allow.</li>
+<li>A media field, and an image of rich text, show to a caller without the <code>management</code> scope (an anonymous caller, a Delivery or Preview key, a preview token) a public asset of the site's library, as the Delivery API shows it, and never a private one. A caller with the scope sees the assets its <code>media.read</code> reaches, as on the Management API. Where the media plugin is disabled for the site, no asset shows.</li>
+<li>A type the principal may not read is null with <code>FCMS3104</code>, and a field it may not read is null with <code>FCMS2202</code>, each reported once in a response. The rest of the response is answered.</li>
+</ul>
+<p>The endpoint takes the Management rate limit for a caller with the <code>management</code> scope and the Delivery rate limit for any other, in buckets of its own, and is never in the output cache. Where the plugin is disabled for a site, <code>/graphql</code> answers 404 (<code>FCMS1550</code>).</p>
+<h2 id="errors">Errors</h2>
+<p>A refusal of the content service is a GraphQL error at the path of its field, with what REST answers in <code>extensions</code>:</p>
+<pre><code class="lang-json">{
+  &quot;message&quot;: &quot;The page size must be between 1 and 100.&quot;,
+  &quot;path&quot;: [&quot;articleList&quot;],
+  &quot;extensions&quot;: { &quot;code&quot;: &quot;FCMS2207&quot;, &quot;status&quot;: 400, &quot;errors&quot;: [{ &quot;path&quot;: &quot;pageSize&quot;, &quot;code&quot;: &quot;FCMS2207&quot;, &quot;message&quot;: &quot;...&quot; }] }
+}
+</code></pre>
+<p><code>errors</code> holds the validation errors with the path of each field, and <code>current</code> the current entry of a version conflict. No response carries a stack trace; an unexpected failure is <code>FCMS3199</code> with status 500 and is logged (event id 9321), at a root field and below it alike, such as a stored value that does not read as the scalar of its field, which is then null at its own path while the fields beside it are answered.</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FCMS1640</code></td>
+<td>Options that are not valid, or a persisted queries folder that does not exist (stops the host)</td>
+</tr>
+<tr>
+<td><code>FCMS1641</code></td>
+<td>Two names of the content schema give one GraphQL name, or a sortable field's name gives no sort value, such as <code>null</code> (stops the host)</td>
+</tr>
+<tr>
+<td><code>FCMS1642</code></td>
+<td>A single entry named by no argument, or by more than one</td>
+</tr>
+<tr>
+<td><code>FCMS1643</code></td>
+<td>Introspection is not allowed to the caller</td>
+</tr>
+<tr>
+<td><code>FCMS1644</code></td>
+<td>The query nests deeper than <code>MaxDepth</code>, or an introspection goes deeper than HotChocolate's introspection depth rule allows</td>
+</tr>
+<tr>
+<td><code>FCMS1645</code></td>
+<td>The query costs more than <code>MaxFieldCost</code> or <code>MaxTypeCost</code></td>
+</tr>
+<tr>
+<td><code>FCMS1646</code></td>
+<td><code>OnlyPersisted</code> is on and the query is not in the folder</td>
+</tr>
+<tr>
+<td><code>FCMS1647</code></td>
+<td>No persisted query has the id</td>
+</tr>
+<tr>
+<td><code>FCMS1648</code></td>
+<td>The request ran longer than <code>ExecutionTimeout</code></td>
+</tr>
+</tbody>
+</table>
+<p>A query over the depth or the cost limit is refused before any field runs. Log event ids 9320 to 9329: 9320 the schema at start, 9321 a field that failed unexpectedly, 9322 a request refused by a limit.</p>
+<h2 id="introspection">Introspection</h2>
+<p>The schema is one per instance, so introspection names every type and field, whatever the caller may read of them. It is open in Development. Elsewhere it needs a signed-in caller that holds <code>schema.read</code> in the site of the request, and any other caller gets <code>FCMS1643</code>, over <code>GET</code> and from a persisted query as over <code>POST</code>. The schema download of HotChocolate and its IDE are not mapped.</p>
+<p><code>MaxDepth</code> does not count the fields of introspection, so a caller that may introspect is held by HotChocolate's introspection depth rule, which bounds how deep the recursive fields of <code>__Type</code>, such as <code>fields</code> and <code>ofType</code>, nest; a query over it is refused with <code>FCMS1644</code>.</p>
+<h2 id="persisted-queries">Persisted queries</h2>
+<p>With <code>PersistedQueries</code>, a request names a query of the folder by its id, the file name without <code>.graphql</code>:</p>
+<pre><code class="lang-json">{ &quot;id&quot;: &quot;articles&quot;, &quot;variables&quot;: { &quot;locale&quot;: &quot;fr&quot; } }
+</code></pre>
+<p>The files are read once, at start. With <code>OnlyPersisted</code>, a request that carries a query of its own is refused (<code>FCMS1646</code>).</p>
+<h2 id="adding-types-from-a-plugin">Adding types from a plugin</h2>
+<p>A plugin that references this package adds types and fields with <code>IGraphQLSchemaContributor</code>, registered as a singleton:</p>
+<pre><code class="lang-csharp">public sealed class ShopSchema : IGraphQLSchemaContributor
+{
+    public void Configure(ISchemaBuilder schema)
+    {
+        schema.AddType(new ObjectType&lt;Basket&gt;());
+        schema.AddType(new ObjectTypeExtension(query =&gt;
+        {
+            query.Name(&quot;Query&quot;);
+            query.Field(&quot;basket&quot;).Type&lt;ObjectType&lt;Basket&gt;&gt;().Resolve(context =&gt; context.Service&lt;Baskets&gt;().CurrentAsync(context.RequestAborted));
+        }));
+    }
+}
+
+plugin.Services.AddSingleton&lt;IGraphQLSchemaContributor, ShopSchema&gt;();
+</code></pre>
+<p>A contributed resolver runs inside the operation of the request and checks its own permissions with <code>IPermissionChecker</code>.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/src/plugins/FluentCMS.Plugins.GraphQL/README.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Interface IPluginServiceBuilder | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Interface IPluginServiceBuilder | FluentCMS ">
+      
+      <meta name="description" content="What a plugin adds to while the host is set up, in . Core implements it; a plugin only calls it. Tables and endpoints are added through the extension methods of FluentCMS.Plugins.Abstractions.">
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="FluentCMS.Plugins.IPluginServiceBuilder">
+
+
+
+  <h1 id="FluentCMS_Plugins_IPluginServiceBuilder" data-uid="FluentCMS.Plugins.IPluginServiceBuilder" class="text-break">
+    <span dir="auto">Interface IPluginServiceBuilder</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Plugins/IPluginServiceBuilder.cs"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">FluentCMS</span>.<a class="xref" href="FluentCMS.Plugins.html">Plugins</a></dd></dl>
+  <dl><dt>Assembly</dt><dd>FluentCMS.Sdk.dll</dd></dl>
+  </div>
+
+  <div class="markdown summary"><p>What a plugin adds to while the host is set up, in <a class="xref" href="FluentCMS.Plugins.IPlugin.html#FluentCMS_Plugins_IPlugin_ConfigureServices_FluentCMS_Plugins_IPluginServiceBuilder_">ConfigureServices(IPluginServiceBuilder)</a>. Core implements it; a plugin
+only calls it. Tables and endpoints are added through the extension methods of <code>FluentCMS.Plugins.Abstractions</code>.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public interface IPluginServiceBuilder</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="FluentCMS_Plugins_IPluginServiceBuilder_Name_" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.Name*" data-overload></a>
+
+  <h3 id="FluentCMS_Plugins_IPluginServiceBuilder_Name" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.Name">
+    <span dir="auto">Name</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Plugins/IPluginServiceBuilder.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The name of the plugin, from its <a class="xref" href="FluentCMS.Plugins.FluentCmsPluginAttribute.html">FluentCmsPluginAttribute</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">string Name { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Plugins_IPluginServiceBuilder_Providers_" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.Providers*" data-overload></a>
+
+  <h3 id="FluentCMS_Plugins_IPluginServiceBuilder_Providers" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.Providers">
+    <span dir="auto">Providers</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Plugins/IPluginServiceBuilder.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The provider slots, to replace one such as <a class="xref" href="FluentCMS.Providers.IEmailSender.html">IEmailSender</a> whatever the order of registration.
+The host's choice wins over a plugin's, and two plugins that replace one slot stop the host unless the host chooses.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">IProviderSlots Providers { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Providers.IProviderSlots.html">IProviderSlots</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Plugins_IPluginServiceBuilder_Services_" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.Services*" data-overload></a>
+
+  <h3 id="FluentCMS_Plugins_IPluginServiceBuilder_Services" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.Services">
+    <span dir="auto">Services</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Plugins/IPluginServiceBuilder.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The services of the host. A service the plugin adds here is added before those of core, so it replaces a core service
+that core adds only when none is there.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">IServiceCollection Services { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.iservicecollection">IServiceCollection</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="FluentCMS_Plugins_IPluginServiceBuilder_AddActivity_" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.AddActivity*" data-overload></a>
+
+  <h3 id="FluentCMS_Plugins_IPluginServiceBuilder_AddActivity__1_System_String_System_Func___0_FluentCMS_Activity_ActivityEntry__" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.AddActivity``1(System.String,System.Func{``0,FluentCMS.Activity.ActivityEntry})">
+    <span dir="auto">AddActivity&lt;TEvent&gt;(string, Func&lt;TEvent, ActivityEntry&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Plugins/IPluginServiceBuilder.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Writes a row of the activity log for every event of one type, through the outbox.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">IPluginServiceBuilder AddActivity&lt;TEvent&gt;(string name, Func&lt;TEvent, ActivityEntry&gt; describe) where TEvent : CmsEvent</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>name</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>What the outbox stores with the row, so it must outlive renames.</p>
+</dd>
+    <dt><code>describe</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.func-2">Func</a>&lt;TEvent, <a class="xref" href="FluentCMS.Activity.ActivityEntry.html">ActivityEntry</a>&gt;</dt>
+    <dd><p>Describes the row of an event.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Plugins.IPluginServiceBuilder.html">IPluginServiceBuilder</a></dt>
+    <dd><p>This builder.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>TEvent</code></dt>
+    <dd><p>The type of the event.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Plugins_IPluginServiceBuilder_AddErrorCode_" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.AddErrorCode*" data-overload></a>
+
+  <h3 id="FluentCMS_Plugins_IPluginServiceBuilder_AddErrorCode_System_String_System_Int32_System_String_" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.AddErrorCode(System.String,System.Int32,System.String)">
+    <span dir="auto">AddErrorCode(string, int, string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Plugins/IPluginServiceBuilder.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Adds an error code that the plugin raises, so that a <a class="xref" href="FluentCMS.Plugins.PluginException.html">PluginException</a> or a rejection with it is answered
+with its status and title. A code is upper case letters followed by four digits, such as <code>ACME0001</code>, and must not
+be one that core or another plugin has.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">IPluginServiceBuilder AddErrorCode(string code, int status, string title)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>code</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The code.</p>
+</dd>
+    <dt><code>status</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>The HTTP status a client sees, from 400 to 599.</p>
+</dd>
+    <dt><code>title</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>A short title for people.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Plugins.IPluginServiceBuilder.html">IPluginServiceBuilder</a></dt>
+    <dd><p>This builder.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Plugins_IPluginServiceBuilder_AddEventHandler_" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.AddEventHandler*" data-overload></a>
+
+  <h3 id="FluentCMS_Plugins_IPluginServiceBuilder_AddEventHandler__2" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.AddEventHandler``2">
+    <span dir="auto">AddEventHandler&lt;TEvent, THandler&gt;()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Plugins/IPluginServiceBuilder.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Adds a handler that hears events of one type in this process, after the commit.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">IPluginServiceBuilder AddEventHandler&lt;TEvent, THandler&gt;() where TEvent : CmsEvent where THandler : class, IEventHandler&lt;TEvent&gt;</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Plugins.IPluginServiceBuilder.html">IPluginServiceBuilder</a></dt>
+    <dd><p>This builder.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>TEvent</code></dt>
+    <dd><p>The type of the event.</p>
+</dd>
+    <dt><code>THandler</code></dt>
+    <dd><p>The handler, scoped.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Plugins_IPluginServiceBuilder_AddFieldType_" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.AddFieldType*" data-overload></a>
+
+  <h3 id="FluentCMS_Plugins_IPluginServiceBuilder_AddFieldType__1" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.AddFieldType``1">
+    <span dir="auto">AddFieldType&lt;TFieldType&gt;()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Plugins/IPluginServiceBuilder.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Adds a field type. Its name follows the rule of <a class="xref" href="FluentCMS.Schema.IFieldType.html#FluentCMS_Schema_IFieldType_Name">Name</a> and must not be one of core's or another plugin's. A setting of kind
+<a class="xref" href="FluentCMS.Schema.FieldSettingKind.html#FluentCMS_Schema_FieldSettingKind_FieldReference">FieldReference</a> must name a sibling field, and is optional.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">IPluginServiceBuilder AddFieldType&lt;TFieldType&gt;() where TFieldType : class, IFieldType, new()</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Plugins.IPluginServiceBuilder.html">IPluginServiceBuilder</a></dt>
+    <dd><p>This builder.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>TFieldType</code></dt>
+    <dd><p>The field type, created once with its parameterless constructor.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Plugins_IPluginServiceBuilder_AddJob_" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.AddJob*" data-overload></a>
+
+  <h3 id="FluentCMS_Plugins_IPluginServiceBuilder_AddJob__2_System_String_" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.AddJob``2(System.String)">
+    <span dir="auto">AddJob&lt;TJob, TPayload&gt;(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Plugins/IPluginServiceBuilder.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Adds a job that the runner executes, with the runner's limit on one attempt.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">IPluginServiceBuilder AddJob&lt;TJob, TPayload&gt;(string type) where TJob : class, IJob&lt;TPayload&gt;</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>type</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>What the job table stores, so it must outlive renames of the class.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Plugins.IPluginServiceBuilder.html">IPluginServiceBuilder</a></dt>
+    <dd><p>This builder.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>TJob</code></dt>
+    <dd><p>The job, created per attempt.</p>
+</dd>
+    <dt><code>TPayload</code></dt>
+    <dd><p>Its payload.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Plugins_IPluginServiceBuilder_AddJob_" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.AddJob*" data-overload></a>
+
+  <h3 id="FluentCMS_Plugins_IPluginServiceBuilder_AddJob__2_System_String_System_Nullable_System_TimeSpan__" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.AddJob``2(System.String,System.Nullable{System.TimeSpan})">
+    <span dir="auto">AddJob&lt;TJob, TPayload&gt;(string, TimeSpan?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Plugins/IPluginServiceBuilder.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Adds a job that the runner executes.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">IPluginServiceBuilder AddJob&lt;TJob, TPayload&gt;(string type, TimeSpan? attemptTimeout) where TJob : class, IJob&lt;TPayload&gt;</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>type</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>What the job table stores, so it must outlive renames of the class.</p>
+</dd>
+    <dt><code>attemptTimeout</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.timespan">TimeSpan</a>?</dt>
+    <dd><p>The limit of one attempt, or null for the runner's.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Plugins.IPluginServiceBuilder.html">IPluginServiceBuilder</a></dt>
+    <dd><p>This builder.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>TJob</code></dt>
+    <dd><p>The job, created per attempt.</p>
+</dd>
+    <dt><code>TPayload</code></dt>
+    <dd><p>Its payload.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Plugins_IPluginServiceBuilder_AddJob_" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.AddJob*" data-overload></a>
+
+  <h3 id="FluentCMS_Plugins_IPluginServiceBuilder_AddJob__2_System_String_System_Nullable_System_TimeSpan__System_Boolean_" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.AddJob``2(System.String,System.Nullable{System.TimeSpan},System.Boolean)">
+    <span dir="auto">AddJob&lt;TJob, TPayload&gt;(string, TimeSpan?, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Plugins/IPluginServiceBuilder.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Adds a job that the runner executes, and says whether it is resumable: a job that stops on its token wherever it is,
+such as a delete in batches, and leaves what is left for its next run. A resumable job that ends on its token at its
+attempt timeout has succeeded, so that a long backlog is never dead-lettered for its size.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">IPluginServiceBuilder AddJob&lt;TJob, TPayload&gt;(string type, TimeSpan? attemptTimeout, bool resumable) where TJob : class, IJob&lt;TPayload&gt;</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>type</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>What the job table stores, so it must outlive renames of the class.</p>
+</dd>
+    <dt><code>attemptTimeout</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.timespan">TimeSpan</a>?</dt>
+    <dd><p>The limit of one attempt, or null for the runner's.</p>
+</dd>
+    <dt><code>resumable</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd><p>Whether the job is resumable.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Plugins.IPluginServiceBuilder.html">IPluginServiceBuilder</a></dt>
+    <dd><p>This builder.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>TJob</code></dt>
+    <dd><p>The job, created per attempt.</p>
+</dd>
+    <dt><code>TPayload</code></dt>
+    <dd><p>Its payload.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.notsupportedexception">NotSupportedException</a></dt>
+    <dd><p><code class="paramref">resumable</code> is <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">true</a> and the builder does not register resumable jobs.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="FluentCMS_Plugins_IPluginServiceBuilder_AddJobQueue_" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.AddJobQueue*" data-overload></a>
+
+  <h3 id="FluentCMS_Plugins_IPluginServiceBuilder_AddJobQueue_System_String_System_Func_System_IServiceProvider_System_Int32__" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.AddJobQueue(System.String,System.Func{System.IServiceProvider,System.Int32})">
+    <span dir="auto">AddJobQueue(string, Func&lt;IServiceProvider, int&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Plugins/IPluginServiceBuilder.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Adds a job queue with workers on every instance, so that the plugin's jobs, enqueued with <a class="xref" href="FluentCMS.Jobs.JobOptions.html#FluentCMS_Jobs_JobOptions_Queue">Queue</a>,
+hold up no other job. A worker count that the host sets for the queue, in code or under <code>FluentCms:Jobs:Queues</code>,
+wins over the plugin's.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">IPluginServiceBuilder AddJobQueue(string name, Func&lt;IServiceProvider, int&gt; workers)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>name</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The name of the queue, at most 64 characters.</p>
+</dd>
+    <dt><code>workers</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.func-2">Func</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.iserviceprovider">IServiceProvider</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a>&gt;</dt>
+    <dd><p>The workers of the queue on this instance, read once from the host's services when the job runner's options are built.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Plugins.IPluginServiceBuilder.html">IPluginServiceBuilder</a></dt>
+    <dd><p>This builder.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Plugins_IPluginServiceBuilder_AddMcpPrompts_" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.AddMcpPrompts*" data-overload></a>
+
+  <h3 id="FluentCMS_Plugins_IPluginServiceBuilder_AddMcpPrompts__1" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.AddMcpPrompts``1">
+    <span dir="auto">AddMcpPrompts&lt;TProvider&gt;()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Plugins/IPluginServiceBuilder.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Adds prompts that the MCP server offers, when the host runs the MCP plugin. They are listed and got as the caller,
+and skipped in a site where this plugin is disabled.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">IPluginServiceBuilder AddMcpPrompts&lt;TProvider&gt;() where TProvider : class, IMcpPromptProvider</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Plugins.IPluginServiceBuilder.html">IPluginServiceBuilder</a></dt>
+    <dd><p>This builder.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>TProvider</code></dt>
+    <dd><p>The provider, scoped.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Plugins_IPluginServiceBuilder_AddMcpResources_" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.AddMcpResources*" data-overload></a>
+
+  <h3 id="FluentCMS_Plugins_IPluginServiceBuilder_AddMcpResources__1" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.AddMcpResources``1">
+    <span dir="auto">AddMcpResources&lt;TProvider&gt;()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Plugins/IPluginServiceBuilder.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Adds resources that the MCP server offers, when the host runs the MCP plugin. They are listed and read as the caller,
+and skipped in a site where this plugin is disabled.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">IPluginServiceBuilder AddMcpResources&lt;TProvider&gt;() where TProvider : class, IMcpResourceProvider</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Plugins.IPluginServiceBuilder.html">IPluginServiceBuilder</a></dt>
+    <dd><p>This builder.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>TProvider</code></dt>
+    <dd><p>The provider, scoped.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Plugins_IPluginServiceBuilder_AddMcpTools_" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.AddMcpTools*" data-overload></a>
+
+  <h3 id="FluentCMS_Plugins_IPluginServiceBuilder_AddMcpTools__1" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.AddMcpTools``1">
+    <span dir="auto">AddMcpTools&lt;TProvider&gt;()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Plugins/IPluginServiceBuilder.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Adds tools that the MCP server offers, when the host runs the MCP plugin. They are listed and called as the caller,
+and skipped in a site where this plugin is disabled.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">IPluginServiceBuilder AddMcpTools&lt;TProvider&gt;() where TProvider : class, IMcpToolProvider</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Plugins.IPluginServiceBuilder.html">IPluginServiceBuilder</a></dt>
+    <dd><p>This builder.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>TProvider</code></dt>
+    <dd><p>The provider, scoped.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Plugins_IPluginServiceBuilder_AddOutboxHandler_" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.AddOutboxHandler*" data-overload></a>
+
+  <h3 id="FluentCMS_Plugins_IPluginServiceBuilder_AddOutboxHandler__2_System_String_" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.AddOutboxHandler``2(System.String)">
+    <span dir="auto">AddOutboxHandler&lt;TEvent, THandler&gt;(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Plugins/IPluginServiceBuilder.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Adds a handler that gets every event of one type through the outbox, so that none is lost.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">IPluginServiceBuilder AddOutboxHandler&lt;TEvent, THandler&gt;(string name) where TEvent : CmsEvent where THandler : class, IOutboxEventHandler&lt;TEvent&gt;</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>name</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>What the outbox stores, so it must outlive renames of the class.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Plugins.IPluginServiceBuilder.html">IPluginServiceBuilder</a></dt>
+    <dd><p>This builder.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>TEvent</code></dt>
+    <dd><p>The type of the event.</p>
+</dd>
+    <dt><code>THandler</code></dt>
+    <dd><p>The handler, scoped.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Plugins_IPluginServiceBuilder_AddPermissions_" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.AddPermissions*" data-overload></a>
+
+  <h3 id="FluentCMS_Plugins_IPluginServiceBuilder_AddPermissions__1" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.AddPermissions``1">
+    <span dir="auto">AddPermissions&lt;TProvider&gt;()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Plugins/IPluginServiceBuilder.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Adds permissions to the catalogue that roles grant from.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">IPluginServiceBuilder AddPermissions&lt;TProvider&gt;() where TProvider : class, IPermissionProvider</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Plugins.IPluginServiceBuilder.html">IPluginServiceBuilder</a></dt>
+    <dd><p>This builder.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>TProvider</code></dt>
+    <dd><p>The provider of the permissions, a singleton.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Plugins_IPluginServiceBuilder_AddProviderSlot_" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.AddProviderSlot*" data-overload></a>
+
+  <h3 id="FluentCMS_Plugins_IPluginServiceBuilder_AddProviderSlot__2" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.AddProviderSlot``2">
+    <span dir="auto">AddProviderSlot&lt;TSlot, TDefault&gt;()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Plugins/IPluginServiceBuilder.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Declares a provider slot that the plugin owns, such as the media plugin's file storage, filled with a singleton of
+<code class="typeparamref">TDefault</code> unless the host or another plugin replaces it through <a class="xref" href="FluentCMS.Plugins.IPluginServiceBuilder.html#FluentCMS_Plugins_IPluginServiceBuilder_Providers">Providers</a>. The
+startup report lists it with core's slots. A slot that core or another plugin declares already stops the host.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">IPluginServiceBuilder AddProviderSlot&lt;TSlot, TDefault&gt;() where TSlot : class where TDefault : class, TSlot</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Plugins.IPluginServiceBuilder.html">IPluginServiceBuilder</a></dt>
+    <dd><p>This builder.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>TSlot</code></dt>
+    <dd><p>The slot, an interface or class of the SDK or of the plugin.</p>
+</dd>
+    <dt><code>TDefault</code></dt>
+    <dd><p>The class that fills it by default.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Plugins_IPluginServiceBuilder_AddSettings_" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.AddSettings*" data-overload></a>
+
+  <h3 id="FluentCMS_Plugins_IPluginServiceBuilder_AddSettings__1" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.AddSettings``1">
+    <span dir="auto">AddSettings&lt;TSettings&gt;()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Plugins/IPluginServiceBuilder.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Adds a settings class, read through <a class="xref" href="FluentCMS.Settings.ISettings-1.html">ISettings&lt;T&gt;</a> and served by the Management API under
+<code>/settings/{area}</code>, where <code>/settings</code> lists it with the plugin's name. Its permission
+<code>settings.{area}.manage</code> joins the catalogue.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">IPluginServiceBuilder AddSettings&lt;TSettings&gt;() where TSettings : class, new()</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Plugins.IPluginServiceBuilder.html">IPluginServiceBuilder</a></dt>
+    <dd><p>This builder.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>TSettings</code></dt>
+    <dd><p>A class with <a class="xref" href="FluentCMS.Settings.SettingsAttribute.html">SettingsAttribute</a> and a parameterless constructor.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Plugins_IPluginServiceBuilder_AddTransferContributor_" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.AddTransferContributor*" data-overload></a>
+
+  <h3 id="FluentCMS_Plugins_IPluginServiceBuilder_AddTransferContributor__1" data-uid="FluentCMS.Plugins.IPluginServiceBuilder.AddTransferContributor``1">
+    <span dir="auto">AddTransferContributor&lt;TContributor&gt;()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Plugins/IPluginServiceBuilder.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Adds what puts the plugin's data into a transfer package and takes it back out. It runs in a site only while the
+plugin is enabled there, and its name must be unique among the contributors of the host.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">IPluginServiceBuilder AddTransferContributor&lt;TContributor&gt;() where TContributor : class, ITransferContributor</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Plugins.IPluginServiceBuilder.html">IPluginServiceBuilder</a></dt>
+    <dd><p>This builder.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>TContributor</code></dt>
+    <dd><p>The contributor, scoped.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Plugins/IPluginServiceBuilder.cs" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

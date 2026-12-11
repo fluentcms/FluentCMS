@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Class MemberSessionsEndedEvent | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Class MemberSessionsEndedEvent | FluentCMS ">
+      
+      <meta name="description" content="Sessions of a member ended: one session by its id, or together the sessions of a sign-in or every session of the member. The actor of its source is the one who ended them: the member, an administrator, or the system. It never carries a token.">
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="FluentCMS.Events.MemberSessionsEndedEvent">
+
+
+
+  <h1 id="FluentCMS_Events_MemberSessionsEndedEvent" data-uid="FluentCMS.Events.MemberSessionsEndedEvent" class="text-break">
+    <span dir="auto">Class MemberSessionsEndedEvent</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/MemberEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">FluentCMS</span>.<a class="xref" href="FluentCMS.Events.html">Events</a></dd></dl>
+  <dl><dt>Assembly</dt><dd>FluentCMS.Sdk.dll</dd></dl>
+  </div>
+
+  <div class="markdown summary"><p>Sessions of a member ended: one session by its id, or together the sessions of a sign-in or every session of the member.
+The actor of its source is the one who ended them: the member, an administrator, or the system. It never carries a token.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public sealed record MemberSessionsEndedEvent : CmsEvent, IEquatable&lt;CmsEvent&gt;, IEquatable&lt;MemberSessionsEndedEvent&gt;</code></pre>
+  </div>
+
+
+
+
+  <dl class="typelist inheritance">
+    <dt>Inheritance</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
+      <div><a class="xref" href="FluentCMS.Events.CmsEvent.html">CmsEvent</a></div>
+      <div><span class="xref">MemberSessionsEndedEvent</span></div>
+    </dd>
+  </dl>
+
+  <dl class="typelist implements">
+    <dt>Implements</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.iequatable-1">IEquatable</a>&lt;<a class="xref" href="FluentCMS.Events.CmsEvent.html">CmsEvent</a>&gt;</div>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.iequatable-1">IEquatable</a>&lt;<a class="xref" href="FluentCMS.Events.MemberSessionsEndedEvent.html">MemberSessionsEndedEvent</a>&gt;</div>
+    </dd>
+  </dl>
+
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="FluentCMS.Events.CmsEvent.html#FluentCMS_Events_CmsEvent_EventId">CmsEvent.EventId</a>
+    </div>
+    <div>
+      <a class="xref" href="FluentCMS.Events.CmsEvent.html#FluentCMS_Events_CmsEvent_Source">CmsEvent.Source</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
+    </div>
+  </dd></dl>
+
+
+
+
+
+
+  <h2 class="section" id="constructors">Constructors
+</h2>
+
+
+  <a id="FluentCMS_Events_MemberSessionsEndedEvent__ctor_" data-uid="FluentCMS.Events.MemberSessionsEndedEvent.#ctor*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_MemberSessionsEndedEvent__ctor_System_Guid_System_String_System_String_System_Nullable_System_Guid__" data-uid="FluentCMS.Events.MemberSessionsEndedEvent.#ctor(System.Guid,System.String,System.String,System.Nullable{System.Guid})">
+    <span dir="auto">MemberSessionsEndedEvent(Guid, string, string, Guid?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/MemberEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Sessions of a member ended: one session by its id, or together the sessions of a sign-in or every session of the member.
+The actor of its source is the one who ended them: the member, an administrator, or the system. It never carries a token.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public MemberSessionsEndedEvent(Guid MemberId, string Email, string Reason, Guid? SessionId)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>MemberId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the member.</p>
+</dd>
+    <dt><code>Email</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>Its email address.</p>
+</dd>
+    <dt><code>Reason</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>Why they ended: one of <a class="xref" href="FluentCMS.Events.SessionEndReasons.html">SessionEndReasons</a>.</p>
+</dd>
+    <dt><code>SessionId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a>?</dt>
+    <dd><p>The session ended by its id, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> when sessions ended together.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="FluentCMS_Events_MemberSessionsEndedEvent_Email_" data-uid="FluentCMS.Events.MemberSessionsEndedEvent.Email*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_MemberSessionsEndedEvent_Email" data-uid="FluentCMS.Events.MemberSessionsEndedEvent.Email">
+    <span dir="auto">Email</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/MemberEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Its email address.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public string Email { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_MemberSessionsEndedEvent_EqualityContract_" data-uid="FluentCMS.Events.MemberSessionsEndedEvent.EqualityContract*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_MemberSessionsEndedEvent_EqualityContract" data-uid="FluentCMS.Events.MemberSessionsEndedEvent.EqualityContract">
+    <span dir="auto">EqualityContract</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/MemberEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">protected override Type EqualityContract { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Type</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_MemberSessionsEndedEvent_MemberId_" data-uid="FluentCMS.Events.MemberSessionsEndedEvent.MemberId*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_MemberSessionsEndedEvent_MemberId" data-uid="FluentCMS.Events.MemberSessionsEndedEvent.MemberId">
+    <span dir="auto">MemberId</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/MemberEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The id of the member.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Guid MemberId { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_MemberSessionsEndedEvent_Reason_" data-uid="FluentCMS.Events.MemberSessionsEndedEvent.Reason*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_MemberSessionsEndedEvent_Reason" data-uid="FluentCMS.Events.MemberSessionsEndedEvent.Reason">
+    <span dir="auto">Reason</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/MemberEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Why they ended: one of <a class="xref" href="FluentCMS.Events.SessionEndReasons.html">SessionEndReasons</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public string Reason { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_MemberSessionsEndedEvent_SessionId_" data-uid="FluentCMS.Events.MemberSessionsEndedEvent.SessionId*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_MemberSessionsEndedEvent_SessionId" data-uid="FluentCMS.Events.MemberSessionsEndedEvent.SessionId">
+    <span dir="auto">SessionId</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/MemberEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The session ended by its id, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> when sessions ended together.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Guid? SessionId { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a>?</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="FluentCMS_Events_MemberSessionsEndedEvent_Deconstruct_" data-uid="FluentCMS.Events.MemberSessionsEndedEvent.Deconstruct*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_MemberSessionsEndedEvent_Deconstruct_System_Guid__System_String__System_String__System_Nullable_System_Guid___" data-uid="FluentCMS.Events.MemberSessionsEndedEvent.Deconstruct(System.Guid@,System.String@,System.String@,System.Nullable{System.Guid}@)">
+    <span dir="auto">Deconstruct(out Guid, out string, out string, out Guid?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/MemberEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Deconstruct(out Guid MemberId, out string Email, out string Reason, out Guid? SessionId)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>MemberId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd></dd>
+    <dt><code>Email</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>Reason</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>SessionId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a>?</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_MemberSessionsEndedEvent_Equals_" data-uid="FluentCMS.Events.MemberSessionsEndedEvent.Equals*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_MemberSessionsEndedEvent_Equals_FluentCMS_Events_CmsEvent_" data-uid="FluentCMS.Events.MemberSessionsEndedEvent.Equals(FluentCMS.Events.CmsEvent)">
+    <span dir="auto">Equals(CmsEvent?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/MemberEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override sealed bool Equals(CmsEvent? other)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>other</code> <a class="xref" href="FluentCMS.Events.CmsEvent.html">CmsEvent</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_MemberSessionsEndedEvent_Equals_" data-uid="FluentCMS.Events.MemberSessionsEndedEvent.Equals*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_MemberSessionsEndedEvent_Equals_FluentCMS_Events_MemberSessionsEndedEvent_" data-uid="FluentCMS.Events.MemberSessionsEndedEvent.Equals(FluentCMS.Events.MemberSessionsEndedEvent)">
+    <span dir="auto">Equals(MemberSessionsEndedEvent?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/MemberEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool Equals(MemberSessionsEndedEvent? other)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>other</code> <a class="xref" href="FluentCMS.Events.MemberSessionsEndedEvent.html">MemberSessionsEndedEvent</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_MemberSessionsEndedEvent_Equals_" data-uid="FluentCMS.Events.MemberSessionsEndedEvent.Equals*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_MemberSessionsEndedEvent_Equals_System_Object_" data-uid="FluentCMS.Events.MemberSessionsEndedEvent.Equals(System.Object)">
+    <span dir="auto">Equals(object?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/MemberEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override bool Equals(object? obj)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>obj</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_MemberSessionsEndedEvent_GetHashCode_" data-uid="FluentCMS.Events.MemberSessionsEndedEvent.GetHashCode*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_MemberSessionsEndedEvent_GetHashCode" data-uid="FluentCMS.Events.MemberSessionsEndedEvent.GetHashCode">
+    <span dir="auto">GetHashCode()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/MemberEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override int GetHashCode()</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_MemberSessionsEndedEvent_PrintMembers_" data-uid="FluentCMS.Events.MemberSessionsEndedEvent.PrintMembers*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_MemberSessionsEndedEvent_PrintMembers_System_Text_StringBuilder_" data-uid="FluentCMS.Events.MemberSessionsEndedEvent.PrintMembers(System.Text.StringBuilder)">
+    <span dir="auto">PrintMembers(StringBuilder)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/MemberEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">protected override bool PrintMembers(StringBuilder builder)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>builder</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.stringbuilder">StringBuilder</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_MemberSessionsEndedEvent_ToString_" data-uid="FluentCMS.Events.MemberSessionsEndedEvent.ToString*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_MemberSessionsEndedEvent_ToString" data-uid="FluentCMS.Events.MemberSessionsEndedEvent.ToString">
+    <span dir="auto">ToString()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/MemberEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override string ToString()</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="operators">Operators
+</h2>
+
+
+  <a id="FluentCMS_Events_MemberSessionsEndedEvent_op_Equality_" data-uid="FluentCMS.Events.MemberSessionsEndedEvent.op_Equality*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_MemberSessionsEndedEvent_op_Equality_FluentCMS_Events_MemberSessionsEndedEvent_FluentCMS_Events_MemberSessionsEndedEvent_" data-uid="FluentCMS.Events.MemberSessionsEndedEvent.op_Equality(FluentCMS.Events.MemberSessionsEndedEvent,FluentCMS.Events.MemberSessionsEndedEvent)">
+    <span dir="auto">operator ==(MemberSessionsEndedEvent?, MemberSessionsEndedEvent?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/MemberEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static bool operator ==(MemberSessionsEndedEvent? left, MemberSessionsEndedEvent? right)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>left</code> <a class="xref" href="FluentCMS.Events.MemberSessionsEndedEvent.html">MemberSessionsEndedEvent</a></dt>
+    <dd></dd>
+    <dt><code>right</code> <a class="xref" href="FluentCMS.Events.MemberSessionsEndedEvent.html">MemberSessionsEndedEvent</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_MemberSessionsEndedEvent_op_Inequality_" data-uid="FluentCMS.Events.MemberSessionsEndedEvent.op_Inequality*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_MemberSessionsEndedEvent_op_Inequality_FluentCMS_Events_MemberSessionsEndedEvent_FluentCMS_Events_MemberSessionsEndedEvent_" data-uid="FluentCMS.Events.MemberSessionsEndedEvent.op_Inequality(FluentCMS.Events.MemberSessionsEndedEvent,FluentCMS.Events.MemberSessionsEndedEvent)">
+    <span dir="auto">operator !=(MemberSessionsEndedEvent?, MemberSessionsEndedEvent?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/MemberEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static bool operator !=(MemberSessionsEndedEvent? left, MemberSessionsEndedEvent? right)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>left</code> <a class="xref" href="FluentCMS.Events.MemberSessionsEndedEvent.html">MemberSessionsEndedEvent</a></dt>
+    <dd></dd>
+    <dt><code>right</code> <a class="xref" href="FluentCMS.Events.MemberSessionsEndedEvent.html">MemberSessionsEndedEvent</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/MemberEvents.cs" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

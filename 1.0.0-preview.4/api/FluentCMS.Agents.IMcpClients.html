@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Interface IMcpClients | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Interface IMcpClients | FluentCMS ">
+      
+      <meta name="description" content="The MCP clients of the instance: the OAuth clients that registered themselves at the authorization server (RFC 7591), and those an administrator registered under the same rules. Core implements it over its client store, and the MCP plugin calls it from its Management endpoints and its jobs. It checks no permission, so mcp.manage is enforced by the caller. A client belongs to no site.">
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="FluentCMS.Agents.IMcpClients">
+
+
+
+  <h1 id="FluentCMS_Agents_IMcpClients" data-uid="FluentCMS.Agents.IMcpClients" class="text-break">
+    <span dir="auto">Interface IMcpClients</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Agents/IMcpClients.cs"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">FluentCMS</span>.<a class="xref" href="FluentCMS.Agents.html">Agents</a></dd></dl>
+  <dl><dt>Assembly</dt><dd>FluentCMS.Sdk.dll</dd></dl>
+  </div>
+
+  <div class="markdown summary"><p>The MCP clients of the instance: the OAuth clients that registered themselves at the authorization server (RFC 7591),
+and those an administrator registered under the same rules. Core implements it over its client store, and the MCP plugin
+calls it from its Management endpoints and its jobs. It checks no permission, so <code>mcp.manage</code> is enforced by the
+caller. A client belongs to no site.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public interface IMcpClients</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="FluentCMS_Agents_IMcpClients_ApproveAsync_" data-uid="FluentCMS.Agents.IMcpClients.ApproveAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Agents_IMcpClients_ApproveAsync_System_Guid_System_String_System_Threading_CancellationToken_" data-uid="FluentCMS.Agents.IMcpClients.ApproveAsync(System.Guid,System.String,System.Threading.CancellationToken)">
+    <span dir="auto">ApproveAsync(Guid, string, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Agents/IMcpClients.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Approves a pending client and gives it a role. A call through the client is then allowed what both the user's roles
+and this role allow. Raises <a class="xref" href="FluentCMS.Events.McpClientApprovedEvent.html">McpClientApprovedEvent</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;McpClientChange&gt; ApproveAsync(Guid id, string role, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the client.</p>
+</dd>
+    <dt><code>role</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The id of a role, or the exact name of an instance-wide role.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the change.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Agents.McpClientChange.html">McpClientChange</a>&gt;</dt>
+    <dd><p>The outcome, with the client as it is now.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Agents_IMcpClients_ChangeRoleAsync_" data-uid="FluentCMS.Agents.IMcpClients.ChangeRoleAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Agents_IMcpClients_ChangeRoleAsync_System_Guid_System_String_System_Threading_CancellationToken_" data-uid="FluentCMS.Agents.IMcpClients.ChangeRoleAsync(System.Guid,System.String,System.Threading.CancellationToken)">
+    <span dir="auto">ChangeRoleAsync(Guid, string, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Agents/IMcpClients.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Changes the role of an approved client and ends its tokens, access and refresh tokens alike, and the users' consents
+to it, so that its next token comes from a new sign-in, where the user consents again, and carries the new role.
+Setting the role it has ends nothing and raises nothing. Either way a client the open policy approved then names the
+caller as the one who approved it, so that neither <a class="xref" href="FluentCMS.Agents.IMcpClients.html#FluentCMS_Agents_IMcpClients_RemoveUnusedAsync_System_DateTimeOffset_System_DateTimeOffset_System_Threading_CancellationToken_">RemoveUnusedAsync(DateTimeOffset, DateTimeOffset, CancellationToken)</a> nor
+<a class="xref" href="FluentCMS.Agents.IMcpClients.html#FluentCMS_Agents_IMcpClients_RemoveOpenApprovedAsync_System_Nullable_System_DateTimeOffset__System_Nullable_System_DateTimeOffset__System_Int32_System_Threading_CancellationToken_">RemoveOpenApprovedAsync(DateTimeOffset?, DateTimeOffset?, int, CancellationToken)</a> removes it. Raises <a class="xref" href="FluentCMS.Events.McpClientRoleChangedEvent.html">McpClientRoleChangedEvent</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;McpClientChange&gt; ChangeRoleAsync(Guid id, string role, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the client.</p>
+</dd>
+    <dt><code>role</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The id of a role, or the exact name of an instance-wide role.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the change.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Agents.McpClientChange.html">McpClientChange</a>&gt;</dt>
+    <dd><p>The outcome, with the client as it is now.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Agents_IMcpClients_EndConsentAsync_" data-uid="FluentCMS.Agents.IMcpClients.EndConsentAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Agents_IMcpClients_EndConsentAsync_System_Guid_System_Guid_System_Threading_CancellationToken_" data-uid="FluentCMS.Agents.IMcpClients.EndConsentAsync(System.Guid,System.Guid,System.Threading.CancellationToken)">
+    <span dir="auto">EndConsentAsync(Guid, Guid, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Agents/IMcpClients.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Ends a user's consent to a client the open policy approved and frees its place among those
+<a class="xref" href="FluentCMS.Agents.IMcpClients.html#FluentCMS_Agents_IMcpClients_ListConsentsAsync_System_Guid_System_Threading_CancellationToken_">ListConsentsAsync(Guid, CancellationToken)</a> lists: the user's authorizations of the client are deleted with every token issued
+under them, so its access tokens stop at once, and the client no longer names the user as the one who first used it.
+A client that then holds no grant of anyone is taken for one never used, which the cleanup removes. Nothing of
+another user changes. Raises <a class="xref" href="FluentCMS.Events.UserSessionsEndedEvent.html">UserSessionsEndedEvent</a> for each consent that was valid, which is
+revoked with its tokens and committed before the delete, so that a refresh of the client that crosses the end gets
+no token that works; a delete that crosses one is <a class="xref" href="FluentCMS.Agents.McpClientChangeOutcome.html#FluentCMS_Agents_McpClientChangeOutcome_ChangedMeanwhile">ChangedMeanwhile</a>, leaves the
+place taken and the consent revoked, and the same call again frees the place. It runs
+one at a time with the consents that take a place, and fails as a service that is unavailable when they keep it
+waiting too long.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;McpClientChange&gt; EndConsentAsync(Guid userId, Guid id, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>userId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The user whose consent ends.</p>
+</dd>
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the client.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the change.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Agents.McpClientChange.html">McpClientChange</a>&gt;</dt>
+    <dd><p>The outcome, with the client as it is now; <a class="xref" href="FluentCMS.Agents.McpClientChangeOutcome.html#FluentCMS_Agents_McpClientChangeOutcome_NotFound">NotFound</a> when the client does not
+count for the user.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Agents_IMcpClients_ListAsync_" data-uid="FluentCMS.Agents.IMcpClients.ListAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Agents_IMcpClients_ListAsync_System_Threading_CancellationToken_" data-uid="FluentCMS.Agents.IMcpClients.ListAsync(System.Threading.CancellationToken)">
+    <span dir="auto">ListAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Agents/IMcpClients.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Lists the MCP clients, the newest registration first.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;IReadOnlyList&lt;McpClient&gt;&gt; ListAsync(CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the read.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="FluentCMS.Agents.McpClient.html">McpClient</a>&gt;&gt;</dt>
+    <dd><p>The clients, with the time of the newest token issued to each.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Agents_IMcpClients_ListConsentsAsync_" data-uid="FluentCMS.Agents.IMcpClients.ListConsentsAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Agents_IMcpClients_ListConsentsAsync_System_Guid_System_Threading_CancellationToken_" data-uid="FluentCMS.Agents.IMcpClients.ListConsentsAsync(System.Guid,System.Threading.CancellationToken)">
+    <span dir="auto">ListConsentsAsync(Guid, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Agents/IMcpClients.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Lists the clients the open policy approved that count toward a user's
+<a class="xref" href="FluentCMS.Agents.McpClientRegistrationPolicy.html#FluentCMS_Agents_McpClientRegistrationPolicy_MaxConsentsPerUser">MaxConsentsPerUser</a>: each the user consented to while it is there, and the
+consent ended by a session or a password change included.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;IReadOnlyList&lt;McpClientConsent&gt;&gt; ListConsentsAsync(Guid userId, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>userId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The user.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the read.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="FluentCMS.Agents.McpClientConsent.html">McpClientConsent</a>&gt;&gt;</dt>
+    <dd><p>The clients, the newest consent first.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Agents_IMcpClients_RegisterAsync_" data-uid="FluentCMS.Agents.IMcpClients.RegisterAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Agents_IMcpClients_RegisterAsync_FluentCMS_Agents_McpClientRegistration_System_Threading_CancellationToken_" data-uid="FluentCMS.Agents.IMcpClients.RegisterAsync(FluentCMS.Agents.McpClientRegistration,System.Threading.CancellationToken)">
+    <span dir="auto">RegisterAsync(McpClientRegistration, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Agents/IMcpClients.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Registers a client for an agent that does not register itself, under the rules of dynamic registration: public, with
+no secret, the code flow with PKCE and refresh tokens, the user's consent and redirect URIs on https or on loopback.
+It is approved at once with the role. Raises <a class="xref" href="FluentCMS.Events.McpClientRegisteredEvent.html">McpClientRegisteredEvent</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;McpClientChange&gt; RegisterAsync(McpClientRegistration registration, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>registration</code> <a class="xref" href="FluentCMS.Agents.McpClientRegistration.html">McpClientRegistration</a></dt>
+    <dd><p>The name, the redirect URIs and the role of the client.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the change.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Agents.McpClientChange.html">McpClientChange</a>&gt;</dt>
+    <dd><p>The outcome, with the client as it is now.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Agents_IMcpClients_RejectAsync_" data-uid="FluentCMS.Agents.IMcpClients.RejectAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Agents_IMcpClients_RejectAsync_System_Guid_System_Threading_CancellationToken_" data-uid="FluentCMS.Agents.IMcpClients.RejectAsync(System.Guid,System.Threading.CancellationToken)">
+    <span dir="auto">RejectAsync(Guid, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Agents/IMcpClients.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Rejects a pending client, which is then refused for good. Raises <a class="xref" href="FluentCMS.Events.McpClientRejectedEvent.html">McpClientRejectedEvent</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;McpClientChange&gt; RejectAsync(Guid id, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the client.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the change.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Agents.McpClientChange.html">McpClientChange</a>&gt;</dt>
+    <dd><p>The outcome, with the client as it is now.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Agents_IMcpClients_RemoveOpenApprovedAsync_" data-uid="FluentCMS.Agents.IMcpClients.RemoveOpenApprovedAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Agents_IMcpClients_RemoveOpenApprovedAsync_System_Nullable_System_DateTimeOffset__System_Nullable_System_DateTimeOffset__System_Int32_System_Threading_CancellationToken_" data-uid="FluentCMS.Agents.IMcpClients.RemoveOpenApprovedAsync(System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.Int32,System.Threading.CancellationToken)">
+    <span dir="auto">RemoveOpenApprovedAsync(DateTimeOffset?, DateTimeOffset?, int, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Agents/IMcpClients.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Removes the clients the open policy approved that registered in a span of time, used or not, each with its sessions
+and tokens as <a class="xref" href="FluentCMS.Agents.IMcpClients.html#FluentCMS_Agents_IMcpClients_RevokeAsync_System_Guid_System_Threading_CancellationToken_">RevokeAsync(Guid, CancellationToken)</a> removes one. A client an administrator approved, registered or gave a role
+is never removed, nor is a pending or rejected one. Raises <a class="xref" href="FluentCMS.Events.McpClientRevokedEvent.html">McpClientRevokedEvent</a> for each.
+A call removes <code class="paramref">limit</code> clients at most, since each is a change of its own, so a caller that gets
+that number back calls again for the rest. A client whose delete a consent or a token arriving meanwhile refuses is
+left; any other failure of a delete is thrown, and the clients removed before it stay removed.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;int&gt; RemoveOpenApprovedAsync(DateTimeOffset? registeredFrom, DateTimeOffset? registeredBefore, int limit, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>registeredFrom</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.datetimeoffset">DateTimeOffset</a>?</dt>
+    <dd><p>The time from which a client registered, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> for no start.</p>
+</dd>
+    <dt><code>registeredBefore</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.datetimeoffset">DateTimeOffset</a>?</dt>
+    <dd><p>The time before which a client registered, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> for no end.</p>
+</dd>
+    <dt><code>limit</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>The most clients the call removes, 1 or more.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the work; the clients removed before it stay removed.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a>&gt;</dt>
+    <dd><p>The number of clients removed.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Agents_IMcpClients_RemoveUnapprovedAsync_" data-uid="FluentCMS.Agents.IMcpClients.RemoveUnapprovedAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Agents_IMcpClients_RemoveUnapprovedAsync_System_DateTimeOffset_System_Threading_CancellationToken_" data-uid="FluentCMS.Agents.IMcpClients.RemoveUnapprovedAsync(System.DateTimeOffset,System.Threading.CancellationToken)">
+    <span dir="auto">RemoveUnapprovedAsync(DateTimeOffset, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Agents/IMcpClients.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Removes the clients that are not approved, pending or rejected, and registered before a time. It raises no event.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;int&gt; RemoveUnapprovedAsync(DateTimeOffset registeredBefore, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>registeredBefore</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.datetimeoffset">DateTimeOffset</a></dt>
+    <dd><p>The time before which a client that is still not approved is removed.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a>&gt;</dt>
+    <dd><p>The number of clients removed.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Agents_IMcpClients_RemoveUnusedAsync_" data-uid="FluentCMS.Agents.IMcpClients.RemoveUnusedAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Agents_IMcpClients_RemoveUnusedAsync_System_DateTimeOffset_System_DateTimeOffset_System_Threading_CancellationToken_" data-uid="FluentCMS.Agents.IMcpClients.RemoveUnusedAsync(System.DateTimeOffset,System.DateTimeOffset,System.Threading.CancellationToken)">
+    <span dir="auto">RemoveUnusedAsync(DateTimeOffset, DateTimeOffset, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Agents/IMcpClients.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Removes the clients the open policy approved, which no administrator looked at or changed, that have no token or
+authorization left: one no user ever consented to when it registered before one time, and any other when it
+registered before another. It raises no event. A client whose delete a consent or a token arriving meanwhile
+refuses is left for the next call; any other failure of a delete is thrown once the other clients were tried.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;int&gt; RemoveUnusedAsync(DateTimeOffset neverUsedBefore, DateTimeOffset unusedBefore, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>neverUsedBefore</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.datetimeoffset">DateTimeOffset</a></dt>
+    <dd><p>The time before which a client no user ever consented to is removed.</p>
+</dd>
+    <dt><code>unusedBefore</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.datetimeoffset">DateTimeOffset</a></dt>
+    <dd><p>The time before which a client whose tokens and authorizations are all gone is removed.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a>&gt;</dt>
+    <dd><p>The number of clients removed.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Agents_IMcpClients_RevokeAsync_" data-uid="FluentCMS.Agents.IMcpClients.RevokeAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Agents_IMcpClients_RevokeAsync_System_Guid_System_Threading_CancellationToken_" data-uid="FluentCMS.Agents.IMcpClients.RevokeAsync(System.Guid,System.Threading.CancellationToken)">
+    <span dir="auto">RevokeAsync(Guid, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Agents/IMcpClients.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Removes a client, whatever its status, with its sessions and tokens, so that its access tokens stop at once.
+Raises <a class="xref" href="FluentCMS.Events.McpClientRevokedEvent.html">McpClientRevokedEvent</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;McpClientChange&gt; RevokeAsync(Guid id, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the client.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the change.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Agents.McpClientChange.html">McpClientChange</a>&gt;</dt>
+    <dd><p>The outcome, with the client as it was.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Agents/IMcpClients.cs" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

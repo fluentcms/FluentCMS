@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>0004 Limit a grant to media folders with a resources constraint that the plugin evaluates | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="0004 Limit a grant to media folders with a resources constraint that the plugin evaluates | FluentCMS ">
+      
+      
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="../toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0004-folder-limited-media-grants.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="0004-limit-a-grant-to-media-folders-with-a-resources-constraint-that-the-plugin-evaluates">0004 Limit a grant to media folders with a resources constraint that the plugin evaluates</h1>
+
+<h2 id="status">Status</h2>
+<p>Accepted.</p>
+<h2 id="date">Date</h2>
+<p>2026-11-08</p>
+<h2 id="context">Context</h2>
+<p><a href="https://github.com/fluentcms/FluentCMS/issues/2832">#2832</a> needs a grant of a media permission (<code>media.read</code>, <code>media.upload</code>, <code>media.update</code>, <code>media.delete</code>, <code>media.folders.manage</code>) that reaches some folders and their subfolders only. Spec 5.1 names a permission <code>media.folder.{id}.read</code>, but the permission catalogue is built once at startup from core and the plugins' <code>IPermissionProvider</code>s (spec 4.8), and folders are created at runtime, so the catalogue cannot hold a permission per folder. Grants are additive: a constraint only narrows, and one this version does not know fails rather than being ignored, because ignoring it widens the grant. Core must not know what a media folder is (spec 2.1).</p>
+<p>Options considered:</p>
+<ul>
+<li><strong>A. A permission per folder</strong>, added to the catalogue as folders are created. The catalogue stops being fixed at startup, and every instance must rebuild it when another creates a folder.</li>
+<li><strong>B. A table of the plugin</strong> that maps roles to folders. A plugin cannot see a principal's roles through the SDK, and a mapping that narrows a role's <code>media.*</code> is a deny rule, which the model does not have.</li>
+<li><strong>C. A grant constraint that names the plugin's resources</strong>, stored with the other constraints in <code>cms_role_permission.constraints</code> and answered by <code>IPermissionChecker</code>, with the plugin deciding what an id means and how far it reaches.</li>
+</ul>
+<h2 id="decision">Decision</h2>
+<p>We will adopt option C:</p>
+<ul>
+<li><strong>Constraint.</strong> <code>PermissionConstraints</code> gets <code>resources</code>, a list of ids (1 to 100, each up to 128 characters) that core stores and compares as text, beside <code>sites</code>, <code>locales</code>, <code>fields</code> and <code>rowRule</code>. Role management validates the shape only; an id that names nothing reaches nothing.</li>
+<li><strong>Checks.</strong> A grant with <code>resources</code> never counts in a check that cannot say which resource it acts on: core's checks, content checks, and <code>IPermissionChecker.AllowsAsync</code> and <code>RequireAsync</code>. So <code>*</code> limited to resources gives no core or content permission. The new <code>IPermissionChecker.ResourcesAsync(permission, site)</code> answers null when a grant with no resource limit holds the permission, otherwise the union of the resources of the grants that hold it, which is empty when none does.</li>
+<li><strong>Handing out.</strong> A caller covers a grant with resources only through a grant of its own with no resource limit, or with a superset of those resources, so no one hands out more than they hold.</li>
+<li><strong>Media.</strong> The ids are folder ids. The media service reaches the named folders of the site and every folder whose path starts with theirs, so a grant follows a folder that moves. The root is reached only by a grant with no resource limit. An asset or folder outside the reach is not found; no grant at all is a 403.</li>
+</ul>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>The catalogue stays fixed at startup, and folder limits need no schema change of core: the constraint is JSON in the existing column.</li>
+<li>Any plugin with resources of its own can use the same constraint and check.</li>
+<li>A grant limited to a folder that is deleted reaches nothing until the role is edited; core cannot clean it up, since it does not know folders.</li>
+<li>A caller limited to a folder cannot hand out one of its subfolders on its own, because core compares ids and not the tree. A caller with no folder limit can.</li>
+<li>The private-asset download of <a href="https://github.com/fluentcms/FluentCMS/issues/2834">#2834</a> checks <code>media.read</code> through the same reach instead of <code>media.folder.{id}.read</code>.</li>
+</ul>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/decisions/0004-folder-limited-media-grants.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

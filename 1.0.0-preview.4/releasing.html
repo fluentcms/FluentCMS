@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Releasing | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Releasing | FluentCMS ">
+      
+      
+      <link rel="icon" href="resources/icon.png">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:navrel" content="toc.html">
+      <meta name="docfx:tocrel" content="guides/toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/releasing.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="index.html">
+            <img id="logo" class="svg" src="resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="releasing">Releasing</h1>
+
+<p><code>FluentCMS.Sdk</code> and <code>FluentCMS.Plugins.Abstractions</code> are the public contract that plugins and host code compile against, and <code>FluentCMS.Admin.Abstractions</code> the contract that an admin half compiles against. From 1.0.0 the three follow semantic versioning: breaking changes ship only in a major version, and every removal is announced with <code>[Obsolete]</code> at least one minor version earlier. Until 1.0.0 a preview may break the contract (&quot;Through the previews&quot;, below). The build enforces this with two checks, described below. The other packages of the admin are a preview without that promise (&quot;The admin packages&quot;, below).</p>
+<h2 id="how-the-build-enforces-the-contract">How the build enforces the contract</h2>
+<ul>
+<li><strong>Public API analyzer.</strong> <code>Microsoft.CodeAnalysis.PublicApiAnalyzers</code> compares the public surface of each of the three packages with the <code>PublicAPI.Shipped.txt</code> and <code>PublicAPI.Unshipped.txt</code> beside its project, in <code>src/FluentCMS.Sdk</code>, <code>src/FluentCMS.Plugins.Abstractions</code> and <code>admin/src/FluentCMS.Admin.Abstractions</code>. A public member that is in neither file fails the build with <code>RS0016</code>; a listed member that no longer exists fails with <code>RS0017</code>. <code>FluentCMS.Client</code>, which generated C# compiles against, has the analyzer and the two files too, in <code>src/FluentCMS.Client</code>, and so have <code>FluentCMS.Admin</code> and <code>FluentCMS.Admin.Hosting</code>, in <code>admin/src</code>, but none of the three has package validation or XML docs.</li>
+<li><strong>Package validation.</strong> <code>EnablePackageValidation</code> checks each of the three packages when it is packed and, once <code>PackageValidationBaselineVersion</code> names a release, compares the packed assembly with that release and fails <code>dotnet pack</code> on a removed or changed member (<code>CP0001</code>, <code>CP0002</code> and related codes).</li>
+<li><strong>XML docs.</strong> Every public member needs an XML doc comment, because a missing one is <code>CS1591</code> and warnings are errors.</li>
+</ul>
+<p>During development, add new public members to <code>PublicAPI.Unshipped.txt</code>. The <code>RS0016</code> code fix in the IDE does this for you. A removal or signature change of a shipped member is recorded in <code>PublicAPI.Unshipped.txt</code> as a <code>*REMOVED*</code> line followed by the new entry, and is allowed only while preparing a major version.</p>
+<h2 id="through-the-previews">Through the previews</h2>
+<p>Until 1.0.0 the contract may break between previews (spec 10.4, H1), and the public API files and the baseline of the three packages are kept so:</p>
+<ul>
+<li>Every entry stays in <code>PublicAPI.Unshipped.txt</code>, and <code>PublicAPI.Shipped.txt</code> holds only its <code>#nullable enable</code> line. A preview moves no entry (step 2 of &quot;Cutting a release&quot;).</li>
+<li>An entry that a change removes or changes is deleted or edited in place, since it never shipped; a <code>*REMOVED*</code> line is for a shipped entry only.</li>
+<li>No project sets <code>PackageValidationBaselineVersion</code>, since no preview is a promise to keep to. The first release that is not a preview adds it (step 7).</li>
+<li>The notes of a preview, <code>docs/releases/{version}.md</code>, name each change that breaks a plugin or host built on the code before it.</li>
+</ul>
+<h2 id="the-admin-packages">The admin packages</h2>
+<p>A release pushes twelve packages of the admin: <code>FluentCMS.Admin.Abstractions</code>, <code>FluentCMS.Admin</code>, <code>FluentCMS.Admin.Administration</code>, <code>FluentCMS.Admin.Editor</code>, <code>FluentCMS.Admin.RichText</code> and <code>FluentCMS.Admin.Hosting</code>, and the admin halves of the first-party plugins, <code>FluentCMS.Plugins.Media.Admin</code>, <code>FluentCMS.Plugins.Webhooks.Admin</code>, <code>FluentCMS.Plugins.Mcp.Admin</code>, <code>FluentCMS.Plugins.AiAssist.Admin</code>, <code>FluentCMS.Plugins.MultiSite.Admin</code> and <code>FluentCMS.Plugins.Search.Admin</code>, each with its symbols, and the prebuilt static build of the admin as <code>fluentcms-admin-{version}.zip</code> on the GitHub release. They are a preview of the admin:</p>
+<ul>
+<li><strong>The contract of a half.</strong> <code>FluentCMS.Admin.Abstractions</code> carries the promise above from 1.0.0 (row 11.11 of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/admin-technical-spec.md">admin technical specification</a>). A half also references <code>FluentCMS.Components</code>, which is not a package of this repository and has versions of its own.</li>
+<li><strong>A half built for one minor version.</strong> A half names the versions of <code>FluentCMS.Admin.Abstractions</code> it runs on in its <code>AdminRange</code>, such as <code>[1.2.0,2.0.0)</code>, and the admin compares the range with the assembly version of the <code>FluentCMS.Admin.Abstractions</code> it runs, which has no pre-release label. So a half built for 1.2 with that range is loaded by an admin of 1.2 and of each later 1.x, and left out by one of 1.1 or 2.0, which lists it on <code>/system/plugins</code>; the <code>version</code> of its manifest is the half's own and decides nothing. Every preview of 1.0.0 has the assembly version 1.0.0, so an admin loads a half built against another preview, whose contract may differ: build a half again for each preview (<a href="admin-plugins.html#versions">writing an admin half</a>).</li>
+<li><strong>The rest is a preview without a promise.</strong> <code>FluentCMS.Admin</code>, <code>FluentCMS.Admin.Administration</code>, <code>FluentCMS.Admin.Editor</code>, <code>FluentCMS.Admin.RichText</code>, <code>FluentCMS.Admin.Hosting</code> and the six halves may change in any release. <code>FluentCMS.Admin</code> and <code>FluentCMS.Admin.Hosting</code> hold what an app's or a host's <code>Program.cs</code> calls (<code>AddFluentCmsAdmin</code>, <code>AdminApp</code>, <code>AddAdmin</code>, <code>MapFluentCmsAdmin</code>, <code>AdminOptions</code>) and have the public API analyzer, so that a change of their public surface shows in the pull request, with every entry kept in <code>PublicAPI.Unshipped.txt</code>; a release moves none of them (step 2).</li>
+<li><strong>The hosting package and Core.</strong> <code>FluentCMS.Admin.Hosting</code> serves <code>/admin</code> with public members of <code>FluentCMS.Core</code> that no public API file tracks, so its package depends on the exact version of <code>FluentCMS.Core</code> it was built with, such as <code>[1.0.0-preview.2]</code>. A host that takes another version of Core with it is told at restore, which stops only in some cases: a host that references a newer <code>FluentCMS.Core</code> itself, as a host of <code>dotnet new fluentcms</code> does, gets <code>NU1608</code>, a warning, and restores, and so runs the package with a Core it was not built with; one that references an older Core gets <code>NU1605</code>, an error by default; and <code>NU1107</code> stops a restore where two packages ask for different versions. Keep every FluentCMS package of a host at one version: every package of a release has it, so a host on one release restores as before.</li>
+</ul>
+<h2 id="one-version">One version</h2>
+<p>Every package, the image and <code>@fluentcms/client</code> carry one version. <code>Directory.Build.props</code> holds its prefix, <code>VersionPrefix</code> (1.0.0, decision 61), and a release takes the whole version from its tag: the tag <code>v1.0.0-preview.1</code> packs every package as <code>1.0.0-preview.1</code>. Any other build is a pre-release that no release has: <code>1.0.0-ci.{run id}.{attempt}</code> on GitHub Actions, <code>1.0.0-dev</code> elsewhere, and <code>1.0.0-fresh.{time}</code> from a local run of <code>eng/fresh-machine.ps1</code>, so a package of CI can never be taken for a release. <code>FluentCMS.Templates</code> names its own version in the projects it makes, the image is built with <code>--build-arg VERSION</code>, and the Pack job sets the version of <code>@fluentcms/client</code> with <code>npm version</code>.</p>
+<p>A version with a pre-release part, such as <code>1.0.0-preview.1</code>, is a preview. Until 1.0.0 the contract may break between previews, and &quot;Through the previews&quot; above says how the public API files and the baseline are kept. A tag must name a version of the prefix in <code>Directory.Build.props</code>, so raise the prefix in a pull request before the tag of a new version, and after a release that is not a preview, so that the builds of CI come after it.</p>
+<h2 id="package-metadata">Package metadata</h2>
+<p>Every package has a description, a README (the <code>README.md</code> beside its project, which <code>Directory.Build.props</code> packs), its tags, with <code>fluentcms-plugin</code> on every package of <code>src/plugins</code> (decision 15), the icon, the licence expression <code>MIT</code>, the repository with its commit, and SourceLink in the PDB of its assembly: in the <code>.snupkg</code> beside it, or embedded in the assembly for the analyzers and the generator. The <code>Pack</code> job of CI runs <a href="https://github.com/fluentcms/FluentCMS/blob/main/eng/check-packages.cs"><code>eng/check-packages.cs</code></a> on the packages it packs, which names each part a package misses and fails the job, and then checks that a copy of <code>FluentCMS.Sdk</code> without each of those parts, SourceLink included, fails it. SourceLink is expected to point at the origin of the clone that packed, which is a fork's own repository on a fork. <code>@fluentcms/client</code> has a description, the licence and a README.</p>
+<h2 id="the-publish-workflow">The Publish workflow</h2>
+<p><a href="https://github.com/fluentcms/FluentCMS/blob/main/.github/workflows/publish.yml"><code>.github/workflows/publish.yml</code></a> publishes a release. A tag <code>v*</code> starts it, and its jobs are:</p>
+<ol>
+<li><strong>Check the release.</strong> It refuses a tag that is not <code>v</code> and a version, a version that is not of the prefix in <code>Directory.Build.props</code>, a pre-release <code>ci</code>, <code>dev</code> or <code>fresh</code>, a tag without its notes in <code>docs/releases/{version}.md</code>, a tag that has a GitHub release already, a commit that is not on <code>main</code>, a commit with no successful run of <code>CI</code> or no successful <code>Fresh machine</code> job on Linux and on Windows that tested its own packages (from CI, or from the <code>Fresh machine</code> workflow on a push or a manual run without a feed; a run with a feed has names of its own and does not count), and a <code>release</code> environment that does not exist, has no required reviewer or deploys to anything but the tags <code>v*</code>. The environment is read through the API with the job's <code>GITHUB_TOKEN</code>, which the environments of a public repository allow; the environment and the list of its deployment policies need the same access, so when either cannot be read the check refuses and names the endpoint. A refused tag publishes nothing, and no job names the environment, so GitHub never makes one without a reviewer.</li>
+<li><strong>Pack.</strong> Every package of the solution at the version of the tag, the twelve of the admin among them (&quot;The admin packages&quot;, above), <code>@fluentcms/client</code> at the same version, and the metadata check. No step leaves a package out, and <a href="https://github.com/fluentcms/FluentCMS/blob/main/eng/check-dependencies.cs"><code>eng/check-dependencies.cs</code></a> fails the job, a dry run too, when a package depends on a FluentCMS package that is not among them. It leaves out <code>FluentCMS.Components</code>, the one FluentCMS package of another repository, which nuget.org already holds, and accepts it at the version <code>Directory.Packages.props</code> pins, no other. Before them the job publishes <code>FluentCMS.Admin.App</code> at the version, which <code>FluentCMS.Admin.Hosting</code> packs as its first-party build, and makes the prebuilt static build of the admin, <code>fluentcms-admin-{version}.zip</code>, with <a href="https://github.com/fluentcms/FluentCMS/blob/main/eng/admin-zip.cs"><code>eng/admin-zip.cs</code></a>, which fails the job when the zip misses a file of the build, holds one twice or outside its folder, a name under <code>_framework/</code> without a fingerprint, another <code>&lt;base href&gt;</code>, a compressed copy of <code>index.html</code> or <code>config.json</code> or a resource of a pseudo-culture (<a href="admin-hosting.html">hosting the admin</a>).</li>
+<li><strong>Image.</strong> The image of the reference host for <code>linux/amd64</code> and <code>linux/arm64</code>, built once, into an OCI archive of both platforms that the run keeps as its artifact <code>image</code> (30 days for a release, a day for a dry run), with the digest of its index. Nothing is pushed and no job before the publish job holds a credential, so the image travels between the jobs as that archive. It holds the admin's files, which it serves at <code>/admin</code> unless <code>FluentCms__Admin__Enabled=false</code> (<a href="docker.html#the-admin">Docker</a>).</li>
+<li><strong>Compose.</strong> The smoke test of the <code>Compose</code> workflow (<a href="docker.html#compose-with-postgresql-and-minio">Docker</a>), which loads the archive instead of building an image, checks that it holds the digest of the Image job, runs <code>migrate</code>, <code>schema-apply</code> and the host from that digest on PostgreSQL and MinIO, and fails unless the image the three services ran is that digest, which it gives on.</li>
+<li><strong>What a release pushes.</strong> The list of the packages, the client and where it goes, the zip of the admin, the image with the digest the smoke test ran and its tags, and the GitHub release, in the log and the summary of the run.</li>
+<li><strong>Publish</strong>, in the <code>release</code> environment, after its reviewer approves, and only when the environment holds <code>NUGET_USER</code>: the image to <code>ghcr.io/fluentcms/fluentcms</code> at its version first, since a package on nuget.org can be unlisted but never deleted, loaded from the archive and pushed, never built again. The archive goes up first under <code>candidate-{run id}</code>, a tag of the run that no user pulls, and the version tag is written from the digest only once the candidate reads back as the digest the smoke test ran, so a push that changes the image stops before the version exists. The candidate tag stays in the registry: deleting it would delete the version of the package, which the version tag names too. The job stops unless the archive, the image the smoke test ran and the digests it reads back from the registry are one digest, and a version the registry holds already with another digest is never pushed again; then every package with its symbols to nuget.org, signed in with trusted publishing, and <code>@fluentcms/client</code> to npm with the dist-tag <code>next</code> for a preview (<code>latest</code> otherwise) when the repository variable <code>NPM_SCOPE_OWNED</code> is <code>true</code>. The <code>preview</code> or <code>latest</code> tag of the image moves to the same digest last, so a push that fails leaves it on the release before.</li>
+<li><strong>GitHub release.</strong> The release of the tag with its notes, a pre-release for a preview, with <code>fluentcms-admin-{version}.zip</code> attached, and the <code>.tgz</code> of <code>@fluentcms/client</code> while it is not on npm.</li>
+</ol>
+<p><strong>Run workflow</strong> on <strong>Actions → Publish</strong>, with or without a tag to rehearse, is a dry run: it runs the first five jobs, reports each refusal of the commit as a warning instead of stopping, and pushes nothing. A pull request that changes this workflow, <code>Directory.Build.props</code>, a project file under <code>src/</code> or <code>admin/src/</code>, the templates' project, the Dockerfile, <code>.dockerignore</code>, <code>nuget.config</code>, the <code>Compose</code> workflow, <code>eng/load-image.sh</code>, <code>eng/check-packages.cs</code>, <code>eng/check-dependencies.cs</code>, <code>eng/admin-zip.cs</code>, the inline tasks or build targets of the hosting package (<code>admin/eng/PrebuiltAdmin.cs</code>, <code>admin/src/FluentCMS.Admin.Hosting/build/</code>) or the client's <code>package.json</code> runs the same dry run, which builds the image once and runs the smoke test on it, with no environment and no secret, and skips the checks of the commit. Only the publish job holds a credential, and none is a repository secret that a pull request can read: nuget.org gives a key of one hour for the policy of this workflow and environment, the image is pushed with the job's <code>GITHUB_TOKEN</code>, and npm uses trusted publishing too once it has a policy.</p>
+<p>When a run of <code>Publish</code> on a tag succeeds, the <code>Docs</code> workflow builds the documentation site from the tagged commit and publishes it as <code>/{version}/</code> on the <code>gh-pages</code> branch, beside the folders of earlier releases, and points the start page at the newest release that is not a preview (<a href="CONTRIBUTING.html#the-documentation-site">the documentation site</a>). A refused or failed release publishes no docs.</p>
+<h2 id="the-maintainers-part">The maintainer's part</h2>
+<p>No workflow can do these; each is done once, before the first release, by an owner of the organization on GitHub and of the <code>FluentCMS</code> organization on nuget.org:</p>
+<ul>
+<li><strong>nuget.org prefix.</strong> Reserve the ID prefix <code>FluentCMS.</code> for the <code>FluentCMS</code> organization (decision 61), and unlist and deprecate, with a pointer to the replacement, the existing IDs that have no successor. New packages that reuse an existing ID start at 1.0.0.</li>
+<li><strong>nuget.org trusted publishing.</strong> Under <strong>Trusted Publishing</strong> of the account, add a policy owned by the <code>FluentCMS</code> organization with the repository owner <code>fluentcms</code>, the repository <code>FluentCMS</code>, the workflow file <code>publish.yml</code> and the environment <code>release</code>. A policy that nuget.org shows as temporarily active needs a publish within seven days, and can be restarted.</li>
+<li><strong>The <code>release</code> environment.</strong> In <strong>Settings → Environments</strong>, create <code>release</code> with <strong>Required reviewers</strong> (the maintainers who approve a release), and under <strong>Deployment branches and tags</strong> allow the tags <code>v*</code> only. Add the environment secret <code>NUGET_USER</code>, the nuget.org user name (the profile name, not the email address) of the account that made the policy. With npm, add the environment secret <code>NPM_TOKEN</code>, a granular token that may publish <code>@fluentcms/client</code>, for the first publish only: npm configures trusted publishing per package, once the package exists, with the organization <code>fluentcms</code>, the repository <code>FluentCMS</code>, the workflow <code>publish.yml</code> and the environment <code>release</code>; remove the token then. Make the environment before the first tag, and rehearse with a manual run of <code>Publish</code> on <code>main</code>, whose check reads it and warns of what is missing.</li>
+<li><strong>npm.</strong> Once the <code>@fluentcms</code> scope on npm is the project's, set the repository variable <code>NPM_SCOPE_OWNED</code> to <code>true</code> in <strong>Settings → Secrets and variables → Actions → Variables</strong>. Until then the client is attached to the GitHub release.</li>
+<li><strong>The tags.</strong> A tag ruleset on <code>v*</code> (<strong>Settings → Rules → Rulesets</strong>, a new tag ruleset, active, targeting <code>v*</code>, with <strong>Restrict creations</strong>, <strong>Restrict updates</strong> and <strong>Restrict deletions</strong>, and only the maintainers in its bypass list). It is required: a tag runs the <code>publish.yml</code> of the commit it names, so anyone else with write access could tag a commit off <code>main</code> whose workflow skips the checks.</li>
+<li><strong>The documentation site.</strong> In <strong>Settings → Pages</strong>, set <strong>Source</strong> to <strong>Deploy from a branch</strong>, with the branch <code>gh-pages</code> and the folder <code>/ (root)</code>, once the first push to <code>main</code> after the <code>Docs</code> workflow has made that branch. The site is then at <code>https://fluentcms.github.io/FluentCMS/</code>. A custom domain is set in the same page and needs a <code>CNAME</code> record at the domain's DNS provider; the workflow writes no <code>CNAME</code> file, so add the domain there before relying on it.</li>
+<li><strong>The image.</strong> The first publish creates the private package <code>fluentcms</code> of the organization. In its <strong>Package settings</strong>, change the visibility to public, and check under <strong>Manage Actions access</strong> that the repository <code>FluentCMS</code> has the role write, which the next publishes need. If the organization does not allow public packages, allow them first in <strong>Organization settings → Packages</strong>.</li>
+</ul>
+<h2 id="cutting-a-release">Cutting a release</h2>
+<p>For <code>1.0.0</code>, finish the <a href="https://github.com/fluentcms/FluentCMS/blob/main/ROADMAP.md#before-100">before-1.0 checklist</a> before moving the API entries to shipped: record the real Azure OpenAI and Entra ID results and decide which outstanding developer tools ship in 1.0. A green run against stand-ins is not a real-provider sign-off. Previews do not freeze the API.</p>
+<ol>
+<li>Check that the commit to release on <code>main</code> has a successful <code>CI</code> run, which includes the <code>Fresh machine</code> jobs on pushes to <code>main</code>, or run them with <strong>Actions → Fresh machine → Run workflow</strong>. They run <a href="https://github.com/fluentcms/FluentCMS/blob/main/eng/fresh-machine.ps1"><code>eng/fresh-machine.ps1</code></a>, which packs every package into a folder feed and, on a clean runner, installs the templates and the <code>fluentcms</code> tool from it, makes a Blog host with <code>dotnet new fluentcms</code>, runs <code>migrations add</code> and <code>migrate</code> on SQLite (and on PostgreSQL on Linux), makes an administrator and a key, compiles the output of <code>generate typescript</code>, exports the site and imports it into a second new host, and builds and tests a plugin from <code>dotnet new fluentcms-plugin</code>. The Linux job then checks that a package that misses a file and a template that names a wrong version fail the script. The script runs on a developer's machine too (PowerShell 7.4, the .NET SDK and Node.js); beyond the repository's own build output, it leaves nothing behind but its work directory.</li>
+<li>For a release that is not a preview: in <code>src/FluentCMS.Sdk</code>, <code>src/FluentCMS.Plugins.Abstractions</code>, <code>src/FluentCMS.Client</code> and <code>admin/src/FluentCMS.Admin.Abstractions</code>, move every entry from <code>PublicAPI.Unshipped.txt</code> to <code>PublicAPI.Shipped.txt</code>; those of <code>FluentCMS.Admin</code> and <code>FluentCMS.Admin.Hosting</code> stay where they are (&quot;The admin packages&quot;, above). Keep the <code>#nullable enable</code> first line in each file, keep <code>PublicAPI.Shipped.txt</code> sorted, and leave <code>PublicAPI.Unshipped.txt</code> with only the <code>#nullable enable</code> line. For a <code>*REMOVED*</code> line, delete the entry it names from <code>PublicAPI.Shipped.txt</code> and drop the <code>*REMOVED*</code> line itself. Commit the files with the release, for example <code>Ship public API for 1.1.0</code>. A preview skips this step.</li>
+<li>Write the notes in <code>docs/releases/{version}.md</code>, such as <code>docs/releases/1.0.0-preview.1.md</code>, in a pull request into <code>main</code>, and wait for <code>CI</code> on the commit it makes.</li>
+<li>Rehearse with <strong>Actions → Publish → Run workflow</strong> on <code>main</code> and the tag, such as <code>v1.0.0-preview.1</code>. The run lists every package with its symbols, the twelve of the admin among them, <code>fluentcms-admin-{version}.zip</code>, the image and its tags, and warns of what a release would refuse.</li>
+<li>Tag the commit and push the tag: <code>git tag -a v1.0.0-preview.1 -m &quot;FluentCMS 1.0.0-preview.1&quot;</code> and <code>git push origin v1.0.0-preview.1</code>. Check the list of the run, and that its commit, which the run's page and the summary of <strong>Check the release</strong> name, is in the history of <code>main</code> on GitHub, since the workflow that ran is the tagged commit's own; then approve the <code>release</code> environment under <strong>Review deployments</strong>.</li>
+<li>After the first publish, make the image public (above). Then run the new user's path against what was published: <strong>Actions → Fresh machine → Run workflow</strong> with the feed <code>https://api.nuget.org/v3/index.json</code> and the version, a run named <code>Fresh machine of the published {version}</code> whose jobs are <code>Published packages (…)</code>, once nuget.org lists the packages (indexing takes some minutes), which takes <code>@fluentcms/client</code> from the GitHub release while it is not on npm and makes the hosts and the plugin of the templates with their admin, from the admin packages of the release; and <strong>Actions → Compose → Run workflow</strong> with the image, such as <code>ghcr.io/fluentcms/fluentcms:1.0.0-preview.1</code>, which runs the smoke test and the admin's end-to-end tests on the published image. These runs are the maintainer's, after the tag; no workflow starts them. Locally, <code>pwsh eng/fresh-machine.ps1 -Feed https://api.nuget.org/v3/index.json -Version 1.0.0-preview.1 -Client &lt;the .tgz of the release&gt;</code> does the same.</li>
+<li>For a release that is not a preview, open a follow-up pull request that sets <code>PackageValidationBaselineVersion</code> in <code>src/FluentCMS.Sdk/FluentCMS.Sdk.csproj</code>, <code>src/FluentCMS.Plugins.Abstractions/FluentCMS.Plugins.Abstractions.csproj</code> and <code>admin/src/FluentCMS.Admin.Abstractions/FluentCMS.Admin.Abstractions.csproj</code> to the version that was just released, so the next release is compared with it, and raises <code>VersionPrefix</code>. Until 1.0.0 has shipped there is no baseline and the property is absent; the first release adds it.</li>
+</ol>
+<p>A run that fails after the approval is rerun with <strong>Re-run failed jobs</strong>, within the 30 days the archive is kept: the image is the same archive, so a version tag that the registry holds already with its digest is left as it is, and nuget.org skips the packages it holds already. <strong>Re-run all jobs</strong> builds the image again, with another digest, so once the version is in the registry its publish job stops before any push and names both digests, and the next version is released instead. Use <strong>Re-run failed jobs</strong> after a failed publish, never <strong>Re-run all jobs</strong>. A version that reached nuget.org is never published again; the next preview takes the next number. A tag that the check refused is deleted and made again on the right commit.</p>
+<p>A release is checked once both runs of step 6 pass: the two <code>Published packages</code> jobs of <code>Fresh machine of the published {version}</code>, on Linux with SQLite and PostgreSQL and on Windows with SQLite, and the <code>Compose</code> run on the published image, which brings it to ready on PostgreSQL. To check the image by hand, set <code>FLUENTCMS_IMAGE</code> to it in the <code>.env</code> of <code>src/FluentCMS.Host</code>, run <code>docker compose pull</code> and <code>docker compose up -d --no-build</code> there, and wait until <code>GET http://localhost:8080/health/ready</code> answers <code>Healthy</code> (<a href="docker.html#compose-with-postgresql-and-minio">compose</a>). A check that fails on what was published, and not on the runner, is fixed in the next preview.</p>
+<h2 id="breaking-changes">Breaking changes</h2>
+<ul>
+<li>A breaking change to a shipped member lands only in a major version.</li>
+<li>Announce the removal one minor version ahead: mark the member <code>[Obsolete(&quot;Use X instead.&quot;)]</code> in a minor release, then remove it in the next major. The compiler warns a plugin author who uses an obsolete member (<code>CS0618</code>). A <code>FluentCMS.Analyzers</code> rule for obsolete SDK members follows with the first member that is marked <code>[Obsolete]</code>; until then the package holds the schema rules only (<a href="analyzers.html">analyzer rules</a>).</li>
+<li>For a major version, set <code>PackageValidationBaselineVersion</code> to the last release of the previous major, and record each intentional break by running <code>dotnet pack -c Release -p:ApiCompatGenerateSuppressionFile=true</code>. Review the generated <code>CompatibilitySuppressions.xml</code> in the pull request, and delete it once the major has shipped and the baseline has moved to it.</li>
+</ul>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/releasing.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
