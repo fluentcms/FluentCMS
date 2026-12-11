@@ -68,7 +68,7 @@ public sealed class AdminHostingTests : IAsyncDisposable
         await _host.StartAsync(settings);
 
         using var client = _host.Client();
-        foreach (var path in new[] { "/admin", "/admin/", "/admin/index.html", "/admin/config.json", "/admin/_framework/blazor.webassembly.js", "/admin/system/components" })
+        foreach (var path in new[] { "/admin", "/admin/", "/admin/index.html", "/admin/config.json", "/admin/_framework/blazor.webassembly.js", "/admin/settings" })
         {
             using var response = await client.GetAsync(new Uri(path, UriKind.Relative), Token);
             response.StatusCode.ShouldBe(HttpStatusCode.NotFound, path);
@@ -102,7 +102,7 @@ public sealed class AdminHostingTests : IAsyncDisposable
         html.ShouldContain("<base href=\"/admin/\" />");
 
         // Client routes, the sign-in callback among them, get the same page, also as index.html with a compressed copy at hand.
-        foreach (var path in new[] { "/admin/system/components", "/admin/authentication/login-callback?code=x&state=y", "/admin/index.html" })
+        foreach (var path in new[] { "/admin/settings", "/admin/authentication/login-callback?code=x&state=y", "/admin/index.html" })
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, path);
             request.Headers.AcceptEncoding.ParseAdd("gzip, br");
@@ -114,7 +114,7 @@ public sealed class AdminHostingTests : IAsyncDisposable
         }
 
         // At /admin, or in another case, the app's base would not contain the page.
-        foreach (var (path, canonical) in new[] { ("/admin?x=1", "/admin/?x=1"), ("/ADMIN/system/components?x=1", "/admin/system/components?x=1"), ("/Admin/index.html", "/admin/index.html") })
+        foreach (var (path, canonical) in new[] { ("/admin?x=1", "/admin/?x=1"), ("/ADMIN/settings?x=1", "/admin/settings?x=1"), ("/Admin/index.html", "/admin/index.html") })
         {
             using var other = await client.GetAsync(new Uri(path, UriKind.Relative), Token);
             other.StatusCode.ShouldBe(HttpStatusCode.Redirect, path);
@@ -131,14 +131,14 @@ public sealed class AdminHostingTests : IAsyncDisposable
         }
 
         // HEAD answers the page's headers without its body, and the page takes no other method.
-        using (var head = await client.SendAsync(new HttpRequestMessage(HttpMethod.Head, "/admin/system/components"), Token))
+        using (var head = await client.SendAsync(new HttpRequestMessage(HttpMethod.Head, "/admin/settings"), Token))
         {
             head.StatusCode.ShouldBe(HttpStatusCode.OK);
             head.Content.Headers.ContentType!.MediaType.ShouldBe("text/html");
             (await head.Content.ReadAsByteArrayAsync(Token)).ShouldBeEmpty();
         }
 
-        foreach (var path in new[] { "/admin/", "/admin/system/components", "/admin/config.json" })
+        foreach (var path in new[] { "/admin/", "/admin/settings", "/admin/config.json" })
         {
             using var posted = await client.PostAsync(new Uri(path, UriKind.Relative), new StringContent(""), Token);
             posted.StatusCode.ShouldBe(HttpStatusCode.MethodNotAllowed, path);
@@ -209,7 +209,7 @@ public sealed class AdminHostingTests : IAsyncDisposable
             }
         }
 
-        string[] pages = ["/admin/", "/admin/index.html", "/admin/config.json", "/admin/system/components"];
+        string[] pages = ["/admin/", "/admin/index.html", "/admin/config.json", "/admin/settings"];
         for (var request = 0; request < 20; request++)
         {
             var path = pages[request % pages.Length];
@@ -298,9 +298,9 @@ public sealed class AdminHostingTests : IAsyncDisposable
 
         using var bare = await client.GetAsync(new Uri("/cms/admin", UriKind.Relative), Token);
         bare.Headers.Location!.OriginalString.ShouldBe("/cms/admin/");
-        using var cased = await client.GetAsync(new Uri("/CMS/admin/system/components", UriKind.Relative), Token);
+        using var cased = await client.GetAsync(new Uri("/CMS/admin/settings", UriKind.Relative), Token);
         cased.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-        cased.Headers.Location!.OriginalString.ShouldBe("/cms/admin/system/components");
+        cased.Headers.Location!.OriginalString.ShouldBe("/cms/admin/settings");
 
         using var outside = await client.GetAsync(new Uri("/admin/", UriKind.Relative), Token);
         outside.StatusCode.ShouldBe(HttpStatusCode.NotFound);

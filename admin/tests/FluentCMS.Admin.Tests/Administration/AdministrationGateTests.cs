@@ -330,7 +330,7 @@ public sealed class AdministrationGateTests : AdminTestContext
     [InlineData("api-keys#new", "api-keys")]
     [InlineData("%75sers", "users")]
     [InlineData("system", null)]
-    [InlineData("system/components", null)]
+    [InlineData("system/unknown", null)]
     [InlineData("usersx", null)]
     [InlineData("", null)]
     [InlineData("content/users", null)]
@@ -568,7 +568,7 @@ public sealed class AdministrationGateTests : AdminTestContext
     [InlineData("/Account/", true)]
     [InlineData("account?tab=sessions#top", true)]
     [InlineData("account/more", false)]
-    [InlineData("system/components", false)]
+    [InlineData("system/unknown", false)]
     [InlineData("system", false)]
     public void TheAccountPageIsTheOpenRoute(string route, bool open) =>
         AdministrationAreas.IsOpen(route).ShouldBe(open);
