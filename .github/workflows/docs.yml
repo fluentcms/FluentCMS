@@ -1,0 +1,207 @@
+name: Docs
+
+# The documentation site (docfx.json): the guides, the .NET API of the contract packages and the REST pages of the Delivery and
+# Management APIs. A pull request builds it, and a warning or a broken link fails it. A push to main publishes it as /next/,
+# and a release, once Publish has pushed it from its tag, as /{version}/. Both go to the gh-pages branch, which keeps the
+# folders of earlier releases, with versions.json for the version picker and an index.html that opens the newest release.
+on:
+  pull_request:
+    paths:
+      - .github/workflows/docs.yml
+      - docfx.json
+      - dotnet-tools.json
+      - "docs/**"
+      - "**/README.md"
+      - CHANGELOG.md
+      - CONTRIBUTING.md
+      - eng/docs-openapi.cs
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: [Publish]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: "1"
+  REDOCLY_CLI: "@redocly/cli@2.90.0"
+
+jobs:
+  build:
+    name: Build the site
+    # A completed Publish counts only when it pushed a release: a tag pushed, and every job passed.
+    if: >-
+      github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.event == 'push' && startsWith(github.event.workflow_run.head_branch, 'v'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      folder: ${{ steps.folder.outputs.folder }}
+    steps:
+      - name: Choose the folder
+        id: folder
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          TAG: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          folder=""
+          case "$EVENT" in
+            push) folder=next ;;
+            workflow_run)
+              if [[ ! "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?)$ ]]; then
+                echo "::error::$TAG is not a release tag."
+                exit 1
+              fi
+              folder=${BASH_REMATCH[1]} ;;
+          esac
+          echo "folder=$folder" | tee -a "$GITHUB_OUTPUT"
+
+      # A release builds the commit of its tag. The token here can only read.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: |
+            Directory.Packages.props
+            **/*.csproj
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Build the contract packages and the reference host
+        run: |
+          dotnet tool restore
+          for project in src/FluentCMS.Sdk src/FluentCMS.Plugins.Abstractions admin/src/FluentCMS.Admin.Abstractions src/FluentCMS.Host; do
+            dotnet build "$project" -c Release
+          done
+
+      # The document of the reference host with the Blog sample, as /openapi/v1.json serves it in Development.
+      - name: Get the OpenAPI document
+        shell: bash
+        env:
+          ASPNETCORE_ENVIRONMENT: Development
+          ASPNETCORE_URLS: http://127.0.0.1:5080
+          FLUENTCMS_SAMPLE: blog
+          FluentCms__Admin__Enabled: "false"
+        run: |
+          host="$PWD/src/FluentCMS.Host/bin/Release/net10.0/FluentCMS.Host"
+          mkdir -p "$RUNNER_TEMP/host" artifacts/docs
+          (cd "$RUNNER_TEMP/host" && "$host" > "$RUNNER_TEMP/host.log" 2>&1) &
+          if ! curl --silent --fail --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:5080/health/ready > /dev/null; then
+            tail -n 50 "$RUNNER_TEMP/host.log"
+            exit 1
+          fi
+          curl --silent --fail http://127.0.0.1:5080/openapi/v1.json -o artifacts/docs/openapi.json
+          pkill -f "$host"
+
+      - name: Make the REST pages
+        env:
+          REDOCLY_TELEMETRY: "off"
+        run: |
+          dotnet run eng/docs-openapi.cs -- artifacts/docs/openapi.json artifacts/docs/openapi
+          mkdir -p docs/rest
+          for api in delivery management; do
+            npx --yes "$REDOCLY_CLI" build-docs "artifacts/docs/openapi/$api.json" --inlineBundle \
+              --openapi.disableTelemetry=true --output "docs/rest/$api.html"
+          done
+
+      - name: Build the site
+        run: dotnet docfx docfx.json --warningsAsErrors
+
+      - name: Upload the site
+        if: steps.folder.outputs.folder != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: site
+          path: artifacts/docs/site
+          if-no-files-found: error
+          retention-days: 1
+
+  # Writes the site into its folder of gh-pages and makes the branch on the first run. It needs contents: write to push to
+  # gh-pages, and runs no file of the checkout: on workflow_run this workflow is main's, with the write token, while the site
+  # was built from the tag by the job above with a token that can only read.
+  publish:
+    name: Publish to gh-pages
+    needs: build
+    if: needs.build.outputs.folder != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      FOLDER: ${{ needs.build.outputs.folder }}
+      COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - name: Download the site
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: ${{ runner.temp }}/site
+
+      # Another run may push between the fetch and the push, so a rejected push starts again from the branch it wrote.
+      - name: Write the folder, the version list and the start page
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init --quiet "$RUNNER_TEMP/pages"
+          cd "$RUNNER_TEMP/pages"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config http.https://github.com/.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w 0)"
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          for attempt in 1 2 3 4 5; do
+            if git fetch --quiet --depth 1 origin gh-pages; then
+              git checkout --quiet --force -B gh-pages FETCH_HEAD
+              git clean -fdxq
+            else
+              git checkout --quiet --orphan "pages-$attempt"
+            fi
+
+            rm -rf "$FOLDER"
+            cp -R "$RUNNER_TEMP/site" "$FOLDER"
+            touch .nojekyll
+
+            # Releases newest first, a preview before its release (the ~ of sort -V), then next.
+            releases=$(find . -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' \
+              | sed 's/-/~/' | sort -rV | sed 's/~/-/' || true)
+            { printf '%s\n' $releases; if [ -d next ]; then echo next; fi; } \
+              | jq -Rn '[inputs | select(length > 0) | {label: ., url: (. + "/")}]' > versions.json
+
+            # The newest release that is not a preview, else the newest preview, else next.
+            start=$(grep -vm1 -- - <<< "$releases" || true)
+            start=${start:-$(head -n 1 <<< "$releases")}
+            start=${start:-next}
+            printf '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>FluentCMS documentation</title>\n<meta http-equiv="refresh" content="0; url=%s/">\n<link rel="canonical" href="%s/">\n</head>\n<body>\n<a href="%s/">FluentCMS documentation</a>\n</body>\n</html>\n' "$start" "$start" "$start" > index.html
+
+            git add -A
+            if git diff --cached --quiet; then
+              echo "gh-pages holds this site already."
+              exit 0
+            fi
+            git commit --quiet -m "Publish $FOLDER from $COMMIT"
+            if git push --quiet origin HEAD:refs/heads/gh-pages; then
+              echo "Published /$FOLDER/ from $COMMIT; the start page opens /$start/." | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep $((attempt * 5))
+          done
+          echo "::error::gh-pages moved on every attempt."
+          exit 1

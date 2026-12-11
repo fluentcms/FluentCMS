@@ -1,0 +1,7 @@
+- name: Guides
+  href: guides/
+  topicHref: index.md
+- name: .NET API
+  href: api/
+- name: REST API
+  href: rest-api.md

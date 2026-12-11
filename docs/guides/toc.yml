@@ -1,0 +1,113 @@
+- name: Overview
+  href: ../index.md
+- name: Getting started
+  href: ../getting-started.md
+  items:
+  - name: The templates
+    href: ../../templates/README.md
+  - name: The host template
+    href: ../../templates/fluentcms/README.md
+  - name: The admin template
+    href: ../../templates/fluentcms-admin/README.md
+  - name: The plugin template
+    href: ../../templates/fluentcms-plugin/README.md
+  - name: The fluentcms tool
+    href: ../../src/FluentCMS.Cli/README.md
+- name: Concepts
+  href: ../concepts.md
+  items:
+  - name: Design decisions
+    href: ../decisions/README.md
+- name: Frontend developers
+  href: ../frontend.md
+  items:
+  - name: Scaffold a frontend
+    href: ../agents/frontend.md
+  - name: TypeScript client
+    href: ../../clients/typescript/README.md
+  - name: C# client
+    href: ../../src/FluentCMS.Client/README.md
+- name: .NET developers
+  href: ../dotnet.md
+  items:
+  - name: Scaffold a content type
+    href: ../agents/content-type.md
+  - name: Content migrations
+    href: ../content-migrations.md
+  - name: Analyzer rules
+    href: ../analyzers.md
+  - name: Scaffold a plugin
+    href: ../agents/plugin.md
+  - name: Plugin migrations
+    href: ../plugin-migrations.md
+  - name: Writing an admin half
+    href: ../admin-plugins.md
+  - name: The test host
+    href: ../../src/FluentCMS.Testing/README.md
+  - name: Plugins
+    items:
+    - name: Media
+      href: ../../src/plugins/FluentCMS.Plugins.Media/README.md
+    - name: Media on S3
+      href: ../../src/plugins/FluentCMS.Plugins.Media.S3/README.md
+    - name: Media on Azure Blob
+      href: ../../src/plugins/FluentCMS.Plugins.Media.AzureBlob/README.md
+    - name: Webhooks
+      href: ../../src/plugins/FluentCMS.Plugins.Webhooks/README.md
+    - name: GraphQL
+      href: ../../src/plugins/FluentCMS.Plugins.GraphQL/README.md
+    - name: MCP
+      href: ../../src/plugins/FluentCMS.Plugins.Mcp/README.md
+    - name: AI assist
+      href: ../../src/plugins/FluentCMS.Plugins.AiAssist/README.md
+    - name: Multi-site
+      href: ../../src/plugins/FluentCMS.Plugins.MultiSite/README.md
+    - name: Search
+      href: ../../src/plugins/FluentCMS.Plugins.Search/README.md
+- name: Editors
+  href: ../editors.md
+- name: Administrators
+  href: ../administrators.md
+  items:
+  - name: Run with Docker
+    href: ../docker.md
+  - name: Reverse proxy
+    href: ../reverse-proxy.md
+  - name: Host configuration
+    href: ../host-configuration.md
+  - name: System migrations
+    href: ../system-migrations.md
+  - name: Backups
+    href: ../backups.md
+  - name: The admin
+    href: ../admin.md
+  - name: Admin configuration
+    href: ../admin-configuration.md
+  - name: Hosting the admin
+    href: ../admin-hosting.md
+  - name: Translating the admin
+    href: ../admin-translating.md
+  - name: Accessibility of the admin
+    href: ../admin-accessibility.md
+  - name: The admin's packages
+    href: ../../admin/README.md
+  - name: The admin app
+    href: ../../admin/src/FluentCMS.Admin/README.md
+- name: Upgrade guides
+  href: ../upgrading.md
+  items:
+  - name: Change log
+    href: ../../CHANGELOG.md
+  - name: 1.0.0-preview.3
+    href: ../releases/1.0.0-preview.3.md
+  - name: 1.0.0-preview.2
+    href: ../releases/1.0.0-preview.2.md
+  - name: 1.0.0-preview.1
+    href: ../releases/1.0.0-preview.1.md
+- name: Contributing
+  href: ../contribute.md
+  items:
+  - name: CONTRIBUTING.md
+    href: ../../CONTRIBUTING.md
+  - name: Releasing
+    href: ../releasing.md

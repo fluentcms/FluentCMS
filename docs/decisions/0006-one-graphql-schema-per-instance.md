@@ -10,7 +10,7 @@ Accepted.
 
 ## Context
 
-The GraphQL plugin builds its schema from the content schema ([#2982](https://github.com/fluentcms/FluentCMS/issues/2982), section 5.3 of the [backend technical specification](../planning/backend-technical-spec.md)). The REST schema routes show a caller only what it may read: `/schema` leaves out a type or a field the caller may not read, so that no name of such a type shows (4.10). A GraphQL schema is a document that every query is validated against, and a client fetches it by introspection. The question is whether it follows the caller's permissions too.
+The GraphQL plugin builds its schema from the content schema ([#2982](https://github.com/fluentcms/FluentCMS/issues/2982), section 5.3 of the [backend technical specification](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/backend-technical-spec.md)). The REST schema routes show a caller only what it may read: `/schema` leaves out a type or a field the caller may not read, so that no name of such a type shows (4.10). A GraphQL schema is a document that every query is validated against, and a client fetches it by introspection. The question is whether it follows the caller's permissions too.
 
 Options considered:
 

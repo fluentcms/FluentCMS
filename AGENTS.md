@@ -66,7 +66,7 @@ The TypeScript client builds and tests with `npm ci` and `npm test` in `clients/
 - **Error codes.** A code is `FCMS` plus four digits, grouped by area. A new code is a constant of an `*ErrorCodes` class of its area and a line of `ErrorCodeRegistry` (`src/FluentCMS.Core/Api/Common/ErrorCodeRegistry.cs`), with the status a client sees; `ErrorCodeRegistryTests` fails on an unlisted or repeated code. Never reuse a code for another meaning.
 - **Templates.** A file under `templates/` is packed as it is, with `{{version:<package>}}` replaced at pack time. Its conditionals (`#if (admin)`, `<!--#if (blog) -->`) and the names the template replaces (`FluentCms-App`, `Starter`, `starter-plugin`) must stay valid in every option; `templates/test-templates.sh` creates and builds each combination.
 - **End-to-end tests of the admin.** A case waits through the helpers of `Ui` and never by a fixed delay; `EndToEndRulesTests` fails the build otherwise ([CONTRIBUTING.md](CONTRIBUTING.md#local-development)).
-- **Docs with the change.** A change of behaviour updates the guide or README that describes it, and a change that breaks a plugin or a host is named in the notes of the next release under `docs/releases/`.
+- **Docs with the change.** A change of behaviour updates the guide or README that describes it, and a change that breaks a plugin or a host is named in the notes of the next release under `docs/releases/`. The guides, the READMEs of the templates, the tool, the clients and the plugins, and the release notes are pages of the documentation site (`docfx.json`): a new guide goes into `docs/guides/toc.yml`, and a link to a file the site does not publish, such as a specification or a script, is a link to it on GitHub.
 
 ## Where decisions are
 

@@ -10,7 +10,7 @@ Accepted.
 
 ## Context
 
-The admin is the public OAuth client `fluentcms-admin` of the authorization server in the API host (decisions 7 and 30). It signs in with the authorization code flow and PKCE, renews with rotating refresh tokens, signs out at the server, and keeps an editor's unsaved form when a session ends (row 3.3). Section 2.4 of the [admin technical specification](../planning/admin-technical-spec.md) and its AQ2 and AQ3 set the design; [#3145](https://github.com/fluentcms/FluentCMS/issues/3145) builds it.
+The admin is the public OAuth client `fluentcms-admin` of the authorization server in the API host (decisions 7 and 30). It signs in with the authorization code flow and PKCE, renews with rotating refresh tokens, signs out at the server, and keeps an editor's unsaved form when a session ends (row 3.3). Section 2.4 of the [admin technical specification](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/admin-technical-spec.md) and its AQ2 and AQ3 set the design; [#3145](https://github.com/fluentcms/FluentCMS/issues/3145) builds it.
 
 Options considered:
 

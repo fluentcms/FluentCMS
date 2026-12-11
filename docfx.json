@@ -1,0 +1,88 @@
+{
+  "$schema": "https://raw.githubusercontent.com/dotnet/docfx/main/schemas/docfx.schema.json",
+  "metadata": [
+    {
+      "src": [
+        {
+          "src": ".",
+          "files": [
+            "src/FluentCMS.Sdk/bin/Release/net10.0/FluentCMS.Sdk.dll",
+            "src/FluentCMS.Plugins.Abstractions/bin/Release/net10.0/FluentCMS.Plugins.Abstractions.dll",
+            "admin/src/FluentCMS.Admin.Abstractions/bin/Release/net10.0/FluentCMS.Admin.Abstractions.dll"
+          ]
+        }
+      ],
+      "dest": "docs/api",
+      "namespaceLayout": "flattened",
+      "memberLayout": "samePage"
+    }
+  ],
+  "build": {
+    "content": [
+      {
+        "files": [
+          "**/*.md",
+          "**/toc.yml"
+        ],
+        "exclude": [
+          "planning/**",
+          "*-verification.md",
+          "template/**",
+          "api/**"
+        ],
+        "src": "docs"
+      },
+      {
+        "files": [
+          "api/**/*.yml",
+          "api/index.md"
+        ],
+        "src": "docs"
+      },
+      {
+        "src": ".",
+        "files": [
+          "CONTRIBUTING.md",
+          "CHANGELOG.md",
+          "templates/README.md",
+          "templates/*/README.md",
+          "src/FluentCMS.Cli/README.md",
+          "src/FluentCMS.Client/README.md",
+          "src/FluentCMS.Testing/README.md",
+          "src/FluentCMS.Analyzers/README.md",
+          "src/plugins/*/README.md",
+          "clients/typescript/README.md",
+          "admin/README.md",
+          "admin/src/FluentCMS.Admin/README.md"
+        ]
+      }
+    ],
+    "resource": [
+      {
+        "files": [
+          "resources/**",
+          "rest/*.html"
+        ],
+        "src": "docs"
+      }
+    ],
+    "output": "artifacts/docs/site",
+    "template": [
+      "default",
+      "modern",
+      "docs/template"
+    ],
+    "globalMetadata": {
+      "_appName": "FluentCMS",
+      "_appTitle": "FluentCMS",
+      "_appLogoPath": "resources/icon.png",
+      "_appFaviconPath": "resources/icon.png",
+      "_appFooter": "FluentCMS is released under the MIT license.",
+      "_enableSearch": true,
+      "_gitContribute": {
+        "repo": "https://github.com/fluentcms/FluentCMS",
+        "branch": "main"
+      }
+    }
+  }
+}

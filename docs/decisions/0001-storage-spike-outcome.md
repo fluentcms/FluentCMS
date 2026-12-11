@@ -10,7 +10,7 @@ Accepted. Confirmed on SQLite by the spike, and on PostgreSQL 15, SQL Server 201
 
 ## Context
 
-Q5 in the [backend specification](../planning/backend-technical-spec.md) chose EF Core shared-type (property bag) entity types over source-generated row classes, subject to a spike. Q7 limits JSON filtering to block-type presence and scalar paths one level deep. [#2681](https://github.com/fluentcms/FluentCMS/issues/2681) is that spike, and Q19 reduced it to SQLite.
+Q5 in the [backend specification](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/backend-technical-spec.md) chose EF Core shared-type (property bag) entity types over source-generated row classes, subject to a spike. Q7 limits JSON filtering to block-type presence and scalar paths one level deep. [#2681](https://github.com/fluentcms/FluentCMS/issues/2681) is that spike, and Q19 reduced it to SQLite.
 
 The evidence is the 52 tests in `tests/FluentCMS.Storage.Spike.Tests`, which [#2736](https://github.com/fluentcms/FluentCMS/issues/2736) removed once the real storage landed (see [Where the evidence lives now](#where-the-evidence-lives-now)). They ran on an in-memory database with EF Core 10.0.14, Microsoft.Data.Sqlite 10.0.14 and the bundled SQLite 3.53.3. The SQL below is asserted by those tests unless it says otherwise.
 

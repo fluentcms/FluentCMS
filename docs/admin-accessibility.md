@@ -1,6 +1,6 @@
 # Accessibility of the admin
 
-The admin targets WCAG 2.2 at level AA (section 4.18 of the [admin technical specification](planning/admin-technical-spec.md#418-accessibility-baseline)). The view layer was rebuilt on [FluentCMS.Components](https://github.com/fluentcms/FluentCMS.Components), and the accessibility gates of the admin before it are not rebuilt ([#3743](https://github.com/fluentcms/FluentCMS/issues/3743)).
+The admin targets WCAG 2.2 at level AA (section 4.18 of the [admin technical specification](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/admin-technical-spec.md#418-accessibility-baseline)). The view layer was rebuilt on [FluentCMS.Components](https://github.com/fluentcms/FluentCMS.Components), and the accessibility gates of the admin before it are not rebuilt ([#3743](https://github.com/fluentcms/FluentCMS/issues/3743)).
 
 ## What CI checks
 

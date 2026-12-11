@@ -1,6 +1,6 @@
 # FluentCMS.Plugins.MultiSite
 
-Sites beyond the default one, and the host names that decide the site of a request. The plugin adds its routes under `/api/management/v1/sites`, beside the routes of core that read and change a site and its locales. Sections 5.6 and 4.6 of the [backend technical specification](../../../docs/planning/backend-technical-spec.md) have the full design.
+Sites beyond the default one, and the host names that decide the site of a request. The plugin adds its routes under `/api/management/v1/sites`, beside the routes of core that read and change a site and its locales. Sections 5.6 and 4.6 of the [backend technical specification](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/backend-technical-spec.md) have the full design.
 
 A host adds the plugin with `cms.AddPlugin<MultiSitePlugin>()`, or references the package and lets it be discovered. It has no options and no permission of its own.
 
