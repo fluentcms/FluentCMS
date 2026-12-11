@@ -4,7 +4,7 @@ What the project's own planning documents say comes next. It gives no dates. The
 
 ## Now
 
-- **The way from the second preview to 1.0.0.** `1.0.0-preview.2` is out, the first preview with the admin ([notes](docs/releases/1.0.0-preview.2.md), [the admin](docs/admin.md#distributions)); the work now is what "Before 1.0.0" lists below.
+- **The way from the third preview to 1.0.0.** `1.0.0-preview.3` is out, with the admin rebuilt ([notes](docs/releases/1.0.0-preview.3.md), [the admin](docs/admin.md#distributions)); the work now is what "Before 1.0.0" lists below.
 
 ## Before 1.0.0
 
