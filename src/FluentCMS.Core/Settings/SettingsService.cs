@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Transactions;
 using FluentCMS.Content;
 using FluentCMS.Core.Authorization;
 using FluentCMS.Core.Events;
@@ -395,17 +396,24 @@ internal sealed class SettingsService(
 
     private async Task<OperationContext> AuthorizeAsync(SettingsDescriptor descriptor, SiteId? site, CancellationToken cancellationToken)
     {
-        var operation = await RequirePermissionAsync(descriptor, site, cancellationToken);
+        // The event is raised once the write has committed. Inside a transaction of the caller it has not, and may not. An
+        // ambient TransactionScope is refused before the permission is read, which would enlist in it.
+        if (Transaction.Current is not null)
+        {
+            throw WriteInTransaction();
+        }
 
-        // The event is raised once the write has committed. Inside a transaction of the caller it has not, and may not.
+        var operation = await RequirePermissionAsync(descriptor, site, cancellationToken);
         if (transaction.InTransaction)
         {
-            throw new InvalidOperationException(
-                $"{SettingsErrorCodes.WriteInTransaction}: settings cannot be changed inside a transaction, because the event that follows must not be raised for a write that may still roll back; change them after the transaction.");
+            throw WriteInTransaction();
         }
 
         return operation;
     }
+
+    private static InvalidOperationException WriteInTransaction() => new(
+        $"{SettingsErrorCodes.WriteInTransaction}: settings cannot be changed inside a transaction, because the event that follows must not be raised for a write that may still roll back; change them after the transaction.");
 
     // With requireOwnSecrets, as for an import, a secret the class requires must be held by the row this write replaces, checked
     // on the row as each round reads it, so that a reset in between cannot leave a site's row without it.

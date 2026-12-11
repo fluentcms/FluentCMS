@@ -427,7 +427,7 @@ public static class ErrorCodeRegistry
         Startup(CommandErrorCodes.SchemaChangeNotApplicable, "Schema change cannot be applied"),
         Startup(CommandErrorCodes.SchemaApplyFailed, "Schema change failed in the database"),
         Startup(CommandErrorCodes.SchemaNotRecorded, "Schema history not written"),
-        // 3370 to 3381 the generate commands: the tool's codes are written out, and the host's own is FCMS3379
+        // 3370 to 3382 the generate commands: the tool's codes are written out, and the host's own are FCMS3379 and FCMS3382
         Startup("FCMS3370", "Schema snapshot unreadable"),
         Startup("FCMS3371", "Instance request failed"),
         Startup("FCMS3372", "Generated files out of date"),
@@ -440,6 +440,7 @@ public static class ErrorCodeRegistry
         Startup(GenerateErrorCodes.OpenApiUnavailable, "OpenAPI document unavailable"),
         Startup("FCMS3380", "Generated file names differ in case alone"),
         Startup("FCMS3381", "Generated file of another namespace"),
+        Startup(GenerateErrorCodes.NoPaths, "OpenAPI document without paths"),
         // 339x the commands of the token keys, which run inside the host
         Startup(CommandErrorCodes.CertificateSigns, "No generated signing key to rotate"),
         Startup(CommandErrorCodes.RevocationNotForced, "Key revocation not forced"),

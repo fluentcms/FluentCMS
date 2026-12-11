@@ -59,6 +59,20 @@ public sealed class ReferenceHostTests : IAsyncDisposable
         (await app.RunFluentCmsCommandAsync(["fluentcms", "migrate", "--check"], Token)).ShouldBe(1);
     }
 
+    // The hidden command of `fluentcms generate openapi` in project mode, on a host that is built and never started.
+    [Fact]
+    public async Task TheOpenApiDocumentOfAHostNotStartedHasThePathsOfTheApis()
+    {
+        var app = _host.Build(optIns: false);
+        var file = Path.Combine(_host.Root, "openapi.json");
+
+        (await app.RunFluentCmsCommandAsync(["fluentcms", "openapi", "document", "--output", file], Token)).ShouldBe(0);
+
+        var paths = JsonNode.Parse(File.ReadAllText(file))!["paths"]!.AsObject().Select(path => path.Key).ToList();
+        paths.ShouldContain("/api/management/v1/schema/snapshot");
+        File.Exists(Path.Combine(_host.Root, "fluentcms.db")).ShouldBeFalse();
+    }
+
     [Fact]
     public async Task WithTheEvaluationOptInsItStartsOnSqliteInTheContentRootAndIsReady()
     {
