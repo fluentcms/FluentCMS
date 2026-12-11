@@ -1270,7 +1270,7 @@ A publish publishes the draft version that was scheduled: if the draft has been 
   </h3>
 
   <div class="markdown level1 summary"><p>Replaces the draft as <a class="xref" href="FluentCMS.Content.IContentService.html#FluentCMS_Content_IContentService_UpdateAsync_System_String_System_Guid_FluentCMS_Content_ContentDocument_System_Int32_System_Threading_CancellationToken_">UpdateAsync(string, Guid, ContentDocument, int, CancellationToken)</a> does, saying how
-the values were read. An implementation that does not override this ignores the options.</p>
+the values were read. The overload without options calls this one with none, so a decorator implements this one.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
