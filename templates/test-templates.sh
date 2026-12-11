@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Installs FluentCMS.Templates from a folder feed that holds it and the FluentCMS packages of the same version, creates every
-# combination of the templates, builds each with warnings as errors and runs the plugin's tests, with its admin half and
-# without, and checks that the half's manifest test fails on a manifest that disagrees. It publishes the admin app trimmed, with
-# the licence and the notices beside its index.html, adds the plugin's admin half to it and checks that the build stops without
-# the half's lazy line. Then it starts the SQLite hosts in
+# combination of the templates, checks that each has its AGENTS.md with no template conditional left, builds each with warnings
+# as errors and runs the plugin's tests, with its admin half and without, and checks that the half's manifest test fails on a
+# manifest that disagrees. It publishes the admin app trimmed, with the licence and the notices beside its index.html, adds the
+# plugin's admin half to it and checks that the build stops without the half's lazy line. Then it starts the SQLite hosts in
 # Development, reads their sample type through the Delivery API and the admin at /admin, its files as Brotli too, or a 404
 # there for a host made with --admin false, and starts one with a reference to the admin app, which it then serves with the
 # plugin's half. When FLUENTCMS_TEMPLATES_POSTGRES holds a connection string, it brings up a PostgreSQL host with `fluentcms migrations add Initial`
@@ -106,7 +106,8 @@ for host in "${hosts[@]}"; do
     || fail "the Program.cs of $host does not add and map the admin"
 done
 for host in "${hosts[@]}" "${apis[@]}"; do
-  if grep -l '<!--#\|^#if\|^#else\|^#endif\|//#' "$work/$host/README.md" "$work/$host/Program.cs" "$work/$host/appsettings.json" "$work/$host/$host.csproj"; then
+  [ -f "$work/$host/AGENTS.md" ] || fail "$host has no AGENTS.md"
+  if grep -l '<!--#\|^#if\|^#else\|^#endif\|//#' "$work/$host/README.md" "$work/$host/AGENTS.md" "$work/$host/Program.cs" "$work/$host/appsettings.json" "$work/$host/$host.csproj"; then
     fail "$host kept a template conditional"
   fi
 done
@@ -114,6 +115,7 @@ done
 plugin=Acme.ReviewNotes
 step "dotnet new fluentcms-plugin -n $plugin"
 new fluentcms-plugin -n "$plugin" -o "$work/$plugin"
+[ -f "$work/$plugin/AGENTS.md" ] || fail "$plugin has no AGENTS.md"
 dotnet build "$work/$plugin/$plugin.slnx" -c Release -warnaserror
 # From inside the plugin, as its author runs them: the plugin's global.json chooses the test platform.
 (cd "$work/$plugin" && dotnet test -c Release --no-build)
@@ -135,15 +137,16 @@ end
 server=Acme.ServerOnly
 step "dotnet new fluentcms-plugin -n $server --admin false"
 new fluentcms-plugin -n "$server" -o "$work/$server" --admin false
+[ -f "$work/$server/AGENTS.md" ] || fail "$server has no AGENTS.md"
 [ ! -e "$work/$server/src/$server.Admin" ] && [ ! -e "$work/$server/tests/$server.Admin.Tests" ] || fail "--admin false kept the admin half"
 if grep -q 'Admin' "$work/$server/$server.slnx"; then
   fail "the solution of $server names an admin project"
 fi
-if grep -qF '.Admin' "$work/$server/README.md"; then
-  fail "the README of $server describes an admin half"
+if grep -qF '.Admin' "$work/$server/README.md" "$work/$server/AGENTS.md"; then
+  fail "the README or AGENTS.md of $server describes an admin half"
 fi
-if grep -l '<!--#' "$work/$plugin/README.md" "$work/$server/README.md"; then
-  fail "a README kept a template conditional"
+if grep -l '<!--#' "$work/$plugin/README.md" "$work/$plugin/AGENTS.md" "$work/$server/README.md" "$work/$server/AGENTS.md"; then
+  fail "a README or AGENTS.md kept a template conditional"
 fi
 dotnet build "$work/$server/$server.slnx" -c Release -warnaserror
 (cd "$work/$server" && dotnet test -c Release --no-build)
@@ -154,6 +157,7 @@ admin=AcmeAdmin
 halves=(Media Webhooks Mcp AiAssist MultiSite Search)
 step "dotnet new fluentcms-admin -n $admin, built and published trimmed"
 new fluentcms-admin -n "$admin" -o "$work/$admin"
+[ -f "$work/$admin/AGENTS.md" ] || fail "$admin has no AGENTS.md"
 dotnet build "$work/$admin/$admin.csproj" -c Release -warnaserror
 dotnet publish "$work/$admin/$admin.csproj" -c Release --no-build -o "$work/$admin-publish" > "$work/$admin-publish.log" 2>&1 \
   || { cat "$work/$admin-publish.log"; fail "the trimmed publish of $admin failed"; }

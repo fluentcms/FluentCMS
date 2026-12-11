@@ -1,6 +1,6 @@
 # 11. Developer experience & tooling — approved
 
-A developer should go from `dotnet new` to a running admin with a typed client in under ten minutes, and from a schema change to regenerated C# and TypeScript types in one command. The second audience is AI coding agents: the repo, docs and SDK ship with agent instructions, because most developers evaluating a CMS in 2026 do so with Copilot or Claude open.
+A developer should go from `dotnet new` to a running admin with a typed client in under ten minutes, and from a schema change to regenerated C# and TypeScript types in one command. The second audience is AI coding agents: the repo, docs and SDK ship with agent instructions, because most developers evaluating a CMS in 2026 do so with a coding agent open.
 
 | # | Feature | Tier | What it means |
 | --- | --- | --- | --- |
@@ -12,7 +12,7 @@ A developer should go from `dotnet new` to a running admin with a typed client i
 | 6 | Test host | Must | `FluentCmsTestHost` that boots the CMS in-process with SQLite for integration tests; fixtures for users, keys and content; used by the project's own tests and by plugin authors. |
 | 7 | Documentation site | Must | Getting started, concepts, guides per audience (frontend developer, .NET developer, editor, administrator), API reference generated from OpenAPI and SDK XML docs, upgrade guides; versioned per release. |
 | 8 | `llms.txt` and agent-readable docs | Must | Full documentation as Markdown with `llms.txt` and `llms-full.txt`; docs served to agents through an MCP docs resource. |
-| 9 | Agent skills and repository instructions | Must | `AGENTS.md`, Copilot and Claude instructions in the repo and templates; skills for scaffolding content types, plugins and frontends against the SDK. |
+| 9 | Agent instructions and scaffolding guides | Must | Tool-neutral: an `AGENTS.md` in the repository and in each template (`fluentcms`, `fluentcms-admin`, `fluentcms-plugin`) that names no vendor and no assistant, and no vendor-specific instruction files; step-by-step guides in `docs/agents/` for scaffolding a content type, a plugin with its admin half, and a frontend on the Delivery API with the TypeScript or C# client. Decided 10 Dec 2026, delivered by [#3969](https://github.com/fluentcms/FluentCMS/issues/3969). |
 | 10 | Frontend starter kits | Must | Next.js, Astro and Blazor starters using the TypeScript or C# SDK with preview and webhooks wired. |
 | 11 | Semantic versioning and compatibility policy | Must | Published policy: SDK breaking changes only in majors, deprecations one minor ahead, supported versions table, LTS line aligned with .NET LTS. |
 | 12 | Upgrade tooling | Must | Pre-upgrade check command reporting breaking changes, obsolete usage and plugin compatibility; migration notes per release. |
