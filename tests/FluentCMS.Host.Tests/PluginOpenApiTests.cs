@@ -39,6 +39,9 @@ public sealed partial class PluginOpenApiTests : IAsyncDisposable
         ["put /api/management/v1/webhooks/{id}"] = "it reads If-Match, which RequiresIfMatch describes; the body is its WebhookRequest parameter",
         ["post /api/management/v1/webhooks/{id}/enable"] = "it reads If-Match, which TakesIfMatch describes, and takes no body",
         ["post /api/management/v1/webhooks/{id}/disable"] = "it reads If-Match, which TakesIfMatch describes, and takes no body",
+        ["put /api/management/v1/mcp/prompts/{id}"] = "it reads If-Match, which RequiresIfMatch describes; the body is its McpPromptRequest parameter",
+        ["put /api/management/v1/mcp/instructions"] = "it reads If-Match, which RequiresIfMatch describes; the body is its McpInstructionRequest parameter",
+        ["put /api/management/v1/mcp/instructions/{type}"] = "it reads If-Match, which RequiresIfMatch describes; the body is its McpInstructionRequest parameter",
     };
 
     private readonly HostUnderTest _host = new();
@@ -161,6 +164,19 @@ public sealed partial class PluginOpenApiTests : IAsyncDisposable
         paths["/api/management/v1/webhooks/{id}"]!["put"]!["responses"]!["200"]!["headers"]!["ETag"].ShouldNotBeNull();
         paths["/api/management/v1/webhooks"]!["post"]!["responses"]!["201"]!["headers"]!["ETag"].ShouldNotBeNull();
         schemas["WebhookInfo"]!["properties"]!["version"].ShouldNotBeNull();
+
+        // A save of a stored prompt and of the guidelines or a type's instructions needs If-Match too, and gives the ETag, as
+        // the read and the create of a prompt do (#3921).
+        foreach (var save in (string[])["/api/management/v1/mcp/prompts/{id}", "/api/management/v1/mcp/instructions", "/api/management/v1/mcp/instructions/{type}"])
+        {
+            References(paths[save]!["put"]!).ShouldContain("#/components/parameters/version-if-match", save);
+            paths[save]!["put"]!["responses"]!["200"]!["headers"]!["ETag"].ShouldNotBeNull(save);
+        }
+
+        paths["/api/management/v1/mcp/prompts/{id}"]!["get"]!["responses"]!["200"]!["headers"]!["ETag"].ShouldNotBeNull();
+        paths["/api/management/v1/mcp/prompts"]!["post"]!["responses"]!["201"]!["headers"]!["ETag"].ShouldNotBeNull();
+        schemas["McpPromptInfo"]!["properties"]!["version"].ShouldNotBeNull();
+        schemas["McpInstructionInfo"]!["properties"]!["version"].ShouldNotBeNull();
         paths["/api/management/v1/media/{id}"]!["get"]!["parameters"]!.AsArray().Select(parameter => parameter!["$ref"]?.GetValue<string>()).ShouldNotContain("#/components/parameters/if-match-optional");
         paths["/api/delivery/v1/media/{id}"]!["get"]!["responses"]!["200"]!["content"]!["application/json"]!["schema"]!["$ref"]!.GetValue<string>()
             .ShouldBe("#/components/schemas/DeliveredAsset");

@@ -92,7 +92,7 @@ public sealed class McpStoredPromptTests(McpSiteFixture fixture) : IClassFixture
         var path = $"{Prompts}/{created!["id"]!.GetValue<string>()}";
         var read = await SendAsync(http, HttpMethod.Get, path);
         var listed = await SendAsync(http, HttpMethod.Get, Prompts);
-        var changed = await SendAsync(http, HttpMethod.Put, path, new { name = "sum-up", template = "Sum it up." });
+        var changed = await SaveAsync(http, path, new { name = "sum-up", template = "Sum it up." });
         await using var client = await ConnectAsync(http, protocolVersion: InitializeProtocol);
         var served = (await client.ListPromptsAsync(cancellationToken: Token)).Select(prompt => prompt.Name).ToList();
         var otherSite = await SendAsync(elsewhere, HttpMethod.Get, path, expected: HttpStatusCode.NotFound);
@@ -125,7 +125,7 @@ public sealed class McpStoredPromptTests(McpSiteFixture fixture) : IClassFixture
         var created = await SendAsync(http, HttpMethod.Post, Prompts, Summarize, HttpStatusCode.Created);
 
         var taken = await SendAsync(http, HttpMethod.Post, Prompts, new { name = SamplePrompts.Greet, template = "Hello." }, HttpStatusCode.Conflict);
-        var renamed = await SendAsync(http, HttpMethod.Put, $"{Prompts}/{created!["id"]!.GetValue<string>()}", new { name = SamplePrompts.Greet, template = "Hello." }, HttpStatusCode.Conflict);
+        var renamed = await SaveAsync(http, $"{Prompts}/{created!["id"]!.GetValue<string>()}", new { name = SamplePrompts.Greet, template = "Hello." }, HttpStatusCode.Conflict);
         var twice = await SendAsync(http, HttpMethod.Post, Prompts, new { name = "summarize", template = "Again." }, HttpStatusCode.Conflict);
 
         taken!["code"]!.GetValue<string>().ShouldBe(McpErrorCodes.PromptNameReserved);
@@ -239,13 +239,13 @@ public sealed class McpStoredPromptTests(McpSiteFixture fixture) : IClassFixture
             (await SendAsync(refused, HttpMethod.Get, Prompts, expected: HttpStatusCode.Forbidden))!.ToJsonString().ShouldContain(McpPermissions.Manage);
             await SendAsync(refused, HttpMethod.Post, Prompts, body, HttpStatusCode.Forbidden);
             await SendAsync(refused, HttpMethod.Get, path, expected: HttpStatusCode.Forbidden);
-            await SendAsync(refused, HttpMethod.Put, path, body, HttpStatusCode.Forbidden);
+            await SaveAsync(refused, path, body, HttpStatusCode.Forbidden);
             await SendAsync(refused, HttpMethod.Delete, path, expected: HttpStatusCode.Forbidden);
         }
 
         (await SendAsync(keeper, HttpMethod.Get, Prompts))!["items"]!.AsArray().ShouldHaveSingleItem();
         await SendAsync(keeper, HttpMethod.Get, path);
-        await SendAsync(keeper, HttpMethod.Put, path, body);
+        await SaveAsync(keeper, path, body);
         await SendAsync(keeper, HttpMethod.Delete, path, expected: HttpStatusCode.NoContent);
 
         // A reader of the site still gets the stored prompts through the server: they are for every agent of the site.
@@ -262,7 +262,7 @@ public sealed class McpStoredPromptTests(McpSiteFixture fixture) : IClassFixture
         using var http = await KeyInAsync(host, site);
 
         var id = (await SendAsync(http, HttpMethod.Post, Prompts, Summarize, HttpStatusCode.Created))!["id"]!.GetValue<string>();
-        await SendAsync(http, HttpMethod.Put, $"{Prompts}/{id}", new { name = "sum-up", template = "Sum it up, secretly." });
+        await SaveAsync(http, $"{Prompts}/{id}", new { name = "sum-up", template = "Sum it up, secretly." });
         await SendAsync(http, HttpMethod.Delete, $"{Prompts}/{id}", expected: HttpStatusCode.NoContent);
 
         var created = (await ActivityAsync(host, http, "mcp.prompt_created")).ShouldHaveSingleItem();

@@ -294,6 +294,9 @@
   <data name="Mcp.Instructions.Remove" xml:space="preserve">
     <value>Remove…</value>
   </data>
+  <data name="Mcp.Instructions.ChangedElsewhere" xml:space="preserve">
+    <value>The text was changed elsewhere after you opened it, so your changes were not saved. Close the dialog and open it again to start from the text as it is now.</value>
+  </data>
   <data name="Mcp.Instructions.SaveFailed" xml:space="preserve">
     <value>Nothing was saved. Try again.</value>
   </data>
@@ -461,6 +464,9 @@
   </data>
   <data name="Mcp.Prompt.Refused" xml:space="preserve">
     <value>The prompt was not saved.</value>
+  </data>
+  <data name="Mcp.Prompt.Changed" xml:space="preserve">
+    <value>The prompt {0} was changed elsewhere after you opened it, so your changes were not saved. Close the drawer and open it again to start from the prompt as it is now.</value>
   </data>
   <data name="Mcp.Prompt.Failed" xml:space="preserve">
     <value>The prompt was not saved. Try again.</value>

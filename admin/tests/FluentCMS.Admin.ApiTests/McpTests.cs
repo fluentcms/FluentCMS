@@ -113,12 +113,19 @@ public sealed class McpTests
         using var client = await admin.SignInAsync(BuiltInRoles.SuperAdminName);
         var api = client.Api;
 
-        (await api.SaveInstructionAsync(null, "Write in plain English.", Token)).Type.ShouldBeNull();
-        (await api.SaveInstructionAsync("article", "Keep a title short.", Token)).Text.ShouldBe("Keep a title short.");
-        (await api.SaveInstructionAsync("article", "Keep a title under 60 characters.", Token)).Orphaned.ShouldBeFalse();
-        (await api.GetInstructionsAsync(Token)).Select(row => (row.Type, row.Text)).ShouldBe([(null, "Write in plain English."), ("article", "Keep a title under 60 characters.")]);
-        Has(await Should.ThrowAsync<ApiProblemException>(() => api.SaveInstructionAsync("no-such-type", "Text.", Token)), McpProblems.InstructionTypeNotFound).ShouldBeTrue();
-        Has(await Should.ThrowAsync<ApiProblemException>(() => api.SaveInstructionAsync(null, new string('x', 4001), Token)), McpProblems.InvalidInstruction).ShouldBeTrue();
+        (await api.SaveInstructionAsync(null, 0, "Write in plain English.", Token)).Type.ShouldBeNull();
+        var article = await api.SaveInstructionAsync("article", 0, "Keep a title short.", Token);
+        (article.Text, article.Version).ShouldBe(("Keep a title short.", 1));
+        var changed = await api.SaveInstructionAsync("article", article.Version, "Keep a title under 60 characters.", Token);
+        (changed.Orphaned, changed.Version).ShouldBe((false, 2));
+
+        // A save based on a version that moved on, a first save of a text written meanwhile included, changes nothing.
+        var stale = await Should.ThrowAsync<ApiProblemException>(() => api.SaveInstructionAsync("article", article.Version, "Stale.", Token));
+        (McpProblems.IsChanged(stale), stale.Problem.Code).ShouldBe((true, McpProblems.VersionConflict));
+        McpProblems.IsChanged(await Should.ThrowAsync<ApiProblemException>(() => api.SaveInstructionAsync(null, 0, "Again.", Token))).ShouldBeTrue();
+        (await api.GetInstructionsAsync(Token)).Select(row => (row.Type, row.Text, row.Version)).ShouldBe([(null, "Write in plain English.", 1), ("article", "Keep a title under 60 characters.", 2)]);
+        Has(await Should.ThrowAsync<ApiProblemException>(() => api.SaveInstructionAsync("no-such-type", 0, "Text.", Token)), McpProblems.InstructionTypeNotFound).ShouldBeTrue();
+        Has(await Should.ThrowAsync<ApiProblemException>(() => api.SaveInstructionAsync(null, 1, new string('x', 4001), Token)), McpProblems.InvalidInstruction).ShouldBeTrue();
         await api.DeleteInstructionAsync("article", Token);
         await api.DeleteInstructionAsync(null, Token);
         (await api.GetInstructionsAsync(Token)).ShouldBeEmpty();
@@ -129,7 +136,11 @@ public sealed class McpTests
         var created = await api.SavePromptAsync(null, draft, Token);
         (created.Name, created.Arguments.Single().Name, created.Arguments.Single().Required).ShouldBe(("summarize", "id", (bool?)true));
         draft.Template = "Summarize {{id}} in one line.";
-        (await api.SavePromptAsync(created.Id, draft, Token)).Template.ShouldBe("Summarize {{id}} in one line.");
+        var saved = await api.SavePromptAsync(created, draft, Token);
+        (saved.Template, saved.Version).ShouldBe(("Summarize {{id}} in one line.", created.Version + 1));
+        draft.Template = "Stale {{id}}.";
+        McpProblems.IsChanged(await Should.ThrowAsync<ApiProblemException>(() => api.SavePromptAsync(created, draft, Token))).ShouldBeTrue();
+        (await api.GetPromptsAsync(Token)).Single().Template.ShouldBe("Summarize {{id}} in one line.");
         Has(await Should.ThrowAsync<ApiProblemException>(() => api.SavePromptAsync(null, draft, Token)), McpProblems.PromptNameTaken).ShouldBeTrue();
 
         draft.Name = "other";
@@ -157,7 +168,7 @@ public sealed class McpTests
         await super.Api.SendAsync(new ApiRequest(HttpMethod.Post, "roles") { Body = role }, Token);
         using var client = await admin.SignInAsync("Agent steward");
 
-        (await client.Api.SaveInstructionAsync(null, "Write in plain English.", Token)).Text.ShouldBe("Write in plain English.");
+        (await client.Api.SaveInstructionAsync(null, 0, "Write in plain English.", Token)).Text.ShouldBe("Write in plain English.");
         (await client.Api.GetPromptsAsync(Token)).ShouldBeEmpty();
         McpProblems.IsForbidden(await Should.ThrowAsync<ApiProblemException>(() => client.Api.GetClientsAsync(Token))).ShouldBeTrue();
     }

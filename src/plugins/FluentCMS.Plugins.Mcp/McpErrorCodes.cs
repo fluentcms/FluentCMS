@@ -1,6 +1,7 @@
 namespace FluentCMS.Plugins.Mcp;
 
-// The MCP plugin has the codes from FCMS1600 up to 1639. Each is added with AddErrorCode in McpPlugin.
+// The MCP plugin has the codes from FCMS1600 up to 1639. Each is added with AddErrorCode in McpPlugin, but for
+// VersionConflict, which is core's.
 internal static class McpErrorCodes
 {
     public const string UnknownTool = "FCMS1600";
@@ -41,4 +42,7 @@ internal static class McpErrorCodes
     public const string PlanChanged = "FCMS1633";
     public const string CallLimitExceeded = "FCMS1634";
     public const string BulkLimitExceeded = "FCMS1635";
+
+    // Core's code of a write based on a version that is no longer stored, which an entry's 412 has too.
+    public const string VersionConflict = "FCMS3105";
 }

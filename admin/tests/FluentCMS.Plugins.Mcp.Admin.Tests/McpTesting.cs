@@ -141,6 +141,8 @@ internal sealed class FakeSchema : IAdminSchema
 }
 
 // The routes of the half as the server answers them, over clients, roles, instructions, prompts and activity rows in memory.
+// A text and a prompt have a version that each save moves on, which a save needs as If-Match (428 without, 412 when another);
+// a text not written is at 0.
 internal sealed class FakeMcp : IManagementApi
 {
     public List<JsonObject> Clients { get; } = [];
@@ -179,8 +181,21 @@ internal sealed class FakeMcp : IManagementApi
         return id;
     }
 
-    public void AddInstruction(string? type, string text, bool orphaned = false) =>
-        Instructions.Add(new JsonObject { ["type"] = type, ["text"] = text, ["orphaned"] = orphaned, ["updatedAt"] = "2026-11-21T09:00:00+00:00", ["updatedBy"] = Guid.Empty });
+    public void AddInstruction(string? type, string text, bool orphaned = false, int version = 1) =>
+        Instructions.Add(new JsonObject { ["type"] = type, ["text"] = text, ["orphaned"] = orphaned, ["updatedAt"] = "2026-11-21T09:00:00+00:00", ["updatedBy"] = Guid.Empty, ["version"] = version });
+
+    // A save made elsewhere, as by another user: the text or the template changes and the version moves on.
+    public void ChangeInstructionElsewhere(string? type, string text)
+    {
+        var row = Instructions.First(row => (string?)row["type"] == type);
+        (row["text"], row["version"]) = (text, (int)row["version"]! + 1);
+    }
+
+    public void ChangePromptElsewhere(Guid id, string template)
+    {
+        var prompt = Prompts.First(prompt => (Guid)prompt["id"]! == id);
+        (prompt["template"], prompt["version"]) = (template, (int)prompt["version"]! + 1);
+    }
 
     public Guid AddPrompt(string name, string template, params string[] arguments)
     {
@@ -258,13 +273,13 @@ internal sealed class FakeMcp : IManagementApi
             ("POST", ["mcp", "clients", var id, "reject"]) => Reject(Guid.Parse(id)),
             ("DELETE", ["mcp", "clients", var id]) => Revoke(Guid.Parse(id)),
             ("GET", ["mcp", "instructions"]) => Items(Instructions),
-            ("PUT", ["mcp", "instructions"]) => SaveInstruction(null, request.Body!),
-            ("PUT", ["mcp", "instructions", var type]) => SaveInstruction(type, request.Body!),
+            ("PUT", ["mcp", "instructions"]) => SaveInstruction(null, request.Body!, request.IfMatch),
+            ("PUT", ["mcp", "instructions", var type]) => SaveInstruction(type, request.Body!, request.IfMatch),
             ("DELETE", ["mcp", "instructions"]) => DeleteInstruction(null),
             ("DELETE", ["mcp", "instructions", var type]) => DeleteInstruction(type),
             ("GET", ["mcp", "prompts"]) => Items(Prompts),
-            ("POST", ["mcp", "prompts"]) => SavePrompt(null, request.Body!),
-            ("PUT", ["mcp", "prompts", var id]) => SavePrompt(Guid.Parse(id), request.Body!),
+            ("POST", ["mcp", "prompts"]) => SavePrompt(null, request.Body!, null),
+            ("PUT", ["mcp", "prompts", var id]) => SavePrompt(Guid.Parse(id), request.Body!, request.IfMatch ?? throw McpTestContext.Problem(428, "FCMS3130")),
             ("DELETE", ["mcp", "prompts", var id]) => DeletePrompt(Guid.Parse(id)),
             ("GET", ["activity"]) => ActivityPage(query),
             _ => throw new InvalidOperationException($"No answer for {request.Method} {request.Path}."),
@@ -313,11 +328,21 @@ internal sealed class FakeMcp : IManagementApi
         return [];
     }
 
-    private JsonNode SaveInstruction(string? type, JsonNode body)
+    private JsonNode SaveInstruction(string? type, JsonNode body, string? ifMatch)
     {
+        var version = Instructions.FirstOrDefault(row => (string?)row["type"] == type)?["version"]!.GetValue<int>() ?? 0;
+        Expect(version, ifMatch ?? throw McpTestContext.Problem(428, "FCMS3130"));
         Instructions.RemoveAll(row => (string?)row["type"] == type);
-        AddInstruction(type, body["text"]!.GetValue<string>());
+        AddInstruction(type, body["text"]!.GetValue<string>(), version: version + 1);
         return Instructions[^1].DeepClone();
+    }
+
+    private static void Expect(int version, string ifMatch)
+    {
+        if (ifMatch != version.ToString(CultureInfo.InvariantCulture))
+        {
+            throw McpTestContext.Problem(412, "FCMS3105");
+        }
     }
 
     private JsonObject DeleteInstruction(string? type)
@@ -330,17 +355,18 @@ internal sealed class FakeMcp : IManagementApi
         return [];
     }
 
-    private static JsonObject Prompt(Guid id, JsonNode body)
+    private static JsonObject Prompt(Guid id, JsonNode body, int version = 1)
     {
         var prompt = body.DeepClone().AsObject();
         prompt["id"] = id;
         prompt["siteId"] = Guid.Empty;
         prompt["updatedAt"] = "2026-11-21T09:00:00+00:00";
         prompt["updatedBy"] = Guid.Empty;
+        prompt["version"] = version;
         return prompt;
     }
 
-    private JsonNode SavePrompt(Guid? id, JsonNode body)
+    private JsonNode SavePrompt(Guid? id, JsonNode body, string? ifMatch)
     {
         var name = body["name"]!.GetValue<string>();
         if (Prompts.Any(prompt => (string)prompt["name"]! == name && (Guid)prompt["id"]! != id))
@@ -356,7 +382,9 @@ internal sealed class FakeMcp : IManagementApi
                 throw McpTestContext.Problem(404, "FCMS1624");
             }
 
-            Prompts[index] = Prompt(existing, body);
+            var version = Prompts[index]["version"]!.GetValue<int>();
+            Expect(version, ifMatch!);
+            Prompts[index] = Prompt(existing, body, version + 1);
             return Prompts[index].DeepClone();
         }
 

@@ -60,7 +60,7 @@ internal static class McpSiteTesting
         return role.Name;
     }
 
-    public static async Task<JsonNode?> SendAsync(HttpClient client, HttpMethod method, string path, object? body = null, HttpStatusCode expected = HttpStatusCode.OK)
+    public static async Task<JsonNode?> SendAsync(HttpClient client, HttpMethod method, string path, object? body = null, HttpStatusCode expected = HttpStatusCode.OK, string? ifMatch = null)
     {
         using var request = new HttpRequestMessage(method, new Uri(path, UriKind.Relative));
         if (body is not null)
@@ -68,10 +68,40 @@ internal static class McpSiteTesting
             request.Content = JsonContent.Create(body);
         }
 
+        if (ifMatch is not null)
+        {
+            request.Headers.TryAddWithoutValidation("If-Match", ifMatch);
+        }
+
         using var response = await client.SendAsync(request, Token);
         var text = await response.Content.ReadAsStringAsync(Token);
         response.StatusCode.ShouldBe(expected, text);
         return text.Length == 0 ? null : JsonNode.Parse(text);
+    }
+
+    // A PUT of a text or of a prompt based on the version a read finds now, as a client that read it first sends: the
+    // version the list gives a text, "0" for one not written, or the ETag of the prompt. A caller that may not read is
+    // sent "1", which the server refuses for its permission first.
+    public static async Task<JsonNode?> SaveAsync(HttpClient client, string path, object body, HttpStatusCode expected = HttpStatusCode.OK) =>
+        await SendAsync(client, HttpMethod.Put, path, body, expected, await VersionAsync(client, path));
+
+    public static async Task<string> VersionAsync(HttpClient client, string path)
+    {
+        if (path.StartsWith(Prompts + "/", StringComparison.Ordinal))
+        {
+            using var read = await client.GetAsync(new Uri(path, UriKind.Relative), Token);
+            return read.Headers.ETag?.Tag ?? "\"1\"";
+        }
+
+        using var list = await client.GetAsync(new Uri(Instructions, UriKind.Relative), Token);
+        if (!list.IsSuccessStatusCode)
+        {
+            return "\"1\"";
+        }
+
+        var type = path.Length > Instructions.Length ? Uri.UnescapeDataString(path[(Instructions.Length + 1)..]) : null;
+        var row = JsonNode.Parse(await list.Content.ReadAsStringAsync(Token))!["items"]!.AsArray().FirstOrDefault(item => item!["type"]?.GetValue<string>() == type);
+        return $"\"{row?["version"]!.GetValue<int>() ?? 0}\"";
     }
 
     // The paths and codes of a refusal that names its errors.

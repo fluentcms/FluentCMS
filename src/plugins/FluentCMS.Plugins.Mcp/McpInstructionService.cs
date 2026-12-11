@@ -11,8 +11,8 @@ namespace FluentCMS.Plugins.Mcp;
 public sealed record McpInstructionRequest(string? Text);
 
 // Type is null for the guidelines of the site. Orphaned says that the type is no longer in the schema, so the row is
-// served to no agent and is listed to be removed.
-public sealed record McpInstructionInfo(string? Type, string Text, bool Orphaned, DateTimeOffset UpdatedAt, Guid UpdatedBy);
+// served to no agent and is listed to be removed. Version is what a save sends back as If-Match.
+public sealed record McpInstructionInfo(string? Type, string Text, bool Orphaned, DateTimeOffset UpdatedAt, Guid UpdatedBy, int Version);
 
 // The guidelines and the type instructions of the site of the current operation. Every call needs mcp.manage in that
 // site. The text is data that an agent is shown, and is never run.
@@ -36,8 +36,10 @@ internal sealed class McpInstructionService(
         return [.. rows.OrderBy(row => row.Type, StringComparer.Ordinal).Select(Info)];
     }
 
-    // The whole text, for the guidelines when the type is null. A type must be in the schema to be written to.
-    public async Task<McpInstructionInfo> SaveAsync(string? type, McpInstructionRequest request, CancellationToken cancellationToken)
+    // The whole text, for the guidelines when the type is null. A type must be in the schema to be written to. It is based on
+    // the version the caller read, 0 for a text that is not written yet, as a setting that is not stored is, so that a
+    // change made meanwhile, a first save included, is refused rather than written over.
+    public async Task<McpInstructionInfo> SaveAsync(string? type, McpInstructionRequest request, int expectedVersion, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
 
@@ -51,11 +53,20 @@ internal sealed class McpInstructionService(
         var now = time.GetUtcNow();
         var actor = Operation().AuditPrincipal.Id;
         var row = await Rows(site, type).FirstOrDefaultAsync(cancellationToken);
+        if ((row?.Version ?? 0) != expectedVersion)
+        {
+            throw Conflict(type, expectedVersion, row?.Version ?? 0);
+        }
+
         var added = row is null;
         if (row is null)
         {
             row = new McpInstruction { Id = Guid.CreateVersion7(), SiteId = site.Value, Type = type };
             database.Add(row);
+        }
+        else
+        {
+            row.Version++;
         }
 
         row.Text = text;
@@ -78,17 +89,14 @@ internal sealed class McpInstructionService(
                 await database.SaveChangesAsync(cancellationToken);
             }
         }
-        catch (DbUpdateException) when (added)
+        catch (DbUpdateException exception) when (added || exception is DbUpdateConcurrencyException)
         {
-            // Two writers that both found no row meet at the unique index, and the later one writes over the row that is there.
+            // Another write committed between the read and this save: two first saves meet at the unique index, and a
+            // change finds the row at another version or gone. A first save whose rival was deleted since finds none, and
+            // is refused the same way, since the text it was based on is not what was stored meanwhile.
             database.Entry(row).State = EntityState.Detached;
-            var written = await Rows(site, type).ExecuteUpdateAsync(
-                set => set.SetProperty(item => item.Text, text).SetProperty(item => item.UpdatedAt, now).SetProperty(item => item.UpdatedBy, actor),
-                CancellationToken.None);
-            if (written == 0)
-            {
-                throw;
-            }
+            var current = await Rows(site, type).AsNoTracking().Select(item => (int?)item.Version).FirstOrDefaultAsync(CancellationToken.None);
+            throw Conflict(type, expectedVersion, current ?? 0);
         }
 
         McpLog.InstructionChanged(logger, "saved", type, site.Value);
@@ -124,6 +132,10 @@ internal sealed class McpInstructionService(
         return problem is null ? text! : throw new ValidationException([new ValidationError("text", McpErrorCodes.InvalidInstruction, problem)]);
     }
 
+    // A 412 as an entry's, with core's code of a version conflict, worded for the text.
+    private static PluginException Conflict(string? type, int expected, int current) =>
+        new(McpErrorCodes.VersionConflict, $"The write was based on version {expected}, but the {(type is null ? "guidelines are" : $"instructions for the type '{type}' are")} at version {current}.");
+
     private IQueryable<McpInstruction> Rows(SiteId site, string? type) =>
         database.Set<McpInstruction>().Where(instruction => instruction.SiteId == site.Value && instruction.Type == type);
 
@@ -138,5 +150,5 @@ internal sealed class McpInstructionService(
     }
 
     private McpInstructionInfo Info(McpInstruction row) =>
-        new(row.Type, row.Text, row.Type is not null && schema.FindContentType(row.Type) is null, row.UpdatedAt, row.UpdatedBy);
+        new(row.Type, row.Text, row.Type is not null && schema.FindContentType(row.Type) is null, row.UpdatedAt, row.UpdatedBy, row.Version);
 }

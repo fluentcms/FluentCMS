@@ -44,7 +44,7 @@ internal sealed record McpRole
 }
 
 // The guidelines of the site when Type is null, else the instructions of one type. Orphaned: the type is no longer in the
-// schema, so no agent is served the text.
+// schema, so no agent is served the text. Version is what a save sends back as If-Match, 0 for a text not written yet.
 internal sealed record McpInstruction
 {
     public string? Type { get; init; }
@@ -54,6 +54,8 @@ internal sealed record McpInstruction
     public bool Orphaned { get; init; }
 
     public required DateTimeOffset UpdatedAt { get; init; }
+
+    public int Version { get; init; }
 }
 
 internal sealed record McpPrompt
@@ -71,6 +73,8 @@ internal sealed record McpPrompt
     public required string Template { get; init; }
 
     public required DateTimeOffset UpdatedAt { get; init; }
+
+    public int Version { get; init; }
 }
 
 internal sealed record McpPromptArgument
@@ -152,9 +156,9 @@ internal static class McpApi
     public static async Task<IReadOnlyList<McpInstruction>> GetInstructionsAsync(this IManagementApi api, CancellationToken cancellationToken) =>
         (await api.SendAsync(Request(HttpMethod.Get, "mcp/instructions"), McpJsonContext.Default.ItemListMcpInstruction, cancellationToken)).Value.Items;
 
-    // The guidelines of the site when the type is null.
-    public static async Task<McpInstruction> SaveInstructionAsync(this IManagementApi api, string? type, string text, CancellationToken cancellationToken) =>
-        (await api.SendAsync(Request(HttpMethod.Put, Instruction(type), new JsonObject { ["text"] = text }), McpJsonContext.Default.McpInstruction, cancellationToken)).Value;
+    // The guidelines of the site when the type is null, based on the version read: 0 for a text not written yet.
+    public static async Task<McpInstruction> SaveInstructionAsync(this IManagementApi api, string? type, int version, string text, CancellationToken cancellationToken) =>
+        (await api.SendAsync(Request(HttpMethod.Put, Instruction(type), new JsonObject { ["text"] = text }, version), McpJsonContext.Default.McpInstruction, cancellationToken)).Value;
 
     public static Task DeleteInstructionAsync(this IManagementApi api, string? type, CancellationToken cancellationToken) =>
         api.SendAsync(Request(HttpMethod.Delete, Instruction(type)), cancellationToken);
@@ -162,8 +166,8 @@ internal static class McpApi
     public static async Task<IReadOnlyList<McpPrompt>> GetPromptsAsync(this IManagementApi api, CancellationToken cancellationToken) =>
         (await api.SendAsync(Request(HttpMethod.Get, "mcp/prompts"), McpJsonContext.Default.ItemListMcpPrompt, cancellationToken)).Value.Items;
 
-    // The whole prompt: a create when the id is null, else its replacement.
-    public static async Task<McpPrompt> SavePromptAsync(this IManagementApi api, Guid? id, McpPromptDraft draft, CancellationToken cancellationToken)
+    // The whole prompt: a create when none is stored, else its replacement, based on the version read.
+    public static async Task<McpPrompt> SavePromptAsync(this IManagementApi api, McpPrompt? stored, McpPromptDraft draft, CancellationToken cancellationToken)
     {
         var body = new JsonObject
         {
@@ -178,7 +182,7 @@ internal static class McpApi
             })]),
             ["template"] = draft.Template,
         };
-        var request = id is { } existing ? Request(HttpMethod.Put, Prompt(existing), body) : Request(HttpMethod.Post, "mcp/prompts", body);
+        var request = stored is not null ? Request(HttpMethod.Put, Prompt(stored.Id), body, stored.Version) : Request(HttpMethod.Post, "mcp/prompts", body);
         return (await api.SendAsync(request, McpJsonContext.Default.McpPrompt, cancellationToken)).Value;
     }
 
@@ -198,7 +202,8 @@ internal static class McpApi
 
     private static string Prompt(Guid id) => $"mcp/prompts/{id:D}";
 
-    private static ApiRequest Request(HttpMethod method, string path, JsonNode? body = null) => new(method, path) { Body = body, NoLocale = true };
+    private static ApiRequest Request(HttpMethod method, string path, JsonNode? body = null, int? version = null) =>
+        new(method, path) { Body = body, NoLocale = true, IfMatch = version?.ToString(CultureInfo.InvariantCulture) };
 }
 
 // A prompt as the form holds it.
@@ -249,6 +254,7 @@ internal static class McpProblems
     public const string PromptNameTaken = "FCMS1625";
     public const string PromptNameReserved = "FCMS1626";
     public const string UndeclaredPromptArgument = "FCMS1627";
+    public const string VersionConflict = "FCMS3105";
 
     // What a call may throw: a problem, or a server that did not answer or answered nonsense.
     public static bool IsFailure(Exception exception) =>
@@ -263,6 +269,9 @@ internal static class McpProblems
         exception is ApiProblemException { Problem: var problem } ? problem.Errors.Select(error => (error.Path ?? string.Empty, error.Code ?? string.Empty)) : [];
 
     public static bool IsForbidden(Exception exception) => exception is ApiProblemException { Problem.Status: 403 };
+
+    // A save based on a version that another save replaced meanwhile, which wrote nothing.
+    public static bool IsChanged(Exception exception) => exception is ApiProblemException { Problem.Status: 412 };
 
     // The trace id of a problem, which a failed read shows.
     public static string? TraceId(Exception exception) => exception is ApiProblemException { Problem.TraceId: { Length: > 0 } trace } ? trace : null;

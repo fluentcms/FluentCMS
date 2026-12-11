@@ -156,6 +156,28 @@ public sealed class McpPromptsPageTests : McpTestContext
         Server.Writes.ShouldBe([$"PUT mcp/prompts/{id:D}", "POST mcp/prompts"]);
     }
 
+    // A change is based on the version opened, so one made elsewhere since is refused: the drawer says so and keeps what was
+    // typed, and the list is read again.
+    [Fact]
+    public void AChangeOfAPromptChangedElsewhereChangesNothingAndKeepsWhatWasTyped()
+    {
+        var id = Server.AddPrompt("summarize", "Summarize.");
+        var cut = Shown();
+
+        MenuItem(cut, $"mcp-prompt-menu-{id:N}", "Change…").Click();
+        Server.ChangePromptElsewhere(id, "Summarize for experts.");
+        Field(Dialog(cut, "mcp-prompt-drawer"), "Template").Input("Summarize briefly.");
+        cut.Find("#mcp-prompt-form").Submit();
+
+        cut.WaitForAssertion(() => Dialog(cut, "mcp-prompt-drawer").QuerySelector(".fl-alert--warning")!.TextContent
+            .ShouldContain("The prompt summarize was changed elsewhere after you opened it, so your changes were not saved."));
+        Server.Requests.Single(request => request.Method == HttpMethod.Put).IfMatch.ShouldBe("1");
+        Field(Dialog(cut, "mcp-prompt-drawer"), "Template").GetAttribute("value").ShouldBe("Summarize briefly.");
+        Toasts.Shown.ShouldBeEmpty();
+        Server.Prompts.Single()["template"]!.GetValue<string>().ShouldBe("Summarize for experts.");
+        Server.Requests.Count(request => request.Method == HttpMethod.Get).ShouldBe(2);
+    }
+
     private IRenderedComponent<McpPromptsPage> Shown()
     {
         var cut = Render<McpPromptsPage>();

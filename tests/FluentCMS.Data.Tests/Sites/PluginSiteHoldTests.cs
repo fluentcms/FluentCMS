@@ -296,7 +296,7 @@ public sealed class PluginSiteHoldTests : IDisposable
     {
         var site = await CreateSiteAsync();
 
-        await RefusedAsync<McpPlugin, McpInstructionService>(site, instructions => instructions.SaveAsync(null, new McpInstructionRequest("Titles are sentence case."), Token));
+        await RefusedAsync<McpPlugin, McpInstructionService>(site, instructions => instructions.SaveAsync(null, new McpInstructionRequest("Titles are sentence case."), 0, Token));
 
         Read<McpPlugin, int>(mcp => mcp.Set<McpInstruction>().Count(instruction => instruction.SiteId == site)).ShouldBe(0);
     }

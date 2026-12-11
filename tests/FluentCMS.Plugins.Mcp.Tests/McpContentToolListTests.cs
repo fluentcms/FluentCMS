@@ -216,7 +216,7 @@ public sealed class McpContentToolListTests(McpToolsFixture fixture) : IClassFix
         var site = await CreateSiteAsync(host);
         const string Text = "Write headlines in sentence case.";
         using var admin = await McpSiteTesting.KeyInAsync(host, site);
-        await McpSiteTesting.SendAsync(admin, HttpMethod.Put, $"{McpSiteTesting.Instructions}/post", new { text = Text });
+        await McpSiteTesting.SaveAsync(admin, $"{McpSiteTesting.Instructions}/post", new { text = Text });
         using var other = await RoleAsync(host, Grant("content.writer.read"), Grant("content.writer.update"));
         await using var client = await ConnectAsync(admin, site, InitializeProtocol);
         using var inDefault = await KeyAsync(host);
