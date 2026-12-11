@@ -2,7 +2,7 @@ using Microsoft.Extensions.Logging;
 
 namespace FluentCMS.Core.Identity;
 
-// 90xx, the event ids of the identity family (FCMS30xx); the hosted pages have 9004, 9012 and 9024, admin users 9007.
+// 90xx, the event ids of the identity family (FCMS30xx); the hosted pages have 9004 and 9012, admin users 9007 and 9024.
 internal static partial class AccountLog
 {
     public const int ResetEmailFailedId = 9004;
