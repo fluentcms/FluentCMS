@@ -1,6 +1,6 @@
 # Releasing
 
-`FluentCMS.Sdk` and `FluentCMS.Plugins.Abstractions` are the public contract that plugins and host code compile against, and `FluentCMS.Admin.Abstractions` the contract that an admin half compiles against. From 1.0.0 the three follow semantic versioning: breaking changes ship only in a major version, and every removal is announced with `[Obsolete]` at least one minor version earlier. Until 1.0.0 a preview may break the contract ("Through the previews", below). The build enforces this with two checks, described below. The other packages of the admin are a preview without that promise ("The admin packages", below).
+`FluentCMS.Sdk` and `FluentCMS.Plugins.Abstractions` are the public contract that plugins and host code compile against, and `FluentCMS.Admin.Abstractions` the contract that an admin half compiles against. From 1.0.0 the three follow semantic versioning: breaking changes ship only in a major version, and every removal is announced with `[Obsolete]` at least one minor version earlier. The previews of 1.0.0 could break the contract ("Through the previews", below). The build enforces this with two checks, described below. The other packages of the admin are a preview without that promise ("The admin packages", below).
 
 ## How the build enforces the contract
 
@@ -12,12 +12,14 @@ During development, add new public members to `PublicAPI.Unshipped.txt`. The `RS
 
 ## Through the previews
 
-Until 1.0.0 the contract may break between previews (spec 10.4, H1), and the public API files and the baseline of the three packages are kept so:
+The previews of 1.0.0 could break the contract between them (spec 10.4, H1), and the public API files and the baseline of the three packages were kept so:
 
-- Every entry stays in `PublicAPI.Unshipped.txt`, and `PublicAPI.Shipped.txt` holds only its `#nullable enable` line. A preview moves no entry (step 2 of "Cutting a release").
-- An entry that a change removes or changes is deleted or edited in place, since it never shipped; a `*REMOVED*` line is for a shipped entry only.
-- No project sets `PackageValidationBaselineVersion`, since no preview is a promise to keep to. The first release that is not a preview adds it (step 7).
-- The notes of a preview, `docs/releases/{version}.md`, name each change that breaks a plugin or host built on the code before it.
+- Every entry stayed in `PublicAPI.Unshipped.txt`, and `PublicAPI.Shipped.txt` held only its `#nullable enable` line.
+- An entry that a change removed or changed was deleted or edited in place, since it had never shipped.
+- No project set `PackageValidationBaselineVersion`, since no preview was a promise to keep to.
+- The notes of each preview, `docs/releases/{version}.md`, named each change that broke a plugin or host built on the code before it.
+
+1.0.0 moved the entries of `FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions`, `FluentCMS.Client` and `FluentCMS.Admin.Abstractions` to `PublicAPI.Shipped.txt` (step 2 of "Cutting a release"), and the follow-up after it sets the baseline (step 7). A preview of a later version, such as `1.1.0-preview.1`, keeps to the contract of the release before it: it moves no entry, and a change of a shipped member waits for a major version ("Breaking changes", below).
 
 ## The admin packages
 
@@ -32,7 +34,7 @@ A release pushes twelve packages of the admin: `FluentCMS.Admin.Abstractions`, `
 
 Every package, the image and `@fluentcms/client` carry one version. `Directory.Build.props` holds its prefix, `VersionPrefix` (1.0.0, decision 61), and a release takes the whole version from its tag: the tag `v1.0.0-preview.1` packs every package as `1.0.0-preview.1`. Any other build is a pre-release that no release has: `1.0.0-ci.{run id}.{attempt}` on GitHub Actions, `1.0.0-dev` elsewhere, and `1.0.0-fresh.{time}` from a local run of `eng/fresh-machine.ps1`, so a package of CI can never be taken for a release. `FluentCMS.Templates` names its own version in the projects it makes, the image is built with `--build-arg VERSION`, and the Pack job sets the version of `@fluentcms/client` with `npm version`.
 
-A version with a pre-release part, such as `1.0.0-preview.1`, is a preview. Until 1.0.0 the contract may break between previews, and "Through the previews" above says how the public API files and the baseline are kept. A tag must name a version of the prefix in `Directory.Build.props`, so raise the prefix in a pull request before the tag of a new version, and after a release that is not a preview, so that the builds of CI come after it.
+A version with a pre-release part, such as `1.1.0-preview.1`, is a preview, and a version without one, such as `1.0.0`, is a release. The previews of 1.0.0 could break the contract ("Through the previews", above); a preview of a later version keeps to the contract of the release before it. A tag must name a version of the prefix in `Directory.Build.props`, so raise the prefix in a pull request before the tag of a new version, and after a release that is not a preview, so that the builds of CI come after it.
 
 ## Package metadata
 
@@ -76,11 +78,11 @@ For `1.0.0`, finish the [before-1.0 checklist](https://github.com/fluentcms/Flue
 4. Rehearse with **Actions → Publish → Run workflow** on `main` and the tag, such as `v1.0.0-preview.1`. The run lists every package with its symbols, the twelve of the admin among them, `fluentcms-admin-{version}.zip`, the image and its tags, and warns of what a release would refuse.
 5. Tag the commit and push the tag: `git tag -a v1.0.0-preview.1 -m "FluentCMS 1.0.0-preview.1"` and `git push origin v1.0.0-preview.1`. Check the list of the run, and that its commit, which the run's page and the summary of **Check the release** name, is in the history of `main` on GitHub, since the workflow that ran is the tagged commit's own; then approve the `release` environment under **Review deployments**.
 6. After the first publish, make the image public (above). Then run the new user's path against what was published: **Actions → Fresh machine → Run workflow** with the feed `https://api.nuget.org/v3/index.json` and the version, a run named `Fresh machine of the published {version}` whose jobs are `Published packages (…)`, once nuget.org lists the packages (indexing takes some minutes), which takes `@fluentcms/client` from the GitHub release while it is not on npm and makes the hosts and the plugin of the templates with their admin, from the admin packages of the release; and **Actions → Compose → Run workflow** with the image, such as `ghcr.io/fluentcms/fluentcms:1.0.0-preview.1`, which runs the smoke test and the admin's end-to-end tests on the published image. These runs are the maintainer's, after the tag; no workflow starts them. Locally, `pwsh eng/fresh-machine.ps1 -Feed https://api.nuget.org/v3/index.json -Version 1.0.0-preview.1 -Client <the .tgz of the release>` does the same.
-7. For a release that is not a preview, open a follow-up pull request that sets `PackageValidationBaselineVersion` in `src/FluentCMS.Sdk/FluentCMS.Sdk.csproj`, `src/FluentCMS.Plugins.Abstractions/FluentCMS.Plugins.Abstractions.csproj` and `admin/src/FluentCMS.Admin.Abstractions/FluentCMS.Admin.Abstractions.csproj` to the version that was just released, so the next release is compared with it, and raises `VersionPrefix`. Until 1.0.0 has shipped there is no baseline and the property is absent; the first release adds it.
+7. For a release that is not a preview, open a follow-up pull request that sets `PackageValidationBaselineVersion` in `src/FluentCMS.Sdk/FluentCMS.Sdk.csproj`, `src/FluentCMS.Plugins.Abstractions/FluentCMS.Plugins.Abstractions.csproj` and `admin/src/FluentCMS.Admin.Abstractions/FluentCMS.Admin.Abstractions.csproj` to the version that was just released, so the next release is compared with it, and raises `VersionPrefix`. 1.0.0 is the first release with a baseline: the property is absent until the follow-up of 1.0.0 adds it.
 
 A run that fails after the approval is rerun with **Re-run failed jobs**, within the 30 days the archive is kept: the image is the same archive, so a version tag that the registry holds already with its digest is left as it is, and nuget.org skips the packages it holds already. **Re-run all jobs** builds the image again, with another digest, so once the version is in the registry its publish job stops before any push and names both digests, and the next version is released instead. Use **Re-run failed jobs** after a failed publish, never **Re-run all jobs**. A version that reached nuget.org is never published again; the next preview takes the next number. A tag that the check refused is deleted and made again on the right commit.
 
-A release is checked once both runs of step 6 pass: the two `Published packages` jobs of `Fresh machine of the published {version}`, on Linux with SQLite and PostgreSQL and on Windows with SQLite, and the `Compose` run on the published image, which brings it to ready on PostgreSQL. To check the image by hand, set `FLUENTCMS_IMAGE` to it in the `.env` of `src/FluentCMS.Host`, run `docker compose pull` and `docker compose up -d --no-build` there, and wait until `GET http://localhost:8080/health/ready` answers `Healthy` ([compose](docker.md#compose-with-postgresql-and-minio)). A check that fails on what was published, and not on the runner, is fixed in the next preview.
+A release is checked once both runs of step 6 pass: the two `Published packages` jobs of `Fresh machine of the published {version}`, on Linux with SQLite and PostgreSQL and on Windows with SQLite, and the `Compose` run on the published image, which brings it to ready on PostgreSQL. To check the image by hand, set `FLUENTCMS_IMAGE` to it in the `.env` of `src/FluentCMS.Host`, run `docker compose pull` and `docker compose up -d --no-build` there, and wait until `GET http://localhost:8080/health/ready` answers `Healthy` ([compose](docker.md#compose-with-postgresql-and-minio)). A check that fails on what was published, and not on the runner, is fixed in the next release.
 
 ## Breaking changes
 
