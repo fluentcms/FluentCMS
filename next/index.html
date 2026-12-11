@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>FluentCMS documentation | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="FluentCMS documentation | FluentCMS ">
+      
+      
+      <link rel="icon" href="resources/icon.png">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:navrel" content="toc.html">
+      <meta name="docfx:tocrel" content="guides/toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/index.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="index.html">
+            <img id="logo" class="svg" src="resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="fluentcms-documentation">FluentCMS documentation</h1>
+
+<p>FluentCMS is a headless CMS for .NET 10. It comes as NuGet packages that you add to an ASP.NET Core host, a reference host image for Docker, and a Blazor WebAssembly admin. Developers define the content model in C# and read content over the Delivery API, editors work in the admin, and AI agents work through an MCP server.</p>
+<table>
+<thead>
+<tr>
+<th>Start here</th>
+<th>For</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="getting-started.html">Getting started</a></td>
+<td>a running host with the Blog sample in a few minutes</td>
+</tr>
+<tr>
+<td><a href="concepts.html">Concepts</a></td>
+<td>content types, entries, publishing, plugins and access</td>
+</tr>
+<tr>
+<td><a href="frontend.html">Frontend developers</a></td>
+<td>reading content from a website or an app, with the TypeScript or the C# client</td>
+</tr>
+<tr>
+<td><a href="dotnet.html">.NET developers</a></td>
+<td>the host, content types in C#, plugins and their admin halves, tests</td>
+</tr>
+<tr>
+<td><a href="editors.html">Editors</a></td>
+<td>working with content in the admin</td>
+</tr>
+<tr>
+<td><a href="administrators.html">Administrators</a></td>
+<td>running, configuring, securing and backing up an instance</td>
+</tr>
+<tr>
+<td><a href="upgrading.html">Upgrade guides</a></td>
+<td>what changes from one release to the next</td>
+</tr>
+</tbody>
+</table>
+<p>The reference is generated from the code: the <a href="api/index.html">.NET API</a> of the packages that plugins and hosts compile against, and the <a href="rest-api.html">REST API</a> of the Delivery and Management endpoints.</p>
+<p>FluentCMS is open source, under the MIT license, on <a href="https://github.com/fluentcms/FluentCMS">GitHub</a>. To take part, read <a href="contribute.html">Contributing</a>.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/index.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

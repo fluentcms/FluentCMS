@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Class FileStorageMetadata | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Class FileStorageMetadata | FluentCMS ">
+      
+      <meta name="description" content="What a storage knows of a file.">
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="FluentCMS.Media.FileStorageMetadata">
+
+
+
+  <h1 id="FluentCMS_Media_FileStorageMetadata" data-uid="FluentCMS.Media.FileStorageMetadata" class="text-break">
+    <span dir="auto">Class FileStorageMetadata</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IFileStorage.cs"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">FluentCMS</span>.<a class="xref" href="FluentCMS.Media.html">Media</a></dd></dl>
+  <dl><dt>Assembly</dt><dd>FluentCMS.Sdk.dll</dd></dl>
+  </div>
+
+  <div class="markdown summary"><p>What a storage knows of a file.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public sealed record FileStorageMetadata : IEquatable&lt;FileStorageMetadata&gt;</code></pre>
+  </div>
+
+
+
+
+  <dl class="typelist inheritance">
+    <dt>Inheritance</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
+      <div><span class="xref">FileStorageMetadata</span></div>
+    </dd>
+  </dl>
+
+  <dl class="typelist implements">
+    <dt>Implements</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.iequatable-1">IEquatable</a>&lt;<a class="xref" href="FluentCMS.Media.FileStorageMetadata.html">FileStorageMetadata</a>&gt;</div>
+    </dd>
+  </dl>
+
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
+    </div>
+  </dd></dl>
+
+
+
+
+
+
+  <h2 class="section" id="constructors">Constructors
+</h2>
+
+
+  <a id="FluentCMS_Media_FileStorageMetadata__ctor_" data-uid="FluentCMS.Media.FileStorageMetadata.#ctor*" data-overload></a>
+
+  <h3 id="FluentCMS_Media_FileStorageMetadata__ctor_System_Int64_System_DateTimeOffset_" data-uid="FluentCMS.Media.FileStorageMetadata.#ctor(System.Int64,System.DateTimeOffset)">
+    <span dir="auto">FileStorageMetadata(long, DateTimeOffset)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IFileStorage.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>What a storage knows of a file.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public FileStorageMetadata(long Size, DateTimeOffset LastModified)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>Size</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a></dt>
+    <dd><p>Its length in bytes.</p>
+</dd>
+    <dt><code>LastModified</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.datetimeoffset">DateTimeOffset</a></dt>
+    <dd><p>When it was last written.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="FluentCMS_Media_FileStorageMetadata_LastModified_" data-uid="FluentCMS.Media.FileStorageMetadata.LastModified*" data-overload></a>
+
+  <h3 id="FluentCMS_Media_FileStorageMetadata_LastModified" data-uid="FluentCMS.Media.FileStorageMetadata.LastModified">
+    <span dir="auto">LastModified</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IFileStorage.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>When it was last written.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public DateTimeOffset LastModified { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.datetimeoffset">DateTimeOffset</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Media_FileStorageMetadata_Size_" data-uid="FluentCMS.Media.FileStorageMetadata.Size*" data-overload></a>
+
+  <h3 id="FluentCMS_Media_FileStorageMetadata_Size" data-uid="FluentCMS.Media.FileStorageMetadata.Size">
+    <span dir="auto">Size</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IFileStorage.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Its length in bytes.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public long Size { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="FluentCMS_Media_FileStorageMetadata_Deconstruct_" data-uid="FluentCMS.Media.FileStorageMetadata.Deconstruct*" data-overload></a>
+
+  <h3 id="FluentCMS_Media_FileStorageMetadata_Deconstruct_System_Int64__System_DateTimeOffset__" data-uid="FluentCMS.Media.FileStorageMetadata.Deconstruct(System.Int64@,System.DateTimeOffset@)">
+    <span dir="auto">Deconstruct(out long, out DateTimeOffset)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IFileStorage.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Deconstruct(out long Size, out DateTimeOffset LastModified)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>Size</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a></dt>
+    <dd></dd>
+    <dt><code>LastModified</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.datetimeoffset">DateTimeOffset</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Media_FileStorageMetadata_Equals_" data-uid="FluentCMS.Media.FileStorageMetadata.Equals*" data-overload></a>
+
+  <h3 id="FluentCMS_Media_FileStorageMetadata_Equals_FluentCMS_Media_FileStorageMetadata_" data-uid="FluentCMS.Media.FileStorageMetadata.Equals(FluentCMS.Media.FileStorageMetadata)">
+    <span dir="auto">Equals(FileStorageMetadata?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IFileStorage.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool Equals(FileStorageMetadata? other)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>other</code> <a class="xref" href="FluentCMS.Media.FileStorageMetadata.html">FileStorageMetadata</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Media_FileStorageMetadata_Equals_" data-uid="FluentCMS.Media.FileStorageMetadata.Equals*" data-overload></a>
+
+  <h3 id="FluentCMS_Media_FileStorageMetadata_Equals_System_Object_" data-uid="FluentCMS.Media.FileStorageMetadata.Equals(System.Object)">
+    <span dir="auto">Equals(object?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IFileStorage.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override bool Equals(object? obj)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>obj</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Media_FileStorageMetadata_GetHashCode_" data-uid="FluentCMS.Media.FileStorageMetadata.GetHashCode*" data-overload></a>
+
+  <h3 id="FluentCMS_Media_FileStorageMetadata_GetHashCode" data-uid="FluentCMS.Media.FileStorageMetadata.GetHashCode">
+    <span dir="auto">GetHashCode()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IFileStorage.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override int GetHashCode()</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Media_FileStorageMetadata_ToString_" data-uid="FluentCMS.Media.FileStorageMetadata.ToString*" data-overload></a>
+
+  <h3 id="FluentCMS_Media_FileStorageMetadata_ToString" data-uid="FluentCMS.Media.FileStorageMetadata.ToString">
+    <span dir="auto">ToString()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IFileStorage.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override string ToString()</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="operators">Operators
+</h2>
+
+
+  <a id="FluentCMS_Media_FileStorageMetadata_op_Equality_" data-uid="FluentCMS.Media.FileStorageMetadata.op_Equality*" data-overload></a>
+
+  <h3 id="FluentCMS_Media_FileStorageMetadata_op_Equality_FluentCMS_Media_FileStorageMetadata_FluentCMS_Media_FileStorageMetadata_" data-uid="FluentCMS.Media.FileStorageMetadata.op_Equality(FluentCMS.Media.FileStorageMetadata,FluentCMS.Media.FileStorageMetadata)">
+    <span dir="auto">operator ==(FileStorageMetadata?, FileStorageMetadata?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IFileStorage.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static bool operator ==(FileStorageMetadata? left, FileStorageMetadata? right)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>left</code> <a class="xref" href="FluentCMS.Media.FileStorageMetadata.html">FileStorageMetadata</a></dt>
+    <dd></dd>
+    <dt><code>right</code> <a class="xref" href="FluentCMS.Media.FileStorageMetadata.html">FileStorageMetadata</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Media_FileStorageMetadata_op_Inequality_" data-uid="FluentCMS.Media.FileStorageMetadata.op_Inequality*" data-overload></a>
+
+  <h3 id="FluentCMS_Media_FileStorageMetadata_op_Inequality_FluentCMS_Media_FileStorageMetadata_FluentCMS_Media_FileStorageMetadata_" data-uid="FluentCMS.Media.FileStorageMetadata.op_Inequality(FluentCMS.Media.FileStorageMetadata,FluentCMS.Media.FileStorageMetadata)">
+    <span dir="auto">operator !=(FileStorageMetadata?, FileStorageMetadata?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IFileStorage.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static bool operator !=(FileStorageMetadata? left, FileStorageMetadata? right)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>left</code> <a class="xref" href="FluentCMS.Media.FileStorageMetadata.html">FileStorageMetadata</a></dt>
+    <dd></dd>
+    <dt><code>right</code> <a class="xref" href="FluentCMS.Media.FileStorageMetadata.html">FileStorageMetadata</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Media/IFileStorage.cs" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

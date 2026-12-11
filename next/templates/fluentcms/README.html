@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>FluentCms-App | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="FluentCms-App | FluentCMS ">
+      
+      
+      <link rel="icon" href="../../resources/icon.png">
+      <link rel="stylesheet" href="../../public/docfx.min.css">
+      <link rel="stylesheet" href="../../public/main.css">
+      <meta name="docfx:navrel" content="../../toc.html">
+      <meta name="docfx:tocrel" content="../../guides/toc.html">
+      
+      <meta name="docfx:rel" content="../../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/templates/fluentcms/README.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../../index.html">
+            <img id="logo" class="svg" src="../../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="fluentcms-app">FluentCms-App</h1>
+
+<!--#if (admin) -->
+<p>A FluentCMS API host with the admin, made with the <code>fluentcms</code> template of the <code>FluentCMS.Templates</code> package:</p>
+<!--#else -->
+<p>A FluentCMS API host, made with the <code>fluentcms</code> template of the <code>FluentCMS.Templates</code> package:</p>
+<!--#endif -->
+<pre><code class="lang-bash">dotnet new install FluentCMS.Templates
+dotnet new fluentcms -n FluentCms-App --provider sqlite --sample none
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Values</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--provider</code></td>
+<td><code>sqlite</code>, <code>postgresql</code>, <code>sqlserver</code>: the database the host runs on</td>
+<td><code>sqlite</code></td>
+</tr>
+<tr>
+<td><code>--sample</code></td>
+<td><code>none</code>: one <code>Article</code> type; <code>blog</code>: the Blog types (articles, authors, tags, an SEO component, hero, quote and gallery blocks, and a callout block that the article body takes inline), its settings and a seeder that writes sample content</td>
+<td><code>none</code></td>
+</tr>
+</tbody>
+</table>
+<!--#if (admin) -->
+<p>| <code>--admin</code> | <code>true</code>: the admin at <code>/admin</code>, from the prebuilt build of <code>FluentCMS.Admin.Hosting</code>; <code>false</code>: the API host only | <code>true</code> |</p>
+<!--#endif -->
+<h2 id="what-is-here">What is here</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Holds</th>
+</tr>
+</thead>
+</table>
+<!--#if (admin) -->
+<p>| <code>Program.cs</code> | <code>AddFluentCms</code> with <code>AddAdmin</code>, the command entry point of the <code>fluentcms</code> tool, <code>UseFluentCms</code>, <code>MapFluentCms</code>, the OpenAPI document and <code>MapFluentCmsAdmin</code> |</p>
+<!--#else -->
+<p>| <code>Program.cs</code> | <code>AddFluentCms</code>, the command entry point of the <code>fluentcms</code> tool, <code>UseFluentCms</code>, <code>MapFluentCms</code> and the OpenAPI document |</p>
+<!--#endif -->
+<p>| <code>CmsSetup.cs</code> | the content types of the project, the data provider and the plugins: media, webhooks and search |
+| <code>Content/Article.cs</code>, or <code>Blog/</code> | the content types: each class with <code>[Collection]</code>, <code>[Singleton]</code>, <code>[Component]</code> or <code>[Block]</code> is one |
+| <code>CmsContextFactory.cs</code> | the design-time factory that <code>fluentcms migrations add</code> builds the content model with |
+| <code>Migrations/Content/</code> | the content migrations, empty until the first <code>fluentcms migrations add</code> |
+| <code>.config/dotnet-tools.json</code> | the <code>fluentcms</code> tool, at the version of the FluentCMS packages |</p>
+<!--#if (admin) -->
+<p>| <code>appsettings.json</code>, <code>appsettings.Development.json</code> | the connection string <code>ConnectionStrings:FluentCms</code> and the <code>FluentCms</code> options, among them <code>FluentCms:Admin:Enabled</code>, which turns the admin on |</p>
+<!--#else -->
+<p>| <code>appsettings.json</code>, <code>appsettings.Development.json</code> | the connection string <code>ConnectionStrings:FluentCms</code> and the <code>FluentCms</code> options |</p>
+<!--#endif -->
+<p>| <code>Dockerfile</code> | a multi-stage image on the chiseled ASP.NET Core runtime, as a non-root user |
+| <code>.dockerignore</code> | what stays out of the image's build context: build output, the local database, and secrets and local settings such as <code>.env</code>, <code>*.pfx</code>, <code>*.key</code> and <code>*.local.json</code> |</p>
+<p>The project references <code>FluentCMS.Generators</code>, which writes a typed filter and sort builder per content type (<code>ArticleFields.Title.Contains(&quot;x&quot;)</code>), and <code>FluentCMS.Analyzers</code>, which reports a wrong schema attribute in the editor. Both run in the build only.</p>
+<h2 id="run-it-in-development">Run it in Development</h2>
+<p>On SQLite nothing else is needed:</p>
+<pre><code class="lang-bash">dotnet run
+</code></pre>
+<p>The host listens on <code>https://localhost:5443</code> and <code>http://localhost:5080</code>, with the ASP.NET Core development certificate (<code>dotnet dev-certs https --trust</code>); sign-in and tokens need HTTPS. In Development on SQLite, schema sync creates the tables of the content types in <code>fluentcms.db</code> and adds a field's column when you add the field, so you change a class and run again. The OpenAPI document is at <code>/openapi/v1.json</code> with its Scalar page at <code>/scalar</code>, and <code>/health/ready</code> answers once the host is ready. With <code>--sample blog</code>, the seeder writes the sample content at the first start.</p>
+<p>On PostgreSQL or SQL Server, <code>appsettings.Development.json</code> names a local server without a password. Keep the password out of the project, in user secrets or in the environment (<code>ConnectionStrings__FluentCms</code>):</p>
+<pre><code class="lang-bash">dotnet user-secrets set &quot;ConnectionStrings:FluentCms&quot; &quot;Host=localhost;Database=fluentcms;Username=postgres;Password=&lt;password&gt;&quot;
+</code></pre>
+<p>Those names are the administrators that a local server or its container image starts with, <code>postgres</code> and <code>sa</code>. Outside development, connect with a login of the application's own.</p>
+<p>Schema sync is for SQLite only, so a server database gets its tables from migrations, as below, before the host starts.</p>
+<h2 id="the-fluentcms-tool">The fluentcms tool</h2>
+<p>The tool is pinned in <code>.config/dotnet-tools.json</code>. Restore it once, and run its commands in the project directory:</p>
+<pre><code class="lang-bash">dotnet tool restore
+dotnet fluentcms --help
+</code></pre>
+<p>A command runs inside the host, with its configuration, provider and plugins, so <code>Program.cs</code> keeps the call to <code>RunFluentCmsCommandAsync</code> between <code>Build()</code> and <code>Run()</code>. It runs in the environment of the shell, Production unless <code>DOTNET_ENVIRONMENT</code> says otherwise, so the commands below pass <code>--environment Development</code> to read <code>appsettings.Development.json</code> and the user secrets, as <code>dotnet run</code> does. Against another database, leave it out and set <code>ConnectionStrings__FluentCms</code>.</p>
+<h2 id="a-server-database-migrations">A server database: migrations</h2>
+<p>A migration set belongs to one provider, so the template ships none: the first one is made for the provider you chose.</p>
+<pre><code class="lang-bash">dotnet fluentcms migrations add Initial
+dotnet fluentcms migrate --environment Development
+dotnet run
+</code></pre>
+<p><code>migrations add</code> writes the content migration of the model to <code>Migrations/Content</code>, and refuses a change that loses data unless you pass <code>--allow-destructive</code>. <code>migrate</code> applies what is pending in every stream: the system tables, the plugins' tables and the content tables. Add a migration with each change of the content types, and run <code>migrate</code> before the new version starts; <code>fluentcms migrate --check</code> exits with 1 while one is pending.</p>
+<p>On SQLite the same migrations are how a production database is made, from a new database: one that schema sync changed has no content history, so the first migration does not apply to it. On SQLite the host applies its migrations at start (<code>FluentCms:Database:MigrateOnStartup</code>, <code>true</code> on SQLite and <code>false</code> on the servers).</p>
+<h2 id="the-first-administrator-and-a-key">The first administrator and a key</h2>
+<p>Once the system tables exist, after <code>fluentcms migrate</code> or a first start:</p>
+<pre><code class="lang-bash">dotnet fluentcms user create --email you@example.com --role &quot;Super Admin&quot; --password-stdin --environment Development
+dotnet fluentcms apikey create --name website --class management --role &quot;Super Admin&quot; --environment Development
+</code></pre>
+<p>The password is read from standard input, so it stays out of the shell history. The key is shown once; send it as <code>Authorization: ApiKey &lt;key&gt;</code>.</p>
+<!--#if (admin) -->
+<h2 id="the-admin">The admin</h2>
+<p>With the host running, open <code>https://localhost:5443/admin/</code> and sign in as the administrator made above. The admin is a Blazor WebAssembly app that runs in the browser and calls the Management API of this host, on its origin, so it needs no CORS setting and no client to configure: <code>cms.AddAdmin()</code> registers the client <code>fluentcms-admin</code>, and <code>app.MapFluentCmsAdmin()</code> serves the app at <code>/admin</code>, its <code>index.html</code> with the base set and its <code>config.json</code> built from the <code>FluentCms:Admin</code> settings, such as <code>Branding:Name</code> and <code>PreviewOrigins</code> (<a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/host-configuration.md#admin">host configuration</a>). <code>FluentCms:Admin:Enabled</code> in <code>appsettings.json</code> turns it on; set to <code>false</code>, <code>/admin</code> answers 404 and the client is deleted at the next start, which signs every admin user out.</p>
+<p>The app is the prebuilt build that <code>FluentCMS.Admin.Hosting</code> carries: the shell, the administration pages, the rich text editor and the first-party admin halves, of the media, webhooks, MCP, AI assist, multi-site and search plugins. Its files become static web assets of this host under <code>_content/FluentCMS.Admin.Hosting/</code>, served by <code>dotnet run</code> and copied into <code>wwwroot/_content/FluentCMS.Admin.Hosting/</code> by <code>dotnet publish</code>, whether or not <code>MapFluentCmsAdmin()</code> is called. So:</p>
+<ul>
+<li>Files of the host's own, such as a <code>wwwroot/index.html</code> or <code>wwwroot/config.json</code>, do not conflict with the app, and <code>/admin</code> serves none of them; keep them out of <code>wwwroot/admin/</code>, whose paths are the admin's.</li>
+<li>A call of <code>app.MapStaticAssets()</code> or <code>app.UseStaticFiles()</code> of the host's own serves the app's raw files only under <code>/_content/FluentCMS.Admin.Hosting/</code>, never at <code>/admin</code>.</li>
+<li>On Windows a restore leaves out a file of a package whose path passes 260 characters, and some paths of the build pass 200 under the package folder. With a NuGet cache on a long path, the host stops at start with <code>FCMS1103</code>, which names a file left out, and a publish fails with <code>MSB3030</code>. Keep the cache on a short path, with <code>NUGET_PACKAGES</code> if needed.</li>
+</ul>
+<p>For an admin with halves of your own, such as the admin half of a plugin made with <code>dotnet new fluentcms-plugin</code>, make an admin app with <code>dotnet new fluentcms-admin</code>, add the halves to it, and reference its project from this host:</p>
+<pre><code class="lang-bash">dotnet new fluentcms-admin -n MyAdmin -o ../MyAdmin
+dotnet add reference ../MyAdmin/MyAdmin.csproj
+</code></pre>
+<p>The host then serves that app at <code>/admin</code> in place of the prebuilt build, with the same <code>config.json</code>; remove the reference and it serves the prebuilt build again. The <code>Dockerfile</code> builds from this folder alone, so with a reference to an app outside it, build the image from a folder that holds both and copy both projects.</p>
+<p>Serve nothing of other parties on this host's origin: the admin keeps its refresh token and unsaved drafts in <code>sessionStorage</code>, which every page of the same origin in the same tab can read.</p>
+<p>The <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/admin.md">admin overview</a> has the other ways to run the admin, and <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/admin-configuration.md">admin configuration</a> what the <code>FluentCms:Admin</code> settings put in <code>config.json</code>, the client <code>fluentcms-admin</code> and the rate limits the admin's files count against.</p>
+<!--#endif -->
+<h2 id="a-front-end">A front end</h2>
+<p>The types of a front end come from the schema of the host:</p>
+<pre><code class="lang-bash">dotnet fluentcms generate typescript --output ../web/src/cms
+</code></pre>
+<p><code>generate csharp</code> does the same for a .NET client, and <code>generate openapi</code> writes the OpenAPI document.</p>
+<h2 id="docker">Docker</h2>
+<pre><code class="lang-bash">docker build -t fluentcms-app .
+docker run --rm fluentcms-app fluentcms migrate
+</code></pre>
+<p>The image runs the commands of the tool too, so the migrate step of a deployment, such as an init container, is the same image with <code>fluentcms migrate</code>. In Production, as in every environment but Development, the host stops at start until a signing certificate, <code>FluentCms__PublicOrigin</code> and an encryptor of the Data Protection key ring are set, and names each with its setting; set <code>AllowedHosts</code> too.</p>
+<!--#if (admin) -->
+<p>The image serves the admin at <code>/admin</code>, whose sign-in addresses and <code>config.json</code> are built from <code>FluentCms__PublicOrigin</code> outside Development.</p>
+<!--#endif -->
+<h2 id="more">More</h2>
+<ul>
+<li><a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/host-configuration.md">Host configuration</a>: the <code>FluentCms</code> options, authentication, the startup refusals</li>
+<li><a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/content-migrations.md">Content migrations</a>: schema sync, <code>migrations add</code> and <code>migrate</code></li>
+<li><a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/analyzers.md">Analyzer rules</a>: the <code>FCMS0xxx</code> codes of the build</li>
+<li><a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/docker.md">Docker</a>: the production settings of an image</li>
+</ul>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/templates/fluentcms/README.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

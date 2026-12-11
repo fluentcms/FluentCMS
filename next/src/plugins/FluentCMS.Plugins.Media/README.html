@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>FluentCMS.Plugins.Media | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="FluentCMS.Plugins.Media | FluentCMS ">
+      
+      
+      <link rel="icon" href="../../../resources/icon.png">
+      <link rel="stylesheet" href="../../../public/docfx.min.css">
+      <link rel="stylesheet" href="../../../public/main.css">
+      <meta name="docfx:navrel" content="../../../toc.html">
+      <meta name="docfx:tocrel" content="../../../guides/toc.html">
+      
+      <meta name="docfx:rel" content="../../../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/src/plugins/FluentCMS.Plugins.Media/README.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../../../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../../../index.html">
+            <img id="logo" class="svg" src="../../../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="fluentcmspluginsmedia">FluentCMS.Plugins.Media</h1>
+
+<p>Assets and folders for the sites of an instance: uploads whose type is read from their bytes, metadata with alternative text and captions per locale, file storage on the local disk, signed image transforms with stored variants and presets, usage, replace, private downloads, and the <code>media</code> field type for content. The media is managed under <code>/api/management/v1/media</code>, clients read it at <code>/api/delivery/v1/media/{id}</code>, images are served at <code>/media/{id}/{fileName}</code>, original files at <code>/media/{id}/original/{fileName}</code> and the thumbnails of the media library at <code>/media/{id}/thumbnail/{fileName}</code>. Section 5.1 of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/backend-technical-spec.md">backend technical specification</a> has the full design.</p>
+<h2 id="options">Options</h2>
+<p>The instance's options are in <code>FluentCms:Media</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Library</code></td>
+<td><code>Shared</code></td>
+<td><code>Shared</code>: every site reads and writes one library, that of the default site. <code>PerSite</code>: each site keeps its own assets, folders and presets (see below).</td>
+</tr>
+<tr>
+<td><code>Local:Root</code></td>
+<td><code>App_Data/media</code></td>
+<td>The directory of the local storage, under the content root unless it is absolute.</td>
+</tr>
+<tr>
+<td><code>MaxRequestBodySize</code></td>
+<td><code>268435456</code></td>
+<td>The largest upload request, in bytes. A site's <code>MaxRequestSize</code> above it is cut to it.</td>
+</tr>
+<tr>
+<td><code>RequireSignedUrls</code></td>
+<td><code>true</code></td>
+<td><code>false</code> serves unsigned transform URLs, for a setup where every client is trusted. The startup report lists <code>media-unsigned-urls</code> outside Development.</td>
+</tr>
+<tr>
+<td><code>SigningKey</code></td>
+<td>none</td>
+<td>The base64 of at least 32 bytes that signs transform URLs. Left out, the plugin generates one key (see below).</td>
+</tr>
+<tr>
+<td><code>CacheControl</code></td>
+<td><code>public, max-age=86400</code></td>
+<td>The <code>Cache-Control</code> of a transformed image and of the original file and the thumbnail of a public asset.</td>
+</tr>
+<tr>
+<td><code>DeletedRetention</code></td>
+<td><code>30.00:00:00</code></td>
+<td>How long a deleted asset keeps its file and its row before the daily cleanup purges them, as far as no other asset names the file (see the delete below).</td>
+</tr>
+<tr>
+<td><code>MaxConcurrentDecodes</code></td>
+<td><code>4</code></td>
+<td>How many images the instance decodes at once to make variants, thumbnails and copies, from 1 to 256. A decode at the default <code>maxSourcePixels</code> may take about 200 MB; requests beyond the limit wait.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="one-library-or-one-per-site">One library or one per site</h2>
+<p>With <code>Library</code> set to <code>Shared</code>, the default, the sites of an instance share one media library: an asset, a folder or a preset made in one site is the same in every other, and its <code>siteId</code> is the default site's. The permission is still checked in the site of the request, with its folder limits, so each site's roles decide who uploads and who reads there, and the media settings below are still each site's. The usage of an asset lists the entries of every site that refer to it, and a delete is refused while any does.</p>
+<p>With <code>PerSite</code>, each site keeps its own library, and an asset of one site is unknown in another. An instance with one site behaves the same either way. An instance that already has several sites, each with assets of its own, sets <code>PerSite</code> to keep reading them: with <code>Shared</code>, only the library of the default site is read. The option adds no table and moves no row, so it can be changed back.</p>
+<p>A host that turns <code>PerSite</code> back to <code>Shared</code> hides the assets its sites uploaded while each had its own library: they are not found, and entries that refer to them show missing media. Nothing is moved or deleted. At start, with <code>Shared</code>, the plugin looks for assets of a site other than the default, and when it finds some, the startup report lists <code>media-shared-library-hides-sites</code> (a warning with event id 9131 in the log, and an entry of <code>insecureDefaults</code> in <code>fluentcms doctor</code> and <code>GET /api/management/v1/system/diagnostics</code>). It names <code>FluentCms:Media:Library=PerSite</code> and up to five of those sites, by id and name, with &quot;and more&quot; when there are others. Set <code>PerSite</code> again to read each site's own library; the plugin does not move assets into the shared library. With <code>PerSite</code>, with one site, or when no other site has an asset, the report says nothing. The check is one query that reads none of the library's own rows, so a large library does not slow the start; if it cannot run, the log says so (event id 9273) and the report says nothing of it.</p>
+<h2 id="site-settings">Site settings</h2>
+<p>The rules of uploads are each site's, in the settings area <code>media</code> (<code>settings.media.manage</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>maxFileSize</code></td>
+<td>50 MB</td>
+<td>The largest file, in bytes.</td>
+</tr>
+<tr>
+<td><code>maxRequestSize</code></td>
+<td>200 MB</td>
+<td>The largest total of the files of one request, in bytes.</td>
+</tr>
+<tr>
+<td><code>maxFilesPerRequest</code></td>
+<td>20</td>
+<td>The most files in one request.</td>
+</tr>
+<tr>
+<td><code>allowedTypes</code></td>
+<td>every type below</td>
+<td>The types a site accepts: <code>image/jpeg</code>, <code>image/png</code>, <code>image/gif</code>, <code>image/webp</code>, <code>image/avif</code>, <code>application/pdf</code>, <code>video/mp4</code>, <code>video/webm</code>, <code>audio/mpeg</code> and <code>audio/wav</code>.</td>
+</tr>
+<tr>
+<td><code>svg</code></td>
+<td><code>refuse</code></td>
+<td><code>refuse</code> refuses every SVG; <code>sanitize</code> stores it with only the SVG elements and attributes of drawing it lists: no scripts, event handlers, <code>foreignObject</code>, images, <code>&lt;style&gt;</code> elements or HTML, no link or <code>url()</code> but to a <code>#fragment</code> of the file, and every id and every reference to one under a prefix of the file.</td>
+</tr>
+<tr>
+<td><code>maxSvgFileSize</code></td>
+<td>1 MB</td>
+<td>The largest SVG, in bytes. A file that starts as markup and is larger is refused as too large (<code>FCMS1582</code>) before it is parsed, whatever <code>svg</code> says. <code>maxFileSize</code> still holds when it is the smaller. The limit is measured on the file as received, the file in the package for an import; the stored drawing can be a little larger, since each id and reference grows by its prefix. <code>fluentcms media sanitize-svg</code> parses no stored SVG larger than it (below).</td>
+</tr>
+<tr>
+<td><code>maxTransformWidth</code></td>
+<td>4096</td>
+<td>The largest width a transform asks for, in pixels.</td>
+</tr>
+<tr>
+<td><code>maxTransformHeight</code></td>
+<td>4096</td>
+<td>The largest height a transform asks for, in pixels.</td>
+</tr>
+<tr>
+<td><code>maxTransformOperations</code></td>
+<td>6</td>
+<td>The most parameters a transform has, its preset's included; <code>fx</code> and <code>fy</code> count as one.</td>
+</tr>
+<tr>
+<td><code>maxSourcePixels</code></td>
+<td>50000000</td>
+<td>The most pixels an image may have to be transformed, every frame of an animation counted, read from its header before it is decoded.</td>
+</tr>
+<tr>
+<td><code>downloadUrlSeconds</code></td>
+<td>300</td>
+<td>How long a download URL works, from 10 seconds to a day.</td>
+</tr>
+</tbody>
+</table>
+<p>A type comes from the first bytes of the file, never from its name or <code>Content-Type</code>. Executables are always refused, by their signature (Windows, ELF, Mach-O, a shebang script) and by an executable or script extension.</p>
+<h2 id="local-storage-in-production">Local storage in Production</h2>
+<p>The local disk is allowed outside Development, and the startup report lists <code>media-local-storage</code> there. The files live on the machine of the instance, so:</p>
+<ul>
+<li>every instance of a deployment needs <code>Local:Root</code> on one shared volume;</li>
+<li>backups must include that directory, beside the database;</li>
+<li>a container needs the directory on a volume, or the files go with the container.</li>
+</ul>
+<p>A storage on S3 or Azure Blob (below) replaces the local disk for new uploads.</p>
+<h2 id="storage-on-s3-or-azure-blob">Storage on S3 or Azure Blob</h2>
+<p><code>FluentCMS.Plugins.Media.S3</code> and <code>FluentCMS.Plugins.Media.AzureBlob</code> put a bucket or a container in the provider slot <code>IFileStorage</code>, where new uploads go. Their options are read from the section given and checked at start:</p>
+<pre><code class="lang-csharp">using FluentCMS.Plugins.Media.S3;
+
+cms.AddPlugin&lt;MediaPlugin&gt;(media =&gt; media.UseS3(builder.Configuration.GetSection(&quot;S3&quot;)));
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>S3 key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Bucket</code></td>
+<td>The bucket. Required.</td>
+</tr>
+<tr>
+<td><code>Endpoint</code></td>
+<td>An S3-compatible service, such as <code>http://minio:9000</code>. Left out, AWS in the region.</td>
+</tr>
+<tr>
+<td><code>Region</code></td>
+<td>The AWS region. Left out, the AWS SDK's own (<code>AWS_REGION</code> or a profile); with <code>Endpoint</code>, the region requests are signed for, <code>us-east-1</code> by default.</td>
+</tr>
+<tr>
+<td><code>KeyPrefix</code></td>
+<td>Put before every key, such as <code>media/</code>.</td>
+</tr>
+<tr>
+<td><code>ForcePathStyle</code></td>
+<td><code>true</code> addresses the bucket in the path, as most S3-compatible services need.</td>
+</tr>
+<tr>
+<td><code>AccessKeyId</code>, <code>SecretAccessKey</code>, <code>SessionToken</code></td>
+<td>The access key, both parts or neither. Left out, the AWS SDK's default chain: the environment, a profile, or the role of the instance or task.</td>
+</tr>
+</tbody>
+</table>
+<p>The credentials need <code>s3:GetObject</code>, <code>s3:PutObject</code>, <code>s3:DeleteObject</code> and <code>s3:ListBucket</code> on the bucket.</p>
+<pre><code class="lang-csharp">using FluentCMS.Plugins.Media.AzureBlob;
+
+cms.AddPlugin&lt;MediaPlugin&gt;(media =&gt; media.UseAzureBlob(builder.Configuration.GetSection(&quot;AzureBlob&quot;)));
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Azure Blob key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ConnectionString</code>, <code>Container</code></td>
+<td>The connection string of the account and the name of the container.</td>
+</tr>
+<tr>
+<td><code>ContainerUrl</code></td>
+<td>Instead of both: <code>https://{account}.blob.core.windows.net/{container}?{sas}</code>, with a SAS that grants read, write, delete and list.</td>
+</tr>
+<tr>
+<td><code>KeyPrefix</code></td>
+<td>Put before every key, such as <code>media/</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>Managed identity is not supported, since it needs <code>Azure.Identity</code>.</p>
+<p>Objects stay private: keep the bucket's public access blocked and the container's access level private. Bytes leave through <code>/media</code> and signed URLs only, never from the bucket or container itself. A variant is stored beside its asset, in the same bucket or container.</p>
+<p>Each asset records the storage it was written with. An asset written on the local disk is still served, downloaded and transformed from <code>Local:Root</code> after the move, and its variants are written there; replacing it writes the new file to the new storage and deletes the old one from the disk. Keep that directory until its assets are gone. Moving from one cloud storage to another with older assets left behind is not covered.</p>
+<p><code>/health/ready</code> includes the check <code>media-storage</code> of the storage in the slot: the local disk must take a file in its root, S3 must answer a <code>HEAD</code> of the bucket, and Azure Blob must list the container. It is Unhealthy when the bucket or container cannot be reached. A failure is described by its status and error code only, so no log line, health answer or startup report holds a credential.</p>
+<h2 id="permissions">Permissions</h2>
+<p><code>media.read</code>, <code>media.upload</code>, <code>media.update</code>, <code>media.delete</code>, <code>media.folders.manage</code> and <code>media.presets.manage</code>. A grant can be limited to folders with the <code>resources</code> constraint, listing folder ids; it then reaches those folders and their subfolders only, and not the root:</p>
+<pre><code class="lang-json">{ &quot;permission&quot;: &quot;media.*&quot;, &quot;constraints&quot;: { &quot;resources&quot;: [&quot;0193a0c2-5f4e-7c1d-9a3b-2b8f6e1d4c70&quot;] } }
+</code></pre>
+<p>Presets are the site's, so only a grant of <code>media.presets.manage</code> without a folder limit changes them.</p>
+<p>The first time the plugin starts on an instance, the built-in Editor gets <code>media.read</code>, <code>media.upload</code> and <code>media.update</code>, and the built-in Author gets <code>media.read</code> and <code>media.upload</code>, each with no constraints. Each default is given once, so a grant you take away later is not given back at the next start. A role that already holds a limited grant of any media permission, such as one limited to folders, gets none of these defaults.</p>
+<h2 id="upload">Upload</h2>
+<p><code>POST /api/management/v1/media</code> with a <code>multipart/form-data</code> body. Every file part is a file of the upload, and the field <code>folderId</code> names the folder, or leave it out for the root. A request stores all its files or none, and answers 201 with the new assets:</p>
+<pre><code class="lang-bash">curl -H &quot;Authorization: ApiKey $KEY&quot; -F folderId=$FOLDER -F files=@photo.jpg -F files=@report.pdf https://cms.example.com/api/management/v1/media
+</code></pre>
+<p>An image's <code>width</code> and <code>height</code> are those the image processor reads, the size it is shown at after its EXIF orientation. The job <code>media.dimensions.backfill</code> gives the JPEG, WebP and AVIF images stored before the same size once per database, starting at a start of an instance, and keeps where it stands, and that it is done, in the plugin's value <code>media.dimensions.backfill</code> of <code>cms_plugin_store</code>. An image uploaded by an instance of an earlier version that still runs during a rolling upgrade can keep the size of its header after that. To run the check again, delete the value (<code>DELETE FROM cms_plugin_store WHERE plugin = 'media' AND &quot;key&quot; = 'media.dimensions.backfill'</code> on SQLite and PostgreSQL, and with <code>[key]</code> for <code>&quot;key&quot;</code> on SQL Server, where <code>KEY</code> is a reserved word) and start an instance.</p>
+<p>With <code>svg</code> set to <code>sanitize</code>, a <code>&lt;style&gt;</code> element goes whatever it holds, since a page that inlines the SVG would apply its rules to the whole page; <code>style</code> attributes stay, but not on the root <code>&lt;svg&gt;</code>, and a drawing whose colours were in a <code>&lt;style&gt;</code> loses them. A <code>style</code> attribute or other value read as CSS that holds anything the plugin removes, such as one <code>url(data:…)</code> or an <code>element(…)</code>, goes whole. The root also loses <code>overflow</code>, <code>transform</code> and <code>filter</code>, and an animation of the root that sets one of them or its <code>width</code>, <code>height</code>, <code>x</code>, <code>y</code>, <code>viewBox</code> or <code>preserveAspectRatio</code>, or moves the root, goes. Every <code>id</code> takes the prefix <code>fcms_</code>, sixteen hex digits of the SHA-256 of the sanitised file as written before the prefix, and an underscore, and so does every reference to one (<code>href</code>, <code>url(#…)</code>, <code>aria-labelledby</code>, <code>aria-describedby</code>, and the <code>begin</code> and <code>end</code> of an animation), so that an inlined SVG puts no name of its own on <code>window</code>, clashes with no id of the page or of another SVG, and reaches no element of the page; a hyphen would be read as an offset in <code>begin=&quot;…a.end&quot;</code>. A <code>begin</code> or <code>end</code> list with a value the timing grammar does not read whole goes, and so does one with <code>accessKey(…)</code> or <code>wallclock(…)</code>; an animation that loses its <code>begin</code> or <code>end</code>, to the grammar or to the lists, goes with it, rather than start when the drawing loads or never end. An id with a hyphen of its own, such as <code>begin=&quot;my-dot.end&quot;</code>, does not time an animation in Chromium, Firefox or WebKit, before sanitising or after: the browser reads the hyphen as the start of an offset, so name such an element without one. A prefix of that form that the file carries is kept only when taking it off and scoping the file again gives the same bytes. The file is written with SVG as the default namespace and no prefix on any element, and without an XML declaration, CDATA section or comment, so that a page that parses it as HTML reads what an XML parser reads. A file that nests elements more than 128 levels deep, or holds more than 100,000 nodes (elements, text, the white space between elements included, CDATA sections, comments and processing instructions), or has an element with more than 1,000 attributes, namespace declarations included, is refused as no SVG (<code>FCMS1581</code>). The node cap is fixed and is not a setting, and an indented drawing spends some of it on its white space; <code>maxSvgFileSize</code> is what a site with large drawings raises. At the default of 1 MB, the costliest file, one element with as many attributes as fit, takes about half a second to refuse. The reader's pass checks for a cancelled request at each node and the passes over the tree at each element, but one element is a single read and the tree is built in one call, so the size limit, not the cancellation, bounds those.</p>
+<p>A page that inlines an SVG puts it in a box that sets its size, hides what overflows (<code>overflow: hidden</code>) and contains it (<code>contain: paint</code>). That box is what keeps the drawing in its place: the sanitiser removes the ways out of it that are known, and does not promise there is no other. A <code>class</code> name on an inlined drawing picks up whatever the page's CSS gives that class, which with utility CSS includes its position and size, and so do its CSS custom properties; the box's containment is what holds such an element in place, so the page guards it there.</p>
+<p>SVGs stored before 1.0.0-preview.2, and those stored by builds before this sanitiser, keep <code>&lt;style&gt;</code> elements, ids without a prefix and, before 1.0.0-preview.2, external links. They are safe where the CMS serves them, with its <code>Content-Security-Policy</code>, but not where a page inlines them or a CDN drops that header. <code>fluentcms media sanitize-svg</code>, run in the host project, sanitises them again with the current pass:</p>
+<pre><code class="lang-bash">dotnet fluentcms media sanitize-svg --dry-run
+dotnet fluentcms media sanitize-svg
+</code></pre>
+<p>It reads every SVG asset that is not deleted, in the library of each site (with <code>Library</code> set to <code>Shared</code>, the default site's only), under that site's media settings. With <code>--dry-run</code> it lists by site, id and file name each SVG whose bytes the pass would change, and changes nothing. Without it, each such SVG is replaced as <code>POST /media/{id}/replace</code> replaces it: the sanitised bytes under a key of its own, a new size, checksum and version, and <code>MediaAssetReplacedEvent</code>, so that the Delivery copies are evicted and webhooks hear of it. The old file goes as after a replace: it is deleted when no other asset names it, and otherwise kept by a holder until none does. The upload checks are not run again, so a site whose <code>svg</code> is now <code>refuse</code> still has its stored SVGs sanitised. An SVG whose bytes the pass keeps is left alone, so a second run changes nothing, and SVGs have no variants, so nothing else is made again. When it has replaced any, the command says that their checksums changed, and so did the <code>v</code> of their URLs: a URL with an old <code>v</code> still serves the new bytes, since <code>v</code> is signed and not compared, but a CDN serves the old bytes under it until its copy expires (<code>FluentCms:Media:CacheControl</code>). The event is written after the asset's row is saved and its old file deleted, so a run stopped between the two leaves that asset replaced without <code>MediaAssetReplacedEvent</code>, and a second run, which finds its bytes as the pass writes them, does not send it; its cached Delivery copies are then evicted by replacing the asset once more, or go when the cache expires.</p>
+<p>The command leaves an SVG as it is, and names it on standard error, when it is larger than the site's <code>maxSvgFileSize</code>, which it does not parse (raise the setting for the run, or replace or delete the asset by hand), when the pass no longer takes its file as an SVG (replace or delete it by hand), when its file is missing, or when its replace is refused, such as by a write to the asset during the run. It counts each kind at the end, in a dry run too, and then ends with <code>FCMS3309</code> and exit code 1. A host without the media plugin ends with <code>FCMS3309</code> too. A package exported before the run whose line names an old key without the file is refused with <code>FCMS3220</code> on import, as such a line already is for those SVGs; a package that carries the file is sanitised and taken.</p>
+<h2 id="image-transforms">Image transforms</h2>
+<p><code>GET /media/{id}/{fileName}</code> serves an image of a public asset, resized and encoded as its query asks. It is open to anyone: the signature is the authority. The file name is there for the reader and is ignored, so <code>/media/{id}/hero.jpg</code> and <code>/media/{id}/x.webp</code> are the same image. A private or deleted asset is never served, even with a valid signature.</p>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>w</code>, <code>h</code></td>
+<td>The width and height in pixels. With one of them, the other follows the aspect ratio.</td>
+</tr>
+<tr>
+<td><code>fit</code></td>
+<td>With both: <code>contain</code> (the default) fits the image inside, <code>cover</code> fills them and crops around the focal point, <code>fill</code> stretches.</td>
+</tr>
+<tr>
+<td><code>q</code></td>
+<td>The quality of JPEG and WebP, from 1 to 100; 80 by default.</td>
+</tr>
+<tr>
+<td><code>f</code></td>
+<td><code>auto</code>, <code>webp</code>, <code>avif</code>, <code>jpeg</code> or <code>png</code>; the asset's own type when left out. <code>auto</code> picks WebP when <code>Accept</code> lists it, AVIF only where the processor encodes it, and the asset's type otherwise, and answers with <code>Vary: Accept</code>. The default processor encodes no AVIF.</td>
+</tr>
+<tr>
+<td><code>fx</code>, <code>fy</code></td>
+<td>The focal point of a <code>cover</code>, from 0 to 1, given together; the asset's own focal point, or its centre, by default.</td>
+</tr>
+<tr>
+<td><code>preset</code></td>
+<td>A preset of the site, whose parameters apply under those of the URL.</td>
+</tr>
+<tr>
+<td><code>v</code></td>
+<td>A part of the asset's checksum, which the signature covers and nothing compares, so that a replace gives new URLs.</td>
+</tr>
+<tr>
+<td><code>sig</code></td>
+<td>The signature.</td>
+</tr>
+</tbody>
+</table>
+<p>A request over the limits of the site's media settings is refused with <code>FCMS1591</code> before the image is read. An image over <code>maxSourcePixels</code>, or whose side that follows the aspect ratio would be over the width or height limit, is refused from its header before it is decoded. Every result is stored as a variant in the asset's storage, so the same request, under any file name, is served from storage. Concurrent requests for a variant not yet stored wait for one decode, and at most <code>MaxConcurrentDecodes</code> images are decoded at once on an instance; an original in S3 or Azure Blob is read once, into a temporary file deleted after the decode, and an image far larger than the result is decoded at a smaller scale where its format allows, as JPEG and WebP do. The orientation of a photo is applied, and its EXIF, IPTC and XMP metadata are left out. A daily job, <code>media.variants.cleanup</code>, removes the variants of deleted assets.</p>
+<p>Host code and other plugins build a URL with <code>IMediaService.GetImageUrlAsync</code>:</p>
+<pre><code class="lang-csharp">var url = await media.GetImageUrlAsync(asset, new MediaImageOptions { Width = 1200, Height = 630, Fit = ImageFit.Cover, Format = MediaImageFormat.Auto });
+// /media/0193a0c2-.../hero.jpg?w=1200&amp;h=630&amp;fit=cover&amp;f=auto&amp;v=...&amp;sig=...
+</code></pre>
+<h2 id="delivery-api">Delivery API</h2>
+<p><code>GET /api/delivery/v1/media/{id}</code> answers an asset's metadata, with <code>alt</code> and <code>caption</code> in the request's locale, and its URLs, relative to the base of the CMS:</p>
+<pre><code class="lang-json">{
+  &quot;id&quot;: &quot;0193a0c2-...&quot;, &quot;fileName&quot;: &quot;hero.jpg&quot;, &quot;mimeType&quot;: &quot;image/jpeg&quot;, &quot;size&quot;: 48213, &quot;width&quot;: 1600, &quot;height&quot;: 900,
+  &quot;title&quot;: &quot;Harbour&quot;, &quot;locale&quot;: &quot;en&quot;, &quot;alt&quot;: &quot;Boats in a harbour&quot;, &quot;caption&quot;: null, &quot;credit&quot;: null, &quot;tags&quot;: [],
+  &quot;focalPoint&quot;: { &quot;x&quot;: 0.5, &quot;y&quot;: 0.4 }, &quot;isPrivate&quot;: false, &quot;createdAt&quot;: &quot;...&quot;, &quot;updatedAt&quot;: &quot;...&quot;,
+  &quot;urls&quot;: {
+    &quot;original&quot;: &quot;/media/0193a0c2-.../original/hero.jpg?v=...&amp;sig=...&quot;,
+    &quot;presets&quot;: { &quot;hero&quot;: &quot;/media/0193a0c2-.../hero.jpg?preset=hero&amp;v=...&amp;sig=...&quot; },
+    &quot;template&quot;: null
+  }
+}
+</code></pre>
+<p>The URLs are signed and carry <code>v</code> from the asset's checksum, so a replace gives the asset new URLs and no cache serves the old file under them. <code>presets</code> has one transform URL for each preset of the site, for an image the processor reads, and <code>template</code>, only where <code>RequireSignedUrls</code> is <code>false</code>, is a transform URL whose <code>{w}</code>, <code>{h}</code>, <code>{fit}</code>, <code>{q}</code> and <code>{f}</code> a client fills in or leaves out. The answer has the cache headers of content: an <code>ETag</code>, the <code>Cache-Control</code> of <code>FluentCms:Delivery:Cache</code>, and a copy in the output cache that a change to the asset or to the site's presets evicts. A private asset is answered, without URLs, only to a caller whose <code>media.read</code> reaches its folder; the anonymous caller and Delivery keys hold no permission but reading content, so they never read one.</p>
+<h2 id="urls-for-the-media-library-and-the-picker">URLs for the media library and the picker</h2>
+<p><code>GET /api/management/v1/media</code> and <code>GET /api/management/v1/media/{id}</code> give each asset its <code>urls</code>, signed and relative to the base of the CMS, so a grid of a page of assets needs no call per asset and no preset:</p>
+<pre><code class="lang-json">{
+  &quot;id&quot;: &quot;0193a0c2-...&quot;, &quot;fileName&quot;: &quot;hero.jpg&quot;, &quot;mimeType&quot;: &quot;image/jpeg&quot;, &quot;isPrivate&quot;: false,
+  &quot;urls&quot;: {
+    &quot;original&quot;: &quot;/media/0193a0c2-.../original/hero.jpg?v=3f2a9c0d41b7e8a6&amp;sig=...&quot;,
+    &quot;thumbnail&quot;: &quot;/media/0193a0c2-.../thumbnail/hero.jpg?v=3f2a9c0d41b7e8a6&amp;sig=...&quot;,
+    &quot;expiresAt&quot;: null
+  }
+}
+</code></pre>
+<p><code>thumbnail</code> is the image fitted inside 320 by 320 pixels, as WebP, for an image the processor reads, and null for any other file. Its URL takes no size and is always signed, whatever <code>RequireSignedUrls</code> says, so it serves that thumbnail of that asset only; it is not held to the site's transform limits, but still to <code>maxSourcePixels</code>. A public asset's URLs do not expire. A private asset's work until <code>expiresAt</code>, which is more than half of <code>downloadUrlSeconds</code> away and never more than all of it, so reads within that half give the same URLs. They serve the file inline to whoever holds them, with <code>Cache-Control: private</code> for the seconds left: the original as <code>/media/{id}/original/{fileName}?disposition=inline&amp;exp=...&amp;v=...&amp;sig=...</code> and the thumbnail with <code>exp</code>. Read the asset again for new ones. Only a caller whose <code>media.read</code> reaches the asset's folder reads it, so no other caller gets its URLs. <code>v</code> is part of the checksum, so a replace gives new URLs. With <code>Library</code> set to <code>PerSite</code>, the URLs end with <code>site</code>, the site of the read, since an <code>&lt;img&gt;</code> sends no <code>X-Cms-Site</code>. The MCP tools answer the same assets without <code>urls</code>.</p>
+<h2 id="usage-delete-and-replace">Usage, delete and replace</h2>
+<p><code>GET /api/management/v1/media/{id}/usage</code> lists the entries whose fields, blocks or rich text refer to the asset, as <code>{ &quot;items&quot;: [{ &quot;type&quot;, &quot;entryId&quot;, &quot;status&quot;, &quot;locale&quot;, &quot;field&quot; }] }</code>, without the entries, locales and fields the caller cannot read. Entries in the trash are left out.</p>
+<p><code>DELETE /api/management/v1/media/{id}</code> refuses an asset that entries refer to (<code>FCMS1594</code>, 409). <code>?force=true</code> deletes it anyway and removes the references, so the fields that held it read as empty. A deleted asset keeps its file until <code>DeletedRetention</code> has passed, when the daily cleanup purges the row and, when the instance wrote the file, the file and the variant files. An asset whose key a line of an import named with <code>mediaNameKeys=true</code> (below), which a storage shared with another instance can hold, goes with its rows only, and its file stays. A file or variant file that another asset of the library names stays, with the deleted asset's row, until no other asset names it, so the last asset to go deletes it. The variant files that an asset on another's key made go to the asset that wrote that key, and with it. The deletion of a site removes its assets in the same way. An import line without a file that names the key of a deleted asset, or a file that its asset no longer has, is refused with <code>FCMS3220</code>, since the cleanup deletes such a file.</p>
+<p>An import line without a file, as a package exported without <code>mediaFiles=true</code> has, takes the file at the storage key it names, which passes the checks of an upload, and writes a copy of it under a key of the asset's own, as for a file of the package. The asset owns the copy, so an instance that shares the storage and wrote the key, and that purges, replaces or removes the site of its asset, leaves it. The cost is a second copy of each such file, written once. A copy that cannot be written or saved leaves no file and no asset, and an import run again keeps the copy it made, since the asset already has the line's checksum.</p>
+<p>The import option <code>mediaNameKeys=true</code> (<code>fluentcms import --media-name-keys</code>, or <code>?options=mediaNameKeys=true</code> on <code>POST /api/management/v1/transfer/import</code>), off by default, names the key instead of copying it, as earlier builds did. Use it only for instances that share the database as well as the storage. The checks above read this instance's database, so an instance that purges, replaces or removes a site deletes the files it wrote even when an asset that another instance's import named still serves them.</p>
+<p><code>POST /api/management/v1/media/{id}/replace</code> with a <code>multipart/form-data</code> body of one file replaces the file of an asset (<code>media.update</code>). The file passes the checks of an upload. The id, the metadata and the references stay, the variants of the old file are removed, and <code>media.replaced</code> is raised. The old file and the variant files are deleted when the instance wrote the old file, unless another asset of the library names one of their keys: then they go to a deleted row that holds them, and the daily cleanup deletes each once no other asset names it. For a key that a line of an import named with <code>mediaNameKeys=true</code>, which a storage shared with another instance can hold, they stay and only the variant rows go.</p>
+<h2 id="versions-and-if-match">Versions and If-Match</h2>
+<p><code>GET /api/management/v1/media/{id}</code> answers the asset's version as its <code>ETag</code>, <code>&quot;7&quot;</code>. <code>PATCH</code>, <code>POST .../move</code> and <code>POST .../replace</code> answer the new one, and those three and <code>DELETE</code> take it back as <code>If-Match</code>: when the asset changed since, the write is refused with <code>412</code> and <code>FCMS3105</code>, as a write of an entry is, and nothing changes. Without <code>If-Match</code>, or with <code>*</code>, a write applies to whatever version is stored. The version is one for every locale of the asset.</p>
+<h2 id="original-files-and-private-downloads">Original files and private downloads</h2>
+<p><code>GET /media/{id}/original/{fileName}</code> sends a file as it was stored, or the <code>Range</code> of it asked for, with <code>X-Content-Type-Options: nosniff</code>, and an SVG with a <code>Content-Security-Policy</code> that runs nothing. A file whose stored type is none the plugin reads from bytes is sent as <code>application/octet-stream</code>, as an attachment. Without <code>exp</code>, it serves a public asset with a signature that the Delivery API's <code>urls.original</code> carries. A private asset is served only by a download URL:</p>
+<pre><code class="lang-bash">curl -X POST -H &quot;Authorization: ApiKey $KEY&quot; https://cms.example.com/api/management/v1/media/$ID/download-url
+# { &quot;url&quot;: &quot;/media/.../original/plan.pdf?exp=1762600000&amp;sig=...&quot;, &quot;expiresAt&quot;: &quot;...&quot; }
+</code></pre>
+<p>It needs <code>media.read</code> in the asset's folder. The URL serves the file as an attachment that no cache keeps until <code>downloadUrlSeconds</code> have passed, and is refused after that (<code>FCMS1595</code>, 403).</p>
+<h2 id="presets">Presets</h2>
+<p><code>PUT /api/management/v1/media/presets/{name}</code> creates or replaces a preset of the site, <code>GET /api/management/v1/media/presets</code> lists them and <code>DELETE</code> removes one. A name is lower-case letters, digits and hyphens. The body has the parameters by their full names:</p>
+<pre><code class="lang-bash">curl -X PUT -H &quot;Authorization: ApiKey $KEY&quot; -H &quot;Content-Type: application/json&quot; -d '{&quot;width&quot;:1200,&quot;height&quot;:630,&quot;fit&quot;:&quot;cover&quot;,&quot;format&quot;:&quot;auto&quot;}' https://cms.example.com/api/management/v1/media/presets/hero
+</code></pre>
+<p>A signed URL with <code>preset=hero</code> then serves that size.</p>
+<h2 id="signed-urls">Signed URLs</h2>
+<p>A signature is the HMAC-SHA256 of the asset id and the URL's parameters, sorted by name, without <code>sig</code>, <code>site</code> and the file name. The key is <code>FluentCms:Media:SigningKey</code> when it is set. Otherwise the plugin generates one 256-bit key at its first start, and stores it in <code>cms_media_signing_key</code>, protected by Data Protection. Instances that start together share one key, created under a lock. Data Protection protects the key only at rest, so signed URLs keep working when its key ring rotates.</p>
+<p>Download URLs and the URLs of original files and thumbnails are signed with the same key. Replacing the key invalidates every URL signed before, in content and in CDN caches. To replace it, set <code>SigningKey</code>, or delete the row with id 1 of <code>cms_media_signing_key</code>, and restart every instance. Keep the Data Protection key ring in backups: without the key that protected the signing key, the instance cannot read it, and only setting <code>SigningKey</code> or deleting the row with id 1 brings transforms back.</p>
+<h2 id="media-fields">Media fields</h2>
+<p>The plugin adds the <code>media</code> field type. A content class marks a <code>MediaRef?</code> or a <code>MediaRefList</code> with <code>[Media]</code>, and a schema file uses <code>&quot;type&quot;: &quot;media&quot;</code>, with <code>&quot;multiple&quot;: true</code> for a list:</p>
+<pre><code class="lang-csharp">[Media]
+public MediaRef? Hero { get; set; }
+
+[Media]
+public MediaRefList Gallery { get; set; } = [];
+</code></pre>
+<p>A write sends asset ids and refuses one that is no asset of the site, or is deleted, with <code>FCMS2113</code>. A filter finds entries by asset id with <code>eq</code> and <code>in</code>, such as <code>filter[hero][eq]={id}</code>. A read gives <code>{ &quot;id&quot;, &quot;type&quot;: &quot;media&quot; }</code>, and <code>populate=hero</code> gives the asset: its file name, type, size, width and height, title, alternative text and caption in the locale of the read, credit, focal point, and <code>urls</code> as the Delivery API gives them (<code>original</code>, <code>presets</code> and, where unsigned URLs are served, <code>template</code>). <code>populate=sections</code> does the same for the media of a block list or a repeated component, and <code>populate=*</code> for all of them. On the Delivery API a public asset is populated for whoever reads, the Public role, a Delivery key and a preview token included, with the URLs <code>GET /api/delivery/v1/media/{id}</code> gives it, and a private asset, a deleted one and one of another site's library are null, as is every asset in a site where the plugin is disabled. So it is on any other surface, GraphQL for one, for a caller without the <code>management</code> scope. On the Management API, and elsewhere for a caller with the scope, the caller needs <code>media.read</code>, within its folders, to see an asset populated; one it cannot read is null, a private asset has <code>urls</code> null, and no asset is populated in a site where the plugin is disabled. A Delivery read that shows an asset is evicted from the output cache with the asset's own Delivery copy, when the asset changes, turns private or is deleted. With <code>richText=html</code> or <code>markdown</code>, a media node of rich text is written with the URL of the asset's original file and, when the node has no <code>alt</code>, the asset's alternative text, for the assets the same rule resolves; any other is written without a URL. Other plugins read assets the same way through <code>IMediaResolver</code>.</p>
+<p>A field limits the types of asset it takes with <code>accept</code>: MIME types such as <code>image/png</code> and families such as <code>image/*</code>. In a class it is <code>[Media(Accept = [&quot;image/*&quot;])]</code>, and in a schema file <code>&quot;accept&quot;: [&quot;image/*&quot;]</code>; no <code>accept</code>, or an empty list, takes every type. A type is letters and digits with <code>.</code>, <code>+</code>, <code>-</code> and <code>_</code>, a <code>/</code>, and a subtype of the same or <code>*</code>; anything else, <code>*/*</code> and parameters included, is refused at start with <code>FCMS1596</code>, which the analyzers report as <code>FCMS0017</code> while the code is written. An asset matches without regard to case and to parameters after <code>;</code>, so <code>image/*</code> takes <code>image/PNG</code>. A save or a publish whose field, at any depth, holds an asset of another type is refused (<code>FCMS1597</code> on the path of the field, in a 422 that names the field and its types). The rule is checked on every save, as a tightened length is: an entry saved before <code>accept</code> was added, or narrowed, keeps its asset until the next save of the entry, which is refused until the asset is replaced. An import's dry run does not check the types of the assets its package brings, which are not in the library until the import writes them, so the import may refuse an entry its dry run took. The admin's picker and its upload offer only those types, and the generated clients name them in the comment of the field.</p>
+<p>Without the plugin, a type with a media field stops the host with <code>FCMS1203</code>.</p>
+<h2 id="skiasharp">SkiaSharp</h2>
+<p>The default <code>IImageProcessor</code> uses <a href="https://github.com/mono/SkiaSharp">SkiaSharp</a>, under the MIT License, with <code>SkiaSharp.NativeAssets.Linux.NoDependencies</code>, so that it runs on Linux and in containers without fontconfig. It reads JPEG, PNG, GIF (its first frame) and WebP, and writes JPEG, PNG and WebP; it writes no AVIF and no GIF, so <code>f=avif</code> is refused and a GIF without <code>f</code> is served as a PNG. ImageSharp was not chosen: version 4 needs a Six Labors license key to build in Release, and the last version without that check has open advisories. A host that wants another processor, ImageSharp under its own Six Labors license included, replaces the provider slot:</p>
+<pre><code class="lang-csharp">builder.Services.AddFluentCms(cms =&gt; cms.Providers.Use&lt;IImageProcessor, MyImageProcessor&gt;());
+</code></pre>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/src/plugins/FluentCMS.Plugins.Media/README.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Interface IContentSurface | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Interface IContentSurface | FluentCMS ">
+      
+      <meta name="description" content="What the REST APIs settle around , for another surface over content, such as GraphQL, to answer as they do: their limits, their JSON, their query grammar and what the principal may read. Every answer about access is about the principal of the current . The problem of an exception is IProblemDescriber&#39;s.">
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="FluentCMS.Content.IContentSurface">
+
+
+
+  <h1 id="FluentCMS_Content_IContentSurface" data-uid="FluentCMS.Content.IContentSurface" class="text-break">
+    <span dir="auto">Interface IContentSurface</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentSurface.cs"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">FluentCMS</span>.<a class="xref" href="FluentCMS.Content.html">Content</a></dd></dl>
+  <dl><dt>Assembly</dt><dd>FluentCMS.Sdk.dll</dd></dl>
+  </div>
+
+  <div class="markdown summary"><p>What the REST APIs settle around <a class="xref" href="FluentCMS.Content.IContentService.html">IContentService</a>, for another surface over content, such as GraphQL, to
+answer as they do: their limits, their JSON, their query grammar and what the principal may read. Every answer about
+access is about the principal of the current <a class="xref" href="FluentCMS.Content.OperationContext.html">OperationContext</a>. The problem of an exception is <code>IProblemDescriber</code>'s.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public interface IContentSurface</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="FluentCMS_Content_IContentSurface_DefaultPageSize_" data-uid="FluentCMS.Content.IContentSurface.DefaultPageSize*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentSurface_DefaultPageSize" data-uid="FluentCMS.Content.IContentSurface.DefaultPageSize">
+    <span dir="auto">DefaultPageSize</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentSurface.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The size of a page that names none.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">int DefaultPageSize { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Content_IContentSurface_MaxPageSize_" data-uid="FluentCMS.Content.IContentSurface.MaxPageSize*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentSurface_MaxPageSize" data-uid="FluentCMS.Content.IContentSurface.MaxPageSize">
+    <span dir="auto">MaxPageSize</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentSurface.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The largest page a query may ask for; the content service refuses a larger one.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">int MaxPageSize { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Content_IContentSurface_MaxPopulateDepth_" data-uid="FluentCMS.Content.IContentSurface.MaxPopulateDepth*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentSurface_MaxPopulateDepth" data-uid="FluentCMS.Content.IContentSurface.MaxPopulateDepth">
+    <span dir="auto">MaxPopulateDepth</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentSurface.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The relation hops a query may populate; the content service refuses a deeper path.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">int MaxPopulateDepth { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="FluentCMS_Content_IContentSurface_ParseQuery_" data-uid="FluentCMS.Content.IContentSurface.ParseQuery*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentSurface_ParseQuery_System_Collections_Generic_IEnumerable_System_Collections_Generic_KeyValuePair_System_String_System_String___" data-uid="FluentCMS.Content.IContentSurface.ParseQuery(System.Collections.Generic.IEnumerable{System.Collections.Generic.KeyValuePair{System.String,System.String}})">
+    <span dir="auto">ParseQuery(IEnumerable&lt;KeyValuePair&lt;string, string&gt;&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentSurface.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Reads the query parameters of a list of the REST APIs, such as <code>filter[title][eq]</code>, <code>sort</code> and
+<code>pageSize</code>, as the query the content service takes.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">ContentQuery ParseQuery(IEnumerable&lt;KeyValuePair&lt;string, string&gt;&gt; parameters)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>parameters</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1">IEnumerable</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.keyvaluepair-2">KeyValuePair</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;&gt;</dt>
+    <dd><p>The parameters by name, each name once.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Content.ContentQuery.html">ContentQuery</a></dt>
+    <dd><p>The query. Its locale is the one the parameters name, or none.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Content.ValidationException.html">ValidationException</a></dt>
+    <dd><p>A parameter is not part of the grammar, or its value is not one it takes.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="FluentCMS_Content_IContentSurface_ParseSchedule_" data-uid="FluentCMS.Content.IContentSurface.ParseSchedule*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentSurface_ParseSchedule_System_Text_Json_JsonElement_" data-uid="FluentCMS.Content.IContentSurface.ParseSchedule(System.Text.Json.JsonElement)">
+    <span dir="auto">ParseSchedule(JsonElement)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentSurface.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Reads the body of a schedule request of the Management API: <code>action</code>, <code>at</code> and an optional
+<code>timeZone</code>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">ScheduleRequest ParseSchedule(JsonElement body)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>body</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.jsonelement">JsonElement</a></dt>
+    <dd><p>The JSON object.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Publishing.ScheduleRequest.html">ScheduleRequest</a></dt>
+    <dd><p>The request the content service takes.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Content.ValidationException.html">ValidationException</a></dt>
+    <dd><p>A key is missing, unknown or holds a value it does not take.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="FluentCMS_Content_IContentSurface_ReadableFieldsAsync_" data-uid="FluentCMS.Content.IContentSurface.ReadableFieldsAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentSurface_ReadableFieldsAsync_System_String_System_String_System_Threading_CancellationToken_" data-uid="FluentCMS.Content.IContentSurface.ReadableFieldsAsync(System.String,System.String,System.Threading.CancellationToken)">
+    <span dir="auto">ReadableFieldsAsync(string, string?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentSurface.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The fields of a content type that the principal may read in the site of the operation: its system fields and its own
+fields, by name.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">ValueTask&lt;IReadOnlySet&lt;string&gt;?&gt; ReadableFieldsAsync(string type, string? locale, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>type</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The name of the content type.</p>
+</dd>
+    <dt><code>locale</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The locale of the read, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> for the locale of the operation.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to cancel the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlyset-1">IReadOnlySet</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;&gt;</dt>
+    <dd><p>The names, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> when there is no such type or the principal may not read it.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Content_IContentSurface_ToJson_" data-uid="FluentCMS.Content.IContentSurface.ToJson*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentSurface_ToJson_FluentCMS_Content_BulkResult_" data-uid="FluentCMS.Content.IContentSurface.ToJson(FluentCMS.Content.BulkResult)">
+    <span dir="auto">ToJson(BulkResult)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentSurface.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Writes the result of a bulk request as the Management API answers it: <code>items</code>, each with its outcome, and <code>cancelled</code>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">JsonObject ToJson(BulkResult result)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>result</code> <a class="xref" href="FluentCMS.Content.BulkResult.html">BulkResult</a></dt>
+    <dd><p>The result, as the content service returned it.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.nodes.jsonobject">JsonObject</a></dt>
+    <dd><p>The JSON object.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Content_IContentSurface_ToJson_" data-uid="FluentCMS.Content.IContentSurface.ToJson*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentSurface_ToJson_FluentCMS_Content_ContentDocument_" data-uid="FluentCMS.Content.IContentSurface.ToJson(FluentCMS.Content.ContentDocument)">
+    <span dir="auto">ToJson(ContentDocument)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentSurface.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Writes an entry as the REST APIs do: system and content fields side by side, with relations as they were populated.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">JsonObject ToJson(ContentDocument entry)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>entry</code> <a class="xref" href="FluentCMS.Content.ContentDocument.html">ContentDocument</a></dt>
+    <dd><p>The entry, as the content service returned it.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.nodes.jsonobject">JsonObject</a></dt>
+    <dd><p>The JSON object.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Content_IContentSurface_ToJson_" data-uid="FluentCMS.Content.IContentSurface.ToJson*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentSurface_ToJson_FluentCMS_Content_PagedResult_FluentCMS_Content_ContentDocument__" data-uid="FluentCMS.Content.IContentSurface.ToJson(FluentCMS.Content.PagedResult{FluentCMS.Content.ContentDocument})">
+    <span dir="auto">ToJson(PagedResult&lt;ContentDocument&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentSurface.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Writes a page of entries as the REST APIs answer a list: <code>items</code> with the paging.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">JsonObject ToJson(PagedResult&lt;ContentDocument&gt; page)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>page</code> <a class="xref" href="FluentCMS.Content.PagedResult-1.html">PagedResult</a>&lt;<a class="xref" href="FluentCMS.Content.ContentDocument.html">ContentDocument</a>&gt;</dt>
+    <dd><p>The page, as the content service returned it.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.nodes.jsonobject">JsonObject</a></dt>
+    <dd><p>The JSON object.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Content_IContentSurface_ToJson_" data-uid="FluentCMS.Content.IContentSurface.ToJson*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentSurface_ToJson_FluentCMS_Publishing_PublishResult_FluentCMS_Content_ContentDocument__" data-uid="FluentCMS.Content.IContentSurface.ToJson(FluentCMS.Publishing.PublishResult{FluentCMS.Content.ContentDocument})">
+    <span dir="auto">ToJson(PublishResult&lt;ContentDocument&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentSurface.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Writes the result of a publish as the Management API answers it: <code>entry</code> and <code>warnings</code>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">JsonObject ToJson(PublishResult&lt;ContentDocument&gt; result)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>result</code> <a class="xref" href="FluentCMS.Publishing.PublishResult-1.html">PublishResult</a>&lt;<a class="xref" href="FluentCMS.Content.ContentDocument.html">ContentDocument</a>&gt;</dt>
+    <dd><p>The result, as the content service returned it.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.nodes.jsonobject">JsonObject</a></dt>
+    <dd><p>The JSON object.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Content_IContentSurface_ToJson_" data-uid="FluentCMS.Content.IContentSurface.ToJson*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentSurface_ToJson_FluentCMS_Publishing_ScheduleInfo_" data-uid="FluentCMS.Content.IContentSurface.ToJson(FluentCMS.Publishing.ScheduleInfo)">
+    <span dir="auto">ToJson(ScheduleInfo)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentSurface.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Writes a schedule as the Management API answers it.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">JsonObject ToJson(ScheduleInfo schedule)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>schedule</code> <a class="xref" href="FluentCMS.Publishing.ScheduleInfo.html">ScheduleInfo</a></dt>
+    <dd><p>The schedule, as the content service returned it.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.nodes.jsonobject">JsonObject</a></dt>
+    <dd><p>The JSON object.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentSurface.cs" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

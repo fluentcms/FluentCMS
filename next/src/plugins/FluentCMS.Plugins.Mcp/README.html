@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>FluentCMS.Plugins.Mcp | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="FluentCMS.Plugins.Mcp | FluentCMS ">
+      
+      
+      <link rel="icon" href="../../../resources/icon.png">
+      <link rel="stylesheet" href="../../../public/docfx.min.css">
+      <link rel="stylesheet" href="../../../public/main.css">
+      <meta name="docfx:navrel" content="../../../toc.html">
+      <meta name="docfx:tocrel" content="../../../guides/toc.html">
+      
+      <meta name="docfx:rel" content="../../../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/src/plugins/FluentCMS.Plugins.Mcp/README.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../../../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../../../index.html">
+            <img id="logo" class="svg" src="../../../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="fluentcmspluginsmcp">FluentCMS.Plugins.Mcp</h1>
+
+<p>The Model Context Protocol server of FluentCMS: an agent or an IDE connects to <code>/mcp</code> and works as the user or key it signed in with. It has tools for content and media, and serves the tools, resources and prompts that plugins add through the contracts of <code>FluentCMS.Agents</code>. Section 5.4 of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/backend-technical-spec.md">backend technical specification</a> has the full design.</p>
+<h2 id="connecting">Connecting</h2>
+<p>The endpoint is <code>POST /mcp</code>, Streamable HTTP through <a href="https://www.nuget.org/packages/ModelContextProtocol.AspNetCore"><code>ModelContextProtocol.AspNetCore</code></a>. It is stateless: every request is answered on its own, so any instance answers any request and nothing is kept between requests. There is no <code>GET</code> stream, no session and no legacy SSE endpoint. A client of a revision up to <code>2025-11-25</code> connects with <code>initialize</code>, and a newer one without it.</p>
+<p>A caller is one of:</p>
+<ul>
+<li>a bearer token of the authorization server with the <code>mcp</code> scope. A client registered under <code>FluentCms:Clients:Applications</code> lists <code>mcp</code> in its <code>Scopes</code> to ask for it;</li>
+<li>an API key, sent as <code>Authorization: ApiKey &lt;key&gt;</code> or <code>X-Api-Key</code>. A Management key works as it does on the Management API, and a Delivery or Preview key reads what its class reads.</li>
+</ul>
+<p>A request without credentials is answered 401 with <code>WWW-Authenticate: Bearer resource_metadata=&quot;...&quot;</code>, and a token without the scope 403 with <code>error=&quot;insufficient_scope&quot;</code>. The metadata (RFC 9728) is at <code>/.well-known/oauth-protected-resource/mcp</code> and <code>/.well-known/oauth-protected-resource</code>, open to anyone. It names the public URL of <code>/mcp</code>, the authorization server, the <code>mcp</code> scope and the <code>header</code> bearer method. The authorization server takes that URL as the <code>resource</code> parameter of an authorization or token request (RFC 8707) and refuses any other with <code>invalid_target</code>.</p>
+<p>The URLs are built from <code>FluentCms:PublicOrigin</code> and the path base, and from the request when no public origin is set. Under a path base such as <code>/cms</code> the metadata is at <code>/cms/.well-known/oauth-protected-resource/mcp</code>, which the 401 names.</p>
+<p>The site and the locale of a request are the ones the REST APIs resolve: <code>X-Cms-Site</code> or <code>?site=</code>, <code>X-Cms-Locale</code> or <code>?locale=</code>, the host, or the binding of a key. Where the plugin is disabled for a site, <code>/mcp</code> answers 404 (<code>FCMS1550</code>) to a signed-in caller.</p>
+<h2 id="settings">Settings</h2>
+<p>The options are in <code>FluentCms:Mcp</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Name</code></td>
+<td><code>fluentcms</code></td>
+<td>What the server calls itself to a client: 1 to 64 letters, digits, hyphens, underscores and dots.</td>
+</tr>
+<tr>
+<td><code>Title</code></td>
+<td><code>FluentCMS</code></td>
+<td>Its name for people, which the resource metadata carries too.</td>
+</tr>
+</tbody>
+</table>
+<p>The permission <code>mcp.manage</code> is for managing the MCP clients, instructions and prompts of a site.</p>
+<h2 id="clients-that-register-themselves">Clients that register themselves</h2>
+<p>An MCP client such as an IDE registers itself with dynamic client registration (RFC 7591) and then sends the user through the authorization code flow. It finds the endpoint, <code>POST /connect/register</code>, as <code>registration_endpoint</code> in <code>/.well-known/openid-configuration</code>, which the resource metadata of <code>/mcp</code> leads it to. The authorization server of core serves the endpoint while this plugin is registered.</p>
+<pre><code class="lang-http">POST /connect/register
+Content-Type: application/json
+
+{
+  &quot;client_name&quot;: &quot;Desk agent&quot;,
+  &quot;redirect_uris&quot;: [&quot;http://127.0.0.1:33418/callback&quot;],
+  &quot;grant_types&quot;: [&quot;authorization_code&quot;, &quot;refresh_token&quot;],
+  &quot;response_types&quot;: [&quot;code&quot;],
+  &quot;token_endpoint_auth_method&quot;: &quot;none&quot;,
+  &quot;scope&quot;: &quot;openid mcp offline_access&quot;
+}
+</code></pre>
+<p>The answer is a 201 with <code>client_id</code>, <code>client_id_issued_at</code> and the metadata as registered. A registered client is public and gets no secret. It uses the code flow with PKCE (<code>S256</code>) and refresh tokens, and the user is asked for consent. What it may send:</p>
+<ul>
+<li><code>redirect_uris</code>, 1 to 10: <code>https</code>, or <code>http</code> on <code>localhost</code>, <code>127.0.0.1</code> or <code>[::1]</code>, with no wildcard, fragment or user information. The authorize endpoint compares a redirect URI exactly, the port included.</li>
+<li><code>token_endpoint_auth_method</code>: <code>none</code>, which is also what a registration without it gets.</li>
+<li><code>grant_types</code>: <code>authorization_code</code>, and <code>refresh_token</code> when the client refreshes.</li>
+<li><code>response_types</code>: <code>code</code>.</li>
+<li><code>scope</code>: any of <code>mcp</code>, <code>openid</code>, <code>profile</code>, <code>email</code> and <code>offline_access</code>, and all of them when it is left out. Never <code>management</code>.</li>
+<li><code>client_name</code>: up to 128 characters, shown on the consent page and in the client list.</li>
+</ul>
+<p>Anything else it asks for is refused with a 400 and the error body of RFC 7591, <code>invalid_redirect_uri</code> or <code>invalid_client_metadata</code>. Members the server has no use for, such as <code>client_uri</code>, are ignored.</p>
+<h3 id="policy">Policy</h3>
+<p>The policy is the settings area <code>mcp</code>, changed with <code>PUT /api/management/v1/settings/mcp/defaults</code> by a caller with <code>settings.mcp.manage</code> for the instance. The instance defaults are what counts, since the instance has one authorization server: what a site sets for itself in this area changes nothing of it.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>clientRegistration</code></td>
+<td><code>approval</code></td>
+<td><code>approval</code>, <code>open</code> or <code>off</code>.</td>
+</tr>
+<tr>
+<td><code>defaultClientRole</code></td>
+<td>unset</td>
+<td>The role a client gets under <code>open</code>: the id of a role, or the name of an instance-wide role.</td>
+</tr>
+<tr>
+<td><code>maxPendingClients</code></td>
+<td><code>100</code></td>
+<td>How many clients may wait for approval at once. A registration beyond it is answered 503 with <code>temporarily_unavailable</code>.</td>
+</tr>
+<tr>
+<td><code>registrationsPerHour</code></td>
+<td><code>10</code></td>
+<td>How many clients one client address registers in an hour, on each instance. One beyond it is answered 429 (<code>FCMS3110</code>).</td>
+</tr>
+<tr>
+<td><code>maxClients</code></td>
+<td><code>1000</code></td>
+<td>How many MCP clients there may be at once, those an administrator registered included. A client's own registration beyond it is answered 503 with <code>temporarily_unavailable</code> in every mode; an administrator's is not refused.</td>
+</tr>
+<tr>
+<td><code>neverUsedClientHours</code></td>
+<td><code>24</code></td>
+<td>After how many hours a client the <code>open</code> policy approved is removed when no user has consented to it.</td>
+</tr>
+<tr>
+<td><code>unusedClientDays</code></td>
+<td><code>30</code></td>
+<td>After how many days a client the <code>open</code> policy approved is removed when it has no token or authorization left.</td>
+</tr>
+<tr>
+<td><code>maxConsentsPerUser</code></td>
+<td><code>20</code></td>
+<td>How many clients the <code>open</code> policy approved one user may keep by consenting. A consent that would keep one more is refused, and the user frees a place by ending a consent with <code>DELETE /mcp/consents/{id}</code>.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong><code>approval</code></strong>: a registration creates a pending client. The authorize endpoint refuses it with a hosted error page that says it waits for approval, and no token is issued until an administrator approves it with a role.</li>
+<li><strong><code>open</code></strong>: a registration is approved at once with <code>defaultClientRole</code>. While that is unset or names no role, the client waits for approval instead. The startup report lists <code>mcp-open-client-registration</code> outside Development. Use it only where every client that reaches the instance is trusted: <code>registrationsPerHour</code> is counted per address, so a few addresses can hold <code>maxClients</code> with clients nobody uses for as long as they go on registering. Such clients are gone <code>neverUsedClientHours</code> after they stop, and an administrator removes them at once (<a href="#managing-clients">Managing clients</a>).</li>
+<li><strong><code>off</code></strong>: <code>/connect/register</code> answers 404 and the discovery document does not name it.</li>
+</ul>
+<h3 id="the-role-of-a-client">The role of a client</h3>
+<p>A call through a client is allowed what both the user's roles and the client's role allow. A Super Admin who signs in through a client approved with a reading role reads and nothing more, and a client approved with Super Admin gives an author nothing an author does not have. Core's evaluator applies it, so it holds for every tool and for every other surface that takes the token. A client whose role was deleted reaches nothing.</p>
+<h3 id="managing-clients">Managing clients</h3>
+<p>The endpoints need <code>mcp.manage</code> for the instance, from a grant with no site limit, since clients belong to no site; those of <code>/mcp/consents</code> are the caller's own and need none.</p>
+<table>
+<thead>
+<tr>
+<th>Endpoint</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /api/management/v1/mcp/clients</code></td>
+<td>Lists the clients: <code>id</code>, <code>clientId</code>, <code>name</code>, <code>status</code> (<code>pending</code>, <code>approved</code> or <code>rejected</code>), <code>roleId</code>, <code>roleName</code>, <code>redirectUris</code>, <code>scopes</code>, <code>registeredAt</code>, <code>approvedBy</code>, <code>approvedAt</code>, <code>lastActivityAt</code>, the time of the newest token issued to the client, and <code>usedAt</code> and <code>usedBy</code>, the time and the user of the first consent to it.</td>
+</tr>
+<tr>
+<td><code>POST /api/management/v1/mcp/clients</code></td>
+<td>Registers a client for an agent that does not register itself, with <code>{ &quot;name&quot;, &quot;redirectUris&quot;, &quot;role&quot; }</code>, and answers 201 with the client.</td>
+</tr>
+<tr>
+<td><code>POST /api/management/v1/mcp/clients/{id}/approve</code></td>
+<td>Approves a pending client with <code>{ &quot;role&quot; }</code>: the id of a role, or the name of an instance-wide role.</td>
+</tr>
+<tr>
+<td><code>POST /api/management/v1/mcp/clients/{id}/reject</code></td>
+<td>Rejects a pending client, which is then refused for good.</td>
+</tr>
+<tr>
+<td><code>PUT /api/management/v1/mcp/clients/{id}/role</code></td>
+<td>Changes the role of an approved client with <code>{ &quot;role&quot; }</code>, and ends its tokens.</td>
+</tr>
+<tr>
+<td><code>DELETE /api/management/v1/mcp/clients/{id}</code></td>
+<td>Removes a client with its sessions and tokens. Its access tokens are refused from the next request on.</td>
+</tr>
+<tr>
+<td><code>POST /api/management/v1/mcp/clients/remove</code></td>
+<td>Removes the clients the <code>open</code> policy approved that registered in a span of time, with <code>{ &quot;registeredFrom&quot;, &quot;registeredBefore&quot; }</code>, and answers <code>{ &quot;removed&quot;, &quot;more&quot; }</code>.</td>
+</tr>
+<tr>
+<td><code>GET /api/management/v1/mcp/consents</code></td>
+<td>Lists the clients that count toward the caller's <code>maxConsentsPerUser</code>: <code>id</code>, <code>clientId</code>, <code>name</code>, <code>redirectUris</code>, <code>registeredAt</code>, <code>consentedAt</code>, the time of the caller's newest consent to it, and <code>active</code>, whether that consent is valid. A caller that is no user, such as an API key, has none.</td>
+</tr>
+<tr>
+<td><code>DELETE /api/management/v1/mcp/consents/{id}</code></td>
+<td>Ends the caller's consent to such a client and frees its place, and answers 204.</td>
+</tr>
+</tbody>
+</table>
+<p><code>{id}</code> is the <code>id</code> of the list, not the OAuth client id. A role is named as for an approval wherever it is given, and need not be one the caller holds, since it only narrows what the user's roles allow.</p>
+<p>A client an administrator registers is the client a registration of its own would make: public with no secret, the code flow with PKCE and refresh tokens, the user's consent, and the scopes <code>mcp</code>, <code>openid</code>, <code>profile</code>, <code>email</code> and <code>offline_access</code>. Its redirect URIs are held to the same rules, and <code>name</code> is <code>MCP client</code> when left out. It is approved at once with the role, whatever <code>clientRegistration</code> says, and neither <code>maxPendingClients</code> nor <code>registrationsPerHour</code> counts it; <code>maxClients</code> counts it but does not refuse it.</p>
+<p>The tokens of a client carry its role, so changing the role revokes every token of the client and every user's consent to it: its access tokens are refused from the next request on, and its refresh tokens too. A new role can widen what the client does, so the user signs in through the client again and is asked for consent again, and the new token carries the new role. A pending client is approved instead. Setting the role a client has ends nothing; on a client the <code>open</code> policy approved it records the caller as <code>approvedBy</code>, as a change does, which is how an administrator keeps such a client.</p>
+<p><code>POST /mcp/clients/remove</code> is for an instance that was filled under the <code>open</code> policy. It removes the clients that policy approved which registered from <code>registeredFrom</code> on and before <code>registeredBefore</code>, used or not, each as <code>DELETE</code> removes one. One of the two times is needed, since a call without either would remove every such client, and each is written with an offset, such as <code>2026-11-20T10:00:00Z</code>: a time without one is refused rather than read in the zone of the server. A call removes 100 clients at most; <code>more</code> is true when it stopped there, and the same call is sent again until it is false. A client an administrator approved, registered or gave a role is never removed by it, nor is a pending or rejected one.</p>
+<p>The codes are <code>FCMS1603</code> for an unknown client, <code>FCMS1604</code> for a client that is not pending, <code>FCMS1605</code> for a request without a role, <code>FCMS1606</code> for an unknown role, <code>FCMS1607</code> for a role change of a client that is not approved, <code>FCMS1608</code> for a registration whose name or redirect URIs are refused, <code>FCMS1609</code> for a role change, or the end of a consent, that crossed another change of the client and <code>FCMS1610</code> for a bulk removal whose span of time is missing, is written without an offset, or is empty or reversed.</p>
+<p>A client registered, approved, rejected, given another role and removed are the events <code>McpClientRegisteredEvent</code>, <code>McpClientApprovedEvent</code>, <code>McpClientRejectedEvent</code>, <code>McpClientRoleChangedEvent</code> and <code>McpClientRevokedEvent</code>, and the activity rows <code>mcp.client_registered</code>, <code>mcp.client_approved</code>, <code>mcp.client_rejected</code>, <code>mcp.client_role_changed</code> and <code>mcp.client_revoked</code>. The row of a client an administrator registered has the administrator as its actor and the status <code>approved</code>. A client that is not approved within 7 days, a rejected one included, is removed by the hourly job <code>mcp.client-cleanup</code>, and so is a client the <code>open</code> policy approved that no user consented to <code>neverUsedClientHours</code> after it registered, or that has no token or authorization <code>unusedClientDays</code> after it registered; one an administrator approved, registered or gave a role stays.</p>
+<p>A consent keeps a client the <code>open</code> policy approved from that cleanup, so a user keeps <code>maxConsentsPerUser</code> such clients at most. A consent that would keep one more is refused: the hosted error page tells the user to end a consent they no longer use or to ask an administrator, the log has event 9008, and the client, which nobody consented to, goes after <code>neverUsedClientHours</code>. Consents given at the same moment are counted one at a time, so together they never pass the cap. A client counts for a user who consented to it while the user holds the consent, also one ended by its session or by a change of password until the prune of the authorization server removes it 14 days later, and for the user whose consent first used it (<code>usedBy</code>) for as long as it is there, so ending sessions makes no room for other clients. Allowing a client again that already counts is always possible. A client an administrator approved, registered or gave a role does not count.</p>
+<p>A place is free again once its client is removed, by an administrator or by the cleanup, or once the user ends the consent with <code>DELETE /mcp/consents/{id}</code>. That deletes the user's authorizations of the client with every token issued under them, so the client's access tokens of the user are refused from the next request on, and the client no longer names the user as <code>usedBy</code>; other users' consents to it stay. The consent is revoked with its tokens, and that is committed, before it is deleted, so a client that refreshes while its consent ends gets no token that works. A client that then holds no consent or token of anyone is taken for one never used, so the cleanup removes it <code>neverUsedClientHours</code> after it registered: a user who ends a consent cannot keep the client alive without it counting. The end of a consent that was valid is the activity row <code>user.sessions_ended</code> with the reason <code>revoked</code>. <code>FCMS1603</code> answers a client that does not count for the caller, and <code>FCMS1609</code> an end that crossed another change, such as a token issued under the consent while it was deleted: the place is not freed, what was revoked stays revoked, and the same call again frees the place. Consents that take a place and their ends run one at a time; when the others keep one waiting for 45 seconds, the end answers 503 with <code>FCMS3106</code> and the consent page ends on the hosted error page with <code>temporarily_unavailable</code>, and nothing is changed.</p>
+<h2 id="content-and-media-tools">Content and media tools</h2>
+<p>The plugin's own tools reach content and media through the services, as the caller. A tool list holds a tool only where a grant of the caller's role gives its permission, so the list never offers more than a call would allow. A call is checked by the service again, whatever the list held, so a tool called by name without its permission is refused with the code of the REST APIs (<code>FCMS3103</code>). The list needs no <code>schema.read</code>: it shows the types and fields the caller may read, which every entry it reads shows too.</p>
+<p>Each exposed content type the caller may read has tools of its own:</p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Permission</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>{type}_list</code></td>
+<td><code>content.{type}.read</code></td>
+<td>Lists entries, with <code>filter</code>, <code>sort</code>, <code>page</code> and <code>pageSize</code> or <code>cursor</code>, <code>withTotal</code>, <code>fields</code>, <code>populate</code>, <code>depth</code>, <code>status</code> and <code>locale</code>.</td>
+</tr>
+<tr>
+<td><code>{type}_get</code></td>
+<td><code>content.{type}.read</code></td>
+<td>Reads one entry by <code>id</code>.</td>
+</tr>
+<tr>
+<td><code>{type}_search</code></td>
+<td><code>content.{type}.read</code></td>
+<td>Lists the entries that match the text <code>q</code>. It is listed only while the <code>ISearchIndex</code> slot is filled, since core refuses a search without an index (<code>FCMS2211</code>). An answer whose search reached the most matches the index gives holds <code>&quot;searchTruncated&quot;: true</code>, as in REST, and the tool's description says so, as that of <code>query</code> does.</td>
+</tr>
+<tr>
+<td><code>{type}_create_draft</code></td>
+<td><code>content.{type}.create</code></td>
+<td>Creates a draft from <code>fields</code>.</td>
+</tr>
+<tr>
+<td><code>{type}_update_draft</code></td>
+<td><code>content.{type}.update</code></td>
+<td>Changes the <code>fields</code> it is sent on the draft of <code>id</code> and keeps the others, as a merge patch does; <code>null</code> clears a field. It needs <code>expectedVersion</code>, and a draft changed since is a conflict (<code>FCMS3105</code>).</td>
+</tr>
+<tr>
+<td><code>{type}_discard_draft</code></td>
+<td><code>content.{type}.update</code></td>
+<td>Goes back to what is published.</td>
+</tr>
+<tr>
+<td><code>{type}_delete</code></td>
+<td><code>content.{type}.delete</code></td>
+<td>Moves the entry to the trash, after a <a href="#dry-runs">dry run</a>.</td>
+</tr>
+</tbody>
+</table>
+<p>A read that populates a media field shows the assets the media plugin gives the caller: a caller with the <code>mcp</code> scope or a management key gets those its <code>media.read</code> reaches, and a Delivery or Preview key, which reads content alone, gets the public assets of the site's library, as the Delivery API gives them.</p>
+<p>A singleton has <code>{type}_get</code>, <code>{type}_update_draft</code> and <code>{type}_discard_draft</code> only, without an <code>id</code>. Its <code>{type}_update_draft</code> creates the entry when it has none and <code>expectedVersion</code> is 0, and <code>FCMS1613</code> says that it has none.</p>
+<p>The shared tools take a <code>type</code>:</p>
+<ul>
+<li><code>publish</code>, <code>unpublish</code> and <code>schedule</code>, listed for a caller that holds <code>content.{type}.publish</code> or <code>content.{type}.unpublish</code> for some exposed type. They are apart from the draft tools, so an agent role with <code>create</code> and <code>update</code> and without <code>publish</code> drafts an entry and cannot publish it. <code>schedule</code> takes <code>action</code>, <code>at</code> and <code>timeZone</code> as the schedule route of the Management API does. <code>unpublish</code> takes live content down, so it runs after a <a href="#dry-runs">dry run</a>, and so does <code>schedule</code> with <code>action: unpublish</code>, which would otherwise take an entry down a moment later with no plan. <code>publish</code> and a scheduled publish run at once.</li>
+<li><code>query</code>, which lists the entries of any exposed type the caller may read, with the arguments of <code>{type}_list</code>.</li>
+<li><code>bulk</code>, which publishes, unpublishes or deletes several entries at once, after a <a href="#dry-runs">dry run</a>. It is listed for a caller that holds <code>content.{type}.publish</code>, <code>content.{type}.unpublish</code> or <code>content.{type}.delete</code> for some exposed type, with the actions it holds (<a href="#bulk">Bulk</a>).</li>
+</ul>
+<p><code>filter</code> is the filter of the REST APIs as JSON, and builds the same query: <code>{ &quot;category&quot;: { &quot;eq&quot;: &quot;news&quot; }, &quot;or&quot;: [{ &quot;title&quot;: { &quot;startsWith&quot;: &quot;A&quot; } }, { &quot;rating&quot;: { &quot;in&quot;: [4, 5] } }] }</code> reads what <code>filter[category][eq]=news&amp;filter[or][0][title][startsWith]=A&amp;filter[or][1][rating][in]=4,5</code> reads. <code>sort</code>, <code>fields</code> and <code>populate</code> are arrays. A read answers the draft by default for a caller that may read drafts, as the Management API does, and what is published for any other, such as a Delivery key. A write runs in the locale of the connection (<code>X-Cms-Locale</code> or <code>?locale=</code>).</p>
+<p>The input schema of a write tool is generated from the schema as the caller may read it. <code>fields</code> holds the fields the caller may write, each as its field type describes it for the OpenAPI document, so the lengths, ranges and patterns, the options of a select, the ids of a relation, and the components and blocks (under <code>$defs</code>) follow the schema. A field the caller may not read or write, a hidden one and a read-only one are left out. A required field is marked in its description and not in <code>required</code>, since a draft may leave it out. The server does not check the arguments against the schema: the service validates them.</p>
+<p>The answers are the JSON of the Management API: an entry, <code>{ &quot;items&quot;, &quot;total&quot;, &quot;page&quot;, &quot;pageSize&quot;, &quot;nextCursor&quot; }</code> for a list, with <code>&quot;searchTruncated&quot;: true</code> when its search <code>q</code> reached the most matches the search index gives, <code>{ &quot;entry&quot;, &quot;warnings&quot; }</code> for a publish, the schedule for <code>schedule</code>, and <code>{ &quot;type&quot;, &quot;id&quot;, &quot;deleted&quot; }</code> for a delete that ran. A validation failure is an error result with its code and each error by field path.</p>
+<p>Which types the tools reach is set in <code>FluentCms:Mcp</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ExposedTypes</code></td>
+<td>empty</td>
+<td>The content types the tools reach, by name. Empty is every type the caller may read. A name the schema does not have stops the host.</td>
+</tr>
+<tr>
+<td><code>MaxExposedTypes</code></td>
+<td><code>10</code></td>
+<td>How many of those types get tools of their own, in the order of the schema, which is by name. A type over it is reached through <code>query</code>, its own tools are unknown even when called by name, and a warning (event 9288) names it once.</td>
+</tr>
+<tr>
+<td><code>UploadTimeout</code></td>
+<td><code>00:00:30</code></td>
+<td>The longest <code>media_upload</code> waits for a URL, connection and body together.</td>
+</tr>
+</tbody>
+</table>
+<p>A type that is not exposed, that does not exist or that the caller may not read is answered alike: its own tools are unknown (<code>FCMS1600</code>), and a shared tool answers <code>FCMS1612</code>.</p>
+<p>The media tools work through <code>IMediaService</code>. They are listed only in a host that has the media plugin, for a site where it is enabled, to a caller that holds the permission, a grant limited to folders included:</p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Permission</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>media_list</code></td>
+<td><code>media.read</code></td>
+<td>Lists assets by <code>folder</code>, <code>subfolders</code>, <code>type</code> and <code>tag</code>, with <code>page</code> and <code>pageSize</code>.</td>
+</tr>
+<tr>
+<td><code>media_search</code></td>
+<td><code>media.read</code></td>
+<td>Lists the assets whose title, file name or tags contain <code>q</code>, with the filters of <code>media_list</code>.</td>
+</tr>
+<tr>
+<td><code>media_get</code></td>
+<td><code>media.read</code></td>
+<td>Reads an asset by <code>id</code>.</td>
+</tr>
+<tr>
+<td><code>media_upload</code></td>
+<td><code>media.upload</code></td>
+<td>Stores a file from <code>url</code> or from <code>data</code> in base64, under <code>fileName</code>, in <code>folderId</code> or the root.</td>
+</tr>
+<tr>
+<td><code>media_update</code></td>
+<td><code>media.update</code></td>
+<td>Changes <code>title</code>, <code>alt</code>, <code>caption</code>, <code>credit</code>, <code>tags</code>, <code>focalPoint</code> and <code>isPrivate</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>An upload from a URL never reaches the host's own network. The URL must use <code>https</code> on its own port, 443, carry no user name or password, and resolve to public addresses only: every address the name resolves to is checked on the connection itself, which is then made to one of them. The prefixes of a translator of the network's own, the local-use NAT64 prefix <code>64:ff9b:1::/48</code> and the IPv4-translated form <code>::ffff:0:0:0/96</code>, are not public, whatever address they carry. A redirect is followed up to three times and held to the same rules. No proxy, cookie or credential is used. A URL that breaks a rule is refused with <code>FCMS1614</code> before anything is sent to it, and one that does not answer with a file fails with <code>FCMS1615</code>, which does not say what the host answered, so that the server is no probe of what public hosts run. The media service checks the caller's permission before it reads the file, and the URL is fetched only then. The service reads the type from the bytes and stops at the upload limits of the site's media settings, so a file over them is refused with the media plugin's code (<code>FCMS1582</code>). The log names the host of a refused URL and never the URL (event 9289).</p>
+<p>Every tool carries its hints. The read tools are read-only. <code>{type}_create_draft</code> and <code>media_upload</code> add and are not destructive, and <code>media_upload</code> is open world. The others change or remove what is there and are destructive, those with a dry run among them, whose descriptions say that a confirmation is needed.</p>
+<p>The Management plugin list (<code>GET /api/management/v1/plugins</code>) names, under <code>contributions.tools</code>, the tools each plugin offers its caller in the site of the request.</p>
+<h2 id="dry-runs-bulk-and-limits">Dry runs, bulk and limits</h2>
+<p>An agent acts fast and can be wrong. The tools that remove an entry or change many run in two steps, a client may make only so many calls a minute, and a request and a list have a size they stay within. The settings are in <code>FluentCms:Mcp</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MaxBulkItems</code></td>
+<td><code>100</code></td>
+<td>The most entries one <code>bulk</code> call names or selects, from 1 to 1000.</td>
+</tr>
+<tr>
+<td><code>Limits:CallsPerMinute</code></td>
+<td><code>120</code></td>
+<td>The tool calls a client may make in a minute.</td>
+</tr>
+<tr>
+<td><code>Limits:WritesPerMinute</code></td>
+<td><code>30</code></td>
+<td>The calls of tools that change data a client may make in a minute, at most <code>CallsPerMinute</code>.</td>
+</tr>
+<tr>
+<td><code>MaxRequestBytes</code></td>
+<td><code>1048576</code></td>
+<td>The largest body of a request to <code>/mcp</code>, 4096 or more.</td>
+</tr>
+<tr>
+<td><code>MaxResultBytes</code></td>
+<td><code>262144</code></td>
+<td>The largest list a content tool answers, and the size its dry runs keep to, in bytes as sent: its JSON as structured content and again as text, 4096 or more.</td>
+</tr>
+<tr>
+<td><code>MaxListTextLength</code></td>
+<td><code>500</code></td>
+<td>The characters of a text a list shows before it shortens it, 16 or more.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="dry-runs">Dry runs</h3>
+<p><code>{type}_delete</code>, <code>unpublish</code>, <code>schedule</code> with <code>action: unpublish</code> and <code>bulk</code> take <code>dryRun</code>, which is true unless the call says false. A dry run changes nothing and answers the plan:</p>
+<pre><code class="lang-json">{
+  &quot;dryRun&quot;: true,
+  &quot;type&quot;: &quot;writer&quot;,
+  &quot;action&quot;: &quot;delete&quot;,
+  &quot;count&quot;: 1,
+  &quot;entries&quot;: [{ &quot;id&quot;: &quot;0192f2a4-7b1c-7d2e-9f10-2a3b4c5d6e7f&quot;, &quot;title&quot;: &quot;Ada&quot;, &quot;status&quot;: &quot;published&quot;, &quot;version&quot;: 3 }],
+  &quot;references&quot;: [{ &quot;type&quot;: &quot;post&quot;, &quot;id&quot;: &quot;0192f2a5-1c0d-7e3f-8a21-3b4c5d6e7f80&quot;, &quot;title&quot;: &quot;By Ada&quot;, &quot;field&quot;: &quot;author&quot; }],
+  &quot;confirmationToken&quot;: &quot;v1.1794312300.…&quot;,
+  &quot;expiresAt&quot;: &quot;2026-11-10T12:05:00Z&quot;
+}
+</code></pre>
+<ul>
+<li><code>entries</code> are the entries the call would touch, as the caller reads them: the draft where it may read drafts, in the <code>locale</code> of an <code>unpublish</code>, a scheduled unpublish or a <code>bulk</code> publish or unpublish, and otherwise in the locale of the connection. The schema names no title, so <code>title</code> is the text field called <code>title</code> or <code>name</code>, or else the first text field.</li>
+<li>A plan names every entry, since the token is of them all, so its titles keep it to <code>MaxResultBytes</code>: a title longer than <code>MaxListTextLength</code> is shortened as a list shortens a text, and where the plan is still over the limit every title is null and the plan says <code>&quot;titlesOmitted&quot;: true</code>. A plan over the limit even then is answered whole.</li>
+<li><code>references</code> are the entries whose relation would break: for a delete the entries that point to one of the plan, for an unpublish the published ones, and none for a publish. They are entries of the exposed types that the caller may read, found by the relation fields of a type itself, in the locale the entries are read in; a relation inside a component or a block is not looked for. A plan lists 50 at most and says <code>moreReferences</code> when there may be more. An entry of the plan is not a reference of it.</li>
+<li>The same call with <code>dryRun: false</code> and the <code>confirmationToken</code> runs it. A delete then answers <code>{ &quot;type&quot;, &quot;id&quot;, &quot;deleted&quot; }</code>, an unpublish the entry as the Management API answers it, and a scheduled unpublish its schedule.</li>
+<li>The plan of a scheduled unpublish is that of an unpublish, with <code>at</code>, and <code>timeZone</code> when the call has one, as the call wrote them. The token is of the arguments, so the plan of one time does not confirm another. A scheduled publish takes neither <code>dryRun</code> nor <code>confirmationToken</code> and refuses them, so that a dry run asked of it is not taken for a run.</li>
+</ul>
+<p>The token is an HMAC-SHA256 over the plan: the tool, its arguments (all but <code>dryRun</code> and <code>confirmationToken</code>, in any order of their keys), the principal, the client, the site and the locale of the connection, the time the token ends, and the id, version and status of each entry. It lasts five minutes. Before a run the server reads the plan again, and refuses the call, with nothing run, when:</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>The token</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FCMS1630</code></td>
+<td>is missing.</td>
+</tr>
+<tr>
+<td><code>FCMS1631</code></td>
+<td>was not made for this call: it is of another tool, other arguments, another principal, client or site, or it is no token of this server.</td>
+</tr>
+<tr>
+<td><code>FCMS1632</code></td>
+<td>has expired.</td>
+</tr>
+<tr>
+<td><code>FCMS1633</code></td>
+<td>is of a plan that has changed: an entry has a new version or status, or the call reaches other entries.</td>
+</tr>
+</tbody>
+</table>
+<p>The key is 256 random bits of the instance. It travels in the token wrapped by Data Protection, so an instance that shares the key ring accepts the token of another, and nothing is stored. A run does not spend its token: the token stays good for its five minutes while the plan stands, which a run that changed the entries ends. The plan is checked just before the run and not in the same transaction, so a change in that instant is not seen; a delete moves the entry to the trash, where it can be restored, and a bulk publish names the draft version of the plan, so a draft changed since is a conflict. The service checks every run as the caller, whatever the plan showed: a dry run of a call the caller has no permission for answers a plan, and its run is refused (<code>FCMS3103</code>). Each refused confirmation is logged with event id 9296.</p>
+<h3 id="bulk">Bulk</h3>
+<p><code>bulk</code> runs one action on the entries of a type through <code>IContentService.BulkAsync</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>type</code></td>
+<td>The content type.</td>
+</tr>
+<tr>
+<td><code>action</code></td>
+<td><code>publish</code>, <code>unpublish</code> or <code>delete</code>.</td>
+</tr>
+<tr>
+<td><code>ids</code> or <code>filter</code></td>
+<td>The entries, by id or by a filter as <code>{type}_list</code> takes it, read as the plan reads its entries. One of the two, and a filter holds a condition at least.</td>
+</tr>
+<tr>
+<td><code>limit</code></td>
+<td>Required: the most entries the call may touch, at most <code>MaxBulkItems</code>.</td>
+</tr>
+<tr>
+<td><code>locale</code></td>
+<td>The locale to publish or unpublish; not for a delete.</td>
+</tr>
+<tr>
+<td><code>dryRun</code>, <code>confirmationToken</code></td>
+<td>As above.</td>
+</tr>
+</tbody>
+</table>
+<p>A <code>limit</code> over <code>MaxBulkItems</code>, more <code>ids</code> than the limit, and a filter that matches more entries than the limit are refused (<code>FCMS1635</code>), and nothing runs: a filter is never cut short. The filter is read for the plan and again for the run, and the run then names the entries of the plan by id, so it touches the entries the caller confirmed and no other. The answer is the one of the bulk route of the Management API, <code>{ &quot;items&quot;: [{ &quot;index&quot;, &quot;id&quot;, &quot;status&quot;, &quot;version&quot;, &quot;warnings&quot;, &quot;problem&quot; }], &quot;cancelled&quot; }</code>, where <code>status</code> is <code>succeeded</code>, <code>failed</code>, <code>duplicate</code> or <code>notRun</code> and <code>problem</code> holds the code the single call would have answered. An id that names no entry the caller reads is under <code>notFound</code>, in the plan and in the answer, and is not run.</p>
+<h3 id="call-limits">Call limits</h3>
+<p>The server counts the tool calls of each client: the client id of a token, or the key for an API key. A client may make <code>Limits:CallsPerMinute</code> calls a minute, and <code>Limits:WritesPerMinute</code> calls of tools that are not listed as read-only, which count as calls too; a dry run counts as a call of its tool, and a name that is no tool counts as one that changes data. A bucket holds the limit and fills again over a minute, as core's rate limits do. A call over a limit is not an HTTP 429: it is a tool error, <code>FCMS1634</code>, whose text says in how many seconds to retry, with the seconds under <code>_meta</code> as <code>fluentcms/retryAfter</code>. No tool runs for it. A write of a listed tool that its limit refuses takes nothing from the limit of calls, so a client that retries a refused write keeps its reads; a name that is no tool keeps the call it took, so made-up names run out of calls.</p>
+<p>Whether a tool is read-only is how its provider lists it for the caller. The first call of a name the server does not know yet lists the tools, and what that list showed of every tool holds for that principal in that site for a minute; a name no provider lists is not kept.</p>
+<p>The limits are counted per instance, as core's are, so a client spread over three instances may make three times the limit. They come on top of core's Management rate limit, which counts a principal across its clients, so a principal with several clients is still held to that. A client id that many users share, such as one registered for an IDE, is one client here. A client over a limit is logged once a minute (event id 9295).</p>
+<h3 id="sizes">Sizes</h3>
+<ul>
+<li>A request to <code>/mcp</code> whose body is over <code>MaxRequestBytes</code> is refused before it is read, with 413 and <code>FCMS3111</code>, the code of core's body cap. Core's cap (<code>FluentCms:Limits:MaxBodySize</code>) applies as well, so the lower of the two holds.</li>
+<li><code>{type}_list</code>, <code>{type}_search</code> and <code>query</code> page by <code>page</code> and <code>pageSize</code> or by <code>cursor</code>. A page has the engine's default size and at most its largest (<code>FluentCms:Query:DefaultPageSize</code> and <code>MaxPageSize</code>, 20 and 100), which the input schema names.</li>
+<li>A list over <code>MaxResultBytes</code> as it is sent, its JSON as structured content and again as text, ends at an entry, never inside one, with <code>&quot;truncated&quot;: true</code>, the number of entries it kept as <code>pageSize</code> and the <code>nextCursor</code> of the rest; the next call sends that cursor and goes on from there. An entry that is over the limit alone is answered alone.</li>
+<li>In a list, a text longer than <code>MaxListTextLength</code> is shortened and ends with a marker that says how long it is, such as <code>… [shortened: 4210 characters in all; post_get reads it whole]</code>. <code>{type}_get</code> answers it whole, and so does <code>query</code> for a type over <code>MaxExposedTypes</code>, which has no <code>{type}_get</code>.</li>
+<li>The media lists are pages of at most 100 assets and are not cut.</li>
+</ul>
+<h2 id="adding-tools-resources-and-prompts">Adding tools, resources and prompts</h2>
+<p>A plugin implements <code>IMcpToolProvider</code>, <code>IMcpResourceProvider</code> or <code>IMcpPromptProvider</code> and adds it in <code>ConfigureServices</code>:</p>
+<pre><code class="lang-csharp">plugin.AddMcpTools&lt;NoteTools&gt;();
+plugin.AddMcpResources&lt;NoteResources&gt;();
+plugin.AddMcpPrompts&lt;NotePrompts&gt;();
+</code></pre>
+<p>A provider is a scoped service. Every call runs inside the operation of its request, with the <code>Mcp</code> origin, the client and the principal, which every version and activity row it writes records. The provider reaches content through the services, such as <code>IContentService</code>, which enforce what the caller may do. It lists only what the caller may use, asking <code>IPermissionChecker</code> where a tool needs a permission of the plugin's own. A tool of one content type sets <code>ContentType</code> on its descriptor.</p>
+<ul>
+<li>A tool has a name, a description, the JSON Schema of its arguments and hints: read-only, destructive, idempotent, open world. A tool that says nothing is listed as destructive.</li>
+<li>A call answers <code>McpToolResult.FromText</code>, <code>McpToolResult.FromJson</code> or <code>McpToolResult.Error(code, message)</code>, or <code>null</code> when the name is not the provider's, so that the server asks the next one.</li>
+<li>A resource with an expression in its URI, such as <code>sample://notes/{id}</code>, is listed as a resource template. The provider matches the URI of a read itself.</li>
+<li>A prompt has arguments, which arrive as text.</li>
+</ul>
+<p>A failure is an error result that names its code first, such as <code>FCMS3103: ...</code>, and carries it under <code>_meta</code> as <code>fluentcms/code</code>. An exception a provider lets through is answered with the code the REST APIs give it, with each validation error on a line of its own. For a resource or a prompt it is a protocol error with the code in its message. A name no provider answers for is a protocol error too: <code>FCMS1600</code> for a tool, <code>FCMS1601</code> for a resource and <code>FCMS1602</code> for a prompt.</p>
+<p>The providers of a plugin that is disabled for the site of a request are not asked. When two providers list one name, the one of the earlier plugin is served.</p>
+<h2 id="schema-guidelines-and-instructions">Schema, guidelines and instructions</h2>
+<p>The server offers these resources itself:</p>
+<table>
+<thead>
+<tr>
+<th>URI</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fluentcms://schema</code></td>
+<td>The content types, components and blocks, as the Management API serves them at <code>/schema</code>.</td>
+</tr>
+<tr>
+<td><code>fluentcms://schema/{type}</code></td>
+<td>One content type.</td>
+</tr>
+<tr>
+<td><code>fluentcms://sites/{site}/guidelines</code></td>
+<td>The guidelines of the site, named by its id: how the site wants its content written.</td>
+</tr>
+<tr>
+<td><code>fluentcms://types/{type}/instructions</code></td>
+<td>The instructions of the site for one content type.</td>
+</tr>
+</tbody>
+</table>
+<p>The schema is what the caller may read: a type it may not read is left out and answers as an unknown resource (<code>FCMS1601</code>), and a field it may not read is left out. A caller without <code>schema.read</code> is refused the schema (<code>FCMS3103</code>) and is not listed it. The guidelines, the instructions and the stored prompts of a site are for its agents: a caller that may manage, with the <code>mcp</code> scope or a Management key, and holds some grant in that site. A principal whose grants are all in other sites gets none of them for a site it names, and neither does a Delivery or Preview key, even one of the instance. A request reads those of its own site only, and the instructions of a type are served to an agent that reads the type. The guidelines and the instructions that are saved are listed as resources, and the two forms with <code>{type}</code> as resource templates.</p>
+<p>The guidelines are also the <code>instructions</code> of the server's answer to <code>initialize</code>. The instructions of a type also follow the description of each tool of that type in the tool list, such as <code>article_list</code> and <code>article_create_draft</code>, and of a plugin's tool whose descriptor names the type in <code>ContentType</code>; a tool that is not listed for a caller, a tool of another type and a shared tool such as <code>publish</code> carry none. The text is data shown to an agent and is never run.</p>
+<p>An administrator with <code>mcp.manage</code> in the site keeps them through the Management API:</p>
+<table>
+<thead>
+<tr>
+<th>Request</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /api/management/v1/mcp/instructions</code></td>
+<td>Lists the guidelines (<code>type</code> is null) and the instructions by type, each with its <code>version</code>. <code>orphaned</code> marks a type that is no longer in the schema.</td>
+</tr>
+<tr>
+<td><code>PUT /api/management/v1/mcp/instructions</code></td>
+<td>Saves the guidelines, from <code>{ &quot;text&quot;: &quot;...&quot; }</code>, based on the version read, as <code>If-Match</code>.</td>
+</tr>
+<tr>
+<td><code>PUT /api/management/v1/mcp/instructions/{type}</code></td>
+<td>Saves the instructions of a content type.</td>
+</tr>
+<tr>
+<td><code>DELETE</code> of either</td>
+<td>Removes them.</td>
+</tr>
+</tbody>
+</table>
+<p>A text has at most 4000 characters, with no control characters other than line breaks and tabs (<code>FCMS1620</code>). A type that is not in the schema cannot be written to (<code>FCMS1621</code>), and a delete of what is not there is <code>FCMS1622</code>. Instructions of a type that has left the schema are served to no agent, stay in the list and can be deleted.</p>
+<h2 id="versions-and-if-match">Versions and If-Match</h2>
+<p>The guidelines, the instructions of a type and a stored prompt each have a <code>version</code>, 1 on their first save, that each save moves on by one. Every answer carries it, the lists' items included, and the read and the create of a prompt and each save give it as the <code>ETag</code>, <code>&quot;7&quot;</code>. A save replaces the whole text or prompt, so it requires the version read back as <code>If-Match</code>, as a save of an entry or of settings does: without the header it is refused with <code>FCMS3130</code> (428), and <code>*</code> with <code>FCMS3131</code> (400). A text that is not written yet is at version 0, as a setting that is not stored is, so its first save sends <code>If-Match: &quot;0&quot;</code>. When the text or the prompt is at another version than the one sent, a first save of a text that another save wrote meanwhile included, the save is refused with <code>412</code> and <code>FCMS3105</code> and changes nothing; read it again and retry. A delete takes no <code>If-Match</code>, and a text deleted and written again starts at version 1 again, so a save still holding the old text's <code>&quot;1&quot;</code> replaces the new one. An agent reads the guidelines, the instructions and the prompts through the protocol as before, with no version.</p>
+<h2 id="stored-prompts">Stored prompts</h2>
+<p>A site stores prompts for its agents, which <code>prompts/list</code> and <code>prompts/get</code> serve beside the prompts of the plugins' providers, to the agents of the site as the guidelines are.</p>
+<pre><code class="lang-json">{
+  &quot;name&quot;: &quot;summarize&quot;,
+  &quot;title&quot;: &quot;Summarize an entry&quot;,
+  &quot;description&quot;: &quot;Sums an entry up for a reader.&quot;,
+  &quot;arguments&quot;: [{ &quot;name&quot;: &quot;entry&quot;, &quot;description&quot;: &quot;The id of the entry.&quot;, &quot;required&quot;: true }, { &quot;name&quot;: &quot;tone&quot; }],
+  &quot;template&quot;: &quot;Summarize the entry {{entry}} in a {{tone}} tone.&quot;
+}
+</code></pre>
+<p><code>GET</code> and <code>POST /api/management/v1/mcp/prompts</code> list and create, and <code>GET</code>, <code>PUT</code> and <code>DELETE /api/management/v1/mcp/prompts/{id}</code> read, replace and remove one, with <code>mcp.manage</code> in the site. The <code>PUT</code> requires <code>If-Match</code>, as <a href="#versions-and-if-match">Versions and If-Match</a> says.</p>
+<ul>
+<li>A name is 1 to 64 lower case letters, digits, underscores, hyphens and dots. It is unique in its site (<code>FCMS1625</code>) and is not the name of a prompt that a provider of an enabled plugin lists (<code>FCMS1626</code>).</li>
+<li>A template names an argument as <code>{{name}}</code>, and that is all it can say: there are no expressions. An argument it names must be declared (<code>FCMS1627</code>), and <code>{{</code> that opens no argument is refused (<code>FCMS1623</code>).</li>
+<li><code>prompts/get</code> puts each value in as it is, once, as one user message. A required argument that is missing or empty is refused (<code>FCMS1628</code>), an optional one is left empty, and an argument the prompt does not declare is ignored.</li>
+<li>A site has at most 100 stored prompts, a prompt at most 20 arguments and a template at most 16000 characters (<code>FCMS1623</code>). A prompt that is not there is <code>FCMS1624</code>.</li>
+</ul>
+<p>Each change of the instructions or of a stored prompt writes an activity row: <code>mcp.instruction_saved</code>, <code>mcp.instruction_deleted</code>, <code>mcp.prompt_created</code>, <code>mcp.prompt_updated</code> or <code>mcp.prompt_deleted</code>. No row holds a text. The change is logged too, with event id 9291 for instructions and 9292 for a prompt, and 9293 warns of a stored prompt that is left out because its arguments cannot be read.</p>
+<p>The tables <code>cms_mcp_instruction</code> and <code>cms_mcp_prompt</code> are in the plugin's migration stream, <code>cms_mcp__migrations</code>, with a set for SQLite, PostgreSQL and SQL Server (<a href="../../../plugin-migrations.html">plugin migrations</a>).</p>
+<h2 id="telemetry">Telemetry</h2>
+<p>A tool call is a span of the <code>FluentCMS</code> activity source named <code>mcp {tool}</code>, with <code>fluentcms.operation</code>, <code>fluentcms.site</code> and, for a failure, <code>fluentcms.code</code>. Requests count in <code>fluentcms.requests</code> with the surface <code>mcp</code>. Each tool call is logged with event id 9280: the tool, the principal, the client, the site, the outcome and the duration, never an argument or a result.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/src/plugins/FluentCMS.Plugins.Mcp/README.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

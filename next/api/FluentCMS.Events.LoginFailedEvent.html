@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Class LoginFailedEvent | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Class LoginFailedEvent | FluentCMS ">
+      
+      <meta name="description" content="A sign-in on the hosted pages was refused. It never carries what was typed: a name that matched no user is not kept.">
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="FluentCMS.Events.LoginFailedEvent">
+
+
+
+  <h1 id="FluentCMS_Events_LoginFailedEvent" data-uid="FluentCMS.Events.LoginFailedEvent" class="text-break">
+    <span dir="auto">Class LoginFailedEvent</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/UserEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">FluentCMS</span>.<a class="xref" href="FluentCMS.Events.html">Events</a></dd></dl>
+  <dl><dt>Assembly</dt><dd>FluentCMS.Sdk.dll</dd></dl>
+  </div>
+
+  <div class="markdown summary"><p>A sign-in on the hosted pages was refused. It never carries what was typed: a name that matched no user is not kept.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public sealed record LoginFailedEvent : CmsEvent, IEquatable&lt;CmsEvent&gt;, IEquatable&lt;LoginFailedEvent&gt;</code></pre>
+  </div>
+
+
+
+
+  <dl class="typelist inheritance">
+    <dt>Inheritance</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
+      <div><a class="xref" href="FluentCMS.Events.CmsEvent.html">CmsEvent</a></div>
+      <div><span class="xref">LoginFailedEvent</span></div>
+    </dd>
+  </dl>
+
+  <dl class="typelist implements">
+    <dt>Implements</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.iequatable-1">IEquatable</a>&lt;<a class="xref" href="FluentCMS.Events.CmsEvent.html">CmsEvent</a>&gt;</div>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.iequatable-1">IEquatable</a>&lt;<a class="xref" href="FluentCMS.Events.LoginFailedEvent.html">LoginFailedEvent</a>&gt;</div>
+    </dd>
+  </dl>
+
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="FluentCMS.Events.CmsEvent.html#FluentCMS_Events_CmsEvent_EventId">CmsEvent.EventId</a>
+    </div>
+    <div>
+      <a class="xref" href="FluentCMS.Events.CmsEvent.html#FluentCMS_Events_CmsEvent_Source">CmsEvent.Source</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
+    </div>
+  </dd></dl>
+
+
+
+
+
+
+  <h2 class="section" id="constructors">Constructors
+</h2>
+
+
+  <a id="FluentCMS_Events_LoginFailedEvent__ctor_" data-uid="FluentCMS.Events.LoginFailedEvent.#ctor*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_LoginFailedEvent__ctor_System_Nullable_System_Guid__System_String_System_String_System_String_System_String_" data-uid="FluentCMS.Events.LoginFailedEvent.#ctor(System.Nullable{System.Guid},System.String,System.String,System.String,System.String)">
+    <span dir="auto">LoginFailedEvent(Guid?, string?, string, string, string?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/UserEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>A sign-in on the hosted pages was refused. It never carries what was typed: a name that matched no user is not kept.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public LoginFailedEvent(Guid? UserId, string? UserName, string Method, string Reason, string? Ip)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>UserId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a>?</dt>
+    <dd><p>The id of the user the sign-in was for, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> when no user matched.</p>
+</dd>
+    <dt><code>UserName</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>That user's name, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> when no user matched.</p>
+</dd>
+    <dt><code>Method</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The step that was refused: one of <a class="xref" href="FluentCMS.Events.LoginMethods.html">LoginMethods</a>.</p>
+</dd>
+    <dt><code>Reason</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>Why it was refused: one of <a class="xref" href="FluentCMS.Events.LoginFailureReasons.html">LoginFailureReasons</a>.</p>
+</dd>
+    <dt><code>Ip</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The client address of the request, when it is known.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="FluentCMS_Events_LoginFailedEvent_EqualityContract_" data-uid="FluentCMS.Events.LoginFailedEvent.EqualityContract*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_LoginFailedEvent_EqualityContract" data-uid="FluentCMS.Events.LoginFailedEvent.EqualityContract">
+    <span dir="auto">EqualityContract</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/UserEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">protected override Type EqualityContract { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Type</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_LoginFailedEvent_Ip_" data-uid="FluentCMS.Events.LoginFailedEvent.Ip*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_LoginFailedEvent_Ip" data-uid="FluentCMS.Events.LoginFailedEvent.Ip">
+    <span dir="auto">Ip</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/UserEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The client address of the request, when it is known.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public string? Ip { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_LoginFailedEvent_Method_" data-uid="FluentCMS.Events.LoginFailedEvent.Method*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_LoginFailedEvent_Method" data-uid="FluentCMS.Events.LoginFailedEvent.Method">
+    <span dir="auto">Method</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/UserEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The step that was refused: one of <a class="xref" href="FluentCMS.Events.LoginMethods.html">LoginMethods</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public string Method { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_LoginFailedEvent_Reason_" data-uid="FluentCMS.Events.LoginFailedEvent.Reason*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_LoginFailedEvent_Reason" data-uid="FluentCMS.Events.LoginFailedEvent.Reason">
+    <span dir="auto">Reason</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/UserEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Why it was refused: one of <a class="xref" href="FluentCMS.Events.LoginFailureReasons.html">LoginFailureReasons</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public string Reason { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_LoginFailedEvent_UserId_" data-uid="FluentCMS.Events.LoginFailedEvent.UserId*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_LoginFailedEvent_UserId" data-uid="FluentCMS.Events.LoginFailedEvent.UserId">
+    <span dir="auto">UserId</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/UserEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The id of the user the sign-in was for, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> when no user matched.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Guid? UserId { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a>?</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_LoginFailedEvent_UserName_" data-uid="FluentCMS.Events.LoginFailedEvent.UserName*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_LoginFailedEvent_UserName" data-uid="FluentCMS.Events.LoginFailedEvent.UserName">
+    <span dir="auto">UserName</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/UserEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>That user's name, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> when no user matched.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public string? UserName { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="FluentCMS_Events_LoginFailedEvent_Deconstruct_" data-uid="FluentCMS.Events.LoginFailedEvent.Deconstruct*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_LoginFailedEvent_Deconstruct_System_Nullable_System_Guid___System_String__System_String__System_String__System_String__" data-uid="FluentCMS.Events.LoginFailedEvent.Deconstruct(System.Nullable{System.Guid}@,System.String@,System.String@,System.String@,System.String@)">
+    <span dir="auto">Deconstruct(out Guid?, out string?, out string, out string, out string?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/UserEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Deconstruct(out Guid? UserId, out string? UserName, out string Method, out string Reason, out string? Ip)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>UserId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a>?</dt>
+    <dd></dd>
+    <dt><code>UserName</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>Method</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>Reason</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>Ip</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_LoginFailedEvent_Equals_" data-uid="FluentCMS.Events.LoginFailedEvent.Equals*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_LoginFailedEvent_Equals_FluentCMS_Events_CmsEvent_" data-uid="FluentCMS.Events.LoginFailedEvent.Equals(FluentCMS.Events.CmsEvent)">
+    <span dir="auto">Equals(CmsEvent?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/UserEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override sealed bool Equals(CmsEvent? other)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>other</code> <a class="xref" href="FluentCMS.Events.CmsEvent.html">CmsEvent</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_LoginFailedEvent_Equals_" data-uid="FluentCMS.Events.LoginFailedEvent.Equals*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_LoginFailedEvent_Equals_FluentCMS_Events_LoginFailedEvent_" data-uid="FluentCMS.Events.LoginFailedEvent.Equals(FluentCMS.Events.LoginFailedEvent)">
+    <span dir="auto">Equals(LoginFailedEvent?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/UserEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool Equals(LoginFailedEvent? other)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>other</code> <a class="xref" href="FluentCMS.Events.LoginFailedEvent.html">LoginFailedEvent</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_LoginFailedEvent_Equals_" data-uid="FluentCMS.Events.LoginFailedEvent.Equals*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_LoginFailedEvent_Equals_System_Object_" data-uid="FluentCMS.Events.LoginFailedEvent.Equals(System.Object)">
+    <span dir="auto">Equals(object?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/UserEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override bool Equals(object? obj)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>obj</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_LoginFailedEvent_GetHashCode_" data-uid="FluentCMS.Events.LoginFailedEvent.GetHashCode*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_LoginFailedEvent_GetHashCode" data-uid="FluentCMS.Events.LoginFailedEvent.GetHashCode">
+    <span dir="auto">GetHashCode()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/UserEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override int GetHashCode()</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_LoginFailedEvent_PrintMembers_" data-uid="FluentCMS.Events.LoginFailedEvent.PrintMembers*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_LoginFailedEvent_PrintMembers_System_Text_StringBuilder_" data-uid="FluentCMS.Events.LoginFailedEvent.PrintMembers(System.Text.StringBuilder)">
+    <span dir="auto">PrintMembers(StringBuilder)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/UserEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">protected override bool PrintMembers(StringBuilder builder)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>builder</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.stringbuilder">StringBuilder</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_LoginFailedEvent_ToString_" data-uid="FluentCMS.Events.LoginFailedEvent.ToString*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_LoginFailedEvent_ToString" data-uid="FluentCMS.Events.LoginFailedEvent.ToString">
+    <span dir="auto">ToString()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/UserEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override string ToString()</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="operators">Operators
+</h2>
+
+
+  <a id="FluentCMS_Events_LoginFailedEvent_op_Equality_" data-uid="FluentCMS.Events.LoginFailedEvent.op_Equality*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_LoginFailedEvent_op_Equality_FluentCMS_Events_LoginFailedEvent_FluentCMS_Events_LoginFailedEvent_" data-uid="FluentCMS.Events.LoginFailedEvent.op_Equality(FluentCMS.Events.LoginFailedEvent,FluentCMS.Events.LoginFailedEvent)">
+    <span dir="auto">operator ==(LoginFailedEvent?, LoginFailedEvent?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/UserEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static bool operator ==(LoginFailedEvent? left, LoginFailedEvent? right)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>left</code> <a class="xref" href="FluentCMS.Events.LoginFailedEvent.html">LoginFailedEvent</a></dt>
+    <dd></dd>
+    <dt><code>right</code> <a class="xref" href="FluentCMS.Events.LoginFailedEvent.html">LoginFailedEvent</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Events_LoginFailedEvent_op_Inequality_" data-uid="FluentCMS.Events.LoginFailedEvent.op_Inequality*" data-overload></a>
+
+  <h3 id="FluentCMS_Events_LoginFailedEvent_op_Inequality_FluentCMS_Events_LoginFailedEvent_FluentCMS_Events_LoginFailedEvent_" data-uid="FluentCMS.Events.LoginFailedEvent.op_Inequality(FluentCMS.Events.LoginFailedEvent,FluentCMS.Events.LoginFailedEvent)">
+    <span dir="auto">operator !=(LoginFailedEvent?, LoginFailedEvent?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/UserEvents.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static bool operator !=(LoginFailedEvent? left, LoginFailedEvent? right)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>left</code> <a class="xref" href="FluentCMS.Events.LoginFailedEvent.html">LoginFailedEvent</a></dt>
+    <dd></dd>
+    <dt><code>right</code> <a class="xref" href="FluentCMS.Events.LoginFailedEvent.html">LoginFailedEvent</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Events/UserEvents.cs" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

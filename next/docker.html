@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Run with Docker | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Run with Docker | FluentCMS ">
+      
+      
+      <link rel="icon" href="resources/icon.png">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:navrel" content="toc.html">
+      <meta name="docfx:tocrel" content="guides/toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/docker.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="index.html">
+            <img id="logo" class="svg" src="resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="run-with-docker">Run with Docker</h1>
+
+<p>The reference host, <code>src/FluentCMS.Host</code>, is FluentCMS as one container: the Delivery and Management APIs, the authorization server and its hosted pages, health probes, and the files of the admin, which it serves at <code>/admin</code> once <a href="#the-admin">turned on</a>. It is configured entirely by environment variables, so nothing has to be compiled to run it.</p>
+<h2 id="the-published-image">The published image</h2>
+<p>Each release pushes the image to <code>ghcr.io/fluentcms/fluentcms</code>, for <code>linux/amd64</code> and <code>linux/arm64</code>, with three kinds of tag: the version, such as <code>1.0.0-preview.3</code>; <code>preview</code>, the newest preview; and <code>latest</code>, the newest release that is not a preview, which comes with 1.0.0. Pin a version in production. The commands on this page name the image <code>fluentcms</code>, as a local build tags it; use the published name in its place:</p>
+<pre><code class="lang-bash">docker pull ghcr.io/fluentcms/fluentcms:1.0.0-preview.3
+</code></pre>
+<p>The <code>Publish</code> workflow builds it once from the tag, with the version of the packages in the host, runs the compose smoke test below on that build, and pushes the digest the smoke test ran: the version and its channel tag name that one digest (<a href="releasing.html">releasing</a>). A version is never pushed again with another image.</p>
+<h2 id="build-and-run">Build and run</h2>
+<p>Build the image from the repository root:</p>
+<pre><code class="lang-bash">docker build -f src/FluentCMS.Host/Dockerfile -t fluentcms .
+</code></pre>
+<p>The Dockerfile builds for the platform it runs on, and for both <code>linux/amd64</code> and <code>linux/arm64</code> with <code>docker buildx build --platform linux/amd64,linux/arm64</code>. The SDK compiles for the target on the build machine, so no emulation is needed. A local build is version <code>1.0.0-dev</code>; <code>--build-arg VERSION=1.0.0-preview.3</code> gives another, as the <code>Publish</code> workflow does. The image is <code>mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra</code>, pinned with the SDK image by digest, which Dependabot moves on: no shell and no package manager, ICU and time zone data for localized content and schedules, and the non-root user <code>app</code> (uid 1654).</p>
+<p>The image runs in the Production environment, which, like every environment but Development, refuses to start on the defaults that are only safe for a trial. Run with nothing set, it stops before it touches the database, exits with code 1 and prints one line per refusal, each naming the setting and the key that lifts it:</p>
+<ul>
+<li><code>FCMS1102</code>: tokens would be signed with a key the server generates, because no signing certificate is configured.</li>
+<li><code>FCMS1105</code>: links in password reset and invitation emails would follow the request's <code>Host</code>, because <code>FluentCms__PublicOrigin</code> is not set.</li>
+<li><code>FCMS1106</code>: the Data Protection key ring would be stored in the database unencrypted.</li>
+</ul>
+<p><a href="#before-production">Before production</a> fixes each of them. To evaluate the image, set the public origin and lift the other two explicitly:</p>
+<pre><code class="lang-bash">docker run -d --name fluentcms -p 8080:8080 -v fluentcms-data:/data \
+  -e FluentCms__PublicOrigin=https://cms.example.com \
+  -e FluentCms__Security__AllowGeneratedSigningKey=true \
+  -e FluentCms__Security__AllowUnencryptedKeyRing=true \
+  fluentcms
+</code></pre>
+<p><code>FluentCms__PublicOrigin</code> is the https address you reach the instance at through the proxy that ends TLS, which sign-in needs (see <a href="#before-production">before production</a>). With no such address yet, <code>FluentCms__Security__AllowRequestOrigin=true</code> in its place builds links from each request; the admin needs the address, so turn it off too with <code>FluentCms__Admin__Enabled=false</code>, or the host stops with <code>FCMS1101</code> (<a href="#the-admin">the admin</a>). The startup report keeps listing each opt-in, as <code>generated-signing-key</code>, <code>data-protection-keys-unencrypted</code> or <code>public-origin-unset</code>.</p>
+<p>It runs on SQLite, in <code>/data/fluentcms.db</code>, and applies the migrations on start; a container killed while it applied them can leave EF's lock row behind, which the next start names and waits for (<a href="#a-migrations-lock-left-behind">a migrations lock left behind</a>). Keep <code>/data</code> on a volume, or the database goes with the container. The database is in WAL mode, so <code>/data</code> also holds <code>fluentcms.db-wal</code> and <code>fluentcms.db-shm</code> while the host runs: keep the three files together, and stop the container before copying them, since <code>fluentcms.db</code> alone misses the commits still in <code>-wal</code>, or take a backup while it runs with <code>fluentcms backup</code> (<a href="backups.html">backups</a>). Put the volume on a local disk, not a network share such as NFS, SMB or Azure Files, where SQLite's locks and the shared memory WAL needs do not work (see <a href="host-configuration.html#sqlite">SQLite</a>). <code>GET http://localhost:8080/health/ready</code> answers <code>Healthy</code> once the database and the job runner are up, and <code>docker ps</code> shows the container as healthy: the image's <code>HEALTHCHECK</code> runs the host itself with <code>--probe</code>, because a chiseled image has no <code>curl</code>. The probe asks <code>http://localhost</code> on the port and under the path base the host reads, from a variable such as <code>ASPNETCORE_HTTP_PORTS</code> or <code>FluentCms__ReverseProxy__PathBase</code> or from an <code>appsettings.json</code> mounted at <code>/app/appsettings.json</code>; an http endpoint under <code>Kestrel:Endpoints</code> (<code>Kestrel__Endpoints__Http__Url</code>) comes first, as it does in Kestrel. The probe does not read the command-line arguments of the main process, such as <code>--urls</code> or <code>--FluentCms:ReverseProxy:PathBase=/cms</code> after the image's entrypoint, since the <code>HEALTHCHECK</code> is a process of its own: give those settings as variables or in the file. It also cannot reach a host whose configured <code>Kestrel:Endpoints</code> are https only: Kestrel then ignores <code>urls</code> and <code>http_ports</code>, but the probe falls back to them and to 8080, so add an http endpoint for it. It takes the first http endpoint in the order of the configuration keys, which a variable can change from the order in the file, and it always asks <code>localhost</code>, so an endpoint bound to one other address, or one that serves HTTP/2 only, fails it. <code>/health</code> is never redirected to https, so it works with <code>FluentCms__ReverseProxy__HttpsRedirection__Enabled=true</code>.</p>
+<h2 id="content-types">Content types</h2>
+<p>A new instance has no content types. Give it some in one of two ways:</p>
+<ul>
+<li><code>FLUENTCMS_SAMPLE=blog</code> adds the Blog sample's types and seeds them with authors, tags and articles, in English and French. It is for trying FluentCMS out.</li>
+<li><code>FLUENTCMS_SCHEMA=/config/schema.json</code> loads a schema file through the fluent builder. Mount it read-only and keep it under version control:</li>
+</ul>
+<pre><code class="lang-bash">docker run -d -p 8080:8080 -v fluentcms-data:/data -v ./schema.json:/config/schema.json:ro -e FLUENTCMS_SCHEMA=/config/schema.json fluentcms
+</code></pre>
+<pre><code class="lang-json">{
+  &quot;collections&quot;: [
+    {
+      &quot;name&quot;: &quot;post&quot;,
+      &quot;localized&quot;: true,
+      &quot;fields&quot;: [
+        { &quot;name&quot;: &quot;title&quot;, &quot;type&quot;: &quot;text&quot;, &quot;required&quot;: true, &quot;maxLength&quot;: 200, &quot;localizable&quot;: true },
+        { &quot;name&quot;: &quot;body&quot;, &quot;type&quot;: &quot;richText&quot;, &quot;localizable&quot;: true },
+        { &quot;name&quot;: &quot;publishedOn&quot;, &quot;type&quot;: &quot;dateTime&quot;, &quot;indexed&quot;: true }
+      ]
+    }
+  ],
+  &quot;singletons&quot;: [
+    { &quot;name&quot;: &quot;site-settings&quot;, &quot;fields&quot;: [ { &quot;name&quot;: &quot;tagline&quot;, &quot;type&quot;: &quot;text&quot; } ] }
+  ]
+}
+</code></pre>
+<p>The format is the one <code>GET /api/management/v1/schema/snapshot</code> returns, so a snapshot of one instance is a schema file for another. A file with an error stops the container with every problem and its code, such as <code>FCMS1213</code> for a file that is not valid JSON or has an unknown property and <code>FCMS1203</code> for an unknown field type; a path that does not exist stops it with <code>FCMS3153</code>. Both may be set: the sample's types and the file's are then one schema.</p>
+<p>A schema file has no compiled migrations. On SQLite the host creates and extends its tables on start: a new type, a new optional field and a new index are applied, and a change that would drop or rewrite data, such as removing a field, changing its type or adding a required field, is logged as a warning and left undone. Start records the schema history only when it applied every change and none loses data, so <code>fluentcms schema apply</code> still sees such a change. The startup report lists this as <code>schema-sync-outside-development</code>, a known choice of the image rather than a mistake. On PostgreSQL and SQL Server nothing changes the database on start; <code>fluentcms schema apply</code> brings the content tables up to the schema (<a href="#apply-a-schema-file">below</a>), and it applies on SQLite too, where it also makes the changes that start leaves undone.</p>
+<h2 id="environment-variables">Environment variables</h2>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FLUENTCMS_SCHEMA</code></td>
+<td>none</td>
+<td>The path of a schema file in the container.</td>
+</tr>
+<tr>
+<td><code>FLUENTCMS_SAMPLE</code></td>
+<td>none</td>
+<td><code>blog</code> for the Blog sample. Any other value stops the host with <code>FCMS3152</code>.</td>
+</tr>
+<tr>
+<td><code>FluentCms__Database__Provider</code></td>
+<td><code>Sqlite</code></td>
+<td><code>Sqlite</code>, <code>PostgreSql</code> or <code>SqlServer</code>. Another value stops the host with <code>FCMS3150</code>.</td>
+</tr>
+<tr>
+<td><code>ConnectionStrings__FluentCms</code></td>
+<td><code>Data Source=/data/fluentcms.db</code></td>
+<td>The connection string. PostgreSQL and SQL Server have no default and stop the host with <code>FCMS3151</code> without one.</td>
+</tr>
+<tr>
+<td><code>FluentCms__PublicOrigin</code></td>
+<td>none</td>
+<td>The address users reach the instance at, such as <code>https://cms.example.com</code>. Password reset and invitation links and the issuer are built from it. See <a href="#before-production">the checklist</a>.</td>
+</tr>
+<tr>
+<td><code>AllowedHosts</code></td>
+<td><code>*</code></td>
+<td>The host names the instance answers, separated by <code>;</code>. See <a href="#before-production">the checklist</a>.</td>
+</tr>
+<tr>
+<td><code>FluentCms__Security__SigningCertificate__Path</code> and <code>__Password</code></td>
+<td>none</td>
+<td>The PKCS#12 file tokens are signed with. See <a href="#before-production">the checklist</a>.</td>
+</tr>
+<tr>
+<td><code>FluentCms__Security__PreviousSigningCertificates__0__Path</code> and <code>__0__Password</code>, then <code>__1__</code></td>
+<td>none</td>
+<td>A certificate whose tokens are still accepted and that never signs: the one a new signing certificate replaced, or the next one before it signs. A file that cannot be read stops the host with <code>FCMS3022</code>; an entry whose path and password are both empty is absent. See <a href="host-configuration.html#rotating-the-token-keys">rotating the token keys</a>.</td>
+</tr>
+<tr>
+<td><code>FluentCms__Security__KeyRotation__Enabled</code></td>
+<td><code>false</code></td>
+<td><code>true</code> replaces the generated token keys every <code>FluentCms__Security__KeyRotation__Interval</code> (90 days) without signing anyone out. See <a href="host-configuration.html#rotating-the-token-keys">rotating the token keys</a>.</td>
+</tr>
+<tr>
+<td><code>FluentCms__DataProtection__Certificate__Path</code> and <code>__Password</code></td>
+<td>none</td>
+<td>The PKCS#12 file with an RSA key that the Data Protection key ring is encrypted with. A file that cannot be read stops the host with <code>FCMS3155</code>. See <a href="#before-production">the checklist</a>.</td>
+</tr>
+<tr>
+<td><code>FluentCms__DataProtection__PreviousCertificates__0__Path</code> and <code>__0__Password</code>, then <code>__1__</code></td>
+<td>none</td>
+<td>A certificate the key ring was encrypted with before, used only to read the keys it protected while the certificate is replaced, never to protect a new one. A file that cannot be read, or one set without <code>FluentCms__DataProtection__Certificate__Path</code>, stops the host with <code>FCMS3155</code>; an entry whose path and password are both empty is absent. See <a href="#before-production">the checklist</a>.</td>
+</tr>
+<tr>
+<td><code>FluentCms__Security__AllowGeneratedSigningKey</code></td>
+<td><code>false</code></td>
+<td><code>true</code> accepts the token signing key the server generates (<code>FCMS1102</code> otherwise).</td>
+</tr>
+<tr>
+<td><code>FluentCms__Security__AllowRequestOrigin</code></td>
+<td><code>false</code></td>
+<td><code>true</code> accepts an unset <code>FluentCms__PublicOrigin</code> (<code>FCMS1105</code> otherwise).</td>
+</tr>
+<tr>
+<td><code>FluentCms__Security__AllowUnencryptedKeyRing</code></td>
+<td><code>false</code></td>
+<td><code>true</code> accepts the key ring stored unencrypted (<code>FCMS1106</code> otherwise).</td>
+</tr>
+<tr>
+<td><code>FluentCms__Email__Smtp__Host</code> and the rest of <code>FluentCms__Email__Smtp__*</code></td>
+<td>none</td>
+<td>The SMTP server that invitations and password resets go through; see <a href="host-configuration.html#email">email</a>.</td>
+</tr>
+<tr>
+<td><code>FluentCms__Sso__Providers__{name}__*</code></td>
+<td>none</td>
+<td>An OpenID Connect provider that admin users sign in with; see <a href="#single-sign-on">single sign-on</a>.</td>
+</tr>
+<tr>
+<td><code>FluentCms__Media__S3__*</code></td>
+<td>none</td>
+<td>Any key of the section stores new uploads in an S3 bucket, or one of an S3-compatible service such as MinIO, instead of the local disk: <code>Bucket</code>, <code>Endpoint</code>, <code>Region</code>, <code>KeyPrefix</code>, <code>ForcePathStyle</code>, <code>AccessKeyId</code> and <code>SecretAccessKey</code>, as the <a href="src/plugins/FluentCMS.Plugins.Media/README.html#storage-on-s3-or-azure-blob">media plugin</a> lists them. A section without a valid bucket stops the host at start.</td>
+</tr>
+<tr>
+<td><code>FluentCms__Admin__Enabled</code></td>
+<td><code>true</code></td>
+<td>Serves the admin at <code>/admin</code> and registers its client; it needs <code>FluentCms__PublicOrigin</code>. <code>false</code> turns it off. See <a href="#the-admin">the admin</a>.</td>
+</tr>
+<tr>
+<td><code>FluentCms__OpenApi__Enabled</code></td>
+<td>off</td>
+<td><code>true</code> serves the OpenAPI document at <code>/openapi/v1.json</code> and the Scalar UI at <code>/scalar</code>. See <a href="#the-api-description">the API description</a>.</td>
+</tr>
+<tr>
+<td><code>ASPNETCORE_HTTP_PORTS</code></td>
+<td><code>8080</code></td>
+<td>The port the host listens on, from the base image.</td>
+</tr>
+</tbody>
+</table>
+<p>Every other option is a key of the <code>FluentCms</code> section, written with <code>__</code> for <code>:</code>, as <a href="host-configuration.html">host configuration</a> lists them.</p>
+<h2 id="the-admin">The admin</h2>
+<p>The image holds the admin, the Blazor WebAssembly app that <code>dotnet publish</code> of the host compiles with the .NET SDK alone, with no Node and no workload. It is on unless <code>FluentCms__Admin__Enabled=false</code>: the image serves it at <code>/admin/</code> (under <code>FluentCms__ReverseProxy__PathBase</code> when set) with its <code>config.json</code> at <code>/admin/config.json</code>, and registers the public client <code>fluentcms-admin</code> with the redirect URI <code>{public origin}/admin/authentication/login-callback</code>. It needs <code>FluentCms__PublicOrigin</code>, since its addresses are never built from a request's <code>Host</code>; without it the host stops with <code>FCMS1105</code> among the refusals above, and with <code>FCMS1101</code> once <code>FluentCms__Security__AllowRequestOrigin=true</code> lifts that one. Sign-in goes through the hosted pages, so it needs https, as below. <code>FluentCms__Admin__Branding__*</code>, <code>__Cultures__*</code> and <code>__PreviewOrigins__*</code> set what <code>config.json</code> carries, as the <a href="host-configuration.html#admin">admin</a> section lists them. The image also holds <code>LICENSE</code> and <code>THIRD-PARTY-NOTICES.md</code> in <code>/app</code>, and serves them with the admin at <code>/admin/LICENSE</code> and <code>/admin/THIRD-PARTY-NOTICES.md</code>. The admin's files add about 60 MB to the image (471 MB against 410 MB), and the build about half a minute, whether it is on or off.</p>
+<p>The admin's pages carry a <code>Content-Security-Policy</code> of their own (<a href="host-configuration.html#admin">host configuration</a>). Its files count under <code>FluentCms__RateLimits__StaticFiles__PermitLimit</code> per client address, and its page and <code>config.json</code> under the coarse limit before authentication, <code>FluentCms__RateLimits__PreAuth__PermitLimit</code>, with the calls it makes (<a href="admin-configuration.html#rate-limits">admin configuration</a>).</p>
+<p>Turn it off with <code>FluentCms__Admin__Enabled=false</code> on an instance that serves no admin, such as one whose admin is the prebuilt static build or a team's app on another origin. Off, <code>/admin</code> is a 404 like any unknown path, no client is registered, and the client the admin registered while it was on is deleted at the next start with its sessions and tokens, which signs every admin user out; a client <code>fluentcms-admin</code> that <code>FluentCms__Clients__Applications</code> lists is left to the host's rules. While it is on, a listed <code>fluentcms-admin</code> wins over the one the admin would register, and the startup report names it when it has a <code>Secret</code>, lacks <code>profile</code>, <code>email</code> or <code>management</code>, or lists none of the redirect URIs of the admin at <code>/admin</code> (<code>admin-client-secret</code>, <code>admin-client-scopes</code>, <code>admin-client-redirect-uri</code>); the host still starts.</p>
+<p>The <a href="admin.html">admin overview</a> has the first sign-in and the other distributions, and <a href="admin-configuration.html">admin configuration</a> what <code>config.json</code> carries, an admin on another origin and the rate limits the admin's files count against.</p>
+<h2 id="the-first-administrator">The first administrator</h2>
+<p>A new instance has no users. The image makes the first administrator with <code>fluentcms user create</code>, run with the same settings as the instance and, on SQLite, the same <code>/data</code> volume (see <a href="#migrate-before-the-host-starts">commands of the image</a>). The password is read from standard input, never from an argument, so pass <code>-i</code> and write it to the command, or pass <code>-it</code>, leave out <code>--password-stdin</code> and type it twice at the prompt, which does not echo it:</p>
+<pre><code class="lang-bash">docker run --rm -v fluentcms-data:/data fluentcms fluentcms migrate
+docker run --rm -i -v fluentcms-data:/data fluentcms \
+  fluentcms user create --email ada@example.com --role &quot;Super Admin&quot; --password-stdin &lt; ada-password.txt
+</code></pre>
+<p>A command applies no migration, and the Super Admin role comes with the system migration, so a new database is migrated first, with <code>fluentcms migrate</code> or one start of the instance.</p>
+<p>The user is active, with the address as its user name, and signs in through the hosted login page at once. <code>user create</code> exists in the host only: over the Management API a user is invited, so that an API key alone never sets a password.</p>
+<p>An instance that is set up from its environment alone, with no step that runs a command, invites its first administrator instead, and an invitation is sent by someone who can manage users. The operator is a confidential client with the Super Admin role, registered from the environment:</p>
+<pre><code class="lang-bash">-e FluentCms__Clients__Applications__ops__Secret=&lt;from your secret store&gt;
+-e FluentCms__Clients__Applications__ops__Scopes__0=management
+-e &quot;FluentCms__Clients__Applications__ops__Roles__0=Super Admin&quot;
+</code></pre>
+<p>It gets a token with the client credentials grant at <code>/connect/token</code> (<code>grant_type=client_credentials</code>, <code>client_id=ops</code>, its secret, <code>scope=management</code>) and invites the first administrator with <code>POST /api/management/v1/invitations</code> <code>{ &quot;email&quot;: &quot;ada@example.com&quot;, &quot;roleIds&quot;: [&quot;&lt;id of Super Admin from GET /roles&gt;&quot;] }</code>. The invitation is emailed, so set up SMTP first. The person follows the link, picks a user name and a password on the hosted page, and signs in from then on through the hosted login page with any client registered with <code>RedirectUris</code>. Remove the operator's variables, or keep its secret in a secret store, once it is no longer needed.</p>
+<p>The Delivery API is closed until a role allows reading: create a role with <code>content.{type}.read</code> and a Delivery key bound to it with <code>POST /api/management/v1/api-keys</code> <code>{ &quot;name&quot;, &quot;class&quot;: &quot;delivery&quot;, &quot;roleId&quot; }</code>, or with <code>fluentcms apikey create --name site --class delivery --role &lt;role&gt;</code>, or grant those permissions to the site's Public role for anonymous reads.</p>
+<h2 id="single-sign-on">Single sign-on</h2>
+<p>Admin users can sign in with Microsoft Entra ID, Okta, Keycloak or any other OpenID Connect provider, configured from the environment. Register the image's public address followed by <code>/account/sso/{name}</code> as the redirect URI at the provider, such as <code>https://cms.example.com/account/sso/corp</code>; with <code>FluentCms__PublicOrigin</code> set, the instance sends exactly that. For Entra ID:</p>
+<pre><code class="lang-bash">-e FluentCms__Sso__Providers__corp__Preset=EntraId
+-e FluentCms__Sso__Providers__corp__TenantId=&lt;directory id&gt;
+-e FluentCms__Sso__Providers__corp__ClientId=&lt;application id&gt;
+-e FluentCms__Sso__Providers__corp__ClientSecret=&lt;from your secret store&gt;
+-e FluentCms__Sso__Providers__corp__DefaultRole=Author
+-e FluentCms__Sso__Providers__corp__RoleMappings__0__Group=&lt;object id of the admins group&gt;
+-e &quot;FluentCms__Sso__Providers__corp__RoleMappings__0__Role=Super Admin&quot;
+</code></pre>
+<p>Okta takes <code>Preset=Okta</code> and <code>Domain</code> (with <code>AuthorizationServerId</code> for a custom authorization server), Keycloak <code>Preset=Keycloak</code>, <code>BaseUrl</code> and <code>Realm</code>, and any other provider <code>Authority</code>. A first sign-in creates the user with <code>DefaultRole</code> and the roles its groups map to, and those mapped roles follow the groups at every sign-in; a mapping that names Super Admin, as above, gives the first administrator without an invitation. <code>FluentCms__Sso__DisableLocalLogin=true</code> hides the password form and refuses password sign-ins; invited users then accept their invitation through the provider, whose address for them must be the one invited. <code>LinkExistingUsers=true</code> on a provider links an existing user at its first sign-in through it when the token says the address is verified. A provider's own multi-factor claim counts for a role that requires two-factor only with <code>TrustMfaClaim=true</code> on that provider. See <a href="host-configuration.html#single-sign-on">single sign-on</a> for every setting.</p>
+<h2 id="the-api-description">The API description</h2>
+<p>The image serves no OpenAPI document and no Scalar UI, because the document names every content type, field, component and block of the schema to anyone who can reach it, whatever that caller may read. <code>FluentCms__OpenApi__Enabled=true</code> serves the document of the instance at <code>/openapi/v1.json</code> and the Scalar UI at <code>/scalar/</code>, which is handy on a private network or while evaluating. Before exposing them more widely, put them behind an authorization policy: a host of your own built on <code>AddFluentCms()</code> does that with <code>app.MapFluentCmsOpenApi().RequireAuthorization(&quot;docs&quot;)</code>, and with the image, keep them off or limit who reaches those paths at the proxy. See <a href="host-configuration.html#openapi-and-the-scalar-ui">OpenAPI and the Scalar UI</a>.</p>
+<h2 id="before-production">Before production</h2>
+<ul>
+<li><strong>TLS.</strong> The authorization server, and so sign-in, answers HTTPS only, and the image listens on plain HTTP. Put it behind a proxy that ends TLS and forward the scheme with <code>FluentCms__ReverseProxy__ForwardedHeaders__Enabled=true</code> and the proxy's address in <code>FluentCms__ReverseProxy__ForwardedHeaders__KnownProxies__0</code> or its network in <code>KnownNetworks__0</code>; see <a href="reverse-proxy.html">reverse proxy</a>.</li>
+<li><strong>Public address.</strong> Set <code>FluentCms__PublicOrigin</code> to the address users reach the instance at, such as <code>https://cms.example.com</code>, with the path base when there is one. Password reset and invitation links and the issuer are then built from it, and tokens issued before it was set stop working; without it they follow the request's host, so a request with a forged <code>Host</code> header gets a link to the attacker's host emailed to a real user. That is why the host refuses to start without it (<code>FCMS1105</code>) unless <code>FluentCms__Security__AllowRequestOrigin=true</code>.</li>
+<li><strong>Host names.</strong> Set <code>AllowedHosts</code> to the host names of the instance, such as <code>AllowedHosts=cms.example.com;localhost</code>, so that the instance answers no other host and a proxy's <code>X-Forwarded-Host</code> is applied only for those. Keep <code>localhost</code> in the list, or the <code>HEALTHCHECK</code>, which calls <code>localhost</code>, is turned away with 400.</li>
+<li><strong>Health probes.</strong> <code>/health/live</code> and <code>/health/ready</code> answer without credentials, because the <code>HEALTHCHECK</code> and an orchestrator's probes call them. They never look up an API key and are limited per client address, apart from the API (<code>FluentCms__RateLimits__Health__PermitLimit</code>, 1200 a minute, far above what an orchestrator sends), so a flood of probes stays cheap. Still let only the orchestrator and the load balancer reach <code>/health</code> where you can, for example with a rule at the proxy or a network policy; the <code>HEALTHCHECK</code> calls <code>localhost</code> inside the container and needs no route from outside.</li>
+<li><strong>Signing key.</strong> Mount a PKCS#12 (<code>.pfx</code>) file with an RSA key read-only, such as <code>-v ./certs:/certs:ro</code>, and set <code>FluentCms__Security__SigningCertificate__Path=/certs/signing.pfx</code> and <code>FluentCms__Security__SigningCertificate__Password</code> from your secret store. Drop <code>FluentCms__Security__AllowGeneratedSigningKey</code> from an evaluation setup, so that settings that lose the certificate stop the host (<code>FCMS1102</code>) instead of falling back to the generated key. To replace the certificate without signing anyone out, mount both and give the old one as <code>FluentCms__Security__PreviousSigningCertificates__0__Path</code> and <code>__0__Password</code>, and follow <a href="host-configuration.html#rotating-the-token-keys">rotating the token keys</a>.</li>
+<li><strong>Key ring.</strong> The Data Protection key ring protects the generated keys, the sign-in cookie, reset tokens and the secret settings, such as an AI provider's API key, and is kept in the database, so a reader of the database could forge a sign-in. Mount a second PKCS#12 file with an RSA key and set <code>FluentCms__DataProtection__Certificate__Path=/certs/ring.pfx</code> and <code>FluentCms__DataProtection__Certificate__Password</code> from your secret store; the ring is then encrypted for that certificate, and <code>FluentCms__Security__AllowUnencryptedKeyRing</code> can go. Keys written before stay readable. The protection of the secret settings is only as strong as the ring: without the certificate the ring is unencrypted in the same database. Keep the old certificate when you replace it, since losing the ring or that certificate loses every secret setting. To replace it, mount both and give the old one as <code>FluentCms__DataProtection__PreviousCertificates__0__Path</code> and <code>__0__Password</code>, which only reads the keys it protected, and follow <a href="host-configuration.html#replacing-the-key-ring-certificate">replacing the key ring certificate</a>: restart every instance, wait until a key made after the change is the default, run <code>fluentcms keyring reprotect</code> with the same variables and check that the key it names is that one, and remove the old certificate once it ends with 0; the image given only the new certificate cannot read the older keys, and the command ends with <code>FCMS3308</code>. The startup report lists <code>data-protection-previous-certificates</code> while one is set. Replacing the certificate does not rotate the keys already in the ring, so a certificate whose private key may have leaked is not kept as a previous one: see <a href="host-configuration.html#replacing-the-key-ring-certificate">the guide</a> for that case and what it loses. With Azure Key Vault, keep the certificate there and let the platform mount it as that file, such as the Secrets Store CSI driver on AKS or a secret volume on Azure Container Apps. To wrap the ring with a Key Vault key instead, build a host of your own on <code>AddFluentCms</code> with <code>ProtectKeysWithAzureKeyVault</code>, as <a href="host-configuration.html#authorization-server">the authorization server</a> shows.</li>
+<li><strong>Email.</strong> Set <code>FluentCms__Email__Smtp__Host</code>, <code>__Port</code>, <code>__UserName</code>, <code>__Password</code> and <code>__From</code>; without them invitations and password resets fail with <code>FCMS3008</code>.</li>
+<li><strong>Several instances.</strong> The image keeps the Delivery output cache and the member mail limit, one mail a minute of each kind to an address, in memory, one of each per instance. Behind a load balancer, a publish then evicts the copies of one instance, and the others serve theirs until <code>FluentCms__Delivery__Cache__OutputCacheDuration</code> runs out; and each instance sends an address its own mail. To run several, build a host of your own on <code>AddFluentCms</code> that registers a shared <code>IOutputCacheStore</code> and a shared <code>IDistributedCache</code>, such as Redis (<a href="host-configuration.html#provider-slots">provider slots</a>). Once email is set up, the startup report lists <code>member-mail-limit-per-instance</code> while the mail limit is per instance; one instance needs neither.</li>
+</ul>
+<p>Together, behind a proxy that ends TLS:</p>
+<pre><code class="lang-bash">docker run -d --name fluentcms -p 8080:8080 -v fluentcms-data:/data -v ./certs:/certs:ro \
+  -e FluentCms__PublicOrigin=https://cms.example.com \
+  -e &quot;AllowedHosts=cms.example.com;localhost&quot; \
+  -e FluentCms__ReverseProxy__ForwardedHeaders__Enabled=true \
+  -e FluentCms__ReverseProxy__ForwardedHeaders__KnownProxies__0=&lt;address of the proxy&gt; \
+  -e FluentCms__Security__SigningCertificate__Path=/certs/signing.pfx \
+  -e FluentCms__Security__SigningCertificate__Password=&lt;from your secret store&gt; \
+  -e FluentCms__DataProtection__Certificate__Path=/certs/ring.pfx \
+  -e FluentCms__DataProtection__Certificate__Password=&lt;from your secret store&gt; \
+  -e FluentCms__Email__Smtp__Host=smtp.example.com \
+  -e &quot;FluentCms__Email__Smtp__From=FluentCMS &lt;cms@example.com&gt;&quot; \
+  fluentcms
+</code></pre>
+<p>The startup report, logged at start and served at <code>GET /api/management/v1/system/diagnostics</code>, lists each of these while it is still a default or lifted by an opt-in. Keep the database and its backups as secrets all the same: they still hold the key that encrypts codes and refresh tokens, and the sessions.</p>
+<h2 id="other-databases">Other databases</h2>
+<p><code>FluentCms__Database__Provider=PostgreSql</code> or <code>SqlServer</code> with <code>ConnectionStrings__FluentCms</code> runs on that server. Those providers do not migrate on start by default, so apply the migrations before the host starts, with <code>fluentcms migrate</code> (below) or with <code>FluentCms__Database__MigrateOnStartup=true</code> on one instance. On SQL Server the system migrations turn <code>READ_COMMITTED_SNAPSHOT</code> on unless it is on already, as on Azure SQL Database. That needs <code>ALTER</code> permission on the database, and it disconnects the database's other sessions once (<a href="decisions/0005-sql-server-read-committed-snapshot.html">ADR 0005</a>). They never create content tables from the schema on start: with <code>FLUENTCMS_SCHEMA</code> or <code>FLUENTCMS_SAMPLE</code>, run <code>fluentcms schema apply</code> after <code>fluentcms migrate</code> (<a href="#apply-a-schema-file">below</a>), and a host that starts before it stops with <code>FCMS1301</code>, which names the command. PostgreSQL 15 and SQL Server 2019 and 2025 are tested providers (<a href="https://github.com/fluentcms/FluentCMS/issues/2711">#2711</a>). The webhooks and media plugins hold a migration set for each of these providers (<a href="plugin-migrations.html">plugin migrations</a>).</p>
+<h2 id="migrate-before-the-host-starts">Migrate before the host starts</h2>
+<p>The image runs the commands of the host as well as the host: arguments that start with <code>fluentcms</code> run that command and end the container with its exit code (0, 1 for a failure, 2 for bad usage), and nothing listens, runs jobs or seeds. An init container or a deploy step applies the migrations of every stream with the same image and settings as the host:</p>
+<pre><code class="lang-bash">docker run --rm \
+  -e FluentCms__Database__Provider=PostgreSql \
+  -e &quot;ConnectionStrings__FluentCms=Host=db;Database=fluentcms;Username=fluentcms;Password=&lt;from your secret store&gt;&quot; \
+  fluentcms fluentcms migrate
+</code></pre>
+<p><code>fluentcms migrate --check</code> lists what is pending and exits with 1 when anything is, which suits a readiness gate. <code>fluentcms migrations list</code> shows the applied and pending migrations of each stream, and <code>fluentcms migrations script --idempotent --output /out/migrate.sql</code> writes the SQL for a database that only an administrator may change (PostgreSQL and SQL Server; mount <code>/out</code>). The host's logs go to standard output with the command's output, so set <code>Logging__Console__LogToStandardErrorThreshold=Trace</code> to keep them apart. A command needs none of the Production settings of the host above, since it serves nothing. With <code>FluentCms:Admin:Enabled</code> true, a command also runs the admin's checks, since it is built with the host's settings: a wrong admin setting or address stops it with <code>FCMS1101</code>, and a missing app, manifest or <code>index.html</code> with <code>FCMS1103</code>. Instances that migrate one database at once apply each migration once, but on SQL Server the first migration of a new database turns <code>READ_COMMITTED_SNAPSHOT</code> on, which disconnects the database's other sessions, so a second run that waits meanwhile fails and succeeds when it runs again: run one migrate step per deploy, or let it restart. A run that waits for another's migrations logs a warning after 30 seconds and fails after 15 minutes, naming the lock (<a href="content-migrations.html#the-migrations-lock-on-sql-server-and-postgresql">the migrations lock on SQL Server and PostgreSQL</a>). In Kubernetes:</p>
+<pre><code class="lang-yaml">initContainers:
+  - name: migrate
+    image: fluentcms
+    args: [&quot;fluentcms&quot;, &quot;migrate&quot;]
+    envFrom:
+      - secretRef:
+          name: fluentcms-database
+</code></pre>
+<h3 id="a-migrations-lock-left-behind">A migrations lock left behind</h3>
+<p>On SQLite, a container killed while it applied migrations can leave EF's lock row in <code>__EFMigrationsLock</code>. The next start or <code>fluentcms migrate</code> then logs a warning (event id 9305) after 30 seconds and fails after 15 minutes, naming the row (<a href="content-migrations.html#the-migrations-lock-on-sqlite">the migrations lock on SQLite</a>). The image has no shell and no <code>sqlite3</code>, so stop every container that uses the volume, check that no <code>fluentcms migrate</code> runs on it, and delete the row from a throwaway container that mounts the volume:</p>
+<pre><code class="lang-bash">docker stop fluentcms
+docker run --rm -v fluentcms-data:/data alpine:3.20 \
+  sh -c 'apk add --no-cache sqlite &amp;&amp; sqlite3 /data/fluentcms.db &quot;DELETE FROM __EFMigrationsLock;&quot;'
+docker start fluentcms
+</code></pre>
+<p>If the next start then fails on a table or column that already exists, the interrupted migration was partly applied: restore the backup taken before the upgrade (<a href="backups.html">backups</a>).</p>
+<h2 id="administer-an-instance">Administer an instance</h2>
+<p>The same image runs the commands that administer the instance, as the system, with the origin <code>Cli</code> in the activity log:</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fluentcms apikey create --name &lt;name&gt; --class &lt;delivery\|preview\|management&gt; --role &lt;name&gt; [--site &lt;slug&gt;] [--types &lt;list&gt;] [--expires &lt;date&gt;]</code></td>
+<td>prints the new key once, alone on standard output</td>
+</tr>
+<tr>
+<td><code>fluentcms apikey list</code>, <code>fluentcms apikey revoke &lt;id&gt;</code></td>
+<td>lists the keys, revokes one</td>
+</tr>
+<tr>
+<td><code>fluentcms user create --email &lt;address&gt; --role &lt;name&gt; [--site &lt;slug&gt;] [--password-stdin]</code></td>
+<td>an active administrator (above)</td>
+</tr>
+<tr>
+<td><code>fluentcms user invite --email &lt;address&gt; --role &lt;name&gt; [--site &lt;slug&gt;]</code></td>
+<td>emails an invitation</td>
+</tr>
+<tr>
+<td><code>fluentcms user reset-password --email &lt;address&gt; [--password-stdin]</code></td>
+<td>emails a reset link, or sets the password read from standard input</td>
+</tr>
+<tr>
+<td><code>fluentcms user add-role --email &lt;address&gt; --role &lt;name&gt; [--site &lt;slug&gt;]</code></td>
+<td>gives a role</td>
+</tr>
+<tr>
+<td><code>fluentcms jobs list [--queue &lt;name&gt;] [--status &lt;status&gt;]</code>, <code>fluentcms jobs retry &lt;id&gt;</code></td>
+<td>lists the newest jobs, queues a dead-lettered one again</td>
+</tr>
+<tr>
+<td><code>fluentcms jobs run &lt;name&gt; [--inline]</code></td>
+<td>queues a run of a recurring job, or runs it in the command's process with one attempt</td>
+</tr>
+<tr>
+<td><code>fluentcms seed [--name &lt;seeder&gt;]</code></td>
+<td>runs the seeders that are not applied at their version</td>
+</tr>
+<tr>
+<td><code>fluentcms settings reprotect</code></td>
+<td>protects every stored secret setting again under the default key of the key ring and names that key's id, before an older ring key or certificate is retired (see <a href="#before-production">before production</a>); a row it cannot unprotect and a protected value under a key the class does not read as a secret are left as they are and named (<code>FCMS3308</code>), and every row of an area no settings class registers is left with every value unchanged and named, failing only when it still needs an older key</td>
+</tr>
+<tr>
+<td><code>fluentcms keyring reprotect</code></td>
+<td>does the same for every stored value Data Protection protects in place, the secret settings by that pass, webhook secrets and headers and the media signing key, and counts the token keys still under an older ring key, which leave it by rotation; a value it cannot unprotect is left as it is and named by table and id, and anything left ends it with <code>FCMS3308</code>; run it before removing a previous ring certificate (see <a href="host-configuration.html#replacing-the-key-ring-certificate">replacing the key ring certificate</a>)</td>
+</tr>
+<tr>
+<td><code>fluentcms keys list</code></td>
+<td>lists the token keys of the authorization server with their states and dates, and the configured signing certificates by thumbprint and validity</td>
+</tr>
+<tr>
+<td><code>fluentcms keys rotate [--use sig\|enc]</code></td>
+<td>makes the next signing and encryption key, which signs or encrypts after <code>FluentCms__Security__KeyRotation__PublishLead</code>, so nobody is signed out (see <a href="host-configuration.html#rotating-the-token-keys">rotating the token keys</a>)</td>
+</tr>
+<tr>
+<td><code>fluentcms keys revoke [--use sig\|enc] --force</code></td>
+<td>for a key that may have leaked: retires every token key at once, makes new ones, and revokes every token and session, so everyone signs in again; changes nothing without <code>--force</code> (<code>FCMS3391</code>); restart every instance after it (see <a href="host-configuration.html#revoking-the-token-keys">revoking the token keys</a>)</td>
+</tr>
+<tr>
+<td><code>fluentcms media sanitize-svg [--dry-run]</code></td>
+<td>sanitises every stored SVG of the media libraries again with the current pass and replaces each whose bytes change as a replace of its file does, with a new key, size, checksum and version and a replaced event; <code>--dry-run</code> lists them by site, id and file name and changes nothing; an SVG over the site's <code>maxSvgFileSize</code>, or one the pass no longer takes, is named and left, and the command then ends with <code>FCMS3309</code>; checksums and the <code>v</code> of the URLs change, and a CDN serves the old bytes under an old <code>v</code> until its copy expires (see <a href="src/plugins/FluentCMS.Plugins.Media/README.html">the media plugin</a>)</td>
+</tr>
+</tbody>
+</table>
+<p>List commands print a table, and one line of JSON in the shape of the Management API with <code>--json</code>. The invitation and reset emails link to <code>FluentCms__PublicOrigin</code>, which these commands need (<code>FCMS3354</code> otherwise). Set <code>Logging__Console__LogToStandardErrorThreshold=Trace</code> so that standard output holds only what the command prints, such as the key of <code>apikey create</code>. What a command writes to the activity log reaches it through the outbox, which a running instance delivers.</p>
+<p>The <code>fluentcms</code> tool runs <code>apikey</code>, <code>user invite</code>, <code>user add-role</code>, <code>jobs list</code> and <code>jobs retry</code> against a running instance too, with <code>--url https://cms.example.com</code> and a management API key in <code>FLUENTCMS_TOKEN</code> (or <code>--token</code>, which a process list shows for as long as the command runs). They call the Management API as that key, so a key without the permission is refused with the API's problem and exit code 1. Every command with <code>--url</code> warns with <code>FCMS3363</code> when the key goes over plain http to another machine, and a usage error never repeats the value after <code>--token</code>; the tool reads no <code>@file</code> response file, so put the key in <code>FLUENTCMS_TOKEN</code> rather than in one. Ctrl+C cancels such a command, which then has 10 seconds to clean up: an export removes the file it was writing, and <code>mcp</code> ends its session.</p>
+<p><code>fluentcms mcp --url https://cms.example.com</code> is a proxy from standard input and output to the instance's <code>/mcp</code>, for an MCP client that speaks stdio only; a refused key ends it with <code>FCMS3362</code> on standard error. It runs for the whole session of the editor, so give it the key in the <code>env</code> of the client's configuration rather than in <code>--token</code>, which would stay in the process list all that time:</p>
+<pre><code class="lang-json">{
+  &quot;mcpServers&quot;: {
+    &quot;fluentcms&quot;: {
+      &quot;command&quot;: &quot;fluentcms&quot;,
+      &quot;args&quot;: [&quot;mcp&quot;, &quot;--url&quot;, &quot;https://cms.example.com&quot;],
+      &quot;env&quot;: { &quot;FLUENTCMS_TOKEN&quot;: &quot;fcms_mk_...&quot; }
+    }
+  }
+}
+</code></pre>
+<p>The configuration file then holds the key, so keep it out of source control, or use the client's own way to read a secret into <code>env</code> where it has one.</p>
+<h2 id="apply-a-schema-file">Apply a schema file</h2>
+<p>With <code>FLUENTCMS_SCHEMA</code> or <code>FLUENTCMS_SAMPLE</code> the content types are data, so they have no migrations. <code>fluentcms schema apply</code>, run after <code>fluentcms migrate</code> with the same image and settings, compares the schema with the content tables, applies the difference and records the schema in the schema history; when nothing differs it changes nothing and exits with 0. It is what records the schema history for these hosts, the first row of a new database too: <code>fluentcms migrate</code> and a start leave the newest row as it is, so the next <code>schema apply</code> still sees what a new schema removes or renames. It refuses while the system or a plugin stream has a pending migration (<code>FCMS3336</code>), which is why it runs second:</p>
+<pre><code class="lang-yaml">initContainers:
+  - name: migrate
+    image: fluentcms
+    args: [&quot;fluentcms&quot;, &quot;migrate&quot;]
+    envFrom:
+      - secretRef:
+          name: fluentcms-database
+  - name: schema-apply
+    image: fluentcms
+    args: [&quot;fluentcms&quot;, &quot;schema&quot;, &quot;apply&quot;]
+    env:
+      - name: FLUENTCMS_SCHEMA
+        value: /config/schema.json
+    envFrom:
+      - secretRef:
+          name: fluentcms-database
+    volumeMounts:
+      - name: schema
+        mountPath: /config
+        readOnly: true
+</code></pre>
+<p>A new type, field or index is applied, and so is a renamed field that lists its old name in <code>formerNames</code>, which keeps its values, its columns in a component and the references <code>cms_reference</code> keeps under its path. A required field added to a table with rows gets an empty value in them: <code>''</code> for text, the empty document for rich text. A change that loses data, such as a removed type or field or a changed field type, is listed and refused with <code>FCMS3337</code>, and nothing is applied, unless <code>--allow-destructive</code> is given. So is a renamed field whose values are kept in JSON under its old name: a field of a block, or of a component that is repeated or sits in a block. The tables of a plugin are not a removed type's: a plugin that the image does not hold, or that the host no longer adds, keeps its tables while the database has its history table <code>cms_{plugin}__migrations</code>, and the run lists them under <code>Left alone:</code>. The operations of a run are one transaction, so a database that refuses one keeps none (<code>FCMS3339</code>); on SQLite a table rebuild commits what came before it, which the next run then leaves out, and runs started together apply each operation once.</p>
+<p><code>--dry-run</code> prints the operations and applies nothing, and exits with 1 when the run would be refused. <code>--script --output /out/schema.sql</code> writes the SQL for the database as it is now and applies nothing, for a database that only an administrator may change; the next <code>fluentcms schema apply</code> finds nothing to do and records the schema, and after a script with a change that loses data it needs <code>--allow-destructive</code> too. A host built with content migrations of its own is refused with <code>FCMS3335</code>, since its content tables belong to those migrations.</p>
+<p>For local development, <code>compose.yaml</code> at the root of the repository runs PostgreSQL and MinIO at the versions the tests use; see <a href="CONTRIBUTING.html#local-development">Local development</a>.</p>
+<h2 id="compose-with-postgresql-and-minio">Compose with PostgreSQL and MinIO</h2>
+<p><code>src/FluentCMS.Host/compose.yaml</code> runs the image on PostgreSQL 15, with its media in a MinIO bucket and the Blog sample, set up from the environment alone. Its services:</p>
+<ul>
+<li><code>postgres</code>, with its data in the volume <code>postgres</code> and a health check.</li>
+<li><code>minio</code>, with its data in the volume <code>minio</code>, and <code>minio-init</code>, which makes the bucket <code>fluentcms-media</code> and a MinIO user allowed that bucket only, and ends. The host signs its requests with that user, not the root user.</li>
+<li><code>migrate</code>, which runs <code>fluentcms migrate</code>, and then <code>schema-apply</code>, which runs <code>fluentcms schema apply</code>, with the image and the database settings of the host. The image runs one command per container and has no shell, so they are two services. Each ends, and applies nothing when nothing is pending, so every <code>up</code> runs them.</li>
+<li><code>cms</code>, the host, which starts once <code>migrate</code> and <code>schema-apply</code> have ended with 0, <code>minio-init</code> has made the bucket, and <code>postgres</code> and <code>minio</code> are healthy. It listens on <code>http://localhost:8080</code>, on the machine's loopback address only.</li>
+</ul>
+<p>The passwords and keys come from <code>.env</code> beside the compose file, which <code>.gitignore</code> keeps out of the repository. Copy <code>.env.example</code>, fill in every empty value, and start from that directory:</p>
+<pre><code class="lang-bash">cd src/FluentCMS.Host
+cp .env.example .env
+docker compose up -d --build
+</code></pre>
+<p><code>docker compose</code> refuses to start while a value is missing or empty, and names it. The example names the two opt-ins of an evaluation, <code>FLUENTCMS_ALLOW_GENERATED_SIGNING_KEY</code> and <code>FLUENTCMS_ALLOW_UNENCRYPTED_KEY_RING</code>, commented out, so a copy of it lifts no refusal: the host stops with <code>FCMS1102</code> and <code>FCMS1106</code> until you mount the certificates of <a href="#before-production">before production</a> or, to evaluate, uncomment both. The public origin is <code>https://localhost</code> and <code>AllowedHosts</code> is <code>localhost</code> unless <code>FLUENTCMS_PUBLIC_ORIGIN</code> and <code>FLUENTCMS_ALLOWED_HOSTS</code> say otherwise. The admin is served at <code>/admin/</code>, with its client registered for that origin, unless <code>FluentCms__Admin__Enabled: &quot;false&quot;</code> is added to the environment of <code>cms</code> (<a href="#the-admin">the admin</a>); its sign-in, like every one, waits for https. <code>GET http://localhost:8080/health/ready</code> answers <code>Healthy</code> once the database, the job runner and the bucket (<code>media-storage</code>) answer. PostgreSQL takes its password when it creates its volume, so a changed <code>FLUENTCMS_POSTGRES_PASSWORD</code> needs <code>docker compose down -v</code>, which deletes the data too.</p>
+<p>To run the published image instead of building one, set <code>FLUENTCMS_IMAGE=ghcr.io/fluentcms/fluentcms:1.0.0-preview.3</code> in <code>.env</code> and start without a build; <code>migrate</code>, <code>schema-apply</code> and <code>cms</code> all run it:</p>
+<pre><code class="lang-bash">docker compose pull
+docker compose up -d --no-build
+</code></pre>
+<p>Make the first administrator and a deploy key with the image while the services run. <code>--no-deps</code> keeps <code>run</code> from running <code>migrate</code> and the other steps again. The key is printed alone on standard output:</p>
+<pre><code class="lang-bash">docker compose run --rm -T --no-deps cms fluentcms user create --email ada@example.com --role &quot;Super Admin&quot; --password-stdin &lt; ada-password.txt
+docker compose run --rm -T --no-deps cms fluentcms apikey create --name deploy --class management --role &quot;Super Admin&quot;
+</code></pre>
+<p>The key works over plain http at once. Signing in on the hosted pages needs https, so it waits for the proxy below. The <code>Compose</code> workflow in CI starts this file with throwaway values on every push to <code>main</code> and to a <code>feature/*</code> branch, signs an administrator in through the hosted pages with a proxy's forwarded headers, publishes an article through the Management API, reads it through the Delivery API, uploads an image that it reads back from MinIO, and, with nothing set about the admin, reads <code>/admin/</code> and <code>/admin/config.json</code> and signs the administrator in with the admin's client and PKCE. <strong>Actions → Compose → Run workflow</strong> with an image, such as <code>ghcr.io/fluentcms/fluentcms:1.0.0-preview.3</code>, runs the same test on the published image instead of a build. The <code>Publish</code> workflow runs it too, before a release and on the pull requests that change the packaging, on the image it built, loaded from the run's archive.</p>
+<p>What to change for production:</p>
+<ul>
+<li><strong>Certificates.</strong> Remove the two opt-ins from <code>.env</code>, mount the signing and key ring certificates into <code>cms</code> and set their paths and passwords, as <a href="#before-production">before production</a> shows.</li>
+<li><strong>Address and TLS.</strong> Put a proxy that ends TLS in front of <code>cms</code>, set <code>FLUENTCMS_PUBLIC_ORIGIN</code> to its https address and <code>FLUENTCMS_ALLOWED_HOSTS</code> to its host name with <code>localhost</code>, and forward the scheme (<a href="reverse-proxy.html">reverse proxy</a>).</li>
+<li><strong>Content types.</strong> Replace <code>FLUENTCMS_SAMPLE: blog</code> in <code>x-host-environment</code> with <code>FLUENTCMS_SCHEMA</code> and mount the schema file into <code>migrate</code>, <code>schema-apply</code> and <code>cms</code>, since each of them loads it. A change that loses data stops <code>schema-apply</code> with <code>FCMS3337</code>, and <code>cms</code> then does not start; add <code>--allow-destructive</code> to its command only for that run.</li>
+<li><strong>Storage.</strong> For S3 or another managed service, drop <code>minio</code> and <code>minio-init</code> and set the <code>FluentCms__Media__S3__*</code> keys of <code>cms</code> to its bucket and an access key limited to it.</li>
+<li><strong>Email, backups and the image.</strong> Set the SMTP keys, back up the database with <code>pg_dump</code> (<a href="backups.html">backups</a>; <code>fluentcms backup</code> refuses on PostgreSQL) and the bucket with the tools of its service, and set <code>FLUENTCMS_IMAGE</code> to the published image at a version, or to an image of your registry with its tag.</li>
+</ul>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/docker.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

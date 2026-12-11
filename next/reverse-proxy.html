@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Reverse proxy and sub-path hosting | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Reverse proxy and sub-path hosting | FluentCMS ">
+      
+      
+      <link rel="icon" href="resources/icon.png">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:navrel" content="toc.html">
+      <meta name="docfx:tocrel" content="guides/toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/reverse-proxy.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="index.html">
+            <img id="logo" class="svg" src="resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="reverse-proxy-and-sub-path-hosting">Reverse proxy and sub-path hosting</h1>
+
+<p>A FluentCMS host often sits behind a proxy that ends TLS, a CDN, or a path prefix such as <code>/cms</code>. <code>app.UseFluentCms()</code> handles all of it from the <code>FluentCms:ReverseProxy</code> section, in this order, before anything else in the pipeline: forwarded headers, the path base, HSTS, the HTTPS redirect. A host does not call <code>UseForwardedHeaders</code>, <code>UsePathBase</code>, <code>UseHsts</code> or <code>UseHttpsRedirection</code> itself.</p>
+<h2 id="options">Options</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PathBase</code></td>
+<td>none</td>
+<td>The path the host is served under, such as <code>/cms</code>. A leading slash, no trailing one.</td>
+</tr>
+<tr>
+<td><code>ForwardedHeaders:Enabled</code></td>
+<td><code>false</code></td>
+<td>Reads the <code>X-Forwarded-*</code> headers of a trusted proxy.</td>
+</tr>
+<tr>
+<td><code>ForwardedHeaders:ForwardFor</code></td>
+<td><code>true</code></td>
+<td><code>X-Forwarded-For</code> sets the client address.</td>
+</tr>
+<tr>
+<td><code>ForwardedHeaders:ForwardProto</code></td>
+<td><code>true</code></td>
+<td><code>X-Forwarded-Proto</code> sets the scheme.</td>
+</tr>
+<tr>
+<td><code>ForwardedHeaders:ForwardHost</code></td>
+<td><code>false</code></td>
+<td><code>X-Forwarded-Host</code> sets the host, when the host is in <code>AllowedHosts</code>.</td>
+</tr>
+<tr>
+<td><code>ForwardedHeaders:KnownProxies</code></td>
+<td>none</td>
+<td>Addresses of the proxies to trust, written in full (<code>10.0.0.1</code>, not <code>10.1</code>).</td>
+</tr>
+<tr>
+<td><code>ForwardedHeaders:KnownNetworks</code></td>
+<td>none</td>
+<td>Networks to trust, in CIDR notation with a full address (<code>10.0.0.0/8</code>).</td>
+</tr>
+<tr>
+<td><code>ForwardedHeaders:ForwardLimit</code></td>
+<td><code>1</code></td>
+<td>How many proxies in a row may add an entry to <code>X-Forwarded-For</code>.</td>
+</tr>
+<tr>
+<td><code>HttpsRedirection:Enabled</code></td>
+<td><code>false</code></td>
+<td>Redirects http requests to https.</td>
+</tr>
+<tr>
+<td><code>HttpsRedirection:Port</code></td>
+<td>none</td>
+<td>The port of the https address in the redirect, such as <code>443</code>. Left out, the framework reads <code>HTTPS_PORT</code> or <code>ASPNETCORE_HTTPS_PORT</code>, then the https address of the server, and redirects nowhere when it finds none, as behind a proxy.</td>
+</tr>
+<tr>
+<td><code>Hsts:Enabled</code></td>
+<td>on outside Development</td>
+<td>Sends <code>Strict-Transport-Security</code> on https responses.</td>
+</tr>
+<tr>
+<td><code>Hsts:MaxAge</code></td>
+<td>30 days</td>
+<td>The <code>max-age</code> of the header.</td>
+</tr>
+<tr>
+<td><code>Hsts:IncludeSubDomains</code></td>
+<td><code>false</code></td>
+<td>Adds <code>includeSubDomains</code>.</td>
+</tr>
+<tr>
+<td><code>Hsts:Preload</code></td>
+<td><code>false</code></td>
+<td>Adds <code>preload</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>With no proxy and no network listed, only the loopback addresses are trusted, which is the framework's default. A proxy that is not on the list is ignored: its headers change nothing, and the address the host sees is the proxy's. Listing <code>0.0.0.0/0</code> trusts every caller, which lets any client choose its own address and scheme, and the startup report names it as an insecure default.</p>
+<p>The client address matters beyond logs: the rate limits partition by it, so a host behind a proxy without forwarded headers puts every caller in one partition. A request that carries <code>X-Forwarded-For</code> or <code>X-Forwarded-Proto</code> from an address the host does not trust (any address while forwarded headers are off) is logged as a warning (event id 9133) naming the address, once per address for the first four addresses of the process, and the startup report lists <code>forwarded-headers-untrusted</code> with those addresses from then on. A client that reaches the host directly and sends the headers itself is reported the same way, because the host cannot tell it from a proxy: list an address only once you have confirmed it is the instance's own proxy, and otherwise close the route that reaches the host around the proxy, since trusting it would let that caller choose its own address and scheme.</p>
+<h2 id="host-names-and-the-public-origin">Host names and the public origin</h2>
+<p>Host filtering (<code>AllowedHosts</code>) runs before the forwarded headers and checks the <code>Host</code> the proxy sent. With <code>ForwardHost</code> on, <code>X-Forwarded-Host</code> is therefore applied only for a host in <code>AllowedHosts</code>, and one outside it is ignored, so a forwarded host cannot get past host filtering. With <code>AllowedHosts</code> at <code>*</code> or unset, any forwarded host is applied.</p>
+<p>With the multi-site plugin, the host name decides the site of a request that names none. A proxy that replaces <code>Host</code> with an internal name must forward the original one, with <code>ForwardHost</code> on, and <code>AllowedHosts</code> lists both the name the proxy sends and the host names of the sites.</p>
+<p>Set <code>FluentCms:PublicOrigin</code> to the address users reach the instance at, such as <code>https://cms.example.com</code>, so that password reset and invitation links and the issuer do not depend on the host at all; see <a href="host-configuration.html#public-origin">public origin</a>. Its path is empty or <code>PathBase</code>, which is added when it is left out.</p>
+<p>Environment variables use <code>__</code>, for example <code>FluentCms__ReverseProxy__ForwardedHeaders__Enabled=true</code>. ASP.NET Core adds its own forwarded headers middleware when <code>ASPNETCORE_FORWARDEDHEADERS_ENABLED</code> is set, and that trusts every address; leave it unset and use the options above.</p>
+<h2 id="tls-and-the-redirect">TLS and the redirect</h2>
+<p>When the proxy ends TLS, every request reaches the host as http. Turn on <code>ForwardedHeaders</code> with <code>ForwardProto</code> so the host sees https, and either leave <code>HttpsRedirection</code> off and let the proxy redirect, or turn it on once the scheme is forwarded. Turning the redirect on without forwarding the scheme redirects every request, including the ones that came in over https, in a loop. Paths under <code>/health</code>, which hold <code>/health/live</code> and <code>/health/ready</code>, are never redirected, since the image's <code>HEALTHCHECK</code> and an orchestrator's probes call the container's own http port. The startup report lists the redirect being off outside Development as an insecure default, so a proxy that redirects for the host is a known and visible choice.</p>
+<p>HSTS is sent only on https responses, so it needs the forwarded scheme as well. Browsers remember it for <code>MaxAge</code>: start short, and set <code>Preload</code> only when <code>IncludeSubDomains</code> is on, the age is at least a year, and the whole domain is ready to stay on https.</p>
+<h2 id="sub-path-hosting">Sub-path hosting</h2>
+<p>Set <code>PathBase</code> and keep the prefix when the proxy forwards the request:</p>
+<pre><code class="lang-bash">FluentCms__ReverseProxy__PathBase=/cms
+</code></pre>
+<p>Every route of FluentCMS is then under it (<code>/cms/api/delivery/v1</code>, <code>/cms/api/management/v1</code>, <code>/cms/connect</code>, <code>/cms/account</code>, <code>/cms/health/live</code>, and any group added later) and the same routes without the prefix answer a 404 problem. Routes the host maps itself, such as its own endpoints, <code>/openapi/v1.json</code>, <code>/scalar</code> or the media routes, are not held to it: they answer under the prefix and without it. Read under the prefix, the OpenAPI document names it in its server and in the URLs of the authorization server. A proxy that strips the prefix before forwarding does not need the option, but then the host cannot build links that include it, and <code>FluentCms:PublicOrigin</code> takes a path only when it is <code>PathBase</code>. Health probes that call the host directly must use the prefixed path.</p>
+<h2 id="nginx">Nginx</h2>
+<p>Nginx sets no forwarded headers by default:</p>
+<pre><code class="lang-nginx">location / {
+    proxy_pass http://127.0.0.1:5000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+</code></pre>
+<pre><code class="lang-json">{ &quot;FluentCms&quot;: { &quot;ReverseProxy&quot;: { &quot;ForwardedHeaders&quot;: { &quot;Enabled&quot;: true, &quot;KnownProxies&quot;: [&quot;127.0.0.1&quot;] } } } }
+</code></pre>
+<p>Sub-path: use <code>location /cms/</code> and <code>proxy_pass http://127.0.0.1:5000;</code> with no URI after the port, which keeps the prefix, and set <code>PathBase</code> to <code>/cms</code>. A <code>proxy_pass</code> with a trailing slash strips it.</p>
+<h2 id="caddy">Caddy</h2>
+<p><code>reverse_proxy</code> sends <code>X-Forwarded-For</code>, <code>X-Forwarded-Proto</code> and <code>X-Forwarded-Host</code> itself:</p>
+<pre><code class="lang-text">example.com {
+    reverse_proxy 127.0.0.1:5000
+}
+</code></pre>
+<p>Trust the address Caddy connects from, such as <code>127.0.0.1</code> or the container network, in <code>KnownProxies</code> or <code>KnownNetworks</code>. Sub-path: <code>handle /cms/* { reverse_proxy 127.0.0.1:5000 }</code> keeps the prefix (<code>handle_path</code> strips it), with <code>PathBase</code> set to <code>/cms</code>.</p>
+<h2 id="yarp">YARP</h2>
+<p>YARP adds <code>X-Forwarded-For</code>, <code>X-Forwarded-Proto</code>, <code>X-Forwarded-Host</code> and <code>X-Forwarded-Prefix</code> by default. Trust the address of the YARP host:</p>
+<pre><code class="lang-json">{ &quot;FluentCms&quot;: { &quot;ReverseProxy&quot;: { &quot;ForwardedHeaders&quot;: { &quot;Enabled&quot;: true, &quot;KnownNetworks&quot;: [&quot;10.0.0.0/8&quot;] } } } }
+</code></pre>
+<p>Sub-path: match <code>/cms/{**catch-all}</code> in the route without a <code>PathRemovePrefix</code> transform, so the prefix reaches the host, and set <code>PathBase</code> to <code>/cms</code>.</p>
+<h2 id="azure-front-door">Azure Front Door</h2>
+<p>Front Door sends <code>X-Forwarded-For</code>, <code>X-Forwarded-Proto</code> and <code>X-Forwarded-Host</code>, and <code>X-Azure-FDID</code> with the id of the profile. Its requests come from the <code>AzureFrontDoor.Backend</code> service tag, whose current ranges Microsoft publishes; put them in <code>KnownNetworks</code>. Anyone who can reach the origin directly could otherwise send those headers, so also restrict the origin to that tag, or reject requests whose <code>X-Azure-FDID</code> is not your profile in the proxy or a middleware of the host. If another proxy sits between Front Door and the host, add it to <code>KnownProxies</code> and raise <code>ForwardLimit</code> to the number of hops. Set <code>ForwardHost</code> only when the origin is meant to see the public host name.</p>
+<h2 id="cloudflare">Cloudflare</h2>
+<p>Cloudflare sends <code>X-Forwarded-For</code> (the client address first), <code>X-Forwarded-Proto</code>, <code>CF-Connecting-IP</code> and <code>CF-Visitor</code>; it keeps the original <code>Host</code>, so <code>ForwardHost</code> stays off. Cloudflare publishes its ranges at <code>https://www.cloudflare.com/ips/</code>; put them in <code>KnownNetworks</code>:</p>
+<pre><code class="lang-json">{ &quot;FluentCms&quot;: { &quot;ReverseProxy&quot;: { &quot;ForwardedHeaders&quot;: { &quot;Enabled&quot;: true, &quot;KnownNetworks&quot;: [&quot;173.245.48.0/20&quot;, &quot;103.21.244.0/22&quot;] } } } }
+</code></pre>
+<p>Those two are the first entries of the published list, not the whole list. With a proxy of your own between Cloudflare and the host, add that proxy to <code>KnownProxies</code> and set <code>ForwardLimit</code> to <code>2</code>. A host reachable only through Cloudflare should also refuse other callers at the firewall.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/reverse-proxy.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

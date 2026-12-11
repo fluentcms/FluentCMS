@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>FluentCMS.Cli | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="FluentCMS.Cli | FluentCMS ">
+      
+      
+      <link rel="icon" href="../../resources/icon.png">
+      <link rel="stylesheet" href="../../public/docfx.min.css">
+      <link rel="stylesheet" href="../../public/main.css">
+      <meta name="docfx:navrel" content="../../toc.html">
+      <meta name="docfx:tocrel" content="../../guides/toc.html">
+      
+      <meta name="docfx:rel" content="../../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Cli/README.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../../index.html">
+            <img id="logo" class="svg" src="../../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="fluentcmscli">FluentCMS.Cli</h1>
+
+<p><code>fluentcms</code>, the command-line tool of <a href="https://github.com/fluentcms/FluentCMS">FluentCMS</a>. Inside a host's project it runs the host's own commands: <code>migrations add</code>, <code>migrate</code>, <code>schema apply</code>, <code>export</code> and <code>import</code>, <code>backup</code> and <code>restore</code>, <code>user create</code> and <code>apikey create</code>, <code>seed</code>, <code>settings reprotect</code> and <code>keyring reprotect</code>, <code>keys list</code>, <code>keys rotate</code> and <code>keys revoke</code>, <code>media sanitize-svg</code>, and <code>doctor</code>. Against a running instance, with <code>--url</code> and a management key in <code>FLUENTCMS_TOKEN</code>, it generates typed clients with <code>generate typescript</code> and <code>generate csharp</code>, imports a site, manages keys, users and jobs, and is a stdio proxy to the instance's MCP endpoint with <code>mcp</code>.</p>
+<p>A host made with <code>dotnet new fluentcms</code> pins the tool in <code>.config/dotnet-tools.json</code>, so <code>dotnet tool restore</code> installs it at the version of the host's packages:</p>
+<pre><code class="lang-bash">dotnet tool restore
+dotnet fluentcms migrations add Initial
+dotnet fluentcms migrate
+</code></pre>
+<p><code>generate csharp --namespace &lt;name&gt; --output &lt;folder&gt;</code> writes a file for each class into the folder and removes the files it wrote before and no longer generates. A folder holds the code of one namespace: a run with another <code>--namespace</code> neither removes nor writes over the files of the first, and is refused with <code>FCMS3381</code> when it would write one of them. Generate each namespace into a folder of its own, and to change the namespace of a folder, remove its generated files first. Two classes whose names differ in case alone would be one file where the file system ignores case, so the second type gets no class (<code>FCMS3376</code>) and no builder (<code>FCMS0100</code>), and files whose names differ in case alone are never written (<code>FCMS3380</code>).</p>
+<p><code>media sanitize-svg</code>, in the host project only, sanitises every stored SVG of the media plugin again with the current pass. With <code>--dry-run</code> it lists by site, id and file name the SVGs whose bytes would change, and changes nothing. Without it, each such SVG is replaced as a replace through the API does it: new bytes under a key of their own, a new size, checksum and version, and a replaced event for the Delivery copies and webhooks. When it ends it says that the checksums and the <code>v</code> of those assets' URLs changed, and that a CDN serves the old bytes under an old <code>v</code> until its copy expires (<code>FluentCms:Media:CacheControl</code>). An SVG the pass would not change is left alone, so a second run changes nothing. An SVG larger than the site's <code>maxSvgFileSize</code>, or one the pass no longer takes as an SVG, is left as it is and named, and the command then ends with <code>FCMS3309</code> and exit code 1; the <a href="https://github.com/fluentcms/FluentCMS/blob/main/src/plugins/FluentCMS.Plugins.Media/README.md">media plugin's README</a> has the details.</p>
+<p><a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/docker.md#administer-an-instance">Run with Docker</a> lists the commands, which the image runs too.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Cli/README.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
