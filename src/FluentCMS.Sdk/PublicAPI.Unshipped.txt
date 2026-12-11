@@ -2516,6 +2516,8 @@ FluentCMS.Schema.RichText.Equals(FluentCMS.Schema.RichText? other) -> bool
 FluentCMS.Schema.RichText.Json.get -> string!
 FluentCMS.Schema.RichText.RichText(string! json) -> void
 FluentCMS.Schema.RichTextAttribute
+FluentCMS.Schema.RichTextAttribute.Blocks.get -> System.Type![]?
+FluentCMS.Schema.RichTextAttribute.Blocks.set -> void
 FluentCMS.Schema.RichTextAttribute.RichTextAttribute() -> void
 FluentCMS.Schema.RichTextFormats
 FluentCMS.Schema.RichTextRenderOptions

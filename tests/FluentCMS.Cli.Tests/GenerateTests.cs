@@ -100,6 +100,7 @@ public sealed class GenerateTests(BlogInstance blog) : IClassFixture<BlogInstanc
         typeScript.ShouldContain("author?: fluentcms.Relation<Author, \"author\"> | null;");
         typeScript.ShouldContain("tags?: (fluentcms.Relation<Tag, \"tag\">)[] | null;");
         typeScript.ShouldContain("/** media, accepts image/* */\n    hero?: fluentcms.MediaReference | null;");
+        typeScript.ShouldContain("/** richText, localizable, blocks callout */\n    body?:");
         typeScript.ShouldContain("images?: (fluentcms.MediaReference)[] | null;");
         typeScript.ShouldContain("fallbacks?: { title?: string; slug?: string; body?: string; };");
         typeScript.ShouldContain("category?: \"news\" | \"opinion\" | \"video\" | null;");
@@ -113,6 +114,7 @@ public sealed class GenerateTests(BlogInstance blog) : IClassFixture<BlogInstanc
         csharp["Article.g.cs"].ShouldContain("public global::System.Collections.Generic.List<Block>? Sections { get; set; }");
         csharp["Article.g.cs"].ShouldContain("public global::FluentCMS.Client.Relation<Author>? Author { get; set; }");
         csharp["Article.g.cs"].ShouldContain("/// <summary>The field <c>hero</c> (media, accepts image/*).</summary>");
+        csharp["Article.g.cs"].ShouldContain("/// <summary>The field <c>body</c> (richText, localizable, blocks callout).</summary>");
         csharp["Article.g.cs"].ShouldContain("public global::FluentCMS.Client.MediaReference? Hero { get; set; }");
         csharp["Article.g.cs"].ShouldContain("public ArticleFallbacks? Fallbacks { get; set; }");
         csharp["Article.g.cs"].ShouldContain("[global::FluentCMS.Client.ContentType(\"article\")]");

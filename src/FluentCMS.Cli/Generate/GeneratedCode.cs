@@ -18,13 +18,14 @@ internal sealed record GeneratedCode(IReadOnlyList<GeneratedFile> Files, IReadOn
 // of ClientSchema.Read, so that no other text of a snapshot reaches either.
 internal static class FieldTypeText
 {
-    // "text, multiple, localizable", or "media, accepts image/* or application/pdf".
+    // "text, multiple, localizable", "media, accepts image/* or application/pdf" or "richText, blocks callout or quote".
     public static string Traits(SchemaField field) => string.Join(", ", new[]
     {
         FieldTypeNames.IsValid(field.FieldType) ? field.FieldType : null,
         field.Multiple ? "multiple" : null,
         field.Localizable ? "localizable" : null,
         Accepts(field),
+        InlineBlocks(field),
     }.OfType<string>());
 
     // Only when every type passes the media plugin's check, which leaves nothing a comment would have to escape.
@@ -35,6 +36,16 @@ internal static class FieldTypeText
         && list.ToList() is { Count: > 0 } types
         && types.All(MediaAccept.IsPattern)
             ? "accepts " + string.Join(" or ", types)
+            : null;
+
+    // Only when every name is a type name, which leaves nothing a comment would have to escape.
+    private static string? InlineBlocks(SchemaField field) =>
+        field.FieldType == FieldTypeNames.RichText
+        && field.Settings.TryGetValue(FieldSettings.Blocks, out var value)
+        && value is IEnumerable<string> list
+        && list.ToList() is { Count: > 0 } blocks
+        && blocks.All(FieldsEmitter.IsTypeName)
+            ? "blocks " + string.Join(" or ", blocks)
             : null;
 
     // "the field type 'geo'".

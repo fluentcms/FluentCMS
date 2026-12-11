@@ -154,31 +154,37 @@ internal sealed class EntryCanonicalizer(SchemaModel schema, RichTextOptions ric
             return null;
         }
 
-        return field.FieldType == FieldTypeNames.RichText && value is RichText document ? CanonicalRichText(document, path, errors) : value;
+        return field.FieldType == FieldTypeNames.RichText && value is RichText document ? CanonicalRichText(field, document, path, errors) : value;
     }
 
-    private RichText? CanonicalRichText(RichText document, string path, List<ValidationError> errors)
+    private RichText? CanonicalRichText(SchemaField field, RichText document, string path, List<ValidationError> errors)
     {
         if (RichTextParser.TryParse(document, out var parsed, out var problems))
         {
             errors.AddRange(RichTextLinks.UnsafePaths(parsed, schema, richText.Links).Select(at =>
                 new ValidationError(path + at[1..], ValidationErrorCodes.UnsafeUrl, "The URL has a scheme rich text does not allow; use a relative URL or an allowed scheme, such as https.")));
             var canonical = RichTextSerializer.ToRichText(parsed);
-            return InlineBlockJson.MayHold(canonical.Json) ? WithBlockData(canonical, path, errors) : canonical;
+            return InlineBlockJson.MayHold(canonical.Json) ? WithBlockData(field, canonical, path, errors) : canonical;
         }
 
         errors.AddRange(problems.Select(problem => Invalid(path, $"The rich text is not valid at {problem.Path}: {problem.Message}")));
         return null;
     }
 
-    // The data of an inline block is read as the same block in a block list. One of a type the schema does not know is
-    // left as written, as the rich text contract has it.
-    private RichText WithBlockData(RichText document, string path, List<ValidationError> errors)
+    // The data of an inline block is read as the same block in a block list, and its type must be one the field names.
+    private RichText WithBlockData(SchemaField field, RichText document, string path, List<ValidationError> errors)
     {
+        var allowed = SettingValues.List(field, FieldSettings.Blocks);
         var root = InlineBlockJson.Parse(document.Json)!;
         foreach (var inline in InlineBlockJson.Find(root))
         {
-            if (schema.FindBlock(inline.BlockType) is { } block && inline.Data is { } data)
+            if (!allowed.Contains(inline.BlockType))
+            {
+                errors.Add(new ValidationError($"{path}{inline.Path}.attrs.blockType", ValidationErrorCodes.NotAnAllowedOption, allowed.Count == 0
+                    ? $"The block type {inline.BlockType} is not allowed: the field takes no blocks."
+                    : $"The block type {inline.BlockType} is not one of: {string.Join(", ", allowed)}."));
+            }
+            else if (schema.FindBlock(inline.BlockType) is { } block && inline.Data is { } data)
             {
                 var map = data.ToDictionary(pair => pair.Key, pair => (object?)pair.Value, StringComparer.Ordinal);
                 var at = path + inline.DataPath;

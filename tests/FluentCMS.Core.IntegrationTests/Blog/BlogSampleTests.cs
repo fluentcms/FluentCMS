@@ -56,7 +56,7 @@ public sealed class BlogSampleTests(BlogFixture fixture) : IClassFixture<BlogFix
 
         schema.ContentTypes.Select(type => type.Name).ShouldBe(["article", "author", "tag"]);
         schema.Components.Select(type => type.Name).ShouldBe(["seo"]);
-        schema.Blocks.Select(type => type.Name).ShouldBe(["gallery", "hero", "quote"]);
+        schema.Blocks.Select(type => type.Name).ShouldBe(["callout", "gallery", "hero", "quote"]);
         schema.FindContentType("article")!.Localized.ShouldBeTrue();
         schema.FindContentType("tag")!.Scope.ShouldBe(ContentScope.Global);
         schema.FindContentType("article")!.FindField("author")!.ShouldNotBeNull();

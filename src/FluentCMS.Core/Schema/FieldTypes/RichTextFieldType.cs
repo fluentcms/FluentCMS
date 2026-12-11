@@ -8,7 +8,13 @@ namespace FluentCMS.Core.Schema.FieldTypes;
 // Checks that the value is a document: a JSON object of type doc whose content, if any, is an array. Nodes and
 // marks are not validated here; the rich text parser does that when the document is read.
 internal sealed class RichTextFieldType()
-    : CoreFieldType(FieldTypeNames.RichText, [typeof(RichText)], FilterSets.NullChecks, sortable: false, indexable: false)
+    : CoreFieldType(
+        FieldTypeNames.RichText,
+        [typeof(RichText)],
+        FilterSets.NullChecks,
+        sortable: false,
+        indexable: false,
+        new FieldSettingDescriptor { Key = FieldSettings.Blocks, Kind = FieldSettingKind.StringList })
 {
     public override FieldStorageKind StorageKind(SchemaField field) => FieldStorageKind.Json;
 
@@ -36,16 +42,32 @@ internal sealed class RichTextFieldType()
         return Check(json) is { } problem ? Fail(problem, out result, out message) : Ok(raw as RichText ?? new RichText(json), out result, out message);
     }
 
-    public override JsonObject OpenApiSchema(SchemaField field) => new()
+    // A discriminator cannot reach attrs.blockType of a nested node, so the blocks a field takes are named in the
+    // description and in x-fluentcms-blocks, and each one's fields are those of its block schema.
+    public override JsonObject OpenApiSchema(SchemaField field)
     {
-        ["type"] = "object",
-        ["properties"] = new JsonObject
+        var schema = new JsonObject
         {
-            ["type"] = new JsonObject { ["const"] = "doc" },
-            ["content"] = new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["type"] = "object" } },
-        },
-        ["required"] = new JsonArray("type"),
-    };
+            ["type"] = "object",
+            ["properties"] = new JsonObject
+            {
+                ["type"] = new JsonObject { ["const"] = "doc" },
+                ["content"] = new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["type"] = "object" } },
+            },
+            ["required"] = new JsonArray("type"),
+        };
+
+        var blocks = SettingValues.List(field, FieldSettings.Blocks);
+        if (blocks.Count > 0)
+        {
+            schema["description"] = "A rich text document whose inlineBlock nodes hold { blockType, id, data } in attrs. blockType is one of: "
+                + string.Join(", ", blocks.Select(block => $"{block} ({OpenApiNames.BlockRef(block)})"))
+                + "; data holds the fields of that block's schema, without type and id.";
+            schema["x-fluentcms-blocks"] = new JsonArray([.. blocks.Select(block => (JsonNode)block)]);
+        }
+
+        return schema;
+    }
 
     private static string? Check(string json)
     {

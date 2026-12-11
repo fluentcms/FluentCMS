@@ -159,10 +159,11 @@ public class DescriptorTests
         TestFields.Type("select").Settings.ShouldBe([new FieldSettingDescriptor { Key = "options", Kind = FieldSettingKind.StringList, Required = true }]);
         TestFields.Type("component").Settings.ShouldBe([new FieldSettingDescriptor { Key = "component", Kind = FieldSettingKind.String, Required = true }]);
         TestFields.Type("blocks").Settings.ShouldBe([new FieldSettingDescriptor { Key = "blocks", Kind = FieldSettingKind.StringList, Required = true }]);
+        TestFields.Type("richText").Settings.ShouldBe([new FieldSettingDescriptor { Key = "blocks", Kind = FieldSettingKind.StringList }]);
         TestFields.Type("slug").Settings.ShouldBe([new FieldSettingDescriptor { Key = "source", Kind = FieldSettingKind.String }]);
         TestFields.Type("decimal").Settings.ShouldBe([new FieldSettingDescriptor { Key = "precision", Kind = FieldSettingKind.Integer }, new FieldSettingDescriptor { Key = "scale", Kind = FieldSettingKind.Integer }]);
 
-        foreach (var name in new[] { "text", "longText", "richText", "integer", "boolean", "date", "dateTime", "email", "url", "json", "relation" })
+        foreach (var name in new[] { "text", "longText", "integer", "boolean", "date", "dateTime", "email", "url", "json", "relation" })
         {
             TestFields.Type(name).Settings.ShouldBeEmpty(name);
         }

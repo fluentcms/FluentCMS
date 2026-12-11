@@ -38,3 +38,11 @@ public sealed class GalleryBlock
     [Media]
     public MediaRefList Images { get; set; } = [];
 }
+
+// An aside an author places inside the body of an article, as an inline block of its rich text.
+[Block("callout")]
+public sealed class CalloutBlock
+{
+    [LongText, Required]
+    public string Text { get; set; } = "";
+}
