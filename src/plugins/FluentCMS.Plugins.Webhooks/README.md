@@ -1,6 +1,6 @@
 # FluentCMS.Plugins.Webhooks
 
-Signed deliveries of content and cache events to the webhooks of a site, with retries and a delivery log. The webhooks are managed under `/api/management/v1/webhooks` with the permission `webhooks.manage`. Section 5.2 of the [backend technical specification](../../../docs/planning/backend-technical-spec.md) has the full design.
+Signed deliveries of content and cache events to the webhooks of a site, with retries and a delivery log. The webhooks are managed under `/api/management/v1/webhooks` with the permission `webhooks.manage`. Section 5.2 of the [backend technical specification](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/backend-technical-spec.md) has the full design.
 
 ## Settings
 

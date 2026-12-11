@@ -12,7 +12,7 @@ Thank you for your interest. FluentCMS is starting over, so there is little to b
 
 | Path | Role |
 | --- | --- |
-| `docs/planning/` | The plan: the [backend technical specification](docs/planning/backend-technical-spec.md) and the [specification](docs/planning/specification/README.md) it builds on, including the [decisions log](docs/planning/specification/12-decisions-log.md). |
+| `docs/planning/` | The plan: the [backend technical specification](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/backend-technical-spec.md) and the [specification](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/specification/README.md) it builds on, including the [decisions log](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/specification/12-decisions-log.md). |
 | `docs/decisions/` | Decision records for choices made during implementation. See its [README](docs/decisions/README.md). |
 
 ## Workflow: issue first
@@ -35,6 +35,20 @@ The `Compose` workflow builds the image, starts `src/FluentCMS.Host/compose.yaml
 The `Fresh machine` workflow runs `eng/fresh-machine.ps1`, the path of a new user from the packages alone: it packs every package into a folder feed and, in a work directory outside the repository, installs the templates and the `fluentcms` tool from it, makes a Blog host, adds and applies its migrations, makes an administrator and a key, compiles the generated TypeScript, exports the site and imports it into a second host, and builds and tests a plugin. Linux runs it on SQLite and PostgreSQL and then checks that a broken feed fails it, and Windows runs it on SQLite. `CI` calls it on pushes to `main`, on manual runs and on the pull request of a feature branch into `main`; issue pull requests and pushes to `feature/*` branches do not run it. Run it locally with `pwsh eng/fresh-machine.ps1`, which needs PowerShell 7.4, the .NET SDK and Node.js, takes PostgreSQL with `-PostgreSql` and `-PostgreSqlImport` (two empty databases), and keeps its work directory for the logs. `-Feed` with `-Version` runs it against packages that are published already, such as nuget.org after a release, and so does a manual run of the workflow with a feed and a version.
 
 The `Publish` workflow publishes a release from a tag `v*` on `main`: the packages to nuget.org, the image to `ghcr.io/fluentcms/fluentcms` and the GitHub release ([releasing](docs/releasing.md)). A pull request that changes the packaging, such as a project file under `src/` or `admin/src/`, `Directory.Build.props` or the Dockerfile, runs it as a dry run, which packs and builds everything, runs the `Compose` smoke test on the image it built, lists what a release would push and pushes nothing. Every package carries one version, from `VersionPrefix` in `Directory.Build.props`: builds that are not releases get a pre-release suffix, `ci.{run id}.{attempt}` in CI and `dev` locally. A new packable project needs a `README.md` beside it and a `Description`, which the `Pack` job checks. `eng/check-packages.cs` expects SourceLink to point at the `origin` of the clone, so on a fork it checks the fork's own repository.
+
+### The documentation site
+
+The `Docs` workflow builds the site of `docfx.json` with [DocFX](https://dotnet.github.io/docfx/), pinned in `dotnet-tools.json`: the guides of `docs/` (not `docs/planning/` or the verification records), the READMEs of the templates, the tool, the clients, the test host, the plugins and the admin, the change log and this guide; the .NET API of `FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions` and `FluentCMS.Admin.Abstractions` from their built assemblies; and a REST page each for the Delivery and the Management API, made by `@redocly/cli` from the OpenAPI document of the reference host with the Blog sample (`eng/docs-openapi.cs` splits it). A pull request that changes the docs, a README or the site's files builds it, and a warning, a broken link or a missing bookmark fails the build. A push to `main` publishes it as `/next/` on the `gh-pages` branch, and a release as `/{version}/` ([releasing](docs/releasing.md)). Each page of the site is its Markdown file, at the path of that file in the repository: a link to a file the site does not publish, such as a specification, a script or a workflow, is a link to it on GitHub. A guide added to `docs/` goes into `docs/guides/toc.yml`.
+
+To build the site locally and serve it at `http://localhost:8080`:
+
+```bash
+dotnet tool restore
+for project in src/FluentCMS.Sdk src/FluentCMS.Plugins.Abstractions admin/src/FluentCMS.Admin.Abstractions; do dotnet build "$project" -c Release; done
+dotnet docfx docfx.json --serve
+```
+
+Without the REST pages, this build reports two warnings, for the links of `docs/rest-api.md` to `rest/delivery.html` and `rest/management.html`. To build them as well, run the workflow's steps **Get the OpenAPI document** and **Make the REST pages** first, which put them in `docs/rest/`; then `dotnet docfx docfx.json --warningsAsErrors` builds the site as CI does. `docs/api/` and `docs/rest/` are generated and ignored by git.
 
 ### Feature branches and validation
 
@@ -66,7 +80,7 @@ Every issue has one `type:*` label. Issues that belong to a part of the codebase
 
 ## Milestones and tracking issues
 
-Work is planned in milestones, `M0 Foundation` first. The goal and exit criteria of the backend's milestones, M0 to M7, are in section 8 of the [backend technical specification](docs/planning/backend-technical-spec.md); those of the admin's, A0 onward, in section 9 of the [admin technical specification](docs/planning/admin-technical-spec.md), whose issues are numbered `A-nn` and labelled `area:admin`. Each milestone has one tracking issue holding a checklist of its issues, for example [#2707](https://github.com/fluentcms/FluentCMS/issues/2707) for M0, [#2708](https://github.com/fluentcms/FluentCMS/issues/2708) for M1 and [#3151](https://github.com/fluentcms/FluentCMS/issues/3151) for A0. Issues are created milestone by milestone, so later milestones appear when they start. Tick the tracking issue when your pull request merges.
+Work is planned in milestones, `M0 Foundation` first. The goal and exit criteria of the backend's milestones, M0 to M7, are in section 8 of the [backend technical specification](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/backend-technical-spec.md); those of the admin's, A0 onward, in section 9 of the [admin technical specification](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/admin-technical-spec.md), whose issues are numbered `A-nn` and labelled `area:admin`. Each milestone has one tracking issue holding a checklist of its issues, for example [#2707](https://github.com/fluentcms/FluentCMS/issues/2707) for M0, [#2708](https://github.com/fluentcms/FluentCMS/issues/2708) for M1 and [#3151](https://github.com/fluentcms/FluentCMS/issues/3151) for A0. Issues are created milestone by milestone, so later milestones appear when they start. Tick the tracking issue when your pull request merges.
 
 ## Dependencies
 
@@ -233,7 +247,7 @@ dotnet test --project tests/FluentCMS.Plugins.Search.Tests -c Release --timeout 
 
 ## Decisions
 
-The plan lives in `docs/planning/`. When implementation needs a choice that the [decisions log](docs/planning/specification/12-decisions-log.md) and the backend specification do not already settle, record it in `docs/decisions/` as a short decision record. Open an issue labelled `type:adr` to propose it. The [README](docs/decisions/README.md) there has the details and the [template](docs/decisions/0000-template.md).
+The plan lives in `docs/planning/`. When implementation needs a choice that the [decisions log](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/specification/12-decisions-log.md) and the backend specification do not already settle, record it in `docs/decisions/` as a short decision record. Open an issue labelled `type:adr` to propose it. The [README](docs/decisions/README.md) there has the details and the [template](docs/decisions/0000-template.md).
 
 ## Authorship
 

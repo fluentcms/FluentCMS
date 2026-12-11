@@ -2,7 +2,7 @@
 
 This folder holds short architecture decision records (ADRs) for choices made while implementing FluentCMS.
 
-Write an ADR only for a choice that is not already settled in the [decisions log](../planning/specification/12-decisions-log.md) or in section 10.1 of the [backend technical specification](../planning/backend-technical-spec.md). If the plan already answers the question, follow the plan; if you think it is wrong, open an issue instead of an ADR that contradicts it.
+Write an ADR only for a choice that is not already settled in the [decisions log](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/specification/12-decisions-log.md) or in section 10.1 of the [backend technical specification](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/backend-technical-spec.md). If the plan already answers the question, follow the plan; if you think it is wrong, open an issue instead of an ADR that contradicts it.
 
 ## Proposing a decision
 

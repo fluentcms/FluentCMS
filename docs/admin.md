@@ -48,7 +48,7 @@ An admin on another origin signs in the same way once the API host lists its ori
 
 ## Supported browsers
 
-The admin is built for the last two versions of Chrome, Edge, Firefox and Safari, on desktop and tablet. A phone gets a readable layout that no test covers (decision AQ12 of the [admin technical specification](planning/admin-technical-spec.md#11-decisions-on-the-open-questions)).
+The admin is built for the last two versions of Chrome, Edge, Firefox and Safari, on desktop and tablet. A phone gets a readable layout that no test covers (decision AQ12 of the [admin technical specification](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/admin-technical-spec.md#11-decisions-on-the-open-questions)).
 
 The repository's end-to-end tests drive the admin in Chromium, against a publish of the reference host and against its image, with a few smoke flows: sign-in and sign-out, a list, an entry, the administration pages and the plugins' pages. The same flows run every night in Firefox and in WebKit, Safari's engine, too.
 

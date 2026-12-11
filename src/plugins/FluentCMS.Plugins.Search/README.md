@@ -1,6 +1,6 @@
 # FluentCMS.Plugins.Search
 
-Full-text search for `q=` on the Delivery and Management lists. The plugin fills the `ISearchIndex` provider slot with an index of the fields marked `[Searchable]`, keeps it current from the entry events and rebuilds it on request. Section 5.7 of the [backend technical specification](../../../docs/planning/backend-technical-spec.md) has the full design.
+Full-text search for `q=` on the Delivery and Management lists. The plugin fills the `ISearchIndex` provider slot with an index of the fields marked `[Searchable]`, keeps it current from the entry events and rebuilds it on request. Section 5.7 of the [backend technical specification](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/backend-technical-spec.md) has the full design.
 
 The plugin is named `search`. It has no options.
 

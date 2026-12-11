@@ -1,6 +1,6 @@
 # FluentCMS.Plugins.AiAssist
 
-AI actions on the fields of an entry: rewrite, shorten, expand, fix the grammar, write a title, a summary, SEO texts, a translation or the alternative text of an image. The answer is a suggestion for the editor, and the plugin writes nothing to content. Each site chooses its provider, and the usage is logged per caller and action. Section 5.5 of the [backend technical specification](../../../docs/planning/backend-technical-spec.md) has the full design.
+AI actions on the fields of an entry: rewrite, shorten, expand, fix the grammar, write a title, a summary, SEO texts, a translation or the alternative text of an image. The answer is a suggestion for the editor, and the plugin writes nothing to content. Each site chooses its provider, and the usage is logged per caller and action. Section 5.5 of the [backend technical specification](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/backend-technical-spec.md) has the full design.
 
 The plugin is named `ai`. It is off until a site names a provider and opts fields in.
 
@@ -239,7 +239,7 @@ A call is a span of the `FluentCMS` activity source named `ai {action}`, with `f
 
 ## Verification
 
-CI calls no provider. [Verifying AI assist against real endpoints](../../../docs/ai-assist-verification.md) records what the plugin has been run against and holds the walk-through for a run against Ollama or a paid endpoint. Both were run on 15 Nov 2026, against OpenRouter and a local Ollama, and Azure OpenAI on 10 Dec 2026.
+CI calls no provider. [Verifying AI assist against real endpoints](https://github.com/fluentcms/FluentCMS/blob/main/docs/ai-assist-verification.md) records what the plugin has been run against and holds the walk-through for a run against Ollama or a paid endpoint. Both were run on 15 Nov 2026, against OpenRouter and a local Ollama, and Azure OpenAI on 10 Dec 2026.
 
 ## Codes
 

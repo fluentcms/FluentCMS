@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted. It replaces decision 26 of the [decisions log](../planning/specification/12-decisions-log.md) and section 2.3 of the [admin technical specification](../planning/admin-technical-spec.md) as it stood until this record.
+Accepted. It replaces decision 26 of the [decisions log](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/specification/12-decisions-log.md) and section 2.3 of the [admin technical specification](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/admin-technical-spec.md) as it stood until this record.
 
 ## Date
 

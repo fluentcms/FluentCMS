@@ -1,6 +1,6 @@
 # FluentCMS.Plugins.GraphQL
 
-GraphQL as a second surface over the services of the REST APIs: one endpoint, `/graphql`, whose schema is built from the content schema when the host starts. Every read and write goes through `IContentService`, so permissions, row rules, field limits, validation, versions, events and the activity log are those of REST. Section 5.3 of the [backend technical specification](../../../docs/planning/backend-technical-spec.md) has the full design, and [ADR 0006](../../../docs/decisions/0006-one-graphql-schema-per-instance.md) the choice of one schema per instance.
+GraphQL as a second surface over the services of the REST APIs: one endpoint, `/graphql`, whose schema is built from the content schema when the host starts. Every read and write goes through `IContentService`, so permissions, row rules, field limits, validation, versions, events and the activity log are those of REST. Section 5.3 of the [backend technical specification](https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/backend-technical-spec.md) has the full design, and [ADR 0006](../../../docs/decisions/0006-one-graphql-schema-per-instance.md) the choice of one schema per instance.
 
 A host adds the plugin with `cms.AddPlugin<GraphQLPlugin>()`, or by referencing the package, which is discovered. It builds on [HotChocolate](https://chillicream.com/docs/hotchocolate) 16, and its schema is named `FluentCMS`, so a host with a HotChocolate schema of its own keeps the default one.
 
