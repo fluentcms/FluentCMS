@@ -428,7 +428,7 @@ Protection key ring cannot unprotect is replaced too. Raises <code>SettingsChang
     <dd><p>There is no such site, or the value breaks a validation attribute of the class.</p>
 </dd>
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.invalidoperationexception">InvalidOperationException</a></dt>
-    <dd><p>There is no operation, or the caller is inside a transaction that it owns.</p>
+    <dd><p>There is no operation, or the caller is inside a transaction that it owns or under an ambient <span class="xref">System.Transactions.TransactionScope</span>.</p>
 </dd>
   </dl>
 
@@ -483,7 +483,7 @@ property of the value is written, so a stored secret that the Data Protection ke
     <dd><p>The value breaks a validation attribute of the class.</p>
 </dd>
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.invalidoperationexception">InvalidOperationException</a></dt>
-    <dd><p>There is no operation, or the caller is inside a transaction that it owns.</p>
+    <dd><p>There is no operation, or the caller is inside a transaction that it owns or under an ambient <span class="xref">System.Transactions.TransactionScope</span>.</p>
 </dd>
   </dl>
 

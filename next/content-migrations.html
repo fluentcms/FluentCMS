@@ -184,15 +184,17 @@ FCMS1219: former name 'subtitle' of article.teaser is also a former name of arti
 <p><code>Auto</code> anywhere other than Development on SQLite logs a warning and acts as <code>Off</code>, unless the host calls <code>cms.AllowSchemaSyncOutsideDevelopment()</code> inside <code>AddFluentCms</code>: then the default is <code>Auto</code> on SQLite in every environment, and <code>Off</code> still turns it off. It is for a host whose types have no compiled migrations, such as the <a href="docker.html">Docker image</a> with a schema file; it cannot be set from configuration, a provider other than SQLite refuses it with <code>FCMS3154</code>, and the startup report lists it as <code>schema-sync-outside-development</code>. An invalid value stops startup with <code>FCMS1304</code>.</p>
 <p>With <code>MigrateOnStartup</code> set to <code>false</code>, startup changes nothing in the database, including schema sync. Apply what is pending with <code>fluentcms migrate</code>, below, or start one instance with <code>MigrateOnStartup</code> set to <code>true</code>.</p>
 <h2 id="applying-migrations">Applying migrations</h2>
-<p>The commands below run inside the host, so they use its configuration, its provider and its plugins. In the project directory, the tool builds the project and starts it with <code>fluentcms &lt;command&gt;</code>; <code>--project</code> names another directory, <code>--no-build</code> runs the last build, <code>--assembly</code> names a built host and <code>--environment</code> the environment it runs in. The host must call the command entry point in <code>Program.cs</code>, between <code>Build()</code> and <code>Run()</code>:</p>
+<p>The commands below run inside the host, so they use its configuration, its provider and its plugins. In the project directory, the tool builds the project and starts it with <code>fluentcms &lt;command&gt;</code>; <code>--project</code> names another directory, <code>--no-build</code> runs the last build, <code>--assembly</code> names a built host and <code>--environment</code> the environment it runs in. The host must call the command entry point in <code>Program.cs</code> after <code>MapFluentCmsOpenApi</code>, so that <code>openapi document</code>, which <code>fluentcms generate openapi</code> runs in a project, sees the API, and before <code>MapFluentCmsAdmin</code>, which checks the admin's files that a build run outside Development does not have, and <code>Run()</code>:</p>
 <pre><code class="lang-csharp">var app = builder.Build();
+app.UseFluentCms();
+app.MapFluentCms();
+app.MapFluentCmsOpenApi();
 if (await app.RunFluentCmsCommandAsync(args) is { } exitCode)
 {
     return exitCode;
 }
 
-app.UseFluentCms();
-app.MapFluentCms();
+app.MapFluentCmsAdmin(); // with the admin, from FluentCMS.Admin.Hosting
 await app.RunAsync();
 return 0;
 </code></pre>

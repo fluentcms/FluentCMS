@@ -150,7 +150,11 @@ dotnet tool restore
 dotnet fluentcms --help
 ```
 
-A command runs inside the host, with its configuration, provider and plugins, so `Program.cs` keeps the call to `RunFluentCmsCommandAsync` between `Build()` and `Run()`. It runs in the environment of the shell, Production unless `DOTNET_ENVIRONMENT` says otherwise, so the commands below pass `--environment Development` to read `appsettings.Development.json` and the user secrets, as `dotnet run` does. Against another database, leave it out and set `ConnectionStrings__FluentCms`.
+<!--#if (admin) -->
+A command runs inside the host, with its configuration, provider and plugins, so `Program.cs` keeps the call to `RunFluentCmsCommandAsync` after `MapFluentCmsOpenApi` and before `MapFluentCmsAdmin` and `Run()`. It runs in the environment of the shell, Production unless `DOTNET_ENVIRONMENT` says otherwise, so the commands below pass `--environment Development` to read `appsettings.Development.json` and the user secrets, as `dotnet run` does. Against another database, leave it out and set `ConnectionStrings__FluentCms`.
+<!--#else -->
+A command runs inside the host, with its configuration, provider and plugins, so `Program.cs` keeps the call to `RunFluentCmsCommandAsync` after `MapFluentCmsOpenApi` and before `Run()`. It runs in the environment of the shell, Production unless `DOTNET_ENVIRONMENT` says otherwise, so the commands below pass `--environment Development` to read `appsettings.Development.json` and the user secrets, as `dotnet run` does. Against another database, leave it out and set `ConnectionStrings__FluentCms`.
+<!--#endif -->
 
 ## A server database: migrations
 
@@ -1009,17 +1013,19 @@ With `MigrateOnStartup` set to `false`, startup changes nothing in the database,
 
 ## Applying migrations
 
-The commands below run inside the host, so they use its configuration, its provider and its plugins. In the project directory, the tool builds the project and starts it with `fluentcms <command>`; `--project` names another directory, `--no-build` runs the last build, `--assembly` names a built host and `--environment` the environment it runs in. The host must call the command entry point in `Program.cs`, between `Build()` and `Run()`:
+The commands below run inside the host, so they use its configuration, its provider and its plugins. In the project directory, the tool builds the project and starts it with `fluentcms <command>`; `--project` names another directory, `--no-build` runs the last build, `--assembly` names a built host and `--environment` the environment it runs in. The host must call the command entry point in `Program.cs` after `MapFluentCmsOpenApi`, so that `openapi document`, which `fluentcms generate openapi` runs in a project, sees the API, and before `MapFluentCmsAdmin`, which checks the admin's files that a build run outside Development does not have, and `Run()`:
 
 ```csharp
 var app = builder.Build();
+app.UseFluentCms();
+app.MapFluentCms();
+app.MapFluentCmsOpenApi();
 if (await app.RunFluentCmsCommandAsync(args) is { } exitCode)
 {
     return exitCode;
 }
 
-app.UseFluentCms();
-app.MapFluentCms();
+app.MapFluentCmsAdmin(); // with the admin, from FluentCMS.Admin.Hosting
 await app.RunAsync();
 return 0;
 ```
@@ -6204,7 +6210,7 @@ The description contains, in this order:
 A review sorts each finding as a blocker or a follow-up and names its evidence: a failing test, a reproduction or "from reading". A follow-up filed as a bug of its own brings a pull request, a review of that and a full CI run, and the review brings more follow-ups, so only blockers get that path.
 
 - **A blocker** is a security hole, a loss or corruption of data, a wrong result on an ordinary path, or a finding shown by a failing test or a reproduction. It is fixed in the pull request before it merges. Found after the merge, it becomes a `type:bug` issue.
-- **A follow-up** is everything else: a finding from reading alone, a race that needs requests in parallel on one row, a decision the specification still owes, the wording of a message or a guide, test hygiene, or something older than the pull request. It does not block the merge and gets no issue of its own. Add it as a line to the follow-up list of its area: [#3608](https://github.com/fluentcms/FluentCMS/issues/3608) for content, [#3609](https://github.com/fluentcms/FluentCMS/issues/3609) for identity and access, [#3986](https://github.com/fluentcms/FluentCMS/issues/3986) for the admin and [#3611](https://github.com/fluentcms/FluentCMS/issues/3611) for storage, jobs, events and settings. Open a new list, labelled `type:chore` with its `area:*` labels, only for an area none of them covers. One pull request works a list off at the end of a milestone.
+- **A follow-up** is everything else: a finding from reading alone, a race that needs requests in parallel on one row, a decision the specification still owes, the wording of a message or a guide, test hygiene, or something older than the pull request. It does not block the merge and gets no issue of its own. Add it as a line to the follow-up list of its area: [#3608](https://github.com/fluentcms/FluentCMS/issues/3608) for content, [#3609](https://github.com/fluentcms/FluentCMS/issues/3609) for identity and access, [#3986](https://github.com/fluentcms/FluentCMS/issues/3986) for the admin, [#3991](https://github.com/fluentcms/FluentCMS/issues/3991) for storage, jobs, events and settings and [#3992](https://github.com/fluentcms/FluentCMS/issues/3992) for tests and test fixtures. Open a new list, labelled `type:chore` with its `area:*` labels, only for an area none of them covers. One pull request works a list off at the end of a milestone.
 - **One review per pull request.** A second follows only a fix round that changed security, deletion or model-change code. There is no third: after two, the maintainer decides.
 - **Review before the pull request opens** when the reviewer can read the branch: push the branch, have `origin/<target>...<branch>` reviewed, push the fixes and then open the pull request, so CI runs once.
 - **Ask a reviewer for correctness gaps** against the issue's acceptance list and the specification, not for problems in general: a review asked to find problems always finds some.

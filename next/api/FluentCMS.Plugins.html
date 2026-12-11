@@ -207,9 +207,10 @@ has them, a transfer package does not carry them, and they stay when the plugin 
 <p>
 A key has 1 to 128 characters: lower case letters and digits, in groups joined by a single <code>.</code>, <code>-</code>, <code>_</code>
 or <code>:</code>, such as <code>media.dimensions.backfill</code>. A value is text of at most 4,000 characters; a plugin that keeps
-a structure serializes it, as JSON for example, and holds no U+0000 character. Each call is one statement that commits on
-its own, so a call inside a transaction that the caller has open is refused: its outcome would not follow a later rollback
-of the transaction.
+a structure serializes it, as JSON for example, and holds no U+0000 character and no lone surrogate. Each call is one
+statement that commits on its own, so a call inside a transaction that the caller has open, or under an ambient
+<span class="xref">System.Transactions.TransactionScope</span>, is refused: its outcome would not follow a later rollback of the
+transaction.
 </p>
 <p>
 A version is compared for equality only and is not a count of writes; a value added again after a delete starts at a

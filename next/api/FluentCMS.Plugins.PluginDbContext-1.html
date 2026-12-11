@@ -433,6 +433,14 @@ order of <a class="xref" href="FluentCMS.Sites.SiteId.html#FluentCMS_Sites_SiteI
 
 
 
+  <h4 class="section" id="FluentCMS_Plugins_PluginDbContext_1_HoldSiteAsync_FluentCMS_Sites_SiteId_System_Threading_CancellationToken__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>The wait for the hold, behind a queued deletion of the site for example, ends at <code>FluentCms:Content:LockTimeout</code> on
+PostgreSQL and SQL Server: the call then throws an exception of core's that the HTTP layer answers with 503
+<code>FCMS2411</code> and a <code>Retry-After</code>, so the caller tries the whole write again. On SQLite the wait is at the
+context's own <code>BEGIN IMMEDIATE</code>, before the hold, for the one write lock that any writer holds, and it ends at the
+command timeout of the connection. The ascending order over several sites is the caller's to keep: a hold does not
+check it.</p>
+</div>
 
   <h4 class="section">Exceptions</h4>
   <dl class="parameters">

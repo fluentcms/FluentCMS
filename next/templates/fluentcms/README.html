@@ -167,7 +167,11 @@ dotnet new fluentcms -n FluentCms-App --provider sqlite --sample none
 <pre><code class="lang-bash">dotnet tool restore
 dotnet fluentcms --help
 </code></pre>
-<p>A command runs inside the host, with its configuration, provider and plugins, so <code>Program.cs</code> keeps the call to <code>RunFluentCmsCommandAsync</code> between <code>Build()</code> and <code>Run()</code>. It runs in the environment of the shell, Production unless <code>DOTNET_ENVIRONMENT</code> says otherwise, so the commands below pass <code>--environment Development</code> to read <code>appsettings.Development.json</code> and the user secrets, as <code>dotnet run</code> does. Against another database, leave it out and set <code>ConnectionStrings__FluentCms</code>.</p>
+<!--#if (admin) -->
+<p>A command runs inside the host, with its configuration, provider and plugins, so <code>Program.cs</code> keeps the call to <code>RunFluentCmsCommandAsync</code> after <code>MapFluentCmsOpenApi</code> and before <code>MapFluentCmsAdmin</code> and <code>Run()</code>. It runs in the environment of the shell, Production unless <code>DOTNET_ENVIRONMENT</code> says otherwise, so the commands below pass <code>--environment Development</code> to read <code>appsettings.Development.json</code> and the user secrets, as <code>dotnet run</code> does. Against another database, leave it out and set <code>ConnectionStrings__FluentCms</code>.</p>
+<!--#else -->
+<p>A command runs inside the host, with its configuration, provider and plugins, so <code>Program.cs</code> keeps the call to <code>RunFluentCmsCommandAsync</code> after <code>MapFluentCmsOpenApi</code> and before <code>Run()</code>. It runs in the environment of the shell, Production unless <code>DOTNET_ENVIRONMENT</code> says otherwise, so the commands below pass <code>--environment Development</code> to read <code>appsettings.Development.json</code> and the user secrets, as <code>dotnet run</code> does. Against another database, leave it out and set <code>ConnectionStrings__FluentCms</code>.</p>
+<!--#endif -->
 <h2 id="a-server-database-migrations">A server database: migrations</h2>
 <p>A migration set belongs to one provider, so the template ships none: the first one is made for the provider you chose.</p>
 <pre><code class="lang-bash">dotnet fluentcms migrations add Initial

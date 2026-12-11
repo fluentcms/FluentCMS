@@ -6,7 +6,7 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <meta name="title" content="Interface IPluginStore&lt;TPlugin&gt; | FluentCMS ">
       
-      <meta name="description" content="The values one plugin keeps for the instance, such as where a job stands, in the database that every instance of the host shares. A write is conditional on the version read, so that of two instances that write at once one wins and the other is told it lost. Nothing is cached: a value another instance wrote reads at once. Values are the plugin&#39;s alone: no site has them, a transfer package does not carry them, and they stay when the plugin is removed from the host.  A key has 1 to 128 characters: lower case letters and digits, in groups joined by a single ., -, _ or :, such as media.dimensions.backfill. A value is text of at most 4,000 characters; a plugin that keeps a structure serializes it, as JSON for example, and holds no U+0000 character. Each call is one statement that commits on its own, so a call inside a transaction that the caller has open is refused: its outcome would not follow a later rollback of the transaction.   A version is compared for equality only and is not a count of writes; a value added again after a delete starts at a version unrelated to the earlier one&#39;s, so that a write of the earlier version loses. A call that throws, other than for its arguments or an open transaction, such as on a lost connection, leaves its outcome unknown, since the statement may have landed: the caller reads the key again before it decides.">
+      <meta name="description" content="The values one plugin keeps for the instance, such as where a job stands, in the database that every instance of the host shares. A write is conditional on the version read, so that of two instances that write at once one wins and the other is told it lost. Nothing is cached: a value another instance wrote reads at once. Values are the plugin&#39;s alone: no site has them, a transfer package does not carry them, and they stay when the plugin is removed from the host.  A key has 1 to 128 characters: lower case letters and digits, in groups joined by a single ., -, _ or :, such as media.dimensions.backfill. A value is text of at most 4,000 characters; a plugin that keeps a structure serializes it, as JSON for example, and holds no U+0000 character and no lone surrogate. Each call is one statement that commits on its own, so a call inside a transaction that the caller has open, or under an ambient , is refused: its outcome would not follow a later rollback of the transaction.   A version is compared for equality only and is not a count of writes; a value added again after a delete starts at a version unrelated to the earlier one&#39;s, so that a write of the earlier version loses. A call that throws, other than for its arguments or an open transaction, such as on a lost connection, leaves its outcome unknown, since the statement may have landed: the caller reads the key again before it decides.">
       <link rel="icon" href="../resources/icon.png">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
@@ -111,9 +111,10 @@ has them, a transfer package does not carry them, and they stay when the plugin 
 <p>
 A key has 1 to 128 characters: lower case letters and digits, in groups joined by a single <code>.</code>, <code>-</code>, <code>_</code>
 or <code>:</code>, such as <code>media.dimensions.backfill</code>. A value is text of at most 4,000 characters; a plugin that keeps
-a structure serializes it, as JSON for example, and holds no U+0000 character. Each call is one statement that commits on
-its own, so a call inside a transaction that the caller has open is refused: its outcome would not follow a later rollback
-of the transaction.
+a structure serializes it, as JSON for example, and holds no U+0000 character and no lone surrogate. Each call is one
+statement that commits on its own, so a call inside a transaction that the caller has open, or under an ambient
+<span class="xref">System.Transactions.TransactionScope</span>, is refused: its outcome would not follow a later rollback of the
+transaction.
 </p>
 <p>
 A version is compared for equality only and is not a count of writes; a value added again after a delete starts at a
@@ -198,7 +199,7 @@ have landed: the caller reads the key again before it decides.
     <dd><p>The key breaks the rule of keys.</p>
 </dd>
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.invalidoperationexception">InvalidOperationException</a></dt>
-    <dd><p>The caller has a transaction open.</p>
+    <dd><p>The caller has a transaction open, or an ambient <span class="xref">System.Transactions.TransactionScope</span>.</p>
 </dd>
   </dl>
 
@@ -249,7 +250,7 @@ have landed: the caller reads the key again before it decides.
     <dd><p>The key breaks the rule of keys.</p>
 </dd>
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.invalidoperationexception">InvalidOperationException</a></dt>
-    <dd><p>The caller has a transaction open.</p>
+    <dd><p>The caller has a transaction open, or an ambient <span class="xref">System.Transactions.TransactionScope</span>.</p>
 </dd>
   </dl>
 
@@ -300,10 +301,10 @@ have landed: the caller reads the key again before it decides.
   <h4 class="section">Exceptions</h4>
   <dl class="parameters">
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentexception">ArgumentException</a></dt>
-    <dd><p>The key breaks the rule of keys, or the value is longer than 4,000 characters or holds U+0000.</p>
+    <dd><p>The key breaks the rule of keys, or the value is longer than 4,000 characters, holds U+0000 or holds a lone surrogate.</p>
 </dd>
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.invalidoperationexception">InvalidOperationException</a></dt>
-    <dd><p>The caller has a transaction open.</p>
+    <dd><p>The caller has a transaction open, or an ambient <span class="xref">System.Transactions.TransactionScope</span>.</p>
 </dd>
   </dl>
 
@@ -358,10 +359,10 @@ removed the value.</p>
   <h4 class="section">Exceptions</h4>
   <dl class="parameters">
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentexception">ArgumentException</a></dt>
-    <dd><p>The key breaks the rule of keys, or the value is longer than 4,000 characters or holds U+0000.</p>
+    <dd><p>The key breaks the rule of keys, or the value is longer than 4,000 characters, holds U+0000 or holds a lone surrogate.</p>
 </dd>
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.invalidoperationexception">InvalidOperationException</a></dt>
-    <dd><p>The caller has a transaction open.</p>
+    <dd><p>The caller has a transaction open, or an ambient <span class="xref">System.Transactions.TransactionScope</span>.</p>
 </dd>
   </dl>
 
