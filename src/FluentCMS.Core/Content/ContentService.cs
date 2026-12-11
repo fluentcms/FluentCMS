@@ -1150,7 +1150,7 @@ internal sealed partial class ContentService(
 
     private ContentDocument Prepare(WriteScope write, ContentDocument composed, Document document, ContentDocument? stored)
     {
-        var working = canonicalizer.Canonicalize(write.Type, composed, (owner, source) => MayDerive(write, owner, source), stored);
+        var working = canonicalizer.Canonicalize(write.Type, composed, (owner, source) => MayDerive(write, owner, source), stored, keepUnchanged: true);
         ContentDocument withSystem = [];
         EntryStore.ApplySystem(withSystem, document);
         foreach (var (key, value) in working)
@@ -1229,7 +1229,7 @@ internal sealed partial class ContentService(
                 await resolvers.CheckAddedAsync(store, write.Type, working, save.Stored, context, token, ProvidedTargets);
             });
 
-        var errors = await ReportableAsync(write, result.Errors, now, sent, save, cancellationToken);
+        var errors = await ReportableAsync(write, Changed(write.Type, result.Errors, working, save.Stored), now, sent, save, cancellationToken);
 
         // The pipeline skips uniqueness after an error, and a dropped error is no reason to.
         if (errors.Count == 0 && !checkedUnique)
@@ -1249,6 +1249,14 @@ internal sealed partial class ContentService(
     private async Task<List<ValidationError>> ReportableAsync(WriteScope write, IReadOnlyList<ValidationError> errors, JsonObject now, JsonObject sent, SaveContext save, CancellationToken cancellationToken)
     {
         var (reportable, toCompare, produced) = new EntryErrors(schema, write.Type, write.Permissions, write.Target).Sort(errors, now, sent, save.FromClient);
+    // A block list holds its list of blocks to what the save changes, as EntryCanonicalizer does (#3608).
+    private static List<ValidationError> Changed(SchemaType type, IReadOnlyList<ValidationError> errors, ContentDocument working, ContentDocument? stored) =>
+        [.. errors.Where(error => error.Code != ValidationErrorCodes.NotAnAllowedOption
+            || stored is null
+            || type.FindField(error.Path[..(error.Path.IndexOfAny(['.', '[']) is var end and >= 0 ? end : error.Path.Length)]) is not { FieldType: FieldTypeNames.Blocks or FieldTypeNames.Component } field
+            || !stored.TryGetValue(field.Name, out var was)
+            || !EntryJson.Same(working.GetValueOrDefault(field.Name), was))];
+
         if (!produced && toCompare.Count > 0)
         {
             var before = save.Stored is { } stored ? await ValidateStoredAsync(write, stored, save.Document.DocumentId, cancellationToken) : [];

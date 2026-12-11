@@ -168,8 +168,7 @@ public sealed class InlineBlockRulesTests : IDisposable
     }
 
     // A type taken off the field's list after a block of it was stored: a read of the entry keeps an inline block, without its
-    // hidden field, where a block list leaves the block out. The read of a version leaves the whole rich text field out, as it
-    // does a value its schema no longer reads, and gives the block list without the block, as a read of the entry does.
+    // hidden field, where a block list leaves the block out. The read of a version does the same (#3608).
     [Theory]
     [MemberData(nameof(Both))]
     public async Task AStoredBlockOfATypeTheFieldNoLongerNamesIsReadAsItsFieldTypeHasIt(bool inline)
@@ -197,16 +196,43 @@ public sealed class InlineBlockRulesTests : IDisposable
             }
         }
 
+        var kept = Text(version.ShouldNotBeNull()[Field(inline)]);
+        kept.ShouldNotContain("SECRET");
         if (inline)
         {
-            version.ShouldNotBeNull().ContainsKey(Field(inline)).ShouldBeFalse();
+            kept.ShouldContain("Kept");
         }
         else
         {
-            Text(version.ShouldNotBeNull()[Field(inline)]).ShouldBe("[]");
+            kept.ShouldBe("[]");
         }
 
         version["title"].ShouldBe("T");
+    }
+
+    // The lists are held to what a save changes: a stored block of a type taken off the list stays while another field
+    // changes, also for a caller who cannot read the field that holds it, and a save that changes that field must drop it.
+    [Theory]
+    [MemberData(nameof(Both))]
+    public async Task AStoredBlockOfATypeTheFieldNoLongerNamesStaysUntilItsFieldChanges(bool inline)
+    {
+        var id = await SystemCreateAsync(inline, """card:{"label":"Kept"}""");
+        using var narrowed = _database.Database.NewInstance(Model(Narrowed));
+        var blind = WithRole(_database.Database.AddRoleForTest(
+            Guid.NewGuid().ToString("N"),
+            [("content.article.read", new PermissionConstraints { Fields = ["title"] }), ("content.article.update", new PermissionConstraints { Fields = ["title"] })]));
+
+        await AsAsync(narrowed, Editor, services => services.GetRequiredService<IContentService>().PatchAsync("article", id, new() { ["title"] = "Two" }, 1, Token));
+        await AsAsync(narrowed, blind, services => services.GetRequiredService<IContentService>().PatchAsync("article", id, new() { ["title"] = "Three" }, 2, Token));
+
+        Stored(id, inline).ShouldContain("Kept");
+        (await Should.ThrowAsync<ValidationException>(() => AsAsync(narrowed, Editor, services => services.GetRequiredService<IContentService>().PublishAsync("article", id, null, Token))))
+            .Errors.ShouldHaveSingleItem().Code.ShouldBe(ValidationErrorCodes.NotAnAllowedOption);
+        var changed = Blocks(inline, """card:{"label":"Kept"}""", """strict:{"title":"New"}""");
+        var error = (await Should.ThrowAsync<ValidationException>(() => AsAsync(narrowed, Editor, services =>
+            services.GetRequiredService<IContentService>().PatchAsync("article", id, new() { [Field(inline)] = changed }, 3, Token)))).Errors.ShouldHaveSingleItem();
+        error.Code.ShouldBe(ValidationErrorCodes.NotAnAllowedOption);
+        error.Path.ShouldBe(inline ? "body.content[0].content[1].attrs.blockType" : "cards[0]");
     }
 
     public static TheoryData<string, string> Nested() => new()
