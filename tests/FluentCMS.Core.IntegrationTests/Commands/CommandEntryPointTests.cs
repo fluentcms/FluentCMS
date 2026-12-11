@@ -68,7 +68,7 @@ public sealed class CommandEntryPointTests : IDisposable
 
         exception.Code.ShouldBe("FCMS3301");
         exception.Message.ShouldBe(
-            "FCMS3301: the process was started with 'fluentcms migrate', but this host does not run commands; add 'if (await app.RunFluentCmsCommandAsync(args) is { } exitCode) return exitCode;' to Program.cs after the endpoints are mapped and before Run()");
+            "FCMS3301: the process was started with 'fluentcms migrate', but this host does not run commands; add 'if (await app.RunFluentCmsCommandAsync(args) is { } exitCode) return exitCode;' to Program.cs after MapFluentCmsOpenApi and before MapFluentCmsAdmin and Run()");
         Tables(file).ShouldBeEmpty();
     }
 
@@ -163,7 +163,7 @@ public sealed class CommandEntryPointTests : IDisposable
         (await CommandRunner.RunAsync(app.Services, args, output, error, Token)).ShouldBe(1);
 
         error.ToString().ShouldStartWith("FCMS3382: ");
-        error.ToString().ShouldContain("call RunFluentCmsCommandAsync after UseFluentCms, MapFluentCms and MapFluentCmsOpenApi");
+        error.ToString().ShouldContain("call RunFluentCmsCommandAsync after UseFluentCms, MapFluentCms and MapFluentCmsOpenApi, and before MapFluentCmsAdmin");
         File.Exists(file).ShouldBeFalse();
     }
 

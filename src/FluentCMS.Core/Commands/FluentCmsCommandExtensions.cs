@@ -8,7 +8,7 @@ namespace FluentCMS.Core.Commands;
 
 public static class FluentCmsCommandExtensions
 {
-    // The command entry point, called after the endpoints are mapped and before Run():
+    // The command entry point, called after MapFluentCmsOpenApi and before MapFluentCmsAdmin and Run():
     //   if (await app.RunFluentCmsCommandAsync(args) is { } exitCode) return exitCode;
     // Null when the arguments do not start with "fluentcms". Otherwise the command runs, before any hosted service has
     // started, so nothing migrates, seeds, runs jobs or listens, and the result is the exit code of the process.

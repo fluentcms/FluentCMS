@@ -37,7 +37,7 @@ internal sealed class OpenApiDocumentCommand : HostCommand
         {
             throw new CommandException(
                 GenerateErrorCodes.NoPaths,
-                "the host had mapped no endpoint of the Delivery or Management API when the command ran, so the document would have no paths and was not written; in Program.cs, call RunFluentCmsCommandAsync after UseFluentCms, MapFluentCms and MapFluentCmsOpenApi (a host made from 1.0.0-preview.3 or earlier calls it before them).");
+                "the host had mapped no endpoint of the Delivery or Management API when the command ran, so the document would have no paths and was not written; in Program.cs, call RunFluentCmsCommandAsync after UseFluentCms, MapFluentCms and MapFluentCmsOpenApi, and before MapFluentCmsAdmin (a host made from 1.0.0-preview.3 or earlier calls it before them).");
         }
 
         using var text = new StringWriter();
