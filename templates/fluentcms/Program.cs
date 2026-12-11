@@ -30,8 +30,11 @@ app.MapFluentCms();
 app.MapFluentCmsOpenApi();
 
 // "fluentcms <command>", as the fluentcms tool or an init container runs it, runs the command and ends with its exit code.
-// After the API is mapped, which touches no database, so that `openapi document` sees it; before the admin, whose files
-// a build run outside Development does not have, and before RunAsync, so that nothing migrates, seeds or listens.
+// After the API is mapped, which touches no database, so that `openapi document` sees it, and before RunAsync, so that
+// nothing migrates, seeds or listens.
+#if (admin)
+// Before the admin too, which checks files that a build run outside Development does not have.
+#endif
 if (await app.RunFluentCmsCommandAsync(args) is { } exitCode)
 {
     return exitCode;

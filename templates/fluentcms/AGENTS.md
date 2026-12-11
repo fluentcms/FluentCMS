@@ -22,7 +22,11 @@ It serves the admin at `/admin`, the prebuilt build of the `FluentCMS.Admin.Host
 
 | Path | Holds |
 | --- | --- |
+<!--#if (admin) -->
 | `Program.cs` | the host: `AddFluentCms`, `UseFluentCms`, `MapFluentCms`, `MapFluentCmsOpenApi`, the command entry point `RunFluentCmsCommandAsync`, and the admin's `MapFluentCmsAdmin` after it |
+<!--#else -->
+| `Program.cs` | the host: `AddFluentCms`, `UseFluentCms`, `MapFluentCms`, `MapFluentCmsOpenApi` and the command entry point `RunFluentCmsCommandAsync` after them |
+<!--#endif -->
 | `CmsSetup.cs` | what the host and the design-time factory share: the schema, the data provider and the plugins (media, webhooks, search) |
 <!--#if (blog) -->
 | `Blog/` | the content types, the settings and the seeder of the Blog sample |
@@ -57,7 +61,11 @@ dotnet tool restore
 dotnet fluentcms --help
 ```
 
+<!--#if (admin) -->
 Run its commands in this folder. A command builds the project and runs inside the host, with its configuration and plugins, so `Program.cs` keeps the call to `RunFluentCmsCommandAsync` after `MapFluentCmsOpenApi` and before `MapFluentCmsAdmin` and `RunAsync()`. Commands run in Production unless told otherwise: pass `--environment Development` to read `appsettings.Development.json` and the user secrets, as `dotnet run` does. Stop a running host first, or pass `--no-build`, since the build cannot write over a running host.
+<!--#else -->
+Run its commands in this folder. A command builds the project and runs inside the host, with its configuration and plugins, so `Program.cs` keeps the call to `RunFluentCmsCommandAsync` after `MapFluentCmsOpenApi` and before `RunAsync()`. Commands run in Production unless told otherwise: pass `--environment Development` to read `appsettings.Development.json` and the user secrets, as `dotnet run` does. Stop a running host first, or pass `--no-build`, since the build cannot write over a running host.
+<!--#endif -->
 
 ```bash
 dotnet fluentcms user create --email you@example.com --role "Super Admin" --password-stdin --environment Development
