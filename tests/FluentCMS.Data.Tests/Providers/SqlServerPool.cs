@@ -77,6 +77,12 @@ internal static class SqlServerPool
             return;
         }
 
+        if (!HasNewOptions(admin, renamed))
+        {
+            Drop(admin, renamed);
+            return;
+        }
+
         if (TryReset(admin, renamed))
         {
             Migrated.Add(renamed);
@@ -120,6 +126,23 @@ internal static class SqlServerPool
         }
 
         return false;
+    }
+
+    // A test that changed the isolation options of its database, as TransferTests do, would hand them to the next test, which
+    // expects those of a new database, as the template has them.
+    private static bool HasNewOptions(string admin, string name)
+    {
+        try
+        {
+            return (int)Run(admin, null, $"""
+                SELECT COUNT(DISTINCT CONCAT(snapshot_isolation_state, '-', CAST(is_read_committed_snapshot_on AS int)))
+                FROM sys.databases WHERE name IN ('{Template}', '{name}');
+                """, scalar: true)! == 1;
+        }
+        catch (SqlException)
+        {
+            return false;
+        }
     }
 
     private static void Drop(string admin, string name) =>
