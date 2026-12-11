@@ -72,6 +72,22 @@ public sealed class AiWireTests : IAsyncLifetime
         (row.Succeeded, row.PromptTokens, row.CompletionTokens).ShouldBe((true, StubProvider.PromptTokens, StubProvider.CompletionTokens));
     }
 
+    // Azure OpenAI opens a stream with a chunk of its content filter, without choices and with an empty id and model.
+    [Fact]
+    public async Task AStreamThatOpensWithAChunkOfAContentFilterIsRead()
+    {
+        var site = await SiteAsync();
+        using var admin = await _ai.AdminAsync(site);
+        _stub.ContentFilter = true;
+
+        var answer = (await StreamAsync(admin, "rewrite"))[^1].Data;
+
+        answer["suggestion"]!.GetValue<string>().ShouldBe(_stub.Answer);
+        Tokens(answer["usage"]!).ShouldBe((StubProvider.PromptTokens, StubProvider.CompletionTokens));
+        var row = (await _ai.UsageAsync(site)).ShouldHaveSingleItem();
+        (row.Succeeded, row.PromptTokens, row.CompletionTokens).ShouldBe((true, StubProvider.PromptTokens, StubProvider.CompletionTokens));
+    }
+
     // maxOutputTokens goes as max_completion_tokens alone, or with legacyMaxTokens as max_tokens alone, which Ollama's /v1
     // reads; never both, which some endpoints refuse.
     [Theory]

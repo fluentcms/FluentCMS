@@ -8,7 +8,7 @@ CI tests the [AI assist plugin](../src/plugins/FluentCMS.Plugins.AiAssist/README
 | Reference host against a stand-in | Run on 12 Nov 2026; see [Dry run](#dry-run-of-the-reference-host-12-nov-2026). |
 | Local Ollama through `/v1` | Run on 15 Nov 2026; see [Ollama](#ollama-through-v1-15-nov-2026). It found that Ollama does not read `max_completion_tokens`, for which a site turns `legacyMaxTokens` on. |
 | A paid OpenAI-compatible endpoint with a key | Run on 15 Nov 2026 against OpenRouter; see [OpenRouter](#openrouter-15-nov-2026). |
-| Azure OpenAI | Not verified, and named as such in the notes of the preview. It is verified before 1.0.0. |
+| Azure OpenAI | Run on 10 Dec 2026 against a deployment of `gpt-5.4-mini`, and `rewrite` against one of `gpt-4o`; see [Azure OpenAI](#azure-openai-10-dec-2026). |
 
 ## On the wire
 
@@ -49,7 +49,7 @@ A stand-in cannot tell what a real endpoint does, so a real run checks in partic
 - whether the model answers `seo` with the JSON object it is asked for;
 - whether a vision model reads the image as a `data:` URI.
 
-The runs of 15 Nov 2026 below answer them for OpenRouter and Ollama.
+The runs of 15 Nov 2026 below answer them for OpenRouter and Ollama, and the run of 10 Dec 2026 for Azure OpenAI.
 
 ## OpenRouter, 15 Nov 2026
 
@@ -107,6 +107,35 @@ The four points:
 - `seo` came back as the JSON object asked for, plain and streamed, even from the 0.5b model.
 - `moondream` read the image as a `data:` URI.
 
+## Azure OpenAI, 10 Dec 2026
+
+The [walk-through](#walk-through) on the Release build of the host as in the dry run, with `azureOpenAi` at the OpenAI-compatible endpoint of a resource of Azure AI Foundry, `https://{resource}.openai.azure.com/openai/v1`, in `FluentCms__Ai__AzureOpenAi__Endpoint` and in `FluentCms__Ai__AllowedEndpoints__0`, and the maintainer's key in `FluentCms__Ai__AzureOpenAi__ApiKey`. The model in the settings is the name of the deployment. One deployment served every step: `gpt-5.4-mini`, which answered as `gpt-5.4-mini-2026-03-17` and spent no reasoning tokens. `rewrite` was repeated on a deployment of `gpt-4o` (`gpt-4o-2024-11-20`). The texts were those of the walk-through, and for `altText` a drawn JPEG of 1600 by 1200 pixels of a stop sign on a post against the sky.
+
+| Step | Answer | Usage row |
+| --- | --- | --- |
+| `rewrite` | 200, `{ "suggestion", "usage" }` | succeeded, 153 and 22 tokens, 1694 ms |
+| `rewrite` streamed | 200, 19 `delta` events, then `done` with the body of a plain answer | succeeded, 153 and 22 |
+| `translate` to `fr` | 200, `Navires en mer` | succeeded, 129 and 7 |
+| `seo` | 200, `metaTitle` and `metaDescription` | succeeded, 144 and 44 |
+| `seo` streamed | 200, `done` only, with both members | succeeded, 144 and 43 |
+| `altText` of the image | 200, a red stop sign on a gray post against a blue sky and green ground | succeeded, 1073 and 17 |
+| `expand` past `requestTimeout` 1 | 504, `FCMS1688` | failed, at the estimate, 1005 ms; event 9360 says `timeout` |
+| `expand` streamed past `requestTimeout` 1 | 200, 65 `delta` events, then `error` with `FCMS1688` | failed, at the estimate, 1010 ms; `timeout` |
+| `expand`, the client gives up after 1 s | the connection is closed; the request log says 499 | failed, at the estimate, 1007 ms; `cancelled` |
+| `expand` streamed, the client gives up after 1 s | 133 `delta` events, then the connection is closed | failed, at the estimate, 1002 ms; `cancelled` |
+| `rewrite` on `gpt-4o`, plain and streamed | 200 each, the stream with 30 `delta` events and `done` | succeeded, 154 and 25, and 154 and 30 |
+
+Azure answered the text of the walk-through in under a second, about 100 tokens in each, so steps 6 and 7 used a text of eight sentences of two lines each with `maxOutputTokens` 4000, whose answer takes about 2.5 s. A row of a call that ended at `requestTimeout` or because its caller went away is no longer 0 and 0, as in the runs of 15 Nov 2026: a call with the operator's credential that ends before the provider reports its usage is written at its estimate, here 2398 prompt and 4000 completion tokens ([Limits](../src/plugins/FluentCMS.Plugins.AiAssist/README.md)). The log at `Debug`, 271,959 lines of which 88,640 debug lines, held none of the texts sent, no suggestion, no `data:` URI, no key, no `Bearer` and no `api-key`, and there was no event 9361 to 9367; the line of event 9110 is there for each plain call past `requestTimeout`, as on OpenRouter.
+
+The four points, from requests sent to the endpoint as the client sends them:
+
+- `max_completion_tokens` is read: a cap of 5 ended the answer with `finish_reason` `length` and 5 completion tokens, and `maxOutputTokens` 8 on `rewrite` gave 8 and 8, plain and streamed. `gpt-5.4-mini` refuses `max_tokens` with 400 (`unsupported_parameter`), so a site of such a deployment leaves `legacyMaxTokens` off; `gpt-4o` reads both names.
+- A stream carries the usage only when it is asked for, in a chunk of its own with no choices after the chunk that ends the answer, as the stub's `OwnChunk`.
+- `seo` came back as the JSON object asked for, plain and streamed.
+- The model read the image as a `data:` URI.
+
+What is particular to Azure: the key is accepted as `Authorization: Bearer`, which the client sends, as well as in the `api-key` header. A stream opens with a chunk of the content filter, which has no choices, an empty `id`, `model` and `object`, and `prompt_filter_results`; each later chunk has `content_filter_results` in its choice and a member `obfuscation`, and the chunk of the usage has `latency_checkpoint` and `routing`. The client ignores them. `StubProvider`, with `ContentFilter` set, now opens a stream with that chunk, and `AiWireTests.AStreamThatOpensWithAChunkOfAContentFilterIsRead` holds that it is read.
+
 ## Walk-through
 
 ### The host
@@ -150,7 +179,7 @@ The settings of the site name `openAiCompatible`, the model, the endpoint, `"api
 
 ### A paid endpoint
 
-OpenAI itself is `openAi` with `FluentCms__Ai__OpenAi__ApiKey` and no endpoint. Another OpenAI-compatible endpoint is `openAiCompatible` with its endpoint in `FluentCms__Ai__AllowedEndpoints__0` and its key in `FluentCms__Ai__OpenAiCompatible__ApiKey` with that endpoint in `FluentCms__Ai__OpenAiCompatible__Endpoint`. Either way the settings of the site hold no key, so the key stays in the environment, and the model is a small one of that provider that reads images, so that one model serves every step.
+OpenAI itself is `openAi` with `FluentCms__Ai__OpenAi__ApiKey` and no endpoint. Another OpenAI-compatible endpoint is `openAiCompatible` with its endpoint in `FluentCms__Ai__AllowedEndpoints__0` and its key in `FluentCms__Ai__OpenAiCompatible__ApiKey` with that endpoint in `FluentCms__Ai__OpenAiCompatible__Endpoint`. Azure OpenAI is `azureOpenAi` with the endpoint `https://{resource}.openai.azure.com/openai/v1` in `FluentCms__Ai__AllowedEndpoints__0` and in `FluentCms__Ai__AzureOpenAi__Endpoint`, its key in `FluentCms__Ai__AzureOpenAi__ApiKey`, and the name of the deployment as the model. Either way the settings of the site hold no key, so the key stays in the environment, and the model is a small one of that provider that reads images, so that one model serves every step.
 
 ### The steps
 

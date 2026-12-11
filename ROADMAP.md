@@ -4,11 +4,11 @@ What the project's own planning documents say comes next. It gives no dates. The
 
 ## Now
 
-- **The way from the second preview to 1.0.0.** `1.0.0-preview.2` is out, the first preview with the admin ([notes](docs/releases/1.0.0-preview.2.md), [the admin](docs/admin.md#distributions)); the work now is what "Before 1.0.0" lists below.
+- **The way from the third preview to 1.0.0.** `1.0.0-preview.3` is out, with the admin rebuilt ([notes](docs/releases/1.0.0-preview.3.md), [the admin](docs/admin.md#distributions)); the work now is what "Before 1.0.0" lists below.
 
 ## Before 1.0.0
 
-- [ ] **Verify AI assist on a real Azure OpenAI deployment.** The maintainer with access to the deployment runs the [AI verification steps](docs/ai-assist-verification.md) and records the model, results for plain and streamed responses, usage, timeout, cancellation and log privacy. Existing runs against OpenRouter, Ollama or a stand-in do not verify Azure.
+- [x] **Verify AI assist on a real Azure OpenAI deployment.** Run on 10 Dec 2026 against deployments of `gpt-5.4-mini` and `gpt-4o`; the [record](docs/ai-assist-verification.md#azure-openai-10-dec-2026) holds the results for plain and streamed responses, usage, timeout, cancellation and log privacy.
 - [ ] **Finish member sign-in verification with Entra ID** ([#3160](https://github.com/fluentcms/FluentCMS/issues/3160)). A maintainer with a test tenant records a successful generic OIDC sign-in with a user who has a mail attribute, a denied Microsoft consent, and the result of an unregistered redirect URI in the [sign-in verification record](docs/member-sign-in-verification.md). Record outcomes, not tokens or credentials. Apple sign-in was removed and needs no run.
 - [ ] **Assign a release to each outstanding developer-experience Must** ([specification, rows 11.7, 11.8 and 11.10](docs/planning/specification/11-developer-experience-tooling.md)): the versioned documentation site; `llms.txt`, `llms-full.txt` and the MCP docs resource; and the Next.js, Astro and Blazor starters. Row 11.9, the agent instructions of the repository and the templates and the scaffolding guides, is delivered by [#3969](https://github.com/fluentcms/FluentCMS/issues/3969). Before freezing the contract, the maintainer records for each outstanding row either its 1.0 delivery issue or an explicit deferral with a reason and follow-up. None is marked delivered by this checklist.
 - [ ] **Freeze the public contract at 1.0.0, not in a preview.** Move the five packages' public API entries to shipped as part of the stable release. After it is published, set the four package-validation baselines in a follow-up ([releasing](docs/releasing.md#cutting-a-release), steps 2 and 7).
