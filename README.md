@@ -83,7 +83,7 @@ docker compose up -d --no-build
 - The admin: [overview](docs/admin.md), [configuration](docs/admin-configuration.md), [hosting](docs/admin-hosting.md), [writing an admin half](docs/admin-plugins.md) and [translating](docs/admin-translating.md)
 - [Content migrations](docs/content-migrations.md), [system migrations](docs/system-migrations.md), [plugin migrations](docs/plugin-migrations.md) and [backups](docs/backups.md)
 - [The `fluentcms` tool](src/FluentCMS.Cli/README.md), [the templates](templates/README.md) and [analyzer rules](docs/analyzers.md)
-- Each package's README beside its project, under [`src`](src), [`src/plugins`](src/plugins) and [`admin/src`](admin/src), and the [TypeScript client](clients/typescript/README.md), `@fluentcms/client` on npm under the dist-tag `next`
+- Each package's README beside its project, under [`src`](src), [`src/plugins`](src/plugins) and [`admin/src`](admin/src), and the [TypeScript client](clients/typescript/README.md), `@fluentcms/client` on npm under the dist-tag `latest`
 - [Releasing and versioning](docs/releasing.md), the [backend technical specification](docs/planning/backend-technical-spec.md) and the [admin technical specification](docs/planning/admin-technical-spec.md)
 
 ## Community and support
