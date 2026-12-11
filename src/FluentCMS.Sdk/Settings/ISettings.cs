@@ -51,7 +51,7 @@ public interface ISettings<T>
     /// <returns>A task that completes when the settings are stored and readers have been told.</returns>
     /// <exception cref="SettingsAccessDeniedException">The principal of the operation has no <c>settings.{area}.manage</c> for the site.</exception>
     /// <exception cref="Content.ValidationException">There is no such site, or the value breaks a validation attribute of the class.</exception>
-    /// <exception cref="InvalidOperationException">There is no operation, or the caller is inside a transaction that it owns.</exception>
+    /// <exception cref="InvalidOperationException">There is no operation, or the caller is inside a transaction that it owns or under an ambient <see cref="System.Transactions.TransactionScope"/>.</exception>
     ValueTask SetAsync(SiteId site, T value, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -63,7 +63,7 @@ public interface ISettings<T>
     /// <returns>A task that completes when the defaults are stored and readers have been told.</returns>
     /// <exception cref="SettingsAccessDeniedException">The principal holds the permission only for some sites, or not at all.</exception>
     /// <exception cref="Content.ValidationException">The value breaks a validation attribute of the class.</exception>
-    /// <exception cref="InvalidOperationException">There is no operation, or the caller is inside a transaction that it owns.</exception>
+    /// <exception cref="InvalidOperationException">There is no operation, or the caller is inside a transaction that it owns or under an ambient <see cref="System.Transactions.TransactionScope"/>.</exception>
     ValueTask SetDefaultAsync(T value, CancellationToken cancellationToken = default);
 
     /// <summary>Removes the settings of a site, so that it follows the instance defaults again. Nothing happens, and no event is raised, when the site had none.</summary>

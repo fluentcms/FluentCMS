@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using System.Transactions;
 using FluentCMS.Content;
 using FluentCMS.Core.Authorization;
 using FluentCMS.Core.DependencyInjection;
@@ -312,6 +313,24 @@ public sealed class SettingsTests
         {
             await using var transaction = await services.GetRequiredService<CmsDbContext>().Database.BeginTransactionAsync(Token);
             await services.GetRequiredService<ISettings<MediaSettings>>().SetAsync(SiteA, new MediaSettings(), Token);
+            return true;
+        }));
+
+        exception.Message.ShouldContain("FCMS2807");
+        database.Rows().ShouldBeEmpty();
+        database.Inner.Rows().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task AWriteUnderAnAmbientTransactionScopeIsRefusedBeforeItChangesAnything()
+    {
+        using var database = new SettingsDatabase();
+
+        var exception = await Should.ThrowAsync<InvalidOperationException>(() => database.AsAsync(Admin, async services =>
+        {
+            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+            await services.GetRequiredService<ISettings<MediaSettings>>().SetAsync(SiteA, new MediaSettings(), Token);
+            scope.Complete();
             return true;
         }));
 

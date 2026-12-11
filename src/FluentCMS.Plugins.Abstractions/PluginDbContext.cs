@@ -37,6 +37,12 @@ public sealed class PluginDbContext<TPlugin> : DbContext, IPluginModelKey
     /// <returns>A task that completes once the site is held.</returns>
     /// <exception cref="FluentCMS.Content.ValidationException">The site does not exist, or was deleted (<c>FCMS2301</c>).</exception>
     /// <exception cref="InvalidOperationException">The context has no transaction open, or core did not configure it.</exception>
+    /// <remarks>
+    /// The wait for the hold, behind a queued deletion of the site for example, ends at <c>FluentCms:Content:LockTimeout</c> on
+    /// PostgreSQL and SQL Server: the call then throws an exception of core's that the HTTP layer answers with 503
+    /// <c>FCMS2411</c> and a <c>Retry-After</c>, so the caller tries the whole write again. The ascending order over several
+    /// sites is the caller's to keep: a hold does not check it.
+    /// </remarks>
     public Task HoldSiteAsync(SiteId site, CancellationToken cancellationToken = default)
     {
         // A hold outside a transaction would end with its statement and guard nothing.
