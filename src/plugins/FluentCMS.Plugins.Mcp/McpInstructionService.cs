@@ -92,14 +92,10 @@ internal sealed class McpInstructionService(
         catch (DbUpdateException exception) when (added || exception is DbUpdateConcurrencyException)
         {
             // Another write committed between the read and this save: two first saves meet at the unique index, and a
-            // change finds the row at another version or gone.
+            // change finds the row at another version or gone. A first save whose rival was deleted since finds none, and
+            // is refused the same way, since the text it was based on is not what was stored meanwhile.
             database.Entry(row).State = EntityState.Detached;
             var current = await Rows(site, type).AsNoTracking().Select(item => (int?)item.Version).FirstOrDefaultAsync(CancellationToken.None);
-            if (added && current is null)
-            {
-                throw;
-            }
-
             throw Conflict(type, expectedVersion, current ?? 0);
         }
 

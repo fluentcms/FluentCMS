@@ -137,6 +137,24 @@ public sealed class McpVersionTests(McpSiteFixture fixture) : IClassFixture<McpS
         (row["text"]!.GetValue<string>(), row["version"]!.GetValue<int>()).ShouldBe(("First.", 1));
     }
 
+    // A first save that meets another at the unique index, whose row is gone by the time the save reads it again, is a 412
+    // as well: the other write runs in the save's transaction, which the refusal rolls back with it.
+    [Fact]
+    public async Task AFirstSaveThatMeetsAnotherWhoseRowIsGoneIsAConflict()
+    {
+        var rival = new InsertBeforeInsert(McpModel.InstructionTable);
+        await using var host = McpSiteTesting.Host().Configure(cms => cms.Services.ConfigureDbContext<PluginDbContext<McpPlugin>>(options => options.AddInterceptors(rival)));
+        var site = await CreateSiteAsync(host);
+        using var http = await KeyInAsync(host, site);
+
+        rival.Armed = true;
+        var refused = await SendAsync(http, HttpMethod.Put, Instructions, new { text = "First." }, HttpStatusCode.PreconditionFailed, "\"0\"");
+
+        refused!["code"]!.GetValue<string>().ShouldBe(McpErrorCodes.VersionConflict);
+        rival.Armed.ShouldBeFalse("the other insert ran before this one's");
+        (await SendAsync(http, HttpMethod.Get, Instructions))!["items"]!.AsArray().ShouldBeEmpty();
+    }
+
     private static async Task<(string? ETag, JsonNode Body)> TaggedAsync(HttpClient client, HttpMethod method, string path, object? body = null, string? ifMatch = null, HttpStatusCode expected = HttpStatusCode.OK)
     {
         using var request = new HttpRequestMessage(method, new Uri(path, UriKind.Relative));
@@ -154,6 +172,45 @@ public sealed class McpVersionTests(McpSiteFixture fixture) : IClassFixture<McpS
         var text = await response.Content.ReadAsStringAsync(Token);
         response.StatusCode.ShouldBe(expected, text);
         return (response.Headers.ETag?.Tag, JsonNode.Parse(text)!);
+    }
+
+    // Runs the next insert into the table once more just before it, as a rival first save that commits in between would.
+    private sealed class InsertBeforeInsert(string table) : DbCommandInterceptor
+    {
+        public bool Armed { get; set; }
+
+        public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+        {
+            await InsertAsync(command, cancellationToken);
+            return result;
+        }
+
+        public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            await InsertAsync(command, cancellationToken);
+            return result;
+        }
+
+        private async Task InsertAsync(DbCommand command, CancellationToken cancellationToken)
+        {
+            if (!Armed || !command.CommandText.Contains($"INSERT INTO \"{table}\"", StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            Armed = false;
+            await using var other = command.Connection!.CreateCommand();
+            other.Transaction = command.Transaction;
+            other.CommandText = command.CommandText;
+            foreach (DbParameter parameter in command.Parameters)
+            {
+                var copy = other.CreateParameter();
+                (copy.ParameterName, copy.DbType, copy.Value) = (parameter.ParameterName, parameter.DbType, parameter.Value);
+                other.Parameters.Add(copy);
+            }
+
+            await other.ExecuteNonQueryAsync(cancellationToken);
+        }
     }
 
     // Moves the version of every row of the table on, just before the next update of it, as a write that commits in between
