@@ -116,9 +116,17 @@ internal static class FieldsEmitter
             // its files, so XYFields and XyFields are one name.
             List<Builder> builders = [];
             var classNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var inlineOnly = InlineOnly(ordered);
             foreach (var type in ordered)
             {
                 var group = GroupOf(type.Kind);
+
+                // A block that only rich text holds is no item of a list, which is what a block builder filters (#3608).
+                if (group == Group.Block && inlineOnly.Contains(type.Name))
+                {
+                    continue;
+                }
+
                 if (!IsTypeName(type.Name))
                 {
                     Report(EmitCodes.TypeSkipped, $"The {Label(type.Kind)} '{type.Name}' gets no field builder, because its name gives no C# class name.", type, null);
@@ -154,6 +162,14 @@ internal static class FieldsEmitter
 
             var sources = builders.Select(builder => new EmittedSource(builder.HintName, Write(builder))).ToEquatableArray();
             return new EmitResult(sources, _diagnostics.ToEquatableArray());
+        }
+
+        private static HashSet<string> InlineOnly(List<TypeDescription> types)
+        {
+            var fields = types.SelectMany(type => type.Fields).ToList();
+            var inline = new HashSet<string>(fields.Where(field => field.FieldType == "richText").SelectMany(field => field.Blocks), StringComparer.Ordinal);
+            inline.ExceptWith(fields.Where(field => field.FieldType == "blocks").SelectMany(field => field.Blocks));
+            return inline;
         }
 
         private void Report(string code, string message, TypeDescription type, string? field) =>

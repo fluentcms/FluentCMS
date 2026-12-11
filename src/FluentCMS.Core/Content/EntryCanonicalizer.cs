@@ -24,7 +24,9 @@ internal sealed class EntryCanonicalizer(SchemaModel schema, RichTextOptions ric
 
     // mayDerive says whether a slug may be made from a source field. Where it may not, the slug keeps what stored holds:
     // a slug shows its source to whoever reads it, so it must not be how a principal learns what it may not read.
-    public ContentDocument Canonicalize(SchemaType type, ContentDocument entry, Func<SchemaType, SchemaField, bool> mayDerive, ContentDocument? stored = null)
+    // keepUnchanged holds the lists of blocks to what a save changes: a field whose stored value holds a block that its list
+    // no longer names, and that the save leaves as it is, is kept (#3608).
+    public ContentDocument Canonicalize(SchemaType type, ContentDocument entry, Func<SchemaType, SchemaField, bool> mayDerive, ContentDocument? stored = null, bool keepUnchanged = false)
     {
         ArgumentNullException.ThrowIfNull(type);
         ArgumentNullException.ThrowIfNull(entry);
@@ -46,6 +48,11 @@ internal sealed class EntryCanonicalizer(SchemaModel schema, RichTextOptions ric
         try
         {
             ReadFields(type, entry, result, "", flattened: false, errors, mayDerive, stored);
+            if (keepUnchanged && stored is not null)
+            {
+                KeepUnchanged(type, entry, result, errors, mayDerive, stored);
+            }
+
             EntryJson.ThrowIfUnreadable(type, result);
             _blocks.CheckUnique(type, result, errors);
         }
@@ -58,15 +65,41 @@ internal sealed class EntryCanonicalizer(SchemaModel schema, RichTextOptions ric
         return errors.Count == 0 ? result : throw new ValidationException(errors);
     }
 
-    // One field on its own, to compare a client's value with the stored one. False when the value cannot be read.
+    // One field on its own, to compare a client's value with the stored one, or to read a stored version. False when the
+    // value cannot be read. A block its field no longer names is read, as a stored value is.
     public bool TryRead(SchemaField field, object? raw, out object? value)
     {
-        List<ValidationError> errors = [];
+        List<ValidationError> errors = new AnyBlock();
         value = Top(field, raw, field.Name, flattened: false, errors, NeverDerive, null);
         return errors.Count == 0;
     }
 
     private static bool NeverDerive(SchemaType owner, SchemaField source) => false;
+
+    // Errors collected into it leave out the lists of blocks: a block of a type its field does not name is read as one it does.
+    private sealed class AnyBlock : List<ValidationError>;
+
+    private void KeepUnchanged(SchemaType type, ContentDocument entry, ContentDocument into, List<ValidationError> errors, Func<SchemaType, SchemaField, bool> mayDerive, ContentDocument stored)
+    {
+        foreach (var name in errors.Where(error => error.Code == ValidationErrorCodes.NotAnAllowedOption).Select(error => TopField(error.Path)).Distinct().ToList())
+        {
+            if (type.FindField(name) is not { } field || !stored.TryGetValue(name, out var was))
+            {
+                continue;
+            }
+
+            entry.TryGetValue(name, out var raw);
+            var read = new AnyBlock();
+            var kept = Top(field, raw, name, flattened: false, read, mayDerive, was as ContentDocument);
+            if (read.Count == 0 && EntryJson.Same(kept, was))
+            {
+                into[name] = kept;
+                errors.RemoveAll(error => TopField(error.Path) == name);
+            }
+        }
+    }
+
+    private static string TopField(string path) => path[..(path.IndexOfAny(['.', '[']) is var end and >= 0 ? end : path.Length)];
 
     private void ReadFields(SchemaType owner, IEnumerable<KeyValuePair<string, object?>> values, ContentDocument into, string prefix, bool flattened, List<ValidationError> errors, Func<SchemaType, SchemaField, bool> mayDerive, ContentDocument? stored)
     {
@@ -178,7 +211,7 @@ internal sealed class EntryCanonicalizer(SchemaModel schema, RichTextOptions ric
         var root = InlineBlockJson.Parse(document.Json)!;
         foreach (var inline in InlineBlockJson.Find(root))
         {
-            if (!allowed.Contains(inline.BlockType))
+            if (!allowed.Contains(inline.BlockType) && errors is not AnyBlock)
             {
                 errors.Add(new ValidationError($"{path}{inline.Path}.attrs.blockType", ValidationErrorCodes.NotAnAllowedOption, allowed.Count == 0
                     ? $"The block type {inline.BlockType} is not allowed: the field takes no blocks."
@@ -287,7 +320,7 @@ internal sealed class EntryCanonicalizer(SchemaModel schema, RichTextOptions ric
         }
 
         var name = BlockName(raw, map);
-        if (name is null || !allowed.Contains(name) || schema.FindBlock(name) is not { } block)
+        if (name is null || (!allowed.Contains(name) && errors is not AnyBlock) || schema.FindBlock(name) is not { } block)
         {
             errors.Add(new ValidationError(path, ValidationErrorCodes.NotAnAllowedOption, $"The block type {name ?? "(none)"} is not one of: {string.Join(", ", allowed)}."));
             return null;

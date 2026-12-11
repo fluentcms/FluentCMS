@@ -304,10 +304,11 @@ internal sealed class IdempotencyStore(IServiceScopeFactory scopes, IDataProvide
     private static ValidationException InProgress() =>
         Refused(IdempotencyErrorCodes.InProgress, $"A request with this {Header} holds the key and has not answered; repeat it once that one has answered, or once its lease has run out should it have stopped.");
 
-    // The answer of a request whose work was stopped, before it answered, because a repeat took its key over or may have.
+    // The answer of a request whose work was stopped, before it answered, because another request took its key over or may
+    // have: a repeat, or after the window any request with the key, whatever it sent (#3608).
     // Work that answered first, its write committed, is answered as it is.
     public static ValidationException TakenOver() =>
-        Refused(IdempotencyErrorCodes.InProgress, $"The lease of this {Header} ran out while this request ran, and a repeat took the key over or may have, so this request was stopped before it answered, and its write was rolled back.");
+        Refused(IdempotencyErrorCodes.InProgress, $"The lease of this {Header} ran out while this request ran, and another request with the key took it over or may have, so this request was stopped before it answered, and its write was rolled back.");
 
     private static ValidationException Refused(string code, string message) => new([new ValidationError(Header, code, message)]);
 }
@@ -480,7 +481,7 @@ internal static partial class IdempotencyLog
     [LoggerMessage(EventId = 9144, Level = LogLevel.Warning, Message = "The lease of the Idempotency-Key {Id} was not renewed while its request runs; it is tried again, and should the lease run out first, a repeat may take the key over, which stops this request.")]
     public static partial void NotRenewed(ILogger logger, Guid id, Exception exception);
 
-    [LoggerMessage(EventId = 9145, Level = LogLevel.Error, Message = "The Idempotency-Key {Id} was lost while its request still ran, after its lease ran out: a repeat took it over or claimed it afresh, or its row is gone where a repeat may have answered under it; the request is cancelled, and what it had not committed rolls back.")]
+    [LoggerMessage(EventId = 9145, Level = LogLevel.Error, Message = "The Idempotency-Key {Id} was lost while its request still ran, after its lease ran out: another request with the key, a repeat or, after the window, any request, took it over or claimed it afresh, or its row is gone where such a request may have answered under it; the request is cancelled, and what it had not committed rolls back.")]
     public static partial void ClaimLost(ILogger logger, Guid id);
 
     [LoggerMessage(EventId = 9146, Level = LogLevel.Warning, Message = "The Idempotency-Key {Id} was removed while its request still ran, after its lease ran out past the key's window, where no repeat takes a key over; no other request holds it, so the request put its claim back and holds the key again.")]

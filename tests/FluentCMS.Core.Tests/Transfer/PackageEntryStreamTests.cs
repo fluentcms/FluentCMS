@@ -31,15 +31,17 @@ public sealed class PackageEntryStreamTests
         refused.Errors.Single().Message.ShouldContain(Name);
     }
 
-    // Why the import reads through, before any write, only a file whose compressed size is larger than its declared one.
+    // A deflated file stops at the size its entry declares, which only the CRC-32 tells, on the read with the budget too (#3608).
     [Fact]
-    public async Task ADeflatedFileStopsAtTheSizeItsEntryDeclares()
+    public async Task ADeflatedFileCutAtTheSizeItsEntryDeclaresIsRefusedWhenReadWithTheBudget()
     {
         using var archive = Archive(CompressionLevel.Optimal, 10);
-        var entry = archive.Entries.Single();
-        entry.CompressedLength.ShouldBeGreaterThan(entry.Length);
+        var budget = new PackageBudget(new TransferOptions());
 
-        (await ReadAsync(entry, new PackageBudget(new TransferOptions()))).ShouldBe(Lines[..10]);
+        var refused = await Should.ThrowAsync<ValidationException>(() => ReadAsync(archive.Entries.Single(), budget));
+
+        refused.Errors.Single().Message.ShouldContain("CRC-32");
+        budget.Refusal.ShouldBeSameAs(refused);
     }
 
     // The runtime stops such a file at its declared size, and since .NET 10.0.16 a stored one too, so the CRC-32 refuses it.

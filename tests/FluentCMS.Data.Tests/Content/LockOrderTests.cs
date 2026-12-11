@@ -3,6 +3,7 @@ using FluentCMS.Content;
 using FluentCMS.Core.Content;
 using FluentCMS.Core.Storage;
 using FluentCMS.Core.Storage.Entities;
+using FluentCMS.Core.Transfer;
 using FluentCMS.Data.Tests.Providers;
 using FluentCMS.Hooks;
 using FluentCMS.Publishing;
@@ -451,6 +452,73 @@ public sealed class LockOrderTests
         database.Read(context => context.Documents.IgnoreQueryFilters().Count(document => document.DocumentId == id && document.DeletedAt != null)).ShouldBe(0);
     }
 
+    // The entry has no row in the trash's locale, so the trash reads the row of another, and its 412 shows that row (#3608).
+    [Fact]
+    public async Task ATrashConflictInALocaleTheEntryLacksShowsTheRowItRead()
+    {
+        var meanwhile = new Meanwhile();
+        using var database = new ServiceDatabase(cms =>
+        {
+            cms.Services.AddSingleton(meanwhile);
+            cms.Services.AddScoped<IBeforeDeleteHook<ContentDocument>, MeanwhileDelete>();
+        });
+        var id = IdOf(await database.CreateAsync(Editor, new() { ["title"] = "Hello" }));
+        meanwhile.Run = async () =>
+        {
+            await database.UpdateAsync(Editor, id, new() { ["title"] = "Bonjour" }, 0, locale: "fr");
+            meanwhile.Run = () => database.UpdateAsync(Editor, id, new() { ["title"] = "Allo" }, 0, locale: "fr-CA");
+        };
+
+        var conflict = await Should.ThrowAsync<VersionConflictException>(() => database.DeleteAsync(Editor, id, locale: "fr-CA"));
+
+        conflict.Current.ShouldNotBeNull()["title"].ShouldBe("Hello");
+        VersionOf(conflict.Current).ShouldBe(conflict.CurrentVersion);
+    }
+
+    // A trash's events carry each locale's version as held, not as read before its hooks (#3608).
+    [Fact]
+    public async Task ATrashAnnouncesTheVersionsItHeld()
+    {
+        var meanwhile = new Meanwhile();
+        var changes = new Changes();
+        using var database = new ServiceDatabase(cms =>
+        {
+            cms.Services.AddSingleton(meanwhile);
+            cms.Services.AddSingleton<IEntryChangeSink>(changes);
+            cms.Services.AddScoped<IBeforeDeleteHook<ContentDocument>, MeanwhileDelete>();
+        });
+        var id = IdOf(await database.CreateAsync(Editor, new() { ["title"] = "Hello" }));
+        var french = VersionOf(await database.UpdateAsync(Editor, id, new() { ["title"] = "Bonjour" }, 0, locale: "fr"));
+        meanwhile.Run = () => database.UpdateAsync(Editor, id, new() { ["title"] = "Salut" }, french, locale: "fr");
+        changes.Seen.Clear();
+
+        await database.DeleteAsync(Editor, id);
+
+        var trashed = changes.Seen.Where(change => change.Kind == EntryChangeKind.Trashed).ToList();
+        trashed.Single(change => change.Locale == "fr").Version.ShouldBe(french + 1);
+        trashed.Single(change => change.Locale == "en").Version.ShouldBe(database.Read(context => context.Documents.IgnoreQueryFilters().Single(document => document.DocumentId == id && document.Locale == "en").DraftVersion));
+    }
+
+    // An unpublish whose entry a trash took while it waited finds no entry, as a publish does, rather than a 412 (#3608).
+    [Fact]
+    public async Task AnUnpublishThatATrashCommittedUnderFindsNoEntry()
+    {
+        var meanwhile = new Meanwhile();
+        using var database = new ServiceDatabase(cms =>
+        {
+            cms.Services.AddSingleton(meanwhile);
+            cms.Services.AddScoped<IBeforeUnpublishHook<ContentDocument>, MeanwhileUnpublish>();
+        });
+        var id = IdOf(await database.CreateAsync(Editor, new() { ["title"] = "Hello" }));
+        await database.PublishAsync(Editor, id);
+        meanwhile.Run = () => database.DeleteAsync(Editor, id);
+
+        await Should.ThrowAsync<EntryNotFoundException>(() => database.AsAsync(Editor, services => services.GetRequiredService<IContentService>().UnpublishAsync("article", id, null, Token)));
+
+        meanwhile.Run.ShouldBeNull();
+        database.Read(context => context.Documents.IgnoreQueryFilters().Single(document => document.DocumentId == id).DeletedAt).ShouldNotBeNull();
+    }
+
     // Two trashes of one entry that cross: the second holds the rows once the first has committed, finds them in the trash and
     // finds no entry, so they are marked and announced once (#3578). So are two restores.
     [Theory]
@@ -484,6 +552,46 @@ public sealed class LockOrderTests
         var announced = kind == "trash" ? EntryChangeKind.Trashed : EntryChangeKind.Restored;
         changes.Seen.Select(change => (change.Kind, change.Locale)).OrderBy(change => change.Locale, StringComparer.Ordinal).ShouldBe([(announced, "en"), (announced, "fr")]);
         database.Read(context => context.Documents.IgnoreQueryFilters().Count(document => document.DocumentId == id && document.DeletedAt != null)).ShouldBe(kind == "trash" ? 2 : 0);
+    }
+
+    // An import checks the trash, and a conflict, again on the rows it holds: a trash or a save that commits between its first
+    // read and its transaction is not overwritten, and no live locale is written beside trashed ones (#3608).
+    [Theory]
+    [InlineData("trash")]
+    [InlineData("save")]
+    public async Task AnImportDecidesAgainOnTheRowsItHolds(string meanwhile)
+    {
+        var gate = new TransactionGate();
+        using var database = new ServiceDatabase(cms => cms.Services.ConfigureDbContext<CmsDbContext>(options => options.AddInterceptors(gate)));
+        var id = IdOf(await database.CreateAsync(Editor, new() { ["title"] = "Hello", ["views"] = 1 }));
+        var read = database.Document(id).UpdatedAt.AddTicks(10);
+        var entry = new TransferEntry(id, [new("en", EntryStatus.Draft, 5, null, read, Guid.CreateVersion7(), read, Guid.CreateVersion7(), null, null, new JsonObject { ["title"] = "Hi", ["views"] = 5 }, null)]);
+        gate.At = meanwhile == "trash"
+            ? () => database.DeleteAsync(Editor, id)
+            : () => database.UpdateAsync(Editor, id, new() { ["title"] = "Saved" }, 1);
+
+        Task<TransferOutcome> ImportAsync() => database.AsAsync(
+            Principal.System,
+            services =>
+            {
+                services.GetRequiredService<TransferImportMode>().Active = true;
+                gate.Context = services.GetRequiredService<CmsDbContext>();
+                return services.GetRequiredService<ContentService>().ImportAsync("article", entry, overwrite: false, authorsFromImporter: false, Token);
+            },
+            origin: Origin.Import);
+
+        if (meanwhile == "trash")
+        {
+            (await Should.ThrowAsync<ValidationException>(ImportAsync)).Errors.ShouldHaveSingleItem().Code.ShouldBe(TransferErrorCodes.InTrash);
+            database.Read(context => context.Documents.IgnoreQueryFilters().Where(document => document.DocumentId == id).All(document => document.DeletedAt != null)).ShouldBeTrue();
+        }
+        else
+        {
+            (await ImportAsync()).ShouldBe(TransferOutcome.Conflict);
+            (await database.GetAsync(Editor, id))!["title"].ShouldBe("Saved");
+        }
+
+        gate.Passed.ShouldBeTrue();
     }
 
     // An import decides what it unpublishes from the rows it holds. A publish of French that commits between the import's first

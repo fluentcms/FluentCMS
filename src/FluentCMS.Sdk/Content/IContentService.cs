@@ -51,11 +51,12 @@ public interface IContentService
     /// <exception cref="EntryNotFoundException">The entry does not exist or the principal may not reach it.</exception>
     /// <exception cref="VersionConflictException">The stored version is not the expected one.</exception>
     /// <exception cref="ValidationException">A value is refused or not valid.</exception>
-    Task<ContentDocument> UpdateAsync(string type, Guid id, ContentDocument entry, int expectedVersion, CancellationToken cancellationToken);
+    Task<ContentDocument> UpdateAsync(string type, Guid id, ContentDocument entry, int expectedVersion, CancellationToken cancellationToken) =>
+        UpdateAsync(type, id, entry, expectedVersion, null, cancellationToken);
 
     /// <summary>
     /// Replaces the draft as <see cref="UpdateAsync(string, Guid, ContentDocument, int, CancellationToken)"/> does, saying how
-    /// the values were read. An implementation that does not override this ignores the options.
+    /// the values were read. The overload without options calls this one with none, so a decorator implements this one.
     /// </summary>
     /// <param name="type">The name of the content type.</param>
     /// <param name="id">The id of the entry.</param>
@@ -68,8 +69,7 @@ public interface IContentService
     /// <exception cref="EntryNotFoundException">The entry does not exist or the principal may not reach it.</exception>
     /// <exception cref="VersionConflictException">The stored version is not the expected one.</exception>
     /// <exception cref="ValidationException">A value is refused or not valid.</exception>
-    Task<ContentDocument> UpdateAsync(string type, Guid id, ContentDocument entry, int expectedVersion, UpdateOptions? options = null, CancellationToken cancellationToken = default) =>
-        UpdateAsync(type, id, entry, expectedVersion, cancellationToken);
+    Task<ContentDocument> UpdateAsync(string type, Guid id, ContentDocument entry, int expectedVersion, UpdateOptions? options = null, CancellationToken cancellationToken = default);
 
     /// <summary>Changes the draft in the locale of the operation with a JSON merge patch: a null removes a field, and an object merges into a single component or a JSON field.</summary>
     /// <param name="type">The name of the content type.</param>

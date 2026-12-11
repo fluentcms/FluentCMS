@@ -184,6 +184,12 @@ internal sealed partial class ContentService
                 var isLast = !(await store.DocumentsAsync(write.Type, id, write.Site, trashed: false, cancellationToken)).Any(other => other.Id != document.Id && other.PublishedVersion is not null);
                 if (!await store.MarkUnpublishedAsync(document, write.Operation.Timestamp, write.Operation.AuditPrincipal.Id, cancellationToken))
                 {
+                    // A trash that committed while it waited leaves no entry, as a publish of it would find (#3608).
+                    if (await store.LiveDraftVersionAsync(id, document.Locale, cancellationToken) is null)
+                    {
+                        throw new EntryNotFoundException(write.Type.Name, id);
+                    }
+
                     throw await ConflictAsync(write, id, document.DraftVersion, await store.DraftVersionAsync(id, document.Locale, cancellationToken), cancellationToken);
                 }
 
@@ -544,7 +550,7 @@ internal sealed partial class ContentService
     // A publish makes no slug: the draft's values are what was reviewed.
     private (ContentDocument Working, JsonObject Fields) Settle(WriteScope write, ContentDocument working, JsonObject baseline, ContentDocument stored, WritableFields writable)
     {
-        var canonical = canonicalizer.Canonicalize(write.Type, working, static (_, _) => false, stored);
+        var canonical = Canonicalize(write, working, () => canonicalizer.Canonicalize(write.Type, working, static (_, _) => false, stored));
         var fields = EntryJson.Fields(write.Type, canonical);
         write.Access.RejectHookChanges(write.Type.Fields.Select(field => field.Name).Where(name => !JsonNode.DeepEquals(baseline[name], fields[name])), write.Type, writable);
         return (canonical, fields);

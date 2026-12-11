@@ -12,6 +12,16 @@ public sealed class TypedContentServiceDefaultsTests
 {
     private static readonly Guid Id = Guid.Parse("11111111-1111-1111-1111-111111111111");
 
+    // A decorator must pass UpdateOptions on, so the overload that takes them is the one it implements (#3608).
+    [Fact]
+    public void AFullUpdateIsImplementedByTheOverloadThatTakesItsOptions()
+    {
+        var updates = typeof(IContentService).GetMethods().Where(method => method.Name == nameof(IContentService.UpdateAsync)).ToList();
+
+        updates.Single(method => method.GetParameters().Any(parameter => parameter.ParameterType == typeof(UpdateOptions))).IsAbstract.ShouldBeTrue();
+        updates.Single(method => method.GetParameters().All(parameter => parameter.ParameterType != typeof(UpdateOptions))).IsAbstract.ShouldBeFalse();
+    }
+
     [Fact]
     public async Task TheMembersThatMapNoEntryGoThroughTheDocumentServiceWithTheTypeName()
     {

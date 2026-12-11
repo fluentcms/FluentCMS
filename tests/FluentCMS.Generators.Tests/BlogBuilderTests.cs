@@ -121,11 +121,24 @@ public sealed class BlogBuilderTests(BlogFixture fixture) : IClassFixture<BlogFi
                 .ShouldBe(Filterable(type).Select(field => "c." + field.Name), $"component {type.Name}");
         }
 
+        // A block that only rich text names is no item of a list, so it has no builder (#3608).
+        var listed = Schema.ContentTypes.Concat(Schema.Components).Concat(Schema.Blocks).SelectMany(type => type.Fields)
+            .Where(field => field.FieldType == "blocks")
+            .SelectMany(field => field.Settings[FieldSettings.Blocks].ShouldBeAssignableTo<IEnumerable<string>>()!)
+            .ToHashSet(StringComparer.Ordinal);
         foreach (var type in Schema.Blocks)
         {
+            if (!listed.Contains(type.Name))
+            {
+                typeof(Article).Assembly.GetType($"{typeof(Article).Namespace}.{FieldsEmitter.Pascal(type.Name)}BlockFields").ShouldBeNull($"block {type.Name}");
+                continue;
+            }
+
             Paths(Builder(type, "BlockFields"), Activator.CreateInstance(Builder(type, "BlockFields"), "b"))
                 .ShouldBe(type.Fields.Where(field => BlockScalars.Contains(field.FieldType)).Select(field => $"b.{type.Name}.{field.Name}"), $"block {type.Name}");
         }
+
+        Schema.Blocks.ShouldContain(type => !listed.Contains(type.Name));
 
         var blocks = Schema.FindContentType("article")!.FindField("sections")!.Settings[FieldSettings.Blocks].ShouldBeAssignableTo<IEnumerable<string>>()!;
         typeof(ArticleFields.SectionsBlocks).GetMethods().Where(method => method.Name.StartsWith("Has", StringComparison.Ordinal) && method.Name != "HasBlock")

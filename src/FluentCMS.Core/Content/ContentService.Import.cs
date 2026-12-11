@@ -40,7 +40,34 @@ internal sealed partial class ContentService
         var type = schema.FindContentType(typeName)
             ?? throw new ValidationException([new ValidationError("type", QueryErrorCodes.UnknownField, $"'{typeName}' is not a content type.")]);
 
-        var rows = await store.AllRowsAsync(entry.Id, cancellationToken);
+        if (Decide(type, entry, await store.AllRowsAsync(entry.Id, cancellationToken), overwrite, operation) is { } decided)
+        {
+            return decided;
+        }
+
+        var outcome = TransferOutcome.Created;
+        try
+        {
+            await InTransactionAsync(
+                async () =>
+                {
+                    outcome = await WriteImportedAsync(type, entry, overwrite, authorsFromImporter, cancellationToken);
+                    return importMode.DryRun ? throw new DryRunRollback() : true;
+                },
+                cancellationToken);
+        }
+        catch (DryRunRollback)
+        {
+            // Everything the entry would have written, its events and outbox rows included, went with the transaction.
+        }
+
+        return outcome;
+    }
+
+    // What the rows of the entry decide before anything is written: null when the package is written. Decided once from the
+    // rows as read and again from the rows as held, since a trash, a save or a change of locales may commit in between (#3608).
+    private static TransferOutcome? Decide(SchemaType type, TransferEntry entry, List<Document> rows, bool overwrite, OperationContext operation)
+    {
         if (rows.Any(row => row.Type != type.Name || (type.Scope == ContentScope.Site && row.SiteId != operation.Site.Value)))
         {
             throw new ValidationException([new ValidationError("id", TransferErrorCodes.IdTaken, $"The id {entry.Id:D} is that of an entry of another type or site of this instance.")]);
@@ -65,22 +92,7 @@ internal sealed partial class ContentService
             }
         }
 
-        try
-        {
-            await InTransactionAsync(
-                async () =>
-                {
-                    await WriteImportedAsync(type, entry, authorsFromImporter, cancellationToken);
-                    return importMode.DryRun ? throw new DryRunRollback() : true;
-                },
-                cancellationToken);
-        }
-        catch (DryRunRollback)
-        {
-            // Everything the entry would have written, its events and outbox rows included, went with the transaction.
-        }
-
-        return rows.Count == 0 ? TransferOutcome.Created : TransferOutcome.Updated;
+        return null;
     }
 
     // The published states go first, each written as the draft and published, so that a locale whose draft has moved on is
@@ -88,9 +100,13 @@ internal sealed partial class ContentService
     // the order of the package, so every row the entry has is held first, in the lock order (#3524), and what each write
     // reads of them stays until the commit. What it unpublishes is decided from the rows as read under the holds, since a
     // locale published after the import's first read would otherwise stay published with the package's draft.
-    private async Task WriteImportedAsync(SchemaType type, TransferEntry entry, bool authorsFromImporter, CancellationToken cancellationToken)
+    private async Task<TransferOutcome> WriteImportedAsync(SchemaType type, TransferEntry entry, bool overwrite, bool authorsFromImporter, CancellationToken cancellationToken)
     {
         var before = await HoldEveryRowAsync(entry.Id, await store.AllRowsAsync(entry.Id, cancellationToken), null, cancellationToken);
+        if (Decide(type, entry, before, overwrite, Current()) is { } decided)
+        {
+            return decided;
+        }
 
         var named = entry.Locales.Select(locale => locale.Locale).ToHashSet(StringComparer.Ordinal);
         foreach (var locale in entry.Locales.Where(locale => locale.Published is not null))
@@ -139,6 +155,8 @@ internal sealed partial class ContentService
                     locale.FirstPublishedAt ?? row.FirstPublishedAt),
                 cancellationToken);
         }
+
+        return before.Count == 0 ? TransferOutcome.Created : TransferOutcome.Updated;
     }
 
     // An entry the import created has only the versions the import wrote, which take the numbers of the package: the

@@ -253,7 +253,9 @@ internal sealed partial class ContentService(
 
                 // One statement marks every row, in whatever order the database takes them, so each is held first in the lock order.
                 // A trash that committed while this one waited for them has marked and announced them already.
-                if ((await HoldEveryRowAsync(id, documents, held => TrashConflictAsync(write, id, row, held), cancellationToken)).Any(document => document.DeletedAt is not null))
+                // Its events carry the versions as held, which a save that committed while it waited may have moved (#3608).
+                var held = await HoldEveryRowAsync(id, documents, rows => TrashConflictAsync(write, id, row, rows), cancellationToken);
+                if (held.Any(document => document.DeletedAt is not null))
                 {
                     throw new EntryNotFoundException(write.Type.Name, id);
                 }
@@ -261,7 +263,7 @@ internal sealed partial class ContentService(
                 await store.SetTrashedAsync(id, write.Operation.Timestamp, write.Operation.AuditPrincipal.Id, cancellationToken);
                 await hooks.RunAsync(HookKind.AfterDelete, write.Type, write.Operation, working, ContentCopy.Of(stored), locales, cancellationToken);
 
-                _pending.AddRange(documents.Select(document => new EntryChange(EntryChangeKind.Trashed, write.Type.Name, id, document.Locale, document.DraftVersion, write.Operation)));
+                _pending.AddRange(held.Select(document => new EntryChange(EntryChangeKind.Trashed, write.Type.Name, id, document.Locale, document.DraftVersion, write.Operation)));
                 return row;
             },
             cancellationToken);
@@ -283,7 +285,8 @@ internal sealed partial class ContentService(
                 var locales = LocalesOf(documents);
                 await hooks.RunAsync(HookKind.BeforeRestore, write.Type, write.Operation, working, ContentCopy.Of(stored), locales, cancellationToken);
                 // As for a trash, a restore that committed while this one waited for the rows has restored them.
-                if ((await HoldEveryRowAsync(id, documents, held => TrashConflictAsync(write, id, row, held), cancellationToken)).Any(document => document.DeletedAt is null))
+                var held = await HoldEveryRowAsync(id, documents, rows => TrashConflictAsync(write, id, row, rows), cancellationToken);
+                if (held.Any(document => document.DeletedAt is null))
                 {
                     throw new EntryNotFoundException(write.Type.Name, id);
                 }
@@ -291,7 +294,7 @@ internal sealed partial class ContentService(
                 await store.SetTrashedAsync(id, null, null, cancellationToken);
                 await hooks.RunAsync(HookKind.AfterRestore, write.Type, write.Operation, working, ContentCopy.Of(stored), locales, cancellationToken);
 
-                _pending.AddRange(documents.Select(document => new EntryChange(EntryChangeKind.Restored, write.Type.Name, id, document.Locale, document.DraftVersion, write.Operation)));
+                _pending.AddRange(held.Select(document => new EntryChange(EntryChangeKind.Restored, write.Type.Name, id, document.Locale, document.DraftVersion, write.Operation)));
                 return row;
             },
             cancellationToken);
@@ -1148,9 +1151,47 @@ internal sealed partial class ContentService(
     private static bool MayDerive(WriteScope write, SchemaType owner, SchemaField source) =>
         !source.Hidden && (owner != write.Type || write.Permissions.CanReadField(write.Type, source.Name, write.Target));
 
+    // The canonicalizer refuses a value as it reads it, before EntryErrors sorts what the principal may hear of, and its
+    // refusal of a block names the block's type and node: on a field the principal cannot read it names nothing (#3608).
+    // The entry is read again only then, and a value too deep to read, which the canonicalizer refuses first, is left out.
+    private ContentDocument Canonicalize(WriteScope write, ContentDocument entry, Func<ContentDocument> canonicalize)
+    {
+        try
+        {
+            return canonicalize();
+        }
+        catch (ValidationException refused) when (!write.Permissions.IsSystem && refused.Errors.Any(error => !ReadsTopField(write, error.Path)))
+        {
+            JsonObject now;
+            try
+            {
+                now = EntryJson.Fields(write.Type, entry);
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                now = [];
+            }
+
+            var errors = new EntryErrors(schema, write.Type, write.Permissions, write.Target).Hide(refused.Errors, now, EntryErrors.UnreadableStored);
+            if (errors.SequenceEqual(refused.Errors))
+            {
+                throw;
+            }
+
+            throw new ValidationException(errors);
+        }
+    }
+
+    private static bool ReadsTopField(WriteScope write, string path)
+    {
+        var end = path.IndexOfAny(['.', '[']);
+        return write.Type.FindField(end >= 0 ? path[..end] : path) is not { } field
+            || (!field.Hidden && write.Permissions.CanReadField(write.Type, field.Name, write.Target));
+    }
+
     private ContentDocument Prepare(WriteScope write, ContentDocument composed, Document document, ContentDocument? stored)
     {
-        var working = canonicalizer.Canonicalize(write.Type, composed, (owner, source) => MayDerive(write, owner, source), stored);
+        var working = Canonicalize(write, composed, () => canonicalizer.Canonicalize(write.Type, composed, (owner, source) => MayDerive(write, owner, source), stored, keepUnchanged: true));
         ContentDocument withSystem = [];
         EntryStore.ApplySystem(withSystem, document);
         foreach (var (key, value) in working)
@@ -1229,7 +1270,7 @@ internal sealed partial class ContentService(
                 await resolvers.CheckAddedAsync(store, write.Type, working, save.Stored, context, token, ProvidedTargets);
             });
 
-        var errors = await ReportableAsync(write, result.Errors, now, sent, save, cancellationToken);
+        var errors = await ReportableAsync(write, Changed(write.Type, result.Errors, now, working, save.Stored), now, sent, save, cancellationToken);
 
         // The pipeline skips uniqueness after an error, and a dropped error is no reason to.
         if (errors.Count == 0 && !checkedUnique)
@@ -1245,6 +1286,16 @@ internal sealed partial class ContentService(
             throw new ValidationException(errors);
         }
     }
+
+    // A block list holds its list of blocks to what the save changes, as EntryCanonicalizer does (#3608). The refusal of a
+    // block's type is on the block itself; that of a select option, whose value is a string, is checked on every save.
+    private static List<ValidationError> Changed(SchemaType type, IReadOnlyList<ValidationError> errors, JsonObject now, ContentDocument working, ContentDocument? stored) =>
+        [.. errors.Where(error => error.Code != ValidationErrorCodes.NotAnAllowedOption
+            || EntryErrors.ValueAt(now, error.Path) is not JsonObject
+            || stored is null
+            || type.FindField(error.Path[..(error.Path.IndexOfAny(['.', '[']) is var end and >= 0 ? end : error.Path.Length)]) is not { FieldType: FieldTypeNames.Blocks or FieldTypeNames.Component } field
+            || !stored.TryGetValue(field.Name, out var was)
+            || !EntryJson.Same(working.GetValueOrDefault(field.Name), was))];
 
     private async Task<List<ValidationError>> ReportableAsync(WriteScope write, IReadOnlyList<ValidationError> errors, JsonObject now, JsonObject sent, SaveContext save, CancellationToken cancellationToken)
     {
@@ -1307,8 +1358,12 @@ internal sealed partial class ContentService(
     private static string AddedMessage(Document document) => string.Create(CultureInfo.InvariantCulture, $"Added the locale {document.Locale}.");
 
     // The locale added moved the version of this row since the trash read it, so the stored one is that of the holds.
+    // The row is the write's locale, or another when the entry has none in it, and the 412 shows that row (#3608).
     private async Task<Exception> TrashConflictAsync(WriteScope write, Guid id, Document row, List<Document> held) =>
-        await ConflictAsync(write, id, row.DraftVersion, held.Find(item => item.Id == row.Id)?.DraftVersion ?? row.DraftVersion, CancellationToken.None);
+        new VersionConflictException(
+            row.DraftVersion,
+            held.Find(item => item.Id == row.Id)?.DraftVersion ?? row.DraftVersion,
+            await ReadDraftOrNullAsync(write, id, row.Locale, LocaleFallback.None, CancellationToken.None));
 
     // A row of the entry that appeared between the read of its rows and their holds (HoldEveryRowAsync). Conflict is what a
     // client is answered where the write cannot run again. A job and an import have none: the job's attempt fails, which its

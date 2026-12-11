@@ -22,6 +22,8 @@ internal sealed class EntryErrors(SchemaModel schema, SchemaType type, Effective
 
     public static readonly ValidationError UnreadableValue = new("", ValidationErrorCodes.InvalidValue, "The entry cannot be published: a value the principal may not read is not valid.");
 
+    public static readonly ValidationError UnreadableStored = new("", ValidationErrorCodes.InvalidValue, "A value the principal may not read is not valid.");
+
     // sent is the entry before any hook, and fromClient only what the client itself sent: a patch into a component names
     // some of its fields, and the rest of them are stored values it did not send.
     public (List<ValidationError> Reportable, List<ValidationError> ToCompare, bool Produced) Sort(IReadOnlyList<ValidationError> errors, JsonObject now, JsonObject sent, JsonObject fromClient)
@@ -57,7 +59,10 @@ internal sealed class EntryErrors(SchemaModel schema, SchemaType type, Effective
 
     // On publish nothing was sent and every error blocks. One on a field the principal cannot read says nothing of that
     // field, not even which one, since a rule's message can quote the value.
-    public List<ValidationError> ForPublish(IReadOnlyList<ValidationError> errors, JsonObject now)
+    public List<ValidationError> ForPublish(IReadOnlyList<ValidationError> errors, JsonObject now) => Hide(errors, now, UnreadableValue);
+
+    // Errors on fields the principal cannot read become one that names neither the field nor its value.
+    public List<ValidationError> Hide(IReadOnlyList<ValidationError> errors, JsonObject now, ValidationError unreadableError)
     {
         List<ValidationError> reportable = [];
         var unreadable = false;
@@ -75,7 +80,7 @@ internal sealed class EntryErrors(SchemaModel schema, SchemaType type, Effective
 
         if (unreadable)
         {
-            reportable.Add(UnreadableValue);
+            reportable.Add(unreadableError);
         }
 
         return reportable;
@@ -165,7 +170,7 @@ internal sealed class EntryErrors(SchemaModel schema, SchemaType type, Effective
         return RawValue.TryReadJson(json, out var parsed, out _) ? parsed : value;
     }
 
-    private static JsonNode? ValueAt(JsonObject root, string path)
+    public static JsonNode? ValueAt(JsonObject root, string path)
     {
         JsonNode? value = root;
         foreach (var (name, index) in Parse(path))

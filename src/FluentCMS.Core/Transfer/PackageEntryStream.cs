@@ -8,7 +8,8 @@ namespace FluentCMS.Core.Transfer;
 // 10.0.16 a stored entry yields its compressed size whatever its declared one, so a file that yields more than it declares
 // is refused with FCMS3200. Since 10.0.16 a stored entry stops at its declared size, as a deflated one always did, so a
 // file opened without a budget, as the import opens each file it reads through before any write, is refused as well when
-// what it yields does not have the CRC-32 its entry declares.
+// what it yields does not have the CRC-32 its entry declares. A file opened with the budget is held to its CRC-32 too, so a
+// file cut at its declared size is refused when it is read to its end, wherever its compressed size falls (#3608).
 // Opened with the import's budget, a .jsonl file is refused too once a line is longer than FluentCms:Transfer:MaxLineLength,
 // before a reader holds it whole, and a refusal is the budget's, which every later open throws again.
 internal sealed class PackageEntryStream(Stream inner, string path, long declared, uint? checksum, PackageBudget? budget, int? lineLimit) : Stream
@@ -39,7 +40,7 @@ internal sealed class PackageEntryStream(Stream inner, string path, long declare
     public static async Task<PackageEntryStream> OpenAsync(ZipArchiveEntry entry, PackageBudget budget, CancellationToken cancellationToken)
     {
         budget.Open(entry);
-        return new(await entry.OpenAsync(cancellationToken), entry.FullName, entry.Length, null, budget, budget.LineLimit(entry));
+        return new(await entry.OpenAsync(cancellationToken), entry.FullName, entry.Length, entry.Crc32, budget, budget.LineLimit(entry));
     }
 
     public override int Read(byte[] buffer, int offset, int count)
