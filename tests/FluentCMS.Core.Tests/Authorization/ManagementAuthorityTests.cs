@@ -117,6 +117,25 @@ public class ManagementAuthorityTests
         (await checker.HoldsGrantInAsync(Site, Token)).ShouldBe(counts);
     }
 
+    // A key bound to types holds only content permissions of those types, so no other grant counts for it (#3609).
+    [Theory]
+    [InlineData("content.article.read", null, true)]
+    [InlineData("content.*.read", null, true)]
+    [InlineData("*", null, true)]
+    [InlineData("content.page.read", null, false)]
+    [InlineData("users.manage", null, false)]
+    [InlineData("media.read", "folder", false)]
+    [InlineData("content.article.read", "folder", false)]
+    public async Task AKeyBoundToTypesCountsOnlyAContentGrantOfThem(string pattern, string? resource, bool counts)
+    {
+        var principal = new Principal(PrincipalKind.ApiKey, Guid.CreateVersion7(), "key", [new(TokenScopes.Claim, "management"), new(CmsClaimTypes.Types, "article")]);
+        var accessor = new OperationContextAccessor { Current = new OperationContext(principal, Origin.Api, Site, "en", null, "test", DateTimeOffset.UtcNow) };
+        var constraints = new PermissionConstraints { Resources = resource is null ? null : [resource] };
+        var checker = new PermissionChecker(new ManagementAuthority(new Evaluator(new EffectiveGrant(pattern, constraints, Site.Value)), accessor));
+
+        (await checker.HoldsGrantInAsync(Site, Token)).ShouldBe(counts);
+    }
+
     // Only a token or key for managing may manage, and the mcp scope on the MCP server: the anonymous caller, a Delivery or
     // Preview key, a preview token and a token without the scope read content alone, whatever their roles grant.
     [Theory]

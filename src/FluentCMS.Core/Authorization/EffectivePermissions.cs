@@ -55,12 +55,15 @@ internal sealed class EffectiveGrant(string pattern, PermissionConstraints const
     // Whether the grant gives some permission in the site as the checks above decide (spec 4.8): one of content, or one
     // outside it. No check asks content by resource, so a grant limited to resources gives only a permission outside content,
     // through ResourcesOf, and only when it names a resource.
-    public bool GivesSomethingIn(SiteId site) =>
+    // A principal bound to types holds only content permissions of those types, so only those count then.
+    public bool GivesSomethingIn(SiteId site, IReadOnlySet<string>? types = null) =>
         (RoleSite is null || site.Value == RoleSite)
         && (Constraints.Sites is null || Constraints.Sites.Contains(site))
-        && (Constraints.Resources is null
-            ? _matchesContent || (_matchesOutsideContent && GivesBesideItsRule(content: false))
-            : Constraints.Resources.Count > 0 && _matchesOutsideContent && GivesBesideItsRule(content: false));
+        && (types is not null
+            ? Constraints.Resources is null && types.Any(type => PermissionPattern.Intersect(Pattern, ContentPrefix + type + ".*") is not null)
+            : Constraints.Resources is null
+                ? _matchesContent || (_matchesOutsideContent && GivesBesideItsRule(content: false))
+                : Constraints.Resources.Count > 0 && _matchesOutsideContent && GivesBesideItsRule(content: false));
 
     // A global entry is shared by every site, so what changes it must come from a grant that no site limits.
     public bool IsInstanceWide => RoleSite is null && Constraints.Sites is null;
@@ -138,7 +141,7 @@ internal sealed class EffectivePermissions(
     public bool HoldsGrantIn(SiteId site) =>
         IsSystem
         || ((_binding.Sites is null || _binding.Sites.Contains(site.Value))
-            && grants.Any(grant => grant.GivesSomethingIn(site))
+            && grants.Any(grant => grant.GivesSomethingIn(site, _binding.Types))
             && (limit is null || limit.HoldsGrantIn(site)));
 
     // The resources a permission reaches: null when a grant with no resource limit holds it, otherwise the union of the
