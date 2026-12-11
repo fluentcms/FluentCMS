@@ -20,7 +20,30 @@ public sealed class McpInstructionsPageTests : McpTestContext
 
         cut.WaitForAssertion(() => Toasts.Titles.ShouldBe(["The guidelines of the site are saved."]));
         Server.Writes.ShouldBe(["PUT mcp/instructions"]);
+        Server.Requests.Single(request => request.Method == HttpMethod.Put).IfMatch.ShouldBe("0");
         cut.WaitForAssertion(() => cut.Find("tbody").TextContent.ShouldContain("Write plainly."));
+    }
+
+    // A save is based on the version opened, so one made elsewhere since is refused: the dialog says so and keeps what was
+    // typed, and the table shows the text as it is now.
+    [Fact]
+    public void ASaveOfATextChangedElsewhereChangesNothingAndKeepsWhatWasTyped()
+    {
+        Server.AddInstruction(null, "Write plainly.", version: 3);
+        var cut = Shown();
+
+        MenuItem(cut, "mcp-instruction-menu-guidelines", "Change…").Click();
+        Server.ChangeInstructionElsewhere(null, "Write for experts.");
+        Field(Dialog(cut, "mcp-instruction-dialog"), "Guidelines").Input("Write for everyone.");
+        cut.Find("#mcp-instruction-form").Submit();
+
+        cut.WaitForAssertion(() => Dialog(cut, "mcp-instruction-dialog").QuerySelector(".fl-alert--warning")!.TextContent
+            .ShouldContain("The text was changed elsewhere after you opened it, so your changes were not saved."));
+        Server.Requests.Single(request => request.Method == HttpMethod.Put).IfMatch.ShouldBe("3");
+        Field(Dialog(cut, "mcp-instruction-dialog"), "Guidelines").GetAttribute("value").ShouldBe("Write for everyone.");
+        Toasts.Shown.ShouldBeEmpty();
+        cut.WaitForAssertion(() => cut.Find("tbody").TextContent.ShouldContain("Write for experts."));
+        Server.Instructions.Single()["text"]!.GetValue<string>().ShouldBe("Write for experts.");
     }
 
     [Fact]

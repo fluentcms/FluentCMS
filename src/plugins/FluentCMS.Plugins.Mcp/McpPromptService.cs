@@ -23,7 +23,8 @@ public sealed record McpPromptInfo(
     IReadOnlyList<McpPromptArgumentInfo> Arguments,
     string Template,
     DateTimeOffset UpdatedAt,
-    Guid UpdatedBy);
+    Guid UpdatedBy,
+    int Version);
 
 // The stored prompts of the site of the current operation. Every call needs mcp.manage in that site; a prompt of another
 // site is not found. A prompt is unique by name in its site, and takes no name that a provider of a plugin lists, since
@@ -75,13 +76,19 @@ internal sealed partial class McpPromptService(
         return Info(prompt);
     }
 
-    // The whole prompt.
-    public async Task<McpPromptInfo> UpdateAsync(Guid id, McpPromptRequest request, CancellationToken cancellationToken)
+    // The whole prompt, based on the version the caller read, so that a change made meanwhile is refused rather than
+    // written over.
+    public async Task<McpPromptInfo> UpdateAsync(Guid id, McpPromptRequest request, int expectedVersion, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
 
         var site = await RequireAsync(cancellationToken);
         var prompt = await FindAsync(site, id, tracked: true, cancellationToken);
+        if (prompt.Version != expectedVersion)
+        {
+            throw Conflict(expectedVersion, prompt.Version);
+        }
+
         await SaveAsync(site, prompt, Validate(request), added: false, cancellationToken);
         McpLog.PromptChanged(logger, "updated", prompt.Name, site.Value);
         await events.PublishAsync(new McpPromptUpdatedEvent(prompt.Id, prompt.Name), cancellationToken);
@@ -139,6 +146,10 @@ internal sealed partial class McpPromptService(
         prompt.Template = valid.Template;
         prompt.UpdatedAt = time.GetUtcNow();
         prompt.UpdatedBy = Operation().AuditPrincipal.Id;
+        if (!added)
+        {
+            prompt.Version++;
+        }
 
         if (await NameTakenAsync(site, prompt, cancellationToken))
         {
@@ -158,6 +169,12 @@ internal sealed partial class McpPromptService(
             {
                 await database.SaveChangesAsync(cancellationToken);
             }
+        }
+        catch (DbUpdateConcurrencyException) when (!added)
+        {
+            // Another write committed between the read and this save.
+            var current = await database.Set<McpPrompt>().AsNoTracking().Where(item => item.Id == prompt.Id).Select(item => (int?)item.Version).FirstOrDefaultAsync(CancellationToken.None);
+            throw current is { } version ? Conflict(prompt.Version - 1, version) : NotFound(prompt.Id);
         }
         catch (DbUpdateException)
         {
@@ -295,6 +312,10 @@ internal sealed partial class McpPromptService(
 
     private static PluginException NotFound(Guid id) => new(McpErrorCodes.PromptNotFound, $"The site has no stored prompt {id:D}.");
 
+    // A 412 as an entry's, with core's code of a version conflict, worded for a prompt.
+    private static PluginException Conflict(int expected, int current) =>
+        new(McpErrorCodes.VersionConflict, $"The write was based on version {expected}, but the stored prompt is at version {current}.");
+
     private static PluginException NameTaken(string name) => new(McpErrorCodes.PromptNameTaken, $"The site has a stored prompt named '{name}'.");
 
     private static McpPromptInfo Info(McpPrompt prompt) => new(
@@ -306,7 +327,8 @@ internal sealed partial class McpPromptService(
         [.. (McpStoredPrompts.ArgumentsOf(prompt.Arguments) ?? []).Select(argument => new McpPromptArgumentInfo(argument.Name, argument.Description, argument.Required))],
         prompt.Template,
         prompt.UpdatedAt,
-        prompt.UpdatedBy);
+        prompt.UpdatedBy,
+        prompt.Version);
 
     // Lower case only, so that two names never differ by case alone, which the providers' databases would not agree on.
     [GeneratedRegex(@"^[a-z0-9][a-z0-9_.-]{0,63}\z", RegexOptions.CultureInvariant)]

@@ -2,7 +2,8 @@
    name, created and changed whole in a large drawer that keeps the list in view (B18), and deleted after a question. A
    prompt is a template whose arguments are written {{name}}; the server checks it, and its refusals are put on the member
    they name, with a summary that links to them (B20). Closing the drawer with changes asks first (B19). A prompt deleted
-   meanwhile says so and the list is read again. *@
+   meanwhile says so and the list is read again. A change is based on the version of the prompt opened, so one made
+   elsewhere meanwhile is refused and said, the drawer keeps what was typed, and the list is read again. *@
 @page "/mcp/prompts"
 @attribute [AdminPage("/mcp/prompts", Permission = "mcp.manage", AllResources = true, Title = "Mcp.Tabs.Prompts", Group = "Mcp.Page.Heading")]
 @attribute [AdminMenuItem("Mcp.Prompts.Menu", Section = AdminSection.Administration, Icon = "message-square", Order = 82)]
@@ -295,11 +296,11 @@
             return;
         }
 
-        var (id, saved, gone) = (editing?.Id, (McpPrompt?)null, false);
+        var (id, saved, gone, changed) = (editing?.Id, (McpPrompt?)null, false, false);
         busy = true;
         try
         {
-            saved = await Api.SavePromptAsync(id, draft, Closing);
+            saved = await Api.SavePromptAsync(editing, draft, Closing);
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {
@@ -321,6 +322,10 @@
         {
             Refused(exception);
         }
+        catch (Exception exception) when (id is not null && McpProblems.IsChanged(exception))
+        {
+            changed = true;
+        }
         catch (Exception exception) when (McpProblems.IsFailure(exception))
         {
             formAlert = new(FlTone.Danger, null, L["Mcp.Prompt.Failed"]);
@@ -341,6 +346,11 @@
             // The values stay as a new prompt, which Create saves; the drawer no longer edits the deleted one.
             formAlert = new(FlTone.Warning, null, L["Mcp.Prompts.Gone", editing!.Name]);
             (editing, original) = (null, Snapshot(new McpPromptDraft()));
+            await ReadAsync();
+        }
+        else if (changed)
+        {
+            formAlert = new(FlTone.Warning, null, L["Mcp.Prompt.Changed", editing!.Name]);
             await ReadAsync();
         }
     }

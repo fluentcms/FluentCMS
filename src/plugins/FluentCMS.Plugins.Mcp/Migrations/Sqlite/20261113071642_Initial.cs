@@ -21,7 +21,8 @@ namespace FluentCMS.Plugins.Mcp.Migrations.Sqlite
                     type = table.Column<string>(type: "TEXT", maxLength: 64, nullable: true),
                     text = table.Column<string>(type: "TEXT", nullable: false),
                     updated_at = table.Column<long>(type: "INTEGER", nullable: false),
-                    updated_by = table.Column<Guid>(type: "TEXT", nullable: false)
+                    updated_by = table.Column<Guid>(type: "TEXT", nullable: false),
+                    version = table.Column<int>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -40,7 +41,8 @@ namespace FluentCMS.Plugins.Mcp.Migrations.Sqlite
                     arguments = table.Column<string>(type: "TEXT", nullable: false),
                     template = table.Column<string>(type: "TEXT", nullable: false),
                     updated_at = table.Column<long>(type: "INTEGER", nullable: false),
-                    updated_by = table.Column<Guid>(type: "TEXT", nullable: false)
+                    updated_by = table.Column<Guid>(type: "TEXT", nullable: false),
+                    version = table.Column<int>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {

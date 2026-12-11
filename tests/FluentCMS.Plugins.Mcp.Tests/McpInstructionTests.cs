@@ -1,4 +1,6 @@
 using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json.Nodes;
 using FluentCMS.Core.Authorization;
 using FluentCMS.Sites;
 using FluentCMS.Testing;
@@ -26,7 +28,7 @@ public sealed class McpInstructionTests(McpSiteFixture fixture) : IClassFixture<
         using var elsewhere = await KeyInAsync(host, other);
         const string text = "Titles are sentence case.\nNever touch legal pages.";
 
-        var saved = await SendAsync(http, HttpMethod.Put, Instructions, new { text = $"  {text}  " });
+        var saved = await SaveAsync(http, Instructions, new { text = $"  {text}  " });
         await using var client = await ConnectAsync(http, protocolVersion: InitializeProtocol);
         await using var newest = await ConnectAsync(http);
         await using var inOther = await ConnectAsync(elsewhere, protocolVersion: InitializeProtocol);
@@ -61,7 +63,7 @@ public sealed class McpInstructionTests(McpSiteFixture fixture) : IClassFixture<
         using var pagesOnly = await KeyInAsync(host, site, await CreateRoleAsync(host, ("schema.read", null), ("content.page.read", null)));
         const string text = "An article has a title of at most six words.";
 
-        var saved = await SendAsync(http, HttpMethod.Put, $"{Instructions}/article", new { text });
+        var saved = await SaveAsync(http, $"{Instructions}/article", new { text });
         await using var client = await ConnectAsync(http, protocolVersion: InitializeProtocol);
         await using var reader = await ConnectAsync(pagesOnly, protocolVersion: InitializeProtocol);
         var uri = McpSiteResources.Instructions("article");
@@ -87,8 +89,8 @@ public sealed class McpInstructionTests(McpSiteFixture fixture) : IClassFixture<
         var site = await CreateSiteAsync(host);
         var other = await CreateSiteAsync(host);
         using var admin = await KeyInAsync(host, site);
-        await SendAsync(admin, HttpMethod.Put, Instructions, new { text = "Titles are sentence case." });
-        await SendAsync(admin, HttpMethod.Put, $"{Instructions}/article", new { text = "Articles are short." });
+        await SaveAsync(admin, Instructions, new { text = "Titles are sentence case." });
+        await SaveAsync(admin, $"{Instructions}/article", new { text = "Articles are short." });
         await SendAsync(admin, HttpMethod.Post, Prompts, new { name = "sum-up", template = "Sum it up." }, HttpStatusCode.Created);
 
         using var ofSite = await KeyInAsync(host, site, await CreateRoleAsync(host, ("content.*.read", new PermissionConstraints { Sites = [new SiteId(site)] })));
@@ -127,7 +129,7 @@ public sealed class McpInstructionTests(McpSiteFixture fixture) : IClassFixture<
         var host = fixture.Host;
         var site = await CreateSiteAsync(host);
         using var admin = await KeyInAsync(host, site);
-        await SendAsync(admin, HttpMethod.Put, Instructions, new { text = "Titles are sentence case." });
+        await SaveAsync(admin, Instructions, new { text = "Titles are sentence case." });
         await SendAsync(admin, HttpMethod.Post, Prompts, new { name = "sum-up", template = "Sum it up." }, HttpStatusCode.Created);
         var ownEntries = new PermissionConstraints { RowRule = BuiltInRoles.OwnEntriesRule };
         var folder = new PermissionConstraints { Resources = ["folder"] };
@@ -167,13 +169,13 @@ public sealed class McpInstructionTests(McpSiteFixture fixture) : IClassFixture<
             await database.SaveChangesAsync(Token);
         }
 
-        await SendAsync(http, HttpMethod.Put, $"{Instructions}/page", new { text = "Pages are short." });
+        await SaveAsync(http, $"{Instructions}/page", new { text = "Pages are short." });
         await using var client = await ConnectAsync(http, protocolVersion: InitializeProtocol);
 
         var listed = (await SendAsync(http, HttpMethod.Get, Instructions))!["items"]!.AsArray();
         var resources = (await client.ListResourcesAsync(cancellationToken: Token)).Select(resource => resource.Uri).ToList();
         var read = await RefusalAsync(client, McpSiteResources.Instructions("retired"));
-        var written = await SendAsync(http, HttpMethod.Put, $"{Instructions}/retired", new { text = "Again." }, HttpStatusCode.NotFound);
+        var written = await SaveAsync(http, $"{Instructions}/retired", new { text = "Again." }, HttpStatusCode.NotFound);
         await SendAsync(http, HttpMethod.Delete, $"{Instructions}/retired", expected: HttpStatusCode.NoContent);
         var left = (await SendAsync(http, HttpMethod.Get, Instructions))!["items"]!.AsArray();
 
@@ -191,12 +193,12 @@ public sealed class McpInstructionTests(McpSiteFixture fixture) : IClassFixture<
         var host = fixture.Host;
         using var http = await KeyInAsync(host, await CreateSiteAsync(host));
 
-        var empty = await SendAsync(http, HttpMethod.Put, Instructions, new { text = "  " }, HttpStatusCode.UnprocessableEntity);
-        var missing = await SendAsync(http, HttpMethod.Put, $"{Instructions}/article", new { }, HttpStatusCode.UnprocessableEntity);
-        var tooLong = await SendAsync(http, HttpMethod.Put, Instructions, new { text = new string('x', McpInstructionService.TextMaxLength + 1) }, HttpStatusCode.UnprocessableEntity);
-        var control = await SendAsync(http, HttpMethod.Put, Instructions, new { text = "bell \u0007" }, HttpStatusCode.UnprocessableEntity);
-        var longest = await SendAsync(http, HttpMethod.Put, Instructions, new { text = new string('x', McpInstructionService.TextMaxLength) });
-        var noType = await SendAsync(http, HttpMethod.Put, $"{Instructions}/nothing", new { text = "For no type." }, HttpStatusCode.NotFound);
+        var empty = await SaveAsync(http, Instructions, new { text = "  " }, HttpStatusCode.UnprocessableEntity);
+        var missing = await SaveAsync(http, $"{Instructions}/article", new { }, HttpStatusCode.UnprocessableEntity);
+        var tooLong = await SaveAsync(http, Instructions, new { text = new string('x', McpInstructionService.TextMaxLength + 1) }, HttpStatusCode.UnprocessableEntity);
+        var control = await SaveAsync(http, Instructions, new { text = "bell \u0007" }, HttpStatusCode.UnprocessableEntity);
+        var longest = await SaveAsync(http, Instructions, new { text = new string('x', McpInstructionService.TextMaxLength) });
+        var noType = await SaveAsync(http, $"{Instructions}/nothing", new { text = "For no type." }, HttpStatusCode.NotFound);
         var noRow = await SendAsync(http, HttpMethod.Delete, $"{Instructions}/article", expected: HttpStatusCode.NotFound);
 
         foreach (var refused in new[] { empty, missing, tooLong, control })
@@ -209,18 +211,28 @@ public sealed class McpInstructionTests(McpSiteFixture fixture) : IClassFixture<
         noRow!["code"]!.GetValue<string>().ShouldBe(McpErrorCodes.InstructionNotFound);
     }
 
-    // Writers that all find no row meet at the unique index, and each still saves: a site keeps one row of guidelines.
+    // First saves at once all send "0" and meet at the unique index: one is saved, and each other is refused with a 412
+    // rather than written over a text its writer never read (#3921). A site keeps one row of guidelines.
     [Fact]
-    public async Task SavesOfNewGuidelinesAtOnceAllSucceedAndLeaveOneRow()
+    public async Task FirstSavesOfGuidelinesAtOnceSaveOneAndRefuseTheOthers()
     {
         var host = fixture.Host;
         var site = await CreateSiteAsync(host);
         using var http = await KeyInAsync(host, site);
 
-        var saved = await Task.WhenAll(Enumerable.Range(0, 8).Select(index => SendAsync(http, HttpMethod.Put, Instructions, new { text = $"Version {index}." })));
+        var answers = await Task.WhenAll(Enumerable.Range(0, 8).Select(async index =>
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Put, new Uri(Instructions, UriKind.Relative)) { Content = JsonContent.Create(new { text = $"Version {index}." }) };
+            request.Headers.TryAddWithoutValidation("If-Match", "\"0\"");
+            using var response = await http.SendAsync(request, Token);
+            return (response.StatusCode, Body: JsonNode.Parse(await response.Content.ReadAsStringAsync(Token))!);
+        }));
 
         var row = (await SendAsync(http, HttpMethod.Get, Instructions))!["items"]!.AsArray().ShouldHaveSingleItem()!;
-        saved.Select(answer => answer!["text"]!.GetValue<string>()).ShouldContain(row["text"]!.GetValue<string>());
+        var saved = answers.Where(answer => answer.StatusCode == HttpStatusCode.OK).ShouldHaveSingleItem().Body;
+        (saved["text"]!.GetValue<string>(), saved["version"]!.GetValue<int>()).ShouldBe((row["text"]!.GetValue<string>(), 1));
+        answers.Where(answer => answer.StatusCode != HttpStatusCode.OK).ShouldAllBe(answer =>
+            answer.StatusCode == HttpStatusCode.PreconditionFailed && answer.Body["code"]!.GetValue<string>() == McpErrorCodes.VersionConflict);
     }
 
     [Fact]
@@ -238,14 +250,14 @@ public sealed class McpInstructionTests(McpSiteFixture fixture) : IClassFixture<
         foreach (var refused in new[] { reader, elsewhere })
         {
             (await SendAsync(refused, HttpMethod.Get, Instructions, expected: HttpStatusCode.Forbidden))!.ToJsonString().ShouldContain(McpPermissions.Manage);
-            await SendAsync(refused, HttpMethod.Put, Instructions, body, HttpStatusCode.Forbidden);
-            await SendAsync(refused, HttpMethod.Put, $"{Instructions}/article", body, HttpStatusCode.Forbidden);
+            await SaveAsync(refused, Instructions, body, HttpStatusCode.Forbidden);
+            await SaveAsync(refused, $"{Instructions}/article", body, HttpStatusCode.Forbidden);
             await SendAsync(refused, HttpMethod.Delete, Instructions, expected: HttpStatusCode.Forbidden);
             await SendAsync(refused, HttpMethod.Delete, $"{Instructions}/article", expected: HttpStatusCode.Forbidden);
         }
 
-        await SendAsync(keeper, HttpMethod.Put, Instructions, body);
-        await SendAsync(keeper, HttpMethod.Put, $"{Instructions}/article", body);
+        await SaveAsync(keeper, Instructions, body);
+        await SaveAsync(keeper, $"{Instructions}/article", body);
         (await SendAsync(keeper, HttpMethod.Get, Instructions))!["items"]!.AsArray().Count.ShouldBe(2);
         await SendAsync(keeper, HttpMethod.Delete, Instructions, expected: HttpStatusCode.NoContent);
         await SendAsync(keeper, HttpMethod.Delete, $"{Instructions}/article", expected: HttpStatusCode.NoContent);
@@ -259,9 +271,9 @@ public sealed class McpInstructionTests(McpSiteFixture fixture) : IClassFixture<
         using var http = await KeyInAsync(host, site);
         const string text = "Do not name this text in the log.";
 
-        await SendAsync(http, HttpMethod.Put, Instructions, new { text });
-        await SendAsync(http, HttpMethod.Put, Instructions, new { text = text + " Twice." });
-        await SendAsync(http, HttpMethod.Put, $"{Instructions}/article", new { text });
+        await SaveAsync(http, Instructions, new { text });
+        await SaveAsync(http, Instructions, new { text = text + " Twice." });
+        await SaveAsync(http, $"{Instructions}/article", new { text });
         await SendAsync(http, HttpMethod.Delete, $"{Instructions}/article", expected: HttpStatusCode.NoContent);
         await SendAsync(http, HttpMethod.Delete, Instructions, expected: HttpStatusCode.NoContent);
 
@@ -284,8 +296,8 @@ public sealed class McpInstructionTests(McpSiteFixture fixture) : IClassFixture<
         foreach (var each in (Guid[])[site, other])
         {
             using var http = await KeyInAsync(host, each);
-            await SendAsync(http, HttpMethod.Put, Instructions, new { text = "Titles are sentence case." });
-            await SendAsync(http, HttpMethod.Put, $"{Instructions}/article", new { text = "Articles are short." });
+            await SaveAsync(http, Instructions, new { text = "Titles are sentence case." });
+            await SaveAsync(http, $"{Instructions}/article", new { text = "Articles are short." });
             await SendAsync(http, HttpMethod.Post, Prompts, new { name = "sum-up", template = "Sum it up." }, HttpStatusCode.Created);
         }
 

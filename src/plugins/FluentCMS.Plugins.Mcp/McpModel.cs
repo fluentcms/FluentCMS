@@ -17,6 +17,10 @@ internal sealed class McpInstruction
     public DateTimeOffset UpdatedAt { get; set; }
 
     public Guid UpdatedBy { get; set; }
+
+    // Goes up by one with every change, and is the ETag of the row. It is a concurrency token, so a save that was based on
+    // another version changes nothing.
+    public int Version { get; set; } = 1;
 }
 
 // A prompt an editor wrote for the agents of a site. Arguments is a JSON list of { name, description, required }, and
@@ -40,6 +44,10 @@ internal sealed class McpPrompt
     public DateTimeOffset UpdatedAt { get; set; }
 
     public Guid UpdatedBy { get; set; }
+
+    // Goes up by one with every change, and is the ETag of the row. It is a concurrency token, so a save that was based on
+    // another version changes nothing.
+    public int Version { get; set; } = 1;
 }
 
 internal sealed class McpModel : IPluginModelContributor
@@ -64,6 +72,7 @@ internal sealed class McpModel : IPluginModelContributor
             instruction.Property(item => item.Text).HasColumnName("text").IsRequired();
             instruction.Property(item => item.UpdatedAt).HasColumnName("updated_at");
             instruction.Property(item => item.UpdatedBy).HasColumnName("updated_by");
+            instruction.Property(item => item.Version).HasColumnName("version").IsConcurrencyToken();
             instruction.HasIndex(item => item.SiteId).IsUnique().HasFilter("\"type\" IS NULL").HasDatabaseName("ux_cms_mcp_instruction_site");
             instruction.HasIndex(item => new { item.SiteId, item.Type }).IsUnique().HasFilter("\"type\" IS NOT NULL").HasDatabaseName("ux_cms_mcp_instruction_site_type");
         });
@@ -81,6 +90,7 @@ internal sealed class McpModel : IPluginModelContributor
             prompt.Property(item => item.Template).HasColumnName("template").IsRequired();
             prompt.Property(item => item.UpdatedAt).HasColumnName("updated_at");
             prompt.Property(item => item.UpdatedBy).HasColumnName("updated_by");
+            prompt.Property(item => item.Version).HasColumnName("version").IsConcurrencyToken();
             prompt.HasIndex(item => new { item.SiteId, item.Name }).IsUnique().HasDatabaseName("ux_cms_mcp_prompt_site_name");
         });
     }

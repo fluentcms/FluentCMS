@@ -45,6 +45,11 @@ namespace FluentCMS.Plugins.Mcp.Migrations.Sqlite
                         .HasColumnType("TEXT")
                         .HasColumnName("updated_by");
 
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("version");
+
                     b.HasKey("Id");
 
                     b.HasIndex("SiteId")
@@ -103,6 +108,11 @@ namespace FluentCMS.Plugins.Mcp.Migrations.Sqlite
                     b.Property<Guid>("UpdatedBy")
                         .HasColumnType("TEXT")
                         .HasColumnName("updated_by");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("version");
 
                     b.HasKey("Id");
 

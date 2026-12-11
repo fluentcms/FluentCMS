@@ -2,7 +2,9 @@
    the guidelines of the site, which go into the handshake, and the instructions of a content type, which go into the
    descriptions of its tools. One table lists them, the guidelines first, each cut to a line (B14); each is written and
    changed whole in a dialog and removed after a question. A type that is no longer in the schema keeps its instructions,
-   which no agent is served, until they are removed (B16). The types are named as the schema names them. *@
+   which no agent is served, until they are removed (B16). The types are named as the schema names them. A save is based on
+   the version of the text opened, 0 for one not written, so one made elsewhere meanwhile is refused and said, the dialog
+   keeps what was typed, and the table is read again. *@
 @page "/mcp/instructions"
 @attribute [AdminPage("/mcp/instructions", Permission = "mcp.manage", AllResources = true, Title = "Mcp.Tabs.Instructions", Group = "Mcp.Page.Heading")]
 @attribute [AdminMenuItem("Mcp.Instructions.Menu", Section = AdminSection.Administration, Icon = "file-text", Order = 81)]
@@ -31,7 +33,7 @@
         <form id="mcp-instruction-form" class="fl-stack fl-stack--gap-4" @onsubmit="SaveAsync">
             @if (saveError is { } failure)
             {
-                <FlAlert Tone="FlTone.Danger" Assertive>@failure</FlAlert>
+                <FlAlert Tone="@(saveChanged ? FlTone.Warning : FlTone.Danger)" Assertive>@failure</FlAlert>
             }
             @if (choosing)
             {
@@ -108,6 +110,8 @@
     private bool editing;
     private bool choosing;
     private string? editType;
+    private int editVersion;
+    private bool saveChanged;
     private string? savedText;
     private string? text;
     private string? textError;
@@ -243,9 +247,10 @@
 
     private string Label(string? type) => type is null ? L["Mcp.Instructions.Guidelines.Heading"] : TypeName(type);
 
-    private void StartWrite() => (editing, choosing, editType, savedText, text, textError, saveError) = (true, true, null, null, null, null, null);
+    private void StartWrite() => (editing, choosing, editType, editVersion, savedText, text, textError, saveError, saveChanged) = (true, true, null, 0, null, null, null, null, false);
 
-    private void StartChange(Row row) => (editing, choosing, editType, savedText, text, textError, saveError) = (true, false, row.Type, row.Saved?.Text, row.Saved?.Text, null, null);
+    private void StartChange(Row row) =>
+        (editing, choosing, editType, editVersion, savedText, text, textError, saveError, saveChanged) = (true, false, row.Type, row.Saved?.Version ?? 0, row.Saved?.Text, row.Saved?.Text, null, null, false);
 
     private void CloseEditor()
     {
@@ -269,11 +274,11 @@
         }
 
         var type = editType;
-        (busy, textError, saveError) = (true, null, null);
+        (busy, textError, saveError, saveChanged) = (true, null, null, false);
         var saved = false;
         try
         {
-            await Api.SaveInstructionAsync(type, text, Closing);
+            await Api.SaveInstructionAsync(type, editVersion, text, Closing);
             saved = true;
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
@@ -287,6 +292,10 @@
         catch (Exception exception) when (McpProblems.Has(exception, McpProblems.InstructionTypeNotFound))
         {
             saveError = L["Mcp.Instructions.TypeGone"];
+        }
+        catch (Exception exception) when (McpProblems.IsChanged(exception))
+        {
+            (saveError, saveChanged) = (L["Mcp.Instructions.Changed"], true);
         }
         catch (Exception exception) when (McpProblems.IsFailure(exception))
         {
@@ -305,6 +314,10 @@
                 Title = type is null ? L["Mcp.Instructions.GuidelinesSaved"] : L["Mcp.Instructions.TypeSaved", TypeName(type)],
                 Tone = FlTone.Success,
             });
+            await ReadAsync();
+        }
+        else if (saveChanged)
+        {
             await ReadAsync();
         }
     }

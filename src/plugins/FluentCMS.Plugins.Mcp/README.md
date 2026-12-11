@@ -288,12 +288,16 @@ An administrator with `mcp.manage` in the site keeps them through the Management
 
 | Request | Does |
 | --- | --- |
-| `GET /api/management/v1/mcp/instructions` | Lists the guidelines (`type` is null) and the instructions by type. `orphaned` marks a type that is no longer in the schema. |
-| `PUT /api/management/v1/mcp/instructions` | Saves the guidelines, from `{ "text": "..." }`. |
+| `GET /api/management/v1/mcp/instructions` | Lists the guidelines (`type` is null) and the instructions by type, each with its `version`. `orphaned` marks a type that is no longer in the schema. |
+| `PUT /api/management/v1/mcp/instructions` | Saves the guidelines, from `{ "text": "..." }`, based on the version read, as `If-Match`. |
 | `PUT /api/management/v1/mcp/instructions/{type}` | Saves the instructions of a content type. |
 | `DELETE` of either | Removes them. |
 
 A text has at most 4000 characters, with no control characters other than line breaks and tabs (`FCMS1620`). A type that is not in the schema cannot be written to (`FCMS1621`), and a delete of what is not there is `FCMS1622`. Instructions of a type that has left the schema are served to no agent, stay in the list and can be deleted.
+
+## Versions and If-Match
+
+The guidelines, the instructions of a type and a stored prompt each have a `version`, 1 on their first save, that each save moves on by one. Every answer carries it, the lists' items included, and the read and the create of a prompt and each save give it as the `ETag`, `"7"`. A save replaces the whole text or prompt, so it requires the version read back as `If-Match`, as a save of an entry or of settings does: without the header it is refused with `FCMS3130` (428), and `*` with `FCMS3131` (400). A text that is not written yet is at version 0, as a setting that is not stored is, so its first save sends `If-Match: "0"`. When the text or the prompt is at another version than the one sent, a first save of a text that another save wrote meanwhile included, the save is refused with `412` and `FCMS3105` and changes nothing; read it again and retry. A delete takes no `If-Match`. An agent reads the guidelines, the instructions and the prompts through the protocol as before, with no version.
 
 ## Stored prompts
 
@@ -309,7 +313,7 @@ A site stores prompts for its agents, which `prompts/list` and `prompts/get` ser
 }
 ```
 
-`GET` and `POST /api/management/v1/mcp/prompts` list and create, and `GET`, `PUT` and `DELETE /api/management/v1/mcp/prompts/{id}` read, replace and remove one, with `mcp.manage` in the site.
+`GET` and `POST /api/management/v1/mcp/prompts` list and create, and `GET`, `PUT` and `DELETE /api/management/v1/mcp/prompts/{id}` read, replace and remove one, with `mcp.manage` in the site. The `PUT` requires `If-Match`, as [Versions and If-Match](#versions-and-if-match) says.
 
 - A name is 1 to 64 lower case letters, digits, underscores, hyphens and dots. It is unique in its site (`FCMS1625`) and is not the name of a prompt that a provider of an enabled plugin lists (`FCMS1626`).
 - A template names an argument as `{{name}}`, and that is all it can say: there are no expressions. An argument it names must be declared (`FCMS1627`), and `{{` that opens no argument is refused (`FCMS1623`).

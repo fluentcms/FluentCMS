@@ -21,7 +21,8 @@ namespace FluentCMS.Plugins.Mcp.Migrations.SqlServer
                     type = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: true),
                     text = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     updated_at = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
-                    updated_by = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
+                    updated_by = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    version = table.Column<int>(type: "int", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -40,7 +41,8 @@ namespace FluentCMS.Plugins.Mcp.Migrations.SqlServer
                     arguments = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     template = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     updated_at = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
-                    updated_by = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
+                    updated_by = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    version = table.Column<int>(type: "int", nullable: false)
                 },
                 constraints: table =>
                 {
