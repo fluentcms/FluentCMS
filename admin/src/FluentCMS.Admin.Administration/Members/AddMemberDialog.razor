@@ -1,7 +1,7 @@
 @* "Add a member" (admin/design/members-list.html#add-dialog, #add-*): an address and an optional display name. The server
    mails the member a link to choose its password; the new member's page opens then, as today. A refusal shows in the
    dialog, which stays open: under the field it concerns, or in the alert on top. Cancel and Escape drop what was typed
-   without a question (decided in slice S4, A4). *@
+   without a question (decided in slice S4, A4); leaving the page asks first. *@
 @implements IDisposable
 @inject IManagementApi Api
 @inject NavigationManager Navigation
@@ -34,6 +34,8 @@
         <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="add-member-form" Icon="FlIcons.Plus" Busy="@busy">@L["Members.Add.Submit"]</FlButton>
     </Footer>
 </FlDialog>
+<LeaveGuard Id="add-member-leave-dialog" Asks="@(() => Open && (!string.IsNullOrWhiteSpace(email) || !string.IsNullOrWhiteSpace(displayName)))" Title="@Common["Common.Leave.Title"]" Text="@Common["Common.Leave.Text"]"
+            Leave="@Common["Common.Leave.Confirm"]" Stay="@Common["Common.Leave.Cancel"]" />
 
 @code {
     private string? email;

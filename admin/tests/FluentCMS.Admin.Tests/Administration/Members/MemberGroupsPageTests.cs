@@ -119,6 +119,19 @@ public sealed class MemberGroupsPageTests : MembersTestContext
 
     private static void Save(IRenderedComponent<AdminApp> app) => app.Find("#group-form").Submit();
 
+    [Fact]
+    public async Task LeavingThePageWithAGroupTypedAsksFirst()
+    {
+        var app = Open();
+        Button(app.Find(".fl-page-header__actions"), "New group").Click();
+        Fill(app, "editors", "", Author);
+
+        await app.InvokeAsync(() => Navigation.NavigateTo("members"));
+
+        app.WaitForAssertion(() => Dialog(app, "group-leave-dialog").Instance.Open.ShouldBeTrue());
+        Navigation.Uri.ShouldEndWith("/members/groups");
+    }
+
     private IRenderedComponent<AdminApp> Open()
     {
         var app = Load("members/groups");

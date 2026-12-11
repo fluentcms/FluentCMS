@@ -31,6 +31,7 @@ internal sealed class LibraryTexts(IStringLocalizer<AdminResources> texts) : IFl
         FlText.ValueHidden => "Shell.Library.ValueHidden",
         FlText.TabStatus => "Shell.Library.TabStatus",
         FlText.CheckboxGridAll => "Shell.Library.CheckboxGridAll",
+        FlText.SortableMoved => "Shell.Library.SortableMoved",
         _ => null,
     };
 }

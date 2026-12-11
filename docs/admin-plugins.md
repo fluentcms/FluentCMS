@@ -147,7 +147,7 @@ The template has a page, a menu item, a settings page and a widget; the other ki
 - A menu item is declared on its page, links to it and takes its permission. `Section` is `Content`, `Media`, `Administration` or `Settings`, and `Order` its place among the section's items, then its label. `Icon` names a member of the component library's `FlIcons`, in PascalCase or in kebab case, such as `FileText` or `file-text`, which the manifest keeps; the sidebar and the command palette draw it, and a name the library does not have, or none, shows the icon of the section. An action's `Icon` is named the same way.
 - The label is a key of the half's resources, but the sidebar shows the item before the half is loaded, so the manifest carries its texts by culture name in `labels`: the sidebar shows the interface culture's, else its parent's, else `en`'s, which every item has.
 - The breadcrumbs name a page by its menu item's label under the item's section, and a page without an item not at all. A page names itself with `Title`, and the pages of one subject name their group with `Group`, both keys of the half's resources:
-  - the breadcrumbs then read section › group › page, such as "Administration › MCP › Prompts", where the section is that of the group's first menu item, and the group links to the group's first item the user may open;
+  - the breadcrumbs then read section › group › page, such as "Administration › MCP › Prompts", where the section is that of the group's first menu item, and the group links to the group's first item the user may open, unless that item is the page shown;
   - a name equal to the one before it is named once, so the media pages read "Media" and "Media › Image presets";
   - the manifest carries `title` and `group` on the page with their texts in `titleLabels` and `groupLabels`, chosen by culture as `labels` are, and the manifest test asks for them as for a menu item's.
 
@@ -271,7 +271,7 @@ A translation of the half adds a file per culture beside the neutral one, such a
 
 ## Field editors and accessibility
 
-The admin's target is WCAG 2.2 AA, and a field editor of a half sits in the admin's forms among the admin's own. An editor that users see meets the rules of the admin's own editors, such as `admin/src/FluentCMS.Admin/Fields/TextFieldEditor.razor`:
+The admin's target is WCAG 2.2 AA, and a field editor of a half sits in the admin's forms among the admin's own. An editor that users see meets the rules of the admin's own editors, such as `admin/src/FluentCMS.Admin/Fields/TextFieldEditor.razor`. That editor draws its field through `FieldFrame`, a part of `FluentCMS.Admin`, not of the contract, so a half draws the library's parts itself:
 
 - **Draw the library's field and input**, an `FlField` around an `FlTextInput`, `FlNumberInput` or `FlSelect`, and give the field `Label`, `Help`, `Error` (from `ErrorText`) and `Required`, and the input `ReadOnly`. The field wires its label, error and help to the library's own control, and a read-only input stays in the tab order.
 - **Set the language and direction of the value**, `Lang` from `ContentLocale` and `Dir` from `TextDirection`, so that the value is in the content locale while the label stays in the interface's language and direction. A value that is not text in a language, such as an email address, stays left to right.

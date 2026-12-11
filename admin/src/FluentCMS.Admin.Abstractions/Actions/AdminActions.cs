@@ -115,8 +115,9 @@ public sealed class FieldActionContext
     public string? ContentLocale { get; init; }
 
     /// <summary>
-    /// Gets whether the form is a side panel, as one opened from a list. A panel never moves to another locale, so it refuses
-    /// a result of <see cref="FieldActionResult.ReplaceIn"/>, and an action that would answer one is better not offered there.
+    /// Gets whether the form is a side panel, as one opened from a list or from a relation field. A panel never moves to
+    /// another locale, so it refuses a result of <see cref="FieldActionResult.ReplaceIn"/>, and an action that would answer
+    /// one is better not offered there.
     /// </summary>
     public bool InSidePanel { get; init; }
 }

@@ -68,11 +68,13 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
     }
 
     // The MCP and media halves name their pages' groups to the shell (#3610): the group links to its first item the user may
-    // open, here not the instance-only clients. The halves never finish loading, since the manifests name the crumbs.
+    // open, here not the instance-only clients, and not when that item is the page shown. The halves never finish loading,
+    // since the manifests name the crumbs.
     [Theory]
     [InlineData("mcp/prompts", new[] { "Administration", "MCP", "Prompts" }, "mcp/instructions")]
+    [InlineData("mcp/instructions", new[] { "Administration", "MCP", "Instructions" }, null)]
     [InlineData("media/presets", new[] { "Media", "Image presets" }, "media")]
-    public void APageOfAHalfIsNamedUnderTheGroupItNamesInTheBreadcrumbs(string route, string[] expected, string link)
+    public void APageOfAHalfIsNamedUnderTheGroupItNamesInTheBreadcrumbs(string route, string[] expected, string? link)
     {
         loader.Gate = new TaskCompletionSource();
         Services.AddSingleton(new AdminPluginCatalog([Half("mcp"), Half("media")], []));
@@ -80,7 +82,7 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
         var app = Load(enabled: true, route: route, catalog: false, also: ["mcp.manage", "media.read", "media.presets.manage"], plugins: ["mcp", "media"]);
 
         app.WaitForAssertion(() => app.FindAll("header .fl-breadcrumb li").Select(item => item.TextContent.Trim()).ShouldBe(expected));
-        app.Find("header .fl-breadcrumb a").GetAttribute("href").ShouldBe(link);
+        app.FindAll("header .fl-breadcrumb a").Select(item => item.GetAttribute("href")).ShouldBe(link is null ? [] : [link]);
     }
 
     [Theory]

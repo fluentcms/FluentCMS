@@ -154,7 +154,7 @@ else
                    Confirm="@L["ApiKeys.Confirm.Revoke"]" Busy="@busy" OnCancel="Cancel" OnConfirm="ConfirmAsync" />
 }
 
-<ApiKeyLeaveGuard Id="key-secret-leave-dialog" Asks="@(() => ShownSecret is not null || rotating || AddressesUnsaved)" Title="@L["ApiKeys.Leave.Title"]"
+<LeaveGuard Id="key-secret-leave-dialog" Asks="@(() => ShownSecret is not null || rotating || AddressesUnsaved)" Title="@L["ApiKeys.Leave.Title"]"
                   Text="@(ShownSecret is not null || rotating ? L["ApiKeys.Leave.Text"] : Common["Common.Leave.Text"])"
                   Leave="@L["ApiKeys.Leave.Leave"]" Stay="@L["ApiKeys.Leave.Stay"]" OnLeave="ForgetSecret" />
 

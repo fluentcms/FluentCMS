@@ -2,7 +2,7 @@
    one Group names as the server had it when "Change" was chosen, since a save replaces the group, description included.
    Making or changing a group needs every grant of its role, and changing its role every grant of the new one too
    (FCMS3103). A refusal shows in the dialog, which stays open; Cancel and Escape drop what was typed without a question
-   (decided in slice S4, A4). *@
+   (decided in slice S4, A4); leaving the page asks first. *@
 @implements IDisposable
 @inject IManagementApi Api
 @inject IFlToastService Toasts
@@ -36,6 +36,8 @@
         </FlButton>
     </Footer>
 </FlDialog>
+<LeaveGuard Id="group-leave-dialog" Asks="@(() => Open && ((name ?? "") != (GroupName ?? "") || (description ?? "") != (GroupDescription ?? "") || role != GroupRole))" Title="@Common["Common.Leave.Title"]" Text="@Common["Common.Leave.Text"]"
+            Leave="@Common["Common.Leave.Confirm"]" Stay="@Common["Common.Leave.Cancel"]" />
 
 @code {
     private string? name;

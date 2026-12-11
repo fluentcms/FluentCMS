@@ -73,6 +73,19 @@ public sealed class MemberPageTests : MembersTestContext
     }
 
     [Fact]
+    public async Task LeavingThePageWithAChangedDisplayNameAsksFirst()
+    {
+        var app = Show(Ada);
+        Button(Card(app, "Account"), "Change… the display name").Click();
+        app.Find("#name-dialog-name").Change("Ada Lovelace");
+
+        await app.InvokeAsync(() => Navigation.NavigateTo("members"));
+
+        app.WaitForAssertion(() => Dialog(app, "name-leave-dialog").Instance.Open.ShouldBeTrue());
+        Navigation.Uri.ShouldEndWith($"/members/{Ada:D}");
+    }
+
+    [Fact]
     public void ADisplayNameTheServerRefusesIsSaidInTheDialog()
     {
         Management.Answer = (method, path) => method == HttpMethod.Patch ? Problem(HttpStatusCode.BadRequest, "FCMS3162", "displayName") : null;

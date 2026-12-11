@@ -261,6 +261,7 @@ public sealed class FieldActionFormTests : ContentFormTestContext
         app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("ailleurs"));
         Input(app, "body").GetAttribute("value").ShouldBe("Un bel endroit.");
         Form(app).HasUnsavedChanges.ShouldBeTrue();
+        ElsewhereFieldAction.InSidePanel[review].ShouldBeFalse();
         Content.Writes.ShouldBeEmpty();
 
         Save(app);

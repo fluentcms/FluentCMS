@@ -10,6 +10,9 @@ using FluentCMS.Admin.Tests.Authentication;
 using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Microsoft.JSInterop;
 using Shouldly;
 using Xunit;
@@ -54,6 +57,24 @@ public sealed class AdminServicesTests
         using var provider = services.BuildServiceProvider();
         provider.GetRequiredService<IFlTextProvider>().ShouldBeOfType<LibraryTexts>();
         services.Count(descriptor => descriptor.ServiceType == typeof(IFlTextProvider)).ShouldBe(1);
+    }
+
+    // A text the admin answers for the library is in its resources, so that a translation carries it (#3610: a move by a
+    // sortable item's handle was read in English).
+    [Fact]
+    public void EveryLibraryTextTheAdminAnswersIsInItsResources()
+    {
+        var factory = new ResourceManagerStringLocalizerFactory(Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance);
+        var texts = factory.Create(typeof(AdminResources));
+
+        LibraryTexts.ResourceName(FlText.SortableMoved).ShouldNotBeNull();
+        foreach (var text in Enum.GetValues<FlText>())
+        {
+            if (LibraryTexts.ResourceName(text) is { } name)
+            {
+                texts[name].ResourceNotFound.ShouldBeFalse(name);
+            }
+        }
     }
 
     [Fact]

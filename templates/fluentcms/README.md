@@ -108,7 +108,7 @@ The app is the prebuilt build that `FluentCMS.Admin.Hosting` carries: the shell,
 
 - Files of the host's own, such as a `wwwroot/index.html` or `wwwroot/config.json`, do not conflict with the app, and `/admin` serves none of them; keep them out of `wwwroot/admin/`, whose paths are the admin's.
 - A call of `app.MapStaticAssets()` or `app.UseStaticFiles()` of the host's own serves the app's raw files only under `/_content/FluentCMS.Admin.Hosting/`, never at `/admin`.
-- On Windows a restore leaves out a file of a package whose path passes 260 characters, and some paths of the build pass 200 under the package folder. With a NuGet cache on a long path, the host stops at start with `FCMS1103`, which names a file left out, and a publish fails with `MSB3030`. Keep the cache on a short path, with `NUGET_PACKAGES` if needed.
+- On Windows a restore leaves out a file of a package whose path passes 260 characters, and some paths of the build pass 200 under the package folder. With a NuGet cache on a long path, a host that serves the admin, with `MapFluentCmsAdmin()` and the admin on, stops at start with `FCMS1103`, which names a file left out, and a publish fails with `MSB3030`. Keep the cache on a short path, with `NUGET_PACKAGES` if needed.
 
 For an admin with halves of your own, such as the admin half of a plugin made with `dotnet new fluentcms-plugin`, make an admin app with `dotnet new fluentcms-admin`, add the halves to it, and reference its project from this host:
 
