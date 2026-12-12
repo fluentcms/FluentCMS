@@ -211,6 +211,31 @@ public sealed class RelationPickerTests : RelationTesting
         App.WaitForAssertion(() => Picker.QuerySelector(".fl-toolbar")!.TextContent.ShouldContain("Ada Lovelace"));
     }
 
+    // A failed search says so in the combobox, not that no entry matches.
+    [Fact]
+    public void AFailedSearchOfARelationFilterSaysItFailed()
+    {
+        Content.Add("author", new JsonObject { ["name"] = "Ada Lovelace" });
+        var author = Field("author", "relation");
+        author["relation"] = new JsonObject { ["target"] = "author" };
+        Management.SetTypes(MainSite, Type("article", fields: [Field("title"), author]), Type("author", fields: Field("name", required: true)));
+        Content.Add("article", new JsonObject { ["title"] = "Notes" });
+        var respond = Management.Respond!;
+        Management.Respond = (request, path, body) => request.RequestUri!.Query.Contains("contains", StringComparison.Ordinal)
+            ? Problem(HttpStatusCode.InternalServerError, "FCMS0500")
+            : respond(request, path, body);
+        StartShell();
+        Open(new RelationPickerRequest { Type = "article", Multiple = true });
+        App.WaitForAssertion(() => Rows().Count.ShouldBe(1));
+
+        Button(Picker.QuerySelector(".fl-toolbar")!, Text("Content.Filter.Add")).Click();
+        App.Find("#relation-picker-filter-dialog select").Change("author");
+        App.WaitForAssertion(() => App.Find("#relation-picker-filter-dialog input[role='combobox']").Input("Ada"));
+
+        App.WaitForAssertion(() => App.Find("#relation-picker-filter-dialog").TextContent.ShouldContain("Could not search. Change the text to try again."));
+        App.FindAll("#relation-picker-filter-dialog [role='option']").ShouldBeEmpty();
+    }
+
     [Fact]
     public void ARelationFilterInsideThePickerToATypeTheUserMayNotReadTakesIds()
     {

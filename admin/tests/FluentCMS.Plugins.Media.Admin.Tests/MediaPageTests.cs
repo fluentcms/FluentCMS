@@ -1,5 +1,6 @@
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
@@ -70,6 +71,35 @@ public sealed class MediaPageTests : MediaTestContext
         // The guard covers the window's edges while files are held; a drop on the panel or a dialog does nothing.
         surface.QuerySelector(".admin-media-drop-guard").ShouldNotBeNull();
         page.Find(".admin-media-panel").Closest("[data-fl-file-drop]")!.GetAttribute("data-fl-file-drop").ShouldBe("");
+    }
+
+    // The library's drop zone looks at 100 files of one choice; the page says how many it left out.
+    [Fact]
+    public void AChoiceOfMoreThanAHundredFilesUploadsAHundredAndSaysTheRestWereNotAdded()
+    {
+        Admin.Grant(MediaPermissions.Upload);
+        var page = Render<MediaPage>();
+        page.WaitForAssertion(() => Texts(page, "button").ShouldContain("Upload files"));
+
+        page.FindComponents<InputFile>()[0].UploadFiles([.. Enumerable.Range(1, 101).Select(index => InputFileContent.CreateFromText("png", $"photo-{index}.png", contentType: "image/png"))]);
+
+        page.WaitForAssertion(() => Library.Uploads.Count.ShouldBe(100), TimeSpan.FromSeconds(30));
+        page.Find(".fl-page-header__actions .fl-file-drop-zone__more").TextContent.Trim().ShouldBe("1 more file was not added.");
+    }
+
+    // The tree holds every folder the server lists, past the library's default of 10,000 items.
+    [Fact]
+    public void MoreThanTenThousandFoldersStillShowTheTree()
+    {
+        var archive = Library.AddFolder("Archive");
+        for (var index = 0; index < 10_000; index++)
+        {
+            Library.AddFolder($"Folder {index}", archive);
+        }
+
+        var page = Render<MediaPage>();
+
+        page.WaitForAssertion(() => page.Find("[role=tree]").TextContent.ShouldContain("Archive"), TimeSpan.FromSeconds(30));
     }
 
     // A refusal stops no other file; the files not moved stay selected, to try again.
