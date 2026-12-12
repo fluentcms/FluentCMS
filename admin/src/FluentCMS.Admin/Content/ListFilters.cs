@@ -131,9 +131,8 @@ internal static class ListFilters
     // The search of a query string, q=.
     public static string? SearchOf(string? query) => Pairs(query).LastOrDefault(pair => pair.Key == "q").Value;
 
-    // The search of the address, trimmed; none when it is blank or too long for the API.
-    // A search longer than the API takes, as an address may give, is cut to its length, so that the box shows what the list
-    // searches; a cut never splits a surrogate pair.
+    // The search of the address, trimmed; none when it is blank. One longer than the API takes, as an address may give, is cut
+    // to its length, so that the box shows what the list searches; a cut never splits a surrogate pair.
     public static string? ParseSearch(string? text)
     {
         if (text?.Trim() is not { Length: > 0 } search)
