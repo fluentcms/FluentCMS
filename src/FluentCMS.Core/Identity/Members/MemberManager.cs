@@ -228,6 +228,11 @@ internal sealed class MemberManager : UserManager<CmsMember>
         // The count that reached the limit locked the member out, and a right password lifts that lockout again. Read back
         // from the store, its end may have lost a part of a second, and one another request set later ends later.
         var locked = user.LockoutEnd != before ? user.LockoutEnd : null;
+
+        // Hashed once for every try of the save, and the guess checked again only against another password a lost save
+        // reloaded, so that a right guess and a wrong one each make one hash and one check, as for admin users (#3601).
+        var hash = PasswordHasher.HashPassword(user, newPassword);
+        string? verified = null;
         for (var attempt = 0; attempt < SaveAttempts; attempt++)
         {
             // A save that lost may have reloaded a member deactivated meanwhile, which changes no password (#3609).
@@ -236,9 +241,15 @@ internal sealed class MemberManager : UserManager<CmsMember>
                 return IdentityResult.Failed(ErrorDescriber.ConcurrencyFailure());
             }
 
-            if (await VerifyPasswordAsync(MemberStore, user, currentPassword) == PasswordVerificationResult.Failed)
+            var stored = user.PasswordHash;
+            if (attempt == 0 || !string.Equals(stored, verified, StringComparison.Ordinal))
             {
-                return IdentityResult.Failed(ErrorDescriber.PasswordMismatch());
+                if (await VerifyPasswordAsync(MemberStore, user, currentPassword) == PasswordVerificationResult.Failed)
+                {
+                    return IdentityResult.Failed(ErrorDescriber.PasswordMismatch());
+                }
+
+                verified = stored;
             }
 
             user.AccessFailedCount = 0;
@@ -247,8 +258,14 @@ internal sealed class MemberManager : UserManager<CmsMember>
                 user.LockoutEnd = before;
             }
 
-            var result = await UpdatePasswordHash(user, newPassword, validatePassword: false);
-            result = result.Succeeded ? await UpdateUserAsync(user) : result;
+            // Identity's new security stamp, with no password to hash; the hash made once is set after it.
+            var result = await UpdatePasswordHash(user, null!, validatePassword: false);
+            if (result.Succeeded)
+            {
+                await MemberStore.SetPasswordHashAsync(user, hash, CancellationToken);
+                result = await UpdateUserAsync(user);
+            }
+
             if (result.Succeeded || !await LostAsync(result, user))
             {
                 return result;

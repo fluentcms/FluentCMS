@@ -322,7 +322,7 @@ internal sealed class McpClients(
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
                 context.ChangeTracker.Clear();
-                OidcLog.ClientDeleteFailed(logger, exception, id);
+                OidcLog.ClientDeleteFailed(logger, id, exception.GetType().Name);
                 failures.Add(exception);
             }
         }
@@ -502,6 +502,8 @@ internal sealed class McpClients(
     // the delete with a token it inserts makes the delete roll back, and a status update in the same transaction would
     // not keep that insert out on PostgreSQL; committed before, the revoke leaves such a token dead and lets no later
     // refresh through, so the client cannot keep the consent by refreshing, and the next call frees the place (#3594).
+    // Only those races are answered as a change meanwhile: a deadlock of either step, at whatever statement, and a foreign
+    // key that refuses the delete of a consent. Any other failure, of the client's store or of an event, is thrown.
     public async Task<McpClientChange> EndConsentAsync(Guid userId, Guid id, CancellationToken cancellationToken = default)
     {
         var subject = userId.ToString("D");
@@ -519,6 +521,7 @@ internal sealed class McpClients(
 
         await using var held = await consents.LockAsync(cancellationToken)
             ?? throw new ServiceUnavailableException($"Other consents to MCP clients are being changed, so the consent to {id:D} was not ended; try again in a moment.");
+        var deletingConsent = false;
         try
         {
             var revoked = await changes.RunAsync(
@@ -565,7 +568,9 @@ internal sealed class McpClients(
                     {
                         if (await authorizations.FindByIdAsync(grant.Id.ToString("D"), cancellationToken) is { } authorization)
                         {
+                            deletingConsent = true;
                             await authorizations.DeleteAsync(authorization, cancellationToken);
+                            deletingConsent = false;
                         }
                     }
 
@@ -584,11 +589,13 @@ internal sealed class McpClients(
                 },
                 cancellationToken);
         }
-        catch (Exception exception) when (exception is OpenIddictExceptions.ConcurrencyException || (exception is DbUpdateException && CrossedAGrant(exception)))
+        catch (Exception exception) when (exception is OpenIddictExceptions.ConcurrencyException
+            || provider.IsDeadlock(exception)
+            || (deletingConsent && exception is DbUpdateException && provider.IsForeignKeyViolation(exception)))
         {
-            // The client or a consent changed since it was read, or a token of the consent was issued while it was
-            // deleted, which the foreign key refuses. The delete rolled back whole, so the place is still taken, but what
-            // the revoke committed stays: the caller tries again.
+            // The client or a consent changed since it was read, a token of the consent was issued while it was deleted,
+            // or the database chose this transaction as the victim of a deadlock. The step rolled back whole, so the place
+            // is still taken, but what an earlier revoke committed stays: the caller tries again.
             return new McpClientChange(McpClientChangeOutcome.ChangedMeanwhile, null);
         }
     }

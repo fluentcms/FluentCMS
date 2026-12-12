@@ -2,8 +2,8 @@ using Microsoft.Extensions.Logging;
 
 namespace FluentCMS.Core.Identity.Oidc;
 
-// 90xx, the event ids of the identity family (FCMS30xx); the authorization server has 9001 to 9003, 9005, 9006, 9008, 9009
-// and 9013, and its keys 9014 to 9023. A key is named by its id, use and dates, never by its material or protected_key.
+// 90xx, the event ids of the identity family (FCMS30xx); the authorization server has 9001 to 9003, 9005, 9006, 9008, 9009,
+// 9013 and 9025, and its keys 9014 to 9023. A key is named by its id, use and dates, never by its material or protected_key.
 internal static partial class OidcLog
 {
     public const int PruneScheduleFailedId = 9001;
@@ -24,6 +24,7 @@ internal static partial class OidcLog
     public const int KeysNotAppliedId = 9021;
     public const int KeysScheduleFailedId = 9022;
     public const int KeyRetirementSetId = 9023;
+    public const int ConsentsBusyId = 9025;
 
     [LoggerMessage(EventId = PruneScheduleFailedId, EventName = "OidcPruneScheduleFailed", Level = LogLevel.Error, Message = "Could not register the recurring prune job of the authorization server; used tokens stay until it is registered.")]
     public static partial void PruneScheduleFailed(ILogger logger, Exception exception);
@@ -46,8 +47,9 @@ internal static partial class OidcLog
     [LoggerMessage(EventId = ClientDeleteRefusedId, EventName = "OidcClientDeleteRefused", Level = LogLevel.Warning, Message = "Could not delete the MCP client {Id}: the database refused the delete, as it does when a consent or a token arrives while the client is deleted. The client is left for the next run or call.")]
     public static partial void ClientDeleteRefused(ILogger logger, Exception exception, Guid id);
 
-    [LoggerMessage(EventId = ClientDeleteFailedId, EventName = "OidcClientDeleteFailed", Level = LogLevel.Error, Message = "Could not delete the MCP client {Id}. The cleanup went on with the other clients, and its run fails at the end so that the job runner tries again.")]
-    public static partial void ClientDeleteFailed(ILogger logger, Exception exception, Guid id);
+    // Named by the type of the failure only: the run fails with the failure itself, which the job runner logs whole.
+    [LoggerMessage(EventId = ClientDeleteFailedId, EventName = "OidcClientDeleteFailed", Level = LogLevel.Error, Message = "Could not delete the MCP client {Id} ({Failure}). The cleanup went on with the other clients, and its run fails at the end with that failure so that the job runner tries again.")]
+    public static partial void ClientDeleteFailed(ILogger logger, Guid id, string failure);
 
     [LoggerMessage(EventId = KeyMadeId, EventName = "OidcKeyMade", Level = LogLevel.Information, Message = "Made the key {KeyId} of the authorization server (use {Use}, sequence {Sequence}), which is active from {ActiveFrom:O}.")]
     public static partial void KeyMade(ILogger logger, Guid keyId, string use, int sequence, DateTimeOffset activeFrom);
@@ -78,4 +80,7 @@ internal static partial class OidcLog
 
     [LoggerMessage(EventId = KeyRetirementSetId, EventName = "OidcKeyRetirementSet", Level = LogLevel.Information, Message = "The key {KeyId} of the authorization server (use {Use}) is accepted until {RetiredAt:O}.")]
     public static partial void KeyRetirementSet(ILogger logger, Guid keyId, string use, DateTimeOffset retiredAt);
+
+    [LoggerMessage(EventId = ConsentsBusyId, EventName = "OidcConsentsBusy", Level = LogLevel.Warning, Message = "The lock {Name} of the consents to MCP clients was not free within {Timeout}, so nothing that waited for it changed: a consent was not given or ended, or the cleanup wrote no first use.")]
+    public static partial void ConsentsBusy(ILogger logger, string name, TimeSpan timeout);
 }

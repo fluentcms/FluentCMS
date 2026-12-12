@@ -403,6 +403,7 @@ public sealed class McpClientConcurrencyTests(McpClientHookFixture fixture) : IC
         await agent.TokensAsync(kept, user);
         using var asUser = await host.AsUserAsync(user);
         var keptId = await IdOfAsync(admin, kept);
+        var logged = fixture.Logs.Lines.Count(line => line.Id == 9025);
 
         fixture.Consents.RefuseLock();
         Authorized refused;
@@ -429,6 +430,8 @@ public sealed class McpClientConcurrencyTests(McpClientHookFixture fixture) : IC
             (await CodeAsync(busy)).ShouldBe("FCMS3106");
         }
 
+        fixture.Logs.Lines.Count(line => line.Id == 9025 && line.Level == LogLevel.Warning && line.Message.Contains(ClientConsents.LockName, StringComparison.Ordinal)).ShouldBe(logged + 2);
+
         (await StateAsync(host, keptId)).UsedBy.ShouldBe(user.Id);
         (await ConsentStatusesAsync(host, user.Id, keptId)).ShouldBe([OpenIddictConstants.Statuses.Valid]);
         using var later = await EndConsentAsync(asUser, keptId);
@@ -438,7 +441,8 @@ public sealed class McpClientConcurrencyTests(McpClientHookFixture fixture) : IC
     // A token issued under the consent while it is deleted makes its foreign key refuse the delete, here of the second of
     // the user's two consents to the client. The delete rolls back whole, the first consent included, so the place is
     // still taken; but the consents were revoked with their tokens before it, so the client keeps none that works, and the
-    // call again frees the place.
+    // call again frees the place. Each consent's end is one row of the user, written by the revoke, and none by the call
+    // again.
     [Fact]
     public async Task AnEndOfAConsentThatCrossesANewTokenIsAConflictThatLeavesNoTokenWorking()
     {
@@ -446,6 +450,7 @@ public sealed class McpClientConcurrencyTests(McpClientHookFixture fixture) : IC
         await SetPolicyAsync(host, McpClientRegistrationMode.Open, BuiltInRoles.EditorName);
         using var agent = new McpAgent(host, "10.5.0.13");
         using var admin = await KeyAsync(host);
+        var reader = await host.CreateUserAsync(BuiltInRoles.SuperAdminName, cancellationToken: Token);
         var user = await host.CreateUserAsync(BuiltInRoles.EditorName, cancellationToken: Token);
         var clientId = await agent.RegisteredAsync();
         var tokens = await agent.TokensAsync(clientId, user);
@@ -456,6 +461,7 @@ public sealed class McpClientConcurrencyTests(McpClientHookFixture fixture) : IC
         fixture.Hooks.FailNextAuthorizationDelete(passed: 1);
         using var crossed = await EndConsentAsync(asUser, id);
         var left = await ConsentStatusesAsync(host, user.Id, id);
+        var rowsAfterTheConflict = (await SessionsEndedAsync(host, reader, user.Id)).Count;
         using var http = agent.Bearer(tokens["access_token"]!.GetValue<string>());
         using var used = await PostAsync(http);
         using var refreshed = await agent.RefreshAsync(clientId, tokens["refresh_token"]!.GetValue<string>());
@@ -474,6 +480,36 @@ public sealed class McpClientConcurrencyTests(McpClientHookFixture fixture) : IC
         refreshed.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await JsonAsync(refreshed))["error"]!.GetValue<string>().ShouldBe("invalid_grant");
         places.ShouldHaveSingleItem().Valid.ShouldBeFalse();
+        again.StatusCode.ShouldBe(HttpStatusCode.NoContent, await again.Content.ReadAsStringAsync(Token));
+        (await ConsentStatusesAsync(host, user.Id, id)).ShouldBeEmpty();
+        rowsAfterTheConflict.ShouldBe(2);
+        (await SessionsEndedAsync(host, reader, user.Id)).Count.ShouldBe(2);
+    }
+
+    // A refusal that is no race of a consent, here by the store of the client whose first use the end clears, is not
+    // answered as a change meanwhile: the call fails, the delete rolls back whole, and the call again frees the place.
+    [Fact]
+    public async Task AnEndOfAConsentWhoseClientIsRefusedOtherwiseIsNoConflict()
+    {
+        var host = fixture.Host;
+        await SetPolicyAsync(host, McpClientRegistrationMode.Open, BuiltInRoles.EditorName);
+        using var agent = new McpAgent(host, "10.5.0.16");
+        using var admin = await KeyAsync(host);
+        var user = await host.CreateUserAsync(BuiltInRoles.EditorName, cancellationToken: Token);
+        var clientId = await agent.RegisteredAsync();
+        await agent.TokensAsync(clientId, user);
+        var id = await IdOfAsync(admin, clientId);
+        using var asUser = await host.AsUserAsync(user);
+
+        fixture.Hooks.RefuseNextUpdate();
+        using var refused = await EndConsentAsync(asUser, id);
+        var left = await ConsentStatusesAsync(host, user.Id, id);
+        var usedBy = (await StateAsync(host, id)).UsedBy;
+        using var again = await EndConsentAsync(asUser, id);
+
+        refused.StatusCode.ShouldBe(HttpStatusCode.InternalServerError, await refused.Content.ReadAsStringAsync(Token));
+        left.ShouldBe([OpenIddictConstants.Statuses.Revoked]);
+        usedBy.ShouldBe(user.Id);
         again.StatusCode.ShouldBe(HttpStatusCode.NoContent, await again.Content.ReadAsStringAsync(Token));
         (await ConsentStatusesAsync(host, user.Id, id)).ShouldBeEmpty();
     }
@@ -539,7 +575,8 @@ public sealed class McpClientConcurrencyTests(McpClientHookFixture fixture) : IC
         run.InnerException.ShouldBeOfType<SqliteException>().SqliteExtendedErrorCode.ShouldBe(275);
         left.ShouldContain(failing);
         left.ShouldNotContain(other);
-        fixture.Logs.Lines.ShouldContain(line => line.Id == 9013 && line.Level == LogLevel.Error && line.Message.Contains(failingId.ToString("D"), StringComparison.Ordinal));
+        fixture.Logs.Lines.ShouldContain(line => line.Id == 9013 && line.Level == LogLevel.Error && line.Message.Contains(failingId.ToString("D"), StringComparison.Ordinal) && line.Message.Contains(nameof(DbUpdateException), StringComparison.Ordinal));
+        fixture.Logs.WithException.ShouldNotContain(9013);
     }
 
     // Bounds every wait of the races, so that one that hangs fails its test.

@@ -121,8 +121,9 @@ public sealed class McpInstructionTests(McpSiteFixture fixture) : IClassFixture<
         (await reader.ListToolsAsync(cancellationToken: Token)).Select(tool => tool.Name).ShouldContain("article_list");
     }
 
-    // #3595: a grant makes its holder an agent of the site only when it gives a permission there. A stored row rule beside a
-    // permission outside content, content limited to resources and an empty resource list give none.
+    // #3595: a grant makes its holder an agent of the site only when it gives a permission there. A permission outside
+    // content with no constraints gives one; a stored row rule beside a permission outside content or beside resources,
+    // content limited to resources and an empty resource list give none.
     [Fact]
     public async Task OnlyAGrantThatGivesAPermissionInTheSiteMakesAnAgentOfIt()
     {
@@ -138,7 +139,9 @@ public sealed class McpInstructionTests(McpSiteFixture fixture) : IClassFixture<
             ("content.*.read", ownEntries, true),
             ("*", ownEntries, true),
             ("media.read", folder, true),
+            (CorePermissions.UsersManage, null, true),
             (CorePermissions.UsersManage, ownEntries, false),
+            ("media.read", new PermissionConstraints { Resources = ["folder"], RowRule = BuiltInRoles.OwnEntriesRule }, false),
             ("content.*.read", folder, false),
             ("media.read", new PermissionConstraints { Resources = [] }, false)])
         {
