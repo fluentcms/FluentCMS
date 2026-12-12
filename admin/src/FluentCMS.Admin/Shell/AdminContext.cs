@@ -49,8 +49,9 @@ internal sealed class AdminContext(
     // The reads of ReadPluginsAsync, of which only the last one started applies.
     private int _pluginReads;
 
-    // The reads of ReadAccessAsync, of which only the last one started applies.
+    // The reads of ReadAccessAsync, and the newest of them that applied: an older one that ends later is dropped.
     private int _accessReads;
+    private int _accessReadApplied;
 
     // The reads of ReadAccessAsync and ReadPluginsAsync that applied. The reads of a site or a new locale began before such a
     // read, and what they read is older: they leave what it applied.
@@ -257,8 +258,9 @@ internal sealed class AdminContext(
 
     // After a change of the caller's own roles (spec 4.15), so that the gates and the menu follow what it may now do without a
     // reload: the user's roles, and the access and the schema of the content locale, are read again. The access of each locale
-    // and the schema read before are dropped first, as the change made them stale; a read that fails, or that a switch, a
-    // change of locale or a later read overtook, changes nothing else.
+    // and the schema read before are dropped first, as the change made them stale. The newest read whose access is read
+    // applies, unless a switch or a change of locale overtook it, so a later read that fails leaves an earlier good one; a
+    // schema that fails then, but for a refusal, leaves the schema as it was, and roles still on their way apply when they come.
     public async Task ReadAccessAsync()
     {
         if (Status != ShellStatus.Ready)
@@ -271,11 +273,9 @@ internal sealed class AdminContext(
         metadata.ForgetSchema();
         var me = ReadMeAsync();
         MyAccessInfo access;
-        (SchemaDescription? Schema, bool Refused) schema;
         try
         {
             access = await client.GetMyAccessAsync(site.Site, locale, CancellationToken.None);
-            schema = await ReadSchemaAsync(access, CancellationToken.None);
         }
         catch (Exception exception) when (exception is ApiProblemException or HttpRequestException or JsonException or TaskCanceledException)
         {
@@ -283,11 +283,38 @@ internal sealed class AdminContext(
             return;
         }
 
-        var user = await me;
-        if (generation == _generation && read == _accessReads)
+        (SchemaDescription? Schema, bool Refused)? schema = null;
+        try
         {
-            (User, AccessInfo, _accessLocale, Schema, SchemaRefused) = (user ?? User, access, locale, schema.Schema, schema.Refused);
-            ++_accessApplied;
+            schema = await ReadSchemaAsync(access, CancellationToken.None);
+        }
+        catch (Exception exception) when (exception is ApiProblemException or HttpRequestException or JsonException or TaskCanceledException)
+        {
+            ShellLog.AccessNotRead(logger, exception);
+        }
+
+        if (generation != _generation || read <= _accessReadApplied)
+        {
+            return;
+        }
+
+        _accessReadApplied = read;
+        (AccessInfo, _accessLocale) = (access, locale);
+        if (schema is { } fresh)
+        {
+            (Schema, SchemaRefused) = fresh;
+        }
+
+        if (me.IsCompleted)
+        {
+            User = await me ?? User;
+        }
+
+        ++_accessApplied;
+        Changed?.Invoke();
+        if (!me.IsCompleted && await me is { } user && generation == _generation && read == _accessReadApplied)
+        {
+            User = user;
             Changed?.Invoke();
         }
     }

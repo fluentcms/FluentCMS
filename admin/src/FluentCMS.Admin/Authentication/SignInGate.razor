@@ -16,14 +16,14 @@
 else if (failure is { } reason)
 {
     @* Outside the shell, as the callback of the sign-in. *@
-    <StateCard Standalone Icon="FlIcons.Lock" Heading="@L[$"Authentication.Gate.{reason}Heading"]" Text="@L[$"Authentication.Gate.{reason}Text"]"
+    <StateCard Standalone Icon="FlIcons.Lock" Heading="@L[$"Authentication.Gate.{reason}Heading"]" Text="@WithUnsavedLost(L[$"Authentication.Gate.{reason}Text"])"
                Actions="@(reason == GateFailure.StorageRefused ? null : TryAgain)" />
 }
 else
 {
     <StateCard Standalone Announce Spin Icon="FlIcons.LoaderCircle" Label="@L["Authentication.Gate.Label"]"
                Heading="@L[Session.SigningOut ? "Authentication.Gate.SigningOut" : "Authentication.Gate.SigningIn"]"
-               Text="@(unsavedLost ? L["Authentication.Gate.UnsavedLost"].Value : null)" />
+               Text="@WithUnsavedLost(null)" />
 }
 
 @code {
@@ -50,6 +50,10 @@ else
     public RenderFragment? ChildContent { get; set; }
 
     private RenderFragment TryAgain => @<FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.RefreshCw" OnClick="TryAgainAsync">@L["Authentication.Gate.TryAgain"]</FlButton>;
+
+    // A failure after the session ended still tells that the unsaved changes are lost.
+    private string? WithUnsavedLost(string? text) =>
+        !unsavedLost ? text : text is null ? L["Authentication.Gate.UnsavedLost"] : $"{text} {L["Authentication.Gate.UnsavedLost"]}";
 
     private bool OnSignInPage
     {

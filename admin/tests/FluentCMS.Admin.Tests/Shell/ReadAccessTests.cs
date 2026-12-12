@@ -134,6 +134,62 @@ public sealed class ReadAccessTests : AdminTestContext
         Context.Status.ShouldBe(ShellStatus.Ready);
     }
 
+    [Fact]
+    public async Task ASchemaThatFailsButForARefusalLeavesTheSchemaAndTheAccessApplies()
+    {
+        Management.Grant(MainSite, ["schema.read"]);
+        var app = Load();
+        var schema = Context.Schema.ShouldNotBeNull();
+        Management.Grant(MainSite, ["schema.read", "users.manage"]);
+        Management.Answer = (_, path) => path == "schema" ? new HttpResponseMessage(System.Net.HttpStatusCode.InternalServerError) : null;
+
+        await app.InvokeAsync(() => Context.ReadAccessAsync());
+
+        Context.Allows("users.manage").ShouldBeTrue();
+        Context.Schema.ShouldBeSameAs(schema);
+        Context.SchemaRefused.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task ALaterReadThatFailsLeavesAnEarlierOneThatEndsAfterItToApply()
+    {
+        var app = Load();
+        var held = new TaskCompletionSource();
+        var reads = 0;
+        Management.HoldPath = path => path == "/api/management/v1/me/access" && ++reads == 1 ? held.Task : null;
+        Task older = Task.CompletedTask;
+        await app.InvokeAsync(() => { older = Context.ReadAccessAsync(); });
+        Management.Answer = (_, path) => path == "me/access" ? new HttpResponseMessage(System.Net.HttpStatusCode.InternalServerError) : null;
+        await app.InvokeAsync(() => Context.ReadAccessAsync());
+
+        Management.Answer = null;
+        Management.Grant(MainSite, ["schema.read"]);
+        held.SetResult();
+        await app.InvokeAsync(() => older);
+
+        Context.Allows("schema.read").ShouldBeTrue();
+        Context.Allows("users.manage").ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task AReadOfTheRolesThatHangsDoesNotHoldTheAccessBack()
+    {
+        var app = Load();
+        var held = new TaskCompletionSource();
+        Management.HoldPath = path => path == "/api/management/v1/me" ? held.Task : null;
+        Management.Grant(MainSite, ["schema.read"]);
+        Management.Roles.Add(new JsonObject { ["id"] = Guid.NewGuid(), ["name"] = "Reviewer", ["siteId"] = MainSite });
+        Task read = Task.CompletedTask;
+
+        await app.InvokeAsync(() => { read = Context.ReadAccessAsync(); });
+
+        app.WaitForAssertion(() => Context.Allows("schema.read").ShouldBeTrue());
+        Context.HasRole("Reviewer").ShouldBeFalse();
+        held.SetResult();
+        await app.InvokeAsync(() => read);
+        Context.HasRole("Reviewer").ShouldBeTrue();
+    }
+
     private IRenderedComponent<AdminApp> Load()
     {
         Start();

@@ -169,12 +169,13 @@ public sealed class ListFilterTests
     }
 
     [Fact]
-    public void ASearchIsTrimmedAndOneTooLongForTheApiIsDropped()
+    public void ASearchIsTrimmedAndOneTooLongForTheApiIsCutToItsLength()
     {
         ListFilters.ParseSearch("  tour ").ShouldBe("tour");
         ListFilters.ParseSearch("   ").ShouldBeNull();
-        ListFilters.ParseSearch(new string('a', 256)).ShouldNotBeNull();
-        ListFilters.ParseSearch(new string('a', 257)).ShouldBeNull();
+        ListFilters.ParseSearch(new string('a', 256)).ShouldBe(new string('a', 256));
+        ListFilters.ParseSearch(new string('a', 300)).ShouldBe(new string('a', 256));
+        ListFilters.ParseSearch(new string('a', 255) + "\U0001F600b").ShouldBe(new string('a', 255));
         ListFilters.SearchOf("?sort=title&q=release%20no").ShouldBe("release no");
     }
 

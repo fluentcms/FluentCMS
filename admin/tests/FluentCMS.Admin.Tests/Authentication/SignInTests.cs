@@ -566,6 +566,23 @@ public sealed class SignInTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task ASessionThatEndsWithChangesThatKeepNoDraftSaysTheyAreLostOnAFailedSignInToo()
+    {
+        var server = new ScriptedServer().Problem(HttpStatusCode.Unauthorized, Unauthorized);
+        var tab = SignIn(server, Route);
+        var app = tab.App!;
+        using var tracking = tab.Services.GetRequiredService<FormDrafts>().TrackUnsaved();
+        _authority.RefreshError = "invalid_grant";
+        _time.Now += AdminSession.RepeatWindow;
+        _storage.Full.Add(AdminSession.SignInKey);
+
+        await Should.ThrowAsync<ApiProblemException>(() => tab.Services.GetRequiredService<ManagementClient>().GetMeAsync(Token));
+
+        app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The browser blocks the storage of this tab"));
+        app.Find("main#main .fl-empty-state__text").TextContent.ShouldEndWith(" Your session ended. Changes on this page that were not saved are lost.");
+    }
+
+    [Fact]
     public async Task AfterSignInTheDraftIsRestoredAndSavedWithTheVersionItWasBasedOn()
     {
         await EndTheSessionWithADraftAsync();
