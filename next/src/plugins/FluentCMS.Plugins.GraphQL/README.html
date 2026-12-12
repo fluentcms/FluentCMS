@@ -259,6 +259,7 @@
 }
 </code></pre>
 <p><code>errors</code> holds the validation errors with the path of each field, and <code>current</code> the current entry of a version conflict. No response carries a stack trace; an unexpected failure is <code>FCMS3199</code> with status 500 and is logged (event id 9321), at a root field and below it alike, such as a stored value that does not read as the scalar of its field, which is then null at its own path while the fields beside it are answered.</p>
+<p>A value is answered to about 60 levels of nesting. HotChocolate writes a result with a JSON writer whose depth is 64 and has no setting for it, so a rich text nested deeper, which the REST APIs answer up to 256 levels, is answered <code>FCMS3199</code> with status 500. Read such an entry through REST.</p>
 <table>
 <thead>
 <tr>
