@@ -59,10 +59,10 @@ internal sealed class SearchStore(PluginDbContext<SearchPlugin> database, TimePr
         await database.Set<SearchEntry>().Where(entry => entry.Type == type && entry.SiteId == site).Select(entry => entry.Locale).Distinct().ToListAsync(cancellationToken);
 
     // Inserts, changes and removes rows to match, a row per field, and leaves a row whose text is already the same as it
-    // is. The rows of a field that is not given go. Returns how many rows changed. A write that adds rows of a site holds
-    // the site to its commit, so that the site's deletion waits for it and its rows go with DeletedSiteSearch, or it finds
-    // the site gone and is refused with FCMS2301 (#3586); the outbox tries the delivery again, and the entry, which went
-    // before its site, is then read as gone and adds no row.
+    // is. The rows of a field that is not given go. Returns how many rows changed. A write that adds rows of a site, or moves
+    // rows into one, holds the site to its commit, so that the site's deletion waits for it and its rows go with
+    // DeletedSiteSearch, or it finds the site gone and is refused with FCMS2301 (#3586); the outbox tries the delivery
+    // again, and the entry, which went before its site, is then read as gone and adds no row.
     public async Task<int> WriteAsync(IReadOnlyCollection<SearchRow> rows, CancellationToken cancellationToken)
     {
         if (rows.Count == 0)
@@ -124,7 +124,8 @@ internal sealed class SearchStore(PluginDbContext<SearchPlugin> database, TimePr
     private async Task SaveAsync(CancellationToken cancellationToken)
     {
         var sites = database.ChangeTracker.Entries<SearchEntry>()
-            .Where(entry => entry.State == EntityState.Added && entry.Entity.SiteId is not null)
+            .Where(entry => entry.Entity.SiteId is not null
+                && (entry.State == EntityState.Added || (entry.State == EntityState.Modified && entry.Property(row => row.SiteId).IsModified)))
             .Select(entry => entry.Entity.SiteId!.Value)
             .Distinct()
             .Order()

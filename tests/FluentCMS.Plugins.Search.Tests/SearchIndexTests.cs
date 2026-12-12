@@ -316,4 +316,20 @@ public sealed class SearchIndexTests
         found.ShouldBe([second.Id]);
         first.Id.ShouldNotBe(second.Id);
     }
+
+    [Fact]
+    public async Task ARowMovedFromNoSiteIntoASiteThatIsGoneIsRefused()
+    {
+        await using var search = new SearchHost();
+        var document = Guid.CreateVersion7();
+        var texts = new Dictionary<string, string> { ["title"] = "moved" };
+        await using var scope = search.Services.CreateAsyncScope();
+        var store = new SearchStore(scope.ServiceProvider.GetRequiredService<PluginDbContext<SearchPlugin>>(), search.Host.Time);
+        (await store.WriteAsync([new SearchRow(document, "en", SearchStates.Published, "article", null, texts)], Token)).ShouldBe(1);
+
+        var refusal = await Should.ThrowAsync<ValidationException>(() => store.WriteAsync([new SearchRow(document, "en", SearchStates.Published, "article", Guid.CreateVersion7(), texts)], Token));
+
+        refusal.Errors.ShouldHaveSingleItem().Code.ShouldBe("FCMS2301");
+        (await search.RowsAsync()).ShouldHaveSingleItem().SiteId.ShouldBeNull();
+    }
 }

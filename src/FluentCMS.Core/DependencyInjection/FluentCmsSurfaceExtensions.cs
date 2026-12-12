@@ -10,8 +10,10 @@ namespace FluentCMS.Core.DependencyInjection;
 // FluentCMS.Admin.Hosting maps /admin: what makes them a surface of FluentCMS, and the host's refusals at start.
 public static class FluentCmsSurfaceExtensions
 {
-    // Core's surfaces, which the OpenAPI document, the request counter and the middleware tell apart by name.
-    private static readonly string[] CoreSurfaces = ["delivery", "management", "members", "connect", "account", "health", "docs"];
+    // Core's surfaces, which the OpenAPI document, the request counter and the middleware tell apart by name: those of the
+    // groups MapFluentCms creates, and the OpenAPI document's.
+    private static readonly string[] CoreSurfaces =
+        [.. FluentCmsEndpointGroups.Prefixes.Select(item => FluentCmsEndpointGroups.SurfaceOf(item.Group)).Distinct(), FluentCmsSurfaceMetadata.Docs.Name];
 
     // Makes the endpoints FluentCMS endpoints of the surface name: UseFluentCms gives them its security headers, no-store
     // unless a response sets Cache-Control, the hold to the path base, the coarse limit before authentication, the request

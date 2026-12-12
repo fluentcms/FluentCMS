@@ -575,7 +575,9 @@ internal sealed class MediaService(
             written = null;
 
             await replaced!.DeleteAsync(database, asset, storages, logger);
-            await events.PublishAsync(new MediaAssetReplacedEvent(asset.Id, asset.FolderId, asset.FileName, asset.MimeType, asset.Size), cancellationToken);
+
+            // Not cancelled: the row is saved, and a run of sanitize-svg would skip the asset next time without its event.
+            await events.PublishAsync(new MediaAssetReplacedEvent(asset.Id, asset.FolderId, asset.FileName, asset.MimeType, asset.Size), CancellationToken.None);
             return asset;
         }
         finally

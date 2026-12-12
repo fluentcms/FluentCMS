@@ -14,7 +14,7 @@ internal static partial class WebhookLog
     [LoggerMessage(EventId = 9242, Level = LogLevel.Warning, Message = "Webhook {WebhookId} delivery {DeliveryId} attempt {Attempt} of {Event} failed, and no attempt follows: {Error}")]
     public static partial void Dead(ILogger logger, Guid webhookId, Guid deliveryId, int attempt, string @event, string? error);
 
-    [LoggerMessage(EventId = 9243, Level = LogLevel.Information, Message = "Webhook {WebhookId} delivery {DeliveryId} attempt {Attempt} was not sent: the webhook is deleted or disabled.")]
+    [LoggerMessage(EventId = 9243, Level = LogLevel.Information, Message = "Webhook {WebhookId} delivery {DeliveryId} attempt {Attempt} was not sent: the webhook or its site is deleted, or the webhook is disabled.")]
     public static partial void Skipped(ILogger logger, Guid webhookId, Guid deliveryId, int attempt);
 
     [LoggerMessage(EventId = 9244, Level = LogLevel.Information, Message = "Webhook retention removed {Removed} attempts from the delivery log.")]
