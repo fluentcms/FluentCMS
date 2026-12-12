@@ -93,14 +93,22 @@
         }
     }
 
-    // Another user saved first: their version is read, so that a second Save replaces it with the value still typed here.
+    // Another user saved first: their version is read, so that a second Save replaces it with the value still typed here. When
+    // they saved that same value, nothing is left to save.
     private async Task ReadTheirsAsync(ApiProblemException conflict)
     {
         try
         {
             var theirs = await Api.SettingsAsync(CancellationToken.None);
             (savedMaxNotes, version) = (theirs.Value.MaxNotes, theirs.Version);
-            saveFailure = Text["Starter.Settings.Conflict", theirs.Value.MaxNotes];
+            if (theirs.Value.MaxNotes == maxNotes)
+            {
+                Toasts.Show(new FlToastMessage { Title = Text["Starter.Settings.SavedMeanwhile", theirs.Value.MaxNotes], Tone = FlTone.Info });
+            }
+            else
+            {
+                saveFailure = Text["Starter.Settings.Conflict", theirs.Value.MaxNotes];
+            }
         }
         catch (ApiProblemException)
         {
