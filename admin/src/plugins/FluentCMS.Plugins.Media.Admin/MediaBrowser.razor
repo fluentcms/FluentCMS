@@ -31,7 +31,8 @@
                         }
                         else
                         {
-                            <FlTree Label="@L["Media.Folders.Label"]" Items="@nodes" Selected="@SelectedNode" SelectedChanged="OpenFolderAsync" @bind-Expanded="expanded" />
+                            @* The server lists every folder the user reaches, with no limit of count, and the tree throws past MaxItems. *@
+                            <FlTree Label="@L["Media.Folders.Label"]" Items="@nodes" MaxItems="@Math.Max(10_000, Folders.Count + 1)" Selected="@SelectedNode" SelectedChanged="OpenFolderAsync" @bind-Expanded="expanded" />
                         }
                     </nav>
                 </ChildContent>

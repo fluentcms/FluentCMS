@@ -321,23 +321,17 @@
     private IReadOnlyList<FlComboboxOption> ChosenOptions =>
         [.. values.Append(choice0).OfType<string>().Where(value => value.Length > 0).Distinct(StringComparer.Ordinal).Select(value => new FlComboboxOption(value, RelatedLabel(value)))];
 
-    // The first page of the target's entries that match the text, by the label as the picker reads it.
+    // The first page of the target's entries that match the text, by the label as the picker reads it. A failed read is
+    // the combobox's: it says that the search failed, and the next text searches again.
     private Func<string, CancellationToken, ValueTask<IReadOnlyList<FlComboboxOption>>> FindIn(SchemaTypeDescription target) => async (text, cancellationToken) =>
     {
-        try
+        var answer = await Client.ListEntriesAsync(target.Name, RelationReads.Page(target, [], text, ByIndex(target), null, Locale), cancellationToken);
+        foreach (var entry in answer.Items)
         {
-            var answer = await Client.ListEntriesAsync(target.Name, RelationReads.Page(target, [], text, ByIndex(target), null, Locale), cancellationToken);
-            foreach (var entry in answer.Items)
-            {
-                labels[entry.Id] = AdminLabels.Entry(target, entry);
-            }
+            labels[entry.Id] = AdminLabels.Entry(target, entry);
+        }
 
-            return [.. answer.Items.Select(entry => new FlComboboxOption(entry.Id.ToString("D"), labels[entry.Id]))];
-        }
-        catch (Exception exception) when (exception is ApiProblemException or HttpRequestException or JsonException)
-        {
-            return [];
-        }
+        return [.. answer.Items.Select(entry => new FlComboboxOption(entry.Id.ToString("D"), labels[entry.Id]))];
     };
 
     private string RelatedLabel(string value) => Guid.TryParse(value, out var id) && labels.TryGetValue(id, out var label) ? label : value;

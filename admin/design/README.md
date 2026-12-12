@@ -26,7 +26,7 @@ Open `index.html` from the file system. No server, no build, no network: every p
 
 | File | What it is |
 | --- | --- |
-| `assets/fluentcms-components.css` | The stylesheet of FluentCMS.Components 0.1.0-preview.8, the version the admin pins, byte for byte: `staticwebassets/fluentcms-components.css` of the package `fluentcms.components.0.1.0-preview.8.nupkg` from nuget.org (278,961 bytes, SHA-256 `b7c7a3ffb483639279dbc436a2c976cdb56460b68c83e0126c5a8a7367741e5d`). [The stylesheet of the library](#the-stylesheet-of-the-library) says how to replace it. |
+| `assets/fluentcms-components.css` | The stylesheet of FluentCMS.Components 1.0.0, the version the admin pins, byte for byte: `staticwebassets/fluentcms-components.css` of the package `fluentcms.components.1.0.0.nupkg` from nuget.org (279,055 bytes, SHA-256 `e8647a7767419b8f5938fde2a31ad77512f3867ad7534fcd2b0203b32708c557`). [The stylesheet of the library](#the-stylesheet-of-the-library) says how to replace it. |
 | `design.css` | What the screens need and the library lacks. Every rule is listed under [Rules of design.css](#rules-of-designcss) for the lists under [Rules of design.css for the lists](#rules-of-designcss-for-the-lists), for the entry editor under [Rules of design.css for the editor](#rules-of-designcss-for-the-editor), for slice S4 under [Rules of design.css for S4](#rules-of-designcss-for-s4), and for its media screens under [Rules of design.css for the media screens](#rules-of-designcss-for-the-media-screens). The rules that wait for the library are under [The stylesheet of the library](#the-stylesheet-of-the-library). |
 | `assets/mockups.css`, `assets/mockups.js` | The chrome of the mockup pages: the bar, the index, the frames of the narrow pages, the switch between the states of a page, and the dashed note that stands for a part another slice or another file draws. No part of the admin. |
 | `assets/sample-spring.svg`, `assets/sample-lisbon.svg` | Two invented pictures that stand for files of the media half. |
@@ -38,9 +38,9 @@ The icons are the library's own set (Lucide). A page inlines the symbols it uses
 
 ## The stylesheet of the library
 
-The mockups were drawn on 0.1.0-preview.1 and moved to 0.1.0-preview.3 with issue #3809, to 0.1.0-preview.5 with issue #3884, to 0.1.0-preview.7 with issue #3916, and to 0.1.0-preview.8 with issue #3978. The copy in `assets/` is never edited.
+The mockups were drawn on 0.1.0-preview.1 and moved to 0.1.0-preview.3 with issue #3809, to 0.1.0-preview.5 with issue #3884, to 0.1.0-preview.7 with issue #3916, to 0.1.0-preview.8 with issue #3978, and to 1.0.0 with issue #4010. The copy in `assets/` is never edited.
 
-To replace it at the next preview:
+To replace it at the next version:
 
 1. Take a screenshot of every page, and of every state the tables below name, at 1440 and at 320 CSS pixels, light and dark.
 2. Restore the package and copy `staticwebassets/fluentcms-components.css` from `%USERPROFILE%\.nuget\packages\fluentcms.components\{version}\` over `assets/fluentcms-components.css`. The SHA-256 of both files must be the same (`Get-FileHash`, `sha256sum`). The file has LF line endings, which `.gitattributes` keeps (`* text=auto eol=lf`), so a checkout does not change it; a file with CRLF would be changed and would need its own line there.
@@ -83,6 +83,10 @@ With 0.1.0-preview.7:
 With 0.1.0-preview.8:
 
 - The stylesheet is the same file, byte for byte, as that of 0.1.0-preview.7, so no screen looks different.
+
+With 1.0.0:
+
+- The stylesheet only gives the count of the files of a choice beyond `MaxBatch` (`fl-file-drop-zone__more`) the place and look of the hint of a drop zone. No page draws it, so no screen looks different.
 
 ## The screens
 

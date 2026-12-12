@@ -4650,8 +4650,9 @@
       }
     }
 
-    /* The hint of the plain control, under it. */
-    & > .fl-file-drop-zone__hint {
+    /* The hint of the plain control, under it, and the count of the files
+       of a choice beyond MaxBatch. */
+    & > :is(.fl-file-drop-zone__hint, .fl-file-drop-zone__more) {
       margin: 0;
       color: var(--fl-color-text-subtle);
       font-size: var(--fl-font-size-xs);
