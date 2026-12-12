@@ -44,7 +44,7 @@ else
     </div>
 }
 
-<InviteDialog Open="@inviting" Roles="@roles" RolesFailed="@rolesFailed" OnRetryRoles="ReadRolesAsync"
+<InviteDialog Open="@inviting" Roles="@roles" RolesFailed="@rolesFailed" OnRetryRoles="ReadRolesOnceAsync"
               OnClose="@(() => inviting = false)" OnChanged="SentAsync" />
 
 @code {
@@ -114,7 +114,20 @@ else
     }
 
     // The roles once, unless a read failed or one runs.
-    private Task RolesAsync() => roles is not null || rolesFailed ? Task.CompletedTask : rolesReading ??= ReadRolesAsync();
+    private Task RolesAsync() => roles is not null || rolesFailed ? Task.CompletedTask : ReadRolesOnceAsync();
+
+    // A read of the roles, or the one that runs, as "Try again" pressed twice finds it.
+    private Task ReadRolesOnceAsync()
+    {
+        if (rolesReading is { } running)
+        {
+            return running;
+        }
+
+        var reading = ReadRolesAsync();
+        rolesReading = reading.IsCompleted ? null : reading;
+        return reading;
+    }
 
     public void Dispose()
     {
