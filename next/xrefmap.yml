@@ -51893,6 +51893,15 @@ references:
   commentId: T:FluentCMS.Security.ProtectedValue
   fullName: FluentCMS.Security.ProtectedValue
   nameWithType: ProtectedValue
+- uid: FluentCMS.Security.ProtectedValue.#ctor(System.String,System.String,System.String,System.String,System.Collections.Generic.IReadOnlyList{System.String},System.String)
+  name: ProtectedValue(string, string, string, string, IReadOnlyList<string>, string)
+  href: api/FluentCMS.Security.ProtectedValue.html#FluentCMS_Security_ProtectedValue__ctor_System_String_System_String_System_String_System_String_System_Collections_Generic_IReadOnlyList_System_String__System_String_
+  commentId: M:FluentCMS.Security.ProtectedValue.#ctor(System.String,System.String,System.String,System.String,System.Collections.Generic.IReadOnlyList{System.String},System.String)
+  name.vb: New(String, String, String, String, IReadOnlyList(Of String), String)
+  fullName: FluentCMS.Security.ProtectedValue.ProtectedValue(string, string, string, string, System.Collections.Generic.IReadOnlyList<string>, string)
+  fullName.vb: FluentCMS.Security.ProtectedValue.New(String, String, String, String, System.Collections.Generic.IReadOnlyList(Of String), String)
+  nameWithType: ProtectedValue.ProtectedValue(string, string, string, string, IReadOnlyList<string>, string)
+  nameWithType.vb: ProtectedValue.New(String, String, String, String, IReadOnlyList(Of String), String)
 - uid: FluentCMS.Security.ProtectedValue.#ctor(System.String,System.String,System.String,System.String,System.String)
   name: ProtectedValue(string, string, string, string, string)
   href: api/FluentCMS.Security.ProtectedValue.html#FluentCMS_Security_ProtectedValue__ctor_System_String_System_String_System_String_System_String_System_String_
@@ -51959,6 +51968,18 @@ references:
   commentId: Overload:FluentCMS.Security.ProtectedValue.Stored
   fullName: FluentCMS.Security.ProtectedValue.Stored
   nameWithType: ProtectedValue.Stored
+- uid: FluentCMS.Security.ProtectedValue.SubPurposes
+  name: SubPurposes
+  href: api/FluentCMS.Security.ProtectedValue.html#FluentCMS_Security_ProtectedValue_SubPurposes
+  commentId: P:FluentCMS.Security.ProtectedValue.SubPurposes
+  fullName: FluentCMS.Security.ProtectedValue.SubPurposes
+  nameWithType: ProtectedValue.SubPurposes
+- uid: FluentCMS.Security.ProtectedValue.SubPurposes*
+  name: SubPurposes
+  href: api/FluentCMS.Security.ProtectedValue.html#FluentCMS_Security_ProtectedValue_SubPurposes_
+  commentId: Overload:FluentCMS.Security.ProtectedValue.SubPurposes
+  fullName: FluentCMS.Security.ProtectedValue.SubPurposes
+  nameWithType: ProtectedValue.SubPurposes
 - uid: FluentCMS.Security.ProtectedValue.Table
   name: Table
   href: api/FluentCMS.Security.ProtectedValue.html#FluentCMS_Security_ProtectedValue_Table
