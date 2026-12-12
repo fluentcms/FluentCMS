@@ -237,6 +237,21 @@ public sealed class MediaAssetPanelTests : MediaTestContext
         Library.Requests.ShouldNotContain(request => request.Path.EndsWith("/replace", StringComparison.Ordinal));
     }
 
+    // Save is on as soon as a field is typed in, before the field loses focus (#3869).
+    [Fact]
+    public void SaveIsOnRightAfterTyping()
+    {
+        Admin.Grant(MediaPermissions.Update);
+        var id = Library.AddAsset("guide.pdf", mimeType: "application/pdf", title: "Hero");
+        var panel = RenderPanel(id);
+        panel.WaitForAssertion(() => panel.Find(".fl-card input"));
+        SaveButton(panel).HasAttribute("disabled").ShouldBeTrue();
+
+        panel.Find(".fl-card input").Input("Mine");
+
+        SaveButton(panel).HasAttribute("disabled").ShouldBeFalse();
+    }
+
     // Closing with a change that is not saved asks first; Keep editing keeps the panel and the change.
     [Fact]
     public void ClosingWithUnsavedChangesAsksFirst()
@@ -282,6 +297,9 @@ public sealed class MediaAssetPanelTests : MediaTestContext
 
     private static void Click(IRenderedComponent<MediaAssetPanel> panel, string text) =>
         panel.FindAll("button").Single(button => button.TextContent.Trim() == text).Click();
+
+    private static AngleSharp.Dom.IElement SaveButton(IRenderedComponent<MediaAssetPanel> panel) =>
+        panel.FindAll(".admin-media-panel button").Single(button => button.TextContent.Trim() == "Save");
 
     private static AngleSharp.Dom.IElement DialogButton(IRenderedComponent<MediaAssetPanel> panel, string dialog, string text) =>
         panel.FindAll($"dialog[id$='-{dialog}'] button").Single(button => button.TextContent.Trim() == text);

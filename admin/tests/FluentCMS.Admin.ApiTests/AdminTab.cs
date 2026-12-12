@@ -22,7 +22,7 @@ internal sealed class AdminTab : IDisposable
     public const string AdminClientId = "fluentcms-admin";
 
     private readonly ServiceProvider _provider;
-    private readonly IServiceScope _scope;
+    private IServiceScope _scope;
 
     public AdminTab(FluentCmsTestHost host, Func<HttpMessageHandler> server)
     {
@@ -57,6 +57,13 @@ internal sealed class AdminTab : IDisposable
     public string? RefreshToken => Storage.Get(AdminSession.SessionKey) is { } json
         ? JsonDocument.Parse(json).RootElement.GetProperty("refresh_token").GetString()
         : null;
+
+    // A load of the page in the same tab: a new session and client, over the same sessionStorage.
+    public void Reload()
+    {
+        _scope.Dispose();
+        _scope = _provider.CreateScope();
+    }
 
     // Starts the sign-in, follows the hosted pages with the browser, and completes it on the callback.
     public async Task<SignInCompletion> SignInAsync(HostedBrowser browser, string route = "content/article", Func<HttpResponseMessage, Task<HttpResponseMessage>>? onHostedPage = null)
