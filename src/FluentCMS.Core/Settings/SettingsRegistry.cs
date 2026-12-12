@@ -30,7 +30,7 @@ internal sealed partial class SettingsRegistry
                 throw Invalid($"{type.FullName} is added as a settings class but has no [Settings(\"area\")] attribute.");
             }
 
-            if (attribute.Area is not { Length: > 0 and <= AreaMaxLength } area || !AreaPattern().IsMatch(area))
+            if (attribute.Area is not { } area || !IsArea(area))
             {
                 throw Invalid($"The settings area of {type.FullName} is '{attribute.Area}'; an area is lower case letters and digits joined by single hyphens, up to {AreaMaxLength} characters.");
             }
@@ -61,6 +61,8 @@ internal sealed partial class SettingsRegistry
     }
 
     public TimeSpan CacheDuration { get; }
+
+    public static bool IsArea(string area) => area is { Length: > 0 and <= AreaMaxLength } && AreaPattern().IsMatch(area);
 
     public IReadOnlyList<SettingsDescriptor> Descriptors { get; }
 

@@ -7,7 +7,7 @@ namespace FluentCMS.Cli;
 
 // The commands that administer an instance (B-91). In project mode they run inside the host as the system with the Cli
 // origin; with --url they call the Management API with the key of --token, as that key's principal. `user create`,
-// `user reset-password`, `jobs run`, `seed`, `settings reprotect`, `keyring reprotect` and the `keys` commands run in the host only, and `mcp`
+// `user reset-password`, `jobs run`, `seed`, the `settings` commands, `keyring reprotect` and the `keys` commands run in the host only, and `mcp`
 // reaches a running instance only.
 internal sealed partial class CommandLine
 {
@@ -206,9 +206,10 @@ internal sealed partial class CommandLine
         return command;
     }
 
-    private Command Settings() => new("settings", "Settings: protect the stored secrets again under the current key ring key, in the host project.")
+    private Command Settings() => new("settings", "Settings: protect the stored secrets again under the current key ring key, or remove the rows of an area no settings class registers, in the host project.")
     {
         SettingsReprotect(),
+        SettingsRemoveArea(),
     };
 
     private Command SettingsReprotect()
@@ -216,6 +217,16 @@ internal sealed partial class CommandLine
         var command = new Command("reprotect", "Protects every stored secret setting again under the current default key of the Data Protection key ring and names that key; run it before retiring a ring key or certificate. In the host project only.");
         var project = ProjectOptions.AddTo(command);
         command.SetAction((result, cancellationToken) => HandOverAsync(result, project, ["settings", "reprotect"], cancellationToken));
+        return command;
+    }
+
+    private Command SettingsRemoveArea()
+    {
+        var area = new Argument<string>("area") { Description = "The settings area, such as one a removed plugin left." };
+        var yes = new Option<bool>("--yes") { Description = "Removes the rows listed. Without it the command removes nothing." };
+        var command = new Command("remove-area", "Lists the stored rows of a settings area that no settings class of the host registers, by scope and never a value, and removes them with --yes; refuses an area the host registers. In the host project only.") { area, yes };
+        var project = ProjectOptions.AddTo(command);
+        command.SetAction((result, cancellationToken) => HandOverAsync(result, project, ["settings", "remove-area", result.GetValue(area)!, .. Flag(result, yes)], cancellationToken));
         return command;
     }
 

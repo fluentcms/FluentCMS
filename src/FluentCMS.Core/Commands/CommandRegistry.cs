@@ -28,6 +28,7 @@ internal static class CommandRegistry
         new JobsRetryCommand(),
         new SeedCommand(),
         new SettingsReprotectCommand(),
+        new SettingsRemoveAreaCommand(),
         new KeyringReprotectCommand(),
         new KeysListCommand(),
         new KeysRotateCommand(),

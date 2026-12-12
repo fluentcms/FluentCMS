@@ -444,6 +444,10 @@ public static class ErrorCodeRegistry
         // 339x the commands of the token keys, which run inside the host
         Startup(CommandErrorCodes.CertificateSigns, "No generated signing key to rotate"),
         Startup(CommandErrorCodes.RevocationNotForced, "Key revocation not forced"),
+        // and settings remove-area
+        Startup(CommandErrorCodes.SettingsAreaRegistered, "Settings area registered"),
+        Startup(CommandErrorCodes.SettingsAreaRemovalNotConfirmed, "Settings area removal not confirmed"),
+        Startup(CommandErrorCodes.SettingsAreaChanged, "Settings area changed during removal"),
     ];
 
     private static readonly FrozenDictionary<string, ErrorCodeInfo> byCode = All.ToFrozenDictionary(info => info.Code);

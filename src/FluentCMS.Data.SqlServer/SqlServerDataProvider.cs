@@ -245,6 +245,13 @@ public sealed class SqlServerDataProvider(string connectionString) : IDataProvid
         return text => EF.Functions.Like(EF.Functions.Collate(text, SqlServerStorageConventions.CaseInsensitiveCollation), pattern, LikePattern.Escape);
     }
 
+    // = ignores trailing spaces under every collation, so the length in bytes is compared too; nvarchar holds UTF-16.
+    public Expression<Func<string, bool>> EqualsExactly(string value)
+    {
+        var bytes = value.Length * sizeof(char);
+        return text => EF.Functions.Collate(text, SqlServerStorageConventions.BinaryCollation) == value && EF.Functions.DataLength(text) == bytes;
+    }
+
     public void ConfigureContentMigrations(DbContextOptionsBuilder options, Assembly migrationsAssembly) =>
         options.UseSqlServer(connectionString, sqlServer => sqlServer
             .MigrationsAssembly(migrationsAssembly)
