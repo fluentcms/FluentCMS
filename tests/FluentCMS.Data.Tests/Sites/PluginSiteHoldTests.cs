@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
+using System.Transactions;
 using FluentCMS.Content;
 using FluentCMS.Core.Content;
 using FluentCMS.Core.Sites;
@@ -179,6 +180,39 @@ public sealed class PluginSiteHoldTests : IDisposable
 
         (await Should.ThrowAsync<InvalidOperationException>(() => media.HoldSiteAsync(new SiteId(site), Token))).Message.ShouldContain("transaction");
         media.Database.CurrentTransaction.ShouldBeNull();
+    }
+
+    // An ambient TransactionScope alone is not the context's transaction: the context has enlisted in nothing yet (#3991).
+    [Fact]
+    public async Task AHoldUnderAnAmbientTransactionScopeAloneIsRefused()
+    {
+        var site = await CreateSiteAsync();
+        await using var scope = _host.Services.CreateAsyncScope();
+        var media = scope.ServiceProvider.GetRequiredService<PluginDbContext<MediaPlugin>>();
+        using var ambient = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+
+        (await Should.ThrowAsync<InvalidOperationException>(() => media.HoldSiteAsync(new SiteId(site), Token))).Message.ShouldContain("transaction");
+    }
+
+    // A context enlisted in a System.Transactions transaction holds the site in it, and its write commits with it (#3991).
+    [Fact]
+    public async Task AHoldUnderAnEnlistedTransactionHoldsAndItsWriteCommitsWithIt()
+    {
+        Assert.SkipWhen(TestProvider.IsSqlite, TestProvider.ServerOnlyReason("an enlistment in a System.Transactions transaction"));
+        var site = await CreateSiteAsync();
+        await using (var scope = _host.Services.CreateAsyncScope())
+        {
+            var media = scope.ServiceProvider.GetRequiredService<PluginDbContext<MediaPlugin>>();
+            using var transaction = new CommittableTransaction();
+            await media.Database.OpenConnectionAsync(Token);
+            media.Database.EnlistTransaction(transaction);
+            await media.HoldSiteAsync(new SiteId(site), Token);
+            media.Add(Folder(site));
+            await media.SaveChangesAsync(Token);
+            transaction.Commit();
+        }
+
+        Folders(site).ShouldBe(1);
     }
 
     // Two sites held in ascending order, as two writes that share them take them; one that is gone refuses its hold and
