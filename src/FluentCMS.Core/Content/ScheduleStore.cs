@@ -5,8 +5,9 @@ using Microsoft.EntityFrameworkCore;
 namespace FluentCMS.Core.Content;
 
 // The rows of cms_schedule and their jobs. It knows nothing of permissions: ContentService decides, and calls this inside
-// its transaction, so a schedule and the job that runs it are written, moved and removed together.
-internal sealed class ScheduleStore(CmsDbContext context)
+// its transaction, so a schedule and the job that runs it are written, moved and removed together. FailAsync, which runs
+// after a job's transaction or outside one, begins its own.
+internal sealed class ScheduleStore(CmsDbContext context, IDataProvider provider, ContentWriteOptions writeOptions)
 {
     public Task<ScheduleRow?> PendingAsync(Guid documentId, string locale, string action, CancellationToken cancellationToken) =>
         context.Set<ScheduleRow>().AsNoTracking()
@@ -20,17 +21,41 @@ internal sealed class ScheduleStore(CmsDbContext context)
             .ExecuteUpdateAsync(set => set.SetProperty(row => row.Version, to), cancellationToken);
 
     // For a job that has been dead-lettered: its schedule will never run, so it is closed rather than left pending. Once it
-    // is found, neither write takes the caller's token, since nothing would clear the mirror of a schedule already closed.
-    public async Task<bool> FailByJobAsync(Guid jobId, DateTimeOffset at, string error, CancellationToken cancellationToken)
-    {
-        if (await context.Set<ScheduleRow>().AsNoTracking().FirstOrDefaultAsync(row => row.JobId == jobId && row.Status == ScheduleRow.Pending, cancellationToken) is not { } pending
-            || !await CloseAsync(pending.Id, jobId, ScheduleRow.Failed, at, error, CancellationToken.None))
-        {
-            return false;
-        }
+    // is found, the close does not take the caller's token, since nothing would clear the mirror of a schedule already closed.
+    public async Task<bool> FailByJobAsync(Guid jobId, DateTimeOffset at, string error, CancellationToken cancellationToken) =>
+        await context.Set<ScheduleRow>().AsNoTracking().FirstOrDefaultAsync(row => row.JobId == jobId && row.Status == ScheduleRow.Pending, cancellationToken) is { } pending
+            && await FailAsync(pending, jobId, at, error);
 
-        await SetMirrorAsync(pending.DocumentId, pending.Locale, pending.Action, null, CancellationToken.None);
-        return true;
+    // Closes a schedule its job failed, and clears the mirror only when the close closed it, in one transaction that holds the
+    // entry's row first, in the lock order: a reschedule that lands between the two would otherwise lose its time (#3996).
+    // False when the schedule is no longer pending or no longer the job's.
+    public async Task<bool> FailAsync(ScheduleRow row, Guid jobId, DateTimeOffset at, string error)
+    {
+        for (var deadlocks = 0; ; )
+        {
+            try
+            {
+                await using var transaction = await provider.BeginWriteAsync(context, writeOptions.LockTimeout, CancellationToken.None);
+                var key = await DocumentKeyAsync(row.DocumentId, row.Locale, CancellationToken.None);
+                if (key is { } held)
+                {
+                    await provider.HoldDocumentAsync(context, held, null, CancellationToken.None);
+                }
+
+                var closed = await CloseAsync(row.Id, jobId, ScheduleRow.Failed, at, error, CancellationToken.None);
+                if (closed && key is not null)
+                {
+                    await SetMirrorAsync(key.Value, row.Action, null, CancellationToken.None);
+                }
+
+                await transaction.CommitAsync(CancellationToken.None);
+                return closed;
+            }
+            catch (Exception exception) when (deadlocks < ContentService.DeadlockReruns && provider.IsDeadlock(exception))
+            {
+                await ContentService.PauseAfterDeadlockAsync(++deadlocks, CancellationToken.None);
+            }
+        }
     }
 
     public Task<ScheduleRow?> FindAsync(Guid id, CancellationToken cancellationToken) =>
@@ -122,19 +147,24 @@ internal sealed class ScheduleStore(CmsDbContext context)
     // (EntryStore, #3524), so one that waits for the row holds nothing of it.
     public async Task SetMirrorAsync(Guid documentId, string locale, string action, DateTimeOffset? at, CancellationToken cancellationToken)
     {
-        var key = await context.Documents.IgnoreQueryFilters().AsNoTracking()
+        if (await DocumentKeyAsync(documentId, locale, cancellationToken) is { } key)
+        {
+            await SetMirrorAsync(key, action, at, cancellationToken);
+        }
+    }
+
+    private Task<Guid?> DocumentKeyAsync(Guid documentId, string locale, CancellationToken cancellationToken) =>
+        context.Documents.IgnoreQueryFilters().AsNoTracking()
             .Where(document => document.DocumentId == documentId && document.Locale == locale)
             .Select(document => (Guid?)document.Id)
             .FirstOrDefaultAsync(cancellationToken);
-        if (key is null)
-        {
-            return;
-        }
 
+    private Task<int> SetMirrorAsync(Guid key, string action, DateTimeOffset? at, CancellationToken cancellationToken)
+    {
         var documents = context.Documents.IgnoreQueryFilters().Where(document => document.Id == key);
-        await (action == ScheduleRow.Publish
+        return action == ScheduleRow.Publish
             ? documents.ExecuteUpdateAsync(set => set.SetProperty(document => document.SchedulePublishAt, at), cancellationToken)
-            : documents.ExecuteUpdateAsync(set => set.SetProperty(document => document.ScheduleUnpublishAt, at), cancellationToken));
+            : documents.ExecuteUpdateAsync(set => set.SetProperty(document => document.ScheduleUnpublishAt, at), cancellationToken);
     }
 
     // Only a job that has not been claimed is removed. One that has will find its schedule closed and do nothing.

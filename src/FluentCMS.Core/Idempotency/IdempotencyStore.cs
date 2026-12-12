@@ -168,7 +168,8 @@ internal sealed class IdempotencyStore(IServiceScopeFactory scopes, IDataProvide
     // Moves the lease of a claim on while its request runs. When its row no longer matches, the request puts the row back,
     // as it claimed it, but only where no other request can have answered under the key since its lease ran out: a repeat
     // takes a key over only inside its window, so the lease the request last wrote must end past the window, and a request
-    // that claimed the key afresh keeps its row for a window, so that lease must have ended less than a window ago.
+    // that claimed the key afresh keeps its row for a window, so that lease must have ended less than a window ago, less a
+    // lease, since the retention that removes that row runs on its own instance's clock, which may be ahead of this one's.
     // Otherwise a repeat may have taken the key over and answered or freed it, its row gone since, and the claim is lost.
     // Where it may, the unique index refuses the put-back while another request holds the key, claimed afresh, and the
     // claim is lost too; otherwise the row was only removed, and the request holds the key again. Of the request and a
@@ -188,7 +189,7 @@ internal sealed class IdempotencyStore(IServiceScopeFactory scopes, IDataProvide
             return IdempotencyRenewal.Renewed;
         }
 
-        if (claim.LeaseUntil < claim.ExpiresAt || now >= claim.LeaseUntil + options.Window)
+        if (claim.LeaseUntil < claim.ExpiresAt || now >= claim.LeaseUntil + options.Window - options.InProgressTimeout)
         {
             return IdempotencyRenewal.Lost;
         }

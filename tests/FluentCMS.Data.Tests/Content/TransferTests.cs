@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Data.Common;
 using System.IO.Compression;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using FluentCMS.Content;
@@ -731,6 +732,40 @@ public sealed class TransferTests : IDisposable
         refused.Errors.Single().Code.ShouldBe(TransferErrorCodes.InvalidPackage);
         refused.Errors.Single().Message.ShouldContain(path);
         target.Read(context => context.Documents.Count()).ShouldBe(0);
+    }
+
+    // Since .NET 10.0.16 a stored file yields only the bytes it declares, so with their CRC-32 the lines after them would be
+    // left out unseen; the compression method, read from the central directory, refuses it on every runtime (#3996).
+    [Fact]
+    public async Task AStoredFileThatHoldsMoreThanItDeclaresWithTheChecksumOfWhatItDeclaresIsRefusedBeforeAnyWrite()
+    {
+        await SeedAsync();
+        var path = TransferPackage.ContentPath("article");
+        var exported = await ExportAsync(_source);
+        var content = Encoding.UTF8.GetBytes(Entries(exported)[path]);
+        var firstLine = Array.IndexOf(content, (byte)'\n') + 1;
+        firstLine.ShouldBeInRange(1, content.Length - 1);
+        var package = ZipCentralDirectory.Checksum(Craft(exported, path, (uint)firstLine), path, Crc32Of(content[..firstLine]));
+        var target = Target();
+
+        var refused = await Should.ThrowAsync<ValidationException>(() => ImportAsync(target, package, new TransferImportRequest { Overwrite = true }));
+
+        refused.Errors.Single().Code.ShouldBe(TransferErrorCodes.InvalidPackage);
+        refused.Errors.Single().Message.ShouldContain($"{path} of the package is stored");
+        target.Read(context => context.Documents.Count()).ShouldBe(0);
+    }
+
+    private static uint Crc32Of(byte[] bytes)
+    {
+        using var zip = new MemoryStream();
+        using (var archive = new ZipArchive(zip, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            using var stream = archive.CreateEntry("bytes", CompressionLevel.NoCompression).Open();
+            stream.Write(bytes);
+        }
+
+        using var read = new ZipArchive(zip, ZipArchiveMode.Read);
+        return read.Entries.Single().Crc32;
     }
 
     [Fact]

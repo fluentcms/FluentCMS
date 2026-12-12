@@ -254,6 +254,27 @@ public sealed class IdempotencyStoreTests : IDisposable
         (await Store.RenewAsync(first, Token)).ShouldBe(IdempotencyRenewal.Lost);
     }
 
+    // #3996: nor in the last lease of that window, which covers a clock of the instance whose retention removes rows that
+    // runs ahead of the request's by up to InProgressTimeout.
+    [Theory]
+    [InlineData(-1, true)]
+    [InlineData(1, false)]
+    public async Task ARequestWhoseLeaseRanOutPastTheWindowIsPutBackUntilALeaseBeforeTheWindowEnds(int seconds, bool restored)
+    {
+        var first = (await BeginAsync()).Claim!;
+        _clock.Advance(TimeSpan.FromHours(24));
+        (await Store.RenewAsync(first, Token)).ShouldBe(IdempotencyRenewal.Renewed);
+        var lease = first.LeaseUntil;
+        _clock.Advance(TimeSpan.FromMinutes(5));
+        await RetainAsync();
+        Rows().ShouldBeEmpty();
+
+        _clock.Advance(lease + TimeSpan.FromHours(24) - TimeSpan.FromMinutes(5) + TimeSpan.FromSeconds(seconds) - _clock.GetUtcNow());
+
+        (await Store.RenewAsync(first, Token)).ShouldBe(restored ? IdempotencyRenewal.Restored : IdempotencyRenewal.Lost);
+        Rows().Count.ShouldBe(restored ? 1 : 0);
+    }
+
     // #3582: a put-back whose insert committed but reported a failure leaves the claim with the window of the row it wrote,
     // so that once a repeat took that row over, answered and the row went past its window, the request is not put back
     // again against the window of the row before.
@@ -426,7 +447,8 @@ public sealed class IdempotencyStoreTests : IDisposable
 
     // #3523: a repeat that claimed a removed key afresh before the request's renewal keeps it: the request, whose lease ran
     // out past the window so that it would put its claim back otherwise (#3582), is refused by the unique index and is
-    // cancelled before its write, so only one of the two writes.
+    // cancelled before its write, so only one of the two writes. The put-back is tried, so the refusal is the index's and
+    // not a renewal that gave up without trying (#3996).
     [Fact]
     public async Task ARequestWhoseRemovedKeyARepeatClaimedIsCancelled()
     {
@@ -449,9 +471,16 @@ public sealed class IdempotencyStoreTests : IDisposable
         await HoldPastTheWindowAsync(others);
         await RemoveRowsAsync();
         var repeat = (await BeginAsync("key-reclaimed", hash)).Claim.ShouldNotBeNull();
+        var putBack = false;
+        _gate.Arm(sql => TestProvider.IsInsertInto(sql, "cms_idempotency_key"), () =>
+        {
+            putBack = true;
+            return Task.CompletedTask;
+        });
         _clock.Advance(TimeSpan.FromMinutes(5) / 3);
 
         (await RefusedAsync(() => running.WaitAsync(TimeSpan.FromSeconds(30), Token))).ShouldBe(IdempotencyErrorCodes.InProgress);
+        putBack.ShouldBeTrue();
         wrote.ShouldBeFalse();
         Rows().ShouldHaveSingleItem().Owner.ShouldBe(repeat.Owner);
         _logs.Of(9145).ShouldHaveSingleItem();

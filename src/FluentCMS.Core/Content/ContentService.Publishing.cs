@@ -24,12 +24,19 @@ internal sealed partial class ContentService
 
     internal async Task<PublishResult<ContentDocument>> PublishAsync(string type, Guid id, string? locale, int? expectedVersion, CancellationToken cancellationToken)
     {
+        List<PublishWarning> warnings = [];
+        var (write, row) = await PublishRowAsync(type, id, locale, expectedVersion, warnings, cancellationToken);
+        return new PublishResult<ContentDocument>(await RespondAsync(write, row), warnings);
+    }
+
+    // Without the answer, which a publish nested in a scheduled job or an import does not read (#3996).
+    private async Task<(WriteScope Write, Document Row)> PublishRowAsync(string type, Guid id, string? locale, int? expectedVersion, List<PublishWarning> warnings, CancellationToken cancellationToken)
+    {
         using var span = Span("publish", type);
 
         ArgumentNullException.ThrowIfNull(type);
 
         var write = await BeginAsync(type, ContentOperation.Publish, cancellationToken, locale);
-        List<PublishWarning> warnings = [];
         var ownsTransaction = context.Database.CurrentTransaction is null;
         var row = await InTransactionAsync(
             async () =>
@@ -102,7 +109,7 @@ internal sealed partial class ContentService
             },
             cancellationToken);
 
-        return new PublishResult<ContentDocument>(await RespondAsync(write, row), warnings);
+        return (write, row);
     }
 
     // The draft read again or a swap of the publish found a locale moved (#3536, #3546). A hook's save and another request's
@@ -161,6 +168,12 @@ internal sealed partial class ContentService
 
     internal async Task<ContentDocument> UnpublishAsync(string type, Guid id, string? locale, CancellationToken cancellationToken)
     {
+        var (write, row) = await UnpublishRowAsync(type, id, locale, cancellationToken);
+        return await RespondAsync(write, row);
+    }
+
+    private async Task<(WriteScope Write, Document Row)> UnpublishRowAsync(string type, Guid id, string? locale, CancellationToken cancellationToken)
+    {
         using var span = Span("unpublish", type);
 
         ArgumentNullException.ThrowIfNull(type);
@@ -201,7 +214,7 @@ internal sealed partial class ContentService
             },
             cancellationToken);
 
-        return await RespondAsync(write, row);
+        return (write, row);
     }
 
     public Task<ContentDocument> DiscardDraftAsync(string type, Guid id, LocaleWriteOptions? options = null, CancellationToken cancellationToken = default) =>

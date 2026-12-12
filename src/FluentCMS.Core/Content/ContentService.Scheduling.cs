@@ -167,11 +167,7 @@ internal sealed partial class ContentService
             await using var own = scopes.CreateAsyncScope();
             var ending = hooks.LeftRunning ? own.ServiceProvider.GetRequiredService<ScheduleStore>() : schedules;
             // A schedule moved since the rollback belongs to another job, whose time stays, and the refusal was not its (#3608).
-            var closed = await ending.CloseAsync(row.Id, jobId, ScheduleRow.Failed, time.GetUtcNow(), ErrorText(exception), CancellationToken.None);
-            if (closed)
-            {
-                await ending.SetMirrorAsync(row.DocumentId, row.Locale, row.Action, null, CancellationToken.None);
-            }
+            var closed = await ending.FailAsync(row, jobId, time.GetUtcNow(), ErrorText(exception));
 
             if (!IsRefusal(exception))
             {
@@ -246,11 +242,11 @@ internal sealed partial class ContentService
 
         if (action == ScheduleAction.Publish)
         {
-            await PublishAsync(type.Name, row.DocumentId, locale, row.Version, cancellationToken);
+            await PublishRowAsync(type.Name, row.DocumentId, locale, row.Version, [], cancellationToken);
         }
         else
         {
-            await UnpublishAsync(type.Name, row.DocumentId, locale, cancellationToken);
+            await UnpublishRowAsync(type.Name, row.DocumentId, locale, cancellationToken);
         }
 
         return ScheduleOutcome.Executed;
