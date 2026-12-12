@@ -9,4 +9,14 @@
     <ProjectReference Include="$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '$(FluentCmsComponentsSource)', 'src', 'FluentCMS.Components', 'FluentCMS.Components.csproj'))" />
   </ItemGroup>
 
+  <!-- FluentCMS.Components has no stable version yet, so a release of a package that references it depends on a pre-release,
+       which NuGet reports as NU5104. Those packages are a preview without the promise of semantic versioning
+       (docs/releasing.md, "The admin packages"). -->
+  <Target Name="AllowPrereleaseFluentCmsComponents" BeforeTargets="GenerateNuspec"
+          Condition="'@(PackageReference->WithMetadataValue('Identity', 'FluentCMS.Components'))' != ''">
+    <PropertyGroup>
+      <NoWarn>$(NoWarn);NU5104</NoWarn>
+    </PropertyGroup>
+  </Target>
+
 </Project>
