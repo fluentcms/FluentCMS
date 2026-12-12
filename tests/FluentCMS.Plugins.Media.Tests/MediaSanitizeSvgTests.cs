@@ -1,8 +1,10 @@
 using System.Security.Cryptography;
 using FluentCMS.Content;
 using FluentCMS.Core.Commands;
+using FluentCMS.Core.Events;
 using FluentCMS.Core.Jobs;
 using FluentCMS.Core.Sites;
+using FluentCMS.Events;
 using FluentCMS.Jobs;
 using FluentCMS.Settings;
 using FluentCMS.Sites;
@@ -36,6 +38,8 @@ public sealed class MediaSanitizeSvgTests
         var deleted = await LegacyAsync(media, admin, Legacy);
         (await admin.DeleteAsync(new Uri($"{Root}/{deleted:D}", UriKind.Relative), Token)).Dispose();
         var before = await RowAsync(media, legacy);
+        var files = StoredFiles(media);
+        var rows = await RowCountAsync(media);
 
         var result = await media.Host.RunCommandAsync("media", "sanitize-svg", "--dry-run");
 
@@ -48,6 +52,8 @@ public sealed class MediaSanitizeSvgTests
         var after = await RowAsync(media, legacy);
         (after.StorageKey, after.Size, after.Checksum, after.Version).ShouldBe((before.StorageKey, before.Size, before.Checksum, before.Version));
         (await File.ReadAllBytesAsync(Path.Combine(media.StorageRoot, before.StorageKey), Token)).ShouldBe(Legacy);
+        StoredFiles(media).ShouldBe(files, "the dry run writes no file");
+        (await RowCountAsync(media)).ShouldBe(rows, "the dry run adds no holder row");
     }
 
     [Fact]
@@ -243,6 +249,78 @@ public sealed class MediaSanitizeSvgTests
         replaced.StorageKey.ShouldStartWith($"{site:N}/{other:N}/original-");
     }
 
+    [Fact]
+    public async Task AnSvgWhoseFileOrStorageIsMissingIsListedAsNotReadAndLeft()
+    {
+        await using var media = new PerSiteMediaHost();
+        using var admin = await media.AdminAsync();
+        await ConfigureAsync(media, DefaultSite.Id, settings => settings.Svg = SvgHandling.Sanitize);
+        var missing = await LegacyAsync(media, admin, Legacy);
+        var stored = await RowAsync(media, missing);
+        File.Delete(Path.Combine(media.StorageRoot, stored.StorageKey));
+        var gone = await LegacyAsync(media, admin, Legacy);
+        await using (var scope = media.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<PluginDbContext<MediaPlugin>>().Set<Asset>().Where(asset => asset.Id == gone)
+                .ExecuteUpdateAsync(set => set.SetProperty(asset => asset.StorageProvider, "gone"), Token);
+        }
+
+        var result = await media.Host.RunCommandAsync("media", "sanitize-svg");
+
+        result.ExitCode.ShouldBe(1);
+        result.Error.ShouldContain($"Left logo.svg (asset {missing:D} of site {DefaultSite.Id:D}) as it is: its file is not in the storage '{stored.StorageProvider}'.");
+        result.Error.ShouldContain($"Left logo.svg (asset {gone:D} of site {DefaultSite.Id:D}) as it is: its file is not in the storage 'gone'.");
+        result.Output.ShouldContain("2 are left as they are: 0 over maxSvgFileSize, 0 that the pass refuses and 2 not read or not replaced.");
+        (await RowAsync(media, missing)).Version.ShouldBe(stored.Version);
+        (await RowAsync(media, gone)).Version.ShouldBe(stored.Version);
+    }
+
+    // The row is saved before its event: a run cancelled in between still raises it, so the next run, which skips the
+    // asset, leaves nothing without its event (#3991).
+    [Fact]
+    public async Task AReplacedSvgRaisesItsEventWhenTheRunIsCancelledAfterItsSave()
+    {
+        using var cancel = new CancellationTokenSource();
+        await using var media = new PerSiteMediaHost();
+        media.Host.WithServices(services => services.AddScoped<IEventBus>(provider => new ReplacedEventBus(ActivatorUtilities.CreateInstance<EventBus>(provider), cancel.Cancel)));
+        using var admin = await media.AdminAsync();
+        await ConfigureAsync(media, DefaultSite.Id, settings => settings.Svg = SvgHandling.Sanitize);
+        var id = await LegacyAsync(media, admin, Legacy);
+
+        await using (var scope = media.Services.CreateAsyncScope())
+        {
+            try
+            {
+                await scope.ServiceProvider.GetRequiredService<StoredSvgSanitizer>().RunAsync(dryRun: false, TextWriter.Null, TextWriter.Null, cancel.Token);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }
+
+        cancel.IsCancellationRequested.ShouldBeTrue();
+        await media.DrainOutboxAsync();
+        (await RowAsync(media, id)).Version.ShouldBe(2);
+        (await ReplacedEventsAsync(admin, id)).ShouldBe([1]);
+    }
+
+    [Fact]
+    public async Task ARunThatFailsPrintsWhatItDidBeforeIt()
+    {
+        await using var media = new PerSiteMediaHost();
+        media.Host.WithServices(services => services.AddScoped<IEventBus>(provider => new ReplacedEventBus(ActivatorUtilities.CreateInstance<EventBus>(provider), () => throw new InvalidOperationException("The bus is down."))));
+        using var admin = await media.AdminAsync();
+        await ConfigureAsync(media, DefaultSite.Id, settings => settings.Svg = SvgHandling.Sanitize);
+        await UploadSvgAsync(admin, Legacy);
+        var legacy = await LegacyAsync(media, admin, Legacy);
+
+        var result = await media.Host.RunCommandAsync("media", "sanitize-svg");
+
+        result.ExitCode.ShouldNotBe(0);
+        result.Error.ShouldContain(CommandErrorCodes.CommandFailed);
+        result.Output.ShouldContain($"The run stopped at logo.svg (asset {legacy:D} of site {DefaultSite.Id:D}). Before it: Sanitised 0 stored SVGs again and 1 were as the pass writes them; 0 are left as they are");
+    }
+
     private static async Task<Guid> UploadSvgAsync(HttpClient client, byte[] bytes) =>
         Id((await UploadedAsync(client, null, ("logo.svg", bytes))).Single()!);
 
@@ -298,6 +376,15 @@ public sealed class MediaSanitizeSvgTests
         return counts;
     }
 
+    private static List<string> StoredFiles(MediaHost media) =>
+        [.. Directory.GetFiles(media.StorageRoot, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal)];
+
+    private static async Task<int> RowCountAsync(MediaHost media)
+    {
+        await using var scope = media.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<PluginDbContext<MediaPlugin>>().Set<Asset>().CountAsync(Token);
+    }
+
     private static async Task<Asset> RowAsync(MediaHost media, Guid id) => (await FindAsync(media, id)).ShouldNotBeNull();
 
     private static async Task<Asset?> FindAsync(MediaHost media, Guid id)
@@ -321,6 +408,21 @@ public sealed class MediaSanitizeSvgTests
         var executor = scope.ServiceProvider.GetRequiredService<JobExecutor>();
         while (await executor.RunNextAsync(JobRunnerOptions.DefaultQueue, "test", Token))
         {
+        }
+    }
+
+    // Runs the action before it publishes a MediaAssetReplacedEvent, and passes every event on.
+    private sealed class ReplacedEventBus(IEventBus inner, Action before) : IEventBus
+    {
+        public ValueTask PublishAsync<TEvent>(TEvent message, CancellationToken cancellationToken = default)
+            where TEvent : CmsEvent
+        {
+            if (message is MediaAssetReplacedEvent)
+            {
+                before();
+            }
+
+            return inner.PublishAsync(message, cancellationToken);
         }
     }
 }

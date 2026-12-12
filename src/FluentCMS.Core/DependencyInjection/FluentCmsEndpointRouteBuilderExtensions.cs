@@ -254,13 +254,11 @@ public static class FluentCmsEndpointRouteBuilderExtensions
     // policy of the host's leaves them alone.
     private static RouteGroupBuilder Protect(RouteGroupBuilder routes, FluentCmsEndpointGroup group)
     {
-        // Discovery and the key set belong to the authorization server, so they count as its surface.
-        var surface = group == FluentCmsEndpointGroup.WellKnown ? FluentCmsEndpointGroup.Connect : group;
         routes.WithMetadata(group switch
         {
             FluentCmsEndpointGroup.Health => FluentCmsSurfaceMetadata.Health,
             FluentCmsEndpointGroup.Delivery => FluentCmsSurfaceMetadata.Delivery,
-            _ => new FluentCmsSurfaceMetadata(surface.ToString().ToLowerInvariant()),
+            _ => new FluentCmsSurfaceMetadata(FluentCmsEndpointGroups.SurfaceOf(group)),
         });
         if (group == FluentCmsEndpointGroup.Delivery)
         {

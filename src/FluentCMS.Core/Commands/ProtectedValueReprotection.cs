@@ -89,7 +89,7 @@ internal sealed class ProtectedValueReprotection(IDataProtectionProvider provide
         byte[]? plain = null;
         try
         {
-            var protector = provider.CreateProtector(value.Purpose);
+            var protector = provider.CreateProtector([value.Purpose, .. value.SubPurposes]);
             var stored = WebEncoders.Base64UrlDecode(value.Stored);
             var migrate = true;
             plain = protector is IPersistedDataProtector persisted

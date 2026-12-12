@@ -25,6 +25,7 @@ internal sealed class WebhookDeliveryJob(
     WebhookSigning signing,
     IJobScheduler scheduler,
     IEventBus events,
+    ISiteAdministration sites,
     IOptions<WebhooksOptions> options,
     TimeProvider time,
     ILogger<WebhookDeliveryJob> logger) : IJob<WebhookAttempt>
@@ -104,14 +105,17 @@ internal sealed class WebhookDeliveryJob(
     }
 
     // The webhook and the id of the claimed row, or null when this job sends nothing: the attempt is recorded, in flight or
-    // waiting in the webhook's queue, or the webhook is gone or disabled.
+    // waiting in the webhook's queue, or the webhook or its site is gone, or the webhook is disabled.
     private async Task<(Webhook Webhook, Guid Claim)?> ClaimAsync(WebhookAttempt attempt, CancellationToken cancellationToken)
     {
         var deliveries = database.Set<WebhookDelivery>();
         for (var round = 1; ; round++)
         {
             var webhook = await database.Set<Webhook>().AsNoTracking().FirstOrDefaultAsync(item => item.Id == attempt.WebhookId, cancellationToken);
-            if (webhook is null)
+
+            // The webhooks of a deleted site stay until DeletedSiteWebhooks removes them, and send nothing meanwhile. A job
+            // runs as the system, which may read a site.
+            if (webhook is null || await sites.FindAsync(new SiteId(webhook.SiteId), cancellationToken) is null)
             {
                 WebhookLog.Skipped(logger, attempt.WebhookId, attempt.DeliveryId, attempt.Attempt);
                 return null;

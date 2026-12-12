@@ -131,24 +131,19 @@ jobs:
             dotnet build "$project" -c Release
           done
 
-      # The document of the reference host with the Blog sample, as /openapi/v1.json serves it in Development.
+      # The document of the reference host with the Blog sample, as /openapi/v1.json serves it in Development, written by the
+      # host's command without starting it.
       - name: Get the OpenAPI document
         shell: bash
         env:
           ASPNETCORE_ENVIRONMENT: Development
-          ASPNETCORE_URLS: http://127.0.0.1:5080
           FLUENTCMS_SAMPLE: blog
           FluentCms__Admin__Enabled: "false"
         run: |
           host="$PWD/src/FluentCMS.Host/bin/Release/net10.0/FluentCMS.Host"
           mkdir -p "$RUNNER_TEMP/host" artifacts/docs
-          (cd "$RUNNER_TEMP/host" && "$host" > "$RUNNER_TEMP/host.log" 2>&1) &
-          if ! curl --silent --fail --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:5080/health/ready > /dev/null; then
-            tail -n 50 "$RUNNER_TEMP/host.log"
-            exit 1
-          fi
-          curl --silent --fail http://127.0.0.1:5080/openapi/v1.json -o artifacts/docs/openapi.json
-          pkill -f "$host"
+          document="$PWD/artifacts/docs/openapi.json"
+          (cd "$RUNNER_TEMP/host" && "$host" fluentcms openapi document --output "$document")
 
       - name: Make the REST pages
         env:

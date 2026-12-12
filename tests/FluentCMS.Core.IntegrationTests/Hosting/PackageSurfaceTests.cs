@@ -1,7 +1,10 @@
 using System.Net;
+using FluentCMS.Core.Api.Common;
 using FluentCMS.Core.DependencyInjection;
+using FluentCMS.Core.Plugins;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -119,6 +122,9 @@ public sealed class PackageSurfaceTests : IAsyncDisposable
     [InlineData("Management")]
     [InlineData("health")]
     [InlineData("docs")]
+    [InlineData("members")]
+    [InlineData("connect")]
+    [InlineData("account")]
     public async Task ASurfaceOfCoreIsNotAPackagesName(string name)
     {
         var builder = WebApplication.CreateBuilder();
@@ -126,6 +132,32 @@ public sealed class PackageSurfaceTests : IAsyncDisposable
         await using var app = builder.Build();
 
         Should.Throw<ArgumentException>(() => app.MapGroup("/things").WithFluentCmsSurface(name)).ParamName.ShouldBe("name");
+    }
+
+    // Every surface that MapFluentCms gives an endpoint is refused, so the list cannot drift from the groups (#3991).
+    [Fact]
+    public async Task EverySurfaceCoreMapsIsRefusedAsAPackagesName()
+    {
+        await StartAsync();
+        var plugins = _app!.Services.GetRequiredService<PluginRegistry>().Plugins.Select(plugin => plugin.Name).ToHashSet();
+
+        var surfaces = ((IEndpointRouteBuilder)_app).DataSources
+            .SelectMany(source => source.Endpoints)
+            .Select(endpoint => endpoint.Metadata.GetMetadata<FluentCmsSurfaceMetadata>()?.Name)
+            .OfType<string>()
+            .Where(name => name != "things" && !plugins.Contains(name))
+            .Distinct()
+            .ToList();
+
+        surfaces.ShouldContain("delivery");
+        surfaces.ShouldContain("connect");
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        await using var other = builder.Build();
+        foreach (var name in surfaces)
+        {
+            Should.Throw<ArgumentException>(() => other.MapGroup("/things").WithFluentCmsSurface(name), name).ParamName.ShouldBe("name");
+        }
     }
 
     private async Task<HttpClient> StartAsync(Dictionary<string, string?>? settings = null)

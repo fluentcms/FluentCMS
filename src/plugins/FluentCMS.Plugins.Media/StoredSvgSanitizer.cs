@@ -33,78 +33,86 @@ internal sealed class StoredSvgSanitizer(
         var sites = await stored.Select(asset => asset.SiteId).Distinct().ToListAsync(cancellationToken);
 
         int changed = 0, kept = 0, over = 0, refused = 0, failed = 0;
-        foreach (var site in sites.Order())
+        string? current = null;
+        try
         {
-            if ((await libraries.OfAsync(new SiteId(site), cancellationToken)).Value != site)
+            foreach (var site in sites.Order())
             {
-                continue;
-            }
-
-            using var operation = SystemOperation.Begin(operations, time, Origin.Cli, new SiteId(site));
-            var limit = (await settings.GetAsync(new SiteId(site), cancellationToken)).MaxSvgFileSize;
-            var assets = await stored.Where(asset => asset.SiteId == site).OrderBy(asset => asset.Id)
-                .Select(asset => new { asset.Id, asset.FileName, asset.StorageProvider, asset.StorageKey, asset.Size, asset.Version })
-                .ToListAsync(cancellationToken);
-            foreach (var asset in assets)
-            {
-                var name = $"{SharedLibraryReport.Printable(asset.FileName)} (asset {asset.Id:D} of site {site:D})";
-                var bytes = asset.Size > limit ? null : await ReadAsync(asset.StorageProvider, asset.StorageKey, limit, cancellationToken);
-                if (asset.Size > limit || bytes?.Length > limit)
+                if ((await libraries.OfAsync(new SiteId(site), cancellationToken)).Value != site)
                 {
-                    over++;
-                    await error.WriteLineAsync($"Left {name}, of {asset.Size} bytes, as it is: it is over the site's maxSvgFileSize of {limit} bytes, so it was not parsed; raise the setting for the run, or replace or delete it by hand.");
                     continue;
                 }
 
-                if (bytes is null)
+                using var operation = SystemOperation.Begin(operations, time, Origin.Cli, new SiteId(site));
+                var limit = (await settings.GetAsync(new SiteId(site), cancellationToken)).MaxSvgFileSize;
+                var assets = await stored.Where(asset => asset.SiteId == site).OrderBy(asset => asset.Id)
+                    .Select(asset => new { asset.Id, asset.FileName, asset.StorageProvider, asset.StorageKey, asset.Size, asset.Version })
+                    .ToListAsync(cancellationToken);
+                foreach (var asset in assets)
                 {
-                    failed++;
-                    await error.WriteLineAsync($"Left {name} as it is: its file is not in the storage '{asset.StorageProvider}'.");
-                    continue;
-                }
+                    var name = current = $"{SharedLibraryReport.Printable(asset.FileName)} (asset {asset.Id:D} of site {site:D})";
+                    var bytes = asset.Size > limit ? null : await ReadAsync(asset.StorageProvider, asset.StorageKey, limit, cancellationToken);
+                    if (asset.Size > limit || bytes?.Length > limit)
+                    {
+                        over++;
+                        await error.WriteLineAsync($"Left {name}, of {asset.Size} bytes, as it is: it is over the site's maxSvgFileSize of {limit} bytes, so it was not parsed; raise the setting for the run, or replace or delete it by hand.");
+                        continue;
+                    }
 
-                if (SvgDocument.Sanitized(new MemoryStream(bytes, writable: false), limit, cancellationToken) is not { } sanitized)
-                {
-                    refused++;
-                    await error.WriteLineAsync($"Left {name} as it is: the pass no longer takes it as an SVG; replace or delete it by hand.");
-                    continue;
-                }
+                    if (bytes is null)
+                    {
+                        failed++;
+                        await error.WriteLineAsync($"Left {name} as it is: its file is not in the storage '{asset.StorageProvider}'.");
+                        continue;
+                    }
 
-                if (sanitized.AsSpan().SequenceEqual(bytes))
-                {
-                    kept++;
-                    continue;
-                }
+                    if (SvgDocument.Sanitized(new MemoryStream(bytes, writable: false), limit, cancellationToken) is not { } sanitized)
+                    {
+                        refused++;
+                        await error.WriteLineAsync($"Left {name} as it is: the pass no longer takes it as an SVG; replace or delete it by hand.");
+                        continue;
+                    }
 
-                if (dryRun)
-                {
-                    changed++;
-                    await output.WriteLineAsync($"Would sanitise {name}: {bytes.Length} bytes, {sanitized.Length} after.");
-                    continue;
-                }
+                    if (sanitized.AsSpan().SequenceEqual(bytes))
+                    {
+                        kept++;
+                        continue;
+                    }
 
-                try
-                {
-                    var replaced = await media.ResanitizeAsync(asset.Id, asset.Version, asset.FileName, sanitized, cancellationToken);
-                    changed++;
-                    await output.WriteLineAsync($"Sanitised {name}: {bytes.Length} bytes, {replaced.Size} after, checksum {replaced.Checksum}, version {replaced.Version}.");
-                }
-                catch (PluginException refusal)
-                {
-                    failed++;
-                    await error.WriteLineAsync($"Left {name} as it is: {refusal.Code}: {refusal.Message}");
-                }
-                finally
-                {
-                    database.ChangeTracker.Clear();
+                    if (dryRun)
+                    {
+                        changed++;
+                        await output.WriteLineAsync($"Would sanitise {name}: {bytes.Length} bytes, {sanitized.Length} after.");
+                        continue;
+                    }
+
+                    try
+                    {
+                        var replaced = await media.ResanitizeAsync(asset.Id, asset.Version, asset.FileName, sanitized, cancellationToken);
+                        changed++;
+                        await output.WriteLineAsync($"Sanitised {name}: {bytes.Length} bytes, {replaced.Size} after, checksum {replaced.Checksum}, version {replaced.Version}.");
+                    }
+                    catch (PluginException refusal)
+                    {
+                        failed++;
+                        await error.WriteLineAsync($"Left {name} as it is: {refusal.Code}: {refusal.Message}");
+                    }
+                    finally
+                    {
+                        database.ChangeTracker.Clear();
+                    }
                 }
             }
         }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // What the run did before it failed, which the command's error does not say.
+            await output.WriteLineAsync($"The run stopped at {current ?? "its start"}. Before it: {Counts(dryRun, changed, kept, over, refused, failed)}");
+            throw;
+        }
 
         var left = over + refused + failed;
-        await output.WriteLineAsync(dryRun
-            ? $"{changed} stored SVGs would be sanitised again and {kept} are as the pass writes them; {left} would be left as they are: {over} over maxSvgFileSize, {refused} that the pass refuses and {failed} not read. Nothing was changed."
-            : $"Sanitised {changed} stored SVGs again and {kept} were as the pass writes them; {left} are left as they are: {over} over maxSvgFileSize, {refused} that the pass refuses and {failed} not read or not replaced.");
+        await output.WriteLineAsync(Counts(dryRun, changed, kept, over, refused, failed));
         if (changed > 0)
         {
             var cacheControl = $"{MediaOptions.Section}:{nameof(MediaOptions.CacheControl)}";
@@ -114,6 +122,14 @@ internal sealed class StoredSvgSanitizer(
         }
 
         return left;
+    }
+
+    private static string Counts(bool dryRun, int changed, int kept, int over, int refused, int failed)
+    {
+        var left = over + refused + failed;
+        return dryRun
+            ? $"{changed} stored SVGs would be sanitised again and {kept} are as the pass writes them; {left} would be left as they are: {over} over maxSvgFileSize, {refused} that the pass refuses and {failed} not read. Nothing was changed."
+            : $"Sanitised {changed} stored SVGs again and {kept} were as the pass writes them; {left} are left as they are: {over} over maxSvgFileSize, {refused} that the pass refuses and {failed} not read or not replaced.";
     }
 
     // The file, read until it is past the limit, at most one buffer beyond it; null when it is missing or its storage is gone.

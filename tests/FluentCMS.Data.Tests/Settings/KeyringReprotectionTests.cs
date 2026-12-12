@@ -142,6 +142,46 @@ public sealed class KeyringReprotectionTests : IDisposable
         (await ReadAsync(webhook)).ShouldBe(before);
     }
 
+    // A plugin that protects under a chain of purposes, as core's settings do, names the chain and is covered (#3991).
+    [Fact]
+    public async Task AValueProtectedUnderAChainOfPurposesIsProtectedAgainUnderTheSameChain()
+    {
+        string[] chain = ["Vendor.Plugin.Value", "site", "token"];
+        IKey current;
+        string stored;
+        await using (var ring = Ring())
+        {
+            ring.GetRequiredService<IKeyManager>().CreateNewKey(DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddDays(90));
+            stored = ring.GetRequiredService<IDataProtectionProvider>().CreateProtector(chain).Protect("chained-7731");
+            current = ring.GetRequiredService<IKeyManager>().CreateNewKey(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(90));
+        }
+
+        await StartAsync(new Stored(Secret: null, PreviousSecret: null, Headers: null, MediaKey: null, Settings: null, TokenKeys: []));
+        var provider = _host!.Services.GetRequiredService<IDataProtectionProvider>();
+        var chained = new ChainedSource(new ProtectedValue("vendor_table", "1", "value", chain[0], chain[1..], stored));
+        var single = new ChainedSource(new ProtectedValue("vendor_table", "2", "value", chain[0], stored));
+
+        ProtectedValuesReprotected result;
+        await using (var scope = _host.Services.CreateAsyncScope())
+        {
+            result = await new ProtectedValueReprotection(provider, [chained, single], scope.ServiceProvider.GetRequiredService<SystemDbContext>(), TimeProvider.System).RunAsync(Token);
+        }
+
+        result.Values.ShouldBe(1);
+        result.Left.ShouldBe([new ProtectedValueLeft("vendor_table", "2", "value")], "the first purpose alone does not unprotect it");
+        KeyIdOf(chained.Written.ShouldNotBeNull()).ShouldBe(current.KeyId);
+        provider.CreateProtector(chain).Unprotect(chained.Written).ShouldBe("chained-7731");
+        single.Written.ShouldBeNull();
+    }
+
+    [Fact]
+    public void ASubPurposeMustNotBeEmptyAndTheSinglePurposeHasNone()
+    {
+        new ProtectedValue("t", "1", "c", "p", "s").SubPurposes.ShouldBeEmpty();
+        Should.Throw<ArgumentException>(() => new ProtectedValue("t", "1", "c", "p", ["a", ""], "s")).ParamName.ShouldBe("subPurposes");
+        Should.Throw<ArgumentNullException>(() => new ProtectedValue("t", "1", "c", "p", null!, "s"));
+    }
+
     // Another writer replaces the secret while the pass protects what it read, so the pass's write misses the value it read.
     [Fact]
     public async Task AValueThatChangedSinceItWasReadIsNotOverwritten()
@@ -374,6 +414,28 @@ public sealed class KeyringReprotectionTests : IDisposable
     {
         [SettingsSecret]
         public string? ApiKey { get; set; }
+    }
+
+    // One value, held in memory; a write lands while the value is what was read.
+    private sealed class ChainedSource(ProtectedValue value) : IProtectedValueSource
+    {
+        private ProtectedValue _value = value;
+
+        public string? Written { get; private set; }
+
+        public Task<IReadOnlyList<ProtectedValue>> ReadAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<ProtectedValue>>([_value]);
+
+        public Task<bool> WriteAsync(ProtectedValue value, string reprotected, CancellationToken cancellationToken)
+        {
+            if (value.Stored != _value.Stored)
+            {
+                return Task.FromResult(false);
+            }
+
+            Written = reprotected;
+            _value = new ProtectedValue(value.Table, value.Id, value.Column, value.Purpose, value.SubPurposes, reprotected);
+            return Task.FromResult(true);
+        }
     }
 
     // Runs the action once, the first time it protects a value, between the pass's read of a value and its write.
