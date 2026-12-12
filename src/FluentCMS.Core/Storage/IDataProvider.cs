@@ -67,6 +67,11 @@ public interface IDataProvider
     // compares text. A match on a part of the text uses no index.
     Expression<Func<string?, bool>> ContainsIgnoringCase(string fragment);
 
+    // A condition of a LINQ query: the text is the value, character for character, where the column's collation would count
+    // other text as equal, such as by case or by trailing spaces. The default is the database's equality, which is exact on a
+    // column of SQLite's BINARY collation and of a deterministic collation of PostgreSQL.
+    Expression<Func<string, bool>> EqualsExactly(string value) => text => text == value;
+
     // Points the options of CmsDbContext at the database, with the host's content migrations and their history table.
     void ConfigureContentMigrations(DbContextOptionsBuilder options, Assembly migrationsAssembly);
 

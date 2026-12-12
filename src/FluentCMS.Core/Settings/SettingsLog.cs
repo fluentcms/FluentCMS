@@ -19,4 +19,7 @@ internal static partial class SettingsLog
 
     [LoggerMessage(EventId = 9805, Level = LogLevel.Warning, Message = "The stored settings could not be checked for secrets that are not protected or that the key ring cannot unprotect ({ExceptionType}).")]
     public static partial void SecretsNotChecked(ILogger logger, string exceptionType);
+
+    [LoggerMessage(EventId = 9806, Level = LogLevel.Information, Message = "The command settings remove-area removed the {Count} stored rows of the settings area '{Area}', which no settings class of the host registers.")]
+    public static partial void AreaRemoved(ILogger logger, string area, int count);
 }
