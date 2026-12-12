@@ -11,10 +11,13 @@
    recovery codes are saved, and after turning it off. While the codes are shown and until the tab has left, the page holds
    the rest of itself inert. *@
 @inherits AccountCard
+@using System.Globalization
+@using FluentCMS.Admin.Authentication
 @using FluentCMS.Admin.Interop
 @inject ManagementClient Client
 @inject IAdminSession Session
 @inject ISessionStorage Storage
+@inject TimeProvider Time
 @inject NavigationManager Navigation
 @inject IFlToastService Toasts
 @inject IStringLocalizer<AccountResources> L
@@ -421,7 +424,7 @@
         busy = true;
         try
         {
-            await Storage.SetAsync(EnrolMark, "1");
+            await Storage.SetAsync(EnrolMark, Time.GetUtcNow().ToString("O", CultureInfo.InvariantCulture));
         }
         catch (TabStorageRefusedException)
         {
@@ -436,13 +439,16 @@
         }
     }
 
+    // The mark holds when it was set, and counts only for as long as a sign-in may take: one left by a sign-in that was
+    // abandoned, by a session the server ended or by a storage that filled before it was taken starts nothing later.
     private async Task<bool> TakeEnrolMarkAsync()
     {
         try
         {
-            var marked = await Storage.GetAsync(EnrolMark) is not null;
+            var mark = await Storage.GetAsync(EnrolMark);
             await Storage.RemoveAsync(EnrolMark);
-            return marked;
+            return DateTimeOffset.TryParse(mark, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var at)
+                && at <= Time.GetUtcNow() && Time.GetUtcNow() - at <= AdminSession.SignInLifetime;
         }
         catch (TabStorageRefusedException)
         {

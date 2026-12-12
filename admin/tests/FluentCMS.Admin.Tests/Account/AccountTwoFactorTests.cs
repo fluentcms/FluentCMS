@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using AngleSharp.Dom;
 using Bunit;
 using FluentCMS.Admin.Administration.Account;
+using FluentCMS.Admin.Authentication;
 using FluentCMS.Admin.Interop;
 using Shouldly;
 using Xunit;
@@ -192,7 +193,7 @@ public sealed class AccountTwoFactorTests : AccountTestContext
     public async Task TheReturnFromTheSignInSetsUpAgainAndForgetsTheStep()
     {
         EnrolAnswers();
-        await Storage.SetAsync(EnrolMark, "1");
+        await Storage.SetAsync(EnrolMark, DateTimeOffset.UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture));
 
         var app = Load(ReturnRoute);
 
@@ -200,6 +201,24 @@ public sealed class AccountTwoFactorTests : AccountTestContext
         Management.Count("me/two-factor/enrol").ShouldBe(1);
         Navigation.Uri.ShouldBe("http://localhost/" + SignInRoute);
         ((Bunit.TestDoubles.BunitNavigationManager)Navigation).History.First().Options.ReplaceHistoryEntry.ShouldBeTrue();
+        Storage[EnrolMark].ShouldBeNull();
+    }
+
+    // A mark older than a sign-in may take was left by one that did not come back, and a later link starts nothing.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AMarkOlderThanASignInOrWithoutItsTimeStartsNoSetup(bool old)
+    {
+        EnrolAnswers();
+        var at = DateTimeOffset.UtcNow - AdminSession.SignInLifetime - TimeSpan.FromMinutes(1);
+        await Storage.SetAsync(EnrolMark, old ? at.ToString("O", System.Globalization.CultureInfo.InvariantCulture) : "1");
+
+        var app = Load(ReturnRoute);
+
+        app.WaitForAssertion(() => Card(app, Heading).TextContent.ShouldContain("Set up two-factor sign-in"));
+        Navigation.Uri.ShouldBe("http://localhost/" + SignInRoute);
+        Management.Count("me/two-factor/enrol").ShouldBe(0);
         Storage[EnrolMark].ShouldBeNull();
     }
 

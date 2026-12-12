@@ -573,12 +573,10 @@ public sealed class SignInTests : IAsyncDisposable
         var app = tab.App!;
         using var tracking = tab.Services.GetRequiredService<FormDrafts>().TrackUnsaved();
         _authority.RefreshError = "invalid_grant";
-        _time.Now += AdminSession.RepeatWindow;
-        _storage.Full.Add(AdminSession.SignInKey);
 
         await Should.ThrowAsync<ApiProblemException>(() => tab.Services.GetRequiredService<ManagementClient>().GetMeAsync(Token));
 
-        app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The browser blocks the storage of this tab"));
+        app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The session ended right after sign-in"));
         app.Find("main#main .fl-empty-state__text").TextContent.ShouldEndWith(" Your session ended. Changes on this page that were not saved are lost.");
     }
 
