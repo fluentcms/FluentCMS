@@ -57,7 +57,6 @@ public abstract class MultiSiteTestContext : BunitContext
         return cut.FindAll("button, a").Any(button => button.TextContent.Trim() == text);
     }
 
-
     // The element focused last: a dialog focuses its own elements before the page moves focus.
     protected object? LastFocused() =>
         JSInterop.Invocations.Last(call => call.Identifier == "Blazor._internal.domWrapper.focus").Arguments[0];

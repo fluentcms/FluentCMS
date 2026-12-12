@@ -51,7 +51,6 @@ public abstract class WebhooksTestContext : BunitContext
         return cut.FindAll("button").First(button => button.TextContent.Trim() == text || button.GetAttribute("aria-label") == text);
     }
 
-
     // The input of a field by the id the form gives it.
     protected static IElement Input<T>(IRenderedComponent<T> cut, string id)
         where T : IComponent =>
