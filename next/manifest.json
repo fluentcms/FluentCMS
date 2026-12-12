@@ -7444,6 +7444,16 @@
     },
     {
       "type": "Conceptual",
+      "source_relative_path": "docs/decisions/0011-sql-server-keeps-utf16-text-order.md",
+      "output": {
+        ".html": {
+          "relative_path": "decisions/0011-sql-server-keeps-utf16-text-order.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
       "source_relative_path": "docs/decisions/README.md",
       "output": {
         ".html": {
