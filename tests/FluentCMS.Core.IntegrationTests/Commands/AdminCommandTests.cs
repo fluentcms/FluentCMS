@@ -188,6 +188,28 @@ public sealed class AdminCommandTests(AdminCommandFixture fixture) : IClassFixtu
         (await RolesOfAsync("argument@example.com")).ShouldBeNull();
     }
 
+    // Identity's normalizer refuses an address of more than 256 characters that is not all ASCII (#3952): the command line
+    // refuses one as invalid and finds no user by it.
+    [Fact]
+    public async Task AnAddressTooLongToNormalizeIsRefusedByUserCreate()
+    {
+        var address = $"{new string('é', 300)}@example.com";
+
+        var created = await RunAsync(new TextCommandInput(new StringReader(Password + "\n"), terminal: false), "user", "create", "--email", address, "--role", BuiltInRoles.EditorName, "--password-stdin");
+
+        created.ExitCode.ShouldBe(1);
+        created.Error.ShouldContain(IdentityErrorCodes.InvalidEmail);
+    }
+
+    [Fact]
+    public async Task AnAddressTooLongToNormalizeNamesNoUserOfACommand()
+    {
+        var found = await RunAsync("user", "add-role", "--email", $"{new string('é', 300)}@example.com", "--role", BuiltInRoles.AuthorName);
+
+        found.ExitCode.ShouldBe(1);
+        found.Error.ShouldStartWith("FCMS3353");
+    }
+
     [Fact]
     public async Task InviteResetPasswordAndAddRoleDoWhatTheirEndpointsDoWithTheCliOrigin()
     {
