@@ -128,7 +128,7 @@ public sealed class ResourceKeysTests
     private static Dictionary<string, string> Map(params (string Key, string Text)[] texts) =>
         texts.ToDictionary(text => text.Key, text => text.Text, StringComparer.Ordinal);
 
-    private static string FindRoot()
+    internal static string FindRoot()
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
         {
