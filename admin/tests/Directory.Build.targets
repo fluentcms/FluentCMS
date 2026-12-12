@@ -8,6 +8,7 @@
   <ItemGroup Condition="'@(PackageReference->WithMetadataValue('Identity', 'bunit'))' != ''">
     <Compile Include="$(MSBuildThisFileDirectory)Shared/ComponentTestSetup.cs" Link="ComponentTestSetup.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Shared/PseudoLocalization.cs" Link="PseudoLocalization.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Shared/Settling.cs" Link="Settling.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)../eng/PseudoCulture.cs" Link="PseudoCulture.cs" />
   </ItemGroup>
 
