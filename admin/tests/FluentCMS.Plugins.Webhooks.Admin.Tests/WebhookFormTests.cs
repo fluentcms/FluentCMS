@@ -176,6 +176,22 @@ public sealed class WebhookFormTests : WebhooksTestContext
     }
 
     [Fact]
+    public void AStoredTypeTheCallerCannotReadIsShownWhenTheParametersAreSetAgainWhileTheSchemaIsRead()
+    {
+        var id = Server.Add("Search sync", "https://search.example.com/in", ["content.published"]);
+        Server.Webhooks[id]["types"] = new JsonArray("article", "recipe");
+        Schema.Hold = new TaskCompletionSource();
+        var webhook = Read(id);
+        var cut = Render<WebhookForm>(parameters => parameters.Add(form => form.Open, true).Add(form => form.Webhook, webhook));
+        cut.Render(parameters => parameters.Add(form => form.Open, true).Add(form => form.Webhook, webhook));
+
+        Schema.Hold.SetResult();
+
+        cut.WaitForAssertion(() => Box(cut, "recipe").HasAttribute("checked").ShouldBeTrue());
+        cut.Find("#webhook-form-types").TextContent.ShouldContain("Not among the content types you can read.");
+    }
+
+    [Fact]
     public void AStoredTypeTheServerRefusesIsCalledGoneAndClearingItRemovesOnlyThatType()
     {
         var id = Server.Add("Search sync", "https://search.example.com/in", ["content.published"]);

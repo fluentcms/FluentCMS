@@ -75,6 +75,9 @@
   <data name="Webhooks.List.ToggleFailed" xml:space="preserve">
     <value>The webhook {0} could not be changed.</value>
   </data>
+  <data name="Webhooks.List.ToggleInvalid" xml:space="preserve">
+    <value>The webhook {0} could not be changed: the server no longer accepts what it stores, such as an event of a type that is gone. Edit the webhook to correct it.</value>
+  </data>
   <data name="Webhooks.List.Gone" xml:space="preserve">
     <value>The webhook {0} was deleted meanwhile.</value>
   </data>

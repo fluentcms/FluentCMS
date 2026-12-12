@@ -198,6 +198,9 @@ internal static class WebhookProblems
 
     public static bool IsForbidden(Exception exception) => exception is ApiProblemException { Problem.Status: 403 };
 
+    // A webhook whose stored settings the server no longer takes, as an event of a type that is gone.
+    public static bool IsInvalid(Exception exception) => exception is ApiProblemException { Problem.Status: 400 };
+
     public static bool IsGone(Exception exception) => Has(exception, NotFound) || exception is ApiProblemException { Problem.Status: 404 };
 
     // A change based on a version that another change replaced meanwhile, which wrote nothing.

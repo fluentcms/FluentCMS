@@ -48,6 +48,20 @@ public sealed class WebhooksPageTests : WebhooksTestContext
     }
 
     [Fact]
+    public void TheSwitchOfAWebhookWhoseStoredSettingsTheServerRefusesSaysToEditIt()
+    {
+        Server.Add("Search sync", "https://search.example.com/in", ["content.published"]);
+        Server.Refuse = request => request.Method == HttpMethod.Post ? Problem(400, "FCMS1560", "types[0]") : null;
+        var cut = Render<WebhooksPage>();
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("https://search.example.com/in"));
+
+        cut.Find("[aria-label='Enabled: Search sync']").Change(false);
+
+        cut.WaitForAssertion(() => cut.Find(".fl-alert--danger").TextContent.ShouldContain(
+            "The webhook Search sync could not be changed: the server no longer accepts what it stores, such as an event of a type that is gone. Edit the webhook to correct it."));
+    }
+
+    [Fact]
     public void TheSwitchOfTheWebhooksPageIsBasedOnItsVersionAndAChangeElsewhereIsReadAgain()
     {
         var id = Server.Add("Search sync", "https://search.example.com/in", ["content.published"]);

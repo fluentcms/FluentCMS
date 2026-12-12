@@ -261,7 +261,7 @@
         }
         catch (Exception exception) when (WebhookProblems.IsFailure(exception))
         {
-            Warn(L[WebhookProblems.IsForbidden(exception) ? "Webhooks.List.Forbidden" : "Webhooks.List.ToggleFailed", webhook.Name], FlTone.Danger);
+            Warn(L[WebhookProblems.IsForbidden(exception) ? "Webhooks.List.Forbidden" : WebhookProblems.IsInvalid(exception) ? "Webhooks.List.ToggleInvalid" : "Webhooks.List.ToggleFailed", webhook.Name], FlTone.Danger);
         }
         finally
         {
