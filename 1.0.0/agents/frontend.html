@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Scaffold a frontend on the Delivery API | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Scaffold a frontend on the Delivery API | FluentCMS ">
+      
+      
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="../guides/toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/agents/frontend.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="scaffold-a-frontend-on-the-delivery-api">Scaffold a frontend on the Delivery API</h1>
+
+<p>Steps for a coding agent, or a person, building a front end that reads published content from a FluentCMS host, with the TypeScript client <code>@fluentcms/client</code> or the C# client <code>FluentCMS.Client</code>. Both read the Delivery API, <code>/api/delivery/v1/&lt;type&gt;</code>, with types generated from the host's schema. The examples use a host <code>MyCms</code> made with <code>dotnet new fluentcms --sample blog</code>, running in Development; use your own names.</p>
+<h2 id="1-a-key-for-the-front-end">1. A key for the front end</h2>
+<p>The Delivery API answers published entries, and only to a caller whose role may read the type. Make a key of the class <code>delivery</code> in the host's folder, once the host has started once (or after <code>dotnet fluentcms migrate</code>):</p>
+<pre><code class="lang-bash">dotnet tool restore
+dotnet fluentcms apikey create --name website --class delivery --role Editor --no-build --environment Development
+</code></pre>
+<p>The key is printed once. Keep it out of the code and out of the browser: a server-side front end reads it from its environment, here <code>FLUENTCMS_KEY</code>, and sends it as <code>Authorization: ApiKey &lt;key&gt;</code>. <code>--role</code> names the role whose reads the key has, such as <code>Editor</code>, or a role of your own that may read only the types the site shows. A page in the browser that calls the API itself needs its origin under <code>FluentCms:Security:Cors:Delivery:AllowedOrigins</code> of the host (<a href="../host-configuration.html">host configuration</a>).</p>
+<p>In Development the host serves HTTP on <code>http://localhost:5080</code> beside HTTPS on <code>https://localhost:5443</code>; the examples use HTTP, which needs no trusted certificate. Use HTTPS outside Development.</p>
+<h2 id="2a-typescript">2a. TypeScript</h2>
+<p>Generate the module of the schema. In the host's folder, from the host project without starting it:</p>
+<pre><code class="lang-bash">dotnet fluentcms generate typescript --output ../web/src/cms
+</code></pre>
+<p>Or from a running instance, with a management key in <code>FLUENTCMS_TOKEN</code>: <code>dotnet fluentcms generate typescript --url http://localhost:5080 --output ../web/src/cms</code>. Either writes <code>src/cms/fluentcms.ts</code>, which imports <code>@fluentcms/client</code>. Do not edit it; generate it again after each change of the content types.</p>
+<p>Make the project in <code>../web</code>, with the client at the version of the host's FluentCMS packages (the <code>Version</code> of <code>FluentCMS.Core</code> in the host's project file):</p>
+<pre><code class="lang-bash">cd ../web
+npm init -y
+npm pkg set type=module
+npm install --save-exact @fluentcms/client@&lt;version&gt; typescript @types/node
+</code></pre>
+<p><code>tsconfig.json</code>:</p>
+<pre><code class="lang-json">{
+  &quot;compilerOptions&quot;: {
+    &quot;target&quot;: &quot;es2022&quot;,
+    &quot;module&quot;: &quot;nodenext&quot;,
+    &quot;moduleResolution&quot;: &quot;nodenext&quot;,
+    &quot;lib&quot;: [&quot;es2022&quot;, &quot;dom&quot;],
+    &quot;types&quot;: [&quot;node&quot;],
+    &quot;strict&quot;: true,
+    &quot;rootDir&quot;: &quot;src&quot;,
+    &quot;outDir&quot;: &quot;dist&quot;
+  },
+  &quot;include&quot;: [&quot;src&quot;]
+}
+</code></pre>
+<p><code>src/main.ts</code>:</p>
+<pre><code class="lang-ts">import { ArticleFields, createClient } from &quot;./cms/fluentcms.js&quot;;
+
+const cms = createClient({
+  baseUrl: &quot;http://localhost:5080/&quot;,
+  headers: { Authorization: `ApiKey ${process.env.FLUENTCMS_KEY}` },
+});
+
+const page = await cms.article.list({
+  filter: ArticleFields.title.contains(&quot;FluentCMS&quot;),
+  sort: ArticleFields.publishedOn.descending(),
+  pageSize: 10,
+});
+for (const article of page.items) {
+  console.log(article.title, article.slug);
+}
+
+const welcome = await cms.article.getBy(&quot;slug&quot;, &quot;welcome-to-fluentcms&quot;);
+console.log(welcome.title);
+</code></pre>
+<p>Build, and run with the key in the environment:</p>
+<pre><code class="lang-bash">npx tsc -p tsconfig.json
+FLUENTCMS_KEY=&lt;key&gt; node dist/main.js
+</code></pre>
+<p><code>createClient</code> has a member per collection, with <code>list</code>, <code>get</code> and <code>getBy</code>, and per singleton, with <code>get</code>. A call that the API refuses throws <code>FluentCmsProblem</code> with its <code>status</code> and <code>code</code>. The <a href="../clients/typescript/README.html">client's README</a> has the options, such as <code>timeoutMs</code> and a <code>signal</code> per call.</p>
+<h2 id="2b-c">2b. C#</h2>
+<p>Make the project and add the client at the version of the host's FluentCMS packages:</p>
+<pre><code class="lang-bash">dotnet new console -n CmsReader -o ../CmsReader
+dotnet add ../CmsReader package FluentCMS.Client --version &lt;version&gt;
+dotnet fluentcms generate csharp --namespace CmsReader.Cms --output ../CmsReader/Cms
+</code></pre>
+<p>Keep it out of the folder of the TypeScript example: on Windows and macOS, <code>../web</code> and <code>../Web</code> are one folder.</p>
+<p><code>generate csharp</code> writes a class per content type, component and block, and a <code>&lt;Type&gt;Fields</code> class of typed filters and sorts, into <code>../CmsReader/Cms</code>, and removes the files it wrote before and no longer generates. Do not edit them; generate them again after each change of the content types.</p>
+<p><code>../CmsReader/Program.cs</code>:</p>
+<pre><code class="lang-csharp">using System.Net.Http.Headers;
+using CmsReader.Cms;
+using FluentCMS.Client;
+
+using var http = new HttpClient { BaseAddress = new Uri(&quot;http://localhost:5080/&quot;) };
+http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(&quot;ApiKey&quot;, Environment.GetEnvironmentVariable(&quot;FLUENTCMS_KEY&quot;));
+var cms = new FluentCmsClient(http);
+
+var page = await cms.ListAsync&lt;Article&gt;(new ContentQuery
+{
+    Filter = ArticleFields.Title.Contains(&quot;FluentCMS&quot;),
+    Sort = [ArticleFields.PublishedOn.Descending()],
+    PageSize = 10,
+});
+foreach (var article in page.Items)
+{
+    Console.WriteLine($&quot;{article.Title} {article.Slug}&quot;);
+}
+
+var welcome = await cms.GetByAsync&lt;Article&gt;(&quot;slug&quot;, &quot;welcome-to-fluentcms&quot;);
+Console.WriteLine(welcome.Title);
+</code></pre>
+<pre><code class="lang-bash">FLUENTCMS_KEY=&lt;key&gt; dotnet run --project ../CmsReader
+</code></pre>
+<p><code>FluentCmsClient</code> takes the <code>HttpClient</code> you give it, so in an ASP.NET Core front end register it with <code>AddHttpClient</code> and set the base address and the key there. A call that the API refuses throws <code>FluentCmsProblemException</code> with its <code>Status</code> and <code>Code</code>. <code>GetSingletonAsync&lt;T&gt;</code> reads a singleton, and <code>ContentQuery</code> takes <code>Locale</code>, <code>Populate</code> and <code>Fields</code> too.</p>
+<h2 id="3-drafts-and-other-options">3. Drafts and other options</h2>
+<ul>
+<li><strong>Locales.</strong> A localized type is read in the site's default locale unless the query names <code>locale</code>, and an entry says in <code>fallbacks</code> which fields came from another locale.</li>
+<li><strong>Relations.</strong> A relation answers its id unless the query names it in <code>populate</code>.</li>
+<li><strong>Drafts.</strong> A preview of a draft uses a key of the class <code>preview</code>, or a preview token that the Management API mints for one entry (<a href="../host-configuration.html">host configuration</a>).</li>
+</ul>
+<h2 id="done-when">Done when</h2>
+<ul>
+<li>The generated module or classes compile against the client at the host's version.</li>
+<li>The front end lists entries and reads one by slug from the running host with its delivery key.</li>
+<li>No key is in the source or in what the browser downloads.</li>
+</ul>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/agents/frontend.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

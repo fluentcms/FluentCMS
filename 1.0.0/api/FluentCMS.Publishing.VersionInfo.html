@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Class VersionInfo | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Class VersionInfo | FluentCMS ">
+      
+      <meta name="description" content="One save of an entry in one locale. The values are read with .">
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="FluentCMS.Publishing.VersionInfo">
+
+
+
+  <h1 id="FluentCMS_Publishing_VersionInfo" data-uid="FluentCMS.Publishing.VersionInfo" class="text-break">
+    <span dir="auto">Class VersionInfo</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Publishing/VersionInfo.cs"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">FluentCMS</span>.<a class="xref" href="FluentCMS.Publishing.html">Publishing</a></dd></dl>
+  <dl><dt>Assembly</dt><dd>FluentCMS.Sdk.dll</dd></dl>
+  </div>
+
+  <div class="markdown summary"><p>One save of an entry in one locale. The values are read with <a class="xref" href="FluentCMS.Content.IContentService.html#FluentCMS_Content_IContentService_GetVersionAsync_System_String_System_Guid_System_Int32_FluentCMS_Content_LocaleOptions_System_Threading_CancellationToken_">GetVersionAsync(string, Guid, int, LocaleOptions?, CancellationToken)</a>.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public sealed record VersionInfo : IEquatable&lt;VersionInfo&gt;</code></pre>
+  </div>
+
+
+
+
+  <dl class="typelist inheritance">
+    <dt>Inheritance</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
+      <div><span class="xref">VersionInfo</span></div>
+    </dd>
+  </dl>
+
+  <dl class="typelist implements">
+    <dt>Implements</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.iequatable-1">IEquatable</a>&lt;<a class="xref" href="FluentCMS.Publishing.VersionInfo.html">VersionInfo</a>&gt;</div>
+    </dd>
+  </dl>
+
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
+    </div>
+  </dd></dl>
+
+
+
+
+
+
+  <h2 class="section" id="constructors">Constructors
+</h2>
+
+
+  <a id="FluentCMS_Publishing_VersionInfo__ctor_" data-uid="FluentCMS.Publishing.VersionInfo.#ctor*" data-overload></a>
+
+  <h3 id="FluentCMS_Publishing_VersionInfo__ctor_System_Int32_System_String_FluentCMS_Publishing_EntryStatus_System_Guid_FluentCMS_Content_PrincipalKind_System_String_FluentCMS_Content_Origin_System_String_System_String_System_DateTimeOffset_" data-uid="FluentCMS.Publishing.VersionInfo.#ctor(System.Int32,System.String,FluentCMS.Publishing.EntryStatus,System.Guid,FluentCMS.Content.PrincipalKind,System.String,FluentCMS.Content.Origin,System.String,System.String,System.DateTimeOffset)">
+    <span dir="auto">VersionInfo(int, string, EntryStatus, Guid, PrincipalKind, string, Origin, string?, string?, DateTimeOffset)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Publishing/VersionInfo.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>One save of an entry in one locale. The values are read with <a class="xref" href="FluentCMS.Content.IContentService.html#FluentCMS_Content_IContentService_GetVersionAsync_System_String_System_Guid_System_Int32_FluentCMS_Content_LocaleOptions_System_Threading_CancellationToken_">GetVersionAsync(string, Guid, int, LocaleOptions?, CancellationToken)</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public VersionInfo(int Number, string Locale, EntryStatus Status, Guid AuthorId, PrincipalKind AuthorKind, string AuthorName, Origin Origin, string? ClientId, string? Message, DateTimeOffset CreatedAt)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>Number</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>The number of the version, which is the draft version it was saved as.</p>
+</dd>
+    <dt><code>Locale</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The locale of the version; empty for a type that is not localized.</p>
+</dd>
+    <dt><code>Status</code> <a class="xref" href="FluentCMS.Publishing.EntryStatus.html">EntryStatus</a></dt>
+    <dd><p>The status the save left the entry in, or <a class="xref" href="FluentCMS.Publishing.EntryStatus.html#FluentCMS_Publishing_EntryStatus_Published">Published</a> once this version has been published.</p>
+</dd>
+    <dt><code>AuthorId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of who the save was made for, which is empty for the system.</p>
+</dd>
+    <dt><code>AuthorKind</code> <a class="xref" href="FluentCMS.Content.PrincipalKind.html">PrincipalKind</a></dt>
+    <dd><p>The kind of who the save was made for.</p>
+</dd>
+    <dt><code>AuthorName</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The name who the save was made for had at the time.</p>
+</dd>
+    <dt><code>Origin</code> <a class="xref" href="FluentCMS.Content.Origin.html">Origin</a></dt>
+    <dd><p>Where the save came from.</p>
+</dd>
+    <dt><code>ClientId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The client that made the save, if there was one.</p>
+</dd>
+    <dt><code>Message</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>A note on the save, if there is one.</p>
+</dd>
+    <dt><code>CreatedAt</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.datetimeoffset">DateTimeOffset</a></dt>
+    <dd><p>When the save was made.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="FluentCMS_Publishing_VersionInfo_AuthorId_" data-uid="FluentCMS.Publishing.VersionInfo.AuthorId*" data-overload></a>
+
+  <h3 id="FluentCMS_Publishing_VersionInfo_AuthorId" data-uid="FluentCMS.Publishing.VersionInfo.AuthorId">
+    <span dir="auto">AuthorId</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Publishing/VersionInfo.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The id of who the save was made for, which is empty for the system.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Guid AuthorId { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Publishing_VersionInfo_AuthorKind_" data-uid="FluentCMS.Publishing.VersionInfo.AuthorKind*" data-overload></a>
+
+  <h3 id="FluentCMS_Publishing_VersionInfo_AuthorKind" data-uid="FluentCMS.Publishing.VersionInfo.AuthorKind">
+    <span dir="auto">AuthorKind</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Publishing/VersionInfo.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The kind of who the save was made for.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public PrincipalKind AuthorKind { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Content.PrincipalKind.html">PrincipalKind</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Publishing_VersionInfo_AuthorName_" data-uid="FluentCMS.Publishing.VersionInfo.AuthorName*" data-overload></a>
+
+  <h3 id="FluentCMS_Publishing_VersionInfo_AuthorName" data-uid="FluentCMS.Publishing.VersionInfo.AuthorName">
+    <span dir="auto">AuthorName</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Publishing/VersionInfo.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The name who the save was made for had at the time.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public string AuthorName { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Publishing_VersionInfo_ClientId_" data-uid="FluentCMS.Publishing.VersionInfo.ClientId*" data-overload></a>
+
+  <h3 id="FluentCMS_Publishing_VersionInfo_ClientId" data-uid="FluentCMS.Publishing.VersionInfo.ClientId">
+    <span dir="auto">ClientId</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Publishing/VersionInfo.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The client that made the save, if there was one.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public string? ClientId { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Publishing_VersionInfo_CreatedAt_" data-uid="FluentCMS.Publishing.VersionInfo.CreatedAt*" data-overload></a>
+
+  <h3 id="FluentCMS_Publishing_VersionInfo_CreatedAt" data-uid="FluentCMS.Publishing.VersionInfo.CreatedAt">
+    <span dir="auto">CreatedAt</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Publishing/VersionInfo.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>When the save was made.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public DateTimeOffset CreatedAt { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.datetimeoffset">DateTimeOffset</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Publishing_VersionInfo_Locale_" data-uid="FluentCMS.Publishing.VersionInfo.Locale*" data-overload></a>
+
+  <h3 id="FluentCMS_Publishing_VersionInfo_Locale" data-uid="FluentCMS.Publishing.VersionInfo.Locale">
+    <span dir="auto">Locale</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Publishing/VersionInfo.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The locale of the version; empty for a type that is not localized.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public string Locale { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Publishing_VersionInfo_Message_" data-uid="FluentCMS.Publishing.VersionInfo.Message*" data-overload></a>
+
+  <h3 id="FluentCMS_Publishing_VersionInfo_Message" data-uid="FluentCMS.Publishing.VersionInfo.Message">
+    <span dir="auto">Message</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Publishing/VersionInfo.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>A note on the save, if there is one.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public string? Message { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Publishing_VersionInfo_Number_" data-uid="FluentCMS.Publishing.VersionInfo.Number*" data-overload></a>
+
+  <h3 id="FluentCMS_Publishing_VersionInfo_Number" data-uid="FluentCMS.Publishing.VersionInfo.Number">
+    <span dir="auto">Number</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Publishing/VersionInfo.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The number of the version, which is the draft version it was saved as.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public int Number { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Publishing_VersionInfo_Origin_" data-uid="FluentCMS.Publishing.VersionInfo.Origin*" data-overload></a>
+
+  <h3 id="FluentCMS_Publishing_VersionInfo_Origin" data-uid="FluentCMS.Publishing.VersionInfo.Origin">
+    <span dir="auto">Origin</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Publishing/VersionInfo.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Where the save came from.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Origin Origin { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Content.Origin.html">Origin</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Publishing_VersionInfo_Status_" data-uid="FluentCMS.Publishing.VersionInfo.Status*" data-overload></a>
+
+  <h3 id="FluentCMS_Publishing_VersionInfo_Status" data-uid="FluentCMS.Publishing.VersionInfo.Status">
+    <span dir="auto">Status</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Publishing/VersionInfo.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The status the save left the entry in, or <a class="xref" href="FluentCMS.Publishing.EntryStatus.html#FluentCMS_Publishing_EntryStatus_Published">Published</a> once this version has been published.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public EntryStatus Status { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Publishing.EntryStatus.html">EntryStatus</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="FluentCMS_Publishing_VersionInfo_Deconstruct_" data-uid="FluentCMS.Publishing.VersionInfo.Deconstruct*" data-overload></a>
+
+  <h3 id="FluentCMS_Publishing_VersionInfo_Deconstruct_System_Int32__System_String__FluentCMS_Publishing_EntryStatus__System_Guid__FluentCMS_Content_PrincipalKind__System_String__FluentCMS_Content_Origin__System_String__System_String__System_DateTimeOffset__" data-uid="FluentCMS.Publishing.VersionInfo.Deconstruct(System.Int32@,System.String@,FluentCMS.Publishing.EntryStatus@,System.Guid@,FluentCMS.Content.PrincipalKind@,System.String@,FluentCMS.Content.Origin@,System.String@,System.String@,System.DateTimeOffset@)">
+    <span dir="auto">Deconstruct(out int, out string, out EntryStatus, out Guid, out PrincipalKind, out string, out Origin, out string?, out string?, out DateTimeOffset)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Publishing/VersionInfo.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Deconstruct(out int Number, out string Locale, out EntryStatus Status, out Guid AuthorId, out PrincipalKind AuthorKind, out string AuthorName, out Origin Origin, out string? ClientId, out string? Message, out DateTimeOffset CreatedAt)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>Number</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+    <dt><code>Locale</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>Status</code> <a class="xref" href="FluentCMS.Publishing.EntryStatus.html">EntryStatus</a></dt>
+    <dd></dd>
+    <dt><code>AuthorId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd></dd>
+    <dt><code>AuthorKind</code> <a class="xref" href="FluentCMS.Content.PrincipalKind.html">PrincipalKind</a></dt>
+    <dd></dd>
+    <dt><code>AuthorName</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>Origin</code> <a class="xref" href="FluentCMS.Content.Origin.html">Origin</a></dt>
+    <dd></dd>
+    <dt><code>ClientId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>Message</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>CreatedAt</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.datetimeoffset">DateTimeOffset</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Publishing_VersionInfo_Equals_" data-uid="FluentCMS.Publishing.VersionInfo.Equals*" data-overload></a>
+
+  <h3 id="FluentCMS_Publishing_VersionInfo_Equals_FluentCMS_Publishing_VersionInfo_" data-uid="FluentCMS.Publishing.VersionInfo.Equals(FluentCMS.Publishing.VersionInfo)">
+    <span dir="auto">Equals(VersionInfo?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Publishing/VersionInfo.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool Equals(VersionInfo? other)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>other</code> <a class="xref" href="FluentCMS.Publishing.VersionInfo.html">VersionInfo</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Publishing_VersionInfo_Equals_" data-uid="FluentCMS.Publishing.VersionInfo.Equals*" data-overload></a>
+
+  <h3 id="FluentCMS_Publishing_VersionInfo_Equals_System_Object_" data-uid="FluentCMS.Publishing.VersionInfo.Equals(System.Object)">
+    <span dir="auto">Equals(object?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Publishing/VersionInfo.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override bool Equals(object? obj)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>obj</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Publishing_VersionInfo_GetHashCode_" data-uid="FluentCMS.Publishing.VersionInfo.GetHashCode*" data-overload></a>
+
+  <h3 id="FluentCMS_Publishing_VersionInfo_GetHashCode" data-uid="FluentCMS.Publishing.VersionInfo.GetHashCode">
+    <span dir="auto">GetHashCode()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Publishing/VersionInfo.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override int GetHashCode()</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Publishing_VersionInfo_ToString_" data-uid="FluentCMS.Publishing.VersionInfo.ToString*" data-overload></a>
+
+  <h3 id="FluentCMS_Publishing_VersionInfo_ToString" data-uid="FluentCMS.Publishing.VersionInfo.ToString">
+    <span dir="auto">ToString()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Publishing/VersionInfo.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override string ToString()</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="operators">Operators
+</h2>
+
+
+  <a id="FluentCMS_Publishing_VersionInfo_op_Equality_" data-uid="FluentCMS.Publishing.VersionInfo.op_Equality*" data-overload></a>
+
+  <h3 id="FluentCMS_Publishing_VersionInfo_op_Equality_FluentCMS_Publishing_VersionInfo_FluentCMS_Publishing_VersionInfo_" data-uid="FluentCMS.Publishing.VersionInfo.op_Equality(FluentCMS.Publishing.VersionInfo,FluentCMS.Publishing.VersionInfo)">
+    <span dir="auto">operator ==(VersionInfo?, VersionInfo?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Publishing/VersionInfo.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static bool operator ==(VersionInfo? left, VersionInfo? right)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>left</code> <a class="xref" href="FluentCMS.Publishing.VersionInfo.html">VersionInfo</a></dt>
+    <dd></dd>
+    <dt><code>right</code> <a class="xref" href="FluentCMS.Publishing.VersionInfo.html">VersionInfo</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Publishing_VersionInfo_op_Inequality_" data-uid="FluentCMS.Publishing.VersionInfo.op_Inequality*" data-overload></a>
+
+  <h3 id="FluentCMS_Publishing_VersionInfo_op_Inequality_FluentCMS_Publishing_VersionInfo_FluentCMS_Publishing_VersionInfo_" data-uid="FluentCMS.Publishing.VersionInfo.op_Inequality(FluentCMS.Publishing.VersionInfo,FluentCMS.Publishing.VersionInfo)">
+    <span dir="auto">operator !=(VersionInfo?, VersionInfo?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Publishing/VersionInfo.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static bool operator !=(VersionInfo? left, VersionInfo? right)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>left</code> <a class="xref" href="FluentCMS.Publishing.VersionInfo.html">VersionInfo</a></dt>
+    <dd></dd>
+    <dt><code>right</code> <a class="xref" href="FluentCMS.Publishing.VersionInfo.html">VersionInfo</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Publishing/VersionInfo.cs" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

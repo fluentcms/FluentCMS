@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Class FieldEditorRegistry | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Class FieldEditorRegistry | FluentCMS ">
+      
+      <meta name="description" content="The editors of the field types, by field type, which a generated form looks up for each field. The admin registers the editors of the core field types, and the editors of an admin half that is not loaded yet are added with AddLazy and found with FindAsync, which loads the half; a field type without an editor shows its JSON read-only. A half may provide an editor for a core field type, and the core editor is used where the half may not be.">
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="FluentCMS.Admin.Fields.FieldEditorRegistry">
+
+
+
+  <h1 id="FluentCMS_Admin_Fields_FieldEditorRegistry" data-uid="FluentCMS.Admin.Fields.FieldEditorRegistry" class="text-break">
+    <span dir="auto">Class FieldEditorRegistry</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Fields/FieldEditorRegistry.cs"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">FluentCMS</span>.<a class="xref" href="FluentCMS.Admin.html">Admin</a>.<a class="xref" href="FluentCMS.Admin.Fields.html">Fields</a></dd></dl>
+  <dl><dt>Assembly</dt><dd>FluentCMS.Admin.Abstractions.dll</dd></dl>
+  </div>
+
+  <div class="markdown summary"><p>The editors of the field types, by field type, which a generated form looks up for each field. The admin registers the
+editors of the core field types, and the editors of an admin half that is not loaded yet are added with <code>AddLazy</code>
+and found with <code>FindAsync</code>, which loads the half; a field type without an editor shows its JSON read-only. A half
+may provide an editor for a core field type, and the core editor is used where the half may not be.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public sealed class FieldEditorRegistry</code></pre>
+  </div>
+
+
+
+
+  <dl class="typelist inheritance">
+    <dt>Inheritance</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
+      <div><span class="xref">FieldEditorRegistry</span></div>
+    </dd>
+  </dl>
+
+
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.tostring">object.ToString()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object)">object.Equals(object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gethashcode">object.GetHashCode()</a>
+    </div>
+  </dd></dl>
+
+
+
+
+
+
+  <h2 class="section" id="constructors">Constructors
+</h2>
+
+
+  <a id="FluentCMS_Admin_Fields_FieldEditorRegistry__ctor_" data-uid="FluentCMS.Admin.Fields.FieldEditorRegistry.#ctor*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Fields_FieldEditorRegistry__ctor" data-uid="FluentCMS.Admin.Fields.FieldEditorRegistry.#ctor">
+    <span dir="auto">FieldEditorRegistry()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Fields/FieldEditorRegistry.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public FieldEditorRegistry()</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="FluentCMS_Admin_Fields_FieldEditorRegistry_Add_" data-uid="FluentCMS.Admin.Fields.FieldEditorRegistry.Add*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Fields_FieldEditorRegistry_Add__1_System_String_" data-uid="FluentCMS.Admin.Fields.FieldEditorRegistry.Add``1(System.String)">
+    <span dir="auto">Add&lt;TEditor&gt;(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Fields/FieldEditorRegistry.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Registers the editor of a field type, in place of one registered before.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Add&lt;TEditor&gt;(string fieldType) where TEditor : FieldEditorBase</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>fieldType</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The field type, as the schema names it, such as <code>text</code> or a plugin's <code>media</code>.</p>
+</dd>
+  </dl>
+
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>TEditor</code></dt>
+    <dd><p>The editor.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Fields_FieldEditorRegistry_AddLazy_" data-uid="FluentCMS.Admin.Fields.FieldEditorRegistry.AddLazy*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Fields_FieldEditorRegistry_AddLazy_System_String_System_Func_System_Boolean__System_Func_System_Threading_CancellationToken_System_Threading_Tasks_Task_System_Type___" data-uid="FluentCMS.Admin.Fields.FieldEditorRegistry.AddLazy(System.String,System.Func{System.Boolean},System.Func{System.Threading.CancellationToken,System.Threading.Tasks.Task{System.Type}})">
+    <span dir="auto">AddLazy(string, Func&lt;bool&gt;, Func&lt;CancellationToken, Task&lt;Type&gt;&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Fields/FieldEditorRegistry.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Registers the editor of a field type that an admin half provides, in place of one registered before. An editor
+registered with <code>Add</code>, as the admin's of a core field type, stays as the fallback: the type has it while
+<code class="paramref">isAvailable</code> answers <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">false</a>, as when the half's plugin is disabled in the site, and
+while the half is not loaded or failed to load. So does the first editor registered with <code>AddLazy</code>, as the admin's
+rich text editor, which loads lazily. A type with no such editor has none then.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void AddLazy(string fieldType, Func&lt;bool&gt; isAvailable, Func&lt;CancellationToken, Task&lt;Type&gt;&gt; load)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>fieldType</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The field type, as the schema names it.</p>
+</dd>
+    <dt><code>isAvailable</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.func-1">Func</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
+    <dd><p>Whether the half may be used now.</p>
+</dd>
+    <dt><code>load</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.func-2">Func</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Type</a>&gt;&gt;</dt>
+    <dd><p>Loads the half and answers the editor, a <a class="xref" href="FluentCMS.Admin.Fields.FieldEditorBase.html">FieldEditorBase</a>.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Fields_FieldEditorRegistry_Find_" data-uid="FluentCMS.Admin.Fields.FieldEditorRegistry.Find*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Fields_FieldEditorRegistry_Find_System_String_" data-uid="FluentCMS.Admin.Fields.FieldEditorRegistry.Find(System.String)">
+    <span dir="auto">Find(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Fields/FieldEditorRegistry.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Finds the editor of a field type: an admin half's once <code>FindAsync</code> has loaded it and while the half may be used,
+else the first one registered with <code>AddLazy</code> once loaded, else the one registered with <code>Add</code>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public FieldEditorRegistration? Find(string fieldType)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>fieldType</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The field type.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Admin.Fields.FieldEditorRegistration.html">FieldEditorRegistration</a></dt>
+    <dd><p>The registration, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> when the type has no editor now.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="FluentCMS_Admin_Fields_FieldEditorRegistry_FindAsync_" data-uid="FluentCMS.Admin.Fields.FieldEditorRegistry.FindAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Admin_Fields_FieldEditorRegistry_FindAsync_System_String_System_Threading_CancellationToken_" data-uid="FluentCMS.Admin.Fields.FieldEditorRegistry.FindAsync(System.String,System.Threading.CancellationToken)">
+    <span dir="auto">FindAsync(string, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Fields/FieldEditorRegistry.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Finds the editor of a field type, and loads the admin half that provides it first when it is not loaded. Where the half
+may not be used or fails to load, the first editor registered with <code>AddLazy</code> for the type, if another replaced it,
+is loaded in its place.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;FieldEditorRegistration?&gt; FindAsync(string fieldType, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>fieldType</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The field type.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the load.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="FluentCMS.Admin.Fields.FieldEditorRegistration.html">FieldEditorRegistration</a>&gt;</dt>
+    <dd><p>The registration as <code>Find</code> answers it then, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> when the type has no editor now.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.exception">Exception</a></dt>
+    <dd><p>The half failed to load; <code>Find</code> then answers the fallback.</p>
+</dd>
+  </dl>
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Fields/FieldEditorRegistry.cs" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

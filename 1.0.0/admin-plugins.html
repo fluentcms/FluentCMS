@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Writing an admin half | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Writing an admin half | FluentCMS ">
+      
+      
+      <link rel="icon" href="resources/icon.png">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:navrel" content="toc.html">
+      <meta name="docfx:tocrel" content="guides/toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/admin-plugins.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="index.html">
+            <img id="logo" class="svg" src="resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="writing-an-admin-half">Writing an admin half</h1>
+
+<p>A plugin of FluentCMS has two halves: the server half, which the host loads, and the admin half, a Razor Class Library that the admin loads in the browser the first time one of its contributions is used. The admin half adds pages, menu items, a settings page, field editors, list cells, actions, dashboard widgets and services to the admin. It declares each with an attribute and lists the same in a manifest, <code>fluentcms-admin.json</code>, which the admin reads before it loads the half. The contract is the package <code>FluentCMS.Admin.Abstractions</code>, and a half draws itself with the components of <a href="https://github.com/fluentcms/FluentCMS.Components">FluentCMS.Components</a>, the <code>Fl*</code> components.</p>
+<p>Each example on this page is a file of the plugin template, under <code>templates/fluentcms-plugin/</code> in this repository, or of the sample half of the admin's tests, <code>admin/tests/FluentCMS.Admin.Plugins.Sample</code>. The templates job of CI builds and tests the template's output, and the admin's tests build and use the sample half, so both stay true to the contract. The <a href="admin.html">admin overview</a> has the distributions, and <a href="plugin-migrations.html">plugin migrations</a> the tables of the server half.</p>
+<h2 id="start-from-the-template">Start from the template</h2>
+<pre><code class="lang-bash">dotnet new install FluentCMS.Templates
+dotnet new fluentcms-plugin -n Acme.Reviews
+cd Acme.Reviews
+dotnet test
+</code></pre>
+<p>The template writes the server half in <code>src/Acme.Reviews</code> and the admin half in <code>src/Acme.Reviews.Admin</code>, each with a test project under <code>tests/</code>; <code>--admin false</code> leaves the admin half out. The last segment of the name gives the classes their prefix and the plugin its name: the template's <code>Starter</code> files become <code>ReviewsAdminPlugin.cs</code>, <code>ReviewsPage.razor</code> and so on, the namespace <code>FluentCms_Plugin1.Admin</code> becomes <code>Acme.Reviews.Admin</code>, and the plugin is named <code>reviews</code>. This page names the template's files as they are in the repository.</p>
+<table>
+<thead>
+<tr>
+<th>File of the template</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>src/FluentCms-Plugin1.Admin/FluentCms-Plugin1.Admin.csproj</code></td>
+<td>the project and its three package references</td>
+</tr>
+<tr>
+<td><code>src/FluentCms-Plugin1.Admin/StarterAdminPlugin.cs</code></td>
+<td>the plugin class, its name, version and admin range, and <code>Configure</code></td>
+</tr>
+<tr>
+<td><code>src/FluentCms-Plugin1.Admin/StarterPage.razor</code></td>
+<td>a page at <code>/starter-plugin</code> with its menu item</td>
+</tr>
+<tr>
+<td><code>src/FluentCms-Plugin1.Admin/StarterSettingsPage.razor</code></td>
+<td>the settings page of the plugin's settings area</td>
+</tr>
+<tr>
+<td><code>src/FluentCms-Plugin1.Admin/StarterWidget.razor</code></td>
+<td>a widget of the home page</td>
+</tr>
+<tr>
+<td><code>src/FluentCms-Plugin1.Admin/StarterApi.cs</code></td>
+<td>the half's client of the server half's endpoints, and its records</td>
+</tr>
+<tr>
+<td><code>src/FluentCms-Plugin1.Admin/StarterAdminResources.resx</code></td>
+<td>the half's texts</td>
+</tr>
+<tr>
+<td><code>src/FluentCms-Plugin1.Admin/wwwroot/fluentcms-admin.json</code></td>
+<td>the manifest</td>
+</tr>
+<tr>
+<td><code>tests/FluentCms-Plugin1.Admin.Tests/StarterAdminManifestTests.cs</code></td>
+<td>the manifest test</td>
+</tr>
+<tr>
+<td><code>tests/FluentCms-Plugin1.Admin.Tests/StarterPageTests.cs</code></td>
+<td>a bUnit test of the page, with the half's services as the admin builds them</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-project">The project</h2>
+<p>The half is a Razor Class Library for the browser (<code>&lt;SupportedPlatform Include=&quot;browser&quot; /&gt;</code>). It references <code>FluentCMS.Admin.Abstractions</code>, the contract, and <code>FluentCMS.Components</code>, the component library, and no other package of FluentCMS's own. It adds <code>Microsoft.Extensions.Localization</code> for <code>IStringLocalizer&lt;T&gt;</code> over its own resources, which the two packages do not bring.</p>
+<ul>
+<li><strong>Never the server half.</strong> The half runs in the browser and the server half on the host; the half reads the server half through the Management API, with records of its own, and repeats the plugin's name and permissions as constants (<code>StarterAdminPlugin.Name</code> and <code>NotesManage</code>).</li>
+<li><strong>Never <code>FluentCMS.Admin</code>.</strong> The shell is the app's, and what a half may use of it is in the contract.</li>
+<li><strong>The library's components, directly.</strong> There is no wrapper layer: a page, a settings page and a widget use <code>Fl*</code> components and the library's <code>fl-</code> classes, as the admin's own pages do, such as <code>FlCard</code>, <code>FlButton</code>, <code>FlTable</code> and <code>FlDialog</code> in the template. The theme and the direction come from the admin's document, so a half sets neither. A toast is the library's <code>IFlToastService</code>, as <code>StarterPage.razor</code> injects it. The template names the version of <code>FluentCMS.Components</code> that the admin of its release was built with; keep the two the same. A bUnit test that renders <code>Fl*</code> components calls <code>SetRendererInfo</code>, as <code>StarterPageTests.cs</code> does.</li>
+<li><strong>Records with source-generated JSON.</strong> The admin is published trimmed, so a record the half reads has a <code>JsonSerializerContext</code>, as <code>StarterAdminJson</code> in <code>StarterApi.cs</code>.</li>
+</ul>
+<p>The half's project does not set <code>IsTrimmable</code>: the app's partial trimming then keeps the half whole, the classes the manifest names among them. A half that sets it keeps its contribution classes itself.</p>
+<h2 id="the-plugin-class">The plugin class</h2>
+<p><code>StarterAdminPlugin.cs</code>:</p>
+<pre><code class="lang-csharp">// The admin finds the half by this attribute when it loads the assembly.
+[assembly: FluentCmsAdminPlugin(typeof(StarterAdminPlugin))]
+
+namespace FluentCms_Plugin1.Admin;
+
+[FluentCmsAdminPlugin(Name, Version = &quot;1.0.0&quot;, AdminRange = &quot;[1.0.0,2.0.0)&quot;)]
+public sealed class StarterAdminPlugin : IAdminPlugin
+{
+    public const string Name = &quot;starter-plugin&quot;;
+
+    public const string NotesManage = &quot;starter-plugin.notes.manage&quot;;
+
+    public void Configure(IAdminPluginBuilder admin) =&gt; admin.Services.AddScoped&lt;StarterApi&gt;();
+}
+</code></pre>
+<ul>
+<li><strong>The name</strong> is the server plugin's name, as <code>GET /plugins</code> lists it, so the admin shows the half only in a site where that plugin is enabled. It is lower kebab case, and it may not be a first segment the admin keeps for its own routes: <code>content</code>, <code>settings</code>, <code>account</code>, <code>users</code>, <code>roles</code>, <code>api-keys</code>, <code>members</code>, <code>sites</code>, <code>plugins</code>, <code>jobs</code>, <code>system</code> or <code>authentication</code>.</li>
+<li><strong>The admin range</strong> is the versions of <code>FluentCMS.Admin.Abstractions</code> the half was built for, in NuGet's range notation. The admin compares it with the assembly version of the <code>FluentCMS.Admin.Abstractions</code> it runs, so a pre-release label plays no part. A half whose range does not hold that version is not loaded: the admin leaves it out and lists it on <code>/system/plugins</code>, which the start page links to while there is one. A half whose manifest the admin cannot read, and a second half of the same name, are left out and listed the same way.</li>
+<li><strong><code>Configure</code></strong> runs once, when the assembly is first loaded. The admin's container is built before then, so the services go into a provider of the half, which falls back to the admin's services, <code>IManagementApi</code> among them. A component of the half reaches that provider with <code>IAdminPluginServices.ProviderOf(GetType())</code>, as <code>StarterPage.razor</code> does; an <code>[Inject]</code> property of a service the half registers is refused, since the renderer creates the component from the admin's container. <code>admin.Filters</code> takes the filter operators of the half's field types (<a href="#field-editors-and-list-cells">list cells</a>).</li>
+</ul>
+<h2 id="the-manifest-and-its-test">The manifest and its test</h2>
+<p><code>wwwroot/fluentcms-admin.json</code> is written by hand and ships as a static web asset of the half. It holds the plugin's name, the half's version and admin range, the name of its assembly, and one list per kind of contribution, each entry naming its class by its full name as <code>type</code>. The template's:</p>
+<pre><code class="lang-json">{
+  // Read by the admin before it loads the half, and kept in step with the attributes of the assembly by the manifest test.
+  &quot;manifestVersion&quot;: 1,
+  &quot;name&quot;: &quot;starter-plugin&quot;,
+  &quot;version&quot;: &quot;1.0.0&quot;,
+  &quot;adminRange&quot;: &quot;[1.0.0,2.0.0)&quot;,
+  &quot;assembly&quot;: &quot;FluentCms-Plugin1.Admin&quot;,
+  &quot;pages&quot;: [
+    { &quot;type&quot;: &quot;FluentCms_Plugin1.Admin.StarterPage&quot;, &quot;route&quot;: &quot;/starter-plugin&quot;, &quot;permission&quot;: &quot;starter-plugin.notes.manage&quot;, &quot;allResources&quot;: true }
+  ],
+  &quot;menuItems&quot;: [
+    {
+      &quot;type&quot;: &quot;FluentCms_Plugin1.Admin.StarterPage&quot;,
+      &quot;label&quot;: &quot;Starter.Menu&quot;,
+      &quot;labels&quot;: { &quot;en&quot;: &quot;Notes&quot; },
+      &quot;route&quot;: &quot;/starter-plugin&quot;,
+      &quot;section&quot;: &quot;content&quot;,
+      &quot;icon&quot;: &quot;file-text&quot;,
+      &quot;order&quot;: 100,
+      &quot;permission&quot;: &quot;starter-plugin.notes.manage&quot;,
+      &quot;allResources&quot;: true
+    }
+  ],
+  &quot;settingsPages&quot;: [
+    { &quot;type&quot;: &quot;FluentCms_Plugin1.Admin.StarterSettingsPage&quot;, &quot;area&quot;: &quot;starter-plugin&quot; }
+  ],
+  &quot;widgets&quot;: [
+    { &quot;type&quot;: &quot;FluentCms_Plugin1.Admin.StarterWidget&quot;, &quot;title&quot;: &quot;Starter.Widget.Title&quot;, &quot;size&quot;: &quot;small&quot;, &quot;permission&quot;: &quot;starter-plugin.notes.manage&quot; }
+  ]
+}
+</code></pre>
+<p>The file may hold comments and trailing commas. The lists are <code>pages</code>, <code>menuItems</code>, <code>settingsPages</code>, <code>fieldEditors</code>, <code>listCells</code>, <code>bulkActions</code>, <code>fieldActions</code>, <code>widgets</code> and <code>services</code>; a list the half does not use is left out. Sections and sizes are written by name in lower case. The sample half's <code>wwwroot/fluentcms-admin.json</code> has an entry of every list.</p>
+<p>The manifest test, <code>StarterAdminManifestTests.cs</code>, holds the file and the attributes together:</p>
+<pre><code class="lang-csharp">[Fact]
+public void TheManifestMatchesTheAttributesOfTheHalf() =&gt;
+    AdminPluginManifestCheck.VerifyFile(typeof(StarterAdminPlugin).Assembly, Path.Combine(AppContext.BaseDirectory, AdminPluginManifest.FileName));
+</code></pre>
+<p>The test project copies the manifest to its output (<code>&lt;None Include=&quot;../../src/FluentCms-Plugin1.Admin/wwwroot/fluentcms-admin.json&quot; Link=&quot;fluentcms-admin.json&quot; CopyToOutputDirectory=&quot;PreserveNewest&quot; /&gt;</code>). <code>VerifyFile</code> fails with one sentence per difference: a contribution missing from the file or from the assembly, one whose route, field type, permission or other member differs, and a declaration the admin could not use, such as an <code>[AdminPage]</code> without its <code>@page</code>, a route outside <code>/{plugin}</code>, a reserved name, an admin range that is no range, an action that does not derive from its base class, a contribution declared twice, or a menu item without a text for a culture the half has resources in. Change the file in the same change as the attributes, and run the test.</p>
+<h2 id="contributions">Contributions</h2>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Attribute</th>
+<th>Derives from</th>
+<th>List of the manifest</th>
+<th>Shown</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Page</td>
+<td><code>[AdminPage(route)]</code> with <code>@page</code></td>
+<td><code>ComponentBase</code></td>
+<td><code>pages</code></td>
+<td>at its route</td>
+<td><code>StarterPage.razor</code></td>
+</tr>
+<tr>
+<td>Menu item</td>
+<td><code>[AdminMenuItem(label)]</code> on its page</td>
+<td></td>
+<td><code>menuItems</code></td>
+<td>in the sidebar</td>
+<td><code>StarterPage.razor</code></td>
+</tr>
+<tr>
+<td>Settings page</td>
+<td><code>[SettingsPage(area)]</code></td>
+<td><code>ComponentBase</code></td>
+<td><code>settingsPages</code></td>
+<td>at <code>/settings/{area}</code>, in place of the generated page</td>
+<td><code>StarterSettingsPage.razor</code></td>
+</tr>
+<tr>
+<td>Field editor</td>
+<td><code>[FieldEditor(fieldType)]</code></td>
+<td><code>FieldEditorBase</code></td>
+<td><code>fieldEditors</code></td>
+<td>in the form, for a field of that type</td>
+<td><code>RatingEditor.razor</code> of the sample</td>
+</tr>
+<tr>
+<td>List cell</td>
+<td><code>[ListCell(fieldType)]</code></td>
+<td><code>ListCellBase</code></td>
+<td><code>listCells</code></td>
+<td>in the list, for a column of that type</td>
+<td><code>RatingCell.razor</code> of the sample</td>
+</tr>
+<tr>
+<td>Bulk action</td>
+<td><code>[BulkAction(name)]</code></td>
+<td><code>BulkActionBase</code></td>
+<td><code>bulkActions</code></td>
+<td>in the bulk actions of a list of its content types</td>
+<td><code>ApproveAllAction</code> in <code>ReviewActions.cs</code></td>
+</tr>
+<tr>
+<td>Field action</td>
+<td><code>[FieldAction(name)]</code></td>
+<td><code>FieldActionBase</code></td>
+<td><code>fieldActions</code></td>
+<td>under a field of its field types in the form</td>
+<td><code>ShoutAction</code> in <code>ReviewActions.cs</code></td>
+</tr>
+<tr>
+<td>Dashboard widget</td>
+<td><code>[DashboardWidget(title)]</code></td>
+<td><code>ComponentBase</code></td>
+<td><code>widgets</code></td>
+<td>on the home page</td>
+<td><code>StarterWidget.razor</code></td>
+</tr>
+<tr>
+<td>Service for other halves</td>
+<td><code>[AdminService(serviceType)]</code></td>
+<td>the service's interface</td>
+<td><code>services</code></td>
+<td>to <code>IAdminPluginServices.FindAsync</code></td>
+<td><code>SampleMediaPicker</code> in <code>ReviewActions.cs</code></td>
+</tr>
+</tbody>
+</table>
+<p>The template has a page, a menu item, a settings page and a widget; the other kinds are in the sample half, whose components show what the declaration needs and little more. Every contribution shows only in a site where the server plugin is enabled, and only to a user who holds the permission it declares. The server checks every call again.</p>
+<h3 id="pages-and-menu-items">Pages and menu items</h3>
+<p><code>StarterPage.razor</code>:</p>
+<pre><code class="lang-razor">@page &quot;/starter-plugin&quot;
+@attribute [AdminPage(&quot;/starter-plugin&quot;, Permission = StarterAdminPlugin.NotesManage, AllResources = true)]
+@attribute [AdminMenuItem(&quot;Starter.Menu&quot;, Section = AdminSection.Content, Icon = &quot;file-text&quot;, Order = 100)]
+@inject IAdminPluginServices Plugins
+@inject IStringLocalizer&lt;StarterAdminResources&gt; Text
+</code></pre>
+<ul>
+<li>A page carries its route twice: <code>@page</code> for the router and <code>[AdminPage]</code> for the manifest. The route is <code>/{plugin}</code> or below it, and its last segment has no dot, since a host takes a last segment with a dot for a file. A page may have several routes, each with its permission, as <code>ReviewPage.razor</code> of the sample has <code>/reviews/{Id:guid}</code> and <code>/reviews/new</code>.</li>
+<li>The admin loads the half when the first segment of an address is the plugin's name, the plugin is enabled in the site, and the user holds the permission of the page whose route matches. Otherwise the address answers the not-found page, or a no-access state for a missing permission, and nothing is fetched.</li>
+<li><code>AllResources = true</code> asks for the permission with no limit to resources, since the starter's calls refuse a grant limited to some (see <a href="#access-for-the-site-and-for-the-instance">Access for the site and for the instance</a>).</li>
+<li>A menu item is declared on its page, links to it and takes its permission. <code>Section</code> is <code>Content</code>, <code>Media</code>, <code>Administration</code> or <code>Settings</code>, and <code>Order</code> its place among the section's items, then its label. <code>Icon</code> names a member of the component library's <code>FlIcons</code>, in PascalCase or in kebab case, such as <code>FileText</code> or <code>file-text</code>, which the manifest keeps; the sidebar and the command palette draw it, and a name the library does not have, or none, shows the icon of the section. An action's <code>Icon</code> is named the same way.</li>
+<li>The label is a key of the half's resources, but the sidebar shows the item before the half is loaded, so the manifest carries its texts by culture name in <code>labels</code>: the sidebar shows the interface culture's, else its parent's, else <code>en</code>'s, which every item has.</li>
+<li>The breadcrumbs name a page by its menu item's label under the item's section, and a page without an item not at all. A page names itself with <code>Title</code>, and the pages of one subject name their group with <code>Group</code>, both keys of the half's resources:
+<ul>
+<li>the breadcrumbs then read section › group › page, such as &quot;Administration › MCP › Prompts&quot;, where the section is that of the group's first menu item, and the group links to the group's first item the user may open, unless that item is the page shown;</li>
+<li>a name equal to the one before it is named once, so the media pages read &quot;Media&quot; and &quot;Media › Image presets&quot;;</li>
+<li>the manifest carries <code>title</code> and <code>group</code> on the page with their texts in <code>titleLabels</code> and <code>groupLabels</code>, chosen by culture as <code>labels</code> are, and the manifest test asks for them as for a menu item's.</li>
+</ul>
+</li>
+</ul>
+<h3 id="settings-pages">Settings pages</h3>
+<p><code>StarterSettingsPage.razor</code> declares <code>[SettingsPage(StarterAdminPlugin.Name)]</code>: the settings area the server half registers, <code>starter-plugin</code>. The settings page of that area, at <code>/settings/starter-plugin</code>, then shows the half's page in place of the form the admin generates from the area's schema, while the plugin is enabled and the user holds <code>settings.starter-plugin.manage</code>. Only the area's own plugin replaces its page. The page reads and saves the area through the Management API with the version as <code>If-Match</code>, as <code>StarterApi.SaveSettingsAsync</code> does.</p>
+<h3 id="field-editors-and-list-cells">Field editors and list cells</h3>
+<p>A field editor edits a field of a field type the server half registers, in the generated form. <code>RatingEditor.razor</code> of the sample:</p>
+<pre><code class="lang-razor">@inherits FieldEditorBase
+@attribute [FieldEditor(&quot;rating&quot;)]
+
+&lt;span&gt;@Label: @Value&lt;/span&gt;
+</code></pre>
+<p><code>FieldEditorBase</code> of <code>FluentCMS.Admin.Fields</code> gives the editor the field's description (<code>Field</code>), its value as JSON (<code>Value</code>), its errors, <code>ReadOnly</code>, <code>Required</code>, the content locale and its text direction (<code>ContentLocale</code>, <code>TextDirection</code>), the values of the other fields (<code>Document</code>) and <code>OnBlur</code>. The editor raises a change with <code>ChangeAsync</code>. It may override <code>FocusAsync</code>, which the form calls for the first field with an error, and <code>FlushAsync</code>, which the form calls before a save, for an editor that holds a change back. The manifest names it in <code>fieldEditors</code>, with <code>fieldType</code>. A field type without an editor shows its JSON read-only.</p>
+<p>The form also cascades what it knows of the field, <code>FieldEditorBase.Parts</code>, null outside a form. An editor draws <code>Parts.Class</code> as the class of its field's root, gives its control the id <code>Parts.Id</code>, which the summary of problems links to, draws <code>Parts.Mark</code> after the label's text and <code>Parts.Actions</code> in a cluster (<code>fl-cluster</code>) after the help. <code>FlField</code> takes the actions as <code>Actions</code>, and a mark as an icon and its text (<code>Mark</code> and <code>MarkText</code>), so an editor on <code>FlField</code> passes its own icon and text when <code>Parts.Mark</code> is set. An editor that renders other editors never passes its own parts on.</p>
+<p>A <code>[FieldEditor]</code> for a core field type, such as <code>text</code> or <code>date</code>, is allowed: it takes the place of the admin's own editor of that type in every form of a site where the plugin is enabled, not only beside it. Where the plugin is disabled, and while the half is not loaded or when it fails to load, the core editor edits the type. A <code>[ListCell]</code> for a core field type takes the core cell's place in the same way, and the core cell stays the fallback; so do the filters of a core type that the half names again in <code>Configure</code>.</p>
+<p>A list cell shows the value of such a field in a list. <code>RatingCell.razor</code> of the sample derives from <code>ListCellBase</code> of <code>FluentCMS.Admin.Lists</code>, which gives it <code>Field</code> and <code>Entry</code>, and <code>Value</code>; <code>[ListCell(fieldType, Populate = true)]</code> asks the list to read the field populated, for a type the server populates as a reference. The filter operators of the type are registered in <code>Configure</code>, as <code>ReviewsAdminPlugin.cs</code> of the sample does:</p>
+<pre><code class="lang-csharp">admin.Filters.Add(&quot;rating&quot;, FilterOperand.WholeNumber, FilterOperator.Equal, FilterOperator.GreaterThan);
+</code></pre>
+<p>The form and the list load the half when they open with a field of its type. The template's <code>_Imports.razor</code> has neither namespace; add <code>@using FluentCMS.Admin.Fields</code> and <code>@using FluentCMS.Admin.Lists</code> to it, as the sample's has.</p>
+<h3 id="actions">Actions</h3>
+<p>The two kinds of action are plain classes of <code>FluentCMS.Admin.Actions</code>, which the half's provider creates, so their constructors take the half's services, as <code>ApproveAllAction(ReviewsApi api)</code> does. Each has a <code>Label</code>, an optional <code>Icon</code> and a <code>ConfirmationText</code>; the targets and the permission are on the attribute, since the admin needs them before the half loads. <code>ContentTypes</code> or <code>FieldTypes</code> left empty means every type.</p>
+<ul>
+<li><strong>A bulk action</strong> (<code>ApproveAllAction</code>) is offered among the bulk actions of a list of its content types, and runs on the selected entries with a <code>BulkActionContext</code>, reporting each entry to the <code>IBulkProgress</code> it is given.</li>
+<li><strong>A field action</strong> (<code>ShoutAction</code>) is offered under a field of its field types, through a button &quot;Actions&quot; under the editor, while the user may change the field. <code>RunAsync</code> answers a <code>FieldActionResult</code>: <code>Unchanged</code>, <code>Replace(value)</code>, which goes into the draft as an unsaved change, or <code>ReplaceIn(locale, value)</code>, which the form takes into the draft of another locale of the entry: it moves there, asking first when it has unsaved changes, and holds the value as an unsaved change of that locale, while the locale it showed keeps its value. A value for another locale is refused beside the field when the locale is not enabled in the site, is the one shown, or is one where the user may not change the field; when the entry is not created yet; when the type is not localized; and in a side panel, which never moves to another locale. <code>FieldActionContext</code> says each of these beforehand: <code>ContentLocale</code> is null for a type that is not localized, <code>EntryId</code> is null for a new entry, and <code>InSidePanel</code> is set in a side panel, so an action that answers <code>ReplaceIn</code> need not be offered there, as Translate of the AI half is not. <code>FieldsFrom</code> names a read of the Management API whose answer says which fields of those types the action is offered on, such as <code>ai/fields#fields</code>, so that the form needs no load of the half to know.</li>
+</ul>
+<p>A half has no action on one entry: the contract had one, which no view drew, and it was taken out before the packages are released (#3610).</p>
+<h3 id="dashboard-widgets">Dashboard widgets</h3>
+<p><code>StarterWidget.razor</code>:</p>
+<pre><code class="lang-razor">@attribute [DashboardWidget(&quot;Starter.Widget.Title&quot;, Size = WidgetSize.Small, Permission = StarterAdminPlugin.NotesManage)]
+</code></pre>
+<p>The home page shows the widgets of the enabled halves after its own tiles, by the plugin's name and then in the order of the manifest. <code>Size</code> is <code>Small</code>, <code>Medium</code> or <code>Wide</code>: one column, two, or the whole row. A widget shows to a user who holds its <code>Permission</code> and has its <code>Role</code>, for each that is set, as <code>LatestReviewsWidget.razor</code> of the sample sets both. Only a widget that shows loads its half. The widget draws its own title, an <code>FlCard</code> with its <code>Title</code> from the half's resources, and keeps a failure in its tile, as the template's does.</p>
+<h3 id="services-for-other-halves">Services for other halves</h3>
+<p><code>SampleMediaPicker</code> in <code>ReviewActions.cs</code> of the sample:</p>
+<pre><code class="lang-csharp">[AdminService(typeof(IMediaPicker))]
+public sealed class SampleMediaPicker : IMediaPicker
+</code></pre>
+<p>The manifest names it in <code>services</code>, with <code>type</code> and the full name of the interface as <code>service</code>. Another half asks for the service with <code>IAdminPluginServices.FindAsync&lt;IMediaPicker&gt;()</code>, which loads the enabled half that provides it and answers its instance, or null when no enabled half does. The interface is in <code>FluentCMS.Admin.Abstractions</code>, so the half that asks names it without a reference to the half that provides it. The media half provides <code>IMediaPicker</code> this way.</p>
+<h2 id="what-the-admin-gives-a-component">What the admin gives a component</h2>
+<p>A component of a half injects these services of the admin, all in <code>FluentCMS.Admin.Abstractions</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Gives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>IManagementApi</code></td>
+<td>the admin's client of the Management API, already set to the site and the content locale, with the user's token and the wait on a 429. An <code>ApiRequest</code> carries its <code>IfMatch</code> and <code>IdempotencyKey</code>, an answer its <code>EntityTag</code>, and a refused call throws <code>ApiProblemException</code> with the <code>ApiProblem</code></td>
+</tr>
+<tr>
+<td><code>IManagementEvents</code></td>
+<td>a request whose answer is <code>text/event-stream</code>, read event by event through the same client</td>
+</tr>
+<tr>
+<td><code>IAdminContext</code></td>
+<td>the user, the site, the content locale and the user's access, with a <code>Changed</code> event and <code>ReadSitesAsync</code></td>
+</tr>
+<tr>
+<td><code>IAdminAccess</code></td>
+<td><code>Allows(permission)</code> in the site, <code>AllowsForInstance(permission)</code> for the instance, <code>AllowsForSomeResources(permission)</code> for a grant that may be limited to resources, and <code>ForType(type)</code> for a content type</td>
+</tr>
+<tr>
+<td><code>IAdminFormats</code></td>
+<td>the user's time zone, and a date, a time, a moment and a number formatted in the user's formats</td>
+</tr>
+<tr>
+<td><code>IAdminSchema</code></td>
+<td>the schema of the site, and <code>TypeLabel(type)</code>, a content type's name as the sidebar shows it: the app's <code>ContentType.{name}</code> text, which the half's own resources do not hold, else its display name, else its name as words</td>
+</tr>
+<tr>
+<td><code>IAnnouncer</code></td>
+<td>a message for the shell's polite or assertive live region</td>
+</tr>
+<tr>
+<td><code>IAdminOverlays</code></td>
+<td>a dialog or another overlay shown over the page</td>
+</tr>
+<tr>
+<td><code>IBulkProgressService</code></td>
+<td>the progress of a long task of a page; <code>Start</code> throws while another run reads or sends, and an item's <code>BulkItemResult.Label</code> names it in the results</td>
+</tr>
+<tr>
+<td><code>IRelationPicker</code></td>
+<td>the admin's picker of entries</td>
+</tr>
+<tr>
+<td><code>IFormDraftStore</code></td>
+<td>the unsaved forms, kept across the end of a session</td>
+</tr>
+<tr>
+<td><code>IAdminPluginServices</code></td>
+<td>the provider of a loaded half, and the services of other halves</td>
+</tr>
+<tr>
+<td><code>AdminConfiguration</code></td>
+<td>the admin's <code>config.json</code> (<a href="admin-configuration.html#configjson">admin configuration</a>)</td>
+</tr>
+</tbody>
+</table>
+<p><code>IStringLocalizer&lt;T&gt;</code> reads the half's own resources, and the <code>Fl*</code> components draw the page. A page that shows a moment formats it with <code>IAdminFormats</code>, in the user's time zone, as <code>ReviewPage.razor</code> of the sample does. The admin gives no service of its own to a half that the contract does not name.</p>
+<h2 id="access-for-the-site-and-for-the-instance">Access for the site and for the instance</h2>
+<p>A permission is held in a site by default: <code>Permission</code> of a page, a menu item, an action or a widget is checked against the user's access in the current site, which <code>IAdminAccess.Allows</code> answers. A permission the server checks for the instance only, such as one of a page that manages something every site shares, is declared with <code>InstanceOnly = true</code> on <code>[AdminPage]</code>; the manifest carries <code>instanceOnly</code> on the page and on its menu item, and the sidebar and the route ask <code>IAdminAccess.AllowsForInstance</code>. An instance-only page needs a permission, and the manifest test names one that has none. A page without a permission that is not instance-only shows to every signed-in user of a site where the plugin is enabled.</p>
+<p>A grant may be limited to some of the plugin's resources, as a role may hold <code>media.upload</code> for some media folders only. The user's access lists such a permission apart and does not say which resources the grant names, so <code>IAdminAccess.Allows</code> answers false for it and <code>IAdminAccess.AllowsForSomeResources</code> true. The shell shows a page, a menu item, a widget or an action that is not instance-only when the user holds its permission for some resources at least. A page whose calls refuse a grant limited to resources, which is every page whose server half does not ask which resources a grant reaches, declares <code>AllResources = true</code> on <code>[AdminPage]</code>: the manifest carries <code>allResources</code> on the page and on its menu item, the sidebar and the route then ask <code>IAdminAccess.Allows</code>, and a caller with a limited grant sees neither the item nor the page in place of a page that answers 403. It needs a permission, and the manifest test names one that has none; the starter half of <code>dotnet new fluentcms-plugin</code> sets it. A control of your own whose calls your server half narrows resource by resource asks <code>AllowsForSomeResources</code> too, and shows what each call answers. A content permission is asked of <code>ForType(type)</code>, whose <code>Create</code>, <code>Publish</code> and the rest say what the user may do with the entries of that type in the content locale.</p>
+<p>The admin hides what the user may not use; the server half still checks every call, since a hidden button is no guard.</p>
+<h2 id="use-the-half-in-an-admin-app">Use the half in an admin app</h2>
+<p>The prebuilt admin holds the first-party halves only, so a plugin's own half runs in an admin app of your own, made with <code>dotnet new fluentcms-admin</code>. Reference the half's project or its package from the app, and list its assembly as lazy:</p>
+<pre><code class="lang-xml">&lt;ItemGroup&gt;
+  &lt;ProjectReference Include=&quot;../Acme.Reviews/src/Acme.Reviews.Admin/Acme.Reviews.Admin.csproj&quot; /&gt;
+  &lt;BlazorWebAssemblyLazyLoad Include=&quot;Acme.Reviews.Admin.wasm&quot; /&gt;
+&lt;/ItemGroup&gt;
+</code></pre>
+<p>The app's build writes the <code>fluentcms-admin.json</code> of every half it references into <code>fluentcms-admin.plugins.json</code>, which the admin reads at start with one request, and stops when a half is not listed as lazy, naming the line to add. The first download then holds no part of the half; the browser fetches it the first time one of its contributions is used, once per page load. The <a href="templates/fluentcms-admin/README.html#add-an-admin-half-of-your-own">template's README</a> has the rest, and how to serve the app.</p>
+<p>A half that fails to load gives an error state with a retry. A component that the admin cannot create, such as one with an <code>[Inject]</code> property of a service the admin does not have, shows an error in its place, and the rest of the admin keeps working.</p>
+<h2 id="versions">Versions</h2>
+<p>The half's package has a version of its own, the <code>Version</code> of <code>[FluentCmsAdminPlugin]</code> and <code>version</code> of the manifest. <code>AdminRange</code> says which versions of the contract it runs on: <code>FluentCMS.Admin.Abstractions</code> follows semantic versioning from 1.0.0 on, so a range of one major version, such as <code>[1.0.0,2.0.0)</code>, holds every admin of that major version. A preview of the packages may break the contract between previews, and every preview of 1.0.0 has the assembly version 1.0.0, which the range is compared with, so an admin loads a half built against another preview: build the half again for each preview. The other admin packages are a preview without that promise (<a href="releasing.html#the-admin-packages">releasing</a>), and <code>FluentCMS.Components</code> has versions of its own, which <code>AdminRange</code> does not cover.</p>
+<h2 id="the-halfs-records-and-the-openapi-document">The half's records and the OpenAPI document</h2>
+<p>The half's records are its own, such as <code>StarterNote</code> and <code>StarterSettingsValue</code> in <code>StarterApi.cs</code>, read from the server half's endpoints through <code>IManagementApi</code>. Nothing holds them to the server half's answers but the half's own tests, since the half never references the server half. The first-party halves are held to the reference host's OpenAPI document by the API tests of this repository, <code>admin/tests/FluentCMS.Admin.ApiTests</code>: <code>OpenApiContractTests</code> checks that every member a record reads is in the schema of the answer it reads and that every member it requires the schema requires too, and each half's tests check its records the same way, as <code>TheRecordsOfTheHalfMatchTheOpenApiDocument</code> in <code>WebhooksTests.cs</code>. The template has no such test; a team's host serves the same document at <code>/openapi/v1.json</code> in Development (<a href="host-configuration.html#openapi-and-the-scalar-ui">OpenAPI</a>), with the plugin's Management routes in it.</p>
+<h2 id="resources-and-menu-texts">Resources and menu texts</h2>
+<p>The half's texts are in <code>.resx</code> files beside its code, such as <code>StarterAdminResources.resx</code> with its marker class <code>StarterAdminResources</code>, read through <code>IStringLocalizer&lt;StarterAdminResources&gt;</code>. The keys of the menu item's label and the widget's title are keys of these resources too.</p>
+<p>A translation of the half adds a file per culture beside the neutral one, such as <code>ReviewsResources.fr.resx</code> of the sample, which the build makes a satellite assembly. The menu item then needs a text of that culture, or of a parent of it other than <code>en</code>, in its <code>labels</code>, since the sidebar shows it before the half loads: the sample's manifest has <code>&quot;labels&quot;: { &quot;en&quot;: &quot;Reviews&quot;, &quot;fr&quot;: &quot;Avis&quot; }</code>, and its manifest test fails without <code>fr</code>. <a href="admin-translating.html">Translating the admin</a> has the rules of the files.</p>
+<h2 id="field-editors-and-accessibility">Field editors and accessibility</h2>
+<p>The admin's target is WCAG 2.2 AA, and a field editor of a half sits in the admin's forms among the admin's own. An editor that users see meets the rules of the admin's own editors, such as <code>admin/src/FluentCMS.Admin/Fields/TextFieldEditor.razor</code>. That editor draws its field through <code>FieldFrame</code>, a part of <code>FluentCMS.Admin</code>, not of the contract, so a half draws the library's parts itself:</p>
+<ul>
+<li><strong>Draw the library's field and input</strong>, an <code>FlField</code> around an <code>FlTextInput</code>, <code>FlNumberInput</code> or <code>FlSelect</code>, and give the field <code>Label</code>, <code>Help</code>, <code>Error</code> (from <code>ErrorText</code>) and <code>Required</code>, and the input <code>ReadOnly</code>. The field wires its label, error and help to the library's own control, and a read-only input stays in the tab order.</li>
+<li><strong>Set the language and direction of the value</strong>, <code>Lang</code> from <code>ContentLocale</code> and <code>Dir</code> from <code>TextDirection</code>, so that the value is in the content locale while the label stays in the interface's language and direction. A value that is not text in a language, such as an email address, stays left to right.</li>
+<li><strong>Override <code>FocusAsync</code></strong> to move focus to the input, so that the form can take the user to the first field with an error.</li>
+<li><strong>Raise <code>OnBlur</code></strong> when focus leaves the input, so that the form can check the field as the user leaves it.</li>
+<li><strong>Work by keyboard alone</strong>, with a visible focus and targets of at least 24 by 24 CSS pixels, and give a dragged interaction another way.</li>
+<li><strong>Put every text in the resources</strong>, so that it is translated with the half.</li>
+</ul>
+<p>The library's field wires only the library's own controls, so an editor with a native input of its own sets <code>aria-describedby</code> and <code>aria-invalid</code> on it itself. <a href="admin-accessibility.html">Accessibility of the admin</a> says what is checked and what is not, and holds the script of the screen reader pass, whose steps a half's page can follow.</p>
+<h2 id="what-a-half-cannot-do">What a half cannot do</h2>
+<ul>
+<li><strong>Add services to the admin's container.</strong> The container is built before the half loads; the half's services are in its own provider, reached through <code>IAdminPluginServices</code>.</li>
+<li><strong>Add script to the page.</strong> The admin offers no slot for script, and the page's <code>Content-Security-Policy</code> allows scripts of the admin's own origin only. A component may use JavaScript interop with a module of its own package.</li>
+<li><strong>Call another origin.</strong> The page's <code>connect-src</code> allows the admin's own origin, the API and the authority. The half reaches the server through the Management API, which is where the server half's endpoints are.</li>
+<li><strong>Extend the rich text editor</strong>, or replace the admin's own pages. A settings page replaces only the generated page of its own plugin's area.</li>
+<li><strong>Use routes outside <code>/{plugin}</code></strong>, or a last segment with a dot.</li>
+<li><strong>Show anything in a site where its plugin is disabled</strong>, or to a user without the permission it declares. The half is not even loaded there.</li>
+</ul>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/admin-plugins.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

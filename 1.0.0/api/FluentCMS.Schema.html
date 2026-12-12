@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Namespace FluentCMS.Schema | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Namespace FluentCMS.Schema | FluentCMS ">
+      
+      
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="FluentCMS.Schema">
+
+  <h1 id="FluentCMS_Schema" data-uid="FluentCMS.Schema" class="text-break">Namespace FluentCMS.Schema</h1>
+  <div class="markdown level0 summary"></div>
+  <div class="markdown level0 conceptual"></div>
+  <div class="markdown level0 remarks"></div>
+
+    <h3 id="classes">
+Classes
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.BlockAttribute.html">BlockAttribute</a></dt>
+      <dd><p>Marks a class as a block: a member of the union of a blocks field. Its name is the block's <code>type</code> in the API.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.BlockList.html">BlockList</a></dt>
+      <dd><p>An ordered, immutable list of blocks. Each block is an instance of a class marked as a block type.
+Two lists are equal when their blocks are equal, in order, by <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object)">Equals(object)</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.BlocksAttribute.html">BlocksAttribute</a></dt>
+      <dd><p>Marks a <code>BlockList</code> property as a blocks field and names the block classes it accepts.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.BooleanAttribute.html">BooleanAttribute</a></dt>
+      <dd><p>Marks a property as a true or false field.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.CollectionAttribute.html">CollectionAttribute</a></dt>
+      <dd><p>Marks a class that derives from <a class="xref" href="FluentCMS.Schema.ContentItem.html">ContentItem</a> as a collection: a content type with many entries.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.ComponentAttribute.html">ComponentAttribute</a></dt>
+      <dd><p>On a class, marks it as a component: a reusable group of fields. On a property, marks it as a component
+field whose type is such a class, or a list of it for a repeatable component.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.Condition.html">Condition</a></dt>
+      <dd><p>A condition on the values of the sibling fields of an entry, used by <a class="xref" href="FluentCMS.Schema.VisibleWhenAttribute.html">VisibleWhenAttribute</a>
+and <a class="xref" href="FluentCMS.Schema.RequiredWhenAttribute.html">RequiredWhenAttribute</a>. It is data, not code, so it can be serialised into the schema
+and evaluated by the admin and by agents. Values are stored as strings, booleans, whole numbers, decimals
+or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a>; an enum member is stored as its camelCase name, as a select field stores it.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.ConditionDescription.html">ConditionDescription</a></dt>
+      <dd><p>A <a class="xref" href="FluentCMS.Schema.Condition.html">Condition</a> as data a client can evaluate against the sibling fields of an entry. Values are strings,
+booleans, numbers or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a>; an enum member is its camelCase name, as a select field stores it.
+A field that holds a list, such as a multiple select, equals a value it contains, and an empty list equals
+<a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a>, for <code>Equal</code> and <code>In</code> alike, so <code>In</code> holds when the list shares a value with
+<a class="xref" href="FluentCMS.Schema.ConditionDescription.html#FluentCMS_Schema_ConditionDescription_Values">Values</a>. A field the entry does not have is <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a>. The server evaluates conditions this way.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.ConditionField.html">ConditionField</a></dt>
+      <dd><p>A field named in a <a class="xref" href="FluentCMS.Schema.Condition.html">Condition</a>; its methods complete the condition.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.ContentItem.html">ContentItem</a></dt>
+      <dd><p>Base class of every content type. It carries the system fields; the engine sets them.
+The names of the system fields are reserved, see <a class="xref" href="FluentCMS.Schema.ContentItem.html#FluentCMS_Schema_ContentItem_ReservedFieldNames">ReservedFieldNames</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.DateAttribute.html">DateAttribute</a></dt>
+      <dd><p>Marks a property as a date field, without a time.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.DateTimeAttribute.html">DateTimeAttribute</a></dt>
+      <dd><p>Marks a property as a date and time field.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.DecimalAttribute.html">DecimalAttribute</a></dt>
+      <dd><p>Marks a property as a decimal number field.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.DefaultValueAttribute.html">DefaultValueAttribute</a></dt>
+      <dd><p>Sets the value a new entry starts with.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.DisplayAttribute.html">DisplayAttribute</a></dt>
+      <dd><p>Gives the admin hints for presenting a field. They do not affect storage.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.EmailAttribute.html">EmailAttribute</a></dt>
+      <dd><p>Marks a property as an email address field.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.FieldAttribute.html">FieldAttribute</a></dt>
+      <dd><p>The base of the attributes that turn a property into a field. A property has exactly one of them. A field
+type that a plugin adds derives from it and passes the name it registers.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.FieldDisplay.html">FieldDisplay</a></dt>
+      <dd><p>Hints that tell the admin how to present a field. They do not affect storage.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.FieldDisplayDescription.html">FieldDisplayDescription</a></dt>
+      <dd><p>A <a class="xref" href="FluentCMS.Schema.FieldDisplay.html">FieldDisplay</a> as plain data.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.FieldRelation.html">FieldRelation</a></dt>
+      <dd><p>The target of a relation field.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.FieldRelationDescription.html">FieldRelationDescription</a></dt>
+      <dd><p>A <a class="xref" href="FluentCMS.Schema.FieldRelation.html">FieldRelation</a> as plain data.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.FieldSettingDescriptor.html">FieldSettingDescriptor</a></dt>
+      <dd><p>A setting that a field type accepts in <a class="xref" href="FluentCMS.Schema.SchemaField.html#FluentCMS_Schema_SchemaField_Settings">Settings</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.FieldSettings.html">FieldSettings</a></dt>
+      <dd><p>The keys of <a class="xref" href="FluentCMS.Schema.SchemaField.html#FluentCMS_Schema_SchemaField_Settings">Settings</a> that the built-in field types and the media field use.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.FieldValidationDescription.html">FieldValidationDescription</a></dt>
+      <dd><p>The declarative rules of a <a class="xref" href="FluentCMS.Schema.SchemaField.html">SchemaField</a>. A select's allowed values are its <code>options</code> setting.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.FormerNamesAttribute.html">FormerNamesAttribute</a></dt>
+      <dd><p>Records the earlier names of a property, so that a rename is not taken for a drop and an add.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.HiddenAttribute.html">HiddenAttribute</a></dt>
+      <dd><p>Leaves the field out of responses and forms.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.IndexedAttribute.html">IndexedAttribute</a></dt>
+      <dd><p>Gives the field a database index.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.IntegerAttribute.html">IntegerAttribute</a></dt>
+      <dd><p>Marks a property as a whole number field.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.JsonAttribute.html">JsonAttribute</a></dt>
+      <dd><p>Marks a property as a field that holds any JSON document.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.LengthAttribute.html">LengthAttribute</a></dt>
+      <dd><p>Limits the number of characters of a text field.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.LocalizableAttribute.html">LocalizableAttribute</a></dt>
+      <dd><p>Gives the field a value per locale. The type must be localized.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.LongTextAttribute.html">LongTextAttribute</a></dt>
+      <dd><p>Marks a property as a long text field: plain text without a short length limit.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.MediaAttribute.html">MediaAttribute</a></dt>
+      <dd><p>Marks a property as a media field, which holds a reference to one or more media assets.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.RangeAttribute.html">RangeAttribute</a></dt>
+      <dd><p>Limits the value of a number field. Use an infinity for a bound that is not set.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.ReadOnlyAttribute.html">ReadOnlyAttribute</a></dt>
+      <dd><p>Makes the field read-only for clients.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.RefList.html">RefList</a></dt>
+      <dd><p>Builds <a class="xref" href="FluentCMS.Schema.RefList-1.html">RefList&lt;T&gt;</a> from collection expressions.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.RefList-1.html">RefList&lt;T&gt;</a></dt>
+      <dd><p>An ordered, immutable list of references to entries of content type <code class="typeparamref">T</code>.
+Two lists are equal when they hold the same ids in the same order.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.RegularExpressionAttribute.html">RegularExpressionAttribute</a></dt>
+      <dd><p>Requires the value of a text field to match a regular expression. The pattern may match anywhere in the value,
+as an OpenAPI <code>pattern</code> does, so anchor it with <code>^</code> and <code>$</code> to match the whole value.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.RelationAttribute.html">RelationAttribute</a></dt>
+      <dd><p>Marks a property of type <code>Ref&lt;T&gt;</code> or <code>RefList&lt;T&gt;</code> as a relation to a collection or singleton.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.RequiredAttribute.html">RequiredAttribute</a></dt>
+      <dd><p>Requires a value to publish. A draft can be saved without one.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.RequiredWhenAttribute.html">RequiredWhenAttribute</a></dt>
+      <dd><p>Requires a value to publish while a condition holds.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.ReverseRelation.html">ReverseRelation</a></dt>
+      <dd><p>The reverse side of a relation: the entries of another type that point to an entry of this one.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.ReverseRelationDescription.html">ReverseRelationDescription</a></dt>
+      <dd><p>A <a class="xref" href="FluentCMS.Schema.ReverseRelation.html">ReverseRelation</a> as plain data.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.RichText.html">RichText</a></dt>
+      <dd><p>A rich text value: a ProseMirror document held as JSON text. Two values are equal when their
+JSON text is identical. Parsing and rendering live in the engine.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.RichTextAttribute.html">RichTextAttribute</a></dt>
+      <dd><p>Marks a property as a rich text field.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.RichTextFormats.html">RichTextFormats</a></dt>
+      <dd><p>The names of the formats an <a class="xref" href="FluentCMS.Schema.IRichTextRenderer.html">IRichTextRenderer</a> produces.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.RichTextRenderOptions.html">RichTextRenderOptions</a></dt>
+      <dd><p>Per call settings for <a class="xref" href="FluentCMS.Schema.IRichTextRenderer.html#FluentCMS_Schema_IRichTextRenderer_Render_FluentCMS_Schema_RichText_System_String_FluentCMS_Schema_RichTextRenderOptions_">Render(RichText, string, RichTextRenderOptions?)</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.SchemaDescription.html">SchemaDescription</a></dt>
+      <dd><p>A <a class="xref" href="FluentCMS.Schema.SchemaModel.html">SchemaModel</a> as plain data, for clients such as the admin, type generators and agents. It is what
+<a class="xref" href="FluentCMS.Schema.ISchemaIntrospection.html">ISchemaIntrospection</a> returns and what the Management API serves at <code>/schema</code>, so a client can read
+it back into these records.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.SchemaField.html">SchemaField</a></dt>
+      <dd><p>A field of a <a class="xref" href="FluentCMS.Schema.SchemaType.html">SchemaType</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.SchemaFieldDescription.html">SchemaFieldDescription</a></dt>
+      <dd><p>A <a class="xref" href="FluentCMS.Schema.SchemaField.html">SchemaField</a> as plain data.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.SchemaModel.html">SchemaModel</a></dt>
+      <dd><p>The immutable description of every content type, component and block. The attributes, the fluent builder
+and a <code>schema.json</code> file all produce it. Types are ordered by name and fields by declaration.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.SchemaType.html">SchemaType</a></dt>
+      <dd><p>A collection, singleton, component or block of a <a class="xref" href="FluentCMS.Schema.SchemaModel.html">SchemaModel</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.SchemaTypeDescription.html">SchemaTypeDescription</a></dt>
+      <dd><p>A <a class="xref" href="FluentCMS.Schema.SchemaType.html">SchemaType</a> as plain data.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.SearchableAttribute.html">SearchableAttribute</a></dt>
+      <dd><p>Marks the field for full-text search. Core only stores and describes it; the search index reads it (<a class="xref" href="FluentCMS.Providers.ISearchIndex.html">ISearchIndex</a>).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.SelectAttribute.html">SelectAttribute</a></dt>
+      <dd><p>Marks a property as a select field. The property is an enum, or a list of an enum for a multi select; its
+members are the options. Any other property lists its options in the attribute.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.SingletonAttribute.html">SingletonAttribute</a></dt>
+      <dd><p>Marks a class that derives from <a class="xref" href="FluentCMS.Schema.ContentItem.html">ContentItem</a> as a singleton: a content type with a single entry.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.SlugAttribute.html">SlugAttribute</a></dt>
+      <dd><p>Marks a property as a slug field: lower case letters and digits of any script separated by hyphens, generated from another field unless set by hand.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.TextAttribute.html">TextAttribute</a></dt>
+      <dd><p>Marks a property as a short text field.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.UniqueAttribute.html">UniqueAttribute</a></dt>
+      <dd><p>Requires the value to be unique among published entries.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.UrlAttribute.html">UrlAttribute</a></dt>
+      <dd><p>Marks a property as a URL field.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.VisibleWhenAttribute.html">VisibleWhenAttribute</a></dt>
+      <dd><p>Shows the field only while a condition holds.</p>
+</dd>
+    </dl>
+    <h3 id="structs">
+Structs
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.Ref-1.html">Ref&lt;T&gt;</a></dt>
+      <dd><p>A reference to one entry of content type <code class="typeparamref">T</code>. Equal when the ids are equal.</p>
+</dd>
+    </dl>
+    <h3 id="interfaces">
+Interfaces
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.IFieldBuilder.html">IFieldBuilder</a></dt>
+      <dd><p>Sets the options of one field of a type defined without a class.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.IFieldType.html">IFieldType</a></dt>
+      <dd><p>Describes one field type: the CLR types it maps to, how it is stored, what a query may do with it, which
+settings it accepts, how a raw value becomes the value of the field and how it appears in OpenAPI.
+Rules such as required, length, range, pattern and option membership are not part of a descriptor; the
+validation pipeline applies them.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.IFieldTypeRegistry.html">IFieldTypeRegistry</a></dt>
+      <dd><p>The field types a host knows: the ones core registers and the ones plugins add.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.IRichTextNodeContext.html">IRichTextNodeContext</a></dt>
+      <dd><p>What an <a class="xref" href="FluentCMS.Schema.IRichTextNodeRenderer.html">IRichTextNodeRenderer</a> is given about the node it renders.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.IRichTextNodeRenderer.html">IRichTextNodeRenderer</a></dt>
+      <dd><p>Renders one node type, which lets a plugin add typed inline blocks. A typed inline block is
+matched by its block type name, any other node by its node type, so a renderer registered for
+a built in node type replaces the built in output.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.IRichTextRenderer.html">IRichTextRenderer</a></dt>
+      <dd><p>Renders a <a class="xref" href="FluentCMS.Schema.RichText.html">RichText</a> value into an output format.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.ISchemaBuilder.html">ISchemaBuilder</a></dt>
+      <dd><p>Collects the types of the schema from classes with attributes, from calls that define a type without a class,
+and from <code>schema.json</code> files. All three produce the same <a class="xref" href="FluentCMS.Schema.SchemaModel.html">SchemaModel</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.ISchemaIntrospection.html">ISchemaIntrospection</a></dt>
+      <dd><p>The schema as the principal of the current operation may see it: the content types it may read in the site and locale
+of the operation, without the fields outside its field allow-lists, and the components and blocks that what is left
+uses. A relation to a type it may not read is left out, so that no name of such a type shows. The Management API
+serves this at <code>/schema</code>; outside an operation the caller is the host's own code and sees the whole schema.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.ITypeBuilder.html">ITypeBuilder</a></dt>
+      <dd><p>Declares the fields of a type defined without a class.</p>
+</dd>
+    </dl>
+    <h3 id="enums">
+Enums
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.ConditionOperator.html">ConditionOperator</a></dt>
+      <dd><p>The operation a <a class="xref" href="FluentCMS.Schema.Condition.html">Condition</a> performs.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.ContentScope.html">ContentScope</a></dt>
+      <dd><p>Whether the entries of a content type belong to one site or are shared by all sites.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.FieldSettingKind.html">FieldSettingKind</a></dt>
+      <dd><p>The kind of value a setting of a field type holds.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.FieldStorageKind.html">FieldStorageKind</a></dt>
+      <dd><p>How the value of a field is stored.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Schema.SchemaTypeKind.html">SchemaTypeKind</a></dt>
+      <dd><p>The kind of a <a class="xref" href="FluentCMS.Schema.SchemaType.html">SchemaType</a>.</p>
+</dd>
+    </dl>
+
+
+</article>
+
+        <div class="contribution d-print-none">
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

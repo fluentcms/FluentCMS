@@ -1,0 +1,98 @@
+# FluentCMS
+
+> FluentCMS is a headless CMS for .NET 10. It comes as NuGet packages that you add to an ASP.NET Core host, a reference host image for Docker, and a Blazor WebAssembly admin. Developers define the content model in C# and read content over the Delivery API, editors work in the admin, and AI agents work through an MCP server.
+
+Each link to a page is to its Markdown, beside its HTML (`.html` in place of `.md`). [llms-full.txt](llms-full.txt) holds every page listed here in one file.
+
+## Overview
+
+- [Overview](index.md): FluentCMS is a headless CMS for .NET 10.
+
+## Getting started
+
+- [Getting started](getting-started.md): With the .NET 10 SDK, install the templates and make a host with the Blog sample.
+- [The templates](templates/README.md): The `dotnet new` templates of FluentCMS, a headless CMS for .NET.
+- [The host template](templates/fluentcms/README.md): A FluentCMS API host with the admin, made with the `fluentcms` template of the `FluentCMS.Templates` package.
+- [The admin template](templates/fluentcms-admin/README.md): The FluentCMS admin as a Blazor WebAssembly app of your own, made with the `fluentcms-admin` template of the `FluentCMS.Templates` package.
+- [The plugin template](templates/fluentcms-plugin/README.md): A FluentCMS plugin, its server half and its admin half, made with the `fluentcms-plugin` template of the `FluentCMS.Templates` package.
+- [The fluentcms tool](src/FluentCMS.Cli/README.md): `fluentcms`, the command-line tool of FluentCMS.
+
+## Concepts
+
+- [Concepts](concepts.md): The guides of a concept are still to be written: the content model (content types, components and blocks), drafts, publishing and versions, locales, identity, roles and permissions, and plugins.
+- [Design decisions](decisions/README.md): This folder holds short architecture decision records (ADRs) for choices made while implementing FluentCMS.
+
+## Frontend developers
+
+- [Frontend developers](frontend.md): A frontend reads published content from the Delivery API, `/api/delivery/v1`, with an API key or without one, as the instance allows.
+- [Scaffold a frontend](agents/frontend.md): Steps for a coding agent, or a person, building a front end that reads published content from a FluentCMS host, with the TypeScript client `@fluentcms/client` or the C# client `FluentCMS.Client`.
+- [TypeScript client](clients/typescript/README.md): A minimal typed client for FluentCMS, a headless CMS for .NET.
+- [C# client](src/FluentCMS.Client/README.md): A minimal typed HTTP client for FluentCMS.
+
+## .NET developers
+
+- [.NET developers](dotnet.md): A host is an ASP.NET Core app that adds FluentCMS with `AddFluentCms()`.
+- [Scaffold a content type](agents/content-type.md): Steps for a coding agent, or a person, adding a content type to a host made with `dotnet new fluentcms`.
+- [Content migrations](content-migrations.md): Three streams of migrations share one database, each with its own history table.
+- [Analyzer rules](analyzers.md): `FluentCMS.Analyzers` reports in the editor and the build what schema validation would refuse when the host starts.
+- [Scaffold a plugin](agents/plugin.md): Steps for a coding agent, or a person, making a FluentCMS plugin with its server half and its admin half, and running it in a host.
+- [Plugin migrations](plugin-migrations.md): A plugin with tables has a migration stream of its own: the migrations in its assembly that name `PluginDbContext<TPlugin>` in `[DbContext]`, with the history table `cms_{plugin}__migrations` (ADR 0003).
+- [Writing an admin half](admin-plugins.md): A plugin of FluentCMS has two halves: the server half, which the host loads, and the admin half, a Razor Class Library that the admin loads in the browser the first time one of its contributions is used.
+- [The test host](src/FluentCMS.Testing/README.md): The test host of FluentCMS.
+- [Plugins: Media](src/plugins/FluentCMS.Plugins.Media/README.md): Assets and folders for the sites of an instance: uploads whose type is read from their bytes, metadata with alternative text and captions per locale, file storage on the local disk, signed image transforms with stored variants and presets, usage, replace, private downloads, and the `media` field type for content.
+- [Plugins: Media on S3](src/plugins/FluentCMS.Plugins.Media.S3/README.md): Media storage for the media plugin of FluentCMS on Amazon S3 and S3-compatible services such as MinIO, with private objects: new uploads go to the bucket, and files are served through the plugin's signed URLs.
+- [Plugins: Media on Azure Blob](src/plugins/FluentCMS.Plugins.Media.AzureBlob/README.md): Media storage for the media plugin of FluentCMS on Azure Blob Storage, in a private container: new uploads go to the container, and files are served through the plugin's signed URLs.
+- [Plugins: Webhooks](src/plugins/FluentCMS.Plugins.Webhooks/README.md): Signed deliveries of content and cache events to the webhooks of a site, with retries and a delivery log.
+- [Plugins: GraphQL](src/plugins/FluentCMS.Plugins.GraphQL/README.md): GraphQL as a second surface over the services of the REST APIs: one endpoint, `/graphql`, whose schema is built from the content schema when the host starts.
+- [Plugins: MCP](src/plugins/FluentCMS.Plugins.Mcp/README.md): The Model Context Protocol server of FluentCMS: an agent or an IDE connects to `/mcp` and works as the user or key it signed in with.
+- [Plugins: AI assist](src/plugins/FluentCMS.Plugins.AiAssist/README.md): AI actions on the fields of an entry: rewrite, shorten, expand, fix the grammar, write a title, a summary, SEO texts, a translation or the alternative text of an image.
+- [Plugins: Multi-site](src/plugins/FluentCMS.Plugins.MultiSite/README.md): Sites beyond the default one, and the host names that decide the site of a request.
+- [Plugins: Search](src/plugins/FluentCMS.Plugins.Search/README.md): Full-text search for `q=` on the Delivery and Management lists.
+
+## Editors
+
+- [Editors](editors.md): Editors work in the admin, at `/admin` of an instance.
+
+## Administrators
+
+- [Administrators](administrators.md): An administrator runs an instance: its host or image, its database, its admin and its users.
+- [Run with Docker](docker.md): The reference host, `src/FluentCMS.Host`, is FluentCMS as one container: the Delivery and Management APIs, the authorization server and its hosted pages, health probes, and the files of the admin, which it serves at `/admin` once turned on.
+- [Reverse proxy](reverse-proxy.md): A FluentCMS host often sits behind a proxy that ends TLS, a CDN, or a path prefix such as `/cms`.
+- [Host configuration](host-configuration.md): To run FluentCMS without writing a host, use the reference host and its image; see Run with Docker.
+- [System migrations](system-migrations.md): `SystemDbContext` is the model of the system tables: what `SystemModelBuilder` maps, with no content tables and with the history table `cms__migrations`.
+- [Backups](backups.md): A backup of a FluentCMS instance is its database and its media files, taken together.
+- [The admin](admin.md): The admin of FluentCMS is a Blazor WebAssembly app that runs in the browser and is a pure client of the Management API: it reaches the instance only over HTTP, through the API, the authorization server and the hosted sign-in pages.
+- [Admin configuration](admin-configuration.md): At start the admin reads `config.json` from its own base, with `cache: no-store`, so one build of the app works against any API host.
+- [Hosting the admin](admin-hosting.md): The admin is a Blazor WebAssembly app that runs in the browser and calls the Management API.
+- [Translating the admin](admin-translating.md): The admin ships in English, with every text in resource files ready for translations.
+- [Accessibility of the admin](admin-accessibility.md): The admin targets WCAG 2.2 at level AA (section 4.18 of the admin technical specification).
+- [The admin's packages](admin/README.md): The Blazor WebAssembly admin of FluentCMS, a pure client of the Management API.
+- [The admin app](admin/src/FluentCMS.Admin/README.md): The FluentCMS admin for a Blazor WebAssembly app: the shell, sign-in, the Management API client, and the generated lists and forms.
+
+## Upgrade guides
+
+- [Upgrade guides](upgrading.md): Each release has notes that name what it changes and what breaks a plugin or a host built on the release before.
+- [Change log](CHANGELOG.md): The releases of FluentCMS, newest first.
+- [1.0.0](releases/1.0.0.md): The first release of FluentCMS, a headless CMS for .NET, that is not a preview.
+- [1.0.0-preview.4](releases/1.0.0-preview.4.md): The fourth preview of FluentCMS, a headless CMS for .NET.
+- [1.0.0-preview.3](releases/1.0.0-preview.3.md): The third preview of FluentCMS, a headless CMS for .NET.
+- [1.0.0-preview.2](releases/1.0.0-preview.2.md): The second preview of FluentCMS, a headless CMS for .NET, and the first with its admin.
+- [1.0.0-preview.1](releases/1.0.0-preview.1.md): The first public preview of the FluentCMS backend, a headless CMS for .NET.
+
+## Contributing
+
+- [Contributing](contribute.md): FluentCMS is built in the open on GitHub.
+- [CONTRIBUTING.md](CONTRIBUTING.md): Thank you for your interest.
+- [Releasing](releasing.md): `FluentCMS.Sdk` and `FluentCMS.Plugins.Abstractions` are the public contract that plugins and host code compile against, and `FluentCMS.Admin.Abstractions` the contract that an admin half compiles against.
+
+## .NET API
+
+The reference pages are generated from the code and are HTML only, from [api/index.html](api/index.html).
+
+- [.NET API](api/index.md): The public contract that plugins and hosts compile against, generated from the XML documentation of each package.
+
+## REST API
+
+- [REST API](rest-api.md): FluentCMS serves two HTTP APIs, described by the OpenAPI document of the reference host with the Blog sample.
+- [Delivery API reference](rest/delivery.html): The routes of the Delivery API, `/api/delivery/v1`, as the OpenAPI document of the reference host with the Blog sample has them.
+- [Management API reference](rest/management.html): The routes of the Management API, `/api/management/v1`, as the OpenAPI document of the reference host with the Blog sample has them.

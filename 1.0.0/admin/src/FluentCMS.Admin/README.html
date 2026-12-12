@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>FluentCMS.Admin | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="FluentCMS.Admin | FluentCMS ">
+      
+      
+      <link rel="icon" href="../../../resources/icon.png">
+      <link rel="stylesheet" href="../../../public/docfx.min.css">
+      <link rel="stylesheet" href="../../../public/main.css">
+      <meta name="docfx:navrel" content="../../../toc.html">
+      <meta name="docfx:tocrel" content="../../../guides/toc.html">
+      
+      <meta name="docfx:rel" content="../../../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin/README.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../../../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../../../index.html">
+            <img id="logo" class="svg" src="../../../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="fluentcmsadmin">FluentCMS.Admin</h1>
+
+<p>The <a href="https://github.com/fluentcms/FluentCMS">FluentCMS</a> admin for a Blazor WebAssembly app: the shell, sign-in, the Management API client, and the generated lists and forms. It reaches the server only over HTTP.</p>
+<pre><code class="lang-csharp">var builder = WebAssemblyHostBuilder.CreateDefault(args);
+builder.RootComponents.Add&lt;AdminApp&gt;(&quot;#app&quot;);
+await builder.AddFluentCmsAdmin();
+await builder.Build().RunAsync();
+</code></pre>
+<p>A team's app names its content types in its own resources, read before the admin's for <code>ContentType.{name}</code> (such as <code>ContentType.article</code>), with <code>await builder.AddFluentCmsAdmin&lt;AppResources&gt;();</code> in place of the call above.</p>
+<p>The app's project file must load all globalization data. The admin sets the interface culture at start, <code>en</code> for a browser in <code>en-US</code>, and with only the culture data of the browser's language the runtime then stops the app with a blank page:</p>
+<pre><code class="lang-xml">&lt;PropertyGroup&gt;
+  &lt;BlazorWebAssemblyLoadAllGlobalizationData&gt;true&lt;/BlazorWebAssemblyLoadAllGlobalizationData&gt;
+&lt;/PropertyGroup&gt;
+</code></pre>
+<p>The app's <code>index.html</code> links the stylesheet of the component library, <a href="https://github.com/fluentcms/FluentCMS.Components">FluentCMS.Components</a>, then the admin's own, and its <code>&lt;body&gt;</code> carries the library's class <code>fl-root</code>:</p>
+<pre><code class="lang-html">&lt;link rel=&quot;stylesheet&quot; href=&quot;_content/FluentCMS.Components/fluentcms-components.css&quot; /&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;_content/FluentCMS.Admin/fluentcms-admin.css&quot; /&gt;
+</code></pre>
+<p>A plugin's admin half is in the app because the app references it, and it loads the first time one of its contributions is used; the app lists it as lazy, and the build stops when it does not:</p>
+<pre><code class="lang-xml">&lt;ItemGroup&gt;
+  &lt;PackageReference Include=&quot;FluentCMS.Plugins.Media.Admin&quot; /&gt;
+  &lt;BlazorWebAssemblyLazyLoad Include=&quot;FluentCMS.Plugins.Media.Admin.wasm&quot; /&gt;
+&lt;/ItemGroup&gt;
+</code></pre>
+<p>The pages of administration (users, roles, keys, members, sites, settings, plugins, jobs and diagnostics) are in <code>FluentCMS.Admin.Administration</code>, which the app references and lists as lazy too, so that it is fetched on the first visit of one of them; the build stops when it is referenced and not lazy:</p>
+<pre><code class="lang-xml">&lt;ItemGroup&gt;
+  &lt;PackageReference Include=&quot;FluentCMS.Admin.Administration&quot; /&gt;
+  &lt;BlazorWebAssemblyLazyLoad Include=&quot;FluentCMS.Admin.Administration.wasm&quot; /&gt;
+&lt;/ItemGroup&gt;
+</code></pre>
+<p>The entry form, with its version history, preview, schedule and field actions, is in <code>FluentCMS.Admin.Editor</code>, which the app references and lists as lazy in the same way, so that it is fetched the first time an entry is opened; without it each form shows an error state:</p>
+<pre><code class="lang-xml">&lt;ItemGroup&gt;
+  &lt;PackageReference Include=&quot;FluentCMS.Admin.Editor&quot; /&gt;
+  &lt;BlazorWebAssemblyLazyLoad Include=&quot;FluentCMS.Admin.Editor.wasm&quot; /&gt;
+&lt;/ItemGroup&gt;
+</code></pre>
+<p>Section 2 of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/admin-technical-spec.md">admin technical specification</a> has the design. The guides are the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/admin.md">admin overview</a>, <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/admin-configuration.md">admin configuration</a>, for <code>config.json</code>, and <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/admin-translating.md">translating the admin</a>.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin/README.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Backups | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Backups | FluentCMS ">
+      
+      
+      <link rel="icon" href="resources/icon.png">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:navrel" content="toc.html">
+      <meta name="docfx:tocrel" content="guides/toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/docs/backups.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="index.html">
+            <img id="logo" class="svg" src="resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="backups">Backups</h1>
+
+<p>A backup of a FluentCMS instance is its database and its media files, taken together. This guide says what belongs to one, how to take it and put it back on each database (SQLite, PostgreSQL and SQL Server) and each media storage (the local disk, S3 and Azure Blob), and why an export package is no backup.</p>
+<h2 id="what-belongs-to-a-backup">What belongs to a backup</h2>
+<ul>
+<li><strong>The database.</strong> It holds everything the instance knows: content with its versions, the trash and the schedules, sites and locales, settings, roles, users, members, API keys, OAuth clients and tokens, the activity log, jobs, the schema history, and the tables of every plugin. It also holds the Data Protection key ring (<code>cms_data_protection_key</code>), so a restored instance reads the cookies and protected values it wrote, and, unless a signing certificate is configured, the keys that sign tokens. A database restored without its key ring signs users out and makes protected settings unreadable.</li>
+<li><strong>The media files.</strong> The originals and variants the media plugin keeps in its storage. Assets in the database refer to them by storage and key, so the two belong to the same moment. Take the database first and the files second. A file uploaded in between is only one more. A deleted asset normally keeps its file for <code>FluentCms:Media:DeletedRetention</code> (30 days), but replacing an asset can remove the previous file immediately. For manual backups, pause replacements and purges or use coordinated snapshots of the database and storage.</li>
+<li><strong>Not in either.</strong> Configuration (<code>appsettings.json</code>, environment variables, the schema file of <code>FLUENTCMS_SCHEMA</code>), the signing certificate and the key ring certificate, and secrets such as <code>FluentCms:Media:SigningKey</code> live outside the instance. Keep them in source control or in a secret store, since a restore needs them too.</li>
+</ul>
+<h2 id="an-export-package-is-not-a-backup">An export package is not a backup</h2>
+<p><code>fluentcms export</code> and <code>POST /api/management/v1/transfer/export</code> write a package of one site: its content, settings and, when asked, its roles and media files. It is for moving content between instances, such as from staging to production. It leaves out users, members, API keys, the activity log, versions, schedules, the trash and the key ring, so an instance rebuilt from packages has none of them. Use the backups below to recover an instance, and packages to move content. An export reads its entries from one snapshot of the database, which it holds for <code>FluentCms:Transfer:ExportSnapshotTimeout</code> (1 hour) at most from the start, however steadily the package is read: an export of a large site over a slow link that takes longer is stopped, the download ends with a reset connection, and no package is left. <code>fluentcms export --url</code> then fails with <code>FCMS3252</code>, the instance stopped answering, and only the server's log says why (warning 9190, which names the option); <code>fluentcms export</code> run in the host fails with a cancellation that names the option. Raise the option for such an export, as <code>FluentCms__Transfer__ExportSnapshotTimeout=02:00:00</code>.</p>
+<h2 id="sqlite">SQLite</h2>
+<p>A host on SQLite is backed up and restored with the <code>fluentcms</code> tool, in project mode: the tool builds the host and runs the command inside it, with its configuration and plugins.</p>
+<pre><code class="lang-bash">fluentcms backup --output backups/fluentcms-2026-11-12.zip
+fluentcms restore backups/fluentcms-2026-11-12.zip
+</code></pre>
+<p><code>backup</code> takes the snapshot while the host runs. It goes through SQLite's online backup, which copies every page under one read transaction, so the copy is consistent and the host goes on writing in WAL mode meanwhile; copying <code>fluentcms.db</code> by hand is not, since recent commits are still in <code>fluentcms.db-wal</code>. Then it adds the files of the local media storage, under <code>FluentCms:Media:Local:Root</code>, leaving out the temporary files of an upload in progress. The archive is a zip with <code>backup.json</code> (the FluentCMS version, the provider, the schema hash, the applied migrations of every stream, the time and the number of media files), <code>database/fluentcms.db</code> and <code>media/</code>. When new uploads go to S3 or Azure Blob, the archive has the database and the files that are still on the local disk, and the command says that the files in the cloud storage are not in it: back those up as below.</p>
+<p>Choose an <code>--output</code> that names a file outside the local media folder, not an existing directory. Before opening the database or creating files, <code>backup</code> refuses the media folder and its descendants, the database itself and its <code>-wal</code>, <code>-shm</code> and <code>-journal</code> files (<code>FCMS3254</code>). It also refuses ambiguous paths: a case-only difference is not enough, and a new archive beside a database with a non-ASCII name can be refused even if the names look different. Use a separate, clearly named backup directory in that case. Use a trusted directory whose links and mounts stay unchanged during the backup; the check does not identify a second bind mount or network share of the same storage. An existing archive at a safe destination is replaced on success.</p>
+<p>The configured media root may itself be a directory link. Below that root, <code>backup</code> refuses directory symlinks and junctions (<code>FCMS3254</code>), rather than follow cycles, copy unrelated directories, or silently omit media. A file symlink is allowed if the archive cannot replace its target; one whose target does not exist is left out, and fails the check of the originals below only if the database names it. The command checks the tree before opening SQLite and uses the same checks when copying files after the snapshot.</p>
+<p>Before publishing the archive, <code>backup</code> verifies that every local original named in the database snapshot has an entry at its exact key with the recorded size and SHA-256 checksum. This includes retained assets, older local uploads even when new uploads go elsewhere, and an imported original whose key ends in <code>.tmp</code>. Unrelated upload scratch files are left out. If a replacement removes an original before it is copied, or its bytes differ, the command fails (<code>FCMS3255</code>) and leaves the previous archive untouched. Retry after the replacement finishes; if the same key keeps failing, check the file in local storage. When an original is lost and the database must still be backed up, pass <code>--allow-incomplete-media</code>: the archive is written without those originals, and each one is listed as an <code>FCMS3255</code> warning. Extra uploads are allowed, and a database without the media plugin's table needs no originals.</p>
+<p>The archive is a secret: it holds the password hashes, the key hashes, the tokens and the Data Protection key ring. On Linux and macOS <code>backup</code> writes it, and the database snapshot it takes first, readable and writable by its owner only (mode <code>600</code>); on Windows the file takes the permissions of its folder, so write it to a folder that only the operators can read. Keep it that way wherever it goes: copy it with a tool that keeps the mode (<code>scp -p</code>, <code>rsync -p</code>), keep it in a store that only the operators reach, encrypt it before it leaves the machine (for example with <code>age</code> or <code>gpg</code>), and never put it in source control.</p>
+<p><code>restore</code> puts a backup back into a host that is stopped. It refuses, before it changes anything:</p>
+<ul>
+<li>an archive that is no backup of <code>fluentcms backup</code> (<code>FCMS3242</code>);</li>
+<li>a backup of a newer FluentCMS than the host's (<code>FCMS3243</code>): restore into the same or a newer version, and never go back to an older one;</li>
+<li>a backup of another schema, or with a migration that the host does not have, unless <code>--allow-schema-mismatch</code> is given (<code>FCMS3249</code>). The command compares the schema hash and the applied migrations of every stream in <code>backup.json</code> with the host's and names what differs. A host would refuse to start on such a database when it lacks a table or column (<code>FCMS1301</code>), and content of a type the host does not have would stay in tables that nothing reads. With <code>--allow-schema-mismatch</code> the backup is restored anyway and, once the database is in place, what differs is printed as a warning. <code>--force</code> does not allow it: it only replaces a database and media files that exist. A migration that the host has and the backup had not is no difference: it is pending, which is what restoring into a newer host is for, so a restore into a host whose schema changed since the backup needs <code>--allow-schema-mismatch</code>, then <code>fluentcms migrate</code>;</li>
+<li>a database that exists, unless <code>--force</code> is given (<code>FCMS3244</code>), which replaces it and loses what was written to it since the backup;</li>
+<li>a database that another process has open, such as a running host (<code>FCMS3245</code>): stop the host first. This is seen for a host in WAL mode, the default. A host that keeps the rollback journal holds no lock while idle, so it is not seen, and on Linux it would go on writing to the database it had open, which the restore deletes; the text of <code>FCMS3244</code> says so too. Make sure every such host is stopped before you pass <code>--force</code>;</li>
+<li>media files over files the host has, unless <code>--force</code> is given (<code>FCMS3246</code>), which writes the backup's files over them and leaves the others;</li>
+<li>media files in a host with no local media storage (<code>FCMS3247</code>).</li>
+</ul>
+<p>It then unpacks the database beside its file and runs <code>PRAGMA quick_check</code> on it, so that an entry that is not a SQLite database, or one cut off, is refused (<code>FCMS3242</code>) before the database it would replace is touched. It moves that database aside with its journal files (<code>-wal</code>, <code>-shm</code>, <code>-journal</code>), and moves them back when one of them or the new database file cannot be moved, so a failed move loses nothing, not even the commits that a host that was killed left in its WAL. Should they not go back either, the command (<code>FCMS3307</code>) names the files beside the database that hold them, <code>&lt;database&gt;.&lt;id&gt;.replaced</code> and its journal files, to rename by hand. Then it moves the new database file into place, deletes the old one and its journal files, writes the media files into the host's <code>Local:Root</code>, and lists the migrations the host has that the backup had not. Apply them with <code>fluentcms migrate</code>, or start the host, which migrates on start on SQLite. When a media file cannot be written, the command says how many were and exits with <code>FCMS3307</code>: fix the cause and run it again with <code>--force</code>. Restoring into an empty folder gives the same users, keys, content, versions and media files as the instance had at the backup.</p>
+<p>With the reference image, keep the media on the volume too with <code>FluentCms__Media__Local__Root=/data/media</code>. Back up a running container with <code>docker exec</code>, and restore into a stopped one with a container of its own on the same volume:</p>
+<pre><code class="lang-bash">docker exec fluentcms dotnet /app/FluentCMS.Host.dll fluentcms backup --output /data/backups/fluentcms.zip
+
+docker stop fluentcms
+docker run --rm -v fluentcms-data:/data -e FluentCms__Media__Local__Root=/data/media \
+  fluentcms fluentcms restore /data/backups/fluentcms.zip --force
+docker start fluentcms
+</code></pre>
+<p>Copy the archive off the machine: a backup on the same disk as the database is lost with it.</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FCMS3240</code></td>
+<td>The host runs on PostgreSQL or SQL Server, whose own tools back it up; see below.</td>
+</tr>
+<tr>
+<td><code>FCMS3241</code></td>
+<td>The SQLite database is in memory or named by a URI, or its file does not exist.</td>
+</tr>
+<tr>
+<td><code>FCMS3242</code></td>
+<td>The archive is no backup of <code>fluentcms backup</code>, or its database is not a whole SQLite database.</td>
+</tr>
+<tr>
+<td><code>FCMS3243</code></td>
+<td>The backup is of a newer FluentCMS than the host.</td>
+</tr>
+<tr>
+<td><code>FCMS3244</code></td>
+<td>The database exists and <code>--force</code> is not given.</td>
+</tr>
+<tr>
+<td><code>FCMS3245</code></td>
+<td>Another process has the database open.</td>
+</tr>
+<tr>
+<td><code>FCMS3246</code></td>
+<td>The media folder has files and <code>--force</code> is not given.</td>
+</tr>
+<tr>
+<td><code>FCMS3247</code></td>
+<td>The backup has media files and the host has no local media storage.</td>
+</tr>
+<tr>
+<td><code>FCMS3248</code></td>
+<td>The file given cannot be read.</td>
+</tr>
+<tr>
+<td><code>FCMS3249</code></td>
+<td>The backup is of another schema, or has a migration the host does not have, and <code>--allow-schema-mismatch</code> is not given; with it, a warning.</td>
+</tr>
+<tr>
+<td><code>FCMS3254</code></td>
+<td>The backup destination is unsafe: use a different path, outside the database, its journal files and the local media folder.</td>
+</tr>
+<tr>
+<td><code>FCMS3255</code></td>
+<td>A local original named in the snapshot is missing or changed in the archive, and <code>--allow-incomplete-media</code> is not given; the previous archive was not replaced. With it, a warning.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="postgresql">PostgreSQL</h2>
+<p><code>fluentcms backup</code> and <code>restore</code> refuse on PostgreSQL with <code>FCMS3240</code>: the server's own tools take a consistent backup of a running database and restore it, and a managed service adds point-in-time recovery.</p>
+<pre><code class="lang-bash">pg_dump --format=custom --file=fluentcms.dump &quot;host=db.example.com dbname=fluentcms user=backup&quot;
+pg_restore --clean --if-exists --no-owner --dbname=&quot;host=db.example.com dbname=fluentcms user=fluentcms&quot; fluentcms.dump
+</code></pre>
+<p><code>pg_dump</code> reads in one snapshot, so the instance may keep running. Restore into an empty database, or with <code>--clean</code>, with the instances stopped, then run <code>fluentcms migrate</code> when the instances are of a newer FluentCMS than the dump. For recovery to any moment rather than to the last dump, use continuous archiving of the WAL with a base backup, or the point-in-time restore of a managed service such as Azure Database for PostgreSQL or Amazon RDS.</p>
+<h2 id="sql-server">SQL Server</h2>
+<p><code>fluentcms backup</code> and <code>restore</code> refuse on SQL Server with <code>FCMS3240</code>. Back the database up with <code>BACKUP DATABASE</code>, which is consistent while the instance runs:</p>
+<pre><code class="lang-sql">BACKUP DATABASE fluentcms TO DISK = N'/var/opt/mssql/backup/fluentcms.bak' WITH COMPRESSION, CHECKSUM, INIT;
+RESTORE DATABASE fluentcms FROM DISK = N'/var/opt/mssql/backup/fluentcms.bak' WITH REPLACE, CHECKSUM;
+</code></pre>
+<p>Restore with the instances stopped, then run <code>fluentcms migrate</code> when they are of a newer FluentCMS. The restored database keeps <code>READ_COMMITTED_SNAPSHOT</code>, which the system migrations turn on (<a href="decisions/0005-sql-server-read-committed-snapshot.html">ADR 0005</a>); a database restored from elsewhere gets it from the next <code>fluentcms migrate</code>. Azure SQL Database takes automated backups and restores to a point in time or, with long-term retention, to a weekly or monthly backup, from the portal or with <code>az sql db restore</code>; <code>BACKUP DATABASE</code> to a disk is not available there.</p>
+<h2 id="media-storage">Media storage</h2>
+<ul>
+<li><strong>Local disk.</strong> On SQLite, <code>fluentcms backup</code> includes <code>FluentCms:Media:Local:Root</code>. On PostgreSQL and SQL Server, copy that folder after the database dump, with the tool of the volume (a snapshot of the disk, <code>rsync</code>, <code>robocopy</code>). Several instances share it on one volume, so back it up once. After a move to S3 or Azure Blob, the assets uploaded before the move are still served from it: keep backing it up until they are gone.</li>
+<li><strong>S3.</strong> Turn on bucket versioning, so a file overwritten or deleted can be brought back, and replicate the bucket to another region or account, or copy it with <code>aws s3 sync s3://fluentcms-media s3://fluentcms-media-backup</code>. To restore, copy the objects back under the same keys.</li>
+<li><strong>Azure Blob.</strong> Turn on soft delete and versioning for the container, and point-in-time restore for block blobs, which restores the container to a moment that matches a database restore. Copy it elsewhere with <code>azcopy sync</code>. To restore, copy the blobs back under the same names.</li>
+</ul>
+<p>Whatever the storage, restore the database first and the files second, to the same storage and keys, and start the instances last.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/backups.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

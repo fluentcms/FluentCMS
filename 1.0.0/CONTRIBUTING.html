@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Contributing to FluentCMS | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Contributing to FluentCMS | FluentCMS ">
+      
+      
+      <link rel="icon" href="resources/icon.png">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:navrel" content="toc.html">
+      <meta name="docfx:tocrel" content="guides/toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/fluentcms/FluentCMS/blob/main/CONTRIBUTING.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="index.html">
+            <img id="logo" class="svg" src="resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="contributing-to-fluentcms">Contributing to FluentCMS</h1>
+
+<p>Thank you for your interest. FluentCMS is starting over, so there is little to build on yet. See the <a href="https://github.com/fluentcms/FluentCMS/issues/2675">announcement</a> for the current state.</p>
+<h2 id="where-things-are">Where things are</h2>
+<table>
+<thead>
+<tr>
+<th>Ref</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>main</code></td>
+<td>The default branch. Pull requests into it must pass CI.</td>
+</tr>
+<tr>
+<td><code>feature/*</code></td>
+<td>Integration branches for a group of related issues. Issue pull requests into them run fast checks.</td>
+</tr>
+<tr>
+<td><code>archive/*</code></td>
+<td>Earlier code, kept for reference. Read-only and not maintained.</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>docs/planning/</code></td>
+<td>The plan: the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/backend-technical-spec.md">backend technical specification</a> and the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/specification/README.md">specification</a> it builds on, including the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/specification/12-decisions-log.md">decisions log</a>.</td>
+</tr>
+<tr>
+<td><code>docs/decisions/</code></td>
+<td>Decision records for choices made during implementation. See its <a href="decisions/README.html">README</a>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="workflow-issue-first">Workflow: issue first</h2>
+<ol>
+<li><strong>Every change starts from an issue.</strong> For anything beyond a small fix, wait for a maintainer to confirm the approach before writing code.</li>
+<li><strong>Branch from the intended target</strong>, named <code>&lt;issue-number&gt;-&lt;short-slug&gt;</code>, for example <code>2680-contributing-guide</code>. Use the agreed <code>feature/*</code> branch when the issue belongs to a batch of related work; otherwise use <code>main</code>.</li>
+<li><strong>Open a pull request against that target.</strong> Put <code>Closes #&lt;issue-number&gt;</code> in the description, and keep an issue pull request to its issue.</li>
+<li><strong>CI must pass.</strong> Pull requests are squash-merged, so the pull request title becomes the commit title. Keep it short and imperative.</li>
+</ol>
+<h3 id="what-ci-runs">What CI runs</h3>
+<p>The <code>CI</code> workflow builds the whole solution on Linux and runs every test project there in six shards (units with the tool and the client, two of integration tests, two of plugins and host, admin), plus the data jobs, Markdown lint, packaging and the templates job, which installs the <code>dotnet new</code> templates from the packed packages, creates and builds every combination, runs the plugin's tests and starts the SQLite hosts and a PostgreSQL host (<code>templates/test-templates.sh</code>). This runs for every pull request into <code>main</code> and every push to it. The data jobs run the data tests on SQLite and PostgreSQL 15 in every run. SQL Server 2025 joins them on pushes to <code>main</code>, on pull requests from <code>feature/*</code> branches, on pull requests that change a data provider (<code>src/FluentCMS.Data.*</code>), a migration or the data tests, and on the nightly and manual runs, and SQL Server 2019 only on the nightly and on manual runs that are not quick. An issue pull request therefore needs no manual run for SQL Server. Each server runs in two shards, split by namespace. On Windows the same runs build the whole solution and run only the fast tests: the SDK unit, core unit and architecture tests, the admin's component tests (<code>FluentCMS.Admin.Tests</code>), the tool's tests (<code>FluentCMS.Cli.Tests</code>) and the host's commands with export and import on SQLite (the <code>Commands</code> namespace of <code>FluentCMS.Core.IntegrationTests</code>). The full Windows suite runs nightly and on manual runs that are not quick, so a Windows-only failure shows up in the nightly run rather than on a pull request. A failed or cancelled nightly run opens an issue titled <code>Nightly CI failed</code>, or adds a comment to it while it is open. A newer run of a pull request cancels its older one; a push to <code>main</code>, the nightly run and a manual run each run in a group of their own and are never cancelled by another run.</p>
+<p>The shards are not listed by hand: the <code>Plan</code> job runs <code>eng/test-shards.sh</code>, which gives each test project of <code>FluentCMS.slnx</code> (each project that references <code>xunit.v3</code>) the shard of the first rule its path matches, so a new test project under <code>tests/</code> or <code>admin/tests/</code> runs without a change to the workflow. <code>Plan</code> fails when a test project matches no rule, when a shard is left empty, and when a <code>package-lock.json</code> sits in a folder that no job of <code>ci.yml</code> runs in. A test project that discovers no tests fails its run (exit code 8), and a filtered run also sets a minimum with <code>--minimum-expected-tests</code>.</p>
+<p>The admin's tests are under <code>admin/tests/</code>. The component tests (<code>FluentCMS.Admin.Tests</code>, and the <code>.Admin.Tests</code> of the six halves) run on bUnit 2.15.2 with xUnit v3 and Shouldly and need no browser, so they join the fast checks; the halves' run on Linux only, to keep the Windows job inside its 15 minutes. The <code>Tests (admin)</code> shard runs them with the API tests (<code>FluentCMS.Admin.ApiTests</code>), which run the admin's client against <code>FluentCmsTestHost</code> and run in full CI only, as they take longer than the fast checks' 15 minutes allow. The end-to-end tests (<code>FluentCMS.Admin.EndToEnd</code>) run in full CI only, in the <code>End-to-end (admin)</code> job: they publish the reference host, run it in Production on SQLite with the Blog sample on a free port of <code>127.0.0.1</code> over https with a certificate the run makes, seed it with its own commands, and drive the admin at <code>/admin</code> in Chromium with Playwright 1.64.1. The job downloads Chromium's headless shell on every run, which takes seconds, and fails a skipped test, so a browser that did not install fails the job. A case that fails is run once more on a new host from the same publish (<code>run-with-retry.ps1</code>): one that passes then is named as flaky in the job summary and the job passes, and one that fails twice fails it. A skipped case, more than five failed cases, or a run that ended otherwise, such as by its timeout, fails the job without a second run. A manual run of <code>CI</code>, or of <code>Compose</code> for the run on the image, with the <code>traces</code> input keeps a Playwright trace of each failed test in the job's test results, with the network log and response bodies left out and the passwords, tokens, codes and cookies the browser saw masked. A failed case also prints the address of each page its browser had open and the last lines of the host's log, masked the same way. The <code>Pack</code> job publishes <code>FluentCMS.Admin.App</code> trimmed, and a trim warning in a FluentCMS assembly fails it; it makes the prebuilt static build of the admin from that publish, <code>fluentcms-admin-{version}.zip</code>, which <code>eng/admin-zip.cs</code> checks (<a href="admin-hosting.html">hosting the admin</a>).</p>
+<p>The <code>Compose</code> workflow builds the image, starts <code>src/FluentCMS.Host/compose.yaml</code> on PostgreSQL and MinIO and runs a smoke test against it (<a href="docker.html#compose-with-postgresql-and-minio">Docker</a>). <code>CI</code> calls it on pushes to <code>main</code> and on manual runs that are not quick, and <code>Publish</code> calls it on the image it built; pull requests run it only through the <code>Publish</code> dry run. A push to a <code>feature/*</code> branch does not run it, since each merged issue pull request would start one: when a batch touches the image or the compose file, run it by hand on the feature branch (<strong>Actions → Compose → Run workflow</strong>) before the final pull request. Beside the smoke test, its <code>End-to-end on the image (admin)</code> job builds the image once and runs the end-to-end project against a container of it (admin spec 7), leaving out the cases with the trait <code>Host=Publish</code>, which need what only a publish of the repository has, such as the pseudo-cultures or the static build of the admin. The run holds the host, its commands as one-off containers on a volume of the run, and Chromium against its https port on <code>127.0.0.1</code>. A failed case is run once more against the same image, a flaky one is named in the summary as in <code>End-to-end (admin)</code>, and a skipped case fails the job. A manual run of <code>Compose</code> with an image runs that published image without building one. The job is left out when <code>Publish</code> calls the workflow, so a release waits for the smoke test only.</p>
+<p>The <code>Fresh machine</code> workflow runs <code>eng/fresh-machine.ps1</code>, the path of a new user from the packages alone: it packs every package into a folder feed and, in a work directory outside the repository, installs the templates and the <code>fluentcms</code> tool from it, makes a Blog host, adds and applies its migrations, makes an administrator and a key, compiles the generated TypeScript, exports the site and imports it into a second host, and builds and tests a plugin. Linux runs it on SQLite and PostgreSQL and then checks that a broken feed fails it, and Windows runs it on SQLite. <code>CI</code> calls it on pushes to <code>main</code>, on manual runs and on the pull request of a feature branch into <code>main</code>; issue pull requests and pushes to <code>feature/*</code> branches do not run it. Run it locally with <code>pwsh eng/fresh-machine.ps1</code>, which needs PowerShell 7.4, the .NET SDK and Node.js, takes PostgreSQL with <code>-PostgreSql</code> and <code>-PostgreSqlImport</code> (two empty databases), and keeps its work directory for the logs. <code>-Feed</code> with <code>-Version</code> runs it against packages that are published already, such as nuget.org after a release, and so does a manual run of the workflow with a feed and a version.</p>
+<p>The <code>Publish</code> workflow publishes a release from a tag <code>v*</code> on <code>main</code>: the packages to nuget.org, the image to <code>ghcr.io/fluentcms/fluentcms</code> and the GitHub release (<a href="releasing.html">releasing</a>). A pull request that changes the packaging, such as a project file under <code>src/</code> or <code>admin/src/</code>, <code>Directory.Build.props</code> or the Dockerfile, runs it as a dry run, which packs and builds everything, runs the <code>Compose</code> smoke test on the image it built, lists what a release would push and pushes nothing. Every package carries one version, from <code>VersionPrefix</code> in <code>Directory.Build.props</code>: builds that are not releases get a pre-release suffix, <code>ci.{run id}.{attempt}</code> in CI and <code>dev</code> locally. A new packable project needs a <code>README.md</code> beside it and a <code>Description</code>, which the <code>Pack</code> job checks. <code>eng/check-packages.cs</code> expects SourceLink to point at the <code>origin</code> of the clone, so on a fork it checks the fork's own repository.</p>
+<h3 id="the-documentation-site">The documentation site</h3>
+<p>The <code>Docs</code> workflow builds the site of <code>docfx.json</code> with <a href="https://dotnet.github.io/docfx/">DocFX</a>, pinned in <code>dotnet-tools.json</code>: the guides of <code>docs/</code> (not <code>docs/planning/</code> or the verification records), the READMEs of the templates, the tool, the clients, the test host, the plugins and the admin, the change log and this guide; the .NET API of <code>FluentCMS.Sdk</code>, <code>FluentCMS.Plugins.Abstractions</code> and <code>FluentCMS.Admin.Abstractions</code> from their built assemblies; and a REST page each for the Delivery and the Management API, made by <code>@redocly/cli</code> from the OpenAPI document of the reference host with the Blog sample (<code>eng/docs-openapi.cs</code> splits it). A pull request that changes the docs, a README or the site's files builds it, and a warning, a broken link or a missing bookmark fails the build. A push to <code>main</code> publishes it as <code>/next/</code> on the <code>gh-pages</code> branch, and a release as <code>/{version}/</code> (<a href="releasing.html">releasing</a>). Each page of the site is its Markdown file, at the path of that file in the repository: a link to a file the site does not publish, such as a specification, a script or a workflow, is a link to it on GitHub. A guide added to <code>docs/</code> goes into <code>docs/guides/toc.yml</code>.</p>
+<p>To build the site locally and serve it at <code>http://localhost:8080</code>:</p>
+<pre><code class="lang-bash">dotnet tool restore
+for project in src/FluentCMS.Sdk src/FluentCMS.Plugins.Abstractions admin/src/FluentCMS.Admin.Abstractions; do dotnet build &quot;$project&quot; -c Release; done
+dotnet docfx docfx.json --serve
+</code></pre>
+<p>Without the REST pages, this build reports two warnings, for the links of <code>docs/rest-api.md</code> to <code>rest/delivery.html</code> and <code>rest/management.html</code>. To build them as well, run the workflow's steps <strong>Get the OpenAPI document</strong> and <strong>Make the REST pages</strong> first, which put them in <code>docs/rest/</code>; then <code>dotnet docfx docfx.json --warningsAsErrors</code> builds the site as CI does. <code>docs/api/</code> and <code>docs/rest/</code> are generated and ignored by git.</p>
+<p>After DocFX, <code>eng/docs-llms.cs</code> writes the documentation for agents from the same tables of contents: <code>llms.txt</code>, <code>llms-full.txt</code> and the Markdown of each published page beside its HTML. It fails when a table of contents names a page that <code>docfx.json</code> does not publish, and <code>DocsForAgentsTests</code> checks that both files hold every page of the tables of contents and no other. Its <code>mcp</code> mode writes the same pages to <code>artifacts/docs/mcp</code>, which the MCP plugin embeds when the folder is there at its build; the <code>Pack</code> job of CI, the Compose workflow and the Publish workflow run it before they build the package or the image, whose Dockerfile copies the file when it is there, and <code>eng/check-packages.cs</code> fails a package of the plugin without them. A release passes <code>--release &lt;version&gt;</code>, so that a link to a file the site does not publish goes to the tag on GitHub, not to <code>main</code>, and a link of the plugin's pages to the site goes to the folder of the version, not to <code>/next/</code>. To write them after a local build of the site, and for a local build of the plugin:</p>
+<pre><code class="lang-bash">dotnet run eng/docs-llms.cs -- site artifacts/docs/site
+dotnet run eng/docs-llms.cs -- mcp artifacts/docs/mcp
+</code></pre>
+<h3 id="feature-branches-and-validation">Feature branches and validation</h3>
+<p>For a batch of related issues, create a branch such as <code>feature/media</code> from <code>main</code>. Each issue branches from it and opens its pull request back into it. The <code>Feature CI</code> workflow builds the whole solution on Linux and Windows and runs the fast tests, the same as the Windows job of <code>CI</code>: SDK unit tests, core unit tests, architecture tests, the admin's component tests and, on Linux only, those of its six halves, the tool's tests and the host's commands on SQLite, and Markdown lint. The rest of the integration tests, the data, host and plugin tests, packaging and the templates job run in full CI.</p>
+<p>Merge the issue pull requests into the feature branch as they pass review and fast checks; enable auto-merge on each as soon as its review is done, so that nobody waits on a check. Keep the heavy steps out of the fast checks: a trimmed publish, a browser test or a job that needs a container belongs in full CI. When the batch is ready, open one pull request from the feature branch into <code>main</code>. The <code>CI</code> workflow automatically runs all test projects on Linux, the fast tests on Windows, the data jobs, Markdown lint, packaging and the templates job. Fix any failures on the feature branch and push again; the full checks rerun. Keep the feature branch current with <code>main</code> and rerun validation after incorporating changes from it. A passing run from before a change does not validate the updated code.</p>
+<p>The fast checks have different names from the full checks required by <code>main</code>. Keep <code>main</code> protected by <code>Markdown lint</code>, <code>Build and check (ubuntu-latest)</code>, <code>Tests (units)</code>, <code>Tests (integration)</code>, <code>Tests (plugins)</code>, <code>Build and test (windows-latest)</code>, <code>Data tests (sqlite)</code>, <code>Data tests (postgresql)</code> and <code>Pack</code>. <code>Tests (integration)</code>, <code>Tests (plugins)</code> and <code>Data tests (postgresql)</code> are no longer test jobs: the <code>required</code> job reports each name and passes only when every shard of the tests and of the data tests passed, so the protection needs no change when a shard is added. <code>Tests (admin)</code> is a shard of the tests, so the <code>required</code> job already fails when it fails; <code>End-to-end (admin)</code> runs on every pull request into <code>main</code> that changes more than docs and can be added to the protection; until it is, a pull request can be merged while it fails. A repository ruleset on <code>feature/**</code> requires <code>Feature markdown lint</code>, <code>Fast checks (ubuntu-latest)</code> and <code>Fast checks (windows-latest)</code> instead, so auto-merge works on pull requests into feature branches too.</p>
+<p>To check the combined work before opening the final pull request, go to <strong>Actions → CI → Run workflow</strong>, choose the feature branch and select <strong>Run workflow</strong>. This runs the full suite on that branch, including every test project on Windows, whenever needed. Run it in the middle of a milestone as well, not only at the end, so that a failure in a job the fast checks skip is found while the work that caused it is still open. For that check, tick <strong>quick</strong> (<code>gh workflow run ci.yml --ref &lt;branch&gt; -f quick=true</code>): the run then is the one the pull request into <code>main</code> gets, with the fast tests on Windows, SQL Server 2025 without 2019 and no <code>Compose</code>, and takes less than half the time of the full run, whose Windows job alone takes more than 20 minutes. Keep the full run for the end of the milestone. The workflow must first be present on <code>main</code> for GitHub to show the manual trigger, and the selected branch must contain the updated workflow. Manual runs provide early feedback; the pull request into <code>main</code> still runs its own validation, including the proposed merge with <code>main</code>, but not the full Windows suite.</p>
+<p>List the included issues with <code>Closes #&lt;issue-number&gt;</code> in the final pull request into <code>main</code>, so GitHub closes them when the batch reaches the default branch. A pull request targeting a feature branch does not close them on merge.</p>
+<h2 id="labels">Labels</h2>
+<p>Every issue has one <code>type:*</code> label. Issues that belong to a part of the codebase also have one <code>area:*</code> label.</p>
+<table>
+<thead>
+<tr>
+<th>Label</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>type:feature</code></td>
+<td>A new capability.</td>
+</tr>
+<tr>
+<td><code>type:bug</code></td>
+<td>A defect. A review finding is one only when it is a blocker: see <a href="#review-findings">Review findings</a>.</td>
+</tr>
+<tr>
+<td><code>type:chore</code></td>
+<td>Repository, tooling or housekeeping.</td>
+</tr>
+<tr>
+<td><code>type:docs</code></td>
+<td>Documentation.</td>
+</tr>
+<tr>
+<td><code>type:epic</code></td>
+<td>A milestone-level feature, sliced into issues.</td>
+</tr>
+<tr>
+<td><code>type:adr</code></td>
+<td>A proposal for an architecture decision.</td>
+</tr>
+<tr>
+<td><code>type:question</code></td>
+<td>A question or a request for clarification.</td>
+</tr>
+</tbody>
+</table>
+<p><code>area:*</code> labels name the part of the codebase: <code>build</code>, <code>sdk</code>, <code>schema</code>, <code>storage</code>, <code>content</code>, <code>publishing</code>, <code>localization</code>, <code>identity</code>, <code>authorization</code>, <code>jobs</code>, <code>events</code>, <code>settings</code>, <code>testing</code> and <code>admin</code>.</p>
+<h2 id="milestones-and-tracking-issues">Milestones and tracking issues</h2>
+<p>Work is planned in milestones, <code>M0 Foundation</code> first. The goal and exit criteria of the backend's milestones, M0 to M7, are in section 8 of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/backend-technical-spec.md">backend technical specification</a>; those of the admin's, A0 onward, in section 9 of the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/admin-technical-spec.md">admin technical specification</a>, whose issues are numbered <code>A-nn</code> and labelled <code>area:admin</code>. Each milestone has one tracking issue holding a checklist of its issues, for example <a href="https://github.com/fluentcms/FluentCMS/issues/2707">#2707</a> for M0, <a href="https://github.com/fluentcms/FluentCMS/issues/2708">#2708</a> for M1 and <a href="https://github.com/fluentcms/FluentCMS/issues/3151">#3151</a> for A0. Issues are created milestone by milestone, so later milestones appear when they start. Tick the tracking issue when your pull request merges.</p>
+<h2 id="dependencies">Dependencies</h2>
+<p>A new NuGet package or GitHub Action is named in its issue, with the version, before it is added, so that it is visible in review. Package versions live in <code>Directory.Packages.props</code>. The pull request that adds the dependency repeats it in a &quot;Dependencies&quot; paragraph.</p>
+<p>Workflows pin every action to a full commit SHA, with its version tag in a trailing comment. Restore takes every package from nuget.org alone, through the <code>nuget.config</code> at the root, which the image build copies too. Dependabot proposes weekly updates for actions, NuGet packages, the npm projects (<code>clients/typescript</code> and the <code>js</code> folder of an admin project), the base images of the two Dockerfiles and the images of the two compose files, grouping minor and patch updates per ecosystem. Images are pinned by tag and digest, so that Dependabot can move both; it leaves out a new major of .NET and of PostgreSQL. The data and media tests and the workflows' services pin the PostgreSQL and MinIO digests too, which an update of the compose files changes with them. CI fails when a direct or transitive package has a known vulnerability, and deprecated packages only raise a warning.</p>
+<h2 id="third-party-code">Third-party code</h2>
+<p>Code taken in from another work, whole or in part, gets its notice in <code>THIRD-PARTY-NOTICES.md</code> at the root: the source and its commit, where the code is used and the licence kept verbatim, and the file that holds the code says so in a comment. That file travels with every copy of the compiled code, so keep the name, and add <code>&lt;None Include=&quot;../../../THIRD-PARTY-NOTICES.md&quot; Pack=&quot;true&quot; PackagePath=&quot;&quot; Visible=&quot;false&quot; /&gt;</code> to the project of a package that ships the code, as <code>FluentCMS.Admin</code> (the QR code encoder) and <code>FluentCMS.Admin.RichText</code> (the editor's bundle) do. A package declares MIT by <code>PackageLicenseExpression</code> and does not carry <code>LICENSE</code>. The image holds <code>LICENSE</code> and the notices in <code>/app</code>, and the published admin holds both as static files next to the app, copied by <code>admin/src/FluentCMS.Admin.App/FluentCMS.Admin.App.csproj</code>; a new place that ships compiled code, such as an archive of the admin, copies both files too.</p>
+<h2 id="pull-requests">Pull requests</h2>
+<p>The description contains, in this order:</p>
+<ul>
+<li><code>Closes #&lt;issue-number&gt;</code>.</li>
+<li>A short paragraph on what changes and why.</li>
+<li>A &quot;Dependencies&quot; paragraph naming every new package or GitHub Action with its version, or saying there are none.</li>
+<li>The acceptance list from the issue as a checklist. Tick only what you verified.</li>
+</ul>
+<h3 id="review-and-merge">Review and merge</h3>
+<ul>
+<li>Every pull request is reviewed before it merges. One approval is not required, but a review always happens.</li>
+<li>Review your own diff before opening the pull request and include the fixes in it, so CI validates the reviewed code once instead of again after a follow-up push.</li>
+<li>Every required check must pass. Once the review is done, enable auto-merge with <code>gh pr merge &lt;number&gt; --auto --squash</code>; GitHub merges the pull request as soon as every required check passes.</li>
+<li>Branch protection does not require an issue branch to be up to date with its target. Merge the target into the issue branch only to resolve a conflict.</li>
+<li>Pull requests are squash-merged into a linear history. The title becomes the commit title, so it is short and imperative, for example &quot;Update the contributing guide and add decision records&quot;.</li>
+</ul>
+<h3 id="review-findings">Review findings</h3>
+<p>A review sorts each finding as a blocker or a follow-up and names its evidence: a failing test, a reproduction or &quot;from reading&quot;. A follow-up filed as a bug of its own brings a pull request, a review of that and a full CI run, and the review brings more follow-ups, so only blockers get that path.</p>
+<ul>
+<li><strong>A blocker</strong> is a security hole, a loss or corruption of data, a wrong result on an ordinary path, or a finding shown by a failing test or a reproduction. It is fixed in the pull request before it merges. Found after the merge, it becomes a <code>type:bug</code> issue.</li>
+<li><strong>A follow-up</strong> is everything else: a finding from reading alone, a race that needs requests in parallel on one row, a decision the specification still owes, the wording of a message or a guide, test hygiene, or something older than the pull request. It does not block the merge and gets no issue of its own. Add it as a line to the follow-up list of its area: <a href="https://github.com/fluentcms/FluentCMS/issues/3996">#3996</a> for content, <a href="https://github.com/fluentcms/FluentCMS/issues/3997">#3997</a> for identity and access, <a href="https://github.com/fluentcms/FluentCMS/issues/3986">#3986</a> for the admin, <a href="https://github.com/fluentcms/FluentCMS/issues/3991">#3991</a> for storage, jobs, events and settings and <a href="https://github.com/fluentcms/FluentCMS/issues/3992">#3992</a> for tests and test fixtures. Open a new list, labelled <code>type:chore</code> with its <code>area:*</code> labels, only for an area none of them covers. One pull request works a list off at the end of a milestone.</li>
+<li><strong>One review per pull request.</strong> A second follows only a fix round that changed security, deletion or model-change code. There is no third: after two, the maintainer decides.</li>
+<li><strong>Review before the pull request opens</strong> when the reviewer can read the branch: push the branch, have <code>origin/&lt;target&gt;...&lt;branch&gt;</code> reviewed, push the fixes and then open the pull request, so CI runs once.</li>
+<li><strong>Ask a reviewer for correctness gaps</strong> against the issue's acceptance list and the specification, not for problems in general: a review asked to find problems always finds some.</li>
+</ul>
+<h2 id="local-development">Local development</h2>
+<p>You need the .NET 10 SDK, at the version in <code>global.json</code>. The tests use SQLite by default, so no database server is needed and Docker is not required.</p>
+<p>To run the reference host from a clone, trust the ASP.NET Core development certificate once and start the host. It runs in Development on SQLite, makes <code>src/FluentCMS.Host/fluentcms.db</code> at its first start and serves the admin at <code>https://localhost:5001/admin/</code>:</p>
+<pre><code class="lang-bash">dotnet dev-certs https --trust
+dotnet run --project src/FluentCMS.Host
+</code></pre>
+<p>A new instance has no users, and the admin signs in the users of the instance, so make the first administrator after that first start. Stop the host, or add <code>--no-build</code> so that the command does not build over the running host. The arguments start with <code>fluentcms</code>, which is how the host tells a command from a start, and the command asks for the password twice. A password has at least 12 characters; a shorter one is refused with <code>FCMS3049</code>, a line that is easy to miss among the log lines of Development, and no user is made. The command ends with <code>Created the user</code> when it worked:</p>
+<pre><code class="lang-bash">dotnet run --project src/FluentCMS.Host -- fluentcms user create --email you@example.com --role &quot;Super Admin&quot;
+</code></pre>
+<p><a href="admin.html#the-first-sign-in">The first sign-in</a> has the rest, and <a href="host-configuration.html">host configuration</a> the two loops that rebuild the admin as its files change.</p>
+<p>To run the data tests on another provider, set <code>FLUENTCMS_TEST_PROVIDER</code> to <code>postgresql</code>, <code>sqlserver-2019</code> or <code>sqlserver-2025</code>. The tests then start that server once in a container through Testcontainers and give each test a database of its own on it, so they need Docker with Linux containers. Tests of SQLite itself, such as its journal modes, file locking, conventions and query plans, are skipped on the other providers with the reason. Run one provider at a time:</p>
+<pre><code class="lang-bash">FLUENTCMS_TEST_PROVIDER=postgresql dotnet test --project tests/FluentCMS.Data.Tests -c Release
+</code></pre>
+<p>The S3 and Azure Blob media storage tests run MinIO and Azurite through Testcontainers and need Docker with Linux containers; without it they are skipped, and the test output says why.</p>
+<p>The admin's end-to-end tests (<code>admin/tests/FluentCMS.Admin.EndToEnd</code>) need Chromium for Playwright; without it the browser tests are skipped with a message, and the tests of the host they start, which need no browser, still run. They publish the reference host with no build, so build it in the same configuration first, which building the project does. No trust store, certificate store or machine setting is changed: the browser accepts the certificate of the run's own host by its key. On Windows the host imports the run's certificate files with default flags, so their private keys stay in the user's key folder (<code>%APPDATA%\Microsoft\Crypto\Keys</code>) until <a href="https://github.com/fluentcms/FluentCMS/issues/3212">#3212</a>. To run them, install the browser once with PowerShell, then set <code>FLUENTCMS_E2E_TRACES</code> to a folder to keep a masked trace of each failed test, which <code>npx playwright show-trace</code> opens:</p>
+<pre><code class="lang-bash">dotnet build admin/tests/FluentCMS.Admin.EndToEnd -c Release
+pwsh admin/tests/FluentCMS.Admin.EndToEnd/bin/Release/net10.0/playwright.ps1 install chromium
+dotnet test --project admin/tests/FluentCMS.Admin.EndToEnd -c Release --no-build
+</code></pre>
+<p>Before pushing a new or changed case, run it once in slow mode, which makes Chromium as slow as a two-core CI runner: <code>FLUENTCMS_E2E_SLOW=1</code> throttles the CPU of every page four times through the DevTools protocol (set it to another rate, such as <code>6</code>, for more) and adds 150 ms to each request (<code>FLUENTCMS_E2E_SLOW_LATENCY</code> in milliseconds). A case that passes on your machine and fails in slow mode waits for the wrong thing: fix its wait, not the throttle. One run in slow mode replaces repeated runs. The host process is not slowed, and a page that a page opens, as <code>window.open</code> does, is throttled once it has opened, so its first load may run at full speed. In PowerShell:</p>
+<pre><code class="lang-powershell">$env:FLUENTCMS_E2E_SLOW = '1'; dotnet test --project admin/tests/FluentCMS.Admin.EndToEnd -c Release --no-build
+</code></pre>
+<p>The cases must pass in any order and one class alone. xUnit.net runs the classes of one collection in a fixed order that <code>--seed</code> does not change, so <code>FLUENTCMS_E2E_SHUFFLE</code> set to a number shuffles the classes and the cases of each class by it. Run them shuffled, and one class alone by its name:</p>
+<pre><code class="lang-powershell">$env:FLUENTCMS_E2E_SHUFFLE = '4242'; dotnet test --project admin/tests/FluentCMS.Admin.EndToEnd -c Release --no-build
+</code></pre>
+<pre><code class="lang-bash">dotnet test --project admin/tests/FluentCMS.Admin.EndToEnd -c Release --no-build --filter-class FluentCMS.Admin.EndToEnd.SmokeTests
+</code></pre>
+<p>To run them in Firefox or WebKit, as the nightly run's <code>End-to-end (admin, firefox)</code> and <code>End-to-end (admin, webkit)</code> jobs do, install that browser once and set <code>FLUENTCMS_E2E_BROWSER</code> to <code>firefox</code> or <code>webkit</code>; unset, or <code>chromium</code>, the run is in Chromium as above. Each smoke case runs in all three browsers; a case a browser cannot run carries the trait <code>NotOn</code> with its name, is listed in section 7 of the admin technical specification, and the filters below leave it out. Firefox and WebKit have no flag to accept one certificate by its key, so their contexts ignore certificate errors. Slow mode throttles through Chromium's DevTools protocol, so a run in another browser with <code>FLUENTCMS_E2E_SLOW</code> set stops with a message. On Linux, <code>install --with-deps</code> also installs the system libraries the browser needs, as the jobs do; WebKit needs them. A manual run of <code>CI</code> with the <code>browsers</code> input runs the two jobs. In PowerShell:</p>
+<pre><code class="lang-powershell">pwsh admin/tests/FluentCMS.Admin.EndToEnd/bin/Release/net10.0/playwright.ps1 install firefox webkit
+</code></pre>
+<pre><code class="lang-powershell">$env:FLUENTCMS_E2E_BROWSER = 'firefox'; dotnet test --project admin/tests/FluentCMS.Admin.EndToEnd -c Release --no-build --filter-not-trait NotOn=firefox
+</code></pre>
+<pre><code class="lang-powershell">$env:FLUENTCMS_E2E_BROWSER = 'webkit'; dotnet test --project admin/tests/FluentCMS.Admin.EndToEnd -c Release --no-build --filter-not-trait NotOn=webkit
+</code></pre>
+<p>To run them against the image, as the <code>End-to-end on the image (admin)</code> job does, build it from the repository's root and set <code>FLUENTCMS_E2E_IMAGE</code> to its name; the harness then needs Docker with Linux containers and no publish. Without Docker every case is skipped and says why. The run's containers and volume carry the label <code>org.fluentcms.e2e</code> and are removed at its end; a later run removes those a killed run left behind. In PowerShell:</p>
+<pre><code class="lang-powershell">docker build -f src/FluentCMS.Host/Dockerfile -t fluentcms-e2e .
+</code></pre>
+<pre><code class="lang-powershell">$env:FLUENTCMS_E2E_IMAGE = 'fluentcms-e2e'; dotnet test --project admin/tests/FluentCMS.Admin.EndToEnd -c Release --no-build
+</code></pre>
+<p>A new case signs in with <code>SignedInTabAsync</code> as its class's editor, or a user it makes when it changes that user, names what it makes with its <code>Mark</code>, and waits through the helpers of <code>Ui</code>: <code>Ui.PressAsync</code> and <code>Ui.FocusAsync</code> for the keyboard, <code>tab.AnswerAsync</code> for an answer, which skips a 401 the admin sends again, <code>Ui.DragAsync</code> for a drag, which lets go once the target shows it takes the drop, and <code>Ui.UntilAsync</code> for a state the page reaches on its own. A test class may not read a response's body (<code>TextAsync</code>, <code>JsonAsync</code>, <code>BodyAsync</code>), wait by a fixed delay (<code>WaitForTimeoutAsync</code>, <code>Task.Delay</code>, <code>Thread.Sleep</code>, <code>setTimeout</code>), poll against a clock of its own (<code>DateTime.UtcNow</code>, <code>Stopwatch</code>), which spins requests, drag with <code>DragToAsync</code>, or declare its own <code>PressAsync</code>; <code>EndToEndRulesTests</code> fails the build if it does, and section 7 of the admin technical specification says why. In CI the job runs a failed case once more and names a case that passes then as flaky in its summary; the local run does not.</p>
+<p>To run a host on PostgreSQL, or media on S3, <code>compose.yaml</code> starts PostgreSQL 15 and MinIO at the versions the tests use, on <code>localhost</code> only, with their data in volumes. It is for development, not production. The passwords default to <code>fluentcms</code>; set <code>FLUENTCMS_POSTGRES_PASSWORD</code> and <code>FLUENTCMS_MINIO_PASSWORD</code> to change them. PostgreSQL takes its password when it creates the volume, so set it before the first start or delete the volume.</p>
+<pre><code class="lang-bash">docker compose up -d
+</code></pre>
+<p>The reference host then runs on PostgreSQL with <code>FluentCms__Database__Provider=PostgreSql</code>, <code>ConnectionStrings__FluentCms=Host=127.0.0.1;Database=fluentcms;Username=fluentcms;Password=fluentcms</code> and <code>FluentCms__Database__MigrateOnStartup=true</code>. The reference host keeps media on the local disk unless <code>FluentCms__Media__S3__*</code> is set; it, or a host of your own that calls <code>media.UseS3</code>, can use MinIO, which answers S3 on <code>http://127.0.0.1:9000</code> (<code>ForcePathStyle</code> true) and serves its console on <code>http://127.0.0.1:9001</code>, where you create the bucket. <code>docker compose down</code> stops both and keeps the data; add <code>-v</code> to delete it.</p>
+<p>During implementation, run the test project or test class affected by the change. Before opening an issue pull request, into a feature branch or <code>main</code>, run the fast checks once:</p>
+<pre><code class="lang-bash">dotnet build -c Release -warnaserror
+dotnet test --project tests/FluentCMS.Sdk.Tests -c Release --no-build
+dotnet test --project tests/FluentCMS.Core.Tests -c Release --no-build
+dotnet test --project tests/FluentCMS.Architecture.Tests -c Release --no-build
+dotnet test --project admin/tests/FluentCMS.Admin.Tests -c Release --no-build
+dotnet test --project admin/tests/FluentCMS.Plugins.AiAssist.Admin.Tests -c Release --no-build
+dotnet test --project admin/tests/FluentCMS.Plugins.Mcp.Admin.Tests -c Release --no-build
+dotnet test --project admin/tests/FluentCMS.Plugins.Media.Admin.Tests -c Release --no-build
+dotnet test --project admin/tests/FluentCMS.Plugins.MultiSite.Admin.Tests -c Release --no-build
+dotnet test --project admin/tests/FluentCMS.Plugins.Search.Admin.Tests -c Release --no-build
+dotnet test --project admin/tests/FluentCMS.Plugins.Webhooks.Admin.Tests -c Release --no-build
+dotnet test --project tests/FluentCMS.Cli.Tests -c Release --no-build
+dotnet test --project tests/FluentCMS.Core.IntegrationTests -c Release --no-build --filter-namespace &quot;FluentCMS.Core.IntegrationTests.Commands*&quot; --minimum-expected-tests 40
+npx --yes markdownlint-cli2 &quot;**/*.md&quot;
+</code></pre>
+<p>CI runs the full suite, so there is no need to run it locally for an issue pull request. Run the full checks to reproduce a CI failure, or before opening the pull request from a feature branch into <code>main</code>:</p>
+<pre><code class="lang-bash">dotnet build -c Release -warnaserror
+dotnet test -c Release --no-build
+dotnet publish admin/src/FluentCMS.Admin.App -c Release --no-build -o artifacts/admin
+dotnet pack -c Release --no-build -o artifacts/packages -p:FluentCmsAdminPublishDir=&quot;$PWD/artifacts/admin&quot;
+dotnet run eng/check-packages.cs -- artifacts/packages 1.0.0-dev
+dotnet run eng/check-admin-size.cs -- artifacts/admin 3600000
+dotnet run eng/admin-zip.cs -- pack artifacts/admin 1.0.0-dev artifacts/packages
+dotnet run eng/admin-package-host.cs -- artifacts/packages 1.0.0-dev &quot;$(mktemp -d)/host&quot;
+npx --yes markdownlint-cli2 &quot;**/*.md&quot;
+</code></pre>
+<p>Publish the admin into an empty folder: files left from an earlier publish count toward the size check, and <code>FluentCMS.Admin.Hosting</code> packs that publish; without <code>FluentCmsAdminPublishDir</code> its pack publishes the app itself. <code>eng/admin-package-host.cs</code> makes its host in a folder outside the repository, whose packages would otherwise come from the repository's <code>Directory.Packages.props</code>, and restores with <code>RestorePackagesPath</code> into <code>admin-host-packages</code> beside it, from which it removes every FluentCMS package first, so that the packages of <code>1.0.0-dev</code> are never taken from an earlier pack, whatever <code>NUGET_PACKAGES</code> says. Its other modes, <code>app</code> and <code>client</code>, are the cases the <code>Pack</code> job runs. On Windows keep the folder's path short: some paths of the admin's files under it pass 200 characters, and a restore leaves out a file whose path passes 260. The budget is the one of the <code>Pack</code> job in <code>.github/workflows/ci.yml</code>.</p>
+<p>A test that hangs is named in the diagnostic log of its test app: xUnit.net reports each test that runs longer than two minutes (<code>tests/xunit.runner.json</code>), and <code>--timeout</code> fails the tests still running with the stack of the call they wait in, if they wait on the test's cancellation token. CI writes the log for every test project and prints these lines when a test job fails or is cancelled. A hang outside a test body, such as a class or collection fixture whose <code>InitializeAsync</code> never returns, is not named: it gets no long-running report, and <code>--timeout</code> ends the run without a name or a stack. To get the lines locally:</p>
+<pre><code class="lang-bash">dotnet test --project tests/FluentCMS.Plugins.Search.Tests -c Release --timeout 10m --diagnostic --diagnostic-verbosity Information --diagnostic-output-directory artifacts/test-results
+</code></pre>
+<h2 id="decisions">Decisions</h2>
+<p>The plan lives in <code>docs/planning/</code>. When implementation needs a choice that the <a href="https://github.com/fluentcms/FluentCMS/blob/main/docs/planning/specification/12-decisions-log.md">decisions log</a> and the backend specification do not already settle, record it in <code>docs/decisions/</code> as a short decision record. Open an issue labelled <code>type:adr</code> to propose it. The <a href="decisions/README.html">README</a> there has the details and the <a href="decisions/0000-template.html">template</a>.</p>
+<h2 id="authorship">Authorship</h2>
+<p>Commits and pull requests are authored by the person who submits them. Do not add tool-generated co-author trailers or &quot;generated by&quot; footers. You are responsible for what you submit, whatever tools you used to write it.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/CONTRIBUTING.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

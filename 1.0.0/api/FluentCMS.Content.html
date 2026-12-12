@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Namespace FluentCMS.Content | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Namespace FluentCMS.Content | FluentCMS ">
+      
+      
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="FluentCMS.Content">
+
+  <h1 id="FluentCMS_Content" data-uid="FluentCMS.Content" class="text-break">Namespace FluentCMS.Content</h1>
+  <div class="markdown level0 summary"></div>
+  <div class="markdown level0 conceptual"></div>
+  <div class="markdown level0 remarks"></div>
+
+    <h3 id="classes">
+Classes
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.And.html">And</a></dt>
+      <dd><p>Every condition holds.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.BlockContainsField.html">BlockContainsField</a></dt>
+      <dd><p>A field one level inside a block list of the <code>longText</code> type, or a <code>select</code> that holds a list of options.
+A filter holds when a block of that type in the list contains the text, or holds the option.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.BlocksField.html">BlocksField</a></dt>
+      <dd><p>A field of the <code>blocks</code> type. A filter tests whether the list holds a block of a type; the builder a generator
+emits for the field derives from this class and adds the block types of the field and their fields. It cannot be sorted.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.BlockTextField.html">BlockTextField</a></dt>
+      <dd><p>A text field one level inside a block list, such as <code>sections.hero.heading</code>, of the <code>text</code>, <code>slug</code>,
+<code>email</code>, <code>url</code> or single <code>select</code> type. A filter holds when a block of that type in the list matches.
+Inside a block, text is compared and searched only.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.BlockValueField-1.html">BlockValueField&lt;T&gt;</a></dt>
+      <dd><p>A field one level inside a block list, such as <code>sections.gallery.columns</code>, of the <code>integer</code>,
+<code>decimal</code>, <code>boolean</code>, <code>date</code> or <code>dateTime</code> type. A filter holds when a block of that type in
+the list matches. Inside a block, a value is compared for equality only.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.BooleanField.html">BooleanField</a></dt>
+      <dd><p>A field of the <code>boolean</code> type, which can be filtered and sorted.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.BulkItem.html">BulkItem</a></dt>
+      <dd><p>One entry of a <a class="xref" href="FluentCMS.Content.BulkRequest.html">BulkRequest</a> that names its entries by id.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.BulkItemResult.html">BulkItemResult</a></dt>
+      <dd><p>What became of one entry of a <a class="xref" href="FluentCMS.Content.BulkRequest.html">BulkRequest</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.BulkProblem.html">BulkProblem</a></dt>
+      <dd><p>Why one entry of a <a class="xref" href="FluentCMS.Content.BulkRequest.html">BulkRequest</a> failed, as data: the code and message of the problem the single call would
+have answered, without the exception, its stack trace or its inner exceptions.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.BulkRequest.html">BulkRequest</a></dt>
+      <dd><p>What <a class="xref" href="FluentCMS.Content.IContentService.html#FluentCMS_Content_IContentService_BulkAsync_System_String_FluentCMS_Content_BulkRequest_System_Threading_CancellationToken_">BulkAsync(string, BulkRequest, CancellationToken)</a> does: one operation on many entries, each run as the single call would run it,
+in a transaction of its own. <a class="xref" href="FluentCMS.Content.BulkOperation.html#FluentCMS_Content_BulkOperation_Create">Create</a> takes <a class="xref" href="FluentCMS.Content.BulkRequest.html#FluentCMS_Content_BulkRequest_Entries">Entries</a>; every other operation takes
+either <a class="xref" href="FluentCMS.Content.BulkRequest.html#FluentCMS_Content_BulkRequest_Items">Items</a> or a <a class="xref" href="FluentCMS.Content.BulkRequest.html#FluentCMS_Content_BulkRequest_Filter">Filter</a> with a <a class="xref" href="FluentCMS.Content.BulkRequest.html#FluentCMS_Content_BulkRequest_Cap">Cap</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.BulkResult.html">BulkResult</a></dt>
+      <dd><p>What <a class="xref" href="FluentCMS.Content.IContentService.html#FluentCMS_Content_IContentService_BulkAsync_System_String_FluentCMS_Content_BulkRequest_System_Threading_CancellationToken_">BulkAsync(string, BulkRequest, CancellationToken)</a> did, entry by entry.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.ContentAccessDeniedException.html">ContentAccessDeniedException</a></dt>
+      <dd><p>Thrown when the principal may not perform an operation on a content type. The HTTP layer maps it to a 401 or a 403.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.ContentDocument.html">ContentDocument</a></dt>
+      <dd><p>An entry of any content type as an ordered dictionary of values by API field name, with typed accessors.
+The Management API, MCP and import work with it, and a hook for <a class="xref" href="FluentCMS.Content.ContentDocument.html">ContentDocument</a> sees every type.
+Names are case-sensitive and keep the order in which they were added.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.ContentFilter.html">ContentFilter</a></dt>
+      <dd><p>A node of the filter of a <a class="xref" href="FluentCMS.Content.ContentQuery.html">ContentQuery</a>. The REST grammar, GraphQL, MCP and the typed builder all produce this tree.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.ContentQuery.html">ContentQuery</a></dt>
+      <dd><p>A list query over one content type. Every API surface produces the same query, so filters behave the same everywhere.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.ContentReference.html">ContentReference</a></dt>
+      <dd><p>A reference from a field of an entry to a target outside content.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.CountOptions.html">CountOptions</a></dt>
+      <dd><p>Which entries <a class="xref" href="FluentCMS.Content.IContentService.html#FluentCMS_Content_IContentService_CountAsync_System_String_FluentCMS_Content_CountOptions_System_Threading_CancellationToken_">CountAsync(string, CountOptions?, CancellationToken)</a> counts.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.DateField-1.html">DateField&lt;T&gt;</a></dt>
+      <dd><p>A field of the <code>date</code> or <code>dateTime</code> type, which can be compared and sorted.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.EntryNotFoundException.html">EntryNotFoundException</a></dt>
+      <dd><p>Thrown when an entry does not exist, or when the principal may not reach it, so that a client cannot tell the two apart. The HTTP layer maps it to a 404.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.FieldFilter.html">FieldFilter</a></dt>
+      <dd><p>A condition on one field.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.GetOptions.html">GetOptions</a></dt>
+      <dd><p>What <a class="xref" href="FluentCMS.Content.IContentService.html#FluentCMS_Content_IContentService_GetAsync_System_String_System_Guid_FluentCMS_Content_GetOptions_System_Threading_CancellationToken_">GetAsync(string, Guid, GetOptions?, CancellationToken)</a> reads.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.JsonField.html">JsonField</a></dt>
+      <dd><p>A field of the <code>json</code> type. A filter tests it for a value or reaches one key inside it with <a class="xref" href="FluentCMS.Content.JsonField.html#FluentCMS_Content_JsonField_Key_System_String_">Key(string)</a>; it cannot be sorted.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.JsonKeyField.html">JsonKeyField</a></dt>
+      <dd><p>A key one level inside a <code>json</code> field, such as <code>metadata.audience</code>, which a filter compares with text, a number or a boolean.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.LocaleOptions.html">LocaleOptions</a></dt>
+      <dd><p>Which locale of an entry an operation of <a class="xref" href="FluentCMS.Content.IContentService.html">IContentService</a> acts on.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.LocaleWriteOptions.html">LocaleWriteOptions</a></dt>
+      <dd><p>Which locale of an entry a write of <a class="xref" href="FluentCMS.Content.IContentService.html">IContentService</a> acts on, and the version of the draft it is based on.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.LongTextField.html">LongTextField</a></dt>
+      <dd><p>A field of the <code>longText</code> type, which can be searched for text but not compared or sorted.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.MediaField.html">MediaField</a></dt>
+      <dd><p>A field of the <code>media</code> type of the media plugin, single or multiple, filtered by asset id. It cannot be sorted.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.Not.html">Not</a></dt>
+      <dd><p>The condition does not hold.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.NumberField-1.html">NumberField&lt;T&gt;</a></dt>
+      <dd><p>A field of the <code>integer</code> or <code>decimal</code> type, which can be compared and sorted.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.OperationContext.html">OperationContext</a></dt>
+      <dd><p>The ambient, immutable record that flows through every operation. Versions, the activity log,
+hooks, webhooks and MCP origin tagging all read from it.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.Or.html">Or</a></dt>
+      <dd><p>At least one condition holds.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.PagedResult-1.html">PagedResult&lt;T&gt;</a></dt>
+      <dd><p>A page of entries.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.PageRequest.html">PageRequest</a></dt>
+      <dd><p>Which page of a <a class="xref" href="FluentCMS.Content.ContentQuery.html">ContentQuery</a> to read: by page number, by offset or, with <a class="xref" href="FluentCMS.Content.ContentQuery.html#FluentCMS_Content_ContentQuery_Cursor">Cursor</a>, by neither.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.Principal.html">Principal</a></dt>
+      <dd><p>The identity an operation runs as. Two principals are equal when their kind and id match;
+the name and claims describe the identity and do not take part in equality.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.QueryField.html">QueryField</a></dt>
+      <dd><p>A field of a content type, a component or a block, named by its path in the API shape, whose members give the
+filters and sorts its kind supports. The builders that the source generator and <code>fluentcms generate csharp</code>
+emit return these types, so that <code>ArticleFields.Title.Contains(&quot;x&quot;)</code> gives the same <a class="xref" href="FluentCMS.Content.FieldFilter.html">FieldFilter</a>
+as <code>new FieldFilter(&quot;title&quot;, FilterOperator.Contains, &quot;x&quot;)</code>. A field holds its path only, not the schema.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.RelationField.html">RelationField</a></dt>
+      <dd><p>A field of the <code>relation</code> type, single or multiple, filtered by the ids of its targets. It cannot be sorted.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.ResolvedReference.html">ResolvedReference</a></dt>
+      <dd><p>A target that <a class="xref" href="FluentCMS.Content.IReferenceResolver.html">IReferenceResolver</a> resolved.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.RichTextField.html">RichTextField</a></dt>
+      <dd><p>A field of the <code>richText</code> type, which a filter can only test for a value.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.SelectField.html">SelectField</a></dt>
+      <dd><p>A field of the <code>select</code> type that holds one option, which can be filtered and sorted. An option is the value
+the API shows, such as <code>video</code> for an enum member <code>Video</code>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.SelectListField.html">SelectListField</a></dt>
+      <dd><p>A field of the <code>select</code> type that holds a list of options. It is stored as JSON, so it cannot be sorted.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.SortField.html">SortField</a></dt>
+      <dd><p>One sort key of a <a class="xref" href="FluentCMS.Content.ContentQuery.html">ContentQuery</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.SystemOperation.html">SystemOperation</a></dt>
+      <dd><p>Runs code as <a class="xref" href="FluentCMS.Content.Principal.html#FluentCMS_Content_Principal_System">System</a>, for jobs, seeding and the command line tool. A request never gets here:
+only an origin that is not a client may use it, and the content service refuses the system principal from any other.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.TextField.html">TextField</a></dt>
+      <dd><p>A field of the <code>text</code>, <code>slug</code>, <code>email</code> or <code>url</code> type, which can be filtered and sorted.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.UpdateOptions.html">UpdateOptions</a></dt>
+      <dd><p>How a full update of <a class="xref" href="FluentCMS.Content.IContentService.html">IContentService</a> takes the values it is sent.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.ValidatedField.html">ValidatedField</a></dt>
+      <dd><p>A field that a validation run validates.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.ValidationContext.html">ValidationContext</a></dt>
+      <dd><p>What a custom validator knows about the entry being validated, and where it reports problems.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.ValidationError.html">ValidationError</a></dt>
+      <dd><p>One problem found while validating an entry.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.ValidationErrorCodes.html">ValidationErrorCodes</a></dt>
+      <dd><p>The codes of the built-in validation rules, so plugins and clients can match on them.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.ValidationException.html">ValidationException</a></dt>
+      <dd><p>Thrown when an entry breaks validation rules. The HTTP layer maps it to a 422 problem details response
+whose <code>errors</code> array holds <code>{ path, code, message }</code> for each error.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.ValidationResult.html">ValidationResult</a></dt>
+      <dd><p>The outcome of validating an entry.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.VersionConflictException.html">VersionConflictException</a></dt>
+      <dd><p>Thrown when a write was based on a version that is no longer the stored one. The HTTP layer maps it to a 412 with the current entry in the problem details.</p>
+</dd>
+    </dl>
+    <h3 id="interfaces">
+Interfaces
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.IContentReferences.html">IContentReferences</a></dt>
+      <dd><p>The references that entries hold to targets outside content, such as the assets of the media plugin (<code>media</code>), as
+<code>cms_reference</code> records them for fields, blocks and rich text, in every site. Entries in the trash count only where
+a member says so. A content type is no target here: relations between entries are the content service's.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.IContentService.html">IContentService</a></dt>
+      <dd><p>The only path to content for HTTP, GraphQL, MCP and host code. Every operation runs in the ambient
+<a class="xref" href="FluentCMS.Content.OperationContext.html">OperationContext</a>, which gives the principal, site and locale, and applies permissions, field limits,
+hooks, validation and versions. This form works on <a class="xref" href="FluentCMS.Content.ContentDocument.html">ContentDocument</a> and names the type on each call.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.IContentService-1.html">IContentService&lt;T&gt;</a></dt>
+      <dd><p><a class="xref" href="FluentCMS.Content.IContentService.html">IContentService</a> for one content class. It maps the class to and from <a class="xref" href="FluentCMS.Content.ContentDocument.html">ContentDocument</a> and
+goes through the same operations. Its system fields are set by the engine, and what they hold on a write is ignored.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.IContentSurface.html">IContentSurface</a></dt>
+      <dd><p>What the REST APIs settle around <a class="xref" href="FluentCMS.Content.IContentService.html">IContentService</a>, for another surface over content, such as GraphQL, to
+answer as they do: their limits, their JSON, their query grammar and what the principal may read. Every answer about
+access is about the principal of the current <a class="xref" href="FluentCMS.Content.OperationContext.html">OperationContext</a>. The problem of an exception is <code>IProblemDescriber</code>'s.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.IEntryValidator-1.html">IEntryValidator&lt;T&gt;</a></dt>
+      <dd><p>Validates a whole entry, for rules that span fields or need a service. Register it in the service collection;
+it runs after every field has been checked, for entries whose CLR type is <code class="typeparamref">T</code> or derives from it.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.IFieldValidator-1.html">IFieldValidator&lt;TField&gt;</a></dt>
+      <dd><p>Validates the value of a field. Register it in the service collection; it runs for every field whose
+CLR type is <code class="typeparamref">TField</code> (use <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a> to see every field) after the declarative
+rules, and is skipped for a hidden field. A <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> value reaches only validators of reference types.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.IOperationContextAccessor.html">IOperationContextAccessor</a></dt>
+      <dd><p>Gives services ambient access to the <a class="xref" href="FluentCMS.Content.OperationContext.html">OperationContext</a> of the current operation.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.IReferenceResolver.html">IReferenceResolver</a></dt>
+      <dd><p>Resolves the references whose target is not a content type, such as the assets of the media plugin's <code>media</code> field
+type, for population, for the rich text renderers and for the check of a write. A plugin field type stored as
+<a class="xref" href="FluentCMS.Schema.FieldStorageKind.html#FluentCMS_Schema_FieldStorageKind_Reference">Reference</a> targets its own name, and a rich text <code>media</code> node targets <code>media</code>.
+A plugin registers one as a scoped service, one per target; without one, a reference stays <code>{ &quot;id&quot;, &quot;type&quot; }</code> and a
+write does not check it.</p>
+</dd>
+    </dl>
+    <h3 id="enums">
+Enums
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.BulkItemStatus.html">BulkItemStatus</a></dt>
+      <dd><p>What became of one entry of a <a class="xref" href="FluentCMS.Content.BulkRequest.html">BulkRequest</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.BulkOperation.html">BulkOperation</a></dt>
+      <dd><p>What a <a class="xref" href="FluentCMS.Content.BulkRequest.html">BulkRequest</a> does to each of its entries.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.FilterOperator.html">FilterOperator</a></dt>
+      <dd><p>An operator a filter can apply to a field. The names in the REST grammar are the camelCase operators of the content query model.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.LocaleFallback.html">LocaleFallback</a></dt>
+      <dd><p>Whether a missing localized value falls back to another locale on read.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.Origin.html">Origin</a></dt>
+      <dd><p>Where an operation entered the system. Persisted on every version and activity row.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.PrincipalKind.html">PrincipalKind</a></dt>
+      <dd><p>The kind of identity behind a <a class="xref" href="FluentCMS.Content.Principal.html">Principal</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.QueryStatus.html">QueryStatus</a></dt>
+      <dd><p>Which state of the entries a <a class="xref" href="FluentCMS.Content.ContentQuery.html">ContentQuery</a> reads.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="FluentCMS.Content.ValidationMode.html">ValidationMode</a></dt>
+      <dd><p>Which rules a validation run enforces.</p>
+</dd>
+    </dl>
+
+
+</article>
+
+        <div class="contribution d-print-none">
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

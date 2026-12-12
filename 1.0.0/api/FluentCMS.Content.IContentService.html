@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Interface IContentService | FluentCMS </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Interface IContentService | FluentCMS ">
+      
+      <meta name="description" content="The only path to content for HTTP, GraphQL, MCP and host code. Every operation runs in the ambient , which gives the principal, site and locale, and applies permissions, field limits, hooks, validation and versions. This form works on  and names the type on each call.">
+      <link rel="icon" href="../resources/icon.png">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../resources/icon.png" alt="FluentCMS">
+            FluentCMS
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="FluentCMS.Content.IContentService">
+
+
+
+  <h1 id="FluentCMS_Content_IContentService" data-uid="FluentCMS.Content.IContentService" class="text-break">
+    <span dir="auto">Interface IContentService</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentService.cs"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">FluentCMS</span>.<a class="xref" href="FluentCMS.Content.html">Content</a></dd></dl>
+  <dl><dt>Assembly</dt><dd>FluentCMS.Sdk.dll</dd></dl>
+  </div>
+
+  <div class="markdown summary"><p>The only path to content for HTTP, GraphQL, MCP and host code. Every operation runs in the ambient
+<a class="xref" href="FluentCMS.Content.OperationContext.html">OperationContext</a>, which gives the principal, site and locale, and applies permissions, field limits,
+hooks, validation and versions. This form works on <a class="xref" href="FluentCMS.Content.ContentDocument.html">ContentDocument</a> and names the type on each call.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public interface IContentService</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="FluentCMS_Content_IContentService_BulkAsync_" data-uid="FluentCMS.Content.IContentService.BulkAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentService_BulkAsync_System_String_FluentCMS_Content_BulkRequest_System_Threading_CancellationToken_" data-uid="FluentCMS.Content.IContentService.BulkAsync(System.String,FluentCMS.Content.BulkRequest,System.Threading.CancellationToken)">
+    <span dir="auto">BulkAsync(string, BulkRequest, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Runs one operation on many entries. Each entry goes through the single call, with its permissions, rules, hooks, validation,
+publish policy, version and events, in a transaction of its own, so one that fails leaves the others as they ran. Cancellation
+stops between entries, and what ran is reported.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;BulkResult&gt; BulkAsync(string type, BulkRequest request, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>type</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The name of the content type.</p>
+</dd>
+    <dt><code>request</code> <a class="xref" href="FluentCMS.Content.BulkRequest.html">BulkRequest</a></dt>
+    <dd><p>What to do.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to cancel the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Content.BulkResult.html">BulkResult</a>&gt;</dt>
+    <dd><p>One result for each entry.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Content.ValidationException.html">ValidationException</a></dt>
+    <dd><p>The request is not valid, its filter is not valid or may not be read, or the filter selects more entries than the cap. Nothing was written.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.ContentAccessDeniedException.html">ContentAccessDeniedException</a></dt>
+    <dd><p>The principal may not perform the operation on entries of the type. Nothing was written.</p>
+</dd>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.invalidoperationexception">InvalidOperationException</a></dt>
+    <dd><p>The call is inside a transaction, where one entry that fails could undo the others.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="FluentCMS_Content_IContentService_CancelScheduleAsync_" data-uid="FluentCMS.Content.IContentService.CancelScheduleAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentService_CancelScheduleAsync_System_String_System_Guid_FluentCMS_Publishing_ScheduleAction_FluentCMS_Content_LocaleOptions_System_Threading_CancellationToken_" data-uid="FluentCMS.Content.IContentService.CancelScheduleAsync(System.String,System.Guid,FluentCMS.Publishing.ScheduleAction,FluentCMS.Content.LocaleOptions,System.Threading.CancellationToken)">
+    <span dir="auto">CancelScheduleAsync(string, Guid, ScheduleAction, LocaleOptions?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Cancels the schedule of one action in one locale. The same permission is needed as for scheduling it.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task CancelScheduleAsync(string type, Guid id, ScheduleAction action, LocaleOptions? options = null, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>type</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The name of the content type.</p>
+</dd>
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the entry.</p>
+</dd>
+    <dt><code>action</code> <a class="xref" href="FluentCMS.Publishing.ScheduleAction.html">ScheduleAction</a></dt>
+    <dd><p>The action whose schedule is cancelled.</p>
+</dd>
+    <dt><code>options</code> <a class="xref" href="FluentCMS.Content.LocaleOptions.html">LocaleOptions</a></dt>
+    <dd><p>The locale, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> for that of the operation.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to cancel the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></dt>
+    <dd><p>A task that completes when the schedule is cancelled.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Content.ContentAccessDeniedException.html">ContentAccessDeniedException</a></dt>
+    <dd><p>The principal may not publish or unpublish entries of the type in the locale.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.EntryNotFoundException.html">EntryNotFoundException</a></dt>
+    <dd><p>The entry has no row in the locale, is in the trash, or the principal may not reach it.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.ValidationException.html">ValidationException</a></dt>
+    <dd><p>The action has no schedule in the locale.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="FluentCMS_Content_IContentService_CountAsync_" data-uid="FluentCMS.Content.IContentService.CountAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentService_CountAsync_System_String_FluentCMS_Content_CountOptions_System_Threading_CancellationToken_" data-uid="FluentCMS.Content.IContentService.CountAsync(System.String,FluentCMS.Content.CountOptions,System.Threading.CancellationToken)">
+    <span dir="auto">CountAsync(string, CountOptions?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Counts the entries that match a filter in the site and locale of the operation.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;long&gt; CountAsync(string type, CountOptions? options = null, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>type</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The name of the content type.</p>
+</dd>
+    <dt><code>options</code> <a class="xref" href="FluentCMS.Content.CountOptions.html">CountOptions</a></dt>
+    <dd><p>The filter and the state of the entries to count, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> for every published entry.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to cancel the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a>&gt;</dt>
+    <dd><p>The number of entries the principal may read.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Content.ValidationException.html">ValidationException</a></dt>
+    <dd><p>The filter is not valid, or the principal may not read the type or its drafts.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="FluentCMS_Content_IContentService_CreateAsync_" data-uid="FluentCMS.Content.IContentService.CreateAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentService_CreateAsync_System_String_FluentCMS_Content_ContentDocument_System_Threading_CancellationToken_" data-uid="FluentCMS.Content.IContentService.CreateAsync(System.String,FluentCMS.Content.ContentDocument,System.Threading.CancellationToken)">
+    <span dir="auto">CreateAsync(string, ContentDocument, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Creates the draft of a new entry in the site and locale of the operation.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;ContentDocument&gt; CreateAsync(string type, ContentDocument entry, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>type</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The name of the content type.</p>
+</dd>
+    <dt><code>entry</code> <a class="xref" href="FluentCMS.Content.ContentDocument.html">ContentDocument</a></dt>
+    <dd><p>The values. System fields are set by the engine.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to cancel the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Content.ContentDocument.html">ContentDocument</a>&gt;</dt>
+    <dd><p>The entry with its system fields, without what the principal may not read.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Content.ContentAccessDeniedException.html">ContentAccessDeniedException</a></dt>
+    <dd><p>The principal may not create entries of the type.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.ValidationException.html">ValidationException</a></dt>
+    <dd><p>A value is refused or not valid.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="FluentCMS_Content_IContentService_DeleteAsync_" data-uid="FluentCMS.Content.IContentService.DeleteAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentService_DeleteAsync_System_String_System_Guid_System_Threading_CancellationToken_" data-uid="FluentCMS.Content.IContentService.DeleteAsync(System.String,System.Guid,System.Threading.CancellationToken)">
+    <span dir="auto">DeleteAsync(string, Guid, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Moves an entry, in all its locales, to the trash.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task DeleteAsync(string type, Guid id, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>type</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The name of the content type.</p>
+</dd>
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the entry.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to cancel the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></dt>
+    <dd><p>A task that completes when the entry is in the trash.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Content.ContentAccessDeniedException.html">ContentAccessDeniedException</a></dt>
+    <dd><p>The principal may not delete the entry in every one of its locales.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.EntryNotFoundException.html">EntryNotFoundException</a></dt>
+    <dd><p>The entry does not exist, is in the trash already, or the principal may not reach it.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="FluentCMS_Content_IContentService_DiffAsync_" data-uid="FluentCMS.Content.IContentService.DiffAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentService_DiffAsync_System_String_System_Guid_System_Int32_System_Int32_FluentCMS_Content_LocaleOptions_System_Threading_CancellationToken_" data-uid="FluentCMS.Content.IContentService.DiffAsync(System.String,System.Guid,System.Int32,System.Int32,FluentCMS.Content.LocaleOptions,System.Threading.CancellationToken)">
+    <span dir="auto">DiffAsync(string, Guid, int, int, LocaleOptions?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Compares two versions field by field, with blocks and rich text compared as trees, over what the principal may read of them.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;IReadOnlyList&lt;VersionChange&gt;&gt; DiffAsync(string type, Guid id, int fromVersion, int toVersion, LocaleOptions? options = null, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>type</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The name of the content type.</p>
+</dd>
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the entry.</p>
+</dd>
+    <dt><code>fromVersion</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>The number of the earlier version.</p>
+</dd>
+    <dt><code>toVersion</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>The number of the later version.</p>
+</dd>
+    <dt><code>options</code> <a class="xref" href="FluentCMS.Content.LocaleOptions.html">LocaleOptions</a></dt>
+    <dd><p>The locale, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> for that of the operation.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to cancel the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="FluentCMS.Publishing.VersionChange.html">VersionChange</a>&gt;&gt;</dt>
+    <dd><p>The differences.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Content.ValidationException.html">ValidationException</a></dt>
+    <dd><p>The type does not exist or the principal may not read it in the locale; the two read the same.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.ContentAccessDeniedException.html">ContentAccessDeniedException</a></dt>
+    <dd><p>The principal may read the type but does not manage content.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.EntryNotFoundException.html">EntryNotFoundException</a></dt>
+    <dd><p>The entry or a version does not exist in the locale, or the principal may not reach it.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="FluentCMS_Content_IContentService_DiscardDraftAsync_" data-uid="FluentCMS.Content.IContentService.DiscardDraftAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentService_DiscardDraftAsync_System_String_System_Guid_FluentCMS_Content_LocaleWriteOptions_System_Threading_CancellationToken_" data-uid="FluentCMS.Content.IContentService.DiscardDraftAsync(System.String,System.Guid,FluentCMS.Content.LocaleWriteOptions,System.Threading.CancellationToken)">
+    <span dir="auto">DiscardDraftAsync(string, Guid, LocaleWriteOptions?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Puts the published values back in the draft of one locale, as a new version. A field the principal may not write stays as the draft holds it, so the entry then stays modified.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;ContentDocument&gt; DiscardDraftAsync(string type, Guid id, LocaleWriteOptions? options = null, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>type</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The name of the content type.</p>
+</dd>
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the entry.</p>
+</dd>
+    <dt><code>options</code> <a class="xref" href="FluentCMS.Content.LocaleWriteOptions.html">LocaleWriteOptions</a></dt>
+    <dd><p>The locale, or that of the operation, and the version being discarded, or whatever the draft holds; <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> for both.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to cancel the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Content.ContentDocument.html">ContentDocument</a>&gt;</dt>
+    <dd><p>The entry with its system fields, without what the principal may not read.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Content.ContentAccessDeniedException.html">ContentAccessDeniedException</a></dt>
+    <dd><p>The principal may not update entries of the type in the locale, or may write a field it may not read.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.EntryNotFoundException.html">EntryNotFoundException</a></dt>
+    <dd><p>The entry has no row in the locale, is in the trash, or the principal may not reach it.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.VersionConflictException.html">VersionConflictException</a></dt>
+    <dd><p>The stored version is not the expected one.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.ValidationException.html">ValidationException</a></dt>
+    <dd><p>The entry is not published in the locale, or a hook left a value that is not valid.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="FluentCMS_Content_IContentService_GetAsync_" data-uid="FluentCMS.Content.IContentService.GetAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentService_GetAsync_System_String_System_Guid_FluentCMS_Content_GetOptions_System_Threading_CancellationToken_" data-uid="FluentCMS.Content.IContentService.GetAsync(System.String,System.Guid,FluentCMS.Content.GetOptions,System.Threading.CancellationToken)">
+    <span dir="auto">GetAsync(string, Guid, GetOptions?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Reads one entry.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;ContentDocument?&gt; GetAsync(string type, Guid id, GetOptions? options = null, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>type</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The name of the content type.</p>
+</dd>
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the entry.</p>
+</dd>
+    <dt><code>options</code> <a class="xref" href="FluentCMS.Content.GetOptions.html">GetOptions</a></dt>
+    <dd><p>What to read, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> for the published entry in the locale of the operation.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to cancel the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Content.ContentDocument.html">ContentDocument</a>&gt;</dt>
+    <dd><p>The entry, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> when it does not exist or the principal may not read it.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Content.ValidationException.html">ValidationException</a></dt>
+    <dd><p>The options are not valid, or the principal may not read the type or its drafts.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="FluentCMS_Content_IContentService_GetVersionAsync_" data-uid="FluentCMS.Content.IContentService.GetVersionAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentService_GetVersionAsync_System_String_System_Guid_System_Int32_FluentCMS_Content_LocaleOptions_System_Threading_CancellationToken_" data-uid="FluentCMS.Content.IContentService.GetVersionAsync(System.String,System.Guid,System.Int32,FluentCMS.Content.LocaleOptions,System.Threading.CancellationToken)">
+    <span dir="auto">GetVersionAsync(string, Guid, int, LocaleOptions?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Reads the values of one version, without what the principal may not read today, whatever it could when the version was saved.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;ContentDocument?&gt; GetVersionAsync(string type, Guid id, int number, LocaleOptions? options = null, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>type</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The name of the content type.</p>
+</dd>
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the entry.</p>
+</dd>
+    <dt><code>number</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>The number of the version.</p>
+</dd>
+    <dt><code>options</code> <a class="xref" href="FluentCMS.Content.LocaleOptions.html">LocaleOptions</a></dt>
+    <dd><p>The locale, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> for that of the operation.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to cancel the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Content.ContentDocument.html">ContentDocument</a>&gt;</dt>
+    <dd><p>The version, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> when there is no such version.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Content.ValidationException.html">ValidationException</a></dt>
+    <dd><p>The type does not exist or the principal may not read it in the locale; the two read the same.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.ContentAccessDeniedException.html">ContentAccessDeniedException</a></dt>
+    <dd><p>The principal may read the type but does not manage content.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.EntryNotFoundException.html">EntryNotFoundException</a></dt>
+    <dd><p>The entry has no row in the locale, is in the trash, or the principal may not reach it.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="FluentCMS_Content_IContentService_GetVersionsAsync_" data-uid="FluentCMS.Content.IContentService.GetVersionsAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentService_GetVersionsAsync_System_String_System_Guid_FluentCMS_Content_LocaleOptions_System_Nullable_System_Int32__System_Threading_CancellationToken_" data-uid="FluentCMS.Content.IContentService.GetVersionsAsync(System.String,System.Guid,FluentCMS.Content.LocaleOptions,System.Nullable{System.Int32},System.Threading.CancellationToken)">
+    <span dir="auto">GetVersionsAsync(string, Guid, LocaleOptions?, int?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Lists the versions of an entry in one locale, newest first. They are for those who manage content: a Delivery principal, even with a preview key, may not read them.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;IReadOnlyList&lt;VersionInfo&gt;&gt; GetVersionsAsync(string type, Guid id, LocaleOptions? options = null, int? limit = null, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>type</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The name of the content type.</p>
+</dd>
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the entry.</p>
+</dd>
+    <dt><code>options</code> <a class="xref" href="FluentCMS.Content.LocaleOptions.html">LocaleOptions</a></dt>
+    <dd><p>The locale, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> for that of the operation.</p>
+</dd>
+    <dt><code>limit</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a>?</dt>
+    <dd><p>The most versions to return, the newest; <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> for all of them.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to cancel the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="FluentCMS.Publishing.VersionInfo.html">VersionInfo</a>&gt;&gt;</dt>
+    <dd><p>The versions, without their values.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Content.ValidationException.html">ValidationException</a></dt>
+    <dd><p>The type does not exist or the principal may not read it in the locale; the two read the same. Or the limit is below 1 or above the most a page of a list holds.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.ContentAccessDeniedException.html">ContentAccessDeniedException</a></dt>
+    <dd><p>The principal may read the type but does not manage content.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.EntryNotFoundException.html">EntryNotFoundException</a></dt>
+    <dd><p>The entry has no row in the locale, is in the trash, or the principal may not reach it.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="FluentCMS_Content_IContentService_PatchAsync_" data-uid="FluentCMS.Content.IContentService.PatchAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentService_PatchAsync_System_String_System_Guid_FluentCMS_Content_ContentDocument_System_Int32_System_Threading_CancellationToken_" data-uid="FluentCMS.Content.IContentService.PatchAsync(System.String,System.Guid,FluentCMS.Content.ContentDocument,System.Int32,System.Threading.CancellationToken)">
+    <span dir="auto">PatchAsync(string, Guid, ContentDocument, int, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Changes the draft in the locale of the operation with a JSON merge patch: a null removes a field, and an object merges into a single component or a JSON field.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;ContentDocument&gt; PatchAsync(string type, Guid id, ContentDocument patch, int expectedVersion, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>type</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The name of the content type.</p>
+</dd>
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the entry.</p>
+</dd>
+    <dt><code>patch</code> <a class="xref" href="FluentCMS.Content.ContentDocument.html">ContentDocument</a></dt>
+    <dd><p>The changes.</p>
+</dd>
+    <dt><code>expectedVersion</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>The version the change was based on.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to cancel the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Content.ContentDocument.html">ContentDocument</a>&gt;</dt>
+    <dd><p>The entry with its system fields, without what the principal may not read.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Content.ContentAccessDeniedException.html">ContentAccessDeniedException</a></dt>
+    <dd><p>The principal may not update entries of the type.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.EntryNotFoundException.html">EntryNotFoundException</a></dt>
+    <dd><p>The entry does not exist or the principal may not reach it.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.VersionConflictException.html">VersionConflictException</a></dt>
+    <dd><p>The stored version is not the expected one.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.ValidationException.html">ValidationException</a></dt>
+    <dd><p>A value is refused or not valid.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="FluentCMS_Content_IContentService_PublishAsync_" data-uid="FluentCMS.Content.IContentService.PublishAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentService_PublishAsync_System_String_System_Guid_FluentCMS_Content_LocaleWriteOptions_System_Threading_CancellationToken_" data-uid="FluentCMS.Content.IContentService.PublishAsync(System.String,System.Guid,FluentCMS.Content.LocaleWriteOptions,System.Threading.CancellationToken)">
+    <span dir="auto">PublishAsync(string, Guid, LocaleWriteOptions?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Publishes the draft of one locale, under every rule a draft skips and with the references checked. Fields a localized
+type shares go with it, so a grant that does not cover the other published locales may only publish when those fields have not changed.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;PublishResult&lt;ContentDocument&gt;&gt; PublishAsync(string type, Guid id, LocaleWriteOptions? options = null, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>type</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The name of the content type.</p>
+</dd>
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the entry.</p>
+</dd>
+    <dt><code>options</code> <a class="xref" href="FluentCMS.Content.LocaleWriteOptions.html">LocaleWriteOptions</a></dt>
+    <dd><p>The locale, or that of the operation, and the version that was reviewed, or whatever the draft holds; <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> for both.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to cancel the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Publishing.PublishResult-1.html">PublishResult</a>&lt;<a class="xref" href="FluentCMS.Content.ContentDocument.html">ContentDocument</a>&gt;&gt;</dt>
+    <dd><p>The entry with its system fields, without what the principal may not read, and the warnings.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Content.ContentAccessDeniedException.html">ContentAccessDeniedException</a></dt>
+    <dd><p>The principal may not publish entries of the type in the locale, or the draft changes a field its grant does not cover.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.EntryNotFoundException.html">EntryNotFoundException</a></dt>
+    <dd><p>The entry has no row in the locale, is in the trash, or the principal may not reach it.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.VersionConflictException.html">VersionConflictException</a></dt>
+    <dd><p>The stored version is not the expected one.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.ValidationException.html">ValidationException</a></dt>
+    <dd><p>The draft is not valid to publish, or a reference is refused by the type's policy.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="FluentCMS_Content_IContentService_PurgeAsync_" data-uid="FluentCMS.Content.IContentService.PurgeAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentService_PurgeAsync_System_String_System_Guid_System_Threading_CancellationToken_" data-uid="FluentCMS.Content.IContentService.PurgeAsync(System.String,System.Guid,System.Threading.CancellationToken)">
+    <span dir="auto">PurgeAsync(string, Guid, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Deletes an entry in the trash for good, in all its locales: its content, its references, and every version of it, published ones included.
+The values it held are free to use again.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task PurgeAsync(string type, Guid id, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>type</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The name of the content type.</p>
+</dd>
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the entry.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to cancel the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></dt>
+    <dd><p>A task that completes when the entry is gone.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Content.ContentAccessDeniedException.html">ContentAccessDeniedException</a></dt>
+    <dd><p>The principal may not purge the entry in every one of its locales.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.EntryNotFoundException.html">EntryNotFoundException</a></dt>
+    <dd><p>The entry is not in the trash, or the principal may not reach it.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="FluentCMS_Content_IContentService_QueryAsync_" data-uid="FluentCMS.Content.IContentService.QueryAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentService_QueryAsync_System_String_FluentCMS_Content_ContentQuery_System_Threading_CancellationToken_" data-uid="FluentCMS.Content.IContentService.QueryAsync(System.String,FluentCMS.Content.ContentQuery,System.Threading.CancellationToken)">
+    <span dir="auto">QueryAsync(string, ContentQuery, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Reads a page of entries.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;PagedResult&lt;ContentDocument&gt;&gt; QueryAsync(string type, ContentQuery query, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>type</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The name of the content type.</p>
+</dd>
+    <dt><code>query</code> <a class="xref" href="FluentCMS.Content.ContentQuery.html">ContentQuery</a></dt>
+    <dd><p>What to read. A missing site or locale is that of the operation. Another site than that of the operation is refused, except for the system principal.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to cancel the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Content.PagedResult-1.html">PagedResult</a>&lt;<a class="xref" href="FluentCMS.Content.ContentDocument.html">ContentDocument</a>&gt;&gt;</dt>
+    <dd><p>The page.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Content.ValidationException.html">ValidationException</a></dt>
+    <dd><p>The query is not valid, or the principal may not read the type or its drafts.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="FluentCMS_Content_IContentService_QueryTrashAsync_" data-uid="FluentCMS.Content.IContentService.QueryTrashAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentService_QueryTrashAsync_System_String_FluentCMS_Content_ContentQuery_System_Threading_CancellationToken_" data-uid="FluentCMS.Content.IContentService.QueryTrashAsync(System.String,FluentCMS.Content.ContentQuery,System.Threading.CancellationToken)">
+    <span dir="auto">QueryTrashAsync(string, ContentQuery, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Reads a page of the entries in the trash, as drafts and in one locale. The principal needs <code>restore</code> or <code>purge</code> on the type and
+sees only the entries it may read as drafts, with the fields it may read; <code>deletedAt</code> and, where it may read who changed an entry, <code>deletedBy</code> say when and by whom.
+A relation is followed to targets that are not in the trash, and a filter on a relation never matches a target in the trash.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;PagedResult&lt;ContentDocument&gt;&gt; QueryTrashAsync(string type, ContentQuery query, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>type</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The name of the content type.</p>
+</dd>
+    <dt><code>query</code> <a class="xref" href="FluentCMS.Content.ContentQuery.html">ContentQuery</a></dt>
+    <dd><p>What to read. Its status is ignored, since the trash is read as drafts, and so is its fallback. A missing site or locale is that of the operation, and every locale at once is refused.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to cancel the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Content.PagedResult-1.html">PagedResult</a>&lt;<a class="xref" href="FluentCMS.Content.ContentDocument.html">ContentDocument</a>&gt;&gt;</dt>
+    <dd><p>The page.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Content.ContentAccessDeniedException.html">ContentAccessDeniedException</a></dt>
+    <dd><p>The principal may read the type but may neither restore nor purge its entries.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.ValidationException.html">ValidationException</a></dt>
+    <dd><p>The query is not valid, or the principal may not read the type or its drafts.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="FluentCMS_Content_IContentService_RestoreAsync_" data-uid="FluentCMS.Content.IContentService.RestoreAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentService_RestoreAsync_System_String_System_Guid_System_Threading_CancellationToken_" data-uid="FluentCMS.Content.IContentService.RestoreAsync(System.String,System.Guid,System.Threading.CancellationToken)">
+    <span dir="auto">RestoreAsync(string, Guid, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Brings an entry, in all its locales, back from the trash.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;ContentDocument&gt; RestoreAsync(string type, Guid id, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>type</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The name of the content type.</p>
+</dd>
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the entry.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to cancel the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Content.ContentDocument.html">ContentDocument</a>&gt;</dt>
+    <dd><p>The entry with its system fields, without what the principal may not read.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Content.ContentAccessDeniedException.html">ContentAccessDeniedException</a></dt>
+    <dd><p>The principal may not restore the entry in every one of its locales.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.EntryNotFoundException.html">EntryNotFoundException</a></dt>
+    <dd><p>The entry is not in the trash, or the principal may not reach it.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="FluentCMS_Content_IContentService_RestoreVersionAsync_" data-uid="FluentCMS.Content.IContentService.RestoreVersionAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentService_RestoreVersionAsync_System_String_System_Guid_System_Int32_FluentCMS_Content_LocaleWriteOptions_System_Threading_CancellationToken_" data-uid="FluentCMS.Content.IContentService.RestoreVersionAsync(System.String,System.Guid,System.Int32,FluentCMS.Content.LocaleWriteOptions,System.Threading.CancellationToken)">
+    <span dir="auto">RestoreVersionAsync(string, Guid, int, LocaleWriteOptions?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Makes a version the draft, as a new version and under the draft rules. It is a write of the principal's: a field it may
+not write or read keeps the value the draft holds, and so does a hidden or read-only one, except for the system principal.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;ContentDocument&gt; RestoreVersionAsync(string type, Guid id, int number, LocaleWriteOptions? options = null, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>type</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The name of the content type.</p>
+</dd>
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the entry.</p>
+</dd>
+    <dt><code>number</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>The number of the version.</p>
+</dd>
+    <dt><code>options</code> <a class="xref" href="FluentCMS.Content.LocaleWriteOptions.html">LocaleWriteOptions</a></dt>
+    <dd><p>The locale, or that of the operation, and the version being replaced, or whatever the draft holds; <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> for both.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to cancel the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Content.ContentDocument.html">ContentDocument</a>&gt;</dt>
+    <dd><p>The entry with its system fields, without what the principal may not read.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Content.ContentAccessDeniedException.html">ContentAccessDeniedException</a></dt>
+    <dd><p>The principal may not update entries of the type in the locale, or may write a field it may not read.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.EntryNotFoundException.html">EntryNotFoundException</a></dt>
+    <dd><p>The entry or the version does not exist in the locale, or the principal may not reach it.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.VersionConflictException.html">VersionConflictException</a></dt>
+    <dd><p>The stored version is not the expected one.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.ValidationException.html">ValidationException</a></dt>
+    <dd><p>The values are not valid for a draft today.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="FluentCMS_Content_IContentService_ScheduleAsync_" data-uid="FluentCMS.Content.IContentService.ScheduleAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentService_ScheduleAsync_System_String_System_Guid_FluentCMS_Publishing_ScheduleRequest_FluentCMS_Content_LocaleOptions_System_Threading_CancellationToken_" data-uid="FluentCMS.Content.IContentService.ScheduleAsync(System.String,System.Guid,FluentCMS.Publishing.ScheduleRequest,FluentCMS.Content.LocaleOptions,System.Threading.CancellationToken)">
+    <span dir="auto">ScheduleAsync(string, Guid, ScheduleRequest, LocaleOptions?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Schedules a publish or an unpublish of one locale, or moves the one already scheduled for that action to the new time. It needs the permission, row rule,
+locale and site that doing it now needs, and a publish is checked against the references the principal can see. When it runs, the job acts as the system
+principal on behalf of this principal, and first checks again that this principal may still do it: one that has lost the role is refused, and nothing is published.
+A publish publishes the draft version that was scheduled: if the draft has been saved since, the schedule is skipped and nothing is published, and it must be scheduled again. A schedule that has failed or been skipped is final too.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;ScheduleInfo&gt; ScheduleAsync(string type, Guid id, ScheduleRequest request, LocaleOptions? options = null, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>type</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The name of the content type.</p>
+</dd>
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the entry.</p>
+</dd>
+    <dt><code>request</code> <a class="xref" href="FluentCMS.Publishing.ScheduleRequest.html">ScheduleRequest</a></dt>
+    <dd><p>What to do and when.</p>
+</dd>
+    <dt><code>options</code> <a class="xref" href="FluentCMS.Content.LocaleOptions.html">LocaleOptions</a></dt>
+    <dd><p>The locale, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> for that of the operation.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to cancel the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Publishing.ScheduleInfo.html">ScheduleInfo</a>&gt;</dt>
+    <dd><p>The schedule.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Content.ContentAccessDeniedException.html">ContentAccessDeniedException</a></dt>
+    <dd><p>The principal may not publish or unpublish entries of the type in the locale, or the entry changes a field its grant does not cover.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.EntryNotFoundException.html">EntryNotFoundException</a></dt>
+    <dd><p>The entry has no row in the locale, is in the trash, or the principal may not reach it.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.ValidationException.html">ValidationException</a></dt>
+    <dd><p>The time is not in the future, the time zone is unknown, the time does not exist in the zone, or a reference is refused by the type's policy.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="FluentCMS_Content_IContentService_UnpublishAsync_" data-uid="FluentCMS.Content.IContentService.UnpublishAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentService_UnpublishAsync_System_String_System_Guid_FluentCMS_Content_LocaleOptions_System_Threading_CancellationToken_" data-uid="FluentCMS.Content.IContentService.UnpublishAsync(System.String,System.Guid,FluentCMS.Content.LocaleOptions,System.Threading.CancellationToken)">
+    <span dir="auto">UnpublishAsync(string, Guid, LocaleOptions?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Withdraws the published state of one locale. The draft stays.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;ContentDocument&gt; UnpublishAsync(string type, Guid id, LocaleOptions? options = null, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>type</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The name of the content type.</p>
+</dd>
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the entry.</p>
+</dd>
+    <dt><code>options</code> <a class="xref" href="FluentCMS.Content.LocaleOptions.html">LocaleOptions</a></dt>
+    <dd><p>The locale, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> for that of the operation.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to cancel the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Content.ContentDocument.html">ContentDocument</a>&gt;</dt>
+    <dd><p>The entry with its system fields, without what the principal may not read.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Content.ContentAccessDeniedException.html">ContentAccessDeniedException</a></dt>
+    <dd><p>The principal may not unpublish the whole entry in the locale.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.EntryNotFoundException.html">EntryNotFoundException</a></dt>
+    <dd><p>The entry has no row in the locale, is in the trash, or the principal may not reach it.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.VersionConflictException.html">VersionConflictException</a></dt>
+    <dd><p>Another write published or withdrew this locale first.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.ValidationException.html">ValidationException</a></dt>
+    <dd><p>The entry is not published in the locale.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="FluentCMS_Content_IContentService_UpdateAsync_" data-uid="FluentCMS.Content.IContentService.UpdateAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentService_UpdateAsync_System_String_System_Guid_FluentCMS_Content_ContentDocument_System_Int32_FluentCMS_Content_UpdateOptions_System_Threading_CancellationToken_" data-uid="FluentCMS.Content.IContentService.UpdateAsync(System.String,System.Guid,FluentCMS.Content.ContentDocument,System.Int32,FluentCMS.Content.UpdateOptions,System.Threading.CancellationToken)">
+    <span dir="auto">UpdateAsync(string, Guid, ContentDocument, int, UpdateOptions?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Replaces the draft as <a class="xref" href="FluentCMS.Content.IContentService.html#FluentCMS_Content_IContentService_UpdateAsync_System_String_System_Guid_FluentCMS_Content_ContentDocument_System_Int32_System_Threading_CancellationToken_">UpdateAsync(string, Guid, ContentDocument, int, CancellationToken)</a> does, saying how
+the values were read. The overload without options calls this one with none, so a decorator implements this one.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;ContentDocument&gt; UpdateAsync(string type, Guid id, ContentDocument entry, int expectedVersion, UpdateOptions? options = null, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>type</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The name of the content type.</p>
+</dd>
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the entry.</p>
+</dd>
+    <dt><code>entry</code> <a class="xref" href="FluentCMS.Content.ContentDocument.html">ContentDocument</a></dt>
+    <dd><p>The values. System fields are set by the engine.</p>
+</dd>
+    <dt><code>expectedVersion</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>The version the change was based on.</p>
+</dd>
+    <dt><code>options</code> <a class="xref" href="FluentCMS.Content.UpdateOptions.html">UpdateOptions</a></dt>
+    <dd><p>How the values were read, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> for a read through the fallback chain.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to cancel the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Content.ContentDocument.html">ContentDocument</a>&gt;</dt>
+    <dd><p>The entry with its system fields, without what the principal may not read.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Content.ContentAccessDeniedException.html">ContentAccessDeniedException</a></dt>
+    <dd><p>The principal may not update entries of the type.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.EntryNotFoundException.html">EntryNotFoundException</a></dt>
+    <dd><p>The entry does not exist or the principal may not reach it.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.VersionConflictException.html">VersionConflictException</a></dt>
+    <dd><p>The stored version is not the expected one.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.ValidationException.html">ValidationException</a></dt>
+    <dd><p>A value is refused or not valid.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="FluentCMS_Content_IContentService_UpdateAsync_" data-uid="FluentCMS.Content.IContentService.UpdateAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Content_IContentService_UpdateAsync_System_String_System_Guid_FluentCMS_Content_ContentDocument_System_Int32_System_Threading_CancellationToken_" data-uid="FluentCMS.Content.IContentService.UpdateAsync(System.String,System.Guid,FluentCMS.Content.ContentDocument,System.Int32,System.Threading.CancellationToken)">
+    <span dir="auto">UpdateAsync(string, Guid, ContentDocument, int, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Replaces the draft in the locale of the operation. A field left out is cleared, unless the principal may not write
+or read it, in which case it keeps its value; so do relation targets it may not read. Fields named under
+<code>fallbacks</code> count as left out. With an expected version of 0, this adds a locale the entry does not have yet.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Task&lt;ContentDocument&gt; UpdateAsync(string type, Guid id, ContentDocument entry, int expectedVersion, CancellationToken cancellationToken)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>type</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The name of the content type.</p>
+</dd>
+    <dt><code>id</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>The id of the entry.</p>
+</dd>
+    <dt><code>entry</code> <a class="xref" href="FluentCMS.Content.ContentDocument.html">ContentDocument</a></dt>
+    <dd><p>The values. System fields are set by the engine.</p>
+</dd>
+    <dt><code>expectedVersion</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>The version the change was based on.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to cancel the work.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="FluentCMS.Content.ContentDocument.html">ContentDocument</a>&gt;</dt>
+    <dd><p>The entry with its system fields, without what the principal may not read.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="FluentCMS.Content.ContentAccessDeniedException.html">ContentAccessDeniedException</a></dt>
+    <dd><p>The principal may not update entries of the type.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.EntryNotFoundException.html">EntryNotFoundException</a></dt>
+    <dd><p>The entry does not exist or the principal may not reach it.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.VersionConflictException.html">VersionConflictException</a></dt>
+    <dd><p>The stored version is not the expected one.</p>
+</dd>
+    <dt><a class="xref" href="FluentCMS.Content.ValidationException.html">ValidationException</a></dt>
+    <dd><p>A value is refused or not valid.</p>
+</dd>
+  </dl>
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Sdk/Content/IContentService.cs" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          FluentCMS is released under the MIT license.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
