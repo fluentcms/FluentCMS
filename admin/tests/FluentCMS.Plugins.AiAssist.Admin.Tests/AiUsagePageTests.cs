@@ -93,6 +93,27 @@ public sealed class AiUsagePageTests : AiTestContext
         Server.Requests[6].Path.ShouldBe("ai/usage?page=1&pageSize=50");
     }
 
+    // The days of the note follow the filter at once, so the totals of the filter before are not shown under them.
+    [Fact]
+    public void WhileANewFilterIsReadTheTilesShowNoTotalsAndAPageOfTheSameFilterKeepsThem()
+    {
+        Server.Usage = FakeAiServer.UsageOf([Row(Ada, "Ada", "rewrite", 30, 10), Row(Key, "", "altText", 100, 20, kind: "apiKey")], total: 120);
+        var page = Render<AiUsagePage>();
+        page.WaitForAssertion(() => page.FindAll(".fl-stat-tile__value").Select(tile => tile.TextContent).ShouldBe(["120", "130", "30"]));
+        Server.HoldUsage = new TaskCompletionSource();
+
+        page.Find(".fl-pagination [aria-label='Page 2']").Click();
+        page.FindAll(".fl-stat-tile__value").Select(tile => tile.TextContent).ShouldBe(["120", "130", "30"]);
+        Server.Usage = FakeAiServer.UsageOf([Row(Ada, "Ada", "rewrite", 30, 10)]);
+        page.FindAll("input[type=date]")[0].Change("2026-11-01");
+
+        page.WaitForAssertion(() => page.FindAll(".fl-stat-tile__note").Select(note => note.TextContent).ShouldAllBe(note => note == "Reading the usage…"));
+        page.Find(".fl-stat-tile-group").GetAttribute("aria-busy").ShouldBe("true");
+        Server.HoldUsage.SetResult();
+        page.WaitForAssertion(() => page.FindAll(".fl-stat-tile__value").Select(tile => tile.TextContent).ShouldBe(["1", "30", "10"]));
+        page.Find(".fl-stat-tile__note").TextContent.ShouldBe($"From {new DateOnly(2026, 11, 1).ToString("d", CultureInfo.CurrentCulture)}");
+    }
+
     [Fact]
     public void ARefusedReadShowsItsReasonAndCanBeTriedAgain()
     {
