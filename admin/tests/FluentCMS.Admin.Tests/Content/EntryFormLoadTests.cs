@@ -40,6 +40,24 @@ public sealed class EntryFormLoadTests : ContentFormTestContext
         loader.Loads.ShouldBe(2);
     }
 
+    // The page and a side panel may both show the error state: the retry of either draws the form in both.
+    [Fact]
+    public void TryAgainInOneFormDrawsEveryFormThatFailed()
+    {
+        var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
+        loader.Failures = 2;
+        var app = Load($"content/article/{id:D}");
+        app.Find("main h1").TextContent.ShouldBe(Text("Content.Form.EditorFailed"));
+        var other = Render<EntryForm>(parameters => parameters.Add(p => p.Type, "article").Add(p => p.Id, id));
+        other.WaitForAssertion(() => other.Find("[role=alert]").ShouldNotBeNull());
+
+        app.FindAll("main button").Single(button => button.TextContent.Trim() == Text("Shell.Start.TryAgain")).Click();
+
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("Hello"));
+        other.WaitForAssertion(() => other.FindAll("[role=alert]").ShouldBeEmpty());
+        loader.Loads.ShouldBe(3);
+    }
+
     // The app trims only the assemblies that opt in, so the form, which the shell finds by name, is kept whole.
     [Fact]
     public void TheAssemblyDoesNotOptInToTrimmingAndTheShellFindsTheFormByName()

@@ -1,7 +1,9 @@
 @* The form of an entry, which is in FluentCMS.Admin.Editor: it loads the assembly the first time, showing the form's own
-   loading state meanwhile, and draws the form once loaded; a load that fails shows the error state with a retry (spec 7). *@
+   loading state meanwhile, and draws the form once loaded; a load that fails shows the error state with a retry (spec 7),
+   whose heading is of level 2 inside the side panel, under the panel's title. *@
 @attribute [UnconditionalSuppressMessage("Trimming", "IL2111", Justification = "The form is a type of FluentCMS.Admin.Editor, which is not trimmable, so the app's partial trimming keeps it whole.")]
 @attribute [UnconditionalSuppressMessage("Trimming", "IL2110", Justification = "The form is a type of FluentCMS.Admin.Editor, which is not trimmable, so the app's partial trimming keeps it whole.")]
+@implements IDisposable
 @inject EditorAssembly Editor
 @inject IStringLocalizer<AdminResources> L
 
@@ -13,7 +15,7 @@ else if (failed)
 {
     <div class="@(Panel is null ? "fl-stack fl-app-shell__page" : null)">
         <FlCard aria-labelledby="@EntryPanel.IdIn(Panel, "editor-state-title")" role="alert">
-            <FlEmptyState id="@EntryPanel.IdIn(Panel, "editor-state")" HeadingLevel="1" Icon="FlIcons.TriangleAlert" Title="@L["Content.Form.EditorFailed"]">
+            <FlEmptyState id="@EntryPanel.IdIn(Panel, "editor-state")" HeadingLevel="@(Panel is null ? 1 : 2)" Icon="FlIcons.TriangleAlert" Title="@L["Content.Form.EditorFailed"]">
                 <Actions>
                     <FlButton Icon="FlIcons.RefreshCw" OnClick="LoadAsync">@L["Shell.Start.TryAgain"]</FlButton>
                 </Actions>
@@ -64,7 +66,20 @@ else
         }
     }
 
-    protected override Task OnInitializedAsync() => Editor.Form is null ? LoadAsync() : Task.CompletedTask;
+    protected override Task OnInitializedAsync()
+    {
+        if (Editor.Form is not null)
+        {
+            return Task.CompletedTask;
+        }
+
+        Editor.Loaded += OnLoaded;
+        return LoadAsync();
+    }
+
+    public void Dispose() => Editor.Loaded -= OnLoaded;
+
+    private void OnLoaded() => _ = InvokeAsync(StateHasChanged);
 
     private async Task LoadAsync()
     {

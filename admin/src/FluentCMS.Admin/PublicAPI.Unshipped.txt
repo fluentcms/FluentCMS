@@ -71,6 +71,7 @@ FluentCMS.Admin.Content.DateListCell.DateListCell() -> void
 FluentCMS.Admin.Content.DateTimeListCell
 FluentCMS.Admin.Content.DateTimeListCell.DateTimeListCell() -> void
 FluentCMS.Admin.Content.EntryForm
+FluentCMS.Admin.Content.EntryForm.Dispose() -> void
 FluentCMS.Admin.Content.EntryForm.EntryForm() -> void
 FluentCMS.Admin.Content.EntryForm.Id.get -> System.Guid?
 FluentCMS.Admin.Content.EntryForm.Id.set -> void
