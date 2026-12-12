@@ -104,7 +104,7 @@
 <li>Install the templates of the release with <code>dotnet new install FluentCMS.Templates@1.0.0</code>.</li>
 <li>A frontend moves <code>@fluentcms/client</code> to <code>1.0.0</code>, now under npm's dist-tag <code>latest</code>; the dist-tag <code>next</code> stays on <code>1.0.0-preview.4</code> until the next preview.</li>
 <li>No public member of <code>FluentCMS.Sdk</code>, <code>FluentCMS.Plugins.Abstractions</code>, <code>FluentCMS.Client</code> or <code>FluentCMS.Admin.Abstractions</code> changed since <code>1.0.0-preview.4</code>, so a plugin, a host or an admin half built against it compiles against 1.0.0 without a change of code.</li>
-<li>An admin half keeps <code>AdminRange = &quot;[1.0.0,2.0.0)&quot;</code>, as the <code>fluentcms-plugin</code> template has it, and references <code>FluentCMS.Components</code> at exactly <code>0.1.0-preview.8</code>, as the admin packages of 1.0.0 do.</li>
+<li>An admin half keeps <code>AdminRange = &quot;[1.0.0,2.0.0)&quot;</code>, as the <code>fluentcms-plugin</code> template has it, and references <code>FluentCMS.Components</code> at exactly <code>0.1.0-preview.8</code>, as the admin packages of 1.0.0 do. That version is a pre-release, so the admin packages of 1.0.0 that reference it depend on a pre-release; <code>FluentCMS.Sdk</code>, <code>FluentCMS.Plugins.Abstractions</code>, <code>FluentCMS.Admin.Abstractions</code> and <code>FluentCMS.Client</code> do not.</li>
 </ul>
 <h2 id="what-100-promises">What 1.0.0 promises</h2>
 <ul>
