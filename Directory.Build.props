@@ -14,10 +14,10 @@
     <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
   </PropertyGroup>
 
-  <!-- One version for every package. A release passes the version of its tag (-p:Version=1.0.0-preview.1); any other build
+  <!-- One version for every package. A release passes the version of its tag (-p:Version=1.0.0); any other build
        is a pre-release that no release has: ci.{run id}.{attempt} on GitHub Actions, which no two runs share, and dev elsewhere. -->
   <PropertyGroup>
-    <VersionPrefix>1.0.0</VersionPrefix>
+    <VersionPrefix>1.1.0</VersionPrefix>
     <VersionSuffix Condition="'$(VersionSuffix)' == '' And '$(GITHUB_ACTIONS)' == 'true'">ci.$(GITHUB_RUN_ID).$(GITHUB_RUN_ATTEMPT)</VersionSuffix>
     <VersionSuffix Condition="'$(VersionSuffix)' == ''">dev</VersionSuffix>
   </PropertyGroup>
