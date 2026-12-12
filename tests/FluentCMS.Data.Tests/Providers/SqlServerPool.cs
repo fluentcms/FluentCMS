@@ -77,7 +77,7 @@ internal static class SqlServerPool
             return;
         }
 
-        if (!HasNewOptions(admin, renamed))
+        if (!HasTheTemplatesOptions(admin, renamed))
         {
             Drop(admin, renamed);
             return;
@@ -130,7 +130,7 @@ internal static class SqlServerPool
 
     // A test that changed the isolation options of its database, as TransferTests do, would hand them to the next test, which
     // expects those of a new database, as the template has them.
-    private static bool HasNewOptions(string admin, string name)
+    private static bool HasTheTemplatesOptions(string admin, string name)
     {
         try
         {

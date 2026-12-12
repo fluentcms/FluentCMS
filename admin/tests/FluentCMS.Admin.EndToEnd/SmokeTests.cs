@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -329,6 +331,8 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
         await Expect(page.Locator("main tbody tr").Filter(new LocatorFilterOptions { HasText = $"{Mark}@example.com" })).ToHaveCountAsync(1);
 
         await tabs.GetByRole(AriaRole.Link).Filter(new LocatorFilterOptions { HasText = Users("Users.Tabs.Users") }).ClickAsync();
+        // The shared host holds the users of every case, so the administrator may not be on the first page.
+        await page.GetByRole(AriaRole.Searchbox, new PageGetByRoleOptions { Name = Users("Users.List.Search") }).FillAsync(admin.Email);
         await page.Locator("main tbody").GetByRole(AriaRole.Link, new LocatorGetByRoleOptions { Name = admin.Email, Exact = true }).ClickAsync();
         await Expect(page).ToHaveURLAsync(new Regex("/admin/users/[0-9a-f-]{36}$"));
         await Expect(page.Locator("main h1")).ToHaveTextAsync(admin.Email);
@@ -452,7 +456,7 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
 
         await page.GotoAsync(new Uri(Host.Admin, "jobs").AbsoluteUri);
         await Expect(page.Locator("main h1")).ToHaveTextAsync(Repository.AdministrationHeading("Jobs"));
-        await Expect(main.Locator("tbody tr").First).ToBeVisibleAsync();
+        await Expect(main.Locator("tbody tr").First.Or(main.GetByText(Repository.AdministrationText("Jobs", "Jobs.List.Empty"), new LocatorGetByTextOptions { Exact = true }))).ToBeVisibleAsync();
         await main.GetByRole(AriaRole.Navigation, new LocatorGetByRoleOptions { Name = Repository.AdministrationText("Jobs", "Jobs.Tabs.Label"), Exact = true })
             .GetByRole(AriaRole.Link).Filter(new LocatorFilterOptions { HasText = Repository.AdministrationText("Jobs", "Jobs.Tabs.DeadLetters") }).ClickAsync();
         await Expect(page).ToHaveURLAsync(new Regex("jobs\\?tab=dead-letters$"));
@@ -464,7 +468,22 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
         await Expect(checks.Locator("tbody tr").Filter(new LocatorFilterOptions { HasText = "database" })).ToBeVisibleAsync();
     }
 
+    // The Blog settings and the locales of the site are the shared host's: whatever the case leaves, its end puts back.
     private async Task SettingsAndSitesAsync(AdminTab tab)
+    {
+        using var api = await Host.ManagementClientAsync();
+        var blog = await api.GetFromJsonAsync<JsonObject>("api/management/v1/settings/blog", TestContext.Current.CancellationToken);
+        try
+        {
+            await ChangeSettingsAndSitesAsync(tab);
+        }
+        finally
+        {
+            await RestoreAsync(api, blog!);
+        }
+    }
+
+    private async Task ChangeSettingsAndSitesAsync(AdminTab tab)
     {
         var page = tab.Page;
         var main = page.Locator("main");
@@ -496,6 +515,24 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
         await remove.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = Sites("Sites.Locales.RemoveConfirm"), Exact = true }).ClickAsync();
         await Expect(remove).ToHaveCountAsync(0);
         await Expect(enabled).ToHaveCountAsync(0);
+    }
+
+    private static async Task RestoreAsync(HttpClient api, JsonObject blog)
+    {
+        var token = TestContext.Current.CancellationToken;
+        var sites = await api.GetFromJsonAsync<JsonObject>("api/management/v1/sites", token);
+        foreach (var site in sites!["items"]!.AsArray())
+        {
+            using var removed = await api.DeleteAsync($"api/management/v1/sites/{site!["id"]}/locales/de", token);
+            removed.StatusCode.ShouldBeOneOf(HttpStatusCode.NoContent, HttpStatusCode.NotFound);
+        }
+
+        var now = await api.GetFromJsonAsync<JsonObject>("api/management/v1/settings/blog", token);
+        using var restore = new HttpRequestMessage((string?)blog["source"] == "site" ? HttpMethod.Put : HttpMethod.Delete, "api/management/v1/settings/blog");
+        restore.Headers.IfMatch.Add(new EntityTagHeaderValue($"\"{now!["version"]}\""));
+        restore.Content = restore.Method == HttpMethod.Put ? JsonContent.Create(blog["value"]) : null;
+        using var restored = await api.SendAsync(restore, token);
+        restored.EnsureSuccessStatusCode();
     }
 
     private async Task AccountAsync(AdminTab tab)

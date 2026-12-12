@@ -46,8 +46,8 @@ public sealed class ResourceKeysTests
     }
 
     // A key no code reads is a text no one sees (#3992): each key of a neutral file is named whole by a literal in the admin or
-    // the templates, matched by an interpolated literal there, whose holes stand for one or more segments, or is a key under
-    // a stem the code passes on to the part that builds the rest.
+    // the templates, matched by an interpolated literal there, whose holes stand for any segments of a key, or is one segment
+    // under a stem the code passes on to the part that builds the key.
     [Fact]
     public void EveryKeyOfEveryNeutralFileHasAReader()
     {
@@ -210,7 +210,7 @@ internal static class ResourceReaders
         }
     }
 
-    // Each interpolated literal that starts with a key's text, as a pattern whose holes match one or more segments.
+    // Each interpolated literal that starts with a key's text, as a pattern whose holes match any segments, or none.
     public static IEnumerable<string> Interpolations(string code)
     {
         for (var start = code.IndexOf("$\"", StringComparison.Ordinal); start >= 0; start = code.IndexOf("$\"", start + 2, StringComparison.Ordinal))
