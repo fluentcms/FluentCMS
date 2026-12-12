@@ -395,6 +395,10 @@ docker start fluentcms
 <td>protects every stored secret setting again under the default key of the key ring and names that key's id, before an older ring key or certificate is retired (see <a href="#before-production">before production</a>); a row it cannot unprotect and a protected value under a key the class does not read as a secret are left as they are and named (<code>FCMS3308</code>), and every row of an area no settings class registers is left with every value unchanged and named, failing only when it still needs an older key</td>
 </tr>
 <tr>
+<td><code>fluentcms settings remove-area &lt;area&gt; [--yes]</code></td>
+<td>lists the stored rows of a settings area no settings class registers, by scope and never a value, and removes them with <code>--yes</code>, so that <code>settings reprotect</code> no longer names them; changes nothing without <code>--yes</code> (<code>FCMS3393</code>), refuses a registered area (<code>FCMS3392</code>) and rolls back when the rows changed in between (<code>FCMS3394</code>); read the listing first, since a plugin that is only not loaded looks the same as a removed one (see <a href="host-configuration.html#replacing-the-key-ring-certificate">replacing the key ring certificate</a>)</td>
+</tr>
+<tr>
 <td><code>fluentcms keyring reprotect</code></td>
 <td>does the same for every stored value Data Protection protects in place, the secret settings by that pass, webhook secrets and headers and the media signing key, and counts the token keys still under an older ring key, which leave it by rotation; a value it cannot unprotect is left as it is and named by table and id, and anything left ends it with <code>FCMS3308</code>; run it before removing a previous ring certificate (see <a href="host-configuration.html#replacing-the-key-ring-certificate">replacing the key ring certificate</a>)</td>
 </tr>
