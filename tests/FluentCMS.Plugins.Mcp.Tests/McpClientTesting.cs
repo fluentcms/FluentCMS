@@ -97,6 +97,9 @@ public sealed class ApplicationManagerHooks
 
     public void FailNextUpdate() => _failUpdate = 1;
 
+    // A refusal of the next update by a foreign key, which no race of a consent gives an update of a client.
+    public void RefuseNextUpdate() => _failUpdate = 2;
+
     private Guid? _failDeleteOf;
 
     // The next delete, or the next delete of that application only, so that clients other tests of the host left behind
@@ -122,7 +125,7 @@ public sealed class ApplicationManagerHooks
 
     internal Func<Task>? TakeBeforeRead() => Interlocked.Exchange(ref _beforeRead, null);
 
-    internal bool TakeFailUpdate() => Interlocked.Exchange(ref _failUpdate, 0) == 1;
+    internal int TakeFailUpdate() => Interlocked.Exchange(ref _failUpdate, 0);
 
     internal DeleteFailure TakeFailDelete(Guid application) =>
         _failDeleteOf is { } of && of != application ? DeleteFailure.None : (DeleteFailure)Interlocked.Exchange(ref _failDelete, 0);
@@ -351,9 +354,12 @@ internal sealed class HookedApplicationManager(
             await work();
         }
 
-        if (hooks.TakeFailUpdate())
+        switch (hooks.TakeFailUpdate())
         {
-            throw new OpenIddictExceptions.ConcurrencyException("The application was changed by another request.");
+            case 1:
+                throw new OpenIddictExceptions.ConcurrencyException("The application was changed by another request.");
+            case 2:
+                throw new DbUpdateException("The update was refused.", new SqliteException("SQLite Error 19: 'FOREIGN KEY constraint failed'.", 19, 787));
         }
 
         await base.UpdateAsync(application, cancellationToken);
@@ -641,6 +647,14 @@ internal static class McpClientTesting
     {
         using var content = new StringContent(role is null ? "{}" : $$"""{ "role": "{{role}}" }""", Encoding.UTF8, "application/json");
         return await admin.PutAsync(new Uri($"{ClientsPath}/{id:D}/role", UriKind.Relative), content, Token);
+    }
+
+    // The rows of the ends of a user's sessions, as a reader of the instance's activity sees them, once the outbox is drained.
+    public static async Task<IReadOnlyList<ActivityItem>> SessionsEndedAsync(FluentCmsTestHost host, TestUser reader, Guid userId)
+    {
+        await DrainOutboxAsync(host);
+        return (await host.As(reader).RunAsync<IActivityQuery, PagedResult<ActivityItem>>(query =>
+            query.QueryAsync(new ActivityFilter { Action = "user.sessions_ended", TargetId = userId.ToString("D"), IncludeInstance = true }, null, Token))).Items;
     }
 
     // The activity rows of a client, as a reader of the instance's activity sees them, once the outbox is drained.

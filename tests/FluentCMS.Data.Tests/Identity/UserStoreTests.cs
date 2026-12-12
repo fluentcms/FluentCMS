@@ -785,18 +785,18 @@ public sealed class UserStoreTests : IDisposable
         var hasher = new CountingHasher();
         using var fixture = new IdentityFixture(cms => cms.Services.AddSingleton<IPasswordHasher<CmsUser>>(hasher));
         var user = await fixture.CreateUserAsync("ann");
-        async Task<(string Answer, int Derivations)> ChangeAsync(string current)
+        async Task<(string Answer, int Checks, int Hashes)> ChangeAsync(string current)
         {
             hasher.Clear();
             var result = await fixture.UsersAsync(async users => await users.ChangePasswordAsync((await users.FindByIdAsync(user.Id.ToString("D")))!, current, "Another-horse-2"));
-            return (result.Succeeded ? "" : result.Errors.ShouldHaveSingleItem().Code, hasher.Verified.Count + hasher.Hashed);
+            return (result.Succeeded ? "" : result.Errors.ShouldHaveSingleItem().Code, hasher.Verified.Count, hasher.Hashed);
         }
 
         var wrong = await ChangeAsync("wrong");
         var right = await ChangeAsync(Password);
 
-        wrong.ShouldBe((nameof(IdentityErrorDescriber.PasswordMismatch), 2));
-        right.ShouldBe(("", 2));
+        wrong.ShouldBe((nameof(IdentityErrorDescriber.PasswordMismatch), 1, 1));
+        right.ShouldBe(("", 1, 1));
         (await fixture.UsersAsync(async users => await users.CheckPasswordAsync((await users.FindByIdAsync(user.Id.ToString("D")))!, "Another-horse-2"))).ShouldBeTrue();
     }
 

@@ -109,6 +109,9 @@ internal sealed class LogCapture : ILoggerProvider
 {
     public ConcurrentQueue<(int Id, LogLevel Level, string Message)> Lines { get; } = new();
 
+    // The event ids of the lines that carried an exception.
+    public ConcurrentQueue<int> WithException { get; } = new();
+
     public ILogger CreateLogger(string categoryName) => new Logger(this);
 
     public void Dispose()
@@ -122,7 +125,13 @@ internal sealed class LogCapture : ILoggerProvider
 
         public bool IsEnabled(LogLevel logLevel) => true;
 
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
             capture.Lines.Enqueue((eventId.Id, logLevel, formatter(state, exception)));
+            if (exception is not null)
+            {
+                capture.WithException.Enqueue(eventId.Id);
+            }
+        }
     }
 }

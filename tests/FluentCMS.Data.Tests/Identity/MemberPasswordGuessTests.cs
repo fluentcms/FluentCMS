@@ -152,10 +152,45 @@ public sealed class MemberPasswordGuessTests : IDisposable
         (await MembersAsync(members => members.CheckPasswordAsync(stored, Password))).ShouldBeTrue();
     }
 
+    // A right password whose count reaches the limit lifts the lockout that count set, but not one another request set while
+    // it was checked: its save loses to that request, and the lockout it reloads ends later than its own.
+    [Fact]
+    public async Task ARightPasswordKeepsALockoutAnotherRequestSetWhileItWasChecked()
+    {
+        var member = await CreateMemberAsync();
+        for (var guess = 0; guess < Limit - 1; guess++)
+        {
+            (await MembersAsync(async members => await members.ChangePasswordAsync((await members.FindByIdAsync(member.Id.ToString("D")))!, $"wrong-{guess}", NewPassword)))
+                .Errors.ShouldHaveSingleItem().Code.ShouldBe(nameof(IdentityErrorDescriber.PasswordMismatch));
+        }
+
+        var later = await _fixture.WithAsync(services => Task.FromResult(services.GetRequiredService<TimeProvider>().GetUtcNow().AddDays(1)));
+        var set = 0;
+        _hasher.BeforeCheck = provided =>
+        {
+            if (provided == Password && Interlocked.Exchange(ref set, 1) == 0)
+            {
+                MembersAsync(async members => (await members.SetLockoutEndDateAsync((await members.FindByIdAsync(member.Id.ToString("D")))!, later)).Succeeded)
+                    .GetAwaiter().GetResult().ShouldBeTrue();
+            }
+        };
+
+        var result = await MembersAsync(async members => await members.ChangePasswordAsync((await members.FindByIdAsync(member.Id.ToString("D")))!, Password, NewPassword));
+
+        _hasher.BeforeCheck = null;
+        result.Succeeded.ShouldBeTrue(string.Join(", ", result.Errors.Select(error => error.Code)));
+        set.ShouldBe(1);
+        var stored = await StoredAsync(member.Id);
+        stored.LockoutEnd.ShouldNotBeNull().ShouldBe(later, TimeSpan.FromSeconds(1));
+        stored.AccessFailedCount.ShouldBe(0);
+        (await MembersAsync(members => members.IsLockedOutAsync(stored))).ShouldBeTrue();
+        (await MembersAsync(members => members.CheckPasswordAsync(stored, NewPassword))).ShouldBeTrue();
+    }
+
     // Saves that keep losing, as under a flood of other saves of the member. A guess whose count is never saved is never
     // checked: it ends with the concurrency failure after the same saves whether it was right or wrong. A guess that is
-    // counted is checked, and a wrong one is answered then; a right one checks the password and hashes the new one again on
-    // every try of its save, and when they run out it is answered as a wrong one, and stays counted.
+    // counted makes one hash and one check, right or wrong: a wrong one is answered then, and a right one checks again only
+    // a password a lost save reloaded, and when its tries run out it is answered as a wrong one, and stays counted (#3601).
     [Fact]
     public async Task AChangeWhoseSavesKeepLosingAnswersTheSameForARightAndAWrongPassword()
     {
@@ -176,8 +211,8 @@ public sealed class MemberPasswordGuessTests : IDisposable
 
         right = await ChangeAsync(Password, passing: 1);
         wrong = await ChangeAsync("wrong", passing: 1);
-        right.ShouldBe((nameof(IdentityErrorDescriber.PasswordMismatch), 1 + tries, tries, tries));
-        wrong.ShouldBe((nameof(IdentityErrorDescriber.PasswordMismatch), 1, 1, 0));
+        right.ShouldBe((nameof(IdentityErrorDescriber.PasswordMismatch), 1 + tries, 1, 1));
+        wrong.ShouldBe((nameof(IdentityErrorDescriber.PasswordMismatch), 1, 1, 1));
 
         var stored = await StoredAsync(member.Id);
         stored.AccessFailedCount.ShouldBe(2);

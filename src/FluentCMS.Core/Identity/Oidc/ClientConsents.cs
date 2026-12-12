@@ -170,8 +170,16 @@ internal sealed class ClientConsents(
     // and a lock per user would leave a row of cms_lock for each. It is taken before any transaction opens, as the other
     // locks of identity are, since on SQLite a transaction holds the one writer. Null when it was not free within the wait,
     // which each caller answers as a server that is busy.
-    internal Task<IDistributedLockHandle?> LockAsync(CancellationToken cancellationToken) =>
-        locks.TryAcquireAsync(LockName, LockWait, cancellationToken);
+    internal async Task<IDistributedLockHandle?> LockAsync(CancellationToken cancellationToken)
+    {
+        var held = await locks.TryAcquireAsync(LockName, LockWait, cancellationToken);
+        if (held is null)
+        {
+            OidcLog.ConsentsBusy(logger, LockName, LockWait);
+        }
+
+        return held;
+    }
 
     private async Task CreateAsync(Guid userId, string applicationId, object application, ConsentRequest request, CancellationToken cancellationToken)
     {
