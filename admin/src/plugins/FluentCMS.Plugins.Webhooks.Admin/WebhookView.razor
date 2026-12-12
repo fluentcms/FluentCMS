@@ -592,7 +592,7 @@
         }
         catch (Exception exception) when (WebhookProblems.IsFailure(exception))
         {
-            factsAlert = L[WebhookProblems.IsForbidden(exception) ? "Webhooks.List.Forbidden" : "Webhooks.List.ToggleFailed", current.Name];
+            factsAlert = L[WebhookProblems.IsForbidden(exception) ? "Webhooks.List.Forbidden" : WebhookProblems.IsInvalid(exception) ? "Webhooks.List.ToggleInvalid" : "Webhooks.List.ToggleFailed", current.Name];
         }
         finally
         {

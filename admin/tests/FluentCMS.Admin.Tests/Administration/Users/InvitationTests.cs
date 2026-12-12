@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text.Json.Nodes;
 using Bunit;
 using FluentCMS.Admin.Administration.Common;
+using FluentCMS.Admin.Administration.Users;
 using Microsoft.AspNetCore.Components;
 using Shouldly;
 using Xunit;
@@ -153,6 +154,33 @@ public sealed class InvitationTests : UsersTestContext
         await app.InvokeAsync(() => Navigation.NavigateTo("roles"));
 
         app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("/roles"));
+    }
+
+    [Fact]
+    public async Task TryAgainOnTheRolesWhileTheyAreReadStartsNoSecondRead()
+    {
+        Management.Answer = (method, route) => method == HttpMethod.Get && route == "roles" ? new HttpResponseMessage(HttpStatusCode.InternalServerError) : null;
+        var app = Load("users");
+        app.WaitForAssertion(() => app.FindAll("tbody th").Count.ShouldBe(2));
+        Button(app.Find(".fl-page-header__actions"), "Invite a user").Click();
+        app.WaitForAssertion(() => Management.Count("roles").ShouldBe(1));
+        var dialog = app.FindComponent<InviteDialog>();
+        app.WaitForAssertion(() => dialog.Instance.RolesFailed.ShouldBeTrue());
+        Management.Answer = null;
+        var held = new TaskCompletionSource();
+        Management.HoldPath = path => path == "/api/management/v1/roles" ? held.Task : null;
+
+        await app.InvokeAsync(async () =>
+        {
+            var retry = dialog.Instance.OnRetryRoles;
+            var first = retry.InvokeAsync();
+            var second = retry.InvokeAsync();
+            held.SetResult();
+            await Task.WhenAll(first, second);
+        });
+
+        Management.Count("roles").ShouldBe(2);
+        app.WaitForAssertion(() => app.FindComponent<RoleCombobox>());
     }
 
     [Fact]

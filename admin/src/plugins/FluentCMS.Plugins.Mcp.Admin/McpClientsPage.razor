@@ -302,7 +302,18 @@
     }
 
     // A role the server no longer knows was deleted meanwhile, so the roles are read again and the choice is cleared once it is
-    // no longer offered. A read that fails keeps the roles as they were.
+    // no longer offered. A read that fails keeps the other roles as they were, without the refused one.
+    private async Task<string?> RoleRefusedAsync(string? refused)
+    {
+        await ReadRolesAsync();
+        if (rolesFailed && roles is not null)
+        {
+            roles = [.. roles.Where(option => option.Value != refused)];
+        }
+
+        return Offered(refused);
+    }
+
     private string? Offered(string? role) => roles?.Any(option => option.Value == role) == true ? role : null;
 
     private string StatusText(string status) => L[$"Mcp.Clients.Status.{status}"] is { ResourceNotFound: false } text ? text : status;
@@ -412,8 +423,7 @@
 
         if (roleGone)
         {
-            await ReadRolesAsync();
-            chosenRole = Offered(chosenRole);
+            chosenRole = await RoleRefusedAsync(chosenRole);
         }
 
         if (done is null && warning is null)
@@ -479,8 +489,7 @@
         catch (Exception exception) when (McpProblems.Has(exception, McpProblems.ClientRoleRequired) || McpProblems.Has(exception, McpProblems.ClientRoleUnknown))
         {
             (registerRoleError, registerAlert) = (L["Mcp.Roles.Unknown"], new(null, L["Mcp.Register.Refused"]));
-            await ReadRolesAsync();
-            registerRole = Offered(registerRole);
+            registerRole = await RoleRefusedAsync(registerRole);
         }
         catch (Exception exception) when (McpProblems.IsFailure(exception))
         {

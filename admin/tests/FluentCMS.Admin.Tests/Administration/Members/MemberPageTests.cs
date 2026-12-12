@@ -115,6 +115,24 @@ public sealed class MemberPageTests : MembersTestContext
     }
 
     [Fact]
+    public async Task ADeleteThatEndsAfterThePageMovedToAnotherMemberStaysOnIt()
+    {
+        var app = Show(Ada);
+        var held = new TaskCompletionSource();
+        Management.HoldPath = path => path == $"/api/management/v1/members/{Ada:D}" ? held.Task : null;
+        Button(app.Find(".fl-page-header__actions"), "Delete…").Click();
+        Button(Dialog(app, "delete-dialog").Find("dialog"), "Delete the member").Click();
+        Navigation.NavigateTo($"members/{Grace:D}");
+        app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldContain("grace@example.com"));
+
+        held.SetResult();
+
+        app.WaitForAssertion(() => Toasts(app).ShouldContain("The member Ada (ada@example.com) was deleted."));
+        await app.InvokeAsync(() => { });
+        Navigation.Uri.ShouldEndWith($"/members/{Grace:D}");
+    }
+
+    [Fact]
     public void AFailedDeleteIsTheAlertOnTopOfThePage()
     {
         Management.Answer = (method, path) => method == HttpMethod.Delete && path == $"members/{Ada:D}" ? Problem(HttpStatusCode.InternalServerError, "FCMS0001") : null;

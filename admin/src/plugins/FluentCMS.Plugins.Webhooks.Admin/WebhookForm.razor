@@ -212,6 +212,9 @@
         {
             schemaTypes = (await Schema.GetSchemaAsync()).Types;
             schemaRead = true;
+
+            // The parent may have set the parameters again while the schema was read, which loaded the webhook without it.
+            otherTypes = OtherTypes(loaded);
         }
         catch (Exception exception) when (WebhookProblems.IsFailure(exception))
         {

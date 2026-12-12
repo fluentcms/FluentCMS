@@ -131,8 +131,23 @@ internal static class ListFilters
     // The search of a query string, q=.
     public static string? SearchOf(string? query) => Pairs(query).LastOrDefault(pair => pair.Key == "q").Value;
 
-    // The search of the address, trimmed; none when it is blank or too long for the API.
-    public static string? ParseSearch(string? text) => text?.Trim() is { Length: > 0 and <= MaxSearchLength } search ? search : null;
+    // The search of the address, trimmed; none when it is blank. One longer than the API takes, as an address may give, is cut
+    // to its length, so that the box shows what the list searches; a cut never splits a surrogate pair.
+    public static string? ParseSearch(string? text)
+    {
+        if (text?.Trim() is not { Length: > 0 } search)
+        {
+            return null;
+        }
+
+        if (search.Length <= MaxSearchLength)
+        {
+            return search;
+        }
+
+        var length = char.IsHighSurrogate(search[MaxSearchLength - 1]) ? MaxSearchLength - 1 : MaxSearchLength;
+        return search[..length].TrimEnd() is { Length: > 0 } cut ? cut : null;
+    }
 
     // The address of the list with these filters and this search, the rest of its query string kept but the page, since a
     // changed filter shows the first page.

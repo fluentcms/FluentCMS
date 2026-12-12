@@ -58,6 +58,24 @@ public sealed class McpClientsPageTests : McpTestContext
     }
 
     [Fact]
+    public void ARoleDeletedMeanwhileIsNoLongerOfferedWhenTheRolesCannotBeReadAgain()
+    {
+        Server.AddClient("Desk agent", "pending");
+        var cut = Shown();
+        Button(cut, "Approve… the client Desk agent").Click();
+        Dialog(cut, "mcp-role-dialog").QuerySelector("select")!.Change(Reader.ToString("D"));
+        Server.DeletedRoles.Add(Reader);
+        Server.Refuse = request => request.Method == HttpMethod.Get && request.Path == "roles" ? Problem(500, "FCMS0001") : null;
+
+        Button(Dialog(cut, "mcp-role-dialog"), "Approve").Click();
+
+        cut.WaitForAssertion(() => Dialog(cut, "mcp-role-dialog").TextContent.ShouldContain("This role no longer exists. Choose another."));
+        cut.WaitForAssertion(() => Dialog(cut, "mcp-role-dialog").QuerySelectorAll("option").Select(option => option.TextContent.Trim()).ShouldNotContain("Reader"));
+        Dialog(cut, "mcp-role-dialog").QuerySelectorAll("option").Select(option => option.TextContent.Trim()).ShouldContain("Editor");
+        Button(Dialog(cut, "mcp-role-dialog"), "Approve").HasAttribute("disabled").ShouldBeTrue();
+    }
+
+    [Fact]
     public void TheApiKeysAreLinkedOnlyForACallerWhoMayManageThem()
     {
         var cut = Shown();

@@ -198,6 +198,9 @@ internal sealed class FakeAiServer : IManagementApi, IManagementEvents
 
     public JsonObject Usage { get; set; } = UsageOf([]);
 
+    // Holds the reads of the usage until it is set.
+    public TaskCompletionSource? HoldUsage { get; set; }
+
     public ApiProblem? UsageRefusal { get; set; }
 
     // The locale a read of an asset answers, from the locale it asked for: by default that one, else en.
@@ -255,9 +258,12 @@ internal sealed class FakeAiServer : IManagementApi, IManagementEvents
         var path = request.Path.Split('?')[0];
         if (path == "ai/usage")
         {
+            var usage = Usage;
             return UsageRefusal is { } refused
                 ? Task.FromException<ApiResponse<T>>(new ApiProblemException(refused))
-                : Task.FromResult(new ApiResponse<T>(HttpStatusCode.OK, null, Usage.Deserialize(answer)!));
+                : HoldUsage is { } hold
+                    ? hold.Task.ContinueWith(_ => new ApiResponse<T>(HttpStatusCode.OK, null, usage.Deserialize(answer)!), TaskScheduler.Default)
+                    : Task.FromResult(new ApiResponse<T>(HttpStatusCode.OK, null, usage.Deserialize(answer)!));
         }
 
         if (path.StartsWith("media/", StringComparison.Ordinal) && Guid.TryParse(path["media/".Length..], out var id) && Assets.TryGetValue(id, out var asset))

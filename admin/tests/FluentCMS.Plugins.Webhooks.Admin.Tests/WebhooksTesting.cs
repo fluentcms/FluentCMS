@@ -123,12 +123,23 @@ internal sealed class FakeSchema(Func<string, string>? label = null) : IAdminSch
             : !string.IsNullOrWhiteSpace(type.DisplayName) ? type.DisplayName
             : char.ToUpperInvariant(type.Name[0]) + type.Name[1..].Replace('-', ' ');
 
-    public Task<SchemaDescription> GetSchemaAsync(CancellationToken cancellationToken = default) => Task.FromResult(new SchemaDescription
+    // Holds the read of the schema until it is set.
+    public TaskCompletionSource? Hold { get; set; }
+
+    public async Task<SchemaDescription> GetSchemaAsync(CancellationToken cancellationToken = default)
     {
-        Types = [Type("article", "Article"), Type("site-settings", null)],
-        Components = [],
-        Blocks = [],
-    });
+        if (Hold is { } hold)
+        {
+            await hold.Task;
+        }
+
+        return new SchemaDescription
+        {
+            Types = [Type("article", "Article"), Type("site-settings", null)],
+            Components = [],
+            Blocks = [],
+        };
+    }
 
     private SchemaTypeDescription Type(string name, string? displayName) =>
         new() { Name = label(name), Kind = "collection", DisplayName = displayName is null ? null : label(displayName), Fields = [] };

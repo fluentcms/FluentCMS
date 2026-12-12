@@ -16,6 +16,9 @@ internal sealed class EditorAssembly(IAdminAssemblyLoader loader, ILogger<Editor
 
     private Task<Type?>? _loading;
 
+    // Raised once the form is loaded, so that every form that failed draws it, not only the one whose Try again loaded it.
+    public event Action? Loaded;
+
     [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)]
     public Type? Form { get; private set; }
 
@@ -48,7 +51,9 @@ internal sealed class EditorAssembly(IAdminAssemblyLoader loader, ILogger<Editor
                 throw new InvalidOperationException($"{FormName} is not the entry form.");
             }
 
-            return Form = form;
+            Form = form;
+            Loaded?.Invoke();
+            return form;
         }
 #pragma warning disable CA1031 // Whatever stops the assembly from loading, the form shows its error state with a retry.
         catch (Exception exception)

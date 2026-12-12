@@ -101,7 +101,7 @@
   </data>
   <data name="Authentication.Gate.UnsavedLost" xml:space="preserve">
     <value>Your session ended. Changes on this page that were not saved are lost.</value>
-    <comment>Under "Signing in…" when the session ended while the page held changes that no draft keeps.</comment>
+    <comment>Under "Signing in…", or after the text of a sign-in that failed, when the session ended while the page held changes that no draft keeps.</comment>
   </data>
   <data name="Authentication.Gate.SigningOut" xml:space="preserve">
     <value>Signing out…</value>

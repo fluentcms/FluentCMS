@@ -793,6 +793,10 @@
             DropPending();
             type ??= Context.Schema?.Types.FirstOrDefault(item => item.Name == Type);
         }
+        catch (Exception exception) when (IsFailure(exception))
+        {
+            // A load that a later one overtook: the later one shows the form.
+        }
     }
 
     // A value for another locale (spec 5.1): any half may name one, so it is refused unless it is another enabled locale of the

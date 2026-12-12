@@ -403,7 +403,13 @@ else
         {
             await Api.DeleteMemberAsync(id, Closing);
             Toasts.Show(new FlToastMessage { Title = L["Members.Detail.Deleted", MemberTexts.Named(deleted, L)], Tone = FlTone.Success });
-            Navigation.NavigateTo("members", replace: true);
+
+            // The page that moved to another member meanwhile stays on it.
+            if (id == Id)
+            {
+                Navigation.NavigateTo("members", replace: true);
+            }
+
             return;
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)

@@ -404,6 +404,33 @@ public sealed class ContentFormTests : ContentFormTestContext
         app.FindAll(".fl-app-shell__page .fl-alert--danger").ShouldBeEmpty();
     }
 
+    // The page moved on while the read of the entry before was under way: its failure is no one's to show.
+    [Fact]
+    public async Task AReadThatFailsAfterThePageMovedToAnotherEntryLeavesItAlone()
+    {
+        var first = Content.Add("article", new JsonObject { ["title"] = "First" });
+        var second = Content.Add("article", new JsonObject { ["title"] = "Second" });
+        var app = Load($"content/article/{second:D}");
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("Second"));
+        var held = new TaskCompletionSource();
+        Management.HoldPath = path => path.Contains($"content/article/{first:D}", StringComparison.Ordinal) ? held.Task : null;
+        var failed = false;
+        Management.Answer = (method, path) => method == HttpMethod.Get && path == $"content/article/{first:D}" && (failed = true)
+            ? new HttpResponseMessage(System.Net.HttpStatusCode.InternalServerError)
+            : null;
+        Navigation.NavigateTo($"content/article/{first:D}");
+        Navigation.NavigateTo($"content/article/{second:D}");
+        app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("Second"));
+
+        held.SetResult();
+
+        app.WaitForAssertion(() => failed.ShouldBeTrue());
+        await app.InvokeAsync(() => { });
+        Renderer.UnhandledException.IsCompleted.ShouldBeFalse();
+        Input(app, "title").GetAttribute("value").ShouldBe("Second");
+        app.FindAll(".fl-app-shell__page .fl-alert--danger").ShouldBeEmpty();
+    }
+
     [Fact]
     public async Task TheMenuOfFieldActionsChangesTheFieldAndSaysSo()
     {

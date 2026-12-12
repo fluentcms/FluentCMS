@@ -47,10 +47,10 @@
     }
     else
     {
-        <div class="fl-stat-tile-group" role="group" aria-label="@L["Ai.Usage.TotalsLabel"]" aria-busy="@(page is null ? "true" : null)">
-            @Tile(L["Ai.Usage.Calls"], FlIcons.Sparkles, page?.Totals.Calls)
-            @Tile(L["Ai.Usage.PromptTokens"], FlIcons.ArrowUpDown, page?.Totals.PromptTokens)
-            @Tile(L["Ai.Usage.CompletionTokens"], FlIcons.FileText, page?.Totals.CompletionTokens)
+        <div class="fl-stat-tile-group" role="group" aria-label="@L["Ai.Usage.TotalsLabel"]" aria-busy="@(Totals is null ? "true" : null)">
+            @Tile(L["Ai.Usage.Calls"], FlIcons.Sparkles, Totals?.Calls)
+            @Tile(L["Ai.Usage.PromptTokens"], FlIcons.ArrowUpDown, Totals?.PromptTokens)
+            @Tile(L["Ai.Usage.CompletionTokens"], FlIcons.FileText, Totals?.CompletionTokens)
         </div>
 
         @if (page is { Total: 0 })
@@ -101,6 +101,9 @@
     private DateOnly? to;
     private AiUsageQuery query = new();
     private AiUsageAnswer? page;
+
+    // The query the page answered: its totals are those of a filter the user may have changed since.
+    private AiUsageQuery answered = new();
     private Failure? problem;
     private int reads;
 
@@ -195,7 +198,7 @@
     };
 
     // The days the totals count, as the read that answered them asked; the days are in UTC, so no time zone moves them.
-    private string Days => (query.From, query.To) switch
+    private string Days => (answered.From, answered.To) switch
     {
         ({ } first, { } last) => L["Ai.Usage.Days", Day(first), Day(last)],
         ({ } first, null) => L["Ai.Usage.DaysFrom", Day(first)],
@@ -204,6 +207,10 @@
     };
 
     private static string Day(DateOnly day) => day.ToString("d", CultureInfo.CurrentCulture);
+
+    // The totals of the filter chosen, so that the tiles never show those of another under its days; a page of the same
+    // filter has the same totals.
+    private AiUsageTotals? Totals => page is not null && answered with { Page = 1 } == query with { Page = 1 } ? page.Totals : null;
 
     protected override Task OnInitializedAsync() => ReadAsync();
 
@@ -238,7 +245,7 @@
                 return;
             }
 
-            page = answer;
+            (page, answered) = (answer, next);
             foreach (var row in answer.Items.Where(row => !string.IsNullOrWhiteSpace(row.PrincipalName)))
             {
                 names.TryAdd(row.PrincipalId, row.PrincipalName!);
