@@ -37,6 +37,29 @@ public sealed class PackageDirectoryTests
     }
 
     [Theory]
+    [InlineData(3)]
+    [InlineData(ushort.MaxValue + 10)]
+    public async Task TheMethodsAreThoseOfTheFilesInTheirOrder(int files)
+    {
+        using var zip = new MemoryStream();
+        using (var archive = new ZipArchive(zip, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            for (var file = 0; file < files; file++)
+            {
+                using var stream = archive.CreateEntry($"content/{file}.jsonl", file % 2 == 0 ? CompressionLevel.NoCompression : CompressionLevel.Optimal).Open();
+                stream.Write(Encoding.UTF8.GetBytes(new string('a', 100)));
+            }
+        }
+
+        var methods = (await PackageDirectory.MethodsAsync(zip, Token)).ShouldNotBeNull();
+
+        methods.Count.ShouldBe(files);
+        methods.Select((method, file) => method == (file % 2 == 0 ? PackageDirectory.Stored : Deflate)).ShouldAllBe(same => same);
+    }
+
+    private const ushort Deflate = 8;
+
+    [Theory]
     [InlineData("")]
     [InlineData("not a zip at all, but longer than the end record of one")]
     public async Task AFileWithoutTheEndOfACentralDirectoryDeclaresNothing(string text)

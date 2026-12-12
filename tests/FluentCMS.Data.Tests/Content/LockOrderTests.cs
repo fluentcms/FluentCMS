@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Text.Json.Nodes;
 using FluentCMS.Content;
 using FluentCMS.Core.Content;
@@ -9,6 +10,7 @@ using FluentCMS.Hooks;
 using FluentCMS.Publishing;
 using FluentCMS.Transfer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
@@ -554,8 +556,8 @@ public sealed class LockOrderTests
         database.Read(context => context.Documents.IgnoreQueryFilters().Count(document => document.DocumentId == id && document.DeletedAt != null)).ShouldBe(kind == "trash" ? 2 : 0);
     }
 
-    // An import checks the trash, and a conflict, again on the rows it holds: a trash or a save that commits between its first
-    // read and its transaction is not overwritten, and no live locale is written beside trashed ones (#3608).
+    // An import checks the trash, and a conflict, on the rows it holds: a trash or a save that commits before its transaction
+    // is not overwritten, and no live locale is written beside trashed ones (#3608).
     [Theory]
     [InlineData("trash")]
     [InlineData("save")]
@@ -594,8 +596,8 @@ public sealed class LockOrderTests
         gate.Passed.ShouldBeTrue();
     }
 
-    // An import decides what it unpublishes from the rows it holds. A publish of French that commits between the import's first
-    // read and its transaction was not seen before #3578, and French stayed published under the package's draft.
+    // An import decides what it unpublishes from the rows it holds. A publish of French that commits before the import's
+    // transaction was not seen before #3578, and French stayed published under the package's draft.
     [Fact]
     public async Task AnImportUnpublishesALocalePublishedAfterItsFirstRead()
     {
@@ -625,5 +627,68 @@ public sealed class LockOrderTests
         (french.Status, french.PublishedVersion).ShouldBe((EntryStatus.Draft, (int?)null));
         database.PublishedRow("cms_article_i18n", id, "fr").ShouldBeNull();
         (await database.GetAsync(Editor, id, locale: "fr"))!["title"].ShouldBe("Salut");
+    }
+
+    // An entry created between the import's read of its rows and its holds, here by another import, is seen when the import
+    // runs again in a transaction of its own: it updates the entry rather than create it, so it keeps the numbering of the
+    // instance, and with authorsFromImporter the creator of the held row (#3996). SQLite holds the writer from the start of
+    // the transaction, so nothing commits in between there.
+    [Fact]
+    public async Task AnImportRunsAgainOnAnEntryCreatedBeforeItsHoldsAndTakesItsAuthorsAndNumbersFromIt()
+    {
+        Assert.SkipWhen(TestProvider.IsSqlite, TestProvider.ServerOnlyReason("a commit between the reads and the holds of a transaction"));
+        var gate = new AfterTheFirstReadOfTheEntry();
+        using var database = new ServiceDatabase(cms => cms.Services.ConfigureDbContext<CmsDbContext>(options => options.AddInterceptors(gate)));
+        var id = Guid.CreateVersion7();
+        var creator = Guid.CreateVersion7();
+        var first = DateTimeOffset.UtcNow.AddHours(-1);
+        var later = DateTimeOffset.UtcNow.AddHours(1);
+        TransferEntry Package(DateTimeOffset at, Guid by, int version, string title) =>
+            new(id, [new("en", EntryStatus.Draft, version, null, at, by, at, by, null, null, new JsonObject { ["title"] = title, ["views"] = 5 }, null)]);
+        Task<TransferOutcome> ImportAsync(TransferEntry entry, bool watched) => database.AsAsync(
+            Principal.System,
+            services =>
+            {
+                services.GetRequiredService<TransferImportMode>().Active = true;
+                if (watched)
+                {
+                    gate.Context = services.GetRequiredService<CmsDbContext>();
+                }
+
+                return services.GetRequiredService<ContentService>().ImportAsync("article", entry, overwrite: true, authorsFromImporter: watched, Token);
+            },
+            origin: Origin.Import);
+        gate.At = async () => (await ImportAsync(Package(first, creator, 3, "First"), watched: false)).ShouldBe(TransferOutcome.Created);
+
+        (await ImportAsync(Package(later, Guid.CreateVersion7(), 9, "Later"), watched: true)).ShouldBe(TransferOutcome.Updated);
+
+        gate.Passed.ShouldBeTrue();
+        var row = database.Document(id);
+        (row.CreatedBy, row.UpdatedBy, row.DraftVersion).ShouldBe((creator, Principal.System.Id, 4));
+        (await database.GetAsync(Editor, id))!["title"].ShouldBe("Later");
+    }
+
+    // Runs At once, after the first read of cms_document in a transaction of Context, which is the read of an import's rows.
+    private sealed class AfterTheFirstReadOfTheEntry : DbCommandInterceptor
+    {
+        private int _passed;
+
+        public DbContext? Context { get; set; }
+
+        public Func<Task>? At { get; set; }
+
+        public bool Passed => Volatile.Read(ref _passed) == 1;
+
+        public override async ValueTask<DbDataReader> ReaderExecutedAsync(DbCommand command, CommandExecutedEventData eventData, DbDataReader result, CancellationToken cancellationToken = default)
+        {
+            if (eventData.Context is { } context && ReferenceEquals(context, Context) && command.Transaction is not null
+                && command.CommandText.Contains(TestProvider.Quote("cms_document"), StringComparison.Ordinal) && At is { } at
+                && Interlocked.Exchange(ref _passed, 1) == 0)
+            {
+                await at().WaitAsync(RowLocks.Limit, Token);
+            }
+
+            return result;
+        }
     }
 }

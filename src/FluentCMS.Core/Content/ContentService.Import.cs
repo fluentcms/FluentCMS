@@ -40,11 +40,6 @@ internal sealed partial class ContentService
         var type = schema.FindContentType(typeName)
             ?? throw new ValidationException([new ValidationError("type", QueryErrorCodes.UnknownField, $"'{typeName}' is not a content type.")]);
 
-        if (Decide(type, entry, await store.AllRowsAsync(entry.Id, cancellationToken), overwrite, operation) is { } decided)
-        {
-            return decided;
-        }
-
         var outcome = TransferOutcome.Created;
         try
         {
@@ -64,8 +59,8 @@ internal sealed partial class ContentService
         return outcome;
     }
 
-    // What the rows of the entry decide before anything is written: null when the package is written. Decided once from the
-    // rows as read and again from the rows as held, since a trash, a save or a change of locales may commit in between (#3608).
+    // What the rows of the entry decide before anything is written: null when the package is written. Decided from the rows
+    // as held, since a trash, a save or a change of locales may commit before the transaction holds them (#3608, #3996).
     private static TransferOutcome? Decide(SchemaType type, TransferEntry entry, List<Document> rows, bool overwrite, OperationContext operation)
     {
         if (rows.Any(row => row.Type != type.Name || (type.Scope == ContentScope.Site && row.SiteId != operation.Site.Value)))
@@ -112,14 +107,14 @@ internal sealed partial class ContentService
         foreach (var locale in entry.Locales.Where(locale => locale.Published is not null))
         {
             await WriteImportedDraftAsync(type, entry.Id, locale.Locale, locale.Published!, named, cancellationToken);
-            await PublishAsync(type.Name, entry.Id, LocaleOf(type, locale), expectedVersion: null, cancellationToken);
+            await PublishRowAsync(type.Name, entry.Id, LocaleOf(type, locale), expectedVersion: null, [], cancellationToken);
         }
 
         foreach (var locale in entry.Locales.Where(locale => locale.Published is null))
         {
             if (before.Find(row => row.Locale == locale.Locale)?.PublishedVersion is not null)
             {
-                await UnpublishAsync(type.Name, entry.Id, LocaleOf(type, locale), cancellationToken);
+                await UnpublishRowAsync(type.Name, entry.Id, LocaleOf(type, locale), cancellationToken);
             }
         }
 

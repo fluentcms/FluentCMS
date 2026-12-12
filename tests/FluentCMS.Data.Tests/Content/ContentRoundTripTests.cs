@@ -112,7 +112,7 @@ public sealed class ContentRoundTripTests : IDisposable
     }
 
     [Fact]
-    public async Task AScheduledPublishOfOneOfTwoLocalesMakesSixtyThreeRoundTrips()
+    public async Task AScheduledPublishOfOneOfTwoLocalesMakesSixtyRoundTrips()
     {
         var id = await StoryAsync(await AuthorsAsync(Editor, 2));
         await _database.PublishAsync(Editor, id, type: "story", operationLocale: "fr");
@@ -121,18 +121,19 @@ public sealed class ContentRoundTripTests : IDisposable
 
         var outcome = await _trips.CountAsync(() => RunScheduledAsync(schedule, Editor));
 
-        // The schedule, begin, 60 in the transaction and commit. In it: the entry's rows, two holds, and the rows and the
+        // The schedule, begin, 57 in the transaction and commit. In it: the entry's rows, two holds, and the rows and the
         // schedule read again under them (#3524, #3534); the type and trash of the row; the entry's rows and the draft for
         // the scheduled version and shared hash; the claim; the mirror read and cleared; the scheduler's grants; ten for its
         // checks (the entry's rows, the draft and the published state, three for the references); the publish in a
         // savepoint with its release, 31 as above less the grants, the transaction, the answer and one reference check, which
-        // the system principal does not make, with its own two holds of the rows already held; and its answer, three, unused.
+        // the system principal does not make, with its own two holds of the rows already held. A nested publish reads no
+        // answer, which the job does not use (#3996).
         outcome.ShouldBe(ScheduleOutcome.Executed);
-        _trips.Count.ShouldBeLessThanOrEqualTo(63 + LockTimeout - Unreleased(1), string.Join('\n', _trips.Sent));
+        _trips.Count.ShouldBeLessThanOrEqualTo(60 + LockTimeout - Unreleased(1), string.Join('\n', _trips.Sent));
     }
 
     [Fact]
-    public async Task AnImportOfAnEntryInTwoLocalesMakesAHundredAndEightRoundTrips()
+    public async Task AnImportOfAnEntryInTwoLocalesMakesAHundredAndOneRoundTrips()
     {
         var id = await StoryAsync(await AuthorsAsync(Editor, 2));
         await _database.PublishAsync(Editor, id, type: "story", operationLocale: "fr");
@@ -148,14 +149,15 @@ public sealed class ContentRoundTripTests : IDisposable
             },
             origin: Origin.Import));
 
-        // The entry's rows, begin, 105 in the transaction and commit. In it: the entry's rows, two holds and the rows read
-        // again under them (#3578); for each locale 49: a save of 15 (the entry's rows, the draft, the [Unique] check, the
-        // swap, the references deleted, one save, and seven to decide the status of the other locale), the publish in a
-        // savepoint with its release, 29 as above less the grants, the transaction, the answer and the reference checks,
-        // which an import does not make, with its own two holds of the rows already held, and its answer, three, unused;
-        // then the rows read and the system fields of each locale settled, three.
+        // Begin, 99 in the transaction and commit. In it: the entry's rows, two holds and the rows read again under them
+        // (#3578), which the import decides from, so it reads none before the transaction (#3996); for each locale 46: a
+        // save of 15 (the entry's rows, the draft, the [Unique] check, the swap, the references deleted, one save, and seven
+        // to decide the status of the other locale), the publish in a savepoint with its release, 29 as above less the
+        // grants, the transaction, the answer and the reference checks, which an import does not make, with its own two
+        // holds of the rows already held, and no answer; then the rows read and the system fields of each locale settled,
+        // three.
         outcome.ShouldBe(TransferOutcome.Updated);
-        _trips.Count.ShouldBeLessThanOrEqualTo(108 + LockTimeout - Unreleased(2), string.Join('\n', _trips.Sent));
+        _trips.Count.ShouldBeLessThanOrEqualTo(101 + LockTimeout - Unreleased(2), string.Join('\n', _trips.Sent));
     }
 
     // The job body under the operation the runner gives it, as the system acting for the principal that scheduled it.

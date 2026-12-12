@@ -15,6 +15,8 @@ internal static class ZipCentralDirectory
 
     public static byte[] DeclareCompressed(byte[] zip, string path, uint size) => Change(zip, path, header => BinaryPrimitives.WriteUInt32LittleEndian(header[20..], size));
 
+    public static byte[] Checksum(byte[] zip, string path, uint crc) => Change(zip, path, header => BinaryPrimitives.WriteUInt32LittleEndian(header[16..], crc));
+
     public static byte[] Method(byte[] zip, string path, ushort method) => Change(zip, path, header => BinaryPrimitives.WriteUInt16LittleEndian(header[10..], method));
 
     // The compressed bytes of the file, each 0xFF, which a deflated file cannot be read with: its first block has the

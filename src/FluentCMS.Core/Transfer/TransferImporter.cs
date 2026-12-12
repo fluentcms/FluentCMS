@@ -244,7 +244,7 @@ internal sealed class TransferImporter(
             throw new ManagementAccessDeniedException($"The package has the global types {string.Join(", ", global)}, whose import needs the instance-wide permission {CorePermissions.TransferManage}; import the other types by naming them, with types= of the endpoint or --types of fluentcms import.");
         }
 
-        await CheckEntriesAsync(archive, cancellationToken);
+        await CheckEntriesAsync(archive, await PackageDirectory.MethodsAsync(file, cancellationToken), cancellationToken);
 
         // The schema of the package is read only when it is not the instance's.
         var instance = SchemaSnapshot.Of(schema);
@@ -628,11 +628,23 @@ internal sealed class TransferImporter(
     // larger can hold more. Each such file is read through here, at no more cost than the package, and since 10.0.16 stops a
     // stored file too, it is held to the CRC-32 of its entry as well, so that the package is refused before any write.
     // Every other file is opened, which reads its local header only, so that a compression method System.IO.Compression
-    // cannot read is refused before any write too.
-    private static async Task CheckEntriesAsync(ZipArchive archive, CancellationToken cancellationToken)
+    // cannot read is refused before any write too. A stored file whose two sizes differ is refused on every runtime: since
+    // 10.0.16 one that holds more than it declares, with the CRC-32 of the bytes it declares, would be read (#3996).
+    private static async Task CheckEntriesAsync(ZipArchive archive, IReadOnlyList<ushort>? methods, CancellationToken cancellationToken)
     {
-        foreach (var entry in archive.Entries)
+        if (methods is null || methods.Count != archive.Entries.Count)
         {
+            throw Invalid("The central directory of the package cannot be read as its end declares it.");
+        }
+
+        for (var index = 0; index < methods.Count; index++)
+        {
+            var entry = archive.Entries[index];
+            if (methods[index] == PackageDirectory.Stored && entry.CompressedLength != entry.Length)
+            {
+                throw Invalid($"{entry.FullName} of the package is stored, uncompressed, but declares a compressed size that is not its size.");
+            }
+
             try
             {
                 if (entry.CompressedLength > entry.Length)

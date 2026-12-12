@@ -588,9 +588,9 @@ public sealed class SchedulingTests : IDisposable
         fixture.Database.Document(id).SchedulePublishAt.ShouldBe(Start.AddHours(3));
     }
 
-    // Runs Then before the first statement on cms_schedule after the hook failed, which is the job's cleanup: the job's
-    // transaction is rolled back by then.
-    private sealed class BeforeClose : DbCommandInterceptor
+    // Runs Then before the first transaction begun after the hook failed, which is the job's cleanup: the job's transaction is
+    // rolled back by then, and the cleanup's holds the entry's row from its start.
+    private sealed class BeforeClose : DbTransactionInterceptor
     {
         private Func<Task>? _then;
         private volatile bool _armed;
@@ -607,15 +607,83 @@ public sealed class SchedulingTests : IDisposable
             set => Volatile.Write(ref _then, value);
         }
 
-        public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        public override async ValueTask<InterceptionResult<DbTransaction>> TransactionStartingAsync(DbConnection connection, TransactionStartingEventData eventData, InterceptionResult<DbTransaction> result, CancellationToken cancellationToken = default)
         {
-            if (_armed && command.CommandText.Contains("cms_schedule", StringComparison.OrdinalIgnoreCase) && Interlocked.Exchange(ref _then, null) is { } then)
+            if (_armed && Interlocked.Exchange(ref _then, null) is { } then)
             {
                 await then();
             }
 
             return result;
         }
+    }
+
+    // The close of a failed run and the clear of its mirror commit together: a clear that fails leaves the schedule pending
+    // with its time, for the next attempt or the dead-letter handler, rather than closed with a time nothing would clear.
+    [Fact]
+    public async Task AFailedRunWhoseClearFailsLeavesItsSchedulePendingWithItsTime()
+    {
+        var clear = new FailTheClearAfterTheClose();
+        var explodes = new Explodes();
+        using var fixture = new SchedulingFixture(more: cms =>
+        {
+            cms.Services.AddSingleton(explodes);
+            cms.Services.AddSingleton<IBeforePublishHook<ContentDocument>>(services => services.GetRequiredService<Explodes>());
+            cms.Services.ConfigureDbContext<CmsDbContext>(options => options.AddInterceptors(clear));
+        });
+        var user = fixture.Publisher();
+        var id = await fixture.DraftAsync();
+        await fixture.ScheduleAsync(user, id, At(Start.AddHours(1)));
+        var row = fixture.Schedules(id).Single();
+
+        (await Should.ThrowAsync<InvalidOperationException>(() => fixture.RunAsync(row.Id, row.JobId!.Value, user, lastAttempt: true))).Message.ShouldBe(FailTheClearAfterTheClose.Failure);
+
+        fixture.Schedules(id).Single().Status.ShouldBe(ScheduleRow.Pending);
+        fixture.Database.Document(id).SchedulePublishAt.ShouldBe(Start.AddHours(1));
+    }
+
+    [Fact]
+    public async Task ADeadLetteredJobWhoseClearFailsLeavesItsSchedulePendingWithItsTime()
+    {
+        var clear = new FailTheClearAfterTheClose();
+        using var fixture = new SchedulingFixture(more: cms => cms.Services.ConfigureDbContext<CmsDbContext>(options => options.AddInterceptors(clear)));
+        var id = await fixture.DraftAsync();
+        await fixture.ScheduleAsync(Editor, id, At(Start.AddHours(1)));
+        var job = fixture.Schedules(id).Single().JobId!.Value;
+        fixture.Database.Read(context => context.Set<Job>().Where(item => item.Id == job).ExecuteUpdate(set => set.SetProperty(item => item.Status, JobStatus.DeadLettered)));
+
+        using (var scope = fixture.Database.Database.NewScope())
+        {
+            var handler = scope.ServiceProvider.GetServices<IEventHandler<JobDeadLetteredEvent>>().OfType<ScheduleDeadLetterHandler>().Single();
+            (await Should.ThrowAsync<InvalidOperationException>(() => handler.HandleAsync(new JobDeadLetteredEvent(job, ScheduledPublishJob.Type, "default", 5, "error"), Token).AsTask())).Message.ShouldBe(FailTheClearAfterTheClose.Failure);
+        }
+
+        fixture.Schedules(id).Single().Status.ShouldBe(ScheduleRow.Pending);
+        fixture.Database.Document(id).SchedulePublishAt.ShouldBe(Start.AddHours(1));
+    }
+
+    // Fails the first write of cms_document after a schedule was closed as failed, which is the clear of its mirror.
+    private sealed class FailTheClearAfterTheClose : DbCommandInterceptor
+    {
+        public const string Failure = "The clear of the mirror failed.";
+
+        private volatile bool _closed;
+
+        public override ValueTask<int> NonQueryExecutedAsync(DbCommand command, CommandExecutedEventData eventData, int result, CancellationToken cancellationToken = default)
+        {
+            if (TestProvider.IsUpdateOf(command.CommandText, "cms_schedule")
+                && command.Parameters.Cast<DbParameter>().Any(parameter => parameter.Value is ScheduleRow.Failed))
+            {
+                _closed = true;
+            }
+
+            return base.NonQueryExecutedAsync(command, eventData, result, cancellationToken);
+        }
+
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default) =>
+            _closed && TestProvider.IsUpdateOf(command.CommandText, "cms_document")
+                ? throw new InvalidOperationException(Failure)
+                : base.NonQueryExecutingAsync(command, eventData, result, cancellationToken);
     }
 
     [Fact]
