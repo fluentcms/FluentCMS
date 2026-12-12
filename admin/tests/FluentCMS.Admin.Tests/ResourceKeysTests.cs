@@ -45,6 +45,43 @@ public sealed class ResourceKeysTests
         differences.ShouldBeEmpty();
     }
 
+    // A key no code reads is a text no one sees (#3992): each key of a neutral file is named whole by a literal in the admin or
+    // the templates, matched by an interpolated literal there, whose holes stand for any segments of a key, or is one segment
+    // under a stem the code passes on to the part that builds the key.
+    [Fact]
+    public void EveryKeyOfEveryNeutralFileHasAReader()
+    {
+        var code = ReaderSources().Select(File.ReadAllText).ToList();
+        var literals = code.SelectMany(ResourceReaders.Literals).ToHashSet(StringComparer.Ordinal);
+        var built = code.SelectMany(ResourceReaders.Interpolations).Distinct(StringComparer.Ordinal)
+            .Select(pattern => new Regex($"^{pattern}$", RegexOptions.CultureInvariant)).ToList();
+
+        var unread = NeutralFiles()
+            .SelectMany(file => Texts(XDocument.Load(file)).Keys.Select(key => (File: Relative(file), Key: key)))
+            .Where(found => !ResourceReaders.IsRead(found.Key, literals, built))
+            .Select(found => $"{found.Key} of {found.File}")
+            .ToList();
+
+        unread.ShouldBeEmpty();
+        ResourceReaders.Stems.Where(stem => !literals.Contains(stem)).ShouldBeEmpty("a stem no code names any more");
+    }
+
+    [Fact]
+    public void TheReaderCheckTellsAReadKeyFromAnUnreadOne()
+    {
+        const string code = """
+            L["Shell.Save"]; L[$"Roles.Grid.Operation.{operation}"]; L[$"Home.Activity.Action.{row.Action}"];
+            L[$"Common.List.CountMatch{by}{(total == 1 ? "One" : "")}", counted]; <SessionsCard Prefix="Users.Sessions" />
+            """;
+        var literals = ResourceReaders.Literals(code).ToHashSet(StringComparer.Ordinal);
+        var built = ResourceReaders.Interpolations(code).Select(pattern => new Regex($"^{pattern}$")).ToList();
+
+        string[] read = ["Shell.Save", "Roles.Grid.Operation.read", "Home.Activity.Action.content.published", "Common.List.CountMatchSearchOne", "Users.Sessions.Heading"];
+        string[] unread = ["Shell.Close", "Roles.Grid.Every", "Users.Sessions.End.Twice", "Members.Sessions.Heading"];
+        read.Where(key => !ResourceReaders.IsRead(key, literals, built)).ShouldBeEmpty();
+        unread.Where(key => ResourceReaders.IsRead(key, literals, built)).ShouldBeEmpty();
+    }
+
     [Fact]
     public void TheCheckNamesAKeyACultureLacks()
     {
@@ -76,6 +113,12 @@ public sealed class ResourceKeysTests
             .Where(file => !file.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(segment => segment is "bin" or "obj"))
             .Order(StringComparer.Ordinal);
 
+    private static IEnumerable<string> ReaderSources() =>
+        new[] { Sources, Path.Combine(FindRoot(), "templates") }
+            .SelectMany(root => Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
+            .Where(file => Path.GetExtension(file) is ".cs" or ".razor")
+            .Where(file => !file.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(segment => segment is "bin" or "obj"));
+
     private static string Relative(string file) => Path.GetRelativePath(Sources, file).Replace('\\', '/');
 
     private static Dictionary<string, string> Texts(XDocument resources) =>
@@ -85,7 +128,7 @@ public sealed class ResourceKeysTests
     private static Dictionary<string, string> Map(params (string Key, string Text)[] texts) =>
         texts.ToDictionary(text => text.Key, text => text.Text, StringComparer.Ordinal);
 
-    private static string FindRoot()
+    internal static string FindRoot()
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
         {
@@ -141,4 +184,80 @@ internal static partial class ResourceKeyCheck
 
     [GeneratedRegex(@"\{(\d+)(?:,[^}:]*)?(?::[^}]*)?\}")]
     private static partial Regex FormatItem();
+}
+
+internal static class ResourceReaders
+{
+    // The stems the code passes to a part that adds one segment: the Prefix of SessionsCard and LoginsCard, the prefix of
+    // EntryVersionsPanel.Named and the key of ContentForm.Confirmation.
+    public static readonly string[] Stems =
+    [
+        "Account.Logins", "Account.Sessions", "Members.Logins", "Members.Sessions", "Users.Logins", "Users.Sessions",
+        "Content.Versions.Kind", "Content.Versions.Origin", "Content.Form.Discard", "Content.Form.Unpublish",
+    ];
+
+    public static bool IsRead(string key, IReadOnlySet<string> literals, IEnumerable<Regex> built) =>
+        literals.Contains(key)
+        || built.Any(pattern => pattern.IsMatch(key))
+        || Stems.Any(stem => key.Length > stem.Length + 1 && key.StartsWith(stem + ".", StringComparison.Ordinal)
+            && !key.AsSpan(stem.Length + 1).Contains('.') && literals.Contains(stem));
+
+    public static IEnumerable<string> Literals(string code)
+    {
+        foreach (Match match in Regex.Matches(code, @"(?<![$@\w])""([A-Za-z][A-Za-z0-9_.]*)"""))
+        {
+            yield return match.Groups[1].Value;
+        }
+    }
+
+    // Each interpolated literal that starts with a key's text, as a pattern whose holes match any segments, or none.
+    public static IEnumerable<string> Interpolations(string code)
+    {
+        for (var start = code.IndexOf("$\"", StringComparison.Ordinal); start >= 0; start = code.IndexOf("$\"", start + 2, StringComparison.Ordinal))
+        {
+            var pattern = new System.Text.StringBuilder();
+            var depth = 0;
+            var at = start + 2;
+            for (; at < code.Length && (depth > 0 || code[at] != '"'); at++)
+            {
+                var c = code[at];
+                if (depth > 0)
+                {
+                    if (c == '"')
+                    {
+                        at = code.IndexOf('"', at + 1);
+                        if (at < 0)
+                        {
+                            yield break;
+                        }
+                    }
+                    else
+                    {
+                        depth += c == '{' ? 1 : c == '}' ? -1 : 0;
+                    }
+                }
+                else if (c == '{' && at + 1 < code.Length && code[at + 1] == '{')
+                {
+                    pattern.Append(@"\{");
+                    at++;
+                }
+                else if (c == '{')
+                {
+                    pattern.Append(@"[A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)*");
+                    depth = 1;
+                }
+                else
+                {
+                    pattern.Append(Regex.Escape(c.ToString()));
+                }
+            }
+
+            if (start + 2 < code.Length && char.IsAsciiLetter(code[start + 2]) && pattern.ToString().Contains(@"\.", StringComparison.Ordinal))
+            {
+                yield return pattern.ToString();
+            }
+
+            start = Math.Max(start, at - 2);
+        }
+    }
 }

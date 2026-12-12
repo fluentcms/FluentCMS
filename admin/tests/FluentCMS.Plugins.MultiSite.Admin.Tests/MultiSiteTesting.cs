@@ -8,6 +8,7 @@ using AngleSharp.Dom;
 using Bunit;
 using FluentCMS.Admin;
 using FluentCMS.Admin.Api;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -45,23 +46,16 @@ public abstract class MultiSiteTestContext : BunitContext
     protected static IElement Button<T>(IRenderedComponent<T> cut, string text)
         where T : IComponent
     {
-        Settle(cut);
+        cut.Settle();
         return cut.FindAll("button, a").First(button => button.TextContent.Trim() == text);
     }
 
     protected static bool HasButton<T>(IRenderedComponent<T> cut, string text)
         where T : IComponent
     {
-        Settle(cut);
+        cut.Settle();
         return cut.FindAll("button, a").Any(button => button.TextContent.Trim() == text);
     }
-
-    // A wait of bUnit lets the test go on from inside the renderer's work, before the renderer has finished it, and an
-    // event raised meanwhile is queued: Click returns before the page has handled it, and a handler found in the markup
-    // may be gone once the renderer is done. The page is read and acted on once the renderer is idle.
-    protected static void Settle<T>(IRenderedComponent<T> cut)
-        where T : IComponent =>
-        cut.InvokeAsync(() => { }).GetAwaiter().GetResult();
 
     // The element focused last: a dialog focuses its own elements before the page moves focus.
     protected object? LastFocused() =>

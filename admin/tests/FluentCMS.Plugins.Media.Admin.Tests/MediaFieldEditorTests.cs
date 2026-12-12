@@ -5,6 +5,7 @@ using FluentCMS.Admin.Api;
 using FluentCMS.Admin.Fields;
 using FluentCMS.Admin.Pickers;
 using FluentCMS.Admin.Plugins;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -362,20 +363,16 @@ public sealed class MediaFieldEditorTests : MediaTestContext
     // The browser opens the disclosure of an image, and the library reports it.
     private static void OpenDetails(IRenderedComponent<MediaFieldEditor> cut, string name)
     {
-        Settle(cut);
+        cut.Settle();
         var details = cut.FindComponents<FlDisclosure>().Single(found => found.Find(".fl-avatar__text > span").TextContent == name);
         details.InvokeAsync(() => details.Instance.OpenChanged.InvokeAsync(true)).GetAwaiter().GetResult();
     }
 
     private static AngleSharp.Dom.IElement Button(IRenderedComponent<MediaFieldEditor> cut, string text)
     {
-        Settle(cut);
+        cut.Settle();
         return cut.FindAll("button").First(button => button.TextContent.Trim() == text || button.GetAttribute("aria-label") == text);
     }
-
-    // A wait of bUnit lets the test go on before the renderer has finished its work, and an event raised meanwhile is queued;
-    // the field is read and acted on once the renderer is idle.
-    private static void Settle(IRenderedComponent<MediaFieldEditor> cut) => cut.InvokeAsync(() => { }).GetAwaiter().GetResult();
 
     private static List<FlButton> RemoveButtons(IRenderedComponent<MediaFieldEditor> cut, string name) =>
         [.. cut.FindComponents<FlButton>().Where(button => button.Find("button").GetAttribute("aria-label") == $"Remove {name}").Select(button => button.Instance)];

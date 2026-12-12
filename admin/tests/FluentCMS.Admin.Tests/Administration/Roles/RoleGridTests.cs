@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Bunit;
+using FluentCMS.Admin.Administration.Roles;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
@@ -256,6 +257,29 @@ public sealed class RoleGridTests : RolesTestContext
         app.FindAll("main form").Single(form => form.QuerySelector("[role=combobox]") is not null).Submit();
         app.WaitForAssertion(() => GrantsShown(app).ShouldBe(["content.article.read"]));
         Button(app, "Remove the grant content.article.read").Click();
+        Tick(app, "content.article.read").Change(true);
+        Save(app);
+
+        app.WaitForAssertion(() => Writes.Count.ShouldBe(1));
+        LastWrite(HttpMethod.Put)["grants"]!.ToJsonString().ShouldBe("""[{"permission":"content.article.read"}]""");
+    }
+
+    // The page's drawer adds and removes grants of the draft without the grid (RolePage.AddGrantOf, RemoveGrant): a grant of
+    // the permission seen at the next render ends the limits kept for its box, though no clear of the grid took it away.
+    [Fact]
+    public void AGrantAddedAndRemovedOutsideTheGridEndsTheLimitsKeptForItsBox()
+    {
+        Roles.Add(Role(Grid, MainSite, "Grid", builtIn: false, Grant("content.article.read", new JsonObject { ["locales"] = new JsonArray("fr") })));
+        var app = Open($"roles/{Grid:D}");
+        app.WaitForAssertion(() => Box(app, "content.article.read"));
+        Tick(app, "content.article.read").Change(false);
+
+        var permissions = app.FindComponent<RolePermissions>();
+        var added = new GrantDraft("content.article.read", null);
+        permissions.InvokeAsync(() => permissions.Instance.Grants.Add(added));
+        permissions.Render();
+        permissions.InvokeAsync(() => permissions.Instance.Grants.Remove(added));
+        permissions.Render();
         Tick(app, "content.article.read").Change(true);
         Save(app);
 

@@ -31,6 +31,23 @@ public sealed class PackageEntryStreamTests
         refused.Errors.Single().Message.ShouldContain(Name);
     }
 
+    // Since .NET 10.0.16 the runtime stops a stored entry at its declared size, so the archives above no longer reach the
+    // guard: an inner stream that yields more than declared does, on every runtime, by either read.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnInnerStreamThatYieldsMoreThanItsEntryDeclaresIsRefusedWithItsCode(bool async)
+    {
+        await using var stream = new PackageEntryStream(new MemoryStream(Lines), Name, 10, null, null, null);
+
+        var refused = async
+            ? await Should.ThrowAsync<ValidationException>(() => stream.CopyToAsync(Stream.Null, Token))
+            : Should.Throw<ValidationException>(() => stream.CopyTo(Stream.Null));
+
+        refused.Errors.Single().Code.ShouldBe(TransferErrorCodes.InvalidPackage);
+        refused.Errors.Single().Message.ShouldBe($"{Name} of the package holds more than the 10 bytes its zip entry declares.");
+    }
+
     // A deflated file stops at the size its entry declares, which only the CRC-32 tells, on the read with the budget too (#3608).
     [Fact]
     public async Task ADeflatedFileCutAtTheSizeItsEntryDeclaresIsRefusedWhenReadWithTheBudget()

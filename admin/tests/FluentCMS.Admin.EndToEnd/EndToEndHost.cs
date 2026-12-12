@@ -356,10 +356,24 @@ public sealed partial class EndToEndHost : IAsyncLifetime
         return client;
     }
 
-    // A client of the Delivery API with a delivery key of its own, which reads published content only.
+    // A client of the Delivery API with a delivery key of its own, which reads published content only, and with a role that
+    // may read content and nothing else, so that a case sees what a narrow role is shown rather than a Super Admin.
     public async Task<HttpClient> DeliveryClientAsync()
     {
-        var key = (await CommandAsync(null, secretOutput: true, "apikey", "create", "--name", $"end-to-end-{Guid.NewGuid():N}", "--class", "delivery", "--role", "Super Admin")).Trim();
+        var role = $"Reader {Guid.NewGuid():N}";
+        using (var management = await ManagementClientAsync())
+        {
+            using var created = await management.PostAsJsonAsync(
+                new Uri("api/management/v1/roles", UriKind.Relative),
+                new JsonObject { ["name"] = role, ["grants"] = new JsonArray(new JsonObject { ["permission"] = "content.*.read" }) },
+                Token);
+            if (created.StatusCode != HttpStatusCode.Created)
+            {
+                throw new InvalidOperationException($"Creating the role {role} answered {(int)created.StatusCode}: {await created.Content.ReadAsStringAsync(Token)}");
+            }
+        }
+
+        var key = (await CommandAsync(null, secretOutput: true, "apikey", "create", "--name", $"end-to-end-{Guid.NewGuid():N}", "--class", "delivery", "--role", role)).Trim();
         var client = Client();
         client.DefaultRequestHeaders.Add("X-Api-Key", key);
         return client;
@@ -402,11 +416,12 @@ public sealed partial class EndToEndHost : IAsyncLifetime
     // test's action; the preview origin of PreviewTests, which no server holds; a mail server of the run's own (SmtpSink),
     // which takes the invitations the users page sends and keeps none; an AI provider of the run's own (AiProviderStub),
     // the one endpoint a site may name in its AI settings; and webhooks that may deliver to private networks, so that a
-    // case may save a receiver on this machine (the webhook of SmokeTests stays disabled). The admin at /admin signs in with the client the hosting package registers
-    // (AdminClientRegistration), as a host's does. The static build of StaticBuildTests has a client of its own, configured
-    // as for an admin on another origin (spec 6.4): a public client of the admin pool with no consent, the static build's
-    // addresses and the five scopes, and its origin is in the Management API's CORS list. The paths and the address Kestrel listens on are where the host finds them, and
-    // the run's own servers are reached by the name the host knows this machine by (HostProcess).
+    // case may save a receiver on this machine (the webhook of SmokeTests stays disabled). The admin at /admin signs in with
+    // the client the hosting package registers (AdminClientRegistration), as a host's does. The static build of
+    // StaticBuildTests has a client of its own, configured as for an admin on another origin (spec 6.4): a public client of
+    // the admin pool with no consent, the static build's addresses and the five scopes, and its origin is in the Management
+    // API's CORS list. The paths and the address Kestrel listens on are where the host finds them, and the run's own servers
+    // are reached by the name the host knows this machine by (HostProcess).
     private void Configure()
     {
         var certificates = _certificates!;

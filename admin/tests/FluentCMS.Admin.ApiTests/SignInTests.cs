@@ -97,6 +97,32 @@ public sealed class SignInTests : IAsyncLifetime
         (await tab.Client.GetMeAsync(AdminHost.Token)).Name.ShouldBe(editor.Email);
     }
 
+    // As a load of the callback page again makes it: the new session holds no user in memory, only the tab's storage.
+    [Fact]
+    public async Task ACallbackRepeatedAfterThePageLoadsAgainGoesOnWithTheStoredSessionAndRedeemsNothing()
+    {
+        var editor = await Host.CreateUserAsync(BuiltInRoles.EditorName, cancellationToken: AdminHost.Token);
+        var counts = new ConcurrentDictionary<string, int>(StringComparer.Ordinal);
+        using var tab = new AdminTab(Host, () => new CountingHandler(counts) { InnerHandler = _admin.ServerHandler() });
+        using var browser = await BrowserAsync(editor);
+        await tab.Session.SignInAsync("", AdminHost.Token);
+        var callback = await browser.FollowToAsync(tab.Navigation.Last!.PathAndQuery, AdminTab.AdminBase);
+        var query = HttpUtility.ParseQueryString(callback.Query);
+        (await tab.Session.CompleteSignInAsync(query["code"], query["state"], null, AdminHost.Token)).Failure.ShouldBeNull();
+        var refreshToken = tab.RefreshToken;
+        counts.GetValueOrDefault("POST /connect/token").ShouldBe(1);
+
+        tab.Reload();
+        tab.Session.User.ShouldBeNull();
+        (await tab.Session.CompleteSignInAsync(query["code"], query["state"], null, AdminHost.Token)).ShouldBe(SignInCompletion.Succeeded(""));
+
+        counts.GetValueOrDefault("POST /connect/token").ShouldBe(1);
+        tab.RefreshToken.ShouldBe(refreshToken);
+        (await tab.Session.EnsureSignedInAsync(AdminHost.Token)).ShouldBeTrue();
+        tab.Session.User.ShouldNotBeNull().Subject.ShouldBe(editor.Id.ToString("D"));
+        (await tab.Client.GetMeAsync(AdminHost.Token)).Name.ShouldBe(editor.Email);
+    }
+
     [Fact]
     public async Task ARefreshRotatesTheTokenAndAUsedOneIsAcceptedWithinTheLeewayOnly()
     {

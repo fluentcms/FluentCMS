@@ -282,6 +282,7 @@ public sealed class SitesPageTests : SitesTestContext
         Button(Card(app, "Site"), "Rename…").Click();
         Button(Dialog(app, "rename-dialog").Find("dialog"), "Save").HasAttribute("disabled").ShouldBeTrue();
         app.Find("#rename-dialog-name").Input(" ");
+        Button(Dialog(app, "rename-dialog").Find("dialog"), "Save").HasAttribute("disabled").ShouldBeFalse();
         app.Find("#rename-form").Submit();
         FieldError(app, "#rename-dialog-name").ShouldBe("A site needs a name.");
 

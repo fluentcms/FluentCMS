@@ -356,25 +356,43 @@ public sealed class IdentityEndpointsTests(AdminFixture fixture) : IClassFixture
     }
 
     // Identity's normalizer refuses a name or address of more than 256 characters that is not all ASCII (#3952): a search
-    // for one finds nothing, and one given to a user or an invitation is invalid.
+    // for one finds nothing, and one given to a user or an invitation is invalid. One test per path, so that each fails on
+    // its own without the guard.
+    private static readonly string TooLong = new('é', 300);
+
     [Fact]
-    public async Task ANameTooLongToNormalizeIsFoundNowhereAndRefusedAsInvalid()
+    public async Task ASearchForANameTooLongToNormalizeFindsNothing()
     {
-        var tooLong = new string('é', 300);
-        var found = await fixture.GetAsync($"users?search={Uri.EscapeDataString(tooLong)}");
+        var found = await fixture.GetAsync($"users?search={Uri.EscapeDataString(TooLong)}");
         found.Status.ShouldBe(HttpStatusCode.OK, found.Body?.ToJsonString());
         found.Json["total"]!.GetValue<long>().ShouldBe(0);
         (await fixture.GetAsync($"users?search={Uri.EscapeDataString(new string('é', 256))}")).Status.ShouldBe(HttpStatusCode.OK);
+    }
 
-        var invited = await fixture.PostAsync("invitations", $$"""{ "email": "{{tooLong}}@example.com" }""");
+    [Fact]
+    public async Task AnInvitationToAnAddressTooLongToNormalizeIsRefusedAsInvalid()
+    {
+        var invited = await fixture.PostAsync("invitations", $$"""{ "email": "{{TooLong}}@example.com" }""");
         invited.Status.ShouldBe(HttpStatusCode.UnprocessableEntity, invited.Body?.ToJsonString());
         invited.Json["errors"]!.AsArray().ShouldHaveSingleItem()!["code"]!.GetValue<string>().ShouldBe(IdentityErrorCodes.InvalidEmail);
+    }
 
+    [Fact]
+    public async Task AUserNameTooLongToNormalizeIsRefusedAsInvalid()
+    {
         var user = await fixture.Host.CreateUserAsync(BuiltInRoles.EditorName, cancellationToken: TestContext.Current.CancellationToken);
-        var renamed = await fixture.PatchAsync($"users/{user.Id:D}", $$"""{ "userName": "{{tooLong}}" }""");
+        var name = (await fixture.GetAsync($"users/{user.Id:D}")).Json["userName"]!.GetValue<string>();
+        var renamed = await fixture.PatchAsync($"users/{user.Id:D}", $$"""{ "userName": "{{TooLong}}" }""");
         renamed.Status.ShouldBe(HttpStatusCode.UnprocessableEntity, renamed.Body?.ToJsonString());
         renamed.Json["errors"]!.AsArray().ShouldHaveSingleItem()!["path"]!.GetValue<string>().ShouldBe("userName");
-        var readdressed = await fixture.PatchAsync($"users/{user.Id:D}", $$"""{ "email": "{{tooLong}}@example.com" }""");
+        (await fixture.GetAsync($"users/{user.Id:D}")).Json["userName"]!.GetValue<string>().ShouldBe(name);
+    }
+
+    [Fact]
+    public async Task AUsersAddressTooLongToNormalizeIsRefusedAsInvalid()
+    {
+        var user = await fixture.Host.CreateUserAsync(BuiltInRoles.EditorName, cancellationToken: TestContext.Current.CancellationToken);
+        var readdressed = await fixture.PatchAsync($"users/{user.Id:D}", $$"""{ "email": "{{TooLong}}@example.com" }""");
         readdressed.Status.ShouldBe(HttpStatusCode.UnprocessableEntity, readdressed.Body?.ToJsonString());
         readdressed.Json["errors"]!.AsArray().ShouldHaveSingleItem()!["code"]!.GetValue<string>().ShouldBe(IdentityErrorCodes.InvalidEmail);
         (await fixture.GetAsync($"users/{user.Id:D}")).Json["email"]!.GetValue<string>().ShouldBe(user.Email);
