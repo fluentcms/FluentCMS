@@ -734,6 +734,27 @@ public sealed class TransferTests : IDisposable
         target.Read(context => context.Documents.Count()).ShouldBe(0);
     }
 
+    // A deflated file stops at the size its entry declares, which only its CRC-32 tells, so the read through every file before
+    // any write refuses it (#3608).
+    [Theory]
+    [InlineData("content/article.jsonl")]
+    [InlineData("manifest.json")]
+    public async Task ADeflatedFileCutAtTheSizeItsEntryDeclaresIsRefusedBeforeAnyWrite(string path)
+    {
+        await SeedAsync();
+        var exported = await ExportAsync(_source);
+        var content = Entries(exported)[path];
+        content.Length.ShouldBeGreaterThan(10);
+        var package = ZipCentralDirectory.Declare(Rewrite(exported, path, content, CompressionLevel.Optimal), path, 10);
+        var target = Target();
+
+        var refused = await Should.ThrowAsync<ValidationException>(() => ImportAsync(target, package, new TransferImportRequest { Overwrite = true }));
+
+        refused.Errors.Single().Code.ShouldBe(TransferErrorCodes.InvalidPackage);
+        refused.Errors.Single().Message.ShouldContain($"{path} of the package is not the file its zip entry declares");
+        target.Read(context => context.Documents.Count() + context.Set<SettingRow>().Count()).ShouldBe(0);
+    }
+
     // Since .NET 10.0.16 a stored file yields only the bytes it declares, so with their CRC-32 the lines after them would be
     // left out unseen; the compression method, read from the central directory, refuses it on every runtime (#3996).
     [Fact]
