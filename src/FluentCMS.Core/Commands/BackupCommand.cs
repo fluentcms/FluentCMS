@@ -51,6 +51,7 @@ internal sealed class BackupCommand : HostCommand
         var temporary = $"{path}.{Guid.NewGuid():N}.tmp";
         // Beside the archive rather than in the temporary folder, which may be small or read-only in a container.
         var snapshot = $"{path}.{Guid.NewGuid():N}.db.tmp";
+        var rewritten = $"{path}.{Guid.NewGuid():N}.tmp";
         int files;
         List<string> missing;
         try
@@ -64,13 +65,27 @@ internal sealed class BackupCommand : HostCommand
             var originalKeys = originals.Select(original => original.Key).ToHashSet(StringComparer.Ordinal);
             var copied = new Dictionary<string, CopiedOriginal>(StringComparer.Ordinal);
 
+            List<string> changed;
+            BackupManifest manifest;
             await using (var stream = BackupArchive.CreateOwnerOnly(temporary))
             await using (var archive = await ZipArchive.CreateAsync(stream, ZipArchiveMode.Create, leaveOpen: false, entryNameEncoding: null, cancellationToken))
             {
                 await AddFileAsync(archive, BackupArchive.Database, snapshot, hash: false, cancellationToken);
                 files = root is null ? 0 : await AddMediaAsync(archive, root, mediaFiles, originalKeys, copied, cancellationToken);
 
-                var manifest = new BackupManifest(
+                missing = MissingOriginals(originals, copied);
+                if (missing.Count > 0 && !allowIncomplete)
+                {
+                    var more = missing.Count > 1 ? $" and {missing.Count - 1} more" : "";
+                    throw new CommandException(TransferCommandErrorCodes.IncompleteBackupMedia,
+                        $"The archive does not contain the local original '{PrintableText.Escape(missing[0])}'{more} with the bytes named by the database snapshot. Check the media files and retry the backup, or pass {AllowIncompleteMedia} to write it without them.");
+                }
+
+                // An original copied with other bytes than the snapshot names is left out like a missing one, so that a restore
+                // never puts back bytes the database does not describe.
+                changed = [.. missing.Where(copied.ContainsKey)];
+                files -= changed.Count;
+                manifest = new BackupManifest(
                     BackupArchive.FormatVersion,
                     BackupArchive.HostVersion,
                     services.GetRequiredService<IDataProvider>().Name,
@@ -78,18 +93,18 @@ internal sealed class BackupCommand : HostCommand
                     [.. streams.Select(stream => new BackupStream(stream.Stream, stream.Applied))],
                     createdAt,
                     storage,
-                    files);
-                var entry = archive.CreateEntry(BackupArchive.Manifest, CompressionLevel.Fastest);
-                await using var json = await entry.OpenAsync(cancellationToken);
-                await JsonSerializer.SerializeAsync(json, manifest, BackupArchive.Json, cancellationToken);
+                    files,
+                    missing.Count > 0 ? missing : null);
+                if (changed.Count == 0)
+                {
+                    await WriteManifestAsync(archive, manifest, cancellationToken);
+                }
             }
 
-            missing = MissingOriginals(originals, copied);
-            if (missing.Count > 0 && !allowIncomplete)
+            if (changed.Count > 0)
             {
-                var more = missing.Count > 1 ? $" and {missing.Count - 1} more" : "";
-                throw new CommandException(TransferCommandErrorCodes.IncompleteBackupMedia,
-                    $"The archive does not contain the local original '{PrintableText.Escape(missing[0])}'{more} with the bytes named by the database snapshot. Check the media files and retry the backup, or pass {AllowIncompleteMedia} to write it without them.");
+                await CopyWithoutAsync(temporary, rewritten, [.. changed.Select(key => BackupArchive.MediaFolder + key)], manifest, cancellationToken);
+                File.Move(rewritten, temporary, overwrite: true);
             }
 
             File.Move(temporary, path, overwrite: true);
@@ -101,6 +116,7 @@ internal sealed class BackupCommand : HostCommand
         finally
         {
             File.Delete(temporary);
+            File.Delete(rewritten);
             File.Delete(snapshot);
         }
 
@@ -108,13 +124,13 @@ internal sealed class BackupCommand : HostCommand
         foreach (var key in missing.Take(ListedMissingOriginals))
         {
             await context.Error.WriteLineAsync(
-                $"{TransferCommandErrorCodes.IncompleteBackupMedia}: warning: the local original '{PrintableText.Escape(key)}' is missing or changed in the archive; written because of {AllowIncompleteMedia}.");
+                $"{TransferCommandErrorCodes.IncompleteBackupMedia}: warning: the local original '{PrintableText.Escape(key)}' is missing or changed, so it is left out of the archive and listed in its {BackupArchive.Manifest}; written because of {AllowIncompleteMedia}.");
         }
 
         if (missing.Count > ListedMissingOriginals)
         {
             await context.Error.WriteLineAsync(
-                $"{TransferCommandErrorCodes.IncompleteBackupMedia}: warning: {missing.Count - ListedMissingOriginals} more local originals are missing or changed in the archive.");
+                $"{TransferCommandErrorCodes.IncompleteBackupMedia}: warning: {missing.Count - ListedMissingOriginals} more local originals are missing or changed, and left out of the archive.");
         }
 
         if (storage is not null && storage != BackupArchive.LocalStorage)
@@ -124,6 +140,33 @@ internal sealed class BackupCommand : HostCommand
         }
 
         return CommandExitCodes.Success;
+    }
+
+    private static async Task WriteManifestAsync(ZipArchive archive, BackupManifest manifest, CancellationToken cancellationToken)
+    {
+        var entry = archive.CreateEntry(BackupArchive.Manifest, CompressionLevel.Fastest);
+        await using var json = await entry.OpenAsync(cancellationToken);
+        await JsonSerializer.SerializeAsync(json, manifest, BackupArchive.Json, cancellationToken);
+    }
+
+    // A zip written forward cannot drop an entry, so an archive with a changed original is copied without it, which is rare
+    // enough that the archive is not written twice otherwise.
+    private static async Task CopyWithoutAsync(string source, string target, HashSet<string> leftOut, BackupManifest manifest, CancellationToken cancellationToken)
+    {
+        await using var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.None, 81920, FileOptions.Asynchronous | FileOptions.SequentialScan);
+        await using var from = await ZipArchive.CreateAsync(input, ZipArchiveMode.Read, leaveOpen: false, entryNameEncoding: null, cancellationToken);
+        await using var output = BackupArchive.CreateOwnerOnly(target);
+        await using var to = await ZipArchive.CreateAsync(output, ZipArchiveMode.Create, leaveOpen: false, entryNameEncoding: null, cancellationToken);
+        foreach (var entry in from.Entries.Where(entry => !leftOut.Contains(entry.FullName)))
+        {
+            var copy = to.CreateEntry(entry.FullName, CompressionLevel.Fastest);
+            copy.LastWriteTime = entry.LastWriteTime;
+            await using var read = await entry.OpenAsync(cancellationToken);
+            await using var write = await copy.OpenAsync(cancellationToken);
+            await read.CopyToAsync(write, cancellationToken);
+        }
+
+        await WriteManifestAsync(to, manifest, cancellationToken);
     }
 
     // Leave out upload scratch files, but an import can name a real original with a .tmp key. The originals the snapshot

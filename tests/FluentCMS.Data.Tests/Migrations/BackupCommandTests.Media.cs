@@ -102,6 +102,52 @@ public sealed partial class BackupCommandTests
         archive.GetEntry("media/" + lost).ShouldBeNull();
     }
 
+    // A present original whose bytes are not the ones the database names is left out like a lost one, listed in backup.json,
+    // and named by a restore of the archive, which does not put those bytes back.
+    [SqliteFact("the local originals in a SQLite backup")]
+    public async Task BackupWithAllowIncompleteMediaLeavesOutAChangedOriginalAndRestoreNamesIt()
+    {
+        const string changed = "library/changed.bin";
+        const string lost = "library/lost.bin";
+        var root = _directory.CreateSubdirectory("media");
+        using var host = MediaHost(root);
+        (await RunAsync(host, "migrate")).ExitCode.ShouldBe(0);
+        AddAsset(host, Original, OldBytes);
+        AddAsset(host, changed, OldBytes);
+        AddAsset(host, lost, NewBytes);
+        root.CreateSubdirectory("library");
+        await File.WriteAllBytesAsync(Path.Combine(root.FullName, Original), OldBytes, Token);
+        await File.WriteAllBytesAsync(Path.Combine(root.FullName, changed), NewBytes, Token);
+
+        var (exitCode, output, error) = await RunAsync(host, "backup", "--output", Archive, "--allow-incomplete-media");
+
+        exitCode.ShouldBe(0, error);
+        output.ShouldContain("1 media file");
+        error.ShouldContain($"FCMS3255: warning: the local original '{changed}' is missing or changed, so it is left out of the archive");
+        error.ShouldContain($"'{lost}'");
+        error.ShouldNotContain(Original);
+        using (var archive = ZipFile.OpenRead(Archive))
+        {
+            archive.Entries.Select(entry => entry.FullName).Order(StringComparer.Ordinal).ShouldBe(["backup.json", "database/fluentcms.db", "media/" + Original]);
+            await using var json = await archive.GetEntry("backup.json")!.OpenAsync(Token);
+            var manifest = (await System.Text.Json.Nodes.JsonNode.ParseAsync(json, cancellationToken: Token))!;
+            manifest["mediaFiles"]!.GetValue<int>().ShouldBe(1);
+            manifest["incompleteOriginals"]!.AsArray().Select(key => key!.GetValue<string>()).Order(StringComparer.Ordinal).ShouldBe([changed, lost]);
+        }
+
+        root.Delete(recursive: true);
+        var restored = await RunAsync(host, "restore", Archive, "--force");
+
+        restored.ExitCode.ShouldBe(0, restored.Error);
+        restored.Output.ShouldContain("1 media file");
+        restored.Error.ShouldStartWith("FCMS3255: warning: the backup was written with --allow-incomplete-media");
+        restored.Error.ShouldContain($"'{changed}'");
+        restored.Error.ShouldContain($"'{lost}'");
+        (await File.ReadAllBytesAsync(Path.Combine(root.FullName, Original), Token)).ShouldBe(OldBytes);
+        File.Exists(Path.Combine(root.FullName, changed)).ShouldBeFalse();
+        File.Exists(Path.Combine(root.FullName, lost)).ShouldBeFalse();
+    }
+
     [SqliteFact("the local originals in a SQLite backup")]
     public async Task BackupAllowsAnExtraUploadAndDoesNotRequireRemoteFiles()
     {
