@@ -58,7 +58,7 @@ RUN dotnet publish src/FluentCMS.Host/FluentCMS.Host.csproj -c Release -a $TARGE
 
 # Chiseled: no shell, no package manager, a non-root user. The extra variant adds ICU and time zone data, which
 # localized content and schedules in a time zone need.
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra@sha256:34effe1dcde0312696c4d45bcb8782f8b3f8dbc7b05510e4c80b3d7ba23252b6
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra@sha256:ec3eec864c197dc642d95cb0c5439cf4c8b8b2d12a1de3d93438580f3dace63e
 LABEL org.opencontainers.image.title="FluentCMS" \
       org.opencontainers.image.description="The reference host of FluentCMS, a headless CMS for .NET: the Delivery and Management APIs, the authorization server and health probes, configured by environment variables." \
       org.opencontainers.image.source="https://github.com/fluentcms/FluentCMS" \
