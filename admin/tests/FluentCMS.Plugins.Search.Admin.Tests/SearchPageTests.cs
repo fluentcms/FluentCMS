@@ -1,5 +1,6 @@
 using AngleSharp.Dom;
 using Bunit;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -60,6 +61,7 @@ public sealed class SearchPageTests : SearchTestContext
         var cut = Render<SearchPage>();
         cut.WaitForAssertion(() => Rows(cut).Count.ShouldBe(2));
 
+        cut.Settle();
         cut.FindAll("button").Single(button => button.TextContent.Trim() == "Rebuild every type").Click();
 
         cut.WaitForAssertion(() => Toasts.Shown.ShouldHaveSingleItem());
@@ -126,6 +128,7 @@ public sealed class SearchPageTests : SearchTestContext
 
         cut.WaitForAssertion(() => cut.Find("[role=alert]").TextContent.Trim().ShouldBe("The content types could not be read; the rebuild covers every type."));
         cut.FindAll(".fl-card__header .fl-badge").ShouldBeEmpty();
+        cut.Settle();
         cut.FindAll("button").Single(button => button.TextContent.Trim() == "Rebuild every type").Click();
 
         cut.WaitForAssertion(() => Toasts.Shown.Single().Title.ShouldBe("The rebuild of every searchable type has started."));
@@ -145,6 +148,9 @@ public sealed class SearchPageTests : SearchTestContext
         [.. cut.FindAll("tbody tr").Where(row => row.QuerySelector("th") is not null)
             .Select(row => (row.QuerySelector("th")!.TextContent.Trim(), row.QuerySelectorAll("td")[0].TextContent.Trim()))];
 
-    private static IElement RebuildButton(IRenderedComponent<SearchPage> cut, string type) =>
-        cut.FindAll("tbody tr").Single(row => row.QuerySelector("th")?.TextContent.Trim() == type).QuerySelector("button")!;
+    private static IElement RebuildButton(IRenderedComponent<SearchPage> cut, string type)
+    {
+        cut.Settle();
+        return cut.FindAll("tbody tr").Single(row => row.QuerySelector("th")?.TextContent.Trim() == type).QuerySelector("button")!;
+    }
 }

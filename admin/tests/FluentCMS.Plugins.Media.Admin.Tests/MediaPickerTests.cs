@@ -148,7 +148,7 @@ public sealed class MediaPickerTests : MediaTestContext
         await host.InvokeAsync(() => Button(host, "Choose").Click());
 
         host.WaitForAssertion(() => host.Find("[role=alert]").TextContent.ShouldContain("The chosen assets could not be read. Try again."));
-        host.FindComponent<FlDialog>().Instance.Open.ShouldBeTrue();
+        (await host.InvokeAsync(() => host.FindComponent<FlDialog>().Instance.Open)).ShouldBeTrue();
         picked.IsCompleted.ShouldBeFalse();
     }
 

@@ -121,6 +121,7 @@ public sealed class MediaFieldEditorTests : MediaTestContext
         var cut = Edit(Field(multiple: true), Ids(first, second, third));
         cut.WaitForAssertion(() => Names(cut).ShouldBe(["a.png", "b.png", "c.png"]));
 
+        cut.Settle();
         cut.FindAll(".fl-sortable-list__item")[0].QuerySelectorAll(".fl-sortable-list__actions button")[1].Click();
         cut.WaitForAssertion(() => Written().ShouldBe([second, first, third]));
 
@@ -385,11 +386,11 @@ public sealed class MediaFieldEditorTests : MediaTestContext
         .GetAwaiter().GetResult();
 
     // The element reference a component keeps, read from its field, since bUnit writes no reference into the markup.
-    private static string? ReferenceOf(object component) => component.GetType()
+    private string? ReferenceOf(object component) => Renderer.Dispatcher.InvokeAsync(() => component.GetType()
         .GetFields(BindingFlags.NonPublic | BindingFlags.Instance)
         .Where(field => field.FieldType == typeof(ElementReference))
         .Select(field => ((ElementReference)field.GetValue(component)!).Id)
-        .FirstOrDefault();
+        .FirstOrDefault()).GetAwaiter().GetResult();
 
     private sealed class FakePicker : IMediaPicker
     {

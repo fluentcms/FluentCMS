@@ -5,6 +5,7 @@ using AngleSharp.Dom;
 using Bunit;
 using FluentCMS.Admin.Api;
 using FluentCMS.Admin.Fields;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -186,6 +187,7 @@ public sealed class RichTextFieldEditorTests : BunitContext
         var cut = Edit(JsonNode.Parse(Document));
         cut.WaitForAssertion(() => runtime.Module.Created.ShouldNotBeNull());
 
+        cut.Settle();
         cut.Find("button[data-command=orderedList]").Click();
 
         cut.WaitForAssertion(() => Editor.CallsOf("run").Single().ShouldBe(["orderedList"]));
@@ -200,6 +202,7 @@ public sealed class RichTextFieldEditorTests : BunitContext
 
         var items = cut.FindAll("[role=menuitemradio]");
         items.Select(item => item.QuerySelector(".fl-menu__shortcut")!.TextContent).ShouldBe(["Ctrl Alt 0", "Ctrl Alt 1", "Ctrl Alt 2", "Ctrl Alt 3", "Ctrl Alt C"]);
+        cut.Settle();
         items[0].Click();
         cut.FindAll("[role=menuitemradio]")[1].Click();
 
@@ -238,6 +241,7 @@ public sealed class RichTextFieldEditorTests : BunitContext
         cut.WaitForAssertion(() => LinkPopover(cut).QuerySelector("input")!.GetAttribute("value").ShouldBe("https://example.com/old"));
         LinkPopover(cut).QuerySelectorAll(".fl-popover__footer button").Select(button => button.TextContent.Trim()).ShouldBe(["Remove link", "Cancel", "Apply"]);
 
+        cut.Settle();
         LinkPopover(cut).QuerySelectorAll(".fl-popover__footer button").Single(button => button.TextContent.Trim() == "Cancel").Click();
 
         cut.WaitForAssertion(() => LinkPopover(cut).GetAttribute("data-fl-overlay-open").ShouldStartWith("0:"));

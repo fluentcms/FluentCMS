@@ -1,5 +1,6 @@
 using Bunit;
 using FluentCMS.Admin.Api;
+using FluentCMS.Admin.Testing;
 using Shouldly;
 using Xunit;
 
@@ -56,6 +57,7 @@ public sealed class LatestUploadsWidgetTests : MediaTestContext
 
         widget.WaitForAssertion(() => widget.Find("[role=alert] .fl-empty-state__title").TextContent.ShouldBe("The latest uploads could not be read."));
         Library.AddAsset("harbour.jpg");
+        widget.Settle();
         widget.Find("[role=alert] button").Click();
 
         widget.WaitForAssertion(() => widget.FindAll("li").Count.ShouldBe(1));

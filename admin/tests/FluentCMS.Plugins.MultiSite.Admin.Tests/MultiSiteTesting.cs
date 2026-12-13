@@ -58,15 +58,16 @@ public abstract class MultiSiteTestContext : BunitContext
     }
 
     // The element focused last: a dialog focuses its own elements before the page moves focus.
-    protected object? LastFocused() =>
-        JSInterop.Invocations.Last(call => call.Identifier == "Blazor._internal.domWrapper.focus").Arguments[0];
+    protected object? LastFocused() => Renderer.Dispatcher.InvokeAsync(() =>
+        JSInterop.Invocations.Last(call => call.Identifier == "Blazor._internal.domWrapper.focus").Arguments[0]).GetAwaiter().GetResult();
 
     protected string? FocusedId() => (LastFocused() as ElementReference?)?.Id;
 
     // An element reference the page holds; bUnit leaves the capture id out of the markup of an element rendered again.
     protected static string? ReferenceOf<T>(IRenderedComponent<T> cut, string field)
         where T : IComponent =>
-        (typeof(T).GetField(field, BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(cut.Instance) as ElementReference?)?.Id;
+        cut.InvokeAsync(() => (typeof(T).GetField(field, BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(cut.Instance) as ElementReference?)?.Id)
+            .GetAwaiter().GetResult();
 
     // The problem the server answers, with its code on the member of the request it is about.
     internal static ApiProblemException Problem(int status, string code, string? path = null) =>
