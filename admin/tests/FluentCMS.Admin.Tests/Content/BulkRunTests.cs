@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
@@ -30,6 +31,7 @@ public sealed class BulkRunTests : AdminTestContext
 
     private readonly StepTime time = new();
     private readonly RecordingAnnouncer announcer = new();
+    private readonly FailureLog failures = new();
     private readonly List<(string Key, JsonObject Body)> sent = [];
     private readonly List<string> keys = [];
     private long toggles;
@@ -694,6 +696,7 @@ public sealed class BulkRunTests : AdminTestContext
         LateBulkAction.Outcome = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var app = Load();
         var run = Run(app, Half(new LateBulkAction(), "late"));
+        var progress = Service.Current!.Progress!;
         app.WaitForAssertion(() => ResultRow(app, "Entry 1"));
         FooterButton(app).Click();
         AlertButton(app, "Stop the run?", "Stop").Click();
@@ -706,9 +709,16 @@ public sealed class BulkRunTests : AdminTestContext
         }
 
         LateBulkAction.Outcome.SetResult(succeeds);
-        // The dialog's handling of the late end is queued to the renderer before this wait ends.
-        await Task.WhenAny(LateBulkAction.Running);
+        // The late report happens inside the action; the late throw is seen once the service has logged it.
+        await Task.WhenAny(LateBulkAction.Running).WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        if (!succeeds)
+        {
+            await failures.Logged.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        }
+
         app.Settle();
+        progress.Results.Select(result => result.Id).ShouldBe([Id(1)]);
+        progress.Problem.ShouldNotBeNull().ShouldStartWith("The action did not stop within 10 seconds");
 
         if (!closedFirst)
         {
@@ -730,6 +740,7 @@ public sealed class BulkRunTests : AdminTestContext
         Start(ready: false);
         Services.Replace(ServiceDescriptor.Singleton<TimeProvider>(time));
         Services.Replace(ServiceDescriptor.Singleton<IAnnouncer>(announcer));
+        Services.Replace(ServiceDescriptor.Singleton<ILogger<BulkProgressService>>(failures));
         Ready();
         Services.GetRequiredService<NavigationManager>().NavigateTo("no-such-page");
         var app = Render<AdminApp>();
@@ -826,8 +837,13 @@ public sealed class BulkRunTests : AdminTestContext
     private static IElement Alert(IRenderedComponent<AdminApp> app, string title) =>
         Dialog(app).QuerySelectorAll(".fl-alert").Single(alert => alert.QuerySelector(".fl-alert__title")?.TextContent == title);
 
-    private static IElement AlertButton(IRenderedComponent<AdminApp> app, string title, string text) =>
-        Alert(app, title).QuerySelectorAll("button").Single(button => button.TextContent.Trim() == text);
+    // The click that asks may not have been handled yet when the test goes on.
+    private static IElement AlertButton(IRenderedComponent<AdminApp> app, string title, string text)
+    {
+        app.WaitForAssertion(() => Alert(app, title));
+        app.Settle();
+        return Alert(app, title).QuerySelectorAll("button").Single(button => button.TextContent.Trim() == text);
+    }
 
     // The summary at the end: the alert that says how many were done and failed.
     private static string Outcome(IRenderedComponent<AdminApp> app) =>
@@ -881,6 +897,26 @@ public sealed class BulkRunTests : AdminTestContext
         public List<string> Messages { get; } = [];
 
         public void Announce(string message, AnnouncementPoliteness politeness = AnnouncementPoliteness.Polite) => Messages.Add(message);
+    }
+
+    // Logged ends once the service has logged the failure of a half's action.
+    private sealed class FailureLog : ILogger<BulkProgressService>
+    {
+        private readonly TaskCompletionSource _logged = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task Logged => _logged.Task;
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (eventId.Name == "PluginBulkActionFailed")
+            {
+                _logged.TrySetResult();
+            }
+        }
     }
 
     // Lets every wait pass at once and records it, except the grace after a cancel, which passes only when the test ends it,

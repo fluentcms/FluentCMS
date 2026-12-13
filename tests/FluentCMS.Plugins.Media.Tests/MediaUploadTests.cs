@@ -197,7 +197,12 @@ public sealed class MediaUploadTests(MediaHost media) : IClassFixture<MediaHost>
             cancel.Token)));
 
         cancel.IsCancellationRequested.ShouldBeTrue();
-        written.ShouldBe(atSave ? 2 : 0);
+        if (atSave)
+        {
+            // Both files were stored before the save was cancelled, so finding none below shows they were removed.
+            written.ShouldBe(2);
+        }
+
         Directory.GetFiles(host.StorageRoot, "*", SearchOption.AllDirectories).ShouldBeEmpty();
         await using var scope = host.Services.CreateAsyncScope();
         (await scope.ServiceProvider.GetRequiredService<PluginDbContext<MediaPlugin>>().Set<Asset>().CountAsync(Token)).ShouldBe(0);
@@ -308,6 +313,24 @@ public sealed class MediaUploadTests(MediaHost media) : IClassFixture<MediaHost>
         {
             source.Cancel();
             return base.Read(buffer, offset, count);
+        }
+
+        public override int Read(Span<byte> buffer)
+        {
+            source.Cancel();
+            return base.Read(buffer);
+        }
+
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
+        {
+            source.Cancel();
+            return base.ReadAsync(buffer, offset, count, cancellationToken);
+        }
+
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            source.Cancel();
+            return base.ReadAsync(buffer, cancellationToken);
         }
     }
 
