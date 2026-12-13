@@ -58,6 +58,10 @@ public sealed class GrantCatalogue
 
     public static bool IsContent(string permission) => ContentParts(permission) is not null;
 
+    // Whether a grant may carry a locale limit: it names a content permission, as the server tells it with FCMS3053.
+    public static bool TakesLocales(string permission) =>
+        permission == Everything || permission.Split('.') is [Wildcard or "content", _, _];
+
     // The rules a content grant may name: those registered for every type, and those of its type when it names one.
     public IReadOnlyList<string> RulesFor(string permission)
     {

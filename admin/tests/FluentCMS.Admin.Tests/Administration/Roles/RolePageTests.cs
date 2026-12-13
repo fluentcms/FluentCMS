@@ -220,6 +220,32 @@ public sealed class RolePageTests : RolesTestContext
         drawer.QuerySelectorAll("input[type=checkbox]").ShouldAllBe(box => box.GetAttribute("aria-invalid") == "true");
     }
 
+    // A locale limit outside content stored before FCMS3053 is marked invalid with its reason on its box, under "All grants", above
+    // the tabs and in its limits, and the next save sends the grant without it (#3997, 13 Dec 2026).
+    [Fact]
+    public void AnOldLocaleLimitOutsideContentIsMarkedAndTheNextSaveDropsIt()
+    {
+        const string Reason = "Only content permissions take a locale limit, so this grant gives nothing while it has one. Saving the role drops the limit.";
+        RoleOf(Reviewers)["grants"]![0]!["constraints"] = new JsonObject { ["locales"] = new JsonArray("en") };
+        RoleOf(Reviewers)["grants"]!.AsArray().Add(Grant("media.read", new JsonObject { ["locales"] = new JsonArray("fr"), ["resources"] = new JsonArray(PressKit) }));
+        var app = Open($"roles/{Reviewers:D}");
+        app.WaitForAssertion(() => Box(app, "schema.read"));
+
+        Described(app, "schema.read").ShouldContain(Reason);
+        Tick(app, "schema.read").GetAttribute("aria-invalid").ShouldBe("true");
+        Tick(app, "users.manage").HasAttribute("aria-invalid").ShouldBeFalse();
+        app.Find("main [data-grant='media.read']").TextContent.ShouldContain(Reason);
+        app.Find("main .fl-card__intro").TextContent.ShouldContain("The locale limit on schema.read, media.read gives nothing");
+        app.Find("main [data-limited='schema.read'] button").Click();
+        app.Find("dialog#role-drawer .fl-field__error").TextContent.Trim().ShouldBe(Reason);
+        Save(app);
+
+        app.WaitForAssertion(() => Writes.Count.ShouldBe(1));
+        LastWrite(HttpMethod.Put)["grants"]!.ToJsonString()
+            .ShouldBe($$$"""[{"permission":"schema.read"},{"permission":"users.manage"},{"permission":"media.read","constraints":{"resources":["{{{PressKit}}}"]}}]""");
+        app.WaitForAssertion(() => app.FindAll("main .fl-card__intro").ShouldAllBe(intro => !intro.TextContent.Contains("locale limit", StringComparison.Ordinal)));
+    }
+
     [Fact]
     public void AGrantTheCallerDoesNotHoldIsMarked()
     {

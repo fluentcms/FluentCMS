@@ -67,7 +67,11 @@ public sealed class AdminServicesTests
         var factory = new ResourceManagerStringLocalizerFactory(Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance);
         var texts = factory.Create(typeof(AdminResources));
 
-        LibraryTexts.ResourceName(FlText.SortableMoved).ShouldNotBeNull();
+        foreach (var sortable in new[] { FlText.SortableLifted, FlText.SortableMoved, FlText.SortableDropped, FlText.SortableCancelled, FlText.SortableMoveUp, FlText.SortableMoveDown, FlText.SortableHelp })
+        {
+            LibraryTexts.ResourceName(sortable).ShouldNotBeNull(sortable.ToString());
+        }
+
         foreach (var text in Enum.GetValues<FlText>())
         {
             if (LibraryTexts.ResourceName(text) is { } name)

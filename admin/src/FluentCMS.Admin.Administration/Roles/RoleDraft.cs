@@ -38,6 +38,10 @@ public sealed class GrantDraft
 
     public string Identity => IdentityOf(Permission, Constraints);
 
+    // A locale limit outside content, stored before the server refused it (FCMS3053): it gives nothing, the page marks it, and
+    // a save sends the grant without it (#3997, 13 Dec 2026).
+    public bool LocalesOutsideContent => Constraints?["locales"] is not null && !GrantCatalogue.TakesLocales(Permission);
+
     // The grant as the server tells grants apart once it has stored them: the known members in a fixed order, each list
     // as a set as the server compares it (sites as ids, locales in any case, every list distinct), and a member that
     // is null, or an object with none, as no constraint, which the server stores as null. A member it does not know is kept
@@ -88,9 +92,16 @@ public sealed class GrantDraft
     internal JsonObject ToJson()
     {
         var grant = new JsonObject { ["permission"] = Permission };
-        if (Constraints is not null)
+        var constraints = Constraints?.DeepClone().AsObject();
+        if (LocalesOutsideContent)
         {
-            grant["constraints"] = Constraints.DeepClone();
+            constraints!.Remove("locales");
+            constraints = constraints.Count > 0 ? constraints : null;
+        }
+
+        if (constraints is not null)
+        {
+            grant["constraints"] = constraints;
         }
 
         return grant;

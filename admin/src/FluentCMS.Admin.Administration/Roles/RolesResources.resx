@@ -81,6 +81,14 @@
   <data name="Roles.Grants.Refused" xml:space="preserve">
     <value>The server refused this grant.</value>
   </data>
+  <data name="Roles.Grants.LocalesOutsideContent" xml:space="preserve">
+    <value>Only content permissions take a locale limit, so this grant gives nothing while it has one. Saving the role drops the limit.</value>
+    <comment>For FCMS3053: a grant outside content with a locale limit, stored before the server refused one.</comment>
+  </data>
+  <data name="Roles.Grants.LocalesOutsideContentNote" xml:space="preserve">
+    <value>The locale limit on {0} gives nothing, since only content permissions take one. Saving the role drops it, and the grant then applies without it.</value>
+    <comment>For FCMS3053, above the tabs: {0} is the permissions, each as code.</comment>
+  </data>
   <data name="Roles.Grants.Permission" xml:space="preserve">
     <value>Permission or pattern</value>
   </data>
@@ -485,11 +493,5 @@
   </data>
   <data name="Roles.Toast.KeepChange" xml:space="preserve">
     <value>Save the role to keep the change.</value>
-  </data>
-  <data name="Roles.Toast.NotTicked" xml:space="preserve">
-    <value>{0} was not ticked.</value>
-  </data>
-  <data name="Roles.Toast.NotTickedWhy" xml:space="preserve">
-    <value>Select all leaves out the patterns and the permissions you do not hold, and in this grid a tick of the last box of a full row or column reads as select all. Add it under “All grants”.</value>
   </data>
 </root>

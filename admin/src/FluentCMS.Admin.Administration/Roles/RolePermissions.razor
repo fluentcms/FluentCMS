@@ -11,9 +11,10 @@
 @{
     var notHeld = Grants.Any(grant => !Catalogue.Holds(grant.Permission, RoleSite));
     var wider = Boxes.Wider;
+    List<string> outsideContent = [.. Grants.Where(grant => grant.LocalesOutsideContent).Select(grant => grant.Permission).Distinct(StringComparer.Ordinal)];
 }
 <FlCard Title="@L["Roles.Grants.Heading"]" Flush>
-    @if (Refused || notHeld || wider.Count > 0)
+    @if (Refused || notHeld || wider.Count > 0 || outsideContent.Count > 0)
     {
         <div class="fl-card__intro fl-stack fl-stack--gap-4">
             @if (Refused)
@@ -23,6 +24,10 @@
             @if (notHeld)
             {
                 <FlAlert Tone="FlTone.Warning" Icon="FlIcons.Lock">@L["Roles.Grants.NotHeldNote"]</FlAlert>
+            }
+            @if (outsideContent.Count > 0)
+            {
+                <FlAlert Tone="FlTone.Warning">@Named("Roles.Grants.LocalesOutsideContentNote", outsideContent)</FlAlert>
             }
             @if (wider.Count > 0)
             {
@@ -118,7 +123,8 @@
 
     // The grid of content types by operation (A12): the row of every type and the column of every action are cells of their own,
     // since content.*.{operation}, content.{type}.* and content.*.* are grants and not "tick all"; a cell the catalogue does not
-    // offer and the role does not grant has no box.
+    // offer and the role does not grant has no box. They stay rows and columns, not the grid's head boxes with a value of their
+    // own: such a head has no box that ticks its row or column (FluentCMS.Components 1.0.0).
     private RenderFragment Grid() => __builder =>
     {
         var boxes = Boxes;
@@ -160,6 +166,7 @@
             Locked = box.State == BoxState.Granted && !Catalogue.Holds(box.Permission, RoleSite) ? L["Roles.Grants.NotHeld"].Value : null,
             Tickable = true,
             Invalid = box.Refused ? L["Roles.Grants.Refused"].Value : null,
+            Alone = !InSelectAll(row, column),
         };
     }
 
@@ -171,12 +178,10 @@
             .Select(cell => $"{cell.row}:{cell.column}"),
     ];
 
-    // The grid proposes the whole list. A box of its own proposes one value; a box that ticks a row or a column proposes all of
-    // them, and ticks only the plain boxes the caller holds: a pattern of the row or the column of every type or action, and a
-    // permission the caller's access does not show it holds, are ticked one by one (#3610). A single value is a box of its own,
-    // unless the box of its row or its column would have proposed just that value, as when it is the one box left: the grid
-    // proposes the same for both (fluentcms/FluentCMS.Components#328), so such a box is not ticked and a toast says why. A clear
-    // takes away the grants of the boxes it names, whatever they are.
+    // The grid proposes the whole list. A box of its own proposes one value; a box that ticks or clears a row or a column proposes
+    // the plain boxes of it the caller holds, since a pattern of the row or the column of every type or action, a permission the
+    // caller's access does not show it holds and a locked grant are boxes ticked alone (#3610; #3986, 13 Dec 2026). So a box of
+    // its own is never mistaken for the box of its row, and a locked grant is cleared one by one.
     private async Task GridChangedAsync(IReadOnlyList<string>? proposed)
     {
         var boxes = Boxes;
@@ -186,15 +191,16 @@
         List<(string Row, string Column)> cells = [.. boxes.Types.Prepend(Every).SelectMany(row => columns.Append(Every).Select(column => (row, column))).Where(cell => HasBox(boxes, cell.row, cell.column))];
         List<(string Row, string Column)> added = [.. cells.Where(cell => after.Contains(Value(cell)) && !before.Contains(Value(cell)))];
         List<(string Row, string Column)> taken = [.. cells.Where(cell => before.Contains(Value(cell)) && !after.Contains(Value(cell)))];
-        if (added.Count > 1 || (added is [var one] && Alone(boxes, cells, before, one)))
-        {
-            if (added is [var left] && !InSelectAll(left.Row, left.Column))
-            {
-                var permission = Permission(left.Row, left.Column);
-                Toasts.Show(new FlToastMessage { Title = L["Roles.Toast.NotTicked", permission], Text = L["Roles.Toast.NotTickedWhy"], Tone = FlTone.Info });
-            }
 
+        // More than one value is a row or a column, which never changes a box ticked alone.
+        if (added.Count > 1)
+        {
             added = [.. added.Where(cell => InSelectAll(cell.Row, cell.Column))];
+        }
+
+        if (taken.Count > 1)
+        {
+            taken = [.. taken.Where(cell => InSelectAll(cell.Row, cell.Column))];
         }
 
         var changed = false;
@@ -216,16 +222,8 @@
 
     private static string Value((string Row, string Column) cell) => $"{cell.Row}:{cell.Column}";
 
-    // A plain box of a type and an operation that the caller holds.
+    // A plain box of a type and an operation that the caller holds: the only boxes a row or a column ticks or clears.
     private bool InSelectAll(string row, string column) => row != Every && column != Every && Catalogue.Holds(Permission(row, column), RoleSite);
-
-    // Whether every other box of the cell's row, or of its column, is ticked, so that the box of that row or column proposes the
-    // cell alone. A cell of several grants has no box.
-    private static bool Alone(GrantBoxes boxes, List<(string Row, string Column)> cells, HashSet<string> ticked, (string Row, string Column) cell)
-    {
-        bool Ticked((string Row, string Column) other) => other == cell || ticked.Contains(Value(other)) || boxes.Box(Permission(other.Row, other.Column)).State == BoxState.Several;
-        return cells.Where(other => other.Row == cell.Row).All(Ticked) || cells.Where(other => other.Column == cell.Column).All(Ticked);
-    }
 
     private static bool HasBox(GrantBoxes boxes, string row, string column) => row == Every || column == Every || boxes.Offers(row, column);
 
@@ -310,7 +308,7 @@
                             <FlCheckbox Label="@entry.Description" Description="@Described(box)"
                                         Value="@(box.State == BoxState.Granted)" ValueExpression="@(() => shown)" ValueChanged="@(on => TickAsync(entry.Name, on))"
                                         Indeterminate="@(box.State == BoxState.Given)" Disabled="@Disabled"
-                                        title="@GivenBy(box)" aria-invalid="@(box.Refused ? "true" : null)" />
+                                        title="@GivenBy(box)" aria-invalid="@(box.Refused || OutsideContent(box) ? "true" : null)" />
                         }
                     </div>
                     <span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1">
@@ -401,8 +399,15 @@
             text = L["Roles.Grants.And", text, L["Roles.Grants.Refused"]];
         }
 
+        if (OutsideContent(box))
+        {
+            text = L["Roles.Grants.And", text, L["Roles.Grants.LocalesOutsideContent"]];
+        }
+
         return text;
     }
+
+    private static bool OutsideContent(GrantBox box) => box.Grants.Any(grant => grant.LocalesOutsideContent);
 
     // What the catalogue says of a grant, the plugin behind it, and the marks of what the caller does not hold and of a refusal.
     private string About(GrantDraft grant)
@@ -425,6 +430,11 @@
         if (grant.Refused)
         {
             text = L["Roles.Grants.And", text, L["Roles.Grants.Refused"]];
+        }
+
+        if (grant.LocalesOutsideContent)
+        {
+            text = L["Roles.Grants.And", text, L["Roles.Grants.LocalesOutsideContent"]];
         }
 
         return text;
