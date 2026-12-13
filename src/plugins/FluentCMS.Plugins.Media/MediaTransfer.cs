@@ -53,6 +53,10 @@ internal sealed class MediaTransfer(
 
     public string Name => "media";
 
+    // The export reads the library in pages of this many rows, in the order of the database, so that what it holds at once
+    // does not grow with the library (#4058).
+    internal int PageSize { get; set; } = 500;
+
     public async Task ExportAsync(ITransferExport context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -60,40 +64,43 @@ internal sealed class MediaTransfer(
         var library = (await libraries.OfAsync(context.Site, cancellationToken)).Value;
         var withFiles = context.Options.TryGetValue(FilesOption, out var files) && string.Equals(files, "true", StringComparison.OrdinalIgnoreCase);
 
-        var folders = await database.Set<Folder>().AsNoTracking().Where(folder => folder.SiteId == library).ToListAsync(cancellationToken);
         await context.WriteAsync(
             Folders,
             async (stream, token) =>
             {
-                foreach (var folder in folders.OrderBy(folder => folder.Path.Length).ThenBy(folder => folder.Path, StringComparer.Ordinal))
+                for (var page = await FolderPageAsync(library, null, token); page.Count > 0; page = page.Count < PageSize ? [] : await FolderPageAsync(library, page[^1], token))
                 {
-                    await WriteLineAsync(stream, new FolderLine(folder.Id, folder.ParentId, folder.Name), token);
+                    foreach (var folder in page)
+                    {
+                        await WriteLineAsync(stream, new FolderLine(folder.Id, folder.ParentId, folder.Name), token);
+                    }
                 }
             },
             cancellationToken);
 
-        var assets = await database.Set<Asset>().AsNoTracking()
-            .Where(asset => asset.SiteId == library && asset.DeletedAt == null)
-            .ToListAsync(cancellationToken);
-        assets = [.. assets.OrderBy(asset => asset.Id)];
+        // The ids of the assets whose file the package holds, for their lines to name it: an asset added after its page of
+        // files was read takes a line without one, as an export without files writes it.
         HashSet<Guid> written = [];
         if (withFiles)
         {
-            foreach (var asset in assets)
+            for (var page = await FilePageAsync(library, null, cancellationToken); page.Count > 0; page = page.Count < PageSize ? [] : await FilePageAsync(library, page[^1].Id, cancellationToken))
             {
-                if (storages.Find(asset.StorageProvider) is not { } storage)
+                foreach (var asset in page)
                 {
-                    continue;
-                }
+                    if (storages.Find(asset.StorageProvider) is not { } storage)
+                    {
+                        continue;
+                    }
 
-                await using var content = await storage.OpenReadAsync(asset.StorageKey, cancellationToken);
-                if (content is null)
-                {
-                    continue;
-                }
+                    await using var content = await storage.OpenReadAsync(asset.StorageKey, cancellationToken);
+                    if (content is null)
+                    {
+                        continue;
+                    }
 
-                await context.WriteAsync(FileOf(asset.Id, asset.StorageKey), (stream, token) => content.CopyToAsync(stream, token), cancellationToken);
-                written.Add(asset.Id);
+                    await context.WriteAsync(FileOf(asset.Id, asset.StorageKey), (stream, token) => content.CopyToAsync(stream, token), cancellationToken);
+                    written.Add(asset.Id);
+                }
             }
         }
 
@@ -101,12 +108,72 @@ internal sealed class MediaTransfer(
             Assets,
             async (stream, token) =>
             {
-                foreach (var asset in assets)
+                for (var page = await AssetPageAsync(library, null, token); page.Count > 0; page = page.Count < PageSize ? [] : await AssetPageAsync(library, page[^1].Id, token))
                 {
-                    await WriteLineAsync(stream, AssetLine.Of(asset, written.Contains(asset.Id) ? FileOf(asset.Id, asset.StorageKey) : null), token);
+                    foreach (var line in page)
+                    {
+                        await WriteLineAsync(stream, written.Contains(line.Id) ? line with { File = FileOf(line.Id, line.StorageKey!) } : line, token);
+                    }
                 }
             },
             cancellationToken);
+    }
+
+    // Parents before their subfolders: a shorter path first.
+    private Task<List<FolderRow>> FolderPageAsync(Guid library, FolderRow? after, CancellationToken cancellationToken)
+    {
+        var folders = database.Set<Folder>().AsNoTracking().Where(folder => folder.SiteId == library);
+        if (after is { } last)
+        {
+            folders = folders.Where(folder => folder.Path.Length > last.Path.Length || (folder.Path.Length == last.Path.Length && folder.Path.CompareTo(last.Path) > 0));
+        }
+
+        return folders.OrderBy(folder => folder.Path.Length).ThenBy(folder => folder.Path)
+            .Take(PageSize)
+            .Select(folder => new FolderRow(folder.Id, folder.ParentId, folder.Name, folder.Path))
+            .ToListAsync(cancellationToken);
+    }
+
+    private IQueryable<Asset> Live(Guid library, Guid? after)
+    {
+        var assets = database.Set<Asset>().AsNoTracking().Where(asset => asset.SiteId == library && asset.DeletedAt == null);
+        return (after is { } last ? assets.Where(asset => asset.Id.CompareTo(last) > 0) : assets).OrderBy(asset => asset.Id).Take(PageSize);
+    }
+
+    private Task<List<FileRow>> FilePageAsync(Guid library, Guid? after, CancellationToken cancellationToken) =>
+        Live(library, after).Select(asset => new FileRow(asset.Id, asset.StorageProvider, asset.StorageKey)).ToListAsync(cancellationToken);
+
+    private Task<List<AssetLine>> AssetPageAsync(Guid library, Guid? after, CancellationToken cancellationToken) =>
+        Live(library, after).Select(asset => new AssetLine(
+            asset.Id,
+            asset.FolderId,
+            asset.FileName,
+            asset.MimeType,
+            asset.Size,
+            asset.Checksum,
+            asset.Width,
+            asset.Height,
+            asset.Duration,
+            asset.Title,
+            JsonOf(asset.Alt),
+            JsonOf(asset.Caption),
+            asset.Credit,
+            JsonOf(asset.Tags),
+            asset.FocalX,
+            asset.FocalY,
+            asset.IsPrivate,
+            asset.CreatedAt,
+            asset.CreatedBy,
+            asset.UpdatedAt,
+            asset.UpdatedBy,
+            asset.StorageProvider,
+            asset.StorageKey,
+            null)).ToListAsync(cancellationToken);
+
+    private static JsonElement JsonOf(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        return document.RootElement.Clone();
     }
 
     public async Task ImportAsync(ITransferImport context, CancellationToken cancellationToken)
@@ -701,6 +768,10 @@ internal sealed class MediaTransfer(
 
     private sealed record FolderLine(Guid Id, Guid? ParentId, string Name);
 
+    private sealed record FolderRow(Guid Id, Guid? ParentId, string Name, string Path);
+
+    private sealed record FileRow(Guid Id, string StorageProvider, string StorageKey);
+
     private sealed record AssetLine(
         Guid Id,
         Guid? FolderId,
@@ -727,32 +798,6 @@ internal sealed class MediaTransfer(
         string? StorageKey,
         string? File)
     {
-        public static AssetLine Of(Asset asset, string? file) => new(
-            asset.Id,
-            asset.FolderId,
-            asset.FileName,
-            asset.MimeType,
-            asset.Size,
-            asset.Checksum,
-            asset.Width,
-            asset.Height,
-            asset.Duration,
-            asset.Title,
-            JsonDocument.Parse(asset.Alt).RootElement.Clone(),
-            JsonDocument.Parse(asset.Caption).RootElement.Clone(),
-            asset.Credit,
-            JsonDocument.Parse(asset.Tags).RootElement.Clone(),
-            asset.FocalX,
-            asset.FocalY,
-            asset.IsPrivate,
-            asset.CreatedAt,
-            asset.CreatedBy,
-            asset.UpdatedAt,
-            asset.UpdatedBy,
-            asset.StorageProvider,
-            asset.StorageKey,
-            file);
-
         // The columns of the file are those of the file the asset takes, the checked ones those the checks gave, and the others
         // the line's.
         public void ApplyTo(Asset asset, StoredFile file, AssetFields fields)
