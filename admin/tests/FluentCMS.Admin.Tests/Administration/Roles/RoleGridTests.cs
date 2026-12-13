@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Bunit;
 using FluentCMS.Admin.Administration.Roles;
+using FluentCMS.Admin.Testing;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
@@ -278,6 +279,7 @@ public sealed class RoleGridTests : RolesTestContext
         field.InvokeAsync(() => field.Instance.ValueChanged.InvokeAsync("content.article.read"));
         app.FindAll("main form").Single(form => form.QuerySelector("[role=combobox]") is not null).Submit();
         app.WaitForAssertion(() => GrantsShown(app).ShouldBe(["content.article.read"]));
+        app.Settle();
         Button(app, "Remove the grant content.article.read").Click();
         Tick(app, "content.article.read").Change(true);
         Save(app);
