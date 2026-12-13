@@ -150,6 +150,7 @@ public sealed class BulkRunTests : AdminTestContext
 
         Run(app, Publish(120));
         app.WaitForAssertion(() => Management.Calls.Count(call => call.Path == Bulk).ShouldBe(1));
+        app.Settle();
         FooterButton(app).Click();
 
         Alert(app, "Stop the run?").TextContent.ShouldContain("The entries being sent now are still done.");
@@ -182,6 +183,7 @@ public sealed class BulkRunTests : AdminTestContext
 
         Run(app, Publish(60));
         app.WaitForAssertion(() => Management.Calls.Count(call => call.Path == Bulk).ShouldBe(1));
+        app.Settle();
         FooterButton(app).Click();
         AlertButton(app, "Stop the run?", "Keep running").Click();
 
@@ -203,6 +205,7 @@ public sealed class BulkRunTests : AdminTestContext
         Escape(app);
 
         Alert(app, "Stop the run?").GetAttribute("role").ShouldBe("alert");
+        app.Settle();
         AlertButton(app, "Stop the run?", "Stop").Click();
         app.WaitForAssertion(() => Alert(app, "Stopping after the entries being sent now."));
         Escape(app);
@@ -223,6 +226,7 @@ public sealed class BulkRunTests : AdminTestContext
         Run(app, Publish(60));
         app.WaitForAssertion(() => Management.Calls.Count(call => call.Path == Bulk).ShouldBe(1));
         Escape(app);
+        app.Settle();
         AlertButton(app, "Stop the run?", "Keep running").Click();
         app.WaitForAssertion(() => Titles(app).ShouldNotContain("Stop the run?"));
 
@@ -267,6 +271,7 @@ public sealed class BulkRunTests : AdminTestContext
 
         _ = app.InvokeAsync(() => navigation.NavigateTo("users"));
         app.WaitForAssertion(() => Alert(app, "Stop the run?"));
+        app.Settle();
         AlertButton(app, "Stop the run?", "Keep running").Click();
 
         app.WaitForAssertion(() => navigation.Uri.ShouldBe(before));
@@ -292,6 +297,7 @@ public sealed class BulkRunTests : AdminTestContext
         time.Waits.ShouldContain(TimeSpan.FromSeconds(7));
         time.Waits.ShouldContain(TimeSpan.FromSeconds(4));
 
+        app.Settle();
         AlertButton(app, "Entries 1 to 10 could not be sent", "Try again").Click();
 
         app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 10 succeeded, 0 failed."));
@@ -314,6 +320,7 @@ public sealed class BulkRunTests : AdminTestContext
         keys.Count.ShouldBe(BulkAttempts);
         keys.Distinct().Count().ShouldBe(1);
 
+        app.Settle();
         AlertButton(app, "Entries 1 to 50 could not be sent", "Stop").Click();
         app.WaitForAssertion(() => Outcome(app));
         ShowAll(app);
@@ -437,6 +444,7 @@ public sealed class BulkRunTests : AdminTestContext
 
         // What the user sets after it stays for the rest of the run.
         ShowAll(app);
+        app.Settle();
         AlertButton(app, "Entries 51 to 60 could not be sent", "Try again").Click();
 
         app.WaitForAssertion(() => Outcome(app).ShouldBe("Done: 59 succeeded, 1 failed."));
@@ -455,11 +463,13 @@ public sealed class BulkRunTests : AdminTestContext
         Run(app, Publish(120));
         app.WaitForAssertion(() => Management.Calls.Count(call => call.Path == Bulk).ShouldBe(1));
 
+        app.Settle();
         FooterButton(app).Click();
         AlertButton(app, "Stop the run?", "Keep running").Click();
         app.WaitForAssertion(() => FocusCalls().ShouldBe(["bulk-run bulk-run-close"]));
 
         // Cancel is disabled while the run stops, so Close takes the focus at the end.
+        app.Settle();
         FooterButton(app).Click();
         AlertButton(app, "Stop the run?", "Stop").Click();
         app.WaitForAssertion(() => Alert(app, "Stopping after the entries being sent now."));
@@ -520,6 +530,7 @@ public sealed class BulkRunTests : AdminTestContext
 
         _ = app.InvokeAsync(() => navigation.NavigateTo("users"));
         app.WaitForAssertion(() => Alert(app, "Stop the run?"));
+        app.Settle();
         AlertButton(app, "Stop the run?", "Stop").Click();
 
         app.WaitForAssertion(() => navigation.Uri.ShouldEndWith("/users"));
@@ -540,8 +551,10 @@ public sealed class BulkRunTests : AdminTestContext
         Run(app, Publish(60));
         app.WaitForAssertion(() => Alert(app, "Entries 1 to 50 could not be sent"));
 
+        app.Settle();
         FooterButton(app).Click();
         app.WaitForAssertion(() => Titles(app).ShouldBe(["Stop the run?"]));
+        app.Settle();
         AlertButton(app, "Stop the run?", "Stop").Click();
 
         app.WaitForAssertion(() => Outcome(app).ShouldBe("Stopped: 0 of 60 done, 0 failed."));
@@ -568,6 +581,7 @@ public sealed class BulkRunTests : AdminTestContext
         var app = Load();
         Run(app, Publish(60));
         app.WaitForAssertion(() => Alert(app, "Entries 1 to 50 could not be sent"));
+        app.Settle();
         AlertButton(app, "Entries 1 to 50 could not be sent", "Try again").Click();
         app.WaitForAssertion(() =>
         {
@@ -575,6 +589,7 @@ public sealed class BulkRunTests : AdminTestContext
             Alert(app, "Entries 1 to 50 could not be sent");
         });
 
+        app.Settle();
         AlertButton(app, "Entries 1 to 50 could not be sent", "Stop").Click();
 
         app.WaitForAssertion(() => Outcome(app).ShouldBe("Stopped: 0 of 60 done, 0 failed."));
@@ -673,6 +688,7 @@ public sealed class BulkRunTests : AdminTestContext
         var run = Run(app, Half(new HangingBulkAction(), "hang"));
         app.WaitForAssertion(() => ResultRow(app, "Entry 1"));
 
+        app.Settle();
         FooterButton(app).Click();
         AlertButton(app, "Stop the run?", "Stop").Click();
         app.WaitForAssertion(() => time.GraceWaiting.ShouldBeTrue());
@@ -695,6 +711,7 @@ public sealed class BulkRunTests : AdminTestContext
         var app = Load();
         var run = Run(app, Half(new LateBulkAction(), "late"));
         app.WaitForAssertion(() => ResultRow(app, "Entry 1"));
+        app.Settle();
         FooterButton(app).Click();
         AlertButton(app, "Stop the run?", "Stop").Click();
         app.WaitForAssertion(() => time.GraceWaiting.ShouldBeTrue());
@@ -721,9 +738,10 @@ public sealed class BulkRunTests : AdminTestContext
         Service.Current.ShouldBeNull();
     }
 
-    private List<string> FocusCalls() => [.. Document.Invocations
+    private List<string> FocusCalls() => OnRenderer(() => Document.Invocations
         .Where(call => call.Identifier == "focusInDialog")
-        .Select(call => $"{call.Arguments[0]} {call.Arguments[1]}")];
+        .Select(call => $"{call.Arguments[0]} {call.Arguments[1]}")
+        .ToList());
 
     private IRenderedComponent<AdminApp> Load()
     {
@@ -818,7 +836,7 @@ public sealed class BulkRunTests : AdminTestContext
     private static IElement Dialog(IRenderedComponent<AdminApp> app) => app.Find("dialog#bulk-run");
 
     // Whether the browser asks before the tab closes, as last set.
-    private object? GuardUnload() => Document.Invocations.Last(call => call.Identifier == "guardUnload").Arguments[0];
+    private object? GuardUnload() => OnRenderer(() => Document.Invocations.Last(call => call.Identifier == "guardUnload").Arguments[0]);
 
     private static List<string> Titles(IRenderedComponent<AdminApp> app) =>
         [.. Dialog(app).QuerySelectorAll(".fl-alert__title").Select(title => title.TextContent)];

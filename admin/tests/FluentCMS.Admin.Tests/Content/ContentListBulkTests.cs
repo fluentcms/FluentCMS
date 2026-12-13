@@ -8,6 +8,7 @@ using FluentCMS.Admin.Editor;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Plugins.Sample;
 using FluentCMS.Admin.Shell;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -158,6 +159,7 @@ public sealed class ContentListBulkTests : AdminTestContext
         Ask(app, Text("Content.Bulk.Publish"));
         app.WaitForAssertion(() => app.Find("#confirm-bulk-text").TextContent.ShouldBe(Text("Content.Bulk.Reading")));
         app.FindAll("#confirm-bulk button")[^1].HasAttribute("disabled").ShouldBeTrue();
+        app.Settle();
         app.FindAll("#confirm-bulk button").Single(button => button.TextContent.Trim() == Text("Content.Bulk.ConfirmCancel")).Click();
         hold.SetResult();
 
@@ -200,6 +202,7 @@ public sealed class ContentListBulkTests : AdminTestContext
         SelectAllMatching(app, "120");
 
         app.WaitForAssertion(() => app.FindAll("#bulk-menu button").ShouldNotBeEmpty());
+        app.Settle();
         var approve = app.FindAll("#bulk-menu button").Single(item => item.TextContent.Trim() == "Approve");
         // The half names its icon in kebab case.
         approve.QuerySelector("svg")!.InnerHtml.ShouldBe(Render<FlIcon>(icon => icon.Add(p => p.Icon, FlIcons.CircleCheck)).Find("svg").InnerHtml);
@@ -312,6 +315,7 @@ public sealed class ContentListBulkTests : AdminTestContext
         var navigation = Services.GetRequiredService<NavigationManager>();
         _ = app.InvokeAsync(() => navigation.NavigateTo("users"));
         app.WaitForAssertion(() => Titles(app).ShouldContain("Stop the run?"));
+        app.Settle();
         Dialog(app).QuerySelectorAll("button").Single(button => button.TextContent.Trim() == "Stop").Click();
         app.WaitForAssertion(() => navigation.Uri.ShouldEndWith("/users"));
         hold.SetResult();
@@ -340,6 +344,7 @@ public sealed class ContentListBulkTests : AdminTestContext
         var reads = Management.ContentQueries.Count;
         var focused = HeadingFocuses();
         Ask(app, Text("Content.Bulk.Publish"));
+        app.Settle();
         app.FindAll("#confirm-bulk button")[^1].Click();
 
         app.WaitForAssertion(() => app.FindAll("#confirm-bulk-text").ShouldBeEmpty());
@@ -371,6 +376,7 @@ public sealed class ContentListBulkTests : AdminTestContext
 
     private void CancelAsk(IRenderedComponent<AdminApp> app)
     {
+        app.Settle();
         app.FindAll("#confirm-bulk button").Single(button => button.TextContent.Trim() == Text("Content.Bulk.ConfirmCancel")).Click();
         app.WaitForAssertion(() => app.FindAll("#confirm-bulk-text").ShouldBeEmpty());
     }
@@ -386,18 +392,21 @@ public sealed class ContentListBulkTests : AdminTestContext
     private void SelectAllMatching(IRenderedComponent<AdminApp> app, string total)
     {
         app.WaitForAssertion(() => app.Find(".fl-toolbar--selection .fl-link").TextContent.ShouldBe(Text("Content.List.SelectAllMatching", total)));
+        app.Settle();
         app.Find(".fl-toolbar--selection .fl-link").Click();
         app.WaitForAssertion(() => app.Find(".fl-toolbar__count").TextContent.ShouldBe(Text("Content.List.AllMatchingSelected", total)));
     }
 
     private static void Ask(IRenderedComponent<AdminApp> app, string action)
     {
+        app.Settle();
         app.FindAll(".fl-toolbar--selection .fl-toolbar__group button").First(button => button.TextContent.Trim() == action).Click();
         app.WaitForAssertion(() => app.Find("#confirm-bulk-text"));
     }
 
     private static void Confirm(IRenderedComponent<AdminApp> app)
     {
+        app.Settle();
         app.FindAll("#confirm-bulk button")[^1].Click();
         app.WaitForAssertion(() => app.Find("dialog#bulk-run"));
     }
@@ -427,6 +436,7 @@ public sealed class ContentListBulkTests : AdminTestContext
         app.WaitForAssertion(() => Services.GetRequiredService<AdminContext>().Status.ShouldBe(ShellStatus.Ready));
         app.WaitForAssertion(() => app.FindAll("main [aria-busy='true']").ShouldBeEmpty());
         app.WaitForAssertion(() => app.FindAll("input[name='selected']").ShouldNotBeEmpty());
+        app.Settle();
         return app;
     }
 

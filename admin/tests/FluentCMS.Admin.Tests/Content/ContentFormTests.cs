@@ -30,7 +30,7 @@ public sealed class ContentFormTests : ContentFormTestContext
         app.Find(".fl-columns__main > .fl-card").GetAttribute("aria-label").ShouldBe("Headline, Summary and Views");
         Frame(app, "slug").Closest(".fl-card")!.QuerySelector("h2")!.TextContent.ShouldBe("Address");
         Editor(app, "secret").ShouldBeNull();
-        app.FindComponents<FlTab>().Select(tab => tab.Instance.Text).Distinct().ShouldBe(["Content", "SEO"]);
+        OnRenderer(() => app.FindComponents<FlTab>().Select(tab => tab.Instance.Text).Distinct().ToList()).ShouldBe(["Content", "SEO"]);
         Frame(app, "title").ClassList.ShouldContain("admin-span-8");
         Frame(app, "slug").ClassList.ShouldContain("admin-span-4");
         Frame(app, "summary").ClassList.ShouldBe(["fl-field"]);
@@ -152,13 +152,13 @@ public sealed class ContentFormTests : ContentFormTestContext
 
         MenuItem(app, "Discard changes").Click();
 
-        Dialog(app, "Discard the changes?").Instance.Open.ShouldBeTrue();
+        OnRenderer(() => Dialog(app, "Discard the changes?").Instance.Open).ShouldBeTrue();
         Content.Writes.ShouldBeEmpty();
         Answer(app, "Discard the changes?", "Discard changes");
 
         app.WaitForAssertion(() => Content.Writes.ShouldHaveSingleItem().Path.ShouldBe($"content/article/{id:D}/discard"));
         app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("Before"));
-        Dialog(app, "Discard the changes?").Instance.Open.ShouldBeFalse();
+        OnRenderer(() => Dialog(app, "Discard the changes?").Instance.Open).ShouldBeFalse();
         Toasts(app).ShouldContain(Text("Content.Form.Discarded"));
     }
 
@@ -171,7 +171,7 @@ public sealed class ContentFormTests : ContentFormTestContext
         CardButton(app, "Unpublish").Click();
         Answer(app, "Unpublish this entry?", "Keep it published");
 
-        Dialog(app, "Unpublish this entry?").Instance.Open.ShouldBeFalse();
+        OnRenderer(() => Dialog(app, "Unpublish this entry?").Instance.Open).ShouldBeFalse();
         Content.Writes.ShouldBeEmpty();
 
         CardButton(app, "Unpublish").Click();
@@ -192,22 +192,22 @@ public sealed class ContentFormTests : ContentFormTestContext
 
         app.WaitForAssertion(() => Problems(app).ShouldBe(["The entry is not valid.", "Headline: Too short.", "Seo: Too long."]));
         app.Find(".fl-app-shell__page .fl-alert--danger .fl-alert__title").TextContent.ShouldBe(Text("Content.Form.NotSavedErrors"));
-        app.WaitForAssertion(() => Focused().ShouldBe(Reference(app.FindComponent<FlProblemSummary>().Instance, "_element")));
+        app.WaitForAssertion(() => Focused().ShouldBe(OnRenderer(() => Reference(app.FindComponent<FlProblemSummary>().Instance, "_element"))));
 
         // A link names a target on this page that hands focus on to the field's editor.
         app.FindAll(".fl-problem-summary__link").Single(link => link.TextContent == "Headline: Too short.").GetAttribute("href").ShouldBe($"/content/article/{id:D}#problem-title");
         Input(app, "title").GetAttribute("aria-invalid").ShouldBe("true");
-        var tabs = app.FindComponents<FlTab>().DistinctBy(tab => tab.Instance.Text).ToDictionary(tab => tab.Instance.Text, tab => tab.Instance);
-        (tabs["SEO"].Status, tabs["SEO"].StatusText).ShouldBe((FlTabStatus.Danger, "1 problem"));
+        var tabs = OnRenderer(() => app.FindComponents<FlTab>().DistinctBy(tab => tab.Instance.Text).ToDictionary(tab => tab.Instance.Text, tab => tab.Instance));
+        OnRenderer(() => (tabs["SEO"].Status, tabs["SEO"].StatusText)).ShouldBe((FlTabStatus.Danger, "1 problem"));
         app.FindAll(".fl-tabs__tab").Single(tab => tab.TextContent.Trim() == "SEO").GetAttribute("aria-label").ShouldBe("SEO, 1 problem");
-        tabs["Content"].Status.ShouldBeNull();
+        OnRenderer(() => tabs["Content"].Status).ShouldBeNull();
 
         // The first problem is above the tabs, so the first tab stays open until the link to the other is followed.
-        app.FindComponent<FlTabs>().Instance.Value.ShouldBe("tab-0");
+        OnRenderer(() => app.FindComponent<FlTabs>().Instance.Value).ShouldBe("tab-0");
         Follow(app, "Seo");
 
-        app.WaitForAssertion(() => app.FindComponent<FlTabs>().Instance.Value.ShouldBe("tab-1"));
-        app.WaitForAssertion(() => Focused().ShouldNotBe(Reference(app.FindComponent<FlProblemSummary>().Instance, "_element")));
+        app.WaitForAssertion(() => OnRenderer(() => app.FindComponent<FlTabs>().Instance.Value).ShouldBe("tab-1"));
+        app.WaitForAssertion(() => Focused().ShouldNotBe(OnRenderer(() => Reference(app.FindComponent<FlProblemSummary>().Instance, "_element"))));
     }
 
     [Fact]
@@ -220,7 +220,7 @@ public sealed class ContentFormTests : ContentFormTestContext
         Save(app);
 
         app.WaitForAssertion(() => Problems(app).ShouldBe([Text("Content.Form.NotSavedErrors")]));
-        app.WaitForAssertion(() => Focused().ShouldBe(Reference(app.FindComponent<FlProblemSummary>().Instance, "_element")));
+        app.WaitForAssertion(() => Focused().ShouldBe(OnRenderer(() => Reference(app.FindComponent<FlProblemSummary>().Instance, "_element"))));
     }
 
     [Fact]
@@ -286,7 +286,7 @@ public sealed class ContentFormTests : ContentFormTestContext
         HeaderButton(app, "Publish").Click();
 
         var conflict = Text("Content.Form.Conflict.Title");
-        app.WaitForAssertion(() => Dialog(app, conflict).Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, conflict).Instance.Open).ShouldBeTrue());
         Answer(app, conflict, Text("Content.Form.Conflict.TakeTheirs"));
 
         app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("Theirs"));
@@ -322,7 +322,7 @@ public sealed class ContentFormTests : ContentFormTestContext
         await Shortcut(FormShortcut.Publish);
         await Shortcut(FormShortcut.Help);
 
-        app.WaitForAssertion(() => Dialog(app, Text("Content.Form.Shortcuts.Title")).Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, Text("Content.Form.Shortcuts.Title")).Instance.Open).ShouldBeTrue());
         Content.Writes.ShouldBeEmpty();
     }
 
@@ -336,7 +336,7 @@ public sealed class ContentFormTests : ContentFormTestContext
         await Shortcut(FormShortcut.Publish);
         await Shortcut(FormShortcut.Help);
 
-        app.WaitForAssertion(() => Dialog(app, Text("Content.Form.Shortcuts.Title")).Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, Text("Content.Form.Shortcuts.Title")).Instance.Open).ShouldBeTrue());
         Dialog(app, Text("Content.Form.Shortcuts.Title")).FindAll("dd").Select(item => item.TextContent).ShouldNotContain(Text("Content.Form.Shortcuts.Publish"));
         Content.Writes.ShouldBeEmpty();
     }
@@ -442,7 +442,7 @@ public sealed class ContentFormTests : ContentFormTestContext
         var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
         var app = Load($"content/article/{id:D}");
 
-        var menu = app.FindComponents<FieldActionMenu>().Single(found => found.Instance.FieldLabel == "Headline");
+        var menu = OnRenderer(() => app.FindComponents<FieldActionMenu>().Single(found => found.Instance.FieldLabel == "Headline"));
         await menu.InvokeAsync(() => menu.FindComponents<FlButton>()[0].Instance.OnClick.InvokeAsync());
         menu.WaitForAssertion(() => menu.FindComponents<FlMenuItem>().ShouldContain(item => item.Markup.Contains("Shout")));
         await menu.InvokeAsync(() => menu.FindComponents<FlMenuItem>().First(item => item.Markup.Contains("Shout")).Instance.OnClick.InvokeAsync());

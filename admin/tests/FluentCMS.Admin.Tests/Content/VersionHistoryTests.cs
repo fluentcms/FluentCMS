@@ -3,6 +3,7 @@ using AngleSharp.Dom;
 using Bunit;
 using FluentCMS.Admin.Content;
 using FluentCMS.Admin.Editor;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -54,9 +55,10 @@ public sealed class VersionHistoryTests : ContentFormTestContext
         app.Find(".fl-page-header__meta").TextContent.ShouldContain("by Ada Lovelace");
         app.Find("#card-versions button.fl-link").TextContent.ShouldBe("View all");
 
+        app.Settle();
         app.Find("#card-versions button.fl-link").Click();
 
-        app.WaitForAssertion(() => Panel(app).Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => Panel(app).Instance.Open).ShouldBeTrue());
     }
 
     [Fact]
@@ -94,6 +96,7 @@ public sealed class VersionHistoryTests : ContentFormTestContext
         Rows(panel)[1].QuerySelector("button")!.TextContent.Trim().ShouldBe("Restore");
         Rows(panel)[1].QuerySelector("button")!.GetAttribute("aria-label").ShouldBe("Restore Version 24");
 
+        panel.Settle();
         Button(panel, "Show 5 more").Click();
 
         panel.WaitForAssertion(() => Rows(panel).Count.ShouldBe(25));
@@ -129,6 +132,7 @@ public sealed class VersionHistoryTests : ContentFormTestContext
         var app = Load($"content/post/{id:D}");
         var panel = OpenHistory(app);
         panel.WaitForAssertion(() => Rows(panel).Count.ShouldBe(2));
+        panel.Settle();
         Button(panel, "Compare").Click();
 
         panel.WaitForAssertion(() => panel.Find(".fl-alert").TextContent.ShouldContain("Changes from version 1 to version 2"));
@@ -163,10 +167,11 @@ public sealed class VersionHistoryTests : ContentFormTestContext
         panel.WaitForAssertion(() => Rows(panel).Count.ShouldBe(2));
         Rows(panel)[0].QuerySelector("button").ShouldBeNull();
 
+        panel.Settle();
         Rows(panel)[1].QuerySelector("button")!.Click();
 
         var ask = Dialog(app, "Restore Version 1?");
-        app.WaitForAssertion(() => ask.Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => ask.Instance.Open).ShouldBeTrue());
         ask.Find("#restore-dialog-text").TextContent.ShouldStartWith("A new draft is made from Version 1, saved by Ada (user) on ");
         ask.FindAll("p strong").ShouldHaveSingleItem().TextContent.ShouldBe("Your unsaved changes in the form are replaced.");
         Content.Writes.ShouldBeEmpty();
@@ -178,7 +183,7 @@ public sealed class VersionHistoryTests : ContentFormTestContext
         app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("First"));
         Toasts(app).ShouldContain("Restored version 1 as the draft.");
         Content.Version(id).ShouldBe(3);
-        Panel(app).Instance.Open.ShouldBeFalse();
+        OnRenderer(() => Panel(app).Instance.Open).ShouldBeFalse();
     }
 
     [Fact]
@@ -189,8 +194,9 @@ public sealed class VersionHistoryTests : ContentFormTestContext
         Content.ChangeElsewhere(id, "title", "Theirs");
         var panel = OpenHistory(app);
         panel.WaitForAssertion(() => Rows(panel).Count.ShouldBe(2));
+        panel.Settle();
         Rows(panel)[1].QuerySelector("button")!.Click();
-        app.WaitForAssertion(() => Dialog(app, "Restore Version 1?").Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "Restore Version 1?").Instance.Open).ShouldBeTrue());
 
         Answer(app, "Restore Version 1?", "Restore Version 1");
 
@@ -209,14 +215,15 @@ public sealed class VersionHistoryTests : ContentFormTestContext
         var app = Load($"content/post/{id:D}");
         var panel = OpenHistory(app);
         panel.WaitForAssertion(() => Rows(panel).Count.ShouldBe(2));
+        panel.Settle();
         Rows(panel)[1].QuerySelector("button")!.Click();
-        app.WaitForAssertion(() => Dialog(app, "Restore Version 1?").Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "Restore Version 1?").Instance.Open).ShouldBeTrue());
         Dialog(app, "Restore Version 1?").FindAll("p strong").ShouldBeEmpty();
 
         Answer(app, "Restore Version 1?", "Keep the draft");
 
-        app.WaitForAssertion(() => Dialog(app, "Restore Version 1?").Instance.Open.ShouldBeFalse());
-        Panel(app).Instance.Open.ShouldBeTrue();
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "Restore Version 1?").Instance.Open).ShouldBeFalse());
+        OnRenderer(() => Panel(app).Instance.Open).ShouldBeTrue();
         Content.Writes.ShouldBeEmpty();
     }
 
@@ -258,6 +265,7 @@ public sealed class VersionHistoryTests : ContentFormTestContext
         panel.WaitForAssertion(() => panel.Find("[role='alert'] .fl-empty-state").TextContent.ShouldContain("The versions could not be read."));
 
         Management.Answer = null;
+        panel.Settle();
         Button(panel, "Try again").Click();
 
         panel.WaitForAssertion(() => Rows(panel).Count.ShouldBe(2));
@@ -273,11 +281,12 @@ public sealed class VersionHistoryTests : ContentFormTestContext
         var panel = OpenHistory(app);
         panel.WaitForAssertion(() => Rows(panel).Count.ShouldBe(2));
 
+        panel.Settle();
         Button(panel, "Compare").Click();
 
         panel.WaitForAssertion(() => DiffRows(panel, "title").ShouldHaveSingleItem());
         var comparison = app.FindComponent<VersionComparison>();
-        app.WaitForAssertion(() => Focused().ShouldBe(Reference(comparison.Instance, "summary")));
+        app.WaitForAssertion(() => Focused().ShouldBe(OnRenderer(() => Reference(comparison.Instance, "summary"))));
         comparison.Find("div[tabindex='-1'] > .fl-alert").HasAttribute("role").ShouldBeFalse();
         _announcer.Messages.ShouldBe(["Fields changed: 1."]);
     }
@@ -292,16 +301,18 @@ public sealed class VersionHistoryTests : ContentFormTestContext
         panel.WaitForAssertion(() => Rows(panel).Count.ShouldBe(2));
         panel.FindAll("button").ShouldNotContain(button => button.TextContent.Trim() == "Back to versions");
 
+        panel.Settle();
         Button(panel, "Compare").Click();
         panel.WaitForAssertion(() => DiffRows(panel, "title").ShouldHaveSingleItem());
+        panel.Settle();
         Button(panel, "Back to versions").Click();
 
         panel.WaitForAssertion(() => Rows(panel).Count.ShouldBe(2));
         app.FindComponents<VersionComparison>().ShouldBeEmpty();
         var compare = panel.FindComponents<FlButton>().Single(button => button.Find("button").TextContent.Trim() == "Compare").Instance;
-        var compareElement = compare.GetType().GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+        var compareElement = OnRenderer(() => compare.GetType().GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
             .Where(field => field.FieldType == typeof(Microsoft.AspNetCore.Components.ElementReference))
-            .Select(field => ((Microsoft.AspNetCore.Components.ElementReference)field.GetValue(compare)!).Id).First();
+            .Select(field => ((Microsoft.AspNetCore.Components.ElementReference)field.GetValue(compare)!).Id).First());
         app.WaitForAssertion(() => Focused().ShouldBe(compareElement));
         panel.FindAll("button").ShouldNotContain(button => button.TextContent.Trim() == "Back to versions");
     }
@@ -323,10 +334,12 @@ public sealed class VersionHistoryTests : ContentFormTestContext
         var app = Load($"content/post/{id:D}");
         var panel = OpenHistory(app);
         panel.WaitForAssertion(() => Rows(panel).Count.ShouldBe(3));
+        panel.Settle();
         Button(panel, "Compare").Click();
         panel.WaitForAssertion(() => panel.Find(".fl-empty-state[role='status']").TextContent.ShouldContain("Comparing"));
 
         panel.FindAll("select")[0].Change("1");
+        panel.Settle();
         Button(panel, "Compare").Click();
 
         panel.WaitForAssertion(() => DiffRows(panel, "title").ShouldBe([["", "Changed", "Title 1", "Title 3"]]));
@@ -351,6 +364,7 @@ public sealed class VersionHistoryTests : ContentFormTestContext
         panel.WaitForAssertion(() => Rows(panel).Count.ShouldBe(2));
         var reads = AuthorReads();
 
+        panel.Settle();
         Button(panel, "Compare").Click();
 
         panel.WaitForAssertion(() => DiffRows(panel, "author").ShouldBe([["", "Changed", "Ada Lovelace", "Grace Hopper"]]));
@@ -374,6 +388,7 @@ public sealed class VersionHistoryTests : ContentFormTestContext
         panel.WaitForAssertion(() => Rows(panel).Count.ShouldBe(2));
         panel.Find("table caption").TextContent.ShouldBe("Versions in fr, newest first");
 
+        panel.Settle();
         Button(panel, "Compare").Click();
 
         panel.WaitForAssertion(() => DiffRows(panel, "title").ShouldBe([["", "Changed", "Allo", "Salut"]]));
@@ -389,6 +404,7 @@ public sealed class VersionHistoryTests : ContentFormTestContext
         Navigation.NavigateTo(route);
         var app = Render<AdminApp>();
         app.WaitForAssertion(() => app.Find("main h1"));
+        app.Settle();
         return app;
     }
 
@@ -417,16 +433,17 @@ public sealed class VersionHistoryTests : ContentFormTestContext
 
     private static List<IElement> Timeline(IRenderedComponent<AdminApp> app) => [.. app.FindAll("#card-versions .fl-timeline__item")];
 
-    private static IRenderedComponent<FlDrawer> OpenHistory(IRenderedComponent<AdminApp> app)
+    private IRenderedComponent<FlDrawer> OpenHistory(IRenderedComponent<AdminApp> app)
     {
         app.WaitForAssertion(() => MenuItem(app, "Version history"));
+        app.Settle();
         MenuItem(app, "Version history").Click();
-        app.WaitForAssertion(() => Panel(app).Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => Panel(app).Instance.Open).ShouldBeTrue());
         return Panel(app);
     }
 
     private static IRenderedComponent<FlDrawer> Panel(IRenderedComponent<AdminApp> app) =>
-        app.FindComponents<FlDrawer>().Single(drawer => drawer.Instance.Title == "Version history");
+        app.InvokeAsync(() => app.FindComponents<FlDrawer>().Single(drawer => drawer.Instance.Title == "Version history")).GetAwaiter().GetResult();
 
     private static List<IElement> Rows(IRenderedComponent<FlDrawer> panel) => [.. panel.FindAll("tbody tr")];
 

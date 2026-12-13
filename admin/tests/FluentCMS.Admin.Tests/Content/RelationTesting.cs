@@ -91,8 +91,8 @@ public abstract class RelationTesting : AdminTestContext
     protected static IReadOnlyList<string> Strings(JsonNode? value) => [.. value!.AsArray().Select(item => item!.GetValue<string>())];
 
     // The reference of the element the last focus call went to.
-    protected string? FocusedReference =>
-        JSInterop.Invocations.LastOrDefault(call => call.Identifier == "Blazor._internal.domWrapper.focus") is { Arguments: [ElementReference reference, ..] } ? reference.Id : null;
+    protected string? FocusedReference => OnRenderer(() =>
+        JSInterop.Invocations.LastOrDefault(call => call.Identifier == "Blazor._internal.domWrapper.focus") is { Arguments: [ElementReference reference, ..] } ? reference.Id : null);
 
     // The element reference a component keeps, read from its field, since bUnit writes no reference into the markup.
     protected static string? ReferenceOf(object component) => component.GetType()
@@ -103,5 +103,5 @@ public abstract class RelationTesting : AdminTestContext
 
     // The reference of the button of the editor with this text or name.
     protected static string? ButtonReference(IRenderedComponent<RelationFieldEditor> editor, string text) =>
-        ReferenceOf(editor.FindComponents<FlButton>().Single(button => button.Find("button") is var element
-            && (element.TextContent.Trim() == text || element.GetAttribute("aria-label") == text)).Instance);}
+        editor.InvokeAsync(() => ReferenceOf(editor.FindComponents<FlButton>().Single(button => button.Find("button") is var element
+            && (element.TextContent.Trim() == text || element.GetAttribute("aria-label") == text)).Instance)).GetAwaiter().GetResult();}
