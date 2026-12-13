@@ -51,7 +51,7 @@ public sealed class ResourceKeysTests
     [Fact]
     public void EveryKeyOfEveryNeutralFileHasAReader()
     {
-        var code = ReaderSources().Select(File.ReadAllText).ToList();
+        var code = ReaderSources().Select(file => SourceText.WithoutComments(File.ReadAllText(file))).ToList();
         var literals = code.SelectMany(ResourceReaders.Literals).ToHashSet(StringComparer.Ordinal);
         var built = code.SelectMany(ResourceReaders.Interpolations).Distinct(StringComparer.Ordinal)
             .Select(pattern => new Regex($"^{pattern}$", RegexOptions.CultureInvariant)).ToList();
@@ -80,6 +80,26 @@ public sealed class ResourceKeysTests
         string[] unread = ["Shell.Close", "Roles.Grid.Every", "Users.Sessions.End.Twice", "Members.Sessions.Heading"];
         read.Where(key => !ResourceReaders.IsRead(key, literals, built)).ShouldBeEmpty();
         unread.Where(key => ResourceReaders.IsRead(key, literals, built)).ShouldBeEmpty();
+    }
+
+    // A key named only in a comment is not read, a one-word literal is no key, and a verbatim interpolated literal builds one.
+    [Fact]
+    public void TheReaderCheckSkipsCommentsAndOneWordLiteralsAndReadsVerbatimInterpolations()
+    {
+        const string code = """
+            // L["Shell.Gone"]
+            var url = "https://example.com/Shell.Url"; /* L["Shell.Block"] */ @* L["Shell.Razor"] *@
+            L["Save"]; L[$@"Home.Card.{name}"]; var quote = '"'; L["Shell.After"];
+            """;
+        var text = SourceText.WithoutComments(code);
+        var literals = ResourceReaders.Literals(text).ToHashSet(StringComparer.Ordinal);
+        var built = ResourceReaders.Interpolations(text).Select(pattern => new Regex($"^{pattern}$")).ToList();
+
+        string[] read = ["Home.Card.Drafts", "Shell.After"];
+        string[] unread = ["Shell.Gone", "Shell.Block", "Shell.Razor", "Save"];
+        read.Where(key => !ResourceReaders.IsRead(key, literals, built)).ShouldBeEmpty();
+        unread.Where(key => ResourceReaders.IsRead(key, literals, built)).ShouldBeEmpty();
+        text.ShouldContain("https://example.com/Shell.Url");
     }
 
     [Fact]
@@ -186,7 +206,7 @@ internal static partial class ResourceKeyCheck
     private static partial Regex FormatItem();
 }
 
-internal static class ResourceReaders
+internal static partial class ResourceReaders
 {
     // The stems the code passes to a part that adds one segment: the Prefix of SessionsCard and LoginsCard, the prefix of
     // EntryVersionsPanel.Named and the key of ContentForm.Confirmation.
@@ -202,22 +222,26 @@ internal static class ResourceReaders
         || Stems.Any(stem => key.Length > stem.Length + 1 && key.StartsWith(stem + ".", StringComparison.Ordinal)
             && !key.AsSpan(stem.Length + 1).Contains('.') && literals.Contains(stem));
 
+    // A key has at least two segments, so a one-word literal such as "Save" names none.
     public static IEnumerable<string> Literals(string code)
     {
-        foreach (Match match in Regex.Matches(code, @"(?<![$@\w])""([A-Za-z][A-Za-z0-9_.]*)"""))
+        foreach (Match match in Regex.Matches(code, @"(?<![$@\w])""([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+)"""))
         {
             yield return match.Groups[1].Value;
         }
     }
 
-    // Each interpolated literal that starts with a key's text, as a pattern whose holes match any segments, or none.
+    // Each interpolated literal, verbatim or not, that starts with a key's text, as a pattern whose holes match any segments,
+    // or none.
     public static IEnumerable<string> Interpolations(string code)
     {
-        for (var start = code.IndexOf("$\"", StringComparison.Ordinal); start >= 0; start = code.IndexOf("$\"", start + 2, StringComparison.Ordinal))
+        var next = 0;
+        for (var opening = Opening().Match(code); opening.Success; opening = Opening().Match(code, Math.Max(opening.Index + opening.Length, next)))
         {
+            var start = opening.Index + opening.Length;
             var pattern = new System.Text.StringBuilder();
             var depth = 0;
-            var at = start + 2;
+            var at = start;
             for (; at < code.Length && (depth > 0 || code[at] != '"'); at++)
             {
                 var c = code[at];
@@ -252,12 +276,106 @@ internal static class ResourceReaders
                 }
             }
 
-            if (start + 2 < code.Length && char.IsAsciiLetter(code[start + 2]) && pattern.ToString().Contains(@"\.", StringComparison.Ordinal))
+            next = at;
+            if (start < code.Length && char.IsAsciiLetter(code[start]) && pattern.ToString().Contains(@"\.", StringComparison.Ordinal))
             {
                 yield return pattern.ToString();
             }
-
-            start = Math.Max(start, at - 2);
         }
+    }
+
+    [GeneratedRegex(@"\$@?""|@\$""")]
+    private static partial Regex Opening();
+}
+
+// The text of a source file without its comments, so that a name in a comment is no use of it. Strings are kept whole, so a
+// "//" in one is no comment; a single quote opens a string in script only, since in markup it is text.
+internal static class SourceText
+{
+    public static string WithoutComments(string code, bool script = false)
+    {
+        var text = new System.Text.StringBuilder(code.Length);
+        for (var at = 0; at < code.Length; at++)
+        {
+            var c = code[at];
+            var rest = code.AsSpan(at);
+            if (rest.StartsWith("//"))
+            {
+                at = End(code, at, "\n") - 1;
+            }
+            else if (rest.StartsWith("/*") || rest.StartsWith("@*"))
+            {
+                at = End(code, at + 2, c == '/' ? "*/" : "*@") + 1;
+            }
+            else if (rest.StartsWith("<!--"))
+            {
+                at = End(code, at + 4, "-->") + 2;
+            }
+            else if (!script && c == '\'' && CharLiteral(rest) is > 0 and var length)
+            {
+                text.Append(rest[..length]);
+                at += length - 1;
+            }
+            else if (c is '"' or '`' || (script && c == '\''))
+            {
+                var close = Close(code, at);
+                text.Append(code, at, close - at + 1);
+                at = close;
+            }
+            else
+            {
+                text.Append(c);
+            }
+        }
+
+        return text.ToString();
+    }
+
+    private static int End(string code, int from, string token)
+    {
+        var found = from <= code.Length ? code.IndexOf(token, from, StringComparison.Ordinal) : -1;
+        return found < 0 ? code.Length : found;
+    }
+
+    // The length of a C# character literal at the start, such as 'x' or '\u0001', or 0.
+    private static int CharLiteral(ReadOnlySpan<char> rest)
+    {
+        if (rest.Length >= 3 && rest[1] != '\\' && rest[2] == '\'')
+        {
+            return 3;
+        }
+
+        var close = rest.Length > 2 && rest[1] == '\\' ? rest[2..].IndexOf('\'') : -1;
+        return close is >= 1 and <= 6 ? close + 3 : 0;
+    }
+
+    // The index of the quote that closes the string opened at the index: a raw string at its three quotes, a verbatim one
+    // at a quote not doubled, any other at an unescaped quote or the end of its line.
+    private static int Close(string code, int open)
+    {
+        var quote = code[open];
+        if (quote == '"' && code.AsSpan(open).StartsWith("\"\"\""))
+        {
+            return Math.Min(End(code, open + 3, "\"\"\"") + 2, code.Length - 1);
+        }
+
+        var verbatim = quote == '"' && open > 0 && (code[open - 1] == '@' || (open > 1 && code[open - 1] == '$' && code[open - 2] == '@'));
+        for (var at = open + 1; at < code.Length; at++)
+        {
+            if (verbatim && code[at] == '"' && at + 1 < code.Length && code[at + 1] == '"')
+            {
+                at++;
+            }
+            else if (!verbatim && code[at] == '\\')
+            {
+                at++;
+            }
+            else if (code[at] == quote || (!verbatim && quote != '`' && code[at] == '\n'))
+            {
+                return at;
+            }
+        }
+
+        return code.Length - 1;
     }
 }
