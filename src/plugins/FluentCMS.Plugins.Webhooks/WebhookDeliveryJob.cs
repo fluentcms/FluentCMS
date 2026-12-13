@@ -109,16 +109,27 @@ internal sealed class WebhookDeliveryJob(
     private async Task<(Webhook Webhook, Guid Claim)?> ClaimAsync(WebhookAttempt attempt, CancellationToken cancellationToken)
     {
         var deliveries = database.Set<WebhookDelivery>();
+        var siteChecked = false;
         for (var round = 1; ; round++)
         {
             var webhook = await database.Set<Webhook>().AsNoTracking().FirstOrDefaultAsync(item => item.Id == attempt.WebhookId, cancellationToken);
+            if (webhook is null)
+            {
+                WebhookLog.WebhookGone(logger, attempt.WebhookId, attempt.DeliveryId, attempt.Attempt);
+                return null;
+            }
 
             // The webhooks of a deleted site stay until DeletedSiteWebhooks removes them, and send nothing meanwhile. A job
-            // runs as the system, which may read a site.
-            if (webhook is null || await sites.FindAsync(new SiteId(webhook.SiteId), cancellationToken) is null)
+            // runs as the system, which may read a site. Once a job, not each round: a webhook keeps its site.
+            if (!siteChecked)
             {
-                WebhookLog.Skipped(logger, attempt.WebhookId, attempt.DeliveryId, attempt.Attempt);
-                return null;
+                if (await sites.FindAsync(new SiteId(webhook.SiteId), cancellationToken) is null)
+                {
+                    WebhookLog.SiteGone(logger, webhook.Id, attempt.DeliveryId, attempt.Attempt, webhook.SiteId);
+                    return null;
+                }
+
+                siteChecked = true;
             }
 
             var own = await deliveries.AsNoTracking().FirstOrDefaultAsync(item => item.DeliveryId == attempt.DeliveryId && item.Attempt == attempt.Attempt, cancellationToken);
@@ -265,7 +276,7 @@ internal sealed class WebhookDeliveryJob(
         await database.Set<WebhookDelivery>()
             .Where(item => item.DeliveryId == attempt.DeliveryId && item.Attempt == attempt.Attempt - 1 && item.State == DeliveryStates.Failed)
             .ExecuteUpdateAsync(item => item.SetProperty(row => row.State, DeliveryStates.Dead).SetProperty(row => row.NextRetryAt, (DateTimeOffset?)null), cancellationToken);
-        WebhookLog.Skipped(logger, attempt.WebhookId, attempt.DeliveryId, attempt.Attempt);
+        WebhookLog.SkippedDisabled(logger, attempt.WebhookId, attempt.DeliveryId, attempt.Attempt);
     }
 
     // The queued attempts of the webhook, head first, in the order of ix_cms_webhooks_delivery_queued.

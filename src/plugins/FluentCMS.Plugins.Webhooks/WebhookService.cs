@@ -228,7 +228,7 @@ internal sealed partial class WebhookService(
         var site = await RequireAsync(cancellationToken);
         var webhook = await FindAsync(site, id, tracked: false, cancellationToken);
 
-        await using (var transaction = await database.Database.BeginTransactionAsync(cancellationToken))
+        await using (var transaction = await database.BeginWriteAsync(cancellationToken))
         {
             if (await database.Set<Webhook>().Where(item => item.Id == webhook.Id).ExecuteDeleteAsync(cancellationToken) == 0)
             {
@@ -246,7 +246,7 @@ internal sealed partial class WebhookService(
     // event is raised for each, since no one could read the activity of that site. A second run finds nothing.
     public async Task<(int Webhooks, int Attempts)> RemoveAllAsync(Guid siteId, CancellationToken cancellationToken)
     {
-        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        await using var transaction = await database.BeginWriteAsync(cancellationToken);
         var ids = await database.Set<Webhook>().Where(webhook => webhook.SiteId == siteId).Select(webhook => webhook.Id).ToListAsync(cancellationToken);
         var attempts = await database.Set<WebhookDelivery>().Where(delivery => ids.Contains(delivery.WebhookId)).ExecuteDeleteAsync(cancellationToken);
         var webhooks = await database.Set<Webhook>().Where(webhook => ids.Contains(webhook.Id)).ExecuteDeleteAsync(cancellationToken);
@@ -338,7 +338,7 @@ internal sealed partial class WebhookService(
         {
             if (added)
             {
-                await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+                await using var transaction = await database.BeginWriteAsync(cancellationToken);
                 await database.HoldSiteAsync(site, cancellationToken);
                 await database.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(CancellationToken.None);

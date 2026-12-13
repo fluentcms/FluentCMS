@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FluentCMS.Plugins;
@@ -10,9 +11,12 @@ internal interface IPluginModelKey
     string ModelKey { get; }
 }
 
-// How core holds a site for PluginDbContext<T>.HoldSiteAsync, since a plugin references neither core nor its data provider.
+// How core begins a write and holds a site for PluginDbContext<T>.BeginWriteAsync and HoldSiteAsync, since a plugin
+// references neither core nor its data provider.
 internal interface IPluginSiteHold
 {
+    Task<IDbContextTransaction> BeginAsync(DbContext context, CancellationToken cancellationToken);
+
     Task HoldAsync(DbContext context, Guid site, CancellationToken cancellationToken);
 }
 

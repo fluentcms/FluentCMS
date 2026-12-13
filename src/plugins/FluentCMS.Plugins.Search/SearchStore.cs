@@ -136,7 +136,7 @@ internal sealed class SearchStore(PluginDbContext<SearchPlugin> database, TimePr
             return;
         }
 
-        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        await using var transaction = await database.BeginWriteAsync(cancellationToken);
         foreach (var site in sites)
         {
             await database.HoldSiteAsync(new SiteId(site), cancellationToken);

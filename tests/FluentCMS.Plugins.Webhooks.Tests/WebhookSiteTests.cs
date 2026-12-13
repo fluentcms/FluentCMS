@@ -161,6 +161,32 @@ public sealed class WebhookSiteTests
         (await DeliveriesAsync(host, webhook)).ShouldBeEmpty();
     }
 
+    // The job reads the webhook's own site, once (#4018): an attempt of a second site that is still there is sent.
+    [Fact]
+    public async Task AnAttemptOfASecondSiteThatIsStillThereIsSent()
+    {
+        await using var receiver = await TestReceiver.StartAsync();
+        await using var host = Host();
+        Guid site;
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            site = (await scope.ServiceProvider.GetRequiredService<SiteManager>().CreateAsync("Kept", $"kept-{Guid.NewGuid():N}", "en", Token)).Id;
+        }
+
+        using var inTheSite = await AdminAsync(host);
+        inTheSite.DefaultRequestHeaders.Add("X-Cms-Site", site.ToString());
+        var webhook = Id(await CreateAsync(inTheSite, new { name = "builds", url = receiver.Url().ToString(), events = new List<string> { "content.published" } }));
+        using (var ping = await inTheSite.PostAsync(new Uri($"/api/management/v1/webhooks/{webhook:D}/ping", UriKind.Relative), null, Token))
+        {
+            ping.StatusCode.ShouldBe(HttpStatusCode.Accepted);
+        }
+
+        (await RunDueJobsAsync(host, WebhookDeliveryJob.Type)).ShouldBe(1);
+
+        receiver.Requests.ShouldHaveSingleItem();
+        (await DeliveriesAsync(host, webhook)).ShouldHaveSingleItem().State.ShouldBe(DeliveryStates.Succeeded);
+    }
+
     private static async Task<HttpStatusCode> SetAsync(HttpClient client, bool enabled)
     {
         using var content = new StringContent($$"""{ "enabled": {{(enabled ? "true" : "false")}} }""", Encoding.UTF8, "application/json");

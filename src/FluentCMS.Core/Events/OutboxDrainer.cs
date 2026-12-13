@@ -457,14 +457,19 @@ internal sealed class OutboxDrainer(
 
             return new Claim(key, owner, leaseUntil, rows);
         }
-        catch (Exception) when (won > 0 || cancellationToken.IsCancellationRequested)
+        catch (Exception exception) when (won > 0 || cancellationToken.IsCancellationRequested || !Unchanged(scope.ServiceProvider, exception))
         {
-            // The update may have landed though nothing of it was read back, let alone delivered, so what it took goes back
-            // with the attempt it counted; the owner is this claim's alone, so a release of what it did not take matches nothing.
+            // The update may have landed though nothing of it was read back, let alone delivered, also when it threw itself, so
+            // what it took goes back with the attempt it counted; the owner is this claim's alone, so a release of what it did
+            // not take matches nothing. A release that fails holds the lane until the lease ends (#4018).
             await ReleaseAsync(new Claim(key, owner, leaseUntil, []), ids, [], stop.Ended);
             throw;
         }
     }
+
+    // A database with one writer that was busy changed nothing, and the claim is tried again in the lane.
+    private static bool Unchanged(IServiceProvider services, Exception exception) =>
+        services.GetService<IDataProvider>()?.IsBusy(exception) == true;
 
     // The first rows of one handler that a claim may take, in event order; ix_cms_outbox_handler_pending serves it.
     internal IQueryable<Candidate> CandidatesOf(SystemDbContext context, string handler, DateTimeOffset now, List<Guid> skipped) =>

@@ -14,8 +14,8 @@ internal static partial class WebhookLog
     [LoggerMessage(EventId = 9242, Level = LogLevel.Warning, Message = "Webhook {WebhookId} delivery {DeliveryId} attempt {Attempt} of {Event} failed, and no attempt follows: {Error}")]
     public static partial void Dead(ILogger logger, Guid webhookId, Guid deliveryId, int attempt, string @event, string? error);
 
-    [LoggerMessage(EventId = 9243, Level = LogLevel.Information, Message = "Webhook {WebhookId} delivery {DeliveryId} attempt {Attempt} was not sent: the webhook or its site is deleted, or the webhook is disabled.")]
-    public static partial void Skipped(ILogger logger, Guid webhookId, Guid deliveryId, int attempt);
+    [LoggerMessage(EventId = 9243, Level = LogLevel.Information, Message = "Webhook {WebhookId} delivery {DeliveryId} attempt {Attempt} was not sent: the webhook is deleted.")]
+    public static partial void WebhookGone(ILogger logger, Guid webhookId, Guid deliveryId, int attempt);
 
     [LoggerMessage(EventId = 9244, Level = LogLevel.Information, Message = "Webhook retention removed {Removed} attempts from the delivery log.")]
     public static partial void Pruned(ILogger logger, int removed);
@@ -43,4 +43,10 @@ internal static partial class WebhookLog
 
     [LoggerMessage(EventId = 9252, Level = LogLevel.Warning, Message = "Woke the queues of {Count} webhooks whose attempts waited with none in flight.")]
     public static partial void QueuesWoken(ILogger logger, int count);
+
+    [LoggerMessage(EventId = 9253, Level = LogLevel.Information, Message = "Webhook {WebhookId} delivery {DeliveryId} attempt {Attempt} was not sent: the site {SiteId} of the webhook is deleted.")]
+    public static partial void SiteGone(ILogger logger, Guid webhookId, Guid deliveryId, int attempt, Guid siteId);
+
+    [LoggerMessage(EventId = 9254, Level = LogLevel.Information, Message = "Webhook {WebhookId} delivery {DeliveryId} attempt {Attempt} was not sent: the webhook is disabled.")]
+    public static partial void SkippedDisabled(ILogger logger, Guid webhookId, Guid deliveryId, int attempt);
 }

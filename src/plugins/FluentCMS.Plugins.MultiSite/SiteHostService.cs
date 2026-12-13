@@ -76,7 +76,7 @@ internal sealed class SiteHostService(
         SiteHost added;
         await using (await LockAsync(cancellationToken))
         {
-            await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+            await using var transaction = await database.BeginWriteAsync(cancellationToken);
             await database.HoldSiteAsync(new SiteId(site.Id), cancellationToken);
             if (await database.Set<SiteHost>().AsNoTracking().FirstOrDefaultAsync(host => host.Hostname == name, cancellationToken) is { } taken)
             {
