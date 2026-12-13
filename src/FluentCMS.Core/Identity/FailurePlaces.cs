@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Query;
@@ -5,9 +6,12 @@ using Microsoft.EntityFrameworkCore.Query;
 namespace FluentCMS.Core.Identity;
 
 // A place in the lockout's count of failures, taken before a password is checked. LockedUntil is the end of the lockout
-// this place set, when it was the last one.
-internal sealed record FailurePlace(DateTimeOffset? LockedUntil)
+// this place set, when it was the last one and the user's lockout is on. Not taken when the row kept changing under every
+// try of the take, though the user is not locked out: the password is refused unchecked, and not as a lockout.
+internal sealed record FailurePlace(DateTimeOffset? LockedUntil, bool Taken = true)
 {
+    public static readonly FailurePlace NotTaken = new(null, Taken: false);
+
     // PostgreSQL keeps microseconds of what it stores, so the end read back is this place's own within one of them.
     public static readonly TimeSpan Precision = TimeSpan.FromMicroseconds(1);
 
@@ -43,6 +47,12 @@ internal static class FailurePlaces
 
         // A member's lockout is always on, so its row has no column for it.
         var alwaysOn = context.Model.FindEntityType(typeof(TUser))?.FindProperty(nameof(IdentityUser<Guid>.LockoutEnabled)) is null;
+
+        // The last place of a user whose lockout is off starts the count again and sets no end, as Identity locks no such user.
+        DateTimeOffset? end = null;
+        Expression<Func<TUser, DateTimeOffset?>> lockoutEnd = alwaysOn
+            ? row => end
+            : row => row.LockoutEnabled ? end : row.LockoutEnd;
         for (var attempt = 0; attempt < Attempts; attempt++)
         {
             var now = UpToWholeMicroseconds(time.GetUtcNow());
@@ -61,16 +71,16 @@ internal static class FailurePlaces
                 return new FailurePlace(null);
             }
 
-            DateTimeOffset? end = time.GetUtcNow() + lockout.DefaultLockoutTimeSpan;
+            end = time.GetUtcNow() + lockout.DefaultLockoutTimeSpan;
             if (await free.Where(row => row.AccessFailedCount >= limit - 1).ExecuteUpdateAsync(
                     setters => setters
                         .SetProperty(row => row.AccessFailedCount, 0)
-                        .SetProperty(row => row.LockoutEnd, end)
+                        .SetProperty(row => row.LockoutEnd, lockoutEnd)
                         .SetProperty(row => row.ConcurrencyStamp, Guid.NewGuid().ToString()),
                     cancellationToken) == 1)
             {
                 await RefreshAsync(context, user, cancellationToken);
-                return new FailurePlace(end);
+                return new FailurePlace(alwaysOn || user.LockoutEnabled ? end : null);
             }
 
             if (!await RefreshAsync(context, user, cancellationToken) || (user.LockoutEnabled && user.LockoutEnd >= time.GetUtcNow()))
@@ -79,7 +89,7 @@ internal static class FailurePlaces
             }
         }
 
-        return null;
+        return FailurePlace.NotTaken;
     }
 
     // A right password gives its place back. With reset, as at a sign-in that needs no second factor, the count starts
@@ -129,15 +139,23 @@ internal static class FailurePlaces
     private static DateTimeOffset UpToWholeMicroseconds(DateTimeOffset value) =>
         new(value.UtcTicks + ((TicksPerMicrosecond - (value.UtcTicks % TicksPerMicrosecond)) % TicksPerMicrosecond), TimeSpan.Zero);
 
-    // The caller's user with what is stored, tracked again if a failed save left it detached; false when it is gone.
-    private static async Task<bool> RefreshAsync<TUser>(DbContext context, TUser user, CancellationToken cancellationToken)
+    // The caller's user with what is stored, tracked again if a failed save left it detached; false when it is gone. When
+    // another instance of the user is tracked, that one is read again and the caller's takes its values.
+    internal static async Task<bool> RefreshAsync<TUser>(DbContext context, TUser user, CancellationToken cancellationToken)
         where TUser : IdentityUser<Guid>
     {
         var entry = context.Entry(user);
         if (entry.State == EntityState.Detached)
         {
-            if (context.ChangeTracker.Entries<TUser>().Any(tracked => tracked.Entity.Id == user.Id))
+            if (context.ChangeTracker.Entries<TUser>().FirstOrDefault(tracked => tracked.Entity.Id == user.Id) is { } tracked)
             {
+                await tracked.ReloadAsync(cancellationToken);
+                if (tracked.State == EntityState.Detached)
+                {
+                    return false;
+                }
+
+                entry.CurrentValues.SetValues(tracked.CurrentValues);
                 return true;
             }
 
@@ -159,15 +177,15 @@ internal static class CountedPasswordCheck
     {
         var places = (IFailurePlaces<TUser>)users;
         var place = await places.TakeFailurePlaceAsync(user);
-        if (place is null)
+        if (place is not { Taken: true })
         {
             _ = users.PasswordHasher.HashPassword(user, password);
-            return SignInResult.LockedOut;
+            return place is null ? SignInResult.LockedOut : SignInResult.Failed;
         }
 
         if (!await users.CheckPasswordAsync(user, password))
         {
-            return place.LockedUntil is not null || await users.IsLockedOutAsync(user) ? SignInResult.LockedOut : SignInResult.Failed;
+            return await users.IsLockedOutAsync(user) ? SignInResult.LockedOut : SignInResult.Failed;
         }
 
         await places.GiveBackFailurePlaceAsync(user, place, await resetsCount());

@@ -241,7 +241,7 @@ internal sealed class MemberManager : UserManager<CmsMember>, IFailurePlaces<Cms
         }
 
         var place = await MemberStore.TakeFailurePlaceAsync(user, Options.Lockout, CancellationToken);
-        if (place is null)
+        if (place is not { Taken: true })
         {
             return IdentityResult.Failed(ErrorDescriber.PasswordMismatch());
         }
