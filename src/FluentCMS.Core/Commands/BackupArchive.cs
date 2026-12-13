@@ -162,6 +162,8 @@ internal static class BackupArchive
 }
 
 // backup.json. MediaStorage is the storage of new uploads, so a restore can say when the files are elsewhere.
+// IncompleteOriginals are the local originals the database names that a backup with --allow-incomplete-media left out,
+// missing or changed, so a restore can say which; an older backup has none.
 internal sealed record BackupManifest(
     int FormatVersion,
     string FluentCmsVersion,
@@ -170,6 +172,7 @@ internal sealed record BackupManifest(
     IReadOnlyList<BackupStream> Migrations,
     DateTimeOffset CreatedAt,
     string? MediaStorage,
-    int MediaFiles);
+    int MediaFiles,
+    IReadOnlyList<string>? IncompleteOriginals = null);
 
 internal sealed record BackupStream(string Name, IReadOnlyList<string> Applied);

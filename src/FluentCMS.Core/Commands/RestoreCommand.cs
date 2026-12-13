@@ -19,6 +19,8 @@ internal sealed class RestoreCommand : HostCommand
     public const string Force = "--force";
     public const string AllowSchemaMismatch = "--allow-schema-mismatch";
 
+    private const int ListedIncompleteOriginals = 10;
+
     public override string Name => "restore";
 
     public override string Description => "Restores a backup of 'fluentcms backup' into a host on SQLite that is stopped: the database and the local media files.";
@@ -150,6 +152,14 @@ internal sealed class RestoreCommand : HostCommand
                 await context.Output.WriteLineAsync(targets.Count == 0
                     ? $"Restored {databasePath} from the backup of {manifest.CreatedAt.ToString("u", CultureInfo.InvariantCulture)}."
                     : $"Restored {databasePath} and {(targets.Count == 1 ? "1 media file" : $"{targets.Count} media files")} into {root!.FullName} from the backup of {manifest.CreatedAt.ToString("u", CultureInfo.InvariantCulture)}.");
+                if (manifest.IncompleteOriginals is { Count: > 0 } incomplete)
+                {
+                    var listed = string.Join(", ", incomplete.Take(ListedIncompleteOriginals).Select(key => $"'{PrintableText.Escape(key)}'"));
+                    var more = incomplete.Count > ListedIncompleteOriginals ? $" and {incomplete.Count - ListedIncompleteOriginals} more" : "";
+                    await context.Error.WriteLineAsync(
+                        $"{TransferCommandErrorCodes.IncompleteBackupMedia}: warning: the backup was written with {BackupCommand.AllowIncompleteMedia} and lacks the local originals {listed}{more}, missing or changed when it was taken; the assets of the database that name them have no file.");
+                }
+
                 if (manifest.MediaStorage is { } storage && storage != BackupArchive.LocalStorage)
                 {
                     await context.Output.WriteLineAsync($"The backup was taken with new uploads going to the {storage} storage; its files are not in the backup.");
