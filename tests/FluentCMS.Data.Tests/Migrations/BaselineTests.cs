@@ -50,6 +50,10 @@ public sealed partial class BaselineTests : IDisposable
     private static readonly string[] TablesAddedToTheBaseline = ["cms_default_grant", "cms_user_preference", "cms_plugin_store"];
     private static readonly (string Table, string Column)[] ColumnsAddedToTheBaseline = [("cms_version", "author_kind"), ("cms_version", "author_name"), ("cms_media_asset", "owns_file"), ("cms_media_asset", "version"), ("cms_webhooks_subscription", "version"), ("cms_mcp_instruction", "version"), ("cms_mcp_prompt", "version"), ("cms_search_entry", "field"), ("cms_ai_usage", "principal_name"), ("cms_signing_key", "sequence"), ("cms_signing_key", "active_from"), ("cms_signing_key", "retired_at")];
 
+    // What a migration after the baseline adds, which the chain never made: the baselines shipped in 1.0.0, and a change of a
+    // model since is a migration of its own.
+    private static readonly (string Table, string Column)[] ColumnsAddedAfterTheBaseline = [("cms_search_entry", "version")];
+
     // Indexes added the same way, by the prefix of their catalog lines.
     private static readonly string[] IndexesAddedToTheBaseline = ["index:cms_media_asset.ix_cms_media_asset_site_owns_file:", "index:cms_webhooks_delivery.ix_cms_webhooks_delivery_queued:", "index:cms_job.ix_cms_job_status_completed:", "index:cms_outbox.ix_cms_outbox_failed:", "index:cms_outbox.ix_cms_outbox_handler_pending:", "index:cms_outbox.ix_cms_outbox_failed_available_at:", "index:cms_outbox.ix_cms_outbox_failed_handler:", "index:cms_signing_key.uq_cms_signing_key_use_sequence:"];
 
@@ -166,8 +170,8 @@ public sealed partial class BaselineTests : IDisposable
         using (var host = baseline.CreateHost(ArticleSchemas.Titled, Production, configure: cms => Array.ForEach(Streams, stream => stream.Add(cms))))
         {
             var applied = await host.Services.GetRequiredService<MigrationRunner>().MigrateAsync(Token);
-            applied.Select(migration => migration.Stream).ShouldBe(Streams.Select(stream => stream.Stream));
-            applied.ShouldAllBe(migration => migration.Id.EndsWith("_Initial", StringComparison.Ordinal));
+            applied.Select(migration => migration.Stream).Distinct().ShouldBe(Streams.Select(stream => stream.Stream));
+            applied.DistinctBy(migration => migration.Stream).ShouldAllBe(migration => migration.Id.EndsWith("_Initial", StringComparison.Ordinal));
         }
 
         var chain = WithoutWhatTheModelDoesNotSay(DatabaseCatalog.Of(_database, historyRows: false));
@@ -566,7 +570,8 @@ public sealed partial class BaselineTests : IDisposable
             catalog.Any(line => line.StartsWith("table:", StringComparison.Ordinal) && OfTable(line, table)).ShouldBeTrue(table);
         }
 
-        foreach (var (table, column) in ColumnsAddedToTheBaseline)
+        var columns = ColumnsAddedToTheBaseline.Concat(ColumnsAddedAfterTheBaseline).ToList();
+        foreach (var (table, column) in columns)
         {
             catalog.Any(line => OfColumn(line, table, column)).ShouldBeTrue($"{table}.{column}");
         }
@@ -581,7 +586,7 @@ public sealed partial class BaselineTests : IDisposable
             Normalized(catalog.Single(line => line.StartsWith(index, StringComparison.Ordinal))).ShouldBe(index + expected, index);
         }
 
-        return [.. catalog.Where(line => !TablesAddedToTheBaseline.Any(table => OfTable(line, table)) && !ColumnsAddedToTheBaseline.Any(added => OfColumn(line, added.Table, added.Column)) && !IndexesAddedToTheBaseline.Any(added => line.StartsWith(added, StringComparison.Ordinal)) && !IndexesChangedInTheBaseline.Any(changed => line.StartsWith(changed.Index, StringComparison.Ordinal)))];
+        return [.. catalog.Where(line => !TablesAddedToTheBaseline.Any(table => OfTable(line, table)) && !columns.Any(added => OfColumn(line, added.Table, added.Column)) && !IndexesAddedToTheBaseline.Any(added => line.StartsWith(added, StringComparison.Ordinal)) && !IndexesChangedInTheBaseline.Any(changed => line.StartsWith(changed.Index, StringComparison.Ordinal)))];
 
         static bool OfTable(string line, string table)
         {

@@ -13,7 +13,7 @@ internal sealed class SearchEventHandler<TEvent>(SearchIndexer indexer) : IOutbo
     {
         if (message is EntryTrashedEvent or EntryPurgedEvent)
         {
-            await indexer.RemoveAsync(message.Type, message.EntryId, message.Locale, message.Source.SiteId, cancellationToken);
+            await indexer.RemoveAsync(message.Type, message.EntryId, message.Locale, message.Version, message.Source.SiteId, cancellationToken);
         }
         else
         {

@@ -29,11 +29,13 @@ The text is folded the same way for every database: lower case, the accents take
 | PostgreSQL | a GIN index over `to_tsvector('simple', text)` |
 | SQL Server | none: `LIKE '%word%'` over the text, one scan per word over the rows of the searched fields, a row per entry and searchable field, which reads every row of the type, locale and state. A full-text catalogue is not used, so the plugin runs on every edition and on Azure SQL; with a large index, search on PostgreSQL or SQLite is faster |
 
-The tables are the stream `cms_search__migrations`, one migration, the baseline `Initial`, in a set per provider. The FTS5 table and the GIN index are written by hand into the SQLite and PostgreSQL migrations.
+The tables are the stream `cms_search__migrations`, in a set per provider: the baseline `Initial`, and `AddEntryVersion`, which adds the column `version` with 0 for the rows already there, so the first write of an entry after the upgrade replaces them. The FTS5 table and the GIN index are written by hand into the SQLite and PostgreSQL migrations.
 
 ## Keeping the index current
 
 The outbox handlers of the entry events (a draft saved, published, unpublished, a draft discarded, a version restored, trashed, restored and purged) read the entry again through the content service and write its rows, one for each locale, state and searchable field. So a change is found once its events are delivered, a moment after the write, and a delivery that fails is tried again by the outbox. An import and a seed raise the same events. A delete or a purge removes every row of the entry, in every locale, whatever the site allows, so `q=` on the trash list finds nothing. A restore writes the rows again in the locales the restoring site allows; the other locales of a global entry come back when a site that allows them rebuilds, or when the entry changes there. The rows of a site go with the site.
+
+Each row keeps the version of the entry it was read at: the draft's for a draft, the published version's for a published one. A write older than what the index holds is skipped, so a late or reordered delivery, or a rebuild that read an entry before a change that was indexed meanwhile, never puts older text back. A removal leaves a head row with the version it was made at, which an older write does not undo; a rebuild's write at the same version is skipped too, since a delete leaves the version as it was, while the events of a restore write the rows again. Two writers of the same entry that interleave fail on the version and the later one decides again.
 
 A delete or a purge made while the plugin is disabled in the site reaches no handler of the plugin, so the entry's rows stay until the plugin is enabled there again, whose rebuild removes them, or the site is deleted. They are never served: the site refuses `q=` meanwhile, and in another site the list keeps out an entry that is deleted or gone. The plugin hears nothing when it is disabled in a site, since core gives none of the site's events to a plugin disabled there, so it cannot remove the rows at that moment.
 
@@ -48,7 +50,7 @@ Content-Type: application/json
 { "type": "article" }
 ```
 
-needs `search.manage` in the site of the request, answers `202` with `{ "jobId" }` and queues the job `search.rebuild` for that site, which `fluentcms jobs list` shows. Without a body, or without `type`, it rebuilds every type with a searchable field. The job reads the entries of the site and of the global types, the drafts and the published versions, a page at a time, writes what differs and removes the rows of entries that no longer exist. A second run writes nothing, and an attempt that fails starts again. A type that is unknown is `FCMS1701` (422), and one without a searchable field `FCMS1700`.
+needs `search.manage` in the site of the request, answers `202` with `{ "jobId" }` and queues the job `search.rebuild` for that site, which `fluentcms jobs list` shows. Without a body, or without `type`, it rebuilds every type with a searchable field. The job reads the entries of the site and of the global types, the drafts and the published versions, a page at a time, writes what differs and removes the rows of entries that no longer exist. A second run writes nothing, and an attempt that fails starts again. It runs beside the outbox handlers, and what it read is written only if the index holds nothing newer of the entry. A type that is unknown is `FCMS1701` (422), and one without a searchable field `FCMS1700`.
 
 Run it once:
 
