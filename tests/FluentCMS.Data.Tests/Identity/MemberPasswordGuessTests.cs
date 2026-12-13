@@ -110,12 +110,14 @@ public sealed class MemberPasswordGuessTests : IDisposable
         (await MembersAsync(async members => await members.CheckPasswordAsync((await members.FindByIdAsync(member.Id.ToString("D")))!, NewPassword))).ShouldBeTrue();
     }
 
-    // A member deactivated while its right password is checked: the change's save loses to the deactivation and reloads the
-    // member, which then changes no password (#3609).
+    // A member deactivated while its right password, on the last place, is checked: the change's save loses to the
+    // deactivation and reloads the member, which then changes no password (#3609). The right password gives its place
+    // back and lifts the lockout that place set.
     [Fact]
     public async Task APasswordChangeThatLostItsSaveToADeactivationChangesNothing()
     {
         var member = await CreateMemberAsync();
+        await GuessWrongAsync(member, Limit - 1);
         var deactivated = 0;
         _hasher.BeforeCheck = provided =>
         {
@@ -132,6 +134,26 @@ public sealed class MemberPasswordGuessTests : IDisposable
         result.Errors.ShouldHaveSingleItem().Code.ShouldBe(nameof(IdentityErrorDescriber.ConcurrencyFailure));
         var stored = await StoredAsync(member.Id);
         stored.DeactivatedAt.ShouldNotBeNull();
+        (stored.AccessFailedCount, stored.LockoutEnd).ShouldBe((0, null));
+        (await MembersAsync(members => members.CheckPasswordAsync(stored, Password))).ShouldBeTrue();
+    }
+
+    // A right password on the last place whose save is refused for another reason than a lost race, here by the member's
+    // validator, on a display name stored before the validator refused it: the refusal is answered, nothing of the change
+    // is stored, and the place is given back with its lockout.
+    [Fact]
+    public async Task APasswordChangeWhoseSaveIsRefusedOtherwiseGivesItsPlaceBack()
+    {
+        const string Refused = "Mia\u0001";
+        var member = await CreateMemberAsync();
+        await GuessWrongAsync(member, Limit - 1);
+        _fixture.Read(context => context.Set<CmsMember>().Where(row => row.Id == member.Id).ExecuteUpdate(setters => setters.SetProperty(row => row.DisplayName, Refused)));
+
+        var result = await MembersAsync(async members => await members.ChangePasswordAsync((await members.FindByIdAsync(member.Id.ToString("D")))!, Password, NewPassword));
+
+        result.Errors.ShouldHaveSingleItem().Code.ShouldBe(MemberValidator.InvalidDisplayName);
+        var stored = await StoredAsync(member.Id);
+        (stored.AccessFailedCount, stored.LockoutEnd, stored.DisplayName).ShouldBe((0, null, Refused));
         (await MembersAsync(members => members.CheckPasswordAsync(stored, Password))).ShouldBeTrue();
     }
 
@@ -260,6 +282,15 @@ public sealed class MemberPasswordGuessTests : IDisposable
         (stored.AccessFailedCount, stored.LockoutEnd).ShouldBe((0, null));
         (await MembersAsync(members => members.IsLockedOutAsync(stored))).ShouldBeFalse();
         (await MembersAsync(members => members.CheckPasswordAsync(stored, Password))).ShouldBeTrue();
+    }
+
+    private async Task GuessWrongAsync(CmsMember member, int times)
+    {
+        for (var guess = 0; guess < times; guess++)
+        {
+            (await MembersAsync(async members => await members.ChangePasswordAsync((await members.FindByIdAsync(member.Id.ToString("D")))!, $"wrong-{guess}", NewPassword)))
+                .Errors.ShouldHaveSingleItem().Code.ShouldBe(nameof(IdentityErrorDescriber.PasswordMismatch));
+        }
     }
 
     private Task<T> MembersAsync<T>(Func<MemberManager, Task<T>> work) =>

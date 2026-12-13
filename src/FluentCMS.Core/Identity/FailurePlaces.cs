@@ -139,8 +139,9 @@ internal static class FailurePlaces
     private static DateTimeOffset UpToWholeMicroseconds(DateTimeOffset value) =>
         new(value.UtcTicks + ((TicksPerMicrosecond - (value.UtcTicks % TicksPerMicrosecond)) % TicksPerMicrosecond), TimeSpan.Zero);
 
-    // The caller's user with what is stored, tracked again if a failed save left it detached; false when it is gone. When
-    // another instance of the user is tracked, that one is read again and the caller's takes its values.
+    // The caller's user with what is stored, tracked again if a failed save left it detached; false when it is gone. Another
+    // instance of the user that the context tracks then is detached, with any change of it unsaved, so that the caller's
+    // own can be saved later.
     internal static async Task<bool> RefreshAsync<TUser>(DbContext context, TUser user, CancellationToken cancellationToken)
         where TUser : IdentityUser<Guid>
     {
@@ -149,17 +150,10 @@ internal static class FailurePlaces
         {
             if (context.ChangeTracker.Entries<TUser>().FirstOrDefault(tracked => tracked.Entity.Id == user.Id) is { } tracked)
             {
-                await tracked.ReloadAsync(cancellationToken);
-                if (tracked.State == EntityState.Detached)
-                {
-                    return false;
-                }
-
-                entry.CurrentValues.SetValues(tracked.CurrentValues);
-                return true;
+                tracked.State = EntityState.Detached;
             }
 
-            context.Attach(user);
+            entry = context.Attach(user);
         }
 
         await entry.ReloadAsync(cancellationToken);

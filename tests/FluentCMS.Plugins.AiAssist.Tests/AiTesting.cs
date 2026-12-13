@@ -51,7 +51,7 @@ public sealed class AiHost : IAsyncDisposable
     internal AiHost(bool scripted, Action<AiOptions>? configure = null, LogLevel minimumLevel = LogLevel.Information)
     {
         Host = new FluentCmsTestHost()
-            .WithContentTypes<Article>()
+            .WithContentTypes<Article, Notice>()
             .WithServices(services =>
             {
                 services.AddSingleton(Chat);
@@ -264,6 +264,12 @@ internal static class AiTesting
     {
         var path = "/api/management/v1/content/article" + (locale is null ? "" : $"?locale={locale}");
         using var response = await client.PostAsJsonAsync(new Uri(path, UriKind.Relative), fields, Token);
+        return Guid.Parse((await JsonAsync(response, HttpStatusCode.Created))["id"]!.GetValue<string>());
+    }
+
+    public static async Task<Guid> NoticeAsync(HttpClient client, object fields)
+    {
+        using var response = await client.PostAsJsonAsync(new Uri("/api/management/v1/content/notice", UriKind.Relative), fields, Token);
         return Guid.Parse((await JsonAsync(response, HttpStatusCode.Created))["id"]!.GetValue<string>());
     }
 

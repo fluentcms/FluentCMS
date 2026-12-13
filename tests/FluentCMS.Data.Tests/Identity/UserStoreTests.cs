@@ -740,7 +740,8 @@ public sealed class UserStoreTests : IDisposable
     // is never checked: it ends with the concurrency failure after the same saves whether it was right or wrong. A guess
     // that holds its place hashes the new password and is checked, once each: a wrong one is answered then, and a right one
     // keeps the hash for every try of its save, which lost to no other password, and when they run out it is answered as a
-    // wrong one, its place counted. The answers, the saves and the work are the same (#3447, #3601).
+    // wrong one. The answers and the work are the same (#3447, #3601); the right one then gives its place back, in one more
+    // save, which here goes through (decision record 0012).
     [Fact]
     public async Task AChangeWhoseSavesKeepLosingAnswersTheSameForARightAndAWrongPassword()
     {
@@ -753,10 +754,10 @@ public sealed class UserStoreTests : IDisposable
         });
         var user = await fixture.CreateUserAsync("ann");
         var tries = 2 * new AdminUserOptions().Lockout.MaxFailedAccessAttempts;
-        async Task<(string Code, int Saves, int Checks, int Hashes)> ChangeAsync(string current, int passing)
+        async Task<(string Code, int Saves, int Checks, int Hashes)> ChangeAsync(string current, int passing, int lost = int.MaxValue)
         {
             hasher.Clear();
-            losing.Arm(passing);
+            losing.Arm(passing, lost);
             var result = await fixture.UsersAsync(async users => await users.ChangePasswordAsync((await users.FindByIdAsync(user.Id.ToString("D")))!, current, "Another-horse-2"));
             return (result.Errors.ShouldHaveSingleItem().Code, losing.Disarm(), hasher.Verified.Count, hasher.Hashed);
         }
@@ -766,15 +767,73 @@ public sealed class UserStoreTests : IDisposable
         right.ShouldBe((nameof(IdentityErrorDescriber.ConcurrencyFailure), tries, 0, 0));
         wrong.ShouldBe(right);
 
-        right = await ChangeAsync(Password, passing: 1);
-        wrong = await ChangeAsync("wrong", passing: 1);
-        right.ShouldBe((nameof(IdentityErrorDescriber.PasswordMismatch), 1 + tries, 1, 1));
-        wrong.ShouldBe(right);
+        right = await ChangeAsync(Password, passing: 1, lost: tries);
+        (await fixture.UsersAsync(async users => await users.GetAuthenticationTokenAsync((await users.FindByIdAsync(user.Id.ToString("D")))!, "[AspNetUserStore]", "SignedInFailures"))).ShouldBeNull();
+        wrong = await ChangeAsync("wrong", passing: 1, lost: tries);
+        right.ShouldBe((nameof(IdentityErrorDescriber.PasswordMismatch), 2 + tries, 1, 1));
+        wrong.ShouldBe((nameof(IdentityErrorDescriber.PasswordMismatch), 1 + tries, 1, 1));
 
         var stored = await fixture.FindAsync(user.Id);
         stored.AccessFailedCount.ShouldBe(0);
-        (await fixture.UsersAsync(users => users.GetAuthenticationTokenAsync(stored, "[AspNetUserStore]", "SignedInFailures"))).ShouldBe("2:");
+        (await fixture.UsersAsync(users => users.GetAuthenticationTokenAsync(stored, "[AspNetUserStore]", "SignedInFailures"))).ShouldBe("1:");
         (await fixture.UsersAsync(users => users.CheckPasswordAsync(stored, Password))).ShouldBeTrue();
+    }
+
+    // A right current password on the last place of the sessions' count, whose saves keep losing: it is answered as a wrong
+    // one and gives its place back, so that it keeps the sessions out of nothing, where it stayed counted.
+    [Fact]
+    public async Task ARightCurrentPasswordWhoseSavesKeepLosingGivesItsPlaceBack()
+    {
+        var losing = new LosingSaves();
+        using var fixture = new IdentityFixture(cms => cms.Services.ConfigureDbContext<SystemDbContext>(options => options.AddInterceptors(losing)));
+        var user = await fixture.CreateUserAsync("ann");
+        var limit = new AdminUserOptions().Lockout.MaxFailedAccessAttempts;
+        Task<T> AsAnnAsync<T>(Func<CmsUserManager, CmsUser, Task<T>> work) =>
+            fixture.UsersAsync(async users => await work(users, (await users.FindByIdAsync(user.Id.ToString("D")))!));
+        for (var guess = 0; guess < limit - 1; guess++)
+        {
+            (await AsAnnAsync((users, ann) => users.ChangePasswordAsync(ann, $"wrong-{guess}", "Another-horse-2"))).Errors.ShouldHaveSingleItem().Code.ShouldBe(nameof(IdentityErrorDescriber.PasswordMismatch));
+        }
+
+        losing.Arm(passing: 1, losing: 2 * limit);
+        var result = await AsAnnAsync((users, ann) => users.ChangePasswordAsync(ann, Password, "Another-horse-2"));
+        var saves = losing.Disarm();
+
+        result.Errors.ShouldHaveSingleItem().Code.ShouldBe(nameof(IdentityErrorDescriber.PasswordMismatch));
+        saves.ShouldBe(2 + (2 * limit));
+        (await AsAnnAsync((users, ann) => users.GetAuthenticationTokenAsync(ann, "[AspNetUserStore]", "SignedInFailures"))).ShouldBeNull();
+        (await AsAnnAsync((users, ann) => users.IsSignedInLockedOutAsync(ann))).ShouldBeFalse();
+        (await AsAnnAsync((users, ann) => users.CheckPasswordAsync(ann, Password))).ShouldBeTrue();
+    }
+
+    // The same, with another request taking the last place of the sessions' count while the right password is checked: the
+    // right one gives back its own place only, and the sessions stay out until the other's lockout ends.
+    [Fact]
+    public async Task ARightCurrentPasswordWhoseSavesKeepLosingKeepsALockoutAnotherRequestSet()
+    {
+        var losing = new LosingSaves();
+        var hasher = new CountingHasher();
+        using var fixture = new IdentityFixture(cms =>
+        {
+            cms.Services.AddSingleton<IPasswordHasher<CmsUser>>(hasher);
+            cms.Services.ConfigureDbContext<SystemDbContext>(options => options.AddInterceptors(losing));
+        });
+        var user = await fixture.CreateUserAsync("ann");
+        var limit = new AdminUserOptions().Lockout.MaxFailedAccessAttempts;
+        var other = $"0:{(fixture.Clock.GetUtcNow() + TimeSpan.FromHours(1)).ToUnixTimeSeconds()}";
+        Task<T> AsAnnAsync<T>(Func<CmsUserManager, CmsUser, Task<T>> work) =>
+            fixture.UsersAsync(async users => await work(users, (await users.FindByIdAsync(user.Id.ToString("D")))!));
+
+        losing.Arm(passing: 1, losing: 2 * limit);
+        hasher.AfterNextCheck(() => fixture.Read(context => context.Set<IdentityUserToken<Guid>>()
+            .Where(row => row.UserId == user.Id && row.LoginProvider == "[AspNetUserStore]" && row.Name == "SignedInFailures")
+            .ExecuteUpdate(setters => setters.SetProperty(row => row.Value, other))));
+        var result = await AsAnnAsync((users, ann) => users.ChangePasswordAsync(ann, Password, "Another-horse-2"));
+        losing.Disarm();
+
+        result.Errors.ShouldHaveSingleItem().Code.ShouldBe(nameof(IdentityErrorDescriber.PasswordMismatch));
+        (await AsAnnAsync((users, ann) => users.GetAuthenticationTokenAsync(ann, "[AspNetUserStore]", "SignedInFailures"))).ShouldBe(other);
+        (await AsAnnAsync((users, ann) => users.IsSignedInLockedOutAsync(ann))).ShouldBeTrue();
     }
 
     // A right and a wrong current password each make the same key derivations, one hash of the new password and one check,
@@ -1431,12 +1490,14 @@ public sealed class UserStoreTests : IDisposable
     {
         private int _armed;
         private int _passing;
+        private int _losing;
         private int _saves;
 
-        // The first saves, as many as passing, go through.
-        public void Arm(int passing = 0)
+        // The first saves, as many as passing, go through, then as many as losing lose, and those after go through.
+        public void Arm(int passing = 0, int losing = int.MaxValue)
         {
             Volatile.Write(ref _passing, passing);
+            Volatile.Write(ref _losing, losing);
             Volatile.Write(ref _armed, 1);
         }
 
@@ -1455,7 +1516,9 @@ public sealed class UserStoreTests : IDisposable
             {
                 foreach (var entry in eventData.Context!.ChangeTracker.Entries<CmsUser>().Where(entry => entry.State == EntityState.Modified))
                 {
-                    if (Interlocked.Increment(ref _saves) > Volatile.Read(ref _passing))
+                    var save = Interlocked.Increment(ref _saves);
+                    var passing = Volatile.Read(ref _passing);
+                    if (save > passing && save - passing <= Volatile.Read(ref _losing))
                     {
                         entry.Property(user => user.ConcurrencyStamp).OriginalValue = "another-request";
                     }

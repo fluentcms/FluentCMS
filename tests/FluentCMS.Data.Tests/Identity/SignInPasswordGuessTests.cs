@@ -150,27 +150,83 @@ public sealed class SignInPasswordGuessTests : IDisposable
         Stored(member: false, id).ShouldBe((0, null));
     }
 
-    // Every update of the count misses, as when other requests change the row between the two of each try. The account is
-    // not locked out, so the answer is no lockout: the password is refused unchecked, and the next sign-in gets in (#4035).
+    // Other requests change the row for real before each update of the count, as a wrong password and a right one that
+    // starts the count again would between the two of each try: the first update finds the count at the last place, the
+    // second finds it started again. Every update runs and misses. The account is not locked out, so the answer is no
+    // lockout: the password is refused unchecked, and the next sign-in gets in (#4035).
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ACountThatKeepsMissingIsNotAnsweredAsALockout(bool member)
+    public async Task ACountWhoseRowKeepsChangingIsNotAnsweredAsALockout(bool member)
     {
-        var misses = new MissedCount();
-        UseFixture(cms => cms.Services.ConfigureDbContext<SystemDbContext>(options => options.AddInterceptors(misses)));
+        var changes = new ChangingRow();
+        UseFixture(cms => cms.Services.ConfigureDbContext<SystemDbContext>(options => options.AddInterceptors(changes)));
         var (id, _) = await CreateAsync(member);
+        var limit = Limit(member);
 
-        misses.Armed = true;
+        changes.BeforeUpdate = update => SetRow(member, id, update % 2 == 0 ? limit - 1 : 0, null);
         var answer = await SignInAsync(member, id, Password);
-        misses.Armed = false;
+        changes.BeforeUpdate = null;
 
         answer.Succeeded.ShouldBeFalse();
         answer.IsLockedOut.ShouldBeFalse();
-        misses.Missed.ShouldBe(6);
+        (changes.Updates, changes.Missed).ShouldBe((6, 6));
         Verified(member).ShouldBeEmpty();
         Stored(member, id).ShouldBe((0, null));
         (await SignInAsync(member, id, Password)).Succeeded.ShouldBeTrue();
+    }
+
+    // The first try misses as above; before the second, another request takes the last place and locks the account out.
+    // Both updates of that try miss, the row read again is locked out, and the password is refused unchecked as a lockout.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ARowFoundLockedOutOnALaterTryIsAnsweredAsALockout(bool member)
+    {
+        var changes = new ChangingRow();
+        UseFixture(cms => cms.Services.ConfigureDbContext<SystemDbContext>(options => options.AddInterceptors(changes)));
+        var (id, _) = await CreateAsync(member);
+        var limit = Limit(member);
+        var later = Start.AddHours(1);
+
+        changes.BeforeUpdate = update =>
+        {
+            switch (update)
+            {
+                case 0:
+                    SetRow(member, id, limit - 1, null);
+                    break;
+                case 1:
+                    SetRow(member, id, 0, null);
+                    break;
+                case 2:
+                    SetRow(member, id, 0, later);
+                    break;
+            }
+        };
+        var answer = await SignInAsync(member, id, Password);
+        changes.BeforeUpdate = null;
+
+        answer.IsLockedOut.ShouldBeTrue();
+        (changes.Updates, changes.Missed).ShouldBe((4, 4));
+        Verified(member).ShouldBeEmpty();
+        Stored(member, id).ShouldBe((0, later));
+    }
+
+    // A failure counted once it is checked, as a wrong recovery code is, of a user whose lockout is off: the count starts
+    // again at the limit and no lockout end is written, as for a password at sign-in (#4034).
+    [Fact]
+    public async Task FailuresCountedAfterTheCheckSetNoLockoutForAUserWhoseLockoutIsOff()
+    {
+        UseFixture(cms => cms.Users.Lockout.AllowedForNewUsers = false);
+        var (id, _) = await CreateAsync(member: false);
+        var limit = Limit(member: false);
+
+        for (var failure = 1; failure <= limit; failure++)
+        {
+            Succeeded(await _fixture.UsersAsync(async users => await users.AccessFailedAsync((await users.FindByIdAsync(id.ToString("D")))!)));
+            Stored(member: false, id).ShouldBe((failure % limit, null));
+        }
     }
 
     private static int Limit(bool member) => Lockout(member).MaxFailedAccessAttempts;
@@ -226,6 +282,17 @@ public sealed class SignInPasswordGuessTests : IDisposable
             : context.Set<CmsUser>().Where(row => row.Id == id).Select(row => new StoredLockout(row.AccessFailedCount, row.LockoutEnd)).Single());
         return (stored.Count, stored.End);
     }
+
+    // Another request's change of the count and the lockout end, with a new concurrency stamp.
+    private void SetRow(bool member, Guid id, int count, DateTimeOffset? end) => _fixture.Read(context => member
+        ? context.Set<CmsMember>().Where(row => row.Id == id).ExecuteUpdate(setters => setters
+            .SetProperty(row => row.AccessFailedCount, count)
+            .SetProperty(row => row.LockoutEnd, end)
+            .SetProperty(row => row.ConcurrencyStamp, Guid.NewGuid().ToString()))
+        : context.Set<CmsUser>().Where(row => row.Id == id).ExecuteUpdate(setters => setters
+            .SetProperty(row => row.AccessFailedCount, count)
+            .SetProperty(row => row.LockoutEnd, end)
+            .SetProperty(row => row.ConcurrencyStamp, Guid.NewGuid().ToString())));
 
     private void SetLockout(bool member, Guid id, DateTimeOffset end) => _fixture.Read(context => member
         ? context.Set<CmsMember>().Where(row => row.Id == id).ExecuteUpdate(setters => setters
@@ -288,33 +355,42 @@ public sealed class SignInPasswordGuessTests : IDisposable
         }
     }
 
-    // While armed, every update of the lockout's count is answered as if it found no row, without being run.
-    private sealed class MissedCount : DbCommandInterceptor
+    // While BeforeUpdate is set, it runs before each update of the lockout's count, with the number of that update from
+    // zero, and the updates that change no row are counted. Its own update is synchronous, so it is not one of them.
+    private sealed class ChangingRow : DbCommandInterceptor
     {
+        private int _updates;
         private int _missed;
 
-        public bool Armed { get; set; }
+        public Action<int>? BeforeUpdate { get; set; }
+
+        public int Updates => _updates;
 
         public int Missed => _missed;
 
-        public override InterceptionResult<int> NonQueryExecuting(DbCommand command, CommandEventData eventData, InterceptionResult<int> result) =>
-            Miss(command) ? InterceptionResult<int>.SuppressWithResult(0) : result;
-
-        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default) =>
-            ValueTask.FromResult(Miss(command) ? InterceptionResult<int>.SuppressWithResult(0) : result);
-
-        private bool Miss(DbCommand command)
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
         {
-            if (!Armed
-                || !command.CommandText.TrimStart().StartsWith("UPDATE", StringComparison.OrdinalIgnoreCase)
-                || !command.CommandText.Contains("access_failed_count", StringComparison.OrdinalIgnoreCase))
+            if (BeforeUpdate is { } change && IsCount(command))
             {
-                return false;
+                change(Interlocked.Increment(ref _updates) - 1);
             }
 
-            Interlocked.Increment(ref _missed);
-            return true;
+            return ValueTask.FromResult(result);
         }
+
+        public override ValueTask<int> NonQueryExecutedAsync(DbCommand command, CommandExecutedEventData eventData, int result, CancellationToken cancellationToken = default)
+        {
+            if (BeforeUpdate is not null && IsCount(command) && result == 0)
+            {
+                Interlocked.Increment(ref _missed);
+            }
+
+            return ValueTask.FromResult(result);
+        }
+
+        private static bool IsCount(DbCommand command) =>
+            command.CommandText.TrimStart().StartsWith("UPDATE", StringComparison.OrdinalIgnoreCase)
+            && command.CommandText.Contains("access_failed_count", StringComparison.OrdinalIgnoreCase);
     }
 
     // Lets the requests go on only once each has read the account, so that all of them read it as it was before any counted.

@@ -306,7 +306,7 @@ public sealed class CmsUserManager : UserManager<CmsUser>, IFailurePlaces<CmsUse
     }
 
     // A code takes its place in the count of codes before it is checked (TakePlaceAsync).
-    internal Task<IdentityResult> TakeCodePlaceAsync(CmsUser user) => TakePlaceAsync(user, CodeFailuresName);
+    internal async Task<IdentityResult> TakeCodePlaceAsync(CmsUser user) => (await TakePlaceAsync(user, CodeFailuresName)).Result;
 
     // A right code gives its place back and starts the count of codes again. It proves the second factor and not the
     // password, so the count of wrong passwords and the lockout stay.
@@ -363,7 +363,8 @@ public sealed class CmsUserManager : UserManager<CmsUser>, IFailurePlaces<CmsUse
     // nothing to guess, so nothing is counted. The new password is checked against the policy first, so that what the
     // policy answers never depends on the current one, and the current one is checked only once it holds a place in the
     // count (#3447). A right one then takes the new password in a save that gives its place back; one whose save keeps losing
-    // to other saves of the user is answered as a wrong one would be, and its place stays counted.
+    // to other saves of the user is answered as a wrong one would be, and gives its place back all the same, so that it keeps
+    // no session out, as a member's does (decision record 0012).
     public override async Task<IdentityResult> ChangePasswordAsync(CmsUser user, string currentPassword, string newPassword)
     {
         ThrowIfDisposed();
@@ -381,7 +382,7 @@ public sealed class CmsUserManager : UserManager<CmsUser>, IFailurePlaces<CmsUse
             return IdentityResult.Failed(ErrorDescriber.PasswordMismatch());
         }
 
-        var place = await TakePlaceAsync(user, PasswordFailuresName);
+        var (place, lockedUntil) = await TakePlaceAsync(user, PasswordFailuresName);
         if (!place.Succeeded)
         {
             return place;
@@ -413,6 +414,7 @@ public sealed class CmsUserManager : UserManager<CmsUser>, IFailurePlaces<CmsUse
             }
         }
 
+        await GiveBackPasswordPlaceAsync(user, lockedUntil);
         return IdentityResult.Failed(ErrorDescriber.PasswordMismatch());
     }
 
@@ -487,27 +489,55 @@ public sealed class CmsUserManager : UserManager<CmsUser>, IFailurePlaces<CmsUse
     // depends on a guess never comes before the save that counted it (#3447). The place that reaches the limit keeps the
     // sessions out from then on: a request that finds them kept out is refused with its guess unchecked. A save that loses
     // to another save of the user is made again on what is stored then; one whose tries run out answers the concurrency
-    // failure, with its guess unchecked too.
-    private Task<IdentityResult> TakePlaceAsync(CmsUser user, string name) => RetryingAsync(user, async () =>
+    // failure, with its guess unchecked too. LockedUntil is the end of the lockout this place set, when it was the last one.
+    private async Task<(IdentityResult Result, DateTimeOffset? LockedUntil)> TakePlaceAsync(CmsUser user, string name)
     {
-        if (await IsSignedInLockedOutAsync(user))
+        DateTimeOffset? lockedUntil = null;
+        var result = await RetryingAsync(user, async () =>
         {
-            return IdentityResult.Failed(new IdentityError { Code = LockedOutCode, Description = "The account is locked out for now; try again later." });
-        }
+            lockedUntil = null;
+            if (await IsSignedInLockedOutAsync(user))
+            {
+                return IdentityResult.Failed(new IdentityError { Code = LockedOutCode, Description = "The account is locked out for now; try again later." });
+            }
 
-        if (!SupportsUserLockout || Store is not IUserAuthenticationTokenStore<CmsUser> tokens)
+            if (!SupportsUserLockout || Store is not IUserAuthenticationTokenStore<CmsUser> tokens)
+            {
+                return IdentityResult.Success;
+            }
+
+            var (count, until) = await SignedInFailuresAsync(user, name);
+            if (++count >= Options.Lockout.MaxFailedAccessAttempts)
+            {
+                (count, until) = (0, _time.GetUtcNow() + Options.Lockout.DefaultLockoutTimeSpan);
+                lockedUntil = until;
+            }
+
+            var value = string.Create(CultureInfo.InvariantCulture, $"{count}:{until?.ToUnixTimeSeconds()}");
+            await tokens.SetTokenAsync(user, StoreProvider, name, value, CancellationToken);
+            return await UpdateUserAsync(user);
+        });
+
+        return (result, lockedUntil);
+    }
+
+    // A right current password whose save never went through starts the count of passwords again, as its save would have,
+    // and lifts the lockout of the sessions its own place set, but not one another request set since. A give-back that
+    // fails leaves the place counted.
+    private Task<IdentityResult> GiveBackPasswordPlaceAsync(CmsUser user, DateTimeOffset? lockedUntil) => RetryingAsync(user, async () =>
+    {
+        if (Store is not IUserAuthenticationTokenStore<CmsUser> tokens || await tokens.GetTokenAsync(user, StoreProvider, PasswordFailuresName, CancellationToken) is null)
         {
             return IdentityResult.Success;
         }
 
-        var (count, until) = await SignedInFailuresAsync(user, name);
-        if (++count >= Options.Lockout.MaxFailedAccessAttempts)
+        var (_, until) = await SignedInFailuresAsync(user, PasswordFailuresName);
+        if (until >= _time.GetUtcNow() && until?.ToUnixTimeSeconds() != lockedUntil?.ToUnixTimeSeconds())
         {
-            (count, until) = (0, _time.GetUtcNow() + Options.Lockout.DefaultLockoutTimeSpan);
+            return IdentityResult.Success;
         }
 
-        var value = string.Create(CultureInfo.InvariantCulture, $"{count}:{until?.ToUnixTimeSeconds()}");
-        await tokens.SetTokenAsync(user, StoreProvider, name, value, CancellationToken);
+        await tokens.RemoveTokenAsync(user, StoreProvider, PasswordFailuresName, CancellationToken);
         return await UpdateUserAsync(user);
     });
 
