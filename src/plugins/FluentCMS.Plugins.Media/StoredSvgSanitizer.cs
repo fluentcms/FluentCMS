@@ -55,7 +55,10 @@ internal sealed class StoredSvgSanitizer(
                     if (asset.Size > limit || bytes?.Length > limit)
                     {
                         over++;
-                        await error.WriteLineAsync($"Left {name}, of {asset.Size} bytes, as it is: it is over the site's maxSvgFileSize of {limit} bytes, so it was not parsed; raise the setting for the run, or replace or delete it by hand.");
+                        var reason = asset.Size > limit
+                            ? $"Left {name}, of {asset.Size} bytes, as it is: it is over the site's maxSvgFileSize of {limit} bytes"
+                            : $"Left {name} as it is: its stored file is larger than its recorded size of {asset.Size} bytes, at more than the site's maxSvgFileSize of {limit} bytes";
+                        await error.WriteLineAsync($"{reason}, so it was not parsed; raise the setting for the run, or replace or delete it by hand.");
                         continue;
                     }
 
