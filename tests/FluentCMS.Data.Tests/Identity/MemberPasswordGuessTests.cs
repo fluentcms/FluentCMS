@@ -20,13 +20,14 @@ public sealed class MemberPasswordGuessTests : IDisposable
 
     private readonly MemberHasher _hasher = new();
     private readonly LosingSaves _losing = new();
+    private readonly BeforeTransaction _before = new();
     private readonly IdentityFixture _fixture;
 
     public MemberPasswordGuessTests() =>
         _fixture = new IdentityFixture(cms =>
         {
             cms.Services.AddSingleton<IPasswordHasher<CmsMember>>(_hasher);
-            cms.Services.ConfigureDbContext<SystemDbContext>(options => options.AddInterceptors(_losing));
+            cms.Services.ConfigureDbContext<SystemDbContext>(options => options.AddInterceptors(_losing, _before));
         });
 
     public void Dispose() => _fixture.Dispose();
@@ -56,29 +57,24 @@ public sealed class MemberPasswordGuessTests : IDisposable
         (await MembersAsync(async members => await members.CheckPasswordAsync((await members.FindByIdAsync(member.Id.ToString("D")))!, Password))).ShouldBeTrue();
     }
 
-    // A right password sent with wrong ones read the member before any of them saved, and loses its save to the first wrong
-    // one. It is not answered with that failure, which would tell the sender it was right: it is counted again on what is
-    // stored and taken, and every wrong one is answered as wrong.
+    // On /me/change-password, a wrong password answered after a right one read the member and before it saved anything: the
+    // right one's count then loses its save to the wrong one's, is made again on what is stored, and the right one is
+    // taken. Before #3597 the right one was checked first and its save of the new password lost, answered as
+    // `MemberChanged`, which told the sender it was right. The next test loses the other save, that of the new password.
     [Fact]
-    public async Task ARightPasswordThatLostItsSaveToAWrongOneIsTakenOnItsNextTry()
+    public async Task ARightPasswordOfTheMemberApiWhoseCountLostToAWrongOneIsAnsweredAsRight()
     {
         var member = await CreateMemberAsync();
-        var gate = new Gate(Limit);
-        Task<string> GuessAsync(string current, Func<Task> after) => MembersAsync(async members =>
-        {
-            var mia = (await members.FindByIdAsync(member.Id.ToString("D")))!;
-            await gate.PassAsync();
-            await after().WaitAsync(TimeSpan.FromSeconds(20), Token);
-            var result = await members.ChangePasswordAsync(mia, current, NewPassword);
-            return result.Succeeded ? "" : result.Errors.ShouldHaveSingleItem().Code;
-        });
+        var wrong = "";
+        _before.Once(async () => wrong = await ChangeAsync(member, "wrong"));
 
-        List<Task<string>> wrong = [.. Enumerable.Range(0, Limit - 1).Select(index => GuessAsync($"wrong-{index}", () => Task.CompletedTask))];
-        var right = GuessAsync(Password, () => Task.WhenAny(wrong));
+        var right = await ChangeAsync(member, Password).WaitAsync(TimeSpan.FromMinutes(1), Token);
 
-        (await right.WaitAsync(TimeSpan.FromMinutes(1), Token)).ShouldBe("");
-        (await Task.WhenAll(wrong).WaitAsync(TimeSpan.FromMinutes(1), Token)).ShouldAllBe(code => code == nameof(IdentityErrorDescriber.PasswordMismatch));
-        (await MembersAsync(async members => await members.CheckPasswordAsync((await members.FindByIdAsync(member.Id.ToString("D")))!, NewPassword))).ShouldBeTrue();
+        wrong.ShouldBe(MemberErrorCodes.WrongPassword);
+        right.ShouldBe("");
+        var stored = await StoredAsync(member.Id);
+        stored.AccessFailedCount.ShouldBe(0);
+        (await MembersAsync(members => members.CheckPasswordAsync(stored, NewPassword))).ShouldBeTrue();
     }
 
     // On /me/change-password, a right password and a wrong one, whose check waits until the right one has read the member
@@ -103,22 +99,8 @@ public sealed class MemberPasswordGuessTests : IDisposable
                 checking.Task.Wait(TimeSpan.FromSeconds(20), Token);
             }
         };
-        Task<string> ChangeAsync(string current) => _fixture.WithAsync(async services =>
-        {
-            using var caller = MemberOperation.Begin(services.GetRequiredService<IOperationContextAccessor>(), member, services.GetRequiredService<TimeProvider>());
-            try
-            {
-                await services.GetRequiredService<MemberAccountService>().ChangePasswordAsync(current, NewPassword, Token);
-                return "";
-            }
-            catch (ValidationException refused)
-            {
-                return refused.Errors.ShouldHaveSingleItem().Code;
-            }
-        });
-
-        var right = Task.Run(() => ChangeAsync(Password), Token);
-        var wrong = Task.Run(() => ChangeAsync("wrong"), Token);
+        var right = Task.Run(() => ChangeAsync(member, Password), Token);
+        var wrong = Task.Run(() => ChangeAsync(member, "wrong"), Token);
         (await wrong.WaitAsync(TimeSpan.FromMinutes(1), Token)).ShouldBe(MemberErrorCodes.WrongPassword);
         answered.TrySetResult();
 
@@ -187,6 +169,42 @@ public sealed class MemberPasswordGuessTests : IDisposable
         (await MembersAsync(members => members.CheckPasswordAsync(stored, NewPassword))).ShouldBeTrue();
     }
 
+    // A right current password whose save of the new one lost to another save of the member: it is checked again only when
+    // that save changed the password, and then against the password it reloaded, so the old one is refused, as for admin
+    // users (UserStoreTests.ACurrentPasswordIsCheckedAgainOnlyWhenTheSaveLostToAnotherPassword).
+    [Fact]
+    public async Task ACurrentPasswordIsCheckedAgainOnlyWhenTheSaveLostToAnotherPassword()
+    {
+        var member = await CreateMemberAsync();
+        var original = (await StoredAsync(member.Id)).PasswordHash;
+        var operators = new PasswordHasher<CmsMember>().HashPassword(new CmsMember(), "Operator-horse-3");
+        async Task<(string Answer, int Checks, int Hashes)> AfterAnotherSaveAsync(string? hash)
+        {
+            _hasher.Clear();
+            var saved = 0;
+            _hasher.BeforeCheck = _ =>
+            {
+                if (Interlocked.Exchange(ref saved, 1) == 0)
+                {
+                    _fixture.Read(context => context.Set<CmsMember>().Where(row => row.Id == member.Id).ExecuteUpdate(setters => setters
+                        .SetProperty(row => row.PasswordHash, row => hash ?? row.PasswordHash)
+                        .SetProperty(row => row.ConcurrencyStamp, Guid.NewGuid().ToString())));
+                }
+            };
+            var result = await MembersAsync(async members => await members.ChangePasswordAsync((await members.FindByIdAsync(member.Id.ToString("D")))!, Password, NewPassword));
+            _hasher.BeforeCheck = null;
+            return (result.Succeeded ? "" : result.Errors.ShouldHaveSingleItem().Code, _hasher.Verified.Count, _hasher.Hashed);
+        }
+
+        (await AfterAnotherSaveAsync(null)).ShouldBe(("", 1, 1));
+        _fixture.Read(context => context.Set<CmsMember>().Where(row => row.Id == member.Id).ExecuteUpdate(setters => setters.SetProperty(row => row.PasswordHash, original)));
+        (await AfterAnotherSaveAsync(operators)).ShouldBe((nameof(IdentityErrorDescriber.PasswordMismatch), 2, 1));
+
+        var stored = await StoredAsync(member.Id);
+        stored.PasswordHash.ShouldBe(operators);
+        stored.AccessFailedCount.ShouldBe(1);
+    }
+
     // Saves that keep losing, as under a flood of other saves of the member. A guess whose count is never saved is never
     // checked: it ends with the concurrency failure after the same saves whether it was right or wrong. A guess that is
     // counted makes one hash and one check, right or wrong: a wrong one is answered then, and a right one checks again only
@@ -243,6 +261,21 @@ public sealed class MemberPasswordGuessTests : IDisposable
 
     private Task<T> MembersAsync<T>(Func<MemberManager, Task<T>> work) =>
         _fixture.WithAsync(services => work(services.GetRequiredService<MemberManager>()));
+
+    // A change of the member's password on /me/change-password, as the member: its error code, or empty when it was taken.
+    private Task<string> ChangeAsync(CmsMember member, string current) => _fixture.WithAsync(async services =>
+    {
+        using var caller = MemberOperation.Begin(services.GetRequiredService<IOperationContextAccessor>(), member, services.GetRequiredService<TimeProvider>());
+        try
+        {
+            await services.GetRequiredService<MemberAccountService>().ChangePasswordAsync(current, NewPassword, Token);
+            return "";
+        }
+        catch (ValidationException refused)
+        {
+            return refused.Errors.ShouldHaveSingleItem().Code;
+        }
+    });
 
     private Task<CmsMember> StoredAsync(Guid id) =>
         MembersAsync(async members => (await members.FindByIdAsync(id.ToString("D"))).ShouldNotBeNull());
@@ -348,6 +381,29 @@ public sealed class MemberPasswordGuessTests : IDisposable
             }
 
             return base.SavingChangesAsync(eventData, result, cancellationToken);
+        }
+    }
+
+    // Runs another request once, before the next transaction of the system database begins, so that its saves go through
+    // between what the request that begins it read and what it saves. The member's saves each run in a transaction.
+    private sealed class BeforeTransaction : Microsoft.EntityFrameworkCore.Diagnostics.DbTransactionInterceptor
+    {
+        private Func<Task>? _next;
+
+        public void Once(Func<Task> request) => Volatile.Write(ref _next, request);
+
+        public override async ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<System.Data.Common.DbTransaction>> TransactionStartingAsync(
+            System.Data.Common.DbConnection connection,
+            Microsoft.EntityFrameworkCore.Diagnostics.TransactionStartingEventData eventData,
+            Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<System.Data.Common.DbTransaction> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (Interlocked.Exchange(ref _next, null) is { } request)
+            {
+                await request();
+            }
+
+            return result;
         }
     }
 }
