@@ -19,10 +19,13 @@ public sealed class SqlServerSnapshotTests : IDisposable
 
     private string Admin => new SqlConnectionStringBuilder(_database.ConnectionString) { Pooling = false }.ToString();
 
+    private string Master => new SqlConnectionStringBuilder(Admin) { InitialCatalog = "master" }.ToString();
+
     private string Name => new SqlConnectionStringBuilder(_database.ConnectionString).InitialCatalog;
 
     // The database goes back on as the next test expects it. Doing so is best effort: a connection the test's ALTER ended can
-    // fail it, and the pool then drops a database whose options differ from the template's rather than hand it on.
+    // fail it, and the pool then drops a database whose options differ from the template's rather than hand it on. A login is
+    // the server's, which no drop of the database removes, so a failure to drop it fails the test.
     public void Dispose()
     {
         try
@@ -94,16 +97,22 @@ public sealed class SqlServerSnapshotTests : IDisposable
         {
             if (_login is not null)
             {
-                Run(Admin, $"DROP USER IF EXISTS [{_login}]; DROP LOGIN [{_login}];");
-            }
-
-            if (!IsOn())
-            {
-                SetSnapshot(true);
+                Run(Master, $"DROP LOGIN [{_login}]");
+                Run(Admin, $"DROP USER IF EXISTS [{_login}]");
             }
         }
-        catch (SqlException)
+        finally
         {
+            try
+            {
+                if (!IsOn())
+                {
+                    SetSnapshot(true);
+                }
+            }
+            catch (SqlException)
+            {
+            }
         }
     }
 

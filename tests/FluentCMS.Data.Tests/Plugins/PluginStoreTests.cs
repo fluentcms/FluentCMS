@@ -32,12 +32,7 @@ public sealed class PluginStoreTests : IDisposable
     {
         try
         {
-            _services = _database.CreateServices(configure: cms =>
-            {
-                cms.Services.AddSingleton<TimeProvider>(_clock);
-                cms.Services.ConfigureDbContext<SystemDbContext>(options => options.AddInterceptors(_statements));
-                cms.AddPlugin<StoreAlphaPlugin>().AddPlugin<StoreBetaPlugin>().AddPlugin<StoreTablePlugin>();
-            });
+            _services = CreateServices(withTable: false);
             using var scope = _services.CreateScope();
             _database.CreateSystemTables(scope.ServiceProvider.GetRequiredService<SystemDbContext>());
         }
@@ -345,7 +340,8 @@ public sealed class PluginStoreTests : IDisposable
     public async Task EveryMemberIsRefusedInsideATransactionOnAnyContextOfTheCaller(string held)
     {
         var version = (await Store<StoreAlphaPlugin>().TryAddAsync(Key, "before", Token)).ShouldNotBeNull().Version;
-        await using var scope = _services.CreateAsyncScope();
+        await using var withTable = held == "plugin" ? CreateServices(withTable: true) : null;
+        await using var scope = (withTable ?? _services).CreateAsyncScope();
         var services = scope.ServiceProvider;
         var store = services.GetRequiredService<IPluginStore<StoreAlphaPlugin>>();
         DbContext context = held switch
@@ -397,6 +393,18 @@ public sealed class PluginStoreTests : IDisposable
 
         (await store.TryAddAsync(Key, "after", Token)).ShouldNotBeNull();
     }
+
+    // StoreTablePlugin has a context of its own; only the case that holds a transaction on it registers it.
+    private ServiceProvider CreateServices(bool withTable) => _database.CreateServices(configure: cms =>
+    {
+        cms.Services.AddSingleton<TimeProvider>(_clock);
+        cms.Services.ConfigureDbContext<SystemDbContext>(options => options.AddInterceptors(_statements));
+        cms.AddPlugin<StoreAlphaPlugin>().AddPlugin<StoreBetaPlugin>();
+        if (withTable)
+        {
+            cms.AddPlugin<StoreTablePlugin>();
+        }
+    });
 
     private IPluginStore<TPlugin> Store<TPlugin>()
         where TPlugin : class, IPlugin

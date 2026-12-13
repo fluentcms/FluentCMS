@@ -50,7 +50,8 @@ public sealed partial class EndToEndHost : IAsyncLifetime
     private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory(RootPrefix);
     private readonly Dictionary<string, string?> _environment = [];
     private readonly ConcurrentDictionary<Type, Lazy<Task<Editor>>> _classEditors = new();
-    private readonly Lazy<Task<string>> _readerRole;
+    private readonly SemaphoreSlim _readerRoleGate = new(1, 1);
+    private string? _readerRole;
     private HostProcess? _host;
     private SmtpSink? _smtp;
     private AiProviderStub? _ai;
@@ -63,8 +64,6 @@ public sealed partial class EndToEndHost : IAsyncLifetime
 
     // The port of the static build's origin, which the host's settings name from the start, held until its server binds it.
     private TcpListener? _staticPort;
-
-    public EndToEndHost() => _readerRole = new(CreateReaderRoleAsync);
 
     public Uri Origin { get; private set; } = null!;
 
@@ -170,6 +169,7 @@ public sealed partial class EndToEndHost : IAsyncLifetime
             _ai?.Dispose();
             _certificates?.Server.Dispose();
             _stopping.Dispose();
+            _readerRoleGate.Dispose();
             TryDelete(_root);
         }
     }
@@ -361,10 +361,21 @@ public sealed partial class EndToEndHost : IAsyncLifetime
 
     // A client of the Delivery API with a delivery key of its own, which reads published content only, and with a role that
     // may read content and nothing else, so that a case sees what a narrow role is shown rather than a Super Admin. The role
-    // is made once for the host, so that the calls leave one role on it.
+    // is made once for the host, so that the calls leave one role on it; a creation that failed is not kept, and the next
+    // call tries again.
     public async Task<HttpClient> DeliveryClientAsync()
     {
-        var role = await _readerRole.Value;
+        string role;
+        await _readerRoleGate.WaitAsync(Token);
+        try
+        {
+            role = _readerRole ??= await CreateReaderRoleAsync();
+        }
+        finally
+        {
+            _readerRoleGate.Release();
+        }
+
         var key = (await CommandAsync(null, secretOutput: true, "apikey", "create", "--name", $"end-to-end-{Guid.NewGuid():N}", "--class", "delivery", "--role", role)).Trim();
         var client = Client();
         client.DefaultRequestHeaders.Add("X-Api-Key", key);
