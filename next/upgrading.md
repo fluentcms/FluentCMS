@@ -2,6 +2,7 @@
 
 Each release has notes that name what it changes and what breaks a plugin or a host built on the release before:
 
+- [1.1.0](releases/1.1.0.md)
 - [1.0.0](releases/1.0.0.md)
 - [1.0.0-preview.4](releases/1.0.0-preview.4.md)
 - [1.0.0-preview.3](releases/1.0.0-preview.3.md)
