@@ -122,7 +122,7 @@ else
                 <div>@L["ApiKeys.Confirm.RotateText"]</div>
                 <FlField Label="@L["ApiKeys.Key.Overlap"]" Help="@L["ApiKeys.Key.OverlapHelp"]" Error="@ApiKeyProblems.FieldError(problem, "overlapSeconds", L)" For="key-overlap">
                     <FlNumberInput TValue="decimal?" id="key-overlap" class="fl-input--short" Min="0" Disabled="@busy" Value="@overlapHours" ValueExpression="@(() => overlapHours)"
-                                   ValueChanged="@((decimal? value) => overlapHours = value)" />
+                                   ValueChanged="@((decimal? value) => overlapHours = value)" UpdateOnInput />
                 </FlField>
             </div>
         </ChildContent>
