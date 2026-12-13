@@ -5,6 +5,8 @@ using Bunit;
 using FluentCMS.Admin.Administration.Account;
 using FluentCMS.Admin.Authentication;
 using FluentCMS.Admin.Interop;
+using FluentCMS.Admin.Tests.Authentication;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
@@ -193,7 +195,9 @@ public sealed class AccountTwoFactorTests : AccountTestContext
     public async Task TheReturnFromTheSignInSetsUpAgainAndForgetsTheStep()
     {
         EnrolAnswers();
-        await Storage.SetAsync(EnrolMark, DateTimeOffset.UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture));
+        var clock = new MovableTime();
+        Services.AddSingleton<TimeProvider>(clock);
+        await Storage.SetAsync(EnrolMark, clock.Now.ToString("O", System.Globalization.CultureInfo.InvariantCulture));
 
         var app = Load(ReturnRoute);
 
@@ -211,7 +215,9 @@ public sealed class AccountTwoFactorTests : AccountTestContext
     public async Task AMarkOlderThanASignInOrWithoutItsTimeStartsNoSetup(bool old)
     {
         EnrolAnswers();
-        var at = DateTimeOffset.UtcNow - AdminSession.SignInLifetime - TimeSpan.FromMinutes(1);
+        var clock = new MovableTime();
+        Services.AddSingleton<TimeProvider>(clock);
+        var at = clock.Now - AdminSession.SignInLifetime - TimeSpan.FromTicks(1);
         await Storage.SetAsync(EnrolMark, old ? at.ToString("O", System.Globalization.CultureInfo.InvariantCulture) : "1");
 
         var app = Load(ReturnRoute);

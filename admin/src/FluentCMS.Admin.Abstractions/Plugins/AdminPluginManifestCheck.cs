@@ -423,6 +423,19 @@ public static class AdminPluginManifestCheck
 
     private static void LabelTexts(List<string> differences, AdminPluginManifest manifest)
     {
+        foreach (var page in Present(manifest.Pages))
+        {
+            if (page.Title is null && page.TitleLabels.Count > 0)
+            {
+                differences.Add($"page '{page.Route}' of {page.Type}: titleLabels without a title, which the breadcrumbs never show");
+            }
+
+            if (page.Group is null && page.GroupLabels.Count > 0)
+            {
+                differences.Add($"page '{page.Route}' of {page.Type}: groupLabels without a group, which the breadcrumbs never show");
+            }
+        }
+
         foreach (var (owner, member, name, shows, texts) in Texts(manifest))
         {
             if (!texts.TryGetValue(AdminManifestMenuItem.NeutralCulture, out var neutral) || string.IsNullOrWhiteSpace(neutral))

@@ -2,9 +2,11 @@ using System.Net;
 using System.Text.Json.Nodes;
 using Bunit;
 using FluentCMS.Admin.Api;
+using FluentCMS.Admin.Content;
 using FluentCMS.Admin.Pickers;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
@@ -224,6 +226,8 @@ public sealed class RelationPickerTests : RelationTesting
         Management.Respond = (request, path, body) => request.RequestUri!.Query.Contains("contains", StringComparison.Ordinal)
             ? Problem(HttpStatusCode.InternalServerError, "FCMS0500")
             : respond(request, path, body);
+        var log = new ToolbarLog();
+        Services.AddSingleton<ILogger<ListToolbar>>(log);
         StartShell();
         Open(new RelationPickerRequest { Type = "article", Multiple = true });
         App.WaitForAssertion(() => Rows().Count.ShouldBe(1));
@@ -232,8 +236,9 @@ public sealed class RelationPickerTests : RelationTesting
         App.Find("#relation-picker-filter-dialog select").Change("author");
         App.WaitForAssertion(() => App.Find("#relation-picker-filter-dialog input[role='combobox']").Input("Ada"));
 
-        App.WaitForAssertion(() => App.Find("#relation-picker-filter-dialog").TextContent.ShouldContain("Could not search. Change the text to try again."));
+        App.WaitForAssertion(() => App.Find("#relation-picker-filter-dialog").TextContent.ShouldContain(Text("Shell.Library.ComboboxSearchFailed")));
         App.FindAll("#relation-picker-filter-dialog [role='option']").ShouldBeEmpty();
+        App.WaitForAssertion(() => log.Events.ShouldContain("RelationSearchFailed"));
     }
 
     [Fact]
@@ -260,5 +265,19 @@ public sealed class RelationPickerTests : RelationTesting
         Task<IReadOnlyList<ContentEntry>?> picking = null!;
         App.InvokeAsync(() => { picking = Pickers.PickAsync(request, Token); }).GetAwaiter().GetResult();
         return picking;
+    }
+
+    private sealed class ToolbarLog : ILogger<ListToolbar>
+    {
+        private readonly System.Collections.Concurrent.ConcurrentQueue<string?> _events = new();
+
+        public IReadOnlyCollection<string?> Events => [.. _events];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            _events.Enqueue(eventId.Name);
     }
 }

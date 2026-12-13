@@ -57,6 +57,7 @@ else
     private IReadOnlyList<RoleSummary>? roles;
     private bool rolesFailed;
     private Task? rolesReading;
+    private int rolesRead;
     private long? usersCount;
     private bool inviting;
     private string? shownTab;
@@ -117,13 +118,11 @@ else
     private Task RolesAsync() => roles is not null || rolesFailed ? Task.CompletedTask : ReadRolesOnceAsync();
 
     // A read of the roles, or the one that runs, as "Try again" pressed twice finds it.
-    private Task ReadRolesOnceAsync()
-    {
-        if (rolesReading is { } running)
-        {
-            return running;
-        }
+    private Task ReadRolesOnceAsync() => rolesReading ?? ReadRolesAgainAsync();
 
+    // A new read, which a running one no longer answers for.
+    private Task ReadRolesAgainAsync()
+    {
         var reading = ReadRolesAsync();
         rolesReading = reading.IsCompleted ? null : reading;
         return reading;
@@ -166,21 +165,32 @@ else
 
     private async Task ReadRolesAsync()
     {
+        var read = ++rolesRead;
         (roles, rolesFailed) = (null, false);
         try
         {
-            roles = await Api.GetRolesAsync(Closing);
+            var answer = await Api.GetRolesAsync(Closing);
+            if (read == rolesRead)
+            {
+                roles = answer;
+            }
         }
         catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {
         }
         catch (Exception failure) when (UserProblems.IsFailure(failure))
         {
-            rolesFailed = true;
+            if (read == rolesRead)
+            {
+                rolesFailed = true;
+            }
         }
         finally
         {
-            rolesReading = null;
+            if (read == rolesRead)
+            {
+                rolesReading = null;
+            }
         }
     }
 
@@ -204,7 +214,7 @@ else
     // back, so the invitations are read again whatever the answer. A role that no longer exists reads the roles again.
     private Task SentAsync(bool rolesGone) => Task.WhenAll(
         OnInvitations && invitationsList is not null ? invitationsList.ReloadAsync() : CountInvitationsAsync(),
-        rolesGone ? ReadRolesAsync() : Task.CompletedTask);
+        rolesGone ? ReadRolesAgainAsync() : Task.CompletedTask);
 
     // Deactivated, or locked out until a time, or active; then two-factor sign-in and a password that must change.
     private RenderFragment StateCell(UserRecord user) =>

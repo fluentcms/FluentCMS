@@ -40,4 +40,7 @@ internal static partial class ShellLog
 
     [LoggerMessage(EventId = 30, EventName = "SiteNotKept", Level = LogLevel.Warning, Message = "The tab's storage refused the site chosen in the switcher; a reload of the tab starts in the site it kept before.")]
     public static partial void SiteNotKept(ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 41, EventName = "RelationSearchFailed", Level = LogLevel.Warning, Message = "The entries of a relation filter could not be searched; the next text searches again.")]
+    public static partial void RelationSearchFailed(ILogger logger, Exception exception);
 }

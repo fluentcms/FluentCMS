@@ -7,12 +7,14 @@
    Inside the picker, which is one dialog, a relation filter chooses its entries in a combobox. *@
 @using FluentCMS.Admin.Pickers
 @using Microsoft.Extensions.DependencyInjection
+@using Microsoft.Extensions.Logging
 @inject FormatService Format
 @inject ManagementClient Client
 @inject AdminContext Context
 @inject NavigationManager Navigation
 @inject ListFilterRegistry FilterTypes
 @inject IServiceProvider Services
+@inject ILogger<ListToolbar> Logger
 @inject IStringLocalizer<AdminResources> L
 
 <div class="@(Flush ? "fl-toolbar fl-toolbar--flush" : "fl-toolbar")" role="group" aria-label="@L["Content.List.Toolbar"]">
@@ -89,12 +91,12 @@
                                  Help="@L["Content.Filter.EntriesHelp", AdminLabels.Type(inPlace, L), RelationReads.PageSize]" Error="@error">
                             @if (ListFilters.TakesList(draftOperator))
                             {
-                                <FlCombobox TValue="List<string>" Options="@ChosenOptions" Search="@FindIn(inPlace)" Value="@values"
+                                <FlCombobox TValue="List<string>" Options="@ChosenOptions" Search="@FindIn(inPlace)" OnSearchError="SearchFailed" Value="@values"
                                             ValueChanged="@((List<string> chosen) => (values, error) = ([.. chosen], null))" ValueExpression="@(() => values)" />
                             }
                             else
                             {
-                                <FlCombobox TValue="string" Options="@ChosenOptions" Search="@FindIn(inPlace)" @bind-Value="choice0" />
+                                <FlCombobox TValue="string" Options="@ChosenOptions" Search="@FindIn(inPlace)" OnSearchError="SearchFailed" @bind-Value="choice0" />
                             }
                         </FlField>
                     }
@@ -322,7 +324,7 @@
         [.. values.Append(choice0).OfType<string>().Where(value => value.Length > 0).Distinct(StringComparer.Ordinal).Select(value => new FlComboboxOption(value, RelatedLabel(value)))];
 
     // The first page of the target's entries that match the text, by the label as the picker reads it. A failed read is
-    // the combobox's: it says that the search failed, and the next text searches again.
+    // the combobox's: it says that the search failed, and the next text searches again; the console has the failure.
     private Func<string, CancellationToken, ValueTask<IReadOnlyList<FlComboboxOption>>> FindIn(SchemaTypeDescription target) => async (text, cancellationToken) =>
     {
         var answer = await Client.ListEntriesAsync(target.Name, RelationReads.Page(target, [], text, ByIndex(target), null, Locale), cancellationToken);
@@ -333,6 +335,8 @@
 
         return [.. answer.Items.Select(entry => new FlComboboxOption(entry.Id.ToString("D"), labels[entry.Id]))];
     };
+
+    private void SearchFailed(Exception exception) => ShellLog.RelationSearchFailed(Logger, exception);
 
     private string RelatedLabel(string value) => Guid.TryParse(value, out var id) && labels.TryGetValue(id, out var label) ? label : value;
 

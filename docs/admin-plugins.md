@@ -149,7 +149,7 @@ The template has a page, a menu item, a settings page and a widget; the other ki
 - The breadcrumbs name a page by its menu item's label under the item's section, and a page without an item not at all. A page names itself with `Title`, and the pages of one subject name their group with `Group`, both keys of the half's resources:
   - the breadcrumbs then read section › group › page, such as "Administration › MCP › Prompts", where the section is that of the group's first menu item, and the group links to the group's first item the user may open, unless that item is the page shown;
   - a name equal to the one before it is named once, so the media pages read "Media" and "Media › Image presets";
-  - the manifest carries `title` and `group` on the page with their texts in `titleLabels` and `groupLabels`, chosen by culture as `labels` are, and the manifest test asks for them as for a menu item's.
+  - the manifest carries `title` and `group` on the page with their texts in `titleLabels` and `groupLabels`, chosen by culture as `labels` are, and the manifest test asks for them as for a menu item's, and names `titleLabels` or `groupLabels` on a page without a `title` or `group`, which nothing shows.
 
 ### Settings pages
 
