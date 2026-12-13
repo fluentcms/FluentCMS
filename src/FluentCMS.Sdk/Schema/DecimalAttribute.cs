@@ -7,6 +7,6 @@ public sealed class DecimalAttribute() : FieldAttribute("decimal")
     /// <summary>The number of significant digits. 0 leaves it to the database provider.</summary>
     public int Precision { get; set; }
 
-    /// <summary>The number of digits after the decimal point. Used only together with <see cref="Precision"/>.</summary>
+    /// <summary>The number of digits after the decimal point. Used only together with <see cref="Precision"/>; a precision without a scale allows whole numbers only.</summary>
     public int Scale { get; set; }
 }

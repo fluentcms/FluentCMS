@@ -118,9 +118,12 @@ internal sealed partial class ContentService
             }
         }
 
+        // A draft equal to the published state but numbered after it, as a discard leaves it, is written too on a new entry,
+        // so that the draft version the renumbering gives it is a version of its history (#4045).
         foreach (var locale in entry.Locales)
         {
-            if (locale.Published is null || !JsonNode.DeepEquals(locale.DraftFields, locale.Published))
+            if (locale.Published is null || !JsonNode.DeepEquals(locale.DraftFields, locale.Published)
+                || (before.Count == 0 && locale.DraftVersion > locale.PublishedVersion))
             {
                 await WriteImportedDraftAsync(type, entry.Id, locale.Locale, locale.DraftFields, named, cancellationToken);
             }

@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 using FluentCMS.Content;
@@ -11,6 +12,7 @@ using FluentCMS.Publishing;
 using FluentCMS.Schema;
 using FluentCMS.Transfer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
@@ -26,11 +28,12 @@ public sealed class ContentRoundTripTests : IDisposable
     private static readonly string[] Cards = ["card"];
 
     private readonly RoundTrips _trips = new();
+    private readonly AfterCommit _afterCommit = new();
     private readonly ServiceDatabase _database;
 
     public ContentRoundTripTests()
     {
-        _database = new ServiceDatabase(cms => cms.Services.ConfigureDbContext<CmsDbContext>(options => options.AddInterceptors(_trips)), Model());
+        _database = new ServiceDatabase(cms => cms.Services.ConfigureDbContext<CmsDbContext>(options => options.AddInterceptors(_trips, _afterCommit)), Model());
     }
 
     public void Dispose() => _database.Dispose();
@@ -223,6 +226,26 @@ public sealed class ContentRoundTripTests : IDisposable
         Json(answer)!.ShouldContain(authors[2].ToString());
     }
 
+    // Another writer commits a relation change between the save's commit and its answer: the answer is that writer's
+    // version with that writer's relations, so a client that sends it back with its ETag reverts nothing (#4044).
+    [Fact]
+    public async Task AnUpdateAnswersTheRelationsOfTheVersionItAnswers()
+    {
+        var authors = await AuthorsAsync(Editor, 2);
+        var id = await PostAsync(Editor, authors[..1]);
+        var read = (await _database.GetAsync(Editor, id, type: "post"))!;
+        read["title"] = "Post two";
+
+        _afterCommit.Next = () => _database.PatchAsync(Editor, id, new() { ["author"] = authors[1] }, 2, "post");
+        var answer = await _database.UpdateAsync(Editor, id, read, 1, "post");
+
+        _afterCommit.Next.ShouldBeNull();
+        VersionOf(answer).ShouldBe(3);
+        answer["title"].ShouldBe("Post two");
+        Json(answer).ShouldBe(Json(await _database.GetAsync(Editor, id, type: "post")));
+        Json(answer)!.ShouldContain(authors[1].ToString());
+    }
+
     [Fact]
     public async Task AnUpdateUnderARowRuleAnswersWhatAReadShows()
     {
@@ -386,5 +409,21 @@ public sealed class ContentRoundTripTests : IDisposable
         french.Remove("slug");
         await _database.UpdateAsync(Editor, id, french, 0, "story", locale: "fr");
         return id;
+    }
+
+    // Runs Next once, in a scope of its own, after the next commit of any context.
+    private sealed class AfterCommit : DbTransactionInterceptor
+    {
+        private Func<Task>? _next;
+
+        public Func<Task>? Next { get => _next; set => _next = value; }
+
+        public override async Task TransactionCommittedAsync(DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken = default)
+        {
+            if (Interlocked.Exchange(ref _next, null) is { } next)
+            {
+                await next();
+            }
+        }
     }
 }

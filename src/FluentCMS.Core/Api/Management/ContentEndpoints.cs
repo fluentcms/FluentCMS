@@ -1,9 +1,11 @@
+using System.Text.Json;
 using FluentCMS.Content;
 using FluentCMS.Core.Api.Common;
 using FluentCMS.Core.Api.OpenApi;
 using FluentCMS.Core.Content;
 using FluentCMS.Core.Content.Query;
 using FluentCMS.Core.DependencyInjection;
+using FluentCMS.Core.Idempotency;
 using FluentCMS.Core.Identity.PreviewTokens;
 using FluentCMS.Localization;
 using FluentCMS.Publishing;
@@ -13,6 +15,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Net.Http.Headers;
 
 namespace FluentCMS.Core.Api.Management;
 
@@ -110,7 +113,30 @@ internal static class ContentEndpoints
             httpContext.Response.Headers.Location = $"{httpContext.Request.PathBase}{Prefix}/content/{Uri.EscapeDataString(name)}/{created.Get<Guid>("id"):D}{site}";
             return Entry(httpContext, created, statusCode: StatusCodes.Status201Created);
         },
-        idempotent: true);
+        idempotent: true,
+        replay: stored => ReplayCreateAsync(httpContext, type, stored, content));
+
+    // A repeated create answers the entry it made as the caller may read it now, so that a grant narrowed since then is not
+    // got round by a retry (#4064). An entry it can no longer read, deleted or out of its reach, is answered without a body:
+    // the status and Location still say that the write happened, so that the client does not create it again.
+    private static async Task<IResult> ReplayCreateAsync(HttpContext httpContext, string type, StoredResponse stored, IContentService content)
+    {
+        if (stored.Headers.TryGetValue(HeaderNames.Location, out var location))
+        {
+            httpContext.Response.Headers.Location = location;
+        }
+
+        var entry = await TypeAccess.ReadableOrNullAsync(httpContext, type) is ({ } schemaType, { } access) && access.CanReadDraft(schemaType) && CreatedId(stored.Body) is { } id
+            ? await content.GetAsync(type, id, new GetOptions { Status = QueryStatus.Draft, Fallback = LocaleFallback.None }, httpContext.RequestAborted)
+            : null;
+        return entry is null ? Results.StatusCode(stored.Status) : Entry(httpContext, entry, statusCode: stored.Status);
+    }
+
+    private static Guid? CreatedId(string body)
+    {
+        using var json = JsonDocument.Parse(body);
+        return json.RootElement.ValueKind == JsonValueKind.Object && json.RootElement.TryGetProperty("id", out var id) && id.TryGetGuid(out var value) ? value : null;
+    }
 
     private static Task<IResult> UpdateAsync(string type, string id, HttpContext httpContext, [FromServices] IContentService content) =>
         WriteAsync(httpContext, type, async () =>
@@ -279,7 +305,7 @@ internal static class ContentEndpoints
     // A bulk request checks its own parameters, since it takes a filter. Delete, restore and purge act on every locale.
     // A create and a bulk request take an Idempotency-Key, once the request itself is known to be well formed. A full
     // update also takes fallback, how its values were read.
-    private static Task<IResult> WriteAsync(HttpContext httpContext, string type, Func<Task<IResult>> handler, bool bulk = false, bool oneLocale = true, bool idempotent = false, bool fallback = false)
+    private static Task<IResult> WriteAsync(HttpContext httpContext, string type, Func<Task<IResult>> handler, bool bulk = false, bool oneLocale = true, bool idempotent = false, bool fallback = false, Func<StoredResponse, Task<IResult>>? replay = null)
     {
         TypeAccess.EnsureKnown(httpContext, type);
         if (!bulk)
@@ -292,7 +318,7 @@ internal static class ContentEndpoints
             EnsureOneLocale(httpContext);
         }
 
-        return idempotent ? IdempotentRequests.RunAsync(httpContext, handler) : handler();
+        return idempotent ? IdempotentRequests.RunAsync(httpContext, handler, replay) : handler();
     }
 
     // The bridge reads locale=all as the default locale, which a write would then change without saying so.

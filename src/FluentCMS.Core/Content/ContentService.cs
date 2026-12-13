@@ -878,6 +878,7 @@ internal sealed partial class ContentService(
                 // The write changes a row of its own type, which a row rule on a relation to that type may read.
                 known.Readable.Forget(type);
                 known.References = await store.WriteDraftAsync(type, document, isNewDocument: addsLocale, rows, working, fields, write.Operation, cancellationToken);
+                known.ReferencesVersion = document.DraftVersion;
                 if (movesShared)
                 {
                     await RecomputeOtherLocalesAsync(write, document, cancellationToken, advanced, sharedChanged ? null : AddedMessage(document));
@@ -916,6 +917,7 @@ internal sealed partial class ContentService(
         }
 
         known.References = draft.References;
+        known.ReferencesVersion = document.DraftVersion;
         return known;
     }
 
