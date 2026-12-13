@@ -59,6 +59,9 @@ internal sealed class ClientConsents(
     // Long enough for a holder that stopped without releasing the lock to lose its lease, as for SuperAdminGuard.
     private static readonly TimeSpan LockWait = TimeSpan.FromSeconds(45);
 
+    // The Retry-After of a call that waited LockWait in vain: what kept it waiting is most likely done by then.
+    public const int BusyRetryAfterSeconds = 5;
+
     // Null for a client that does not ask for consent, or does not exist, or registered itself and is not approved, so
     // that no consent is recorded for a client before an administrator has let it in.
     public async Task<ConsentRequest?> DescribeAsync(string clientId, IEnumerable<string> scopes, string? redirectUri = null, CancellationToken cancellationToken = default)

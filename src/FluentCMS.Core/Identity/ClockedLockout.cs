@@ -5,7 +5,7 @@ namespace FluentCMS.Core.Identity;
 // Identity's lockout on the host's TimeProvider. In .NET 10 UserManager's IsLockedOutAsync and AccessFailedAsync read
 // DateTimeOffset.UtcNow and take no TimeProvider, so the managers of both pools override them with these, which keep
 // Identity's rules: a user is locked out until the end and at it, and the failure that reaches the limit sets the end and
-// starts the count again. The sign-in managers reach the lockout through those two methods only.
+// starts the count again. A password at sign-in is counted before it is checked, by FailurePlaces, on the same rules.
 internal static class ClockedLockout
 {
     public static async Task<bool> IsLockedOutAsync<TUser>(IUserLockoutStore<TUser> store, TUser user, TimeProvider time, CancellationToken cancellationToken)

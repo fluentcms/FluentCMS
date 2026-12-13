@@ -249,6 +249,12 @@ internal sealed class CmsUserStore(SystemDbContext context, IdentityChanges chan
         return true;
     }
 
+    public Task<FailurePlace?> TakeFailurePlaceAsync(CmsUser user, LockoutOptions lockout, CancellationToken cancellationToken) =>
+        FailurePlaces.TakeAsync(Context, user, lockout, time, cancellationToken);
+
+    public Task GiveBackFailurePlaceAsync(CmsUser user, FailurePlace place, bool reset, LockoutOptions lockout, CancellationToken cancellationToken) =>
+        FailurePlaces.GiveBackAsync(Context, user, place, reset, lockout, cancellationToken);
+
     public async Task RemoveRoleAsync(CmsUser user, Guid roleId, CancellationToken cancellationToken)
     {
         if (await Context.Set<CmsUserRole>().FindAsync([user.Id, roleId], cancellationToken) is { } held)

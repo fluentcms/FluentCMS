@@ -10,7 +10,7 @@ namespace FluentCMS.Core.Identity;
 
 // Identity's user manager for admin users, with what the CMS adds: roles by id, so that a role of a site can be held too,
 // deactivation, the forced password change, and the lockout on the host's clock.
-public sealed class CmsUserManager : UserManager<CmsUser>
+public sealed class CmsUserManager : UserManager<CmsUser>, IFailurePlaces<CmsUser>
 {
     // The code of a change refused while the user is locked out, which only the hosted page shows, so no FCMS code.
     internal const string LockedOutCode = "UserLockedOut";
@@ -242,10 +242,18 @@ public sealed class CmsUserManager : UserManager<CmsUser>
             : await base.IsLockedOutAsync(user);
     }
 
+    // The count of a password checked at sign-in (CmsSignInManager), apart from AccessFailedAsync, which counts a failure once
+    // it is checked.
+    Task<FailurePlace?> IFailurePlaces<CmsUser>.TakeFailurePlaceAsync(CmsUser user) =>
+        RoleStore.TakeFailurePlaceAsync(user, Options.Lockout, CancellationToken);
+
+    Task IFailurePlaces<CmsUser>.GiveBackFailurePlaceAsync(CmsUser user, FailurePlace place, bool reset) =>
+        RoleStore.GiveBackFailurePlaceAsync(user, place, reset, Options.Lockout, CancellationToken);
+
     // A failure whose save loses to another save of the user is counted again on what is stored then, at sign-in as for a
     // signed-in user, so that failures sent at once each count, unless another request locked the user out meanwhile, as
-    // MemberManager does: the count does not run on past the lockout (#3609). Identity's sign-in and CmsSignInManager drop
-    // the answer, so a count that never landed is logged here.
+    // MemberManager does: the count does not run on past the lockout (#3609). CmsSignInManager drops the answer for a wrong
+    // recovery code, so a count that never landed is logged here.
     public override async Task<IdentityResult> AccessFailedAsync(CmsUser user)
     {
         ThrowIfDisposed();

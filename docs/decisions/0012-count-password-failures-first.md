@@ -1,0 +1,40 @@
+# 0012 Count a password failure before the check, and say when to retry a busy consent lock
+
+## Status
+
+Accepted. It settles [#4015](https://github.com/fluentcms/FluentCMS/issues/4015), split from [#3997](https://github.com/fluentcms/FluentCMS/issues/3997).
+
+## Date
+
+2026-12-12
+
+## Context
+
+The admin login page went through Identity's `CheckPasswordSignInAsync`, and so did the member login page and the direct login grant. That method checks the password first and counts a failure after it. Requests sent at once all read the same count before any of them saves it, so a burst of wrong passwords was bounded by the `auth` rate limit and not by the lockout's `MaxFailedAccessAttempts`. A member's password change already counted first, through saves that retry on a lost concurrency stamp. A right current password whose save of the new password kept losing was answered as a wrong one and stayed counted. When that place was the last one, it left the member locked out ("stays counted" in the notes of 1.0.0).
+
+`ServiceUnavailableException` answers several 503s: the instance-wide access check, the system endpoints, the preview token issuer, and the end of an MCP consent whose lock is not free within 45 seconds. `ProblemMapper` maps it in one place, and no 503 carried `Retry-After`.
+
+## Decision
+
+1. **Count first, for both kinds of account.** A password at sign-in takes a place in the lockout's count before it is checked, whether the account is an admin user (`CmsSignInManager`) or a member (`MemberSignInManager`, the login page and the direct grant). A member's password change uses the same path. The place is taken by a conditional update of the user's own row, with no new column and no migration:
+   - `UPDATE … SET AccessFailedCount = AccessFailedCount + 1 WHERE Id = @id AND <not locked out> AND AccessFailedCount < @limit - 1` takes a place before the last one.
+   - Failing that, `UPDATE … SET AccessFailedCount = 0, LockoutEnd = @end WHERE Id = @id AND <not locked out> AND AccessFailedCount >= @limit - 1` takes the last place and sets the lockout, as Identity's count does when it reaches the limit.
+   - When neither updates a row, the account is locked out and the password is refused unchecked, though hashed so that the answer takes as long.
+
+   "Not locked out" is the rule of `ClockedLockout`: `LockoutEnd` is null or before now, or lockout is off for the user (a member's is always on). Each update also writes a new concurrency stamp, so a save of the user that read it before loses and is made again on what is stored. A burst of wrong passwords therefore checks no more passwords than the limit, on every provider.
+2. **A right password gives its place back.** At a sign-in that needs no second factor, a right password starts the count again; one with the second factor still to come only undoes its own place, as Identity's check does not reset the count then. When its place was the last one, it also lifts the lockout that place set, found by its exact end. A lockout another request set meanwhile has another end and stays. A member's password change whose saves keep losing gives its place back in the same way, so that a right password never locks the member out. It is still answered as a wrong one, so the answer does not tell a right password from a wrong one.
+3. **`Retry-After` only where the thrower knows.** `ServiceUnavailableException` takes an optional delay in seconds, none by default, and `ProblemMapper` writes `Retry-After` only when it is set. The end of an MCP consent whose lock was not free within 45 seconds sets 5 seconds. Every other 503 is unchanged.
+
+## Not taken
+
+- **Keeping Identity's check and its retrying count.** The count is right in the end, but every request of a burst is checked before any of them is counted.
+- **Counting first through the change tracker.** A save with the concurrency stamp is bounded too, but under a burst most saves lose and run out of tries, which refuses requests that a single conditional update lets through.
+- **A column or table for reservations.** It would need a migration on three providers for what the existing count already holds.
+- **Leaving a right password counted.** It locked out an owner who typed the right password at the wrong moment, and gave an attacker who does not know the password nothing to gain from it.
+- **`Retry-After` on every 503, with one value.** A 503 of the startup report or of a missing key ring says nothing about when it will be over, and one value would be wrong for most of them.
+
+## Consequences
+
+- `FailurePlaces` in `src/FluentCMS.Core/Identity` holds the two updates and the give-back, and `CountedPasswordCheck` the sign-in path that both sign-in managers use. Identity's `AccessFailedAsync` still counts a wrong recovery code and an admin user's wrong current password, after the check.
+- No public API or migration changes. A 503 of the consent lock now carries `Retry-After: 5`, which a client can read through CORS, as `Retry-After` is already exposed.
+- A request whose place was not the last one may still answer that the account is locked out, when the last place was taken before its own was read back. That is the answer a request that came after would get.

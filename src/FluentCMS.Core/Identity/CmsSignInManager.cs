@@ -155,8 +155,10 @@ internal sealed class CmsSignInManager(
         return result;
     }
 
-    // A user who may not sign in, deactivated or locked out, is refused before Identity checks the password, so the hash
-    // runs anyway: the answer takes as long as for a wrong password or an unknown name.
+    // A user who may not sign in, deactivated or locked out, is refused before the password is checked, so the hash runs
+    // anyway: the answer takes as long as for a wrong password or an unknown name. With lockout, the failure is counted
+    // before the check (CountedPasswordCheck), and a right password starts the count again unless the second factor is
+    // still to come, as in Identity's check.
     public override async Task<SignInResult> CheckPasswordSignInAsync(CmsUser user, string password, bool lockoutOnFailure)
     {
         ArgumentNullException.ThrowIfNull(user);
@@ -173,7 +175,9 @@ internal sealed class CmsSignInManager(
             return refused;
         }
 
-        return await base.CheckPasswordSignInAsync(user, password, lockoutOnFailure);
+        return lockoutOnFailure && UserManager.SupportsUserLockout
+            ? await CountedPasswordCheck.CheckAsync(UserManager, user, password, async () => !await IsTwoFactorEnabledAsync(user) || await IsTwoFactorClientRememberedAsync(user))
+            : await base.CheckPasswordSignInAsync(user, password, lockoutOnFailure);
     }
 
     // Every sign-in that makes a new cookie comes here; a renewal passes the cookie's properties, which keep the time. One

@@ -33,7 +33,7 @@ internal static class ProblemMapper
     {
         ContentAccessDeniedException denied => Denied(denied.Message, authenticated),
         SettingsAccessDeniedException denied => Denied(denied.Message, authenticated),
-        ServiceUnavailableException unavailable => Known(ApiErrorCodes.Unavailable, unavailable.Message),
+        ServiceUnavailableException unavailable => Known(ApiErrorCodes.Unavailable, unavailable.Message) with { RetryAfter = unavailable.RetryAfterSeconds },
         InstanceAccessDeniedException denied => Denied(denied.Message, authenticated),
         ManagementAccessDeniedException denied => Denied(denied.Message, authenticated),
         PermissionDeniedException denied => Denied(denied.Message, authenticated),
