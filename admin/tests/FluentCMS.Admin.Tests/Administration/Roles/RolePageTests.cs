@@ -204,28 +204,36 @@ public sealed class RolePageTests : RolesTestContext
         JsonNode.DeepEquals(sent["locales"], new JsonArray("en")).ShouldBeTrue(sent.ToJsonString());
     }
 
-    [Fact]
-    public void AGrantRefusedOnItsLimitsOpensThemInTheDrawer()
+    // A refusal of a locale limit, FCMS3053 among them where the server tells a grant apart that the page did not, opens the
+    // grant's limits with the refusal on that field.
+    [Theory]
+    [InlineData("FCMS2311")]
+    [InlineData("FCMS3053")]
+    public void AGrantRefusedOnItsLimitsOpensThemInTheDrawer(string code)
     {
+        RoleOf(Reviewers)["grants"]![0]!["permission"] = "content.article.read";
         RoleOf(Reviewers)["grants"]![0]!["constraints"] = new JsonObject { ["locales"] = new JsonArray("en") };
-        Refuse = (method, _) => method == HttpMethod.Put ? Problem(HttpStatusCode.BadRequest, "FCMS2311", "grants[0].constraints.locales") : null;
+        Refuse = (method, _) => method == HttpMethod.Put ? Problem(HttpStatusCode.BadRequest, code, "grants[0].constraints.locales") : null;
         var app = Open($"roles/{Reviewers:D}");
-        app.WaitForAssertion(() => Box(app, "schema.read"));
+        app.WaitForAssertion(() => Box(app, "content.article.read"));
 
         Save(app);
 
-        app.WaitForAssertion(() => app.Find("dialog#role-drawer").TextContent.ShouldContain("Limits of schema.read"));
-        var drawer = app.Find("dialog#role-drawer");
-        drawer.QuerySelector(".fl-field__error")!.TextContent.Trim().ShouldBe("The server refused this limit.");
-        drawer.QuerySelectorAll("input[type=checkbox]").ShouldAllBe(box => box.GetAttribute("aria-invalid") == "true");
+        app.WaitForAssertion(() => app.Find("dialog#role-drawer").TextContent.ShouldContain("Limits of content.article.read"));
+        var error = app.Find("dialog#role-drawer .fl-field__error");
+        error.TextContent.Trim().ShouldBe("The server refused this limit.");
+        var field = error.Closest(".fl-field")!;
+        field.TextContent.ShouldContain("Locales");
+        field.QuerySelectorAll("input[type=checkbox]").ShouldAllBe(box => box.GetAttribute("aria-invalid") == "true");
     }
 
-    // A locale limit outside content stored before FCMS3053 is marked invalid with its reason on its box, under "All grants", above
-    // the tabs and in its limits, and the next save sends the grant without it (#3997, 13 Dec 2026).
+    // A locale limit outside content stored before FCMS3053 is marked invalid with its reason on its box, under "All grants" and
+    // above the tabs. It gives nothing, so dropping it widens the role: a save is not sent until the editor removes the grant or
+    // keeps it without the limit, and a change of the description alone leaves it as it was (#3997, 13 Dec 2026).
     [Fact]
-    public void AnOldLocaleLimitOutsideContentIsMarkedAndTheNextSaveDropsIt()
+    public void AnOldLocaleLimitOutsideContentKeepsTheRoleFromBeingSavedUntilTheEditorChooses()
     {
-        const string Reason = "Only content permissions take a locale limit, so this grant gives nothing while it has one. Saving the role drops the limit.";
+        const string Reason = "Only content permissions take a locale limit, so this grant gives nothing while it has one, and the role cannot be saved with it. Remove the grant, or keep it without the limit.";
         RoleOf(Reviewers)["grants"]![0]!["constraints"] = new JsonObject { ["locales"] = new JsonArray("en") };
         RoleOf(Reviewers)["grants"]!.AsArray().Add(Grant("media.read", new JsonObject { ["locales"] = new JsonArray("fr"), ["resources"] = new JsonArray(PressKit) }));
         var app = Open($"roles/{Reviewers:D}");
@@ -236,14 +244,42 @@ public sealed class RolePageTests : RolesTestContext
         Tick(app, "users.manage").HasAttribute("aria-invalid").ShouldBeFalse();
         app.Find("main [data-grant='media.read']").TextContent.ShouldContain(Reason);
         app.Find("main .fl-card__intro").TextContent.ShouldContain("The locale limit on schema.read, media.read gives nothing");
-        app.Find("main [data-limited='schema.read'] button").Click();
+
+        Field(app, "Description").Change("Reads the schema");
+        Save(app);
+        app.WaitForAssertion(() => Alert(app).ShouldContain("the grant schema.read has a locale limit"));
+        Writes.ShouldBeEmpty();
+        app.Find("dialog#role-drawer [data-outside-content='schema.read']").TextContent.ShouldContain("Without the limit, holders of this role get schema.read.");
         app.Find("dialog#role-drawer .fl-field__error").TextContent.Trim().ShouldBe(Reason);
+
+        Button(app, "Keep it without the locale limit").Click();
+        Save(app);
+        app.WaitForAssertion(() => app.Find("dialog#role-drawer [data-outside-content='media.read']"));
+        Writes.ShouldBeEmpty();
+        Button(app, "Remove the grant").Click();
         Save(app);
 
         app.WaitForAssertion(() => Writes.Count.ShouldBe(1));
-        LastWrite(HttpMethod.Put)["grants"]!.ToJsonString()
-            .ShouldBe($$$"""[{"permission":"schema.read"},{"permission":"users.manage"},{"permission":"media.read","constraints":{"resources":["{{{PressKit}}}"]}}]""");
+        LastWrite(HttpMethod.Put)["description"]!.GetValue<string>().ShouldBe("Reads the schema");
+        LastWrite(HttpMethod.Put)["grants"]!.ToJsonString().ShouldBe("""[{"permission":"schema.read"},{"permission":"users.manage"}]""");
         app.WaitForAssertion(() => app.FindAll("main .fl-card__intro").ShouldAllBe(intro => !intro.TextContent.Contains("locale limit", StringComparison.Ordinal)));
+    }
+
+    // Kept without its limit, a grant the role already holds without one is not sent twice.
+    [Fact]
+    public void AnOldLocaleLimitKeptWithoutItsLimitBesideTheSameGrantIsSentOnce()
+    {
+        RoleOf(Reviewers)["grants"]!.AsArray().Add(Grant("schema.read", new JsonObject { ["locales"] = new JsonArray("en") }));
+        var app = Open($"roles/{Reviewers:D}");
+        app.WaitForAssertion(() => Box(app, "schema.read"));
+
+        Save(app);
+        app.WaitForAssertion(() => Button(app, "Keep it without the locale limit"));
+        Button(app, "Keep it without the locale limit").Click();
+        Save(app);
+
+        app.WaitForAssertion(() => Writes.Count.ShouldBe(1));
+        LastWrite(HttpMethod.Put)["grants"]!.ToJsonString().ShouldBe("""[{"permission":"schema.read"},{"permission":"users.manage"}]""");
     }
 
     [Fact]

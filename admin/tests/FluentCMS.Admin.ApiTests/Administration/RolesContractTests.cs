@@ -123,10 +123,10 @@ public sealed class RolesContractTests
         RoleProblems.RefusedGrants(refused).ShouldBe([(index, "constraints.rowRule")]);
     }
 
-    // A locale limit outside content stored before FCMS3053 is marked by the editor, and its next save sends the grant without
-    // the limit, which the server takes (#3997, 13 Dec 2026). A limit beside it is kept.
+    // A locale limit outside content stored before FCMS3053: the server refuses a save that still has it, on the grant's locales,
+    // and takes the role once the editor keeps the grant without the limit, which keeps its other limits (#3997, 13 Dec 2026).
     [Fact]
-    public async Task AnOldLocaleLimitOutsideContentIsDroppedByTheNextSaveAndTheServerTakesIt()
+    public async Task AnOldLocaleLimitOutsideContentIsRefusedUntilTheEditorKeepsTheGrantWithoutIt()
     {
         await using var admin = new AdminHost();
         var role = await admin.Host.CreateRoleAsync("Old locales", [CorePermissions.SchemaRead], Token);
@@ -148,7 +148,14 @@ public sealed class RolesContractTests
         var draft = RoleDraft.From(read);
         draft.Grants.Single(grant => grant.Permission == "media.read").LocalesOutsideContent.ShouldBeTrue();
         draft.Grants.Single(grant => grant.Permission == CorePermissions.SchemaRead).LocalesOutsideContent.ShouldBeFalse();
+        draft.Description = "Reads the schema";
 
+        var refused = await Should.ThrowAsync<ApiProblemException>(() => super.Api.UpdateRoleAsync(role, draft.ToJson(), Token));
+        var index = draft.Grants.FindIndex(grant => grant.Permission == "media.read");
+        refused.Problem.Errors.ShouldContain(error => error.Code == "FCMS3053" && error.Path == $"grants[{index}].constraints.locales");
+        RoleProblems.RefusedGrants(refused).ShouldBe([(index, "constraints.locales")]);
+
+        draft.DropLocales(draft.Grants[index]);
         var saved = await super.Api.UpdateRoleAsync(role, draft.ToJson(), Token);
 
         var media = saved.Grants.Single(grant => grant.Permission == "media.read");

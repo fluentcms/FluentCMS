@@ -82,11 +82,11 @@
     <value>The server refused this grant.</value>
   </data>
   <data name="Roles.Grants.LocalesOutsideContent" xml:space="preserve">
-    <value>Only content permissions take a locale limit, so this grant gives nothing while it has one. Saving the role drops the limit.</value>
+    <value>Only content permissions take a locale limit, so this grant gives nothing while it has one, and the role cannot be saved with it. Remove the grant, or keep it without the limit.</value>
     <comment>For FCMS3053: a grant outside content with a locale limit, stored before the server refused one.</comment>
   </data>
   <data name="Roles.Grants.LocalesOutsideContentNote" xml:space="preserve">
-    <value>The locale limit on {0} gives nothing, since only content permissions take one. Saving the role drops it, and the grant then applies without it.</value>
+    <value>The locale limit on {0} gives nothing, since only content permissions take one, and the role cannot be saved with it. Remove each such grant, or keep it without the limit, under its limits.</value>
     <comment>For FCMS3053, above the tabs: {0} is the permissions, each as code.</comment>
   </data>
   <data name="Roles.Grants.Permission" xml:space="preserve">
@@ -241,6 +241,23 @@
   </data>
   <data name="Roles.Editor.Saved" xml:space="preserve">
     <value>The role was saved.</value>
+  </data>
+  <data name="Roles.Editor.LocalesOutsideContent" xml:space="preserve">
+    <value>The role was not saved: the grant {0} has a locale limit, which only content permissions take. Remove the grant, or keep it without the limit.</value>
+    <comment>For FCMS3053, before the save is sent: {0} is the permission.</comment>
+  </data>
+  <data name="Roles.Outside.Remove" xml:space="preserve">
+    <value>Remove the grant</value>
+  </data>
+  <data name="Roles.Outside.Keep" xml:space="preserve">
+    <value>Keep it without the locale limit</value>
+  </data>
+  <data name="Roles.Outside.KeepHelp" xml:space="preserve">
+    <value>Without the limit, holders of this role get {0}.</value>
+    <comment>{0} is the permission, which the limit kept from them.</comment>
+  </data>
+  <data name="Roles.Toast.LocalesDropped" xml:space="preserve">
+    <value>The locale limit of {0} was removed.</value>
   </data>
   <data name="Roles.Editor.NotSaved" xml:space="preserve">
     <value>The role was not saved. Check the fields marked.</value>

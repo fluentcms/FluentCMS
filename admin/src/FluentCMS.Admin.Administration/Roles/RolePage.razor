@@ -194,6 +194,17 @@ else
 
     <FlDrawer id="role-drawer" Title="@DrawerTitle" Open="@(drawerGrant is not null || drawerPermission is not null)" OpenChanged="@(open => { if (!open) CloseDrawer(); })">
         <ChildContent>
+            @if (drawerGrant is { LocalesOutsideContent: true } outside)
+            {
+                <div class="fl-stack fl-stack--gap-2" data-outside-content="@outside.Permission">
+                    <FlAlert Tone="FlTone.Warning">@L["Roles.Grants.LocalesOutsideContent"]</FlAlert>
+                    <div class="fl-cluster fl-cluster--gap-2">
+                        <FlButton Danger Disabled="@busy" OnClick="@(() => RemoveGrant(outside))">@L["Roles.Outside.Remove"]</FlButton>
+                        <FlButton Disabled="@busy" OnClick="@(() => KeepWithoutLocales(outside))">@L["Roles.Outside.Keep"]</FlButton>
+                    </div>
+                    <div>@L["Roles.Outside.KeepHelp", outside.Permission]</div>
+                </div>
+            }
             @if (drawerGrant is { } limitedGrant)
             {
                 <GrantLimits @key="limitedGrant.Key" Grant="@limitedGrant" Catalogue="@catalogue" RoleSite="@RoleSite" Disabled="@busy" OnChanged="@StateHasChanged" />
@@ -476,6 +487,19 @@ else
             return;
         }
 
+        // The server refuses such a grant, and dropping its limit widens the role, so the editor chooses first.
+        if (draft.Grants.FirstOrDefault(grant => grant.LocalesOutsideContent) is { } outside)
+        {
+            if (catalogue is not null)
+            {
+                tab = new GrantBoxes(draft.Grants, catalogue).TabOf(outside.Permission).ToString();
+            }
+
+            OpenLimits(outside);
+            Say(L["Roles.Editor.LocalesOutsideContent", outside.Permission]);
+            return;
+        }
+
         busy = true;
         List<GrantDraft> sent = [.. draft.Grants];
         try
@@ -689,11 +713,18 @@ else
         </div>
     };
 
+    private void KeepWithoutLocales(GrantDraft grant)
+    {
+        draft!.DropLocales(grant);
+        Toasts.Show(new FlToastMessage { Title = L["Roles.Toast.LocalesDropped", grant.Permission], Text = L["Roles.Toast.KeepChange"], Tone = FlTone.Success });
+        CloseDrawer();
+    }
+
     private void RemoveGrant(GrantDraft grant)
     {
         draft!.Grants.Remove(grant);
         Toasts.Show(new FlToastMessage { Title = L["Roles.Toast.Removed", grant.Permission], Text = L["Roles.Toast.KeepChange"], Tone = FlTone.Success });
-        if (draft.Grants.All(other => other.Permission != grant.Permission))
+        if (draft.Grants.All(other => other.Permission != grant.Permission) || drawerGrant == grant)
         {
             CloseDrawer();
         }
