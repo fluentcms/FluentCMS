@@ -111,7 +111,8 @@ internal static class FieldStorage
         };
     }
 
-    // A scale counts only together with a precision; without one the provider decides both.
+    // A scale counts only together with a precision, and a precision alone means scale 0, which validation enforces.
+    // With no precision the provider decides both.
     private static (int? Precision, int? Scale) DecimalPrecision(SchemaField field) =>
         field.Settings.TryGetValue(FieldSettings.Precision, out var precision)
             ? (Convert.ToInt32(precision, CultureInfo.InvariantCulture),
