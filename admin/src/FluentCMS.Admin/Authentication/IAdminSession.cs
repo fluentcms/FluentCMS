@@ -54,6 +54,9 @@ internal enum SignInFailure
 
     // The browser refused the tab's sessionStorage, which holds the secrets of the sign-in and the session.
     StorageRefused,
+
+    // The tab's sessionStorage has no room left for the session.
+    StorageFull,
 }
 
 // The server ended the session within AdminSession.RepeatWindow of its sign-in, so the tab does not sign in again on its own;
@@ -61,9 +64,11 @@ internal enum SignInFailure
 internal sealed class SessionEndedAfterSignInException()
     : Exception("The server ended the session right after the sign-in; the tab waits for the user before it signs in again.");
 
-// Succeeded with the admin route to return to, or failed with the reason.
+// Succeeded with the admin route to return to, failed with the reason, or neither while the page leaves for a new sign-in.
 internal sealed record SignInCompletion(string? ReturnRoute, SignInFailure? Failure)
 {
+    public static SignInCompletion Redirected { get; } = new(null, null);
+
     public static SignInCompletion Succeeded(string returnRoute) => new(returnRoute, null);
 
     public static SignInCompletion Failed(SignInFailure failure) => new(null, failure);

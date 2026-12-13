@@ -5,7 +5,7 @@
 @inject IStringLocalizer<AdminResources> L
 
 <FieldFrame @ref="frame" Id="@id" Error="@ErrorText" Focusable="@Focusable">
-    <FlSwitch @ref="input"
+    <FlSwitch @ref="input" name="@Field.Name"
               id="@SwitchId"
               Label="@Label"
               Description="@FieldFrame.Shown(Help)"

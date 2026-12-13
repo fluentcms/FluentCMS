@@ -115,8 +115,14 @@ internal sealed class AdminSession(
                 case RefreshOutcome.Refreshed:
                     Changed?.Invoke();
                     return true;
+                case RefreshOutcome.Ended when _endedAfterSignIn:
+                    throw new SessionEndedAfterSignInException();
+                case RefreshOutcome.Ended when !_redirecting:
+                    // The end could not leave for the sign-in; this start tries once more, and its failure reaches the gate.
+                    await RedirectToSignInAsync(CurrentRoute());
+                    return false;
                 case RefreshOutcome.Ended:
-                    return _endedAfterSignIn ? throw new SessionEndedAfterSignInException() : false;
+                    return false;
                 default:
                     (_user, _refreshToken) = (null, null);
                     throw new HttpRequestException("The authorization server could not be reached to restore the session.");
@@ -157,12 +163,29 @@ internal sealed class AdminSession(
             // Used once, whatever follows: a second callback with the same state, a replayed code, finds nothing.
             var pending = await ReadAsync(SignInKey, Json.PendingSignIn);
 
-            // Back after a sign-in returns to the hosted form, which may answer again with the state already used: a tab that
-            // holds a session goes on with it, and the code is not redeemed.
-            if (pending is null && await ReadAsync(SessionKey, Json.StoredSession) is { RefreshToken: { Length: > 0 }, User.Subject: { Length: > 0 } })
+            // Back after a sign-in returns to the hosted form, which may answer again with the state already used, and the code
+            // is not redeemed. A tab that holds a session goes on with it after an error; a code may be another user's, who
+            // signed in at the form, so the tab signs in again, which the server's session answers with whoever holds it.
+            if (pending is null && await ReadAsync(SessionKey, Json.StoredSession) is { RefreshToken: { Length: > 0 }, User.Subject: { Length: > 0 } } kept)
             {
-                SessionLog.CallbackKeptSession(logger, error);
-                return SignInCompletion.Succeeded("");
+                if (string.IsNullOrEmpty(code) || error is not null)
+                {
+                    SessionLog.CallbackKeptSession(logger, error);
+                    return SignInCompletion.Succeeded("");
+                }
+
+                SessionLog.CallbackSignsInAgain(logger);
+                earlier = kept.RefreshToken;
+                try
+                {
+                    await RedirectToSignInAsync("");
+                    return SignInCompletion.Redirected;
+                }
+                catch (Exception exception) when (IsUnavailable(exception))
+                {
+                    SessionLog.SignInUnavailable(logger, exception);
+                    return SignInCompletion.Failed(SignInFailure.Unreachable);
+                }
             }
 
             await storage.RemoveAsync(SignInKey);
@@ -177,7 +200,7 @@ internal sealed class AdminSession(
                 await RevokeQuietlyAsync(earlier, cancellationToken);
             }
         }
-        catch (TabStorageRefusedException)
+        catch (TabStorageRefusedException refusal)
         {
             // The tab can keep no session, so it holds none, and the callback waits for the user rather than sign in again.
             // A session half written is not restored at the next load, and a refresh token redeemed for it is revoked, as is
@@ -191,7 +214,7 @@ internal sealed class AdminSession(
                 await RevokeQuietlyAsync(token, cancellationToken);
             }
 
-            outcome = SignInCompletion.Failed(SignInFailure.StorageRefused);
+            outcome = SignInCompletion.Failed(refusal is TabStorageFullException ? SignInFailure.StorageFull : SignInFailure.StorageRefused);
         }
 
         if (outcome.Failure is { } failure)
@@ -544,24 +567,26 @@ internal sealed class AdminSession(
             }
         }
 
-        await storage.RemoveAsync(SessionKey);
-        if (serverEnded && !_passwordChanged && await SignedInRecentlyAsync())
-        {
-            SessionLog.SessionEndedAfterSignIn(logger);
-            (_redirecting, _endedAfterSignIn) = (false, true);
-            Changed?.Invoke();
-            return;
-        }
-
-        Changed?.Invoke();
         try
         {
+            await storage.RemoveAsync(SessionKey);
+            if (serverEnded && !_passwordChanged && await SignedInRecentlyAsync())
+            {
+                SessionLog.SessionEndedAfterSignIn(logger);
+                (_redirecting, _endedAfterSignIn) = (false, true);
+                Changed?.Invoke();
+                return;
+            }
+
+            Changed?.Invoke();
             await RedirectToSignInAsync(CurrentRoute());
         }
-        catch (Exception exception) when (IsUnavailable(exception))
+        catch (Exception exception) when (IsUnavailable(exception) || exception is TabStorageRefusedException)
         {
-            // The gate shows the failure and offers to try again.
+            // The gate starts again and meets the failure itself: "Try again" for a server out of reach, the storage card for
+            // a storage that refuses the sign-in's key.
             SessionLog.SignInUnavailable(logger, exception);
+            _redirecting = false;
             Changed?.Invoke();
         }
     }

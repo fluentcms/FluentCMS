@@ -107,7 +107,7 @@ else
                     <FlCard Title="@L["ApiKeys.Key.AddressesHeading"]" Footer="@SaveAddresses">
                         <FlField Label="@L["ApiKeys.Key.AddressesLabel"]" Help="@L["ApiKeys.New.AddressesHelp"]" Error="@ApiKeyProblems.FieldError(problem, "allowedAddresses", L)" For="key-addresses">
                             <FlTextArea id="key-addresses" Rows="4" Mono Disabled="@busy" Value="@addresses" ValueExpression="@(() => addresses)"
-                                        ValueChanged="@(value => addresses = value)" spellcheck="false" dir="ltr" />
+                                        ValueChanged="@(value => addresses = value)" UpdateOnInput spellcheck="false" dir="ltr" />
                         </FlField>
                     </FlCard>
                 }

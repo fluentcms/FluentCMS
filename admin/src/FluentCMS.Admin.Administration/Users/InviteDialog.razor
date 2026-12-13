@@ -21,7 +21,7 @@
             <div>@L["Users.Invite.Intro"]</div>
             <form id="invite-form" novalidate @onsubmit="SendAsync">
                 <FlField Label="@L["Users.Invite.Email"]" Required Error="@emailError" For="invite-email">
-                    <FlTextInput id="invite-email" Type="FlTextInputType.Email" dir="ltr" autocomplete="off" autofocus
+                    <FlTextInput id="invite-email" Type="FlTextInputType.Email" dir="ltr" autocomplete="off" autofocus UpdateOnInput
                                  Value="@email" ValueChanged="@((string? value) => email = value)" ValueExpression="@(() => email)" />
                 </FlField>
             </form>

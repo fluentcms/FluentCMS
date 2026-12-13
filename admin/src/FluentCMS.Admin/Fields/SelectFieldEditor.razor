@@ -10,14 +10,14 @@
     <FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@ErrorText" Help="@Help">
         @if (ReadOnly)
         {
-            <FlTextInput id="@id"
+            <FlTextInput name="@Field.Name" id="@id"
                          ReadOnly="true"
                          Value="@(Single is { } value ? OptionLabel(value) : L["Content.Form.NoValue"])"
                          ValueExpression="@(() => empty)" />
         }
         else
         {
-            <FlSelect @ref="select"
+            <FlSelect @ref="select" name="@Field.Name"
                       id="@id"
                       Options="@Choices"
                       Placeholder="@(Required ? Placeholder : Placeholder ?? L["Content.Field.None"])"
@@ -35,7 +35,7 @@ else
             @for (var index = 0; index < boxes.Count; index++)
             {
                 var box = boxes[index];
-                <FlCheckbox @key="box.Value"
+                <FlCheckbox @key="box.Value" name="@Field.Name"
                             @ref="box.Input"
                             id="@(index == 0 ? id : $"{id}-{index + 1}")"
                             Label="@box.Text"

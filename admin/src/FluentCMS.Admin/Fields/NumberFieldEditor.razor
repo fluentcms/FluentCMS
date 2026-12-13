@@ -9,11 +9,11 @@
 <FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@Error" Help="@Help">
     @if (ReadOnly && number is null)
     {
-        <FlTextInput id="@id" ReadOnly="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => empty)" class="fl-input--short" />
+        <FlTextInput name="@Field.Name" id="@id" ReadOnly="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => empty)" class="fl-input--short" />
     }
     else
     {
-        <FlNumberInput TValue="decimal?"
+        <FlNumberInput TValue="decimal?" name="@Field.Name"
                        @ref="input"
                        id="@id"
                        class="fl-input--short"

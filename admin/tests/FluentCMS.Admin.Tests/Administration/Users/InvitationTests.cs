@@ -233,7 +233,7 @@ public sealed class InvitationTests : UsersTestContext
         return app;
     }
 
-    private static void Type(Bunit.IRenderedComponent<AdminApp> app, string text) => app.Find("#invite-email").Change(text);
+    private static void Type(Bunit.IRenderedComponent<AdminApp> app, string text) => app.Find("#invite-email").Input(text);
 
     // The location-changing handlers registered with the navigation, read from Blazor's private list as the content form's tests do.
     private Task<int> Guards(Bunit.IRenderedComponent<AdminApp> app)

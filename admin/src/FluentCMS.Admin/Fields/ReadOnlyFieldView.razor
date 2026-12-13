@@ -6,7 +6,7 @@
 <FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@ErrorText" Help="@Help">
     @if (Value is JsonObject or JsonArray)
     {
-        <FlTextArea @ref="area"
+        <FlTextArea @ref="area" name="@Field.Name"
                     id="@id"
                     Rows="4"
                     Mono="true"
@@ -19,7 +19,7 @@
     }
     else
     {
-        <FlTextInput @ref="input"
+        <FlTextInput @ref="input" name="@Field.Name"
                      id="@id"
                      ReadOnly="true"
                      Mono="@(Text is not null)"

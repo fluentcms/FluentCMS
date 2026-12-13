@@ -6,11 +6,11 @@
 <FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@ErrorText" Help="@Help">
     @if (ReadOnly && date is null)
     {
-        <FlTextInput id="@id" ReadOnly="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => empty)" />
+        <FlTextInput name="@Field.Name" id="@id" ReadOnly="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => empty)" />
     }
     else
     {
-        <FlDateInput TValue="DateOnly?"
+        <FlDateInput TValue="DateOnly?" name="@Field.Name"
                      @ref="input"
                      id="@id"
                      ReadOnly="@ReadOnly"
