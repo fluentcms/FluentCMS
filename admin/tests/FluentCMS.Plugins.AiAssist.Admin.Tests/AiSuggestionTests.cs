@@ -43,7 +43,7 @@ public sealed class AiSuggestionTests : AiTestContext
         var done = await result;
         done.Replaces.ShouldBeTrue();
         done.Value!.GetValue<string>().ShouldBe("Ships are large vessels.");
-        panel.WaitForAssertion(() => Overlays.Shown.ShouldBeEmpty());
+        ShouldHaveLeft(panel);
 
         // Announced once as it starts and once as it ends, never piece by piece.
         Announcer.Messages.ShouldBe(["Writing a suggestion.", "The suggestion is ready. Accept it to put it into the field, or decline it."]);
@@ -62,7 +62,7 @@ public sealed class AiSuggestionTests : AiTestContext
         await ClickAsync(panel, "Decline");
 
         (await result).ShouldBeSameAs(FieldActionResult.Unchanged);
-        panel.WaitForAssertion(() => Overlays.Shown.ShouldBeEmpty());
+        ShouldHaveLeft(panel);
     }
 
     [Fact]
@@ -76,7 +76,7 @@ public sealed class AiSuggestionTests : AiTestContext
 
         (await result).ShouldBeSameAs(FieldActionResult.Unchanged);
         panel.WaitForAssertion(() => Server.StreamCancelled.ShouldBeTrue());
-        panel.WaitForAssertion(() => Overlays.Shown.ShouldBeEmpty());
+        ShouldHaveLeft(panel);
     }
 
     // What came before the error is not a suggestion: it goes, and nothing can be accepted.
@@ -96,7 +96,7 @@ public sealed class AiSuggestionTests : AiTestContext
 
         await ClickAsync(panel, "Close");
         (await result).ShouldBeSameAs(FieldActionResult.Unchanged);
-        panel.WaitForAssertion(() => Overlays.Shown.ShouldBeEmpty());
+        ShouldHaveLeft(panel);
     }
 
     // The daily budget is a 429 the client does not send again: a warning that points to the usage for a caller who may read
@@ -151,7 +151,7 @@ public sealed class AiSuggestionTests : AiTestContext
         await ClickAsync(panel, "Use the meta description");
 
         (await result).Value!.GetValue<string>().ShouldBe("Where ships sail.");
-        panel.WaitForAssertion(() => Overlays.Shown.ShouldBeEmpty());
+        ShouldHaveLeft(panel);
     }
 
     // The images are those of the saved draft in the form's locale, which the server describes, in its media fields and its
@@ -281,7 +281,7 @@ public sealed class AiSuggestionTests : AiTestContext
         JsonNode.DeepEquals(asked.Body, new JsonObject { ["locale"] = "fr", ["options"] = new JsonObject { ["mediaId"] = hero } }).ShouldBeTrue(asked.Body!.ToJsonString());
         var saved = Server.Requests.Single(request => request.Method == HttpMethod.Patch);
         (saved.Path, saved.Locale, saved.IfMatch).ShouldBe(($"media/{hero:D}", "fr", "\"3\""));
-        panel.WaitForAssertion(() => Overlays.Shown.ShouldBeEmpty());
+        ShouldHaveLeft(panel);
     }
 
     // An asset changed since the panel read it is read again, its alt text shown, and the next accept is over that version.
@@ -307,6 +307,23 @@ public sealed class AiSuggestionTests : AiTestContext
         (await result).ShouldBeSameAs(FieldActionResult.Unchanged);
         Server.Assets[hero]["alt"]!.GetValue<string>().ShouldBe("A ship at sea.");
         Server.Requests.Where(request => request.Method == HttpMethod.Patch).Select(request => request.IfMatch).ShouldBe(["\"3\"", "\"4\""]);
+    }
+
+    // The shell takes the panel off the page with no answer, as when it goes: the dialog's dispose ends the stream and the
+    // action answers nothing.
+    [Fact]
+    public async Task APanelTakenOffThePageEndsTheStreamAndLeavesTheDraft()
+    {
+        var (result, panel) = Run(new RewriteAction(Overlays, Texts), Context("title", new JsonObject { ["title"] = "Ships" }));
+        Server.Delta("Ships are");
+        panel.WaitForAssertion(() => Suggested(panel).TextContent.ShouldBe("Ships are"));
+        panel.FindAll(".fl-dialog").ShouldNotBeEmpty();
+
+        await panel.InvokeAsync(Overlays.Clear);
+
+        (await result).ShouldBeSameAs(FieldActionResult.Unchanged);
+        panel.WaitForAssertion(() => Server.StreamCancelled.ShouldBeTrue());
+        ShouldHaveLeft(panel);
     }
 
     [Fact]

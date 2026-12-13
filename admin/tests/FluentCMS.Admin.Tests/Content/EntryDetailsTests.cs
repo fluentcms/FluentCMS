@@ -5,6 +5,7 @@ using Bunit;
 using FluentCMS.Admin.Editor;
 using FluentCMS.Admin.Forms;
 using FluentCMS.Admin.Shell;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -444,8 +445,8 @@ public sealed class EntryDetailsTests : ContentFormTestContext
     private static async Task Release(IRenderedComponent<AdminApp> app, TaskCompletionSource held)
     {
         held.SetResult();
-        await app.InvokeAsync(() => { });
-        await app.InvokeAsync(() => { });
+        app.Settle();
+        app.Settle();
     }
 
     private bool AllTaken()

@@ -33,9 +33,15 @@ public sealed class LateBulkAction : BulkActionBase
     // Set by the test: true reports the second entry, false throws.
     public static TaskCompletionSource<bool> Outcome { get; set; } = new();
 
+    // The last run, which a test awaits to know the late report or the throw has happened.
+    public static Task Running { get; private set; } = Task.CompletedTask;
+
     public override string Label => "Late";
 
-    public override async Task RunAsync(BulkActionContext context, IBulkProgress progress, CancellationToken cancellationToken)
+    public override Task RunAsync(BulkActionContext context, IBulkProgress progress, CancellationToken cancellationToken) =>
+        Running = RunLateAsync(context, progress);
+
+    private static async Task RunLateAsync(BulkActionContext context, IBulkProgress progress)
     {
         progress.Report(new BulkItemResult { Id = context.Ids[0], Status = "approved" });
         if (!await Outcome.Task)

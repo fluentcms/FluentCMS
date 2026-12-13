@@ -11,9 +11,12 @@ using FluentCMS.Components;
 using FluentCMS.Admin;
 using FluentCMS.Admin.Actions;
 using FluentCMS.Admin.Api;
+using FluentCMS.Admin.Testing;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Shouldly;
 
 namespace FluentCMS.Plugins.AiAssist.Admin.Tests;
 
@@ -83,45 +86,101 @@ public abstract class AiTestContext : BunitContext
     // Runs the action and renders the panel it shows through the overlays.
     protected (Task<FieldActionResult> Result, IRenderedComponent<IComponent> Panel) Run(FieldActionBase action, FieldActionContext context)
     {
-        Overlays.Shown.Clear();
+        Overlays.Clear();
         var result = action.RunAsync(context, Token);
         return (result, Render(Overlays.Host));
     }
 
-    protected static IElement Button(IRenderedComponent<IComponent> panel, string text) =>
-        panel.FindAll(".fl-dialog__footer button, .fl-dialog__body button").First(button => button.TextContent.Trim() == text);
+    // The helpers settle the panel before they read it.
+    protected static IElement Button(IRenderedComponent<IComponent> panel, string text)
+    {
+        panel.Settle();
+        return panel.FindAll(".fl-dialog__footer button, .fl-dialog__body button").First(button => button.TextContent.Trim() == text);
+    }
 
     // The buttons of the panel's footer, in their order.
-    protected static string[] Buttons(IRenderedComponent<IComponent> panel) =>
-        [.. panel.FindAll(".fl-dialog__footer button").Select(button => button.TextContent.Trim())];
+    protected static string[] Buttons(IRenderedComponent<IComponent> panel)
+    {
+        panel.Settle();
+        return [.. panel.FindAll(".fl-dialog__footer button").Select(button => button.TextContent.Trim())];
+    }
 
     // The suggested text, which the text now stands over.
-    protected static IElement Suggested(IRenderedComponent<IComponent> panel) => panel.Find(".admin-suggestion:not(.admin-suggestion--now)");
+    protected static IElement Suggested(IRenderedComponent<IComponent> panel)
+    {
+        panel.Settle();
+        return panel.Find(".admin-suggestion:not(.admin-suggestion--now)");
+    }
 
     protected static Task ClickAsync(IRenderedComponent<IComponent> panel, string text) => panel.InvokeAsync(() => Button(panel, text).Click());
+
+    // The panel is off the list of overlays and its dialog has left the page.
+    protected void ShouldHaveLeft(IRenderedComponent<IComponent> panel) => panel.WaitForAssertion(() =>
+    {
+        Overlays.Shown.ShouldBeEmpty();
+        panel.FindAll(".fl-dialog").ShouldBeEmpty();
+    });
 }
 
+// The shell's overlays: what is shown is drawn by an outlet that renders again on each change, so that content taken off
+// the list leaves the page and its components are disposed, as in the shell.
 internal sealed class FakeOverlays : IAdminOverlays
 {
     public List<RenderFragment> Shown { get; } = [];
 
+    public event Action? Changed;
+
     public RenderFragment Host => builder =>
     {
-        foreach (var content in Shown)
-        {
-            builder.AddContent(0, content);
-        }
+        builder.OpenComponent<Outlet>(0);
+        builder.AddComponentParameter(1, nameof(Outlet.Overlays), this);
+        builder.CloseComponent();
     };
 
     public IDisposable Show(RenderFragment content)
     {
         Shown.Add(content);
-        return new Removal(() => Shown.Remove(content));
+        Changed?.Invoke();
+        return new Removal(() =>
+        {
+            if (Shown.Remove(content))
+            {
+                Changed?.Invoke();
+            }
+        });
+    }
+
+    // Takes everything off the page with no answer, as the shell does when it goes.
+    public void Clear()
+    {
+        Shown.Clear();
+        Changed?.Invoke();
     }
 
     private sealed class Removal(Action remove) : IDisposable
     {
         public void Dispose() => remove();
+    }
+
+    internal sealed class Outlet : ComponentBase, IDisposable
+    {
+        [Parameter]
+        [EditorRequired]
+        public FakeOverlays Overlays { get; set; } = null!;
+
+        protected override void OnInitialized() => Overlays.Changed += Redraw;
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            foreach (var content in Overlays.Shown.ToArray())
+            {
+                builder.AddContent(0, content);
+            }
+        }
+
+        public void Dispose() => Overlays.Changed -= Redraw;
+
+        private void Redraw() => _ = InvokeAsync(StateHasChanged);
     }
 }
 

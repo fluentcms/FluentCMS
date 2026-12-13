@@ -9,6 +9,7 @@ using FluentCMS.Admin.Content;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Plugins.Sample;
 using FluentCMS.Admin.Shell;
+using FluentCMS.Admin.Testing;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
@@ -705,8 +706,9 @@ public sealed class BulkRunTests : AdminTestContext
         }
 
         LateBulkAction.Outcome.SetResult(succeeds);
-        await Task.Delay(100, Xunit.TestContext.Current.CancellationToken);
-        await app.InvokeAsync(() => { });
+        // The dialog's handling of the late end is queued to the renderer before this wait ends.
+        await Task.WhenAny(LateBulkAction.Running);
+        app.Settle();
 
         if (!closedFirst)
         {

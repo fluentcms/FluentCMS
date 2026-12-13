@@ -9,6 +9,7 @@ using FluentCMS.Admin.Fields;
 using FluentCMS.Admin.Forms;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Plugins.Sample;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -220,8 +221,8 @@ public sealed class FieldActionFormTests : ContentFormTestContext
         await HeldFieldAction.Answered.Task.WaitAsync(Xunit.TestContext.Current.CancellationToken);
 
         // The menu's continuation after the action is posted to the renderer, which these calls let run first.
-        await app.InvokeAsync(() => { });
-        await app.InvokeAsync(() => { });
+        app.Settle();
+        app.Settle();
         Toasts(app).ShouldNotContain(text => text.StartsWith("Held changed", StringComparison.Ordinal));
         Input(app, "title").GetAttribute("value").ShouldBe("poor");
         Form(app).HasUnsavedChanges.ShouldBeFalse();
@@ -243,8 +244,8 @@ public sealed class FieldActionFormTests : ContentFormTestContext
         DisposedFieldAction.Release.SetResult();
         await DisposedFieldAction.Thrown.Task.WaitAsync(Xunit.TestContext.Current.CancellationToken);
 
-        await app.InvokeAsync(() => { });
-        await app.InvokeAsync(() => { });
+        app.Settle();
+        app.Settle();
         Toasts(app).ShouldNotContain(Text("Content.FieldActions.Failed"));
     }
 
