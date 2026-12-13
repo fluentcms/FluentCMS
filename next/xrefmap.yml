@@ -43462,6 +43462,22 @@ references:
   fullName.vb: FluentCMS.Plugins.PluginDbContext(Of TPlugin).New
   nameWithType: PluginDbContext<TPlugin>.PluginDbContext
   nameWithType.vb: PluginDbContext(Of TPlugin).New
+- uid: FluentCMS.Plugins.PluginDbContext`1.BeginWriteAsync(System.Threading.CancellationToken)
+  name: BeginWriteAsync(CancellationToken)
+  href: api/FluentCMS.Plugins.PluginDbContext-1.html#FluentCMS_Plugins_PluginDbContext_1_BeginWriteAsync_System_Threading_CancellationToken_
+  commentId: M:FluentCMS.Plugins.PluginDbContext`1.BeginWriteAsync(System.Threading.CancellationToken)
+  fullName: FluentCMS.Plugins.PluginDbContext<TPlugin>.BeginWriteAsync(System.Threading.CancellationToken)
+  fullName.vb: FluentCMS.Plugins.PluginDbContext(Of TPlugin).BeginWriteAsync(System.Threading.CancellationToken)
+  nameWithType: PluginDbContext<TPlugin>.BeginWriteAsync(CancellationToken)
+  nameWithType.vb: PluginDbContext(Of TPlugin).BeginWriteAsync(CancellationToken)
+- uid: FluentCMS.Plugins.PluginDbContext`1.BeginWriteAsync*
+  name: BeginWriteAsync
+  href: api/FluentCMS.Plugins.PluginDbContext-1.html#FluentCMS_Plugins_PluginDbContext_1_BeginWriteAsync_
+  commentId: Overload:FluentCMS.Plugins.PluginDbContext`1.BeginWriteAsync
+  fullName: FluentCMS.Plugins.PluginDbContext<TPlugin>.BeginWriteAsync
+  fullName.vb: FluentCMS.Plugins.PluginDbContext(Of TPlugin).BeginWriteAsync
+  nameWithType: PluginDbContext<TPlugin>.BeginWriteAsync
+  nameWithType.vb: PluginDbContext(Of TPlugin).BeginWriteAsync
 - uid: FluentCMS.Plugins.PluginDbContext`1.ConfigureConventions(Microsoft.EntityFrameworkCore.ModelConfigurationBuilder)
   name: ConfigureConventions(ModelConfigurationBuilder)
   href: api/FluentCMS.Plugins.PluginDbContext-1.html#FluentCMS_Plugins_PluginDbContext_1_ConfigureConventions_Microsoft_EntityFrameworkCore_ModelConfigurationBuilder_

@@ -348,6 +348,59 @@ transactions: <code>IEventBus.PublishAsync</code> inside one that is open is ref
 </h2>
 
 
+  <a id="FluentCMS_Plugins_PluginDbContext_1_BeginWriteAsync_" data-uid="FluentCMS.Plugins.PluginDbContext`1.BeginWriteAsync*" data-overload></a>
+
+  <h3 id="FluentCMS_Plugins_PluginDbContext_1_BeginWriteAsync_System_Threading_CancellationToken_" data-uid="FluentCMS.Plugins.PluginDbContext`1.BeginWriteAsync(System.Threading.CancellationToken)">
+    <span dir="auto">BeginWriteAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/src/FluentCMS.Plugins.Abstractions/PluginDbContext.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Begins a transaction on the context for a write, as <code>Database.BeginTransactionAsync</code> does, with the wait at its
+beginning bounded as a content write's is. Begin the transaction of <a class="xref" href="FluentCMS.Plugins.PluginDbContext-1.html#FluentCMS_Plugins_PluginDbContext_1_HoldSiteAsync_FluentCMS_Sites_SiteId_System_Threading_CancellationToken_">HoldSiteAsync(SiteId, CancellationToken)</a> with it.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Task&lt;IDbContextTransaction&gt; BeginWriteAsync(CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancels the wait for the transaction.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.entityframeworkcore.storage.idbcontexttransaction">IDbContextTransaction</a>&gt;</dt>
+    <dd><p>The transaction, which the caller commits and disposes.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="FluentCMS_Plugins_PluginDbContext_1_BeginWriteAsync_System_Threading_CancellationToken__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>On SQLite a write transaction begins with <code>BEGIN IMMEDIATE</code>, which waits for the one write lock that any other
+writer holds, a site's deletion among them. That wait ends at <code>FluentCms:Content:LockTimeout</code>: the call then throws
+an exception of core's that the HTTP layer answers with 503 <code>FCMS2411</code> and a <code>Retry-After</code>, so the caller
+tries the whole write again. On PostgreSQL and SQL Server it begins the transaction as <code>Database.BeginTransactionAsync</code>
+does, and <a class="xref" href="FluentCMS.Plugins.PluginDbContext-1.html#FluentCMS_Plugins_PluginDbContext_1_HoldSiteAsync_FluentCMS_Sites_SiteId_System_Threading_CancellationToken_">HoldSiteAsync(SiteId, CancellationToken)</a> bounds its own wait.</p>
+</div>
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.invalidoperationexception">InvalidOperationException</a></dt>
+    <dd><p>Core did not configure the context.</p>
+</dd>
+  </dl>
+
+
+
   <a id="FluentCMS_Plugins_PluginDbContext_1_ConfigureConventions_" data-uid="FluentCMS.Plugins.PluginDbContext`1.ConfigureConventions*" data-overload></a>
 
   <h3 id="FluentCMS_Plugins_PluginDbContext_1_ConfigureConventions_Microsoft_EntityFrameworkCore_ModelConfigurationBuilder_" data-uid="FluentCMS.Plugins.PluginDbContext`1.ConfigureConventions(Microsoft.EntityFrameworkCore.ModelConfigurationBuilder)">
@@ -437,9 +490,9 @@ order of <a class="xref" href="FluentCMS.Sites.SiteId.html#FluentCMS_Sites_SiteI
   <div class="markdown level1 remarks"><p>The wait for the hold, behind a queued deletion of the site for example, ends at <code>FluentCms:Content:LockTimeout</code> on
 PostgreSQL and SQL Server: the call then throws an exception of core's that the HTTP layer answers with 503
 <code>FCMS2411</code> and a <code>Retry-After</code>, so the caller tries the whole write again. On SQLite the wait is at the
-context's own <code>BEGIN IMMEDIATE</code>, before the hold, for the one write lock that any writer holds, and it ends at the
-command timeout of the connection. The ascending order over several sites is the caller's to keep: a hold does not
-check it.</p>
+context's own <code>BEGIN IMMEDIATE</code>, before the hold, for the one write lock that any writer holds: a transaction
+begun with <a class="xref" href="FluentCMS.Plugins.PluginDbContext-1.html#FluentCMS_Plugins_PluginDbContext_1_BeginWriteAsync_System_Threading_CancellationToken_">BeginWriteAsync(CancellationToken)</a> ends it the same way, and one begun otherwise at the command timeout of the
+connection. The ascending order over several sites is the caller's to keep: a hold does not check it.</p>
 </div>
 
   <h4 class="section">Exceptions</h4>
