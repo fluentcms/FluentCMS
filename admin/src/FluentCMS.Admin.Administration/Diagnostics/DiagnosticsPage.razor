@@ -259,7 +259,7 @@
             new("status", L["Diagnostics.Health.Status"], check => @<FlBadge Tone="@Tone(check.Status)" Dot>@HealthStatus(check.Status)</FlBadge>),
             new("duration", L["Diagnostics.Health.Duration"], check => @<text>@Milliseconds(check.DurationMs)</text>) { Numeric = true },
             new("tags", L["Diagnostics.Health.Tags"], check => @<text>@string.Join(", ", check.Tags)</text>),
-            new("description", L["Diagnostics.Health.Description"], check => @<span class="admin-wrap">@check.Description @if (check.Error is { } error) { <br />@L["Diagnostics.Health.Error", error] }</span>),
+            new("description", L["Diagnostics.Health.Description"], check => @<span class="fl-table__wrap">@check.Description @if (check.Error is { } error) { <br />@L["Diagnostics.Health.Error", error] }</span>),
         ];
         migrationColumns =
         [

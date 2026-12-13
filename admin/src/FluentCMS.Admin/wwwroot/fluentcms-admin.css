@@ -1,19 +1,13 @@
 /* The admin's own rules: what FluentCMS.Components leaves to its host. */
 
-/* Entry editor (entry.html, entry-inspector.html#versions-panel): the name of
-   who saved a version, which may be long, in the line under the title and in
-   its column of the version history. A cell of the library's table does not
-   wrap, so a long name would push Origin and Restore out of view; an item of
-   the line under the title would be cut at narrow width. */
+/* Entry editor (entry.html) and the webhook page: a long value outside a table,
+   such as the name of who saved a version in the line under the title, or a
+   URL in a description list, which would be cut or overflow at narrow width.
+   A table cell uses the library's fl-table__wrap. */
 .admin-wrap {
   min-inline-size: 0;
   white-space: normal;
   overflow-wrap: anywhere;
-}
-
-td > .admin-wrap {
-  display: block;
-  min-inline-size: 12ch;
 }
 
 /* Entry editor (entry.html, entry-rich-text.html and every page with a Body):
