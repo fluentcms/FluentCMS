@@ -52,6 +52,28 @@ public sealed class RelationTests
         labels.Values.Select(entry => entry.Fields["name"]!.GetValue<string>()).ShouldBe(["dotnet", "headless cms"], ignoreOrder: true);
     }
 
+    // Each id of an in filter is a node beside the filter's own, and the server allows 100, so 100 labels take two reads.
+    [Fact]
+    public async Task TheLabelsOfAHundredEntriesAreRead()
+    {
+        await using var admin = new AdminHost();
+        using var client = await admin.SignInAsync(BuiltInRoles.EditorName);
+        var schema = await client.Metadata.GetSchemaAsync(Token);
+        var tag = schema.Types.Single(type => type.Name == "tag");
+        List<Guid> ids = [];
+        for (var n = 0; n < 100; n++)
+        {
+            var fields = ContentFormLayout.Defaults(tag);
+            fields["name"] = $"label {n:D3}";
+            ids.Add((await client.Client.CreateEntryAsync("tag", fields, client.Client.StartAction(), Token)).Entry!.Id);
+        }
+
+        var labels = await RelationReads.LabelsAsync(client.Client, tag, ids, null, Token);
+
+        labels.Keys.ShouldBe(ids, ignoreOrder: true);
+        labels[ids[^1]].Fields["name"]!.GetValue<string>().ShouldBe("label 099");
+    }
+
     // The editor writes an id for a relation to one and ids in their order for a relation to many, which the form reads back
     // as it wrote them; both roles may create the targets, so inline create is offered to both.
     [Theory]

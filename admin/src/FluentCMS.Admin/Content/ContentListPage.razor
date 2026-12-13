@@ -458,7 +458,7 @@ else if (view is { } shownView)
         try
         {
             List<ContentEntry> found = [];
-            foreach (var batch in ids.Chunk(ListView.MaxStatusIds))
+            foreach (var batch in ids.Chunk(ContentPage.MaxFilterIds))
             {
                 found.AddRange((await Client.ListEntriesAsync(Type, ListView.StatusQuery(locale, batch), cancellationToken)).Items);
             }
