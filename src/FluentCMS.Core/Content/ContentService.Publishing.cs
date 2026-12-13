@@ -69,6 +69,8 @@ internal sealed partial class ContentService
                     }
                 }
 
+                AssignBlockIds(write, working, settled);
+
                 Task<Exception> LostAsync(string locale) => SwapLostAsync(write, id, locale, read, movedBefore, ownsTransaction, cancellationToken);
 
                 // A hook can call the service. What it saved, in another locale too, would go out with the shared row unvalidated,

@@ -1230,13 +1230,19 @@ internal sealed partial class ContentService(
             }
         }
 
-        // What is written now is final, so a block that has no id yet gets one here, before a status is decided on it.
+        AssignBlockIds(write, working, fields);
+        return (working, fields);
+    }
+
+    // What is written now is final, so a block that has no id yet gets one here, before a status is decided on it. A save
+    // and a publish both end their hooks with it, so a block a hook added is stored with an id (ADR 0002).
+    // fields is EntryJson.Fields of working, kept in step with it.
+    private void AssignBlockIds(WriteScope write, ContentDocument working, JsonObject fields)
+    {
         foreach (var name in composer.AssignBlockIds(write.Type, working))
         {
             fields[name] = EntryJson.ToNode(working.GetValueOrDefault(name));
         }
-
-        return (working, fields);
     }
 
     private static ContentDocument? CopyOf(ContentDocument? stored) => stored is null ? null : ContentCopy.Of(stored);
