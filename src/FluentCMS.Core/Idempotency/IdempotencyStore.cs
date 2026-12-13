@@ -306,10 +306,11 @@ internal sealed class IdempotencyStore(IServiceScopeFactory scopes, IDataProvide
         Refused(IdempotencyErrorCodes.InProgress, $"A request with this {Header} holds the key and has not answered; repeat it once that one has answered, or once its lease has run out should it have stopped.");
 
     // The answer of a request whose work was stopped, before it answered, because another request took its key over or may
-    // have: a repeat, or after the window any request with the key, whatever it sent (#3608).
+    // have: a repeat, or after the window any request with the key, whatever it sent (#3608). The store cannot tell a key
+    // taken over and answered from one only removed, or from a put-back that did not land, so the answer names both (#3996).
     // Work that answered first, its write committed, is answered as it is.
     public static ValidationException TakenOver() =>
-        Refused(IdempotencyErrorCodes.InProgress, $"The lease of this {Header} ran out while this request ran, and another request with the key took it over or may have, so this request was stopped before it answered, and its write was rolled back.");
+        Refused(IdempotencyErrorCodes.InProgress, $"This request lost its {Header} while it ran: its lease could not be renewed, and the key was then held by another request with it, or was gone, as when another request took it over and answered or when it was removed after its window. This request was stopped before it answered, and its write was rolled back.");
 
     private static ValidationException Refused(string code, string message) => new([new ValidationError(Header, code, message)]);
 }
