@@ -61,10 +61,10 @@
                              SelectionName="@(DialogId + "-chosen")" SelectionTitle="@L["Content.Relation.ChosenColumn"]"
                              SelectionLabel="@(row => L["Content.Relation.ChooseRow", AdminLabels.Entry(target, row)])"
                              SelectedIds="@ChosenIds" SelectedIdsChanged="ChangeChosen" />
-                    @if (cursor is not null)
-                    {
-                        <div class="fl-cluster"><FlButton @ref="moreButton" Icon="FlIcons.ChevronDown" Busy="@loading" OnClick="LoadMoreAsync">@L["Content.Relation.LoadMore"]</FlButton></div>
-                    }
+                }
+                @if (!failed && entries.Count > 0 && cursor is not null)
+                {
+                    <div class="fl-cluster"><FlButton @ref="moreButton" Icon="FlIcons.ChevronDown" Busy="@loading" OnClick="LoadMoreAsync">@L["Content.Relation.LoadMore"]</FlButton></div>
                 }
             </div>
         </ChildContent>

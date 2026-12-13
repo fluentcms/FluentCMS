@@ -136,6 +136,31 @@ public sealed class RelationPickerTests : RelationTesting
         Picker.QuerySelectorAll("button").ShouldNotContain(button => button.TextContent.Trim() == Text("Content.Relation.LoadMore"));
     }
 
+    // A relation to one entry pages as one to many does, so an entry past the first page can be chosen without a search.
+    [Fact]
+    public async Task ARelationToOneEntryLoadsMoreAndChoosesAnEntryPastTheFirstPage()
+    {
+        var ids = new List<Guid>();
+        for (var n = 1; n <= 30; n++)
+        {
+            ids.Add(Content.Add("tag", new JsonObject { ["name"] = $"tag {n:D2}" }));
+        }
+
+        StartShell();
+        var picking = Open(new RelationPickerRequest { Type = "tag" });
+        App.WaitForAssertion(() => Rows().Count.ShouldBe(25));
+
+        App.Settle();
+        Button(Picker, Text("Content.Relation.LoadMore")).Click();
+        App.WaitForAssertion(() => Rows().Count.ShouldBe(30));
+        Choose("tag 30");
+        App.Settle();
+        Button(Footer, Text("Content.Relation.Choose")).Click();
+
+        var chosen = await picking.WaitAsync(TimeSpan.FromSeconds(10), Token);
+        chosen.ShouldNotBeNull().Single().Id.ShouldBe(ids[^1]);
+    }
+
     [Fact]
     public void TheStatesOfThePicker()
     {
