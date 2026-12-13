@@ -84,7 +84,12 @@ public sealed class WebhookQueueTests(WebhookFixture hosts) : IClassFixture<Webh
         receiver.Hold();
         var published = new Published();
         var logs = new LogCapture();
+
+        // A file in WAL mode, as a host runs: in the shared cache of an in-memory database a connection also waits on another's
+        // table locks ("database table is locked"), retrying for the 30 s of the command timeout, which left the committed
+        // publish's events unsent for the whole patience of this test (#4038).
         await using var host = new FluentCmsTestHost()
+            .UseSqlite(file: null)
             .WithContentTypes<Article, Page>()
             .WithServices(services =>
             {
