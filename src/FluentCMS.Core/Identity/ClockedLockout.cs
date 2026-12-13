@@ -13,7 +13,8 @@ internal static class ClockedLockout
         await store.GetLockoutEnabledAsync(user, cancellationToken)
         && await store.GetLockoutEndDateAsync(user, cancellationToken) >= time.GetUtcNow();
 
-    // The caller saves the user.
+    // The caller saves the user. The failure that reaches the limit of a user whose lockout is off starts the count again and
+    // sets no end, as FailurePlaces does (#4034).
     public static async Task CountFailureAsync<TUser>(IUserLockoutStore<TUser> store, TUser user, LockoutOptions options, TimeProvider time, CancellationToken cancellationToken)
         where TUser : class
     {
@@ -22,7 +23,11 @@ internal static class ClockedLockout
             return;
         }
 
-        await store.SetLockoutEndDateAsync(user, time.GetUtcNow() + options.DefaultLockoutTimeSpan, cancellationToken);
+        if (await store.GetLockoutEnabledAsync(user, cancellationToken))
+        {
+            await store.SetLockoutEndDateAsync(user, time.GetUtcNow() + options.DefaultLockoutTimeSpan, cancellationToken);
+        }
+
         await store.ResetAccessFailedCountAsync(user, cancellationToken);
     }
 }

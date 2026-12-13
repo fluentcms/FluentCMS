@@ -220,9 +220,9 @@ internal sealed class MemberManager : UserManager<CmsMember>, IFailurePlaces<Cms
     // on the current one, and the current one is checked only once it holds a place in the count, so that guesses sent at
     // once check no more than the lockout's limit, however many they are (#3597). A right one then takes the new password in
     // a save that gives the place back; one whose save keeps losing to other saves of the member is answered as a wrong one
-    // would be, and gives its place back all the same, so that it locks nobody out (decision record 0012). A member without
-    // a password, one of a provider only, has nothing to guess, so nothing is counted, and a locked-out member gets the
-    // answer a wrong password gets, unchecked.
+    // would be, and gives its place back all the same, so that it locks nobody out (decision record 0012), as does one whose
+    // save fails otherwise or finds the member deactivated. A member without a password, one of a provider only, has nothing
+    // to guess, so nothing is counted, and a locked-out member gets the answer a wrong password gets, unchecked.
     public override async Task<IdentityResult> ChangePasswordAsync(CmsMember user, string currentPassword, string newPassword)
     {
         ThrowIfDisposed();
@@ -252,9 +252,11 @@ internal sealed class MemberManager : UserManager<CmsMember>, IFailurePlaces<Cms
         string? verified = null;
         for (var attempt = 0; attempt < SaveAttempts; attempt++)
         {
-            // A save that lost may have reloaded a member deactivated meanwhile, which changes no password (#3609).
+            // A save that lost may have reloaded a member deactivated meanwhile, which changes no password (#3609). A current
+            // password that was checked right gives its place back; one never checked only undoes its own place.
             if (user.DeactivatedAt is not null)
             {
+                await MemberStore.GiveBackFailurePlaceAsync(user, place, reset: verified is not null, Options.Lockout, CancellationToken);
                 return IdentityResult.Failed(ErrorDescriber.ConcurrencyFailure());
             }
 
@@ -284,8 +286,14 @@ internal sealed class MemberManager : UserManager<CmsMember>, IFailurePlaces<Cms
                 result = await UpdateUserAsync(user);
             }
 
-            if (result.Succeeded || !await LostAsync(result, user))
+            if (result.Succeeded)
             {
+                return result;
+            }
+
+            if (!await LostAsync(result, user))
+            {
+                await MemberStore.GiveBackFailurePlaceAsync(user, place, reset: true, Options.Lockout, CancellationToken);
                 return result;
             }
         }

@@ -66,8 +66,11 @@ public sealed class McpClientHookFixture : IAsyncDisposable
             services.AddScoped<OpenIddictAuthorizationManager<OpenIddictEntityFrameworkCoreAuthorization<Guid>>, HookedAuthorizationManager>();
             services.AddSingleton<IDistributedLock>(provider => new ArrivalsLock(ActivatorUtilities.CreateInstance<DatabaseDistributedLock>(provider), Consents));
             services.AddSingleton<ILoggerProvider>(Logs);
-            // Before core's own, which it adds only when none is there, so that the ends of a consent can meet a deadlock.
-            services.AddScoped<IMcpClients>(provider => ActivatorUtilities.CreateInstance<McpClients>(provider, DeadlockingProvider.Around(provider.GetRequiredService<IDataProvider>())));
+            // Before core's own, which it adds only when none is there: core's clients, on a provider that takes a deadlock
+            // only in a scope begun while one is armed.
+            services.AddScoped<IMcpClients>(provider => Hooks.DeadlockArmed
+                ? ActivatorUtilities.CreateInstance<McpClients>(provider, DeadlockingProvider.Around(provider.GetRequiredService<IDataProvider>()))
+                : provider.GetRequiredService<McpClients>());
         }).Configure(cms => cms.Events.AddHandler<UserSessionsEndedEvent, SessionsEndedHook>());
     }
 
@@ -164,6 +167,8 @@ public sealed class ApplicationManagerHooks
     }
 
     private int _deadlockAuthorizationDelete;
+
+    internal bool DeadlockArmed => Volatile.Read(ref _deadlockAuthorizationDelete) == 1;
 
     internal bool TakeDeadlockAuthorizationDelete() => Interlocked.Exchange(ref _deadlockAuthorizationDelete, 0) == 1;
 

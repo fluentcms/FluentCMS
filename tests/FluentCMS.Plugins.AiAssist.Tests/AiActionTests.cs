@@ -532,6 +532,73 @@ public sealed class AiActionTests : IClassFixture<AiHost>
         (await _ai.UsageAsync(site)).Count.ShouldBe(3);
     }
 
+    // The fields an image is looked for in are those of the schema narrowed to the caller, and the draft is read with them
+    // selected: both come from the fields the caller's grant lets it read, so a readable field is selected and searched, and
+    // an unreadable one is neither. Here a rich text field the caller reads and a media field it does not, on a type of the
+    // site and on a type whose entries every site shares.
+    [Fact]
+    public async Task AltTextForAFieldLooksForTheImageInTheFieldsTheCallerReads()
+    {
+        var site = await _ai.SiteAsync(settings =>
+        {
+            settings.AssetAltText = true;
+            settings.Fields["notice"] = ["summary"];
+        });
+        using var admin = await _ai.AdminAsync(site);
+        var hero = await UploadAsync(admin, "hero.png", Picture(40, 20));
+        var inline = await UploadAsync(admin, "inline.png", Picture(40, 20));
+        var article = await ArticleAsync(admin, new { title = "Harbour", image = hero, body = Showing(inline) });
+        var notice = await NoticeAsync(admin, new { title = "Closed", image = hero, body = Showing(inline) });
+        PermissionConstraints read = new() { Fields = ["title", "summary", "body"] };
+        PermissionConstraints update = new() { Fields = ["summary"] };
+        using var bodies = await _ai.CallerAsync(
+            site,
+            (AiPermissions.Use, null),
+            ("content.article.read", read),
+            ("content.article.update", update),
+            ("content.notice.read", read),
+            ("content.notice.update", update),
+            ("media.read", null),
+            ("media.update", null));
+
+        foreach (var (type, entry) in new[] { ("article", article), ("notice", notice) })
+        {
+            (await SuggestAsync(bodies, "altText", new { type, field = "summary", documentId = entry, options = new { mediaId = inline } }))["suggestion"]!.GetValue<string>().ShouldBe("A suggestion.");
+            using var unread = await ActAsync(bodies, "altText", new { type, field = "summary", documentId = entry, options = new { mediaId = hero } });
+            (await RefusedAsync(unread, HttpStatusCode.UnprocessableEntity)).ShouldBe("FCMS1680");
+        }
+
+        _ai.Chat.Calls.Count.ShouldBe(2);
+    }
+
+    // An entry of a type whose entries every site shares has no site of its own: altText for its field reads it in the site
+    // of the request and finds its images as for a type of the site. A write to such a type takes a grant of the instance,
+    // so a caller whose update is limited to the site may not update the field, and is refused before the entry is read.
+    [Fact]
+    public async Task AltTextForAFieldOfATypeEverySiteSharesNeedsAnUpdateOfTheInstance()
+    {
+        var site = await _ai.SiteAsync(settings =>
+        {
+            settings.AssetAltText = true;
+            settings.Fields["notice"] = ["summary"];
+        });
+        using var admin = await _ai.AdminAsync(site);
+        var hero = await UploadAsync(admin, "hero.png", Picture(40, 20));
+        var elsewhere = await UploadAsync(admin, "elsewhere.png", Picture(40, 20));
+        var notice = await NoticeAsync(admin, new { title = "Closed", image = hero });
+        (string, PermissionConstraints?)[] editor = [(AiPermissions.Use, null), ("content.notice.read", null), ("media.read", null), ("media.update", null)];
+        using var instance = await _ai.CallerAsync(site, [.. editor, ("content.notice.update", null)]);
+        using var ofTheSite = await _ai.CallerAsync(site, [.. editor, ("content.notice.update", new PermissionConstraints { Sites = [new SiteId(site)] })]);
+
+        (await SuggestAsync(instance, "altText", new { type = "notice", field = "summary", documentId = notice, options = new { mediaId = hero } }))["suggestion"]!.GetValue<string>().ShouldBe("A suggestion.");
+        using var notReferred = await ActAsync(instance, "altText", new { type = "notice", field = "summary", documentId = notice, options = new { mediaId = elsewhere } });
+        (await RefusedAsync(notReferred, HttpStatusCode.UnprocessableEntity)).ShouldBe("FCMS1680");
+        using var refused = await ActAsync(ofTheSite, "altText", new { type = "notice", field = "summary", documentId = notice, options = new { mediaId = hero } });
+        refused.StatusCode.ShouldBe(HttpStatusCode.Forbidden, await refused.Content.ReadAsStringAsync(Token));
+
+        _ai.Chat.Calls.Count.ShouldBe(1);
+    }
+
     // #3449: altText sends an image of the media library that no field opted in, for an asset alone or for a field, so the
     // site turns it on with assetAltText, which is off by default. Off, the call is refused as a field that is not opted in
     // before the asset is looked at: the answer is the same for an asset that does not exist, the media library is not read,

@@ -28,3 +28,20 @@ public sealed class Article : ContentItem
     [Media]
     public MediaRefList Gallery { get; set; } = [];
 }
+
+// A type whose entries every site shares.
+[Collection("notice", Scope = ContentScope.Global)]
+public sealed class Notice : ContentItem
+{
+    [Text(MaxLength = 120), Required]
+    public string Title { get; set; } = "";
+
+    [LongText]
+    public string? Summary { get; set; }
+
+    [RichText]
+    public RichText Body { get; set; } = RichText.Empty;
+
+    [Media]
+    public MediaRef? Image { get; set; }
+}
