@@ -568,6 +568,46 @@ public sealed class OutboxFailureTests
         }
     }
 
+    // Once armed, fails the next renewal of a lease that changed rows, as a connection lost before the answer comes back does. It
+    // fails as its connection closes, once the update has committed on every provider: SQLite runs it in a transaction of its
+    // own that a failure of the command would roll back.
+    private sealed class RenewalLandsThenFails : IDbCommandInterceptor, IDbConnectionInterceptor
+    {
+        private int _armed;
+        private int _landed;
+        private DbConnection? _failing;
+
+        public bool Landed => Volatile.Read(ref _landed) == 1;
+
+        public void Arm() => Volatile.Write(ref _armed, 1);
+
+        public ValueTask<int> NonQueryExecutedAsync(DbCommand command, CommandExecutedEventData eventData, int result, CancellationToken cancellationToken = default)
+        {
+            if (result > 0
+                && command.CommandText.StartsWith("UPDATE", StringComparison.Ordinal)
+                && command.CommandText.Contains(TestProvider.Quote("lease_until"), StringComparison.Ordinal)
+                && !command.CommandText.Contains(TestProvider.Quote("attempts"), StringComparison.Ordinal)
+                && !command.CommandText.Contains(TestProvider.Quote("delivered_at"), StringComparison.Ordinal)
+                && Interlocked.Exchange(ref _armed, 0) == 1)
+            {
+                Volatile.Write(ref _failing, command.Connection);
+            }
+
+            return ValueTask.FromResult(result);
+        }
+
+        public Task ConnectionClosedAsync(DbConnection connection, ConnectionEndEventData eventData)
+        {
+            if (Volatile.Read(ref _failing) is { } failing && ReferenceEquals(failing, connection) && Interlocked.CompareExchange(ref _failing, null, failing) == failing)
+            {
+                Volatile.Write(ref _landed, 1);
+                throw new InvalidOperationException("The connection was lost after the statement ran.");
+            }
+
+            return Task.CompletedTask;
+        }
+    }
+
     [Fact]
     public async Task AWriteThatFailsToRecordItsRowLeavesNothingForTheNextWriteOfTheScopeToCommit()
     {
@@ -1997,6 +2037,70 @@ public sealed class OutboxFailureTests
         seen.Behavior = (_, _) => Task.CompletedTask;
         var drain = drainer.DrainAsync(Token);
         await Task.WhenAny(waiting, drain).WaitAsync(TimeSpan.FromSeconds(30), Token);
+        seen.Deliveries.Count.ShouldBe(1);
+        drain.IsCompleted.ShouldBeFalse();
+
+        clock.Advance(TimeSpan.FromMinutes(1));
+        (await drain.WaitAsync(TimeSpan.FromSeconds(30), Token)).ShouldBe(3);
+
+        seen.Deliveries.Select(delivery => delivery.Key).ShouldBe(rows.Select(row => row.Id));
+        seen.Deliveries.Select(delivery => delivery.Attempt).ShouldBe([1, 2, 2, 1]);
+        database.Rows().ShouldAllBe(row => row.Status == OutboxStatus.Delivered);
+    }
+
+    // As above, but the renewal lands, moving the lease of the two rows not tried to 80 seconds, before it fails (#3558). The
+    // lane waits for that lease, not the one the claim took, so the fourth row is not claimed at 60 seconds while the two are
+    // still held.
+    [Fact]
+    public async Task ARenewalThatLandsAndThenFailsHoldsBackTheOwnersLaterRowsUntilTheRenewedLeaseEnds()
+    {
+        var seen = new Seen();
+        var faults = new JobFaults();
+        var landing = new RenewalLandsThenFails();
+        var logs = new RecordingLogs();
+        var clock = new ManualTimeProvider(JobFixture.Start);
+        var cutOff = TimeSpan.FromSeconds(30);
+        var timers = new WatchedTimers(clock);
+        seen.Behavior = (_, _) =>
+        {
+            clock.Advance(TimeSpan.FromSeconds(20));
+            return Task.CompletedTask;
+        };
+        using var database = new ServiceDatabase(EventRegistrations.With(seen, Fast(cms =>
+        {
+            cms.Services.AddSingleton<TimeProvider>(timers);
+            cms.Services.AddSingleton<ILoggerProvider>(logs);
+            cms.Services.ConfigureDbContext<SystemDbContext>(options => options.AddInterceptors(faults, landing));
+            cms.Events.Outbox.BatchSize = 3;
+            cms.Events.Outbox.LeaseDuration = TimeSpan.FromMinutes(1);
+            cms.Events.Outbox.DeliveryTimeout = cutOff;
+        })));
+        for (var index = 0; index < 4; index++)
+        {
+            await database.CreateAsync(Editor, Titled($"T{index}"));
+        }
+
+        landing.Arm();
+        faults.Fail(command => command.CommandText.StartsWith("UPDATE", StringComparison.Ordinal)
+            && command.CommandText.Contains($"{TestProvider.Quote("attempts")} - 1", StringComparison.Ordinal));
+        var drainer = database.Database.Services.GetRequiredService<OutboxDrainer>();
+        (await drainer.DrainAsync(Token)).ShouldBe(1);
+        faults.Recover();
+
+        landing.Landed.ShouldBeTrue();
+        logs.Count("RenewFailed").ShouldBe(1);
+        logs.Count("SettleFailed").ShouldBe(2);
+        var rows = database.Rows();
+        var renewed = (OutboxStatus.Pending, 1, (DateTimeOffset?)JobFixture.Start.AddSeconds(80));
+        rows.Skip(1).Take(2).Select(row => (row.Status, row.Attempts, row.LeaseUntil)).ShouldBe([renewed, renewed]);
+        (rows[3].Attempts, rows[3].LeaseOwner).ShouldBe((0, null));
+
+        // The lane waits the 60 seconds the renewed lease has left, not the 40 of the claim's.
+        var waiting = timers.WhenSetAsync(due => due == TimeSpan.FromMinutes(1));
+        seen.Behavior = (_, _) => Task.CompletedTask;
+        var drain = drainer.DrainAsync(Token);
+        await Task.WhenAny(waiting, drain).WaitAsync(TimeSpan.FromSeconds(30), Token);
+        waiting.IsCompleted.ShouldBeTrue();
         seen.Deliveries.Count.ShouldBe(1);
         drain.IsCompleted.ShouldBeFalse();
 

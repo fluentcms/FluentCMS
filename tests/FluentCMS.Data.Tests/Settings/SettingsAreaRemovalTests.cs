@@ -1,8 +1,10 @@
 using System.Text.Json.Nodes;
 using FluentCMS.Core.Commands;
 using FluentCMS.Core.Settings;
+using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Data.Tests.Activity;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Shouldly;
@@ -203,6 +205,28 @@ public sealed class SettingsAreaRemovalTests
 
         removed.ShouldBe(3);
         database.Rows().Count(row => row.Key == "gone").ShouldBe(3);
+    }
+
+    // A row that goes between the listing and the delete makes the delete match fewer rows than were listed.
+    [Fact]
+    public async Task ARemovalThatMatchesFewerRowsThanTheListingIsRolledBack()
+    {
+        using var database = new SettingsDatabase();
+        database.AddRow(null, "gone", """{"provider":"bucket7731"}""");
+        database.AddRow(SiteA.Value, "gone", """{"provider":"bucket7731"}""");
+        database.AddRow(SiteB.Value, "gone", """{"provider":"bucket7731"}""");
+
+        var removed = await database.AsAsync(SettingsDatabase.Admin, async (IServiceProvider services) =>
+        {
+            var removal = services.GetRequiredService<SettingsAreaRemoval>();
+            var listed = await removal.ListAsync("gone", Token);
+            listed.Count.ShouldBe(3);
+            database.Inner.Read(context => context.Set<SettingRow>().Where(row => row.Key == "gone" && row.SiteId == SiteB.Value).ExecuteDelete());
+            return await removal.RemoveAsync("gone", listed.Count, Token);
+        });
+
+        removed.ShouldBe(2);
+        database.Rows().Where(row => row.Key == "gone").Select(row => row.SiteId).ShouldBe([null, SiteA.Value], ignoreOrder: true);
     }
 
     [Fact]
