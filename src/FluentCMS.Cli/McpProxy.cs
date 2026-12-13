@@ -249,7 +249,6 @@ internal sealed class McpProxy(ManagementClient client, BoundedLineReader input,
 
     private async Task ForwardAsync(string line, Sent sent, CancellationTokenSource stop)
     {
-
         // The requests answered so far, so that a failure after an answer was written errs only for the others.
         var answered = new HashSet<string>(StringComparer.Ordinal);
         try
