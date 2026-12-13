@@ -2189,7 +2189,7 @@ A claim that is still pending a minute after the timeout has passed is abandoned
 
 ## Dead deliveries
 
-A delivery whose sixth attempt fails is dead, and its activity row is `webhook.delivery_dead`, with the delivery id, the event and the number of attempts. A ping or a redelivery is tried once and makes no such row. The webhook stays enabled unless `DisableAfter` is set: then, when a delivery dies and every attempt to the webhook has failed for at least that long, the webhook is disabled, with the activity row `webhook.disabled` and the time it started failing. A ping that succeeds counts as a success, and so does a change of the webhook: the time starts again from it. Turn the webhook back on with `POST /{id}/enable` once the receiver works.
+A delivery whose sixth attempt fails is dead, and its activity row is `webhook.delivery_dead`, with the delivery id, the event and the number of attempts. A ping or a redelivery is tried once and makes no such row. The webhook stays enabled unless `DisableAfter` is set: then, when a delivery dies and every attempt to the webhook has failed for at least that long, the webhook is disabled, with the activity row `webhook.disabled` and the time it started failing. A ping that succeeds counts as a success, and so does a change of the webhook, one made while an attempt is in flight included: the time starts again from it. Turn the webhook back on with `POST /{id}/enable` once the receiver works.
 
 ## Changes and If-Match
 
