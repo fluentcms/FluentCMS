@@ -5,6 +5,7 @@ using FluentCMS.Core.Events;
 using FluentCMS.Core.Sites;
 using FluentCMS.Core.Storage;
 using FluentCMS.Core.Tests.Schema;
+using FluentCMS.Data.Tests.Content;
 using FluentCMS.Data.Tests.Migrations;
 using FluentCMS.Data.Tests.Providers;
 using FluentCMS.Plugins;
@@ -35,6 +36,7 @@ public sealed class SearchIndexProviderTests : IDisposable
         .Build();
 
     private readonly TestDatabase _database = TestDatabase.Create();
+    private readonly TransactionGate _saving = new();
     private readonly IHost _host;
 
     // A limit of three matches, so that a test can reach it.
@@ -45,7 +47,11 @@ public sealed class SearchIndexProviderTests : IDisposable
             "Production",
             GeneratedMigrations.CompileFirst(Schema),
             settings: new() { ["FluentCms:Query:MaxSearchResults"] = "3" },
-            configure: cms => cms.AddPlugin<SearchPlugin>());
+            configure: cms =>
+            {
+                cms.AddPlugin<SearchPlugin>();
+                cms.Services.ConfigureDbContext<PluginDbContext<SearchPlugin>>(options => options.AddInterceptors(_saving));
+            });
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -299,8 +305,8 @@ public sealed class SearchIndexProviderTests : IDisposable
         {
             var database = scope.ServiceProvider.GetRequiredService<PluginDbContext<SearchPlugin>>();
             await database.Set<SearchEntry>().ExecuteDeleteAsync(Token);
-            database.Add(new SearchEntry { DocumentId = Guid.CreateVersion7(), Locale = "en", State = SearchStates.Draft, Type = "article", SiteId = DefaultSite.Id, Text = "gone", UpdatedAt = DateTimeOffset.UnixEpoch });
-            database.Add(new SearchEntry { DocumentId = Guid.CreateVersion7(), Locale = "", State = SearchStates.Draft, Type = "removed", SiteId = null, Text = "gone", UpdatedAt = DateTimeOffset.UnixEpoch });
+            database.Add(new SearchEntry { DocumentId = Guid.CreateVersion7(), Locale = "en", State = SearchStates.Draft, Type = "article", SiteId = DefaultSite.Id, Field = "title", Text = "gone", UpdatedAt = DateTimeOffset.UnixEpoch });
+            database.Add(new SearchEntry { DocumentId = Guid.CreateVersion7(), Locale = "", State = SearchStates.Draft, Type = "removed", SiteId = null, Field = "title", Text = "gone", UpdatedAt = DateTimeOffset.UnixEpoch });
             await database.SaveChangesAsync(Token);
         }
 
@@ -309,6 +315,47 @@ public sealed class SearchIndexProviderTests : IDisposable
         (await FindAsync("rebuilt")).ShouldBe([article]);
 
         (await RebuildAsync()).ShouldBe((0, 0));
+    }
+
+    // A rebuild that decided what to write before an edit of the entry was indexed writes nothing older (#4055): its save
+    // fails on the head the event inserted, or on the version the event changed, and it decides again.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ARebuildThatDecidedBeforeAnEditWasIndexedDoesNotWriteTheOlderText(bool empty)
+    {
+        await MigrateAsync();
+        var article = await CreateAsync("Original words", "Body", publish: false);
+        await DrainAsync();
+        await using (var scope = _host.Services.CreateAsyncScope())
+        {
+            var rows = scope.ServiceProvider.GetRequiredService<PluginDbContext<SearchPlugin>>().Set<SearchEntry>().Where(entry => entry.DocumentId == article);
+            if (empty)
+            {
+                await rows.ExecuteDeleteAsync(Token);
+            }
+            else
+            {
+                await rows.ExecuteUpdateAsync(set => set.SetProperty(entry => entry.Version, 0).SetProperty(entry => entry.Text, entry => entry.Field == SearchModel.HeadField ? "" : "stale"), Token);
+            }
+        }
+
+        await using (var scope = _host.Services.CreateAsyncScope())
+        {
+            _saving.Context = scope.ServiceProvider.GetRequiredService<PluginDbContext<SearchPlugin>>();
+            _saving.At = async () =>
+            {
+                await ChangeTitleAsync(article, "Fresh words");
+                await DrainAsync();
+            };
+            using var system = SystemOperation.Begin(scope.ServiceProvider.GetRequiredService<IOperationContextAccessor>(), scope.ServiceProvider.GetRequiredService<TimeProvider>(), Origin.Job, new SiteId(DefaultSite.Id));
+            await scope.ServiceProvider.GetRequiredService<SearchIndexer>().RebuildAsync("article", new SiteId(DefaultSite.Id), Token);
+        }
+
+        _saving.Passed.ShouldBeTrue();
+        (await FindAsync("fresh", QueryStatus.Draft)).ShouldBe([article]);
+        (await FindAsync("original", QueryStatus.Draft)).ShouldBeEmpty();
+        (await FindAsync("stale", QueryStatus.Draft)).ShouldBeEmpty();
     }
 
     private async Task MigrateAsync() => await _host.Services.GetRequiredService<MigrationRunner>().MigrateAsync(Token);
@@ -424,9 +471,10 @@ public sealed class SearchIndexProviderTests : IDisposable
         return await scope.ServiceProvider.GetRequiredService<SearchIndexer>().RebuildAsync(null, new SiteId(DefaultSite.Id), Token);
     }
 
+    // The rows of text, without the head of each document, locale and state.
     private async Task<List<SearchEntry>> RowsAsync()
     {
         await using var scope = _host.Services.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<PluginDbContext<SearchPlugin>>().Set<SearchEntry>().AsNoTracking().ToListAsync(Token);
+        return await scope.ServiceProvider.GetRequiredService<PluginDbContext<SearchPlugin>>().Set<SearchEntry>().AsNoTracking().Where(entry => entry.Field != SearchModel.HeadField).ToListAsync(Token);
     }
 }

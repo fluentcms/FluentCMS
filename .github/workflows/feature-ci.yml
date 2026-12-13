@@ -98,13 +98,24 @@ jobs:
         run: dotnet restore
 
       # dotnet list exits 0 even when it finds a vulnerable package, so fail on its report.
+      # A server error of NuGet's own service is only warned about, so that an outage there does not block every pull
+      # request; any other failure of the command still fails the job.
       - name: Check vulnerable packages
         if: matrix.os == 'ubuntu-latest'
         shell: bash
         run: |
-          dotnet list FluentCMS.slnx package --vulnerable --include-transitive | tee "$RUNNER_TEMP/vulnerable-packages.txt"
-          if grep -q "has the following vulnerable packages" "$RUNNER_TEMP/vulnerable-packages.txt"; then
+          report="$RUNNER_TEMP/vulnerable-packages.txt"
+          listed=true
+          dotnet list FluentCMS.slnx package --vulnerable --include-transitive 2>&1 | tee "$report" || listed=false
+          if grep -q "has the following vulnerable packages" "$report"; then
             echo "::error::Vulnerable NuGet packages found. Update them in Directory.Packages.props."
+            exit 1
+          fi
+          if [ "$listed" != true ]; then
+            if grep -q "Response status code does not indicate success: 5" "$report"; then
+              echo "::warning::NuGet's vulnerability service answered with a server error, so the packages were not checked in this run."
+              exit 0
+            fi
             exit 1
           fi
 

@@ -19,6 +19,8 @@ internal sealed class SearchIndexer(
 {
     private const int MaxBatchSize = 100;
 
+    private sealed record ReadText(IReadOnlyDictionary<string, string> Texts, int? Version);
+
     // The rows of the entry in the locale of an event, and in every other locale the index holds for it, since a field
     // that is not localizable is shared by the locales. A restore writes the rows again in the locales the site allows. A
     // locale the site does not allow is not read: the rows of a site's entry in it go, while those of a global entry stay
@@ -27,7 +29,7 @@ internal sealed class SearchIndexer(
     {
         if (schema.FindContentType(typeName) is not { } type)
         {
-            await store.RemoveDocumentAsync(id, cancellationToken);
+            await store.RemoveDocumentAsync(id, null, null, cancellationToken);
             return;
         }
 
@@ -36,7 +38,7 @@ internal sealed class SearchIndexer(
         var rows = new List<SearchRow>();
         foreach (var code in codes)
         {
-            var read = (Read: true, Draft: (IReadOnlyDictionary<string, string>?)null, Published: (IReadOnlyDictionary<string, string>?)null);
+            var read = (Read: true, Draft: (ReadText?)null, Published: (ReadText?)null);
             if (type.Localized && await AllowedAsync(new SiteId(site), code, cancellationToken) is null)
             {
                 read.Read = false;
@@ -51,8 +53,10 @@ internal sealed class SearchIndexer(
                 continue;
             }
 
-            rows.Add(new SearchRow(id, code, SearchStates.Draft, type.Name, SiteOf(type, site), read.Draft));
-            rows.Add(new SearchRow(id, code, SearchStates.Published, type.Name, SiteOf(type, site), read.Published));
+            // A published version that is gone is removed at the draft's version, which an unpublish advanced past it and
+            // which the next publish advances past again.
+            rows.Add(new SearchRow(id, code, SearchStates.Draft, type.Name, SiteOf(type, site), read.Draft?.Texts, read.Draft?.Version));
+            rows.Add(new SearchRow(id, code, SearchStates.Published, type.Name, SiteOf(type, site), read.Published?.Texts, read.Published?.Version ?? read.Draft?.Version));
         }
 
         await store.WriteAsync(rows, cancellationToken);
@@ -60,15 +64,17 @@ internal sealed class SearchIndexer(
 
     // A delete or a purge acts on the whole entry, so every row of it goes, in every locale, whatever the site allows. A
     // restore delivered before the delete's own event has brought the entry back, which a read in the event's locale shows.
-    public async Task RemoveAsync(string typeName, Guid id, string locale, Guid site, CancellationToken cancellationToken)
+    // The version is the draft's in the event's locale, which a rebuild that read the entry before the delete has too.
+    public async Task RemoveAsync(string typeName, Guid id, string locale, int version, Guid site, CancellationToken cancellationToken)
     {
-        if (schema.FindContentType(typeName) is { } type && await ExistsAsync(type, id, locale, site, cancellationToken))
+        var type = schema.FindContentType(typeName);
+        if (type is not null && await ExistsAsync(type, id, locale, site, cancellationToken))
         {
             await IndexAsync(typeName, id, locale, site, cancellationToken);
             return;
         }
 
-        await store.RemoveDocumentAsync(id, cancellationToken);
+        await store.RemoveDocumentAsync(id, type?.Localized == false ? "" : locale, version, cancellationToken);
     }
 
     // Every entry of the type, or of every type with a searchable field, in the site and of the global types: the drafts
@@ -140,14 +146,14 @@ internal sealed class SearchIndexer(
         }
     }
 
-    private async Task<(bool Read, IReadOnlyDictionary<string, string>? Draft, IReadOnlyDictionary<string, string>? Published)> ReadAsync(SchemaType type, IReadOnlyList<SchemaField> fields, Guid id, string locale, CancellationToken cancellationToken)
+    private async Task<(bool Read, ReadText? Draft, ReadText? Published)> ReadAsync(SchemaType type, IReadOnlyList<SchemaField> fields, Guid id, string locale, CancellationToken cancellationToken)
     {
-        var options = new GetOptions { Locale = type.Localized ? locale : null, Fallback = LocaleFallback.None, Select = [.. fields.Select(field => field.Name)] };
+        var options = new GetOptions { Locale = type.Localized ? locale : null, Fallback = LocaleFallback.None, Select = ["version", .. fields.Select(field => field.Name)] };
         try
         {
             var draft = await content.GetAsync(type.Name, id, options with { Status = QueryStatus.Draft }, cancellationToken);
             var published = await content.GetAsync(type.Name, id, options with { Status = QueryStatus.Published }, cancellationToken);
-            return (true, draft is null ? null : SearchText.Of(draft, fields), published is null ? null : SearchText.Of(published, fields));
+            return (true, draft is null ? null : new ReadText(SearchText.Of(draft, fields), VersionOf(draft)), published is null ? null : new ReadText(SearchText.Of(published, fields), VersionOf(published)));
         }
         catch (ValidationException exception)
         {
@@ -206,20 +212,23 @@ internal sealed class SearchIndexer(
         string? cursor = null;
         do
         {
-            var page = await content.QueryAsync(type.Name, Query(locale, status, ["id", .. fields.Select(field => field.Name)], cursor), cancellationToken);
-            var rows = page.Items.Select(item => new SearchRow((Guid)item["id"]!, locale ?? "", state, type.Name, SiteOf(type, site.Value), SearchText.Of(item, fields))).ToList();
+            var page = await content.QueryAsync(type.Name, Query(locale, status, ["id", "version", .. fields.Select(field => field.Name)], cursor), cancellationToken);
+            var rows = page.Items.Select(item => new SearchRow((Guid)item["id"]!, locale ?? "", state, type.Name, SiteOf(type, site.Value), SearchText.Of(item, fields), VersionOf(item))).ToList();
             foreach (var row in rows)
             {
                 seen.Add((row.DocumentId, row.Locale, row.State));
             }
 
-            written += await store.WriteAsync(rows, cancellationToken);
+            written += await store.WriteAsync(rows, rebuild: true, cancellationToken);
             cursor = page.NextCursor;
         }
         while (cursor is not null);
 
         return written;
     }
+
+    // The version of the draft in a draft read, and of the published version in a published one.
+    private static int? VersionOf(ContentDocument entry) => entry.TryGetValue("version", out var version) && version is int number ? number : null;
 
     private ContentQuery Query(string? locale, QueryStatus status, IReadOnlyList<string> select, string? cursor) => new()
     {

@@ -119,8 +119,8 @@ public sealed class SearchApiTests
 
         // What a host has before it adds the plugin, and a row of an entry that is gone.
         await search.ClearIndexAsync();
-        await search.AddRowAsync(new SearchEntry { DocumentId = Guid.CreateVersion7(), Locale = "en", State = SearchStates.Draft, Type = "article", SiteId = DefaultSite.Id, Text = "gone", UpdatedAt = DateTimeOffset.UnixEpoch });
-        await search.AddRowAsync(new SearchEntry { DocumentId = Guid.CreateVersion7(), Locale = "", State = SearchStates.Draft, Type = "removed-type", SiteId = null, Text = "gone", UpdatedAt = DateTimeOffset.UnixEpoch });
+        await search.AddRowAsync(new SearchEntry { DocumentId = Guid.CreateVersion7(), Locale = "en", State = SearchStates.Draft, Type = "article", SiteId = DefaultSite.Id, Field = "title", Text = "gone", UpdatedAt = DateTimeOffset.UnixEpoch });
+        await search.AddRowAsync(new SearchEntry { DocumentId = Guid.CreateVersion7(), Locale = "", State = SearchStates.Draft, Type = "removed-type", SiteId = null, Field = "title", Text = "gone", UpdatedAt = DateTimeOffset.UnixEpoch });
         using var management = await search.ClientAsync(ApiKeyClass.Management);
 
         using (var response = await PostAsync(management, Rebuild))
@@ -321,8 +321,8 @@ public sealed class SearchApiTests
     {
         await using var search = new SearchHost();
         var site = await search.SiteAsync();
-        await search.AddRowAsync(new SearchEntry { DocumentId = Guid.CreateVersion7(), Locale = "en", State = SearchStates.Published, Type = "article", SiteId = site, Text = "left", UpdatedAt = DateTimeOffset.UnixEpoch });
-        await search.AddRowAsync(new SearchEntry { DocumentId = Guid.CreateVersion7(), Locale = "en", State = SearchStates.Published, Type = "article", SiteId = DefaultSite.Id, Text = "kept", UpdatedAt = DateTimeOffset.UnixEpoch });
+        await search.AddRowAsync(new SearchEntry { DocumentId = Guid.CreateVersion7(), Locale = "en", State = SearchStates.Published, Type = "article", SiteId = site, Field = "title", Text = "left", UpdatedAt = DateTimeOffset.UnixEpoch });
+        await search.AddRowAsync(new SearchEntry { DocumentId = Guid.CreateVersion7(), Locale = "en", State = SearchStates.Published, Type = "article", SiteId = DefaultSite.Id, Field = "title", Text = "kept", UpdatedAt = DateTimeOffset.UnixEpoch });
 
         await using (var scope = search.Services.CreateAsyncScope())
         {

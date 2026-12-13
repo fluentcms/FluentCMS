@@ -6,8 +6,8 @@ using Microsoft.EntityFrameworkCore;
 namespace FluentCMS.Plugins.Search;
 
 // What the index holds of a document in a locale and a state: the folded text of each searchable field, or null to remove
-// its rows.
-internal sealed record SearchRow(Guid DocumentId, string Locale, int State, string Type, Guid? SiteId, IReadOnlyDictionary<string, string>? Texts);
+// its rows, at the version of the entry they were read at, or null when the read gave none.
+internal sealed record SearchRow(Guid DocumentId, string Locale, int State, string Type, Guid? SiteId, IReadOnlyDictionary<string, string>? Texts, int? Version = null);
 
 // The plugin's own table, and the SQL of each provider that matches it: an FTS5 table on SQLite and a GIN index over
 // to_tsvector on PostgreSQL, which the migration of each set adds, and LIKE on SQL Server, which has no full-text catalogue
@@ -17,6 +17,7 @@ internal sealed class SearchStore(PluginDbContext<SearchPlugin> database, TimePr
     private const string SqliteProvider = "Microsoft.EntityFrameworkCore.Sqlite";
     private const string PostgreSqlProvider = "Npgsql.EntityFrameworkCore.PostgreSQL";
     private const int DeleteBatch = 500;
+    private const int WriteAttempts = 3;
 
     // Every word matches one of the fields, not always the same one, the last word as the start of a word, or on SQL Server
     // every word as a part of the text. The most recently indexed come first when more match than the limit, as the seam
@@ -63,13 +64,36 @@ internal sealed class SearchStore(PluginDbContext<SearchPlugin> database, TimePr
     // rows into one, holds the site to its commit, so that the site's deletion waits for it and its rows go with
     // DeletedSiteSearch, or it finds the site gone and is refused with FCMS2301 (#3586); the outbox tries the delivery
     // again, and the entry, which went before its site, is then read as gone and adds no row.
-    public async Task<int> WriteAsync(IReadOnlyCollection<SearchRow> rows, CancellationToken cancellationToken)
+    //
+    // A row older than the version the index holds is skipped (#4055), and so is a rebuild's row at the version of a removal,
+    // since a trash leaves the version as it was and the rebuild may have read the entry before it; an event's row at that
+    // version is a restore, read after it. A row with no version is taken at the version the index holds. A writer that
+    // changed the rows since they were read makes the save fail on the version, and the write is decided again.
+    public Task<int> WriteAsync(IReadOnlyCollection<SearchRow> rows, CancellationToken cancellationToken) =>
+        WriteAsync(rows, rebuild: false, cancellationToken);
+
+    public async Task<int> WriteAsync(IReadOnlyCollection<SearchRow> rows, bool rebuild, CancellationToken cancellationToken)
     {
         if (rows.Count == 0)
         {
             return 0;
         }
 
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await TryWriteAsync(rows, rebuild, cancellationToken);
+            }
+            catch (DbUpdateException) when (attempt < WriteAttempts)
+            {
+                database.ChangeTracker.Clear();
+            }
+        }
+    }
+
+    private async Task<int> TryWriteAsync(IReadOnlyCollection<SearchRow> rows, bool rebuild, CancellationToken cancellationToken)
+    {
         var ids = rows.Select(row => row.DocumentId).Distinct().ToList();
         var existing = (await database.Set<SearchEntry>().Where(entry => ids.Contains(entry.DocumentId)).ToListAsync(cancellationToken))
             .GroupBy(entry => (entry.DocumentId, entry.Locale, entry.State))
@@ -85,7 +109,35 @@ internal sealed class SearchStore(PluginDbContext<SearchPlugin> database, TimePr
                 existing[key] = fields = new(StringComparer.Ordinal);
             }
 
-            foreach (var (field, entry) in fields.Where(pair => row.Texts?.ContainsKey(pair.Key) != true).ToList())
+            fields.TryGetValue(SearchModel.HeadField, out var head);
+            var live = fields.Keys.Any(field => field != SearchModel.HeadField);
+            int? stored = head?.Version ?? (live ? fields.Values.Max(entry => entry.Version) : null);
+            if (stored is null && row.Texts is null)
+            {
+                continue;
+            }
+
+            var version = row.Version ?? stored ?? 0;
+            if (version < stored || (rebuild && version == stored && head is not null && !live))
+            {
+                continue;
+            }
+
+            if (head is null)
+            {
+                head = new SearchEntry { DocumentId = row.DocumentId, Locale = row.Locale, State = row.State, Type = row.Type, SiteId = row.SiteId, Field = SearchModel.HeadField, Version = version, UpdatedAt = now };
+                database.Add(head);
+                fields[SearchModel.HeadField] = head;
+            }
+            else if (head.Version != version || head.Type != row.Type || head.SiteId != row.SiteId)
+            {
+                head.Version = version;
+                head.Type = row.Type;
+                head.SiteId = row.SiteId;
+                head.UpdatedAt = now;
+            }
+
+            foreach (var (field, entry) in fields.Where(pair => pair.Key != SearchModel.HeadField && row.Texts?.ContainsKey(pair.Key) != true).ToList())
             {
                 database.Remove(entry);
                 fields.Remove(field);
@@ -96,23 +148,24 @@ internal sealed class SearchStore(PluginDbContext<SearchPlugin> database, TimePr
             {
                 if (!fields.TryGetValue(field, out var entry))
                 {
-                    entry = new SearchEntry { DocumentId = row.DocumentId, Locale = row.Locale, State = row.State, Type = row.Type, SiteId = row.SiteId, Field = field, Text = text, UpdatedAt = now };
+                    entry = new SearchEntry { DocumentId = row.DocumentId, Locale = row.Locale, State = row.State, Type = row.Type, SiteId = row.SiteId, Field = field, Text = text, Version = version, UpdatedAt = now };
                     database.Add(entry);
                     fields[field] = entry;
                     changed++;
                 }
-                else if (entry.Text != text || entry.Type != row.Type || entry.SiteId != row.SiteId)
+                else if (entry.Text != text || entry.Type != row.Type || entry.SiteId != row.SiteId || entry.Version != version)
                 {
                     entry.Text = text;
                     entry.Type = row.Type;
                     entry.SiteId = row.SiteId;
+                    entry.Version = version;
                     entry.UpdatedAt = now;
                     changed++;
                 }
             }
         }
 
-        if (changed > 0)
+        if (database.ChangeTracker.HasChanges())
         {
             await SaveAsync(cancellationToken);
         }
@@ -146,8 +199,21 @@ internal sealed class SearchStore(PluginDbContext<SearchPlugin> database, TimePr
         await transaction.CommitAsync(CancellationToken.None);
     }
 
-    public async Task<int> RemoveDocumentAsync(Guid documentId, CancellationToken cancellationToken) =>
-        await database.Set<SearchEntry>().Where(entry => entry.DocumentId == documentId).ExecuteDeleteAsync(cancellationToken);
+    // The rows of the document in every locale and state go, and each head stays as a removal: of the draft in the locale
+    // given at its version, since a trash or a purge leaves the draft's version as it was, and of the others at the version
+    // they hold, since the published version is behind the draft's and a restore writes it again. Returns how many rows
+    // of text went.
+    public async Task<int> RemoveDocumentAsync(Guid documentId, string? locale, int? version, CancellationToken cancellationToken)
+    {
+        var keys = await database.Set<SearchEntry>().AsNoTracking()
+            .Where(entry => entry.DocumentId == documentId)
+            .Select(entry => new { entry.Locale, entry.State, entry.Type, entry.SiteId })
+            .ToListAsync(cancellationToken);
+        var rows = keys.DistinctBy(key => (key.Locale, key.State))
+            .Select(key => new SearchRow(documentId, key.Locale, key.State, key.Type, key.SiteId, null, key.Locale == locale && key.State == SearchStates.Draft ? version : null))
+            .ToList();
+        return await WriteAsync(rows, cancellationToken);
+    }
 
     public async Task<int> RemoveSiteAsync(Guid site, CancellationToken cancellationToken) =>
         await database.Set<SearchEntry>().Where(entry => entry.SiteId == site).ExecuteDeleteAsync(cancellationToken);
@@ -170,7 +236,7 @@ internal sealed class SearchStore(PluginDbContext<SearchPlugin> database, TimePr
 
             var batch = await rows
                 .OrderBy(entry => entry.Id)
-                .Select(entry => new { entry.Id, entry.DocumentId, entry.Locale, entry.State, entry.UpdatedAt })
+                .Select(entry => new { entry.Id, entry.DocumentId, entry.Locale, entry.State, entry.Field, entry.UpdatedAt })
                 .Take(DeleteBatch)
                 .ToListAsync(cancellationToken);
             if (batch.Count == 0)
@@ -179,10 +245,18 @@ internal sealed class SearchStore(PluginDbContext<SearchPlugin> database, TimePr
             }
 
             after = batch[^1].Id;
-            var stale = batch.Where(entry => entry.UpdatedAt < started && !seen.Contains((entry.DocumentId, entry.Locale, entry.State))).Select(entry => entry.Id).ToList();
-            if (stale.Count > 0)
+            var stale = batch.Where(entry => entry.UpdatedAt < started && !seen.Contains((entry.DocumentId, entry.Locale, entry.State))).ToLookup(entry => entry.Field == SearchModel.HeadField, entry => entry.Id);
+            if (stale[false].Any())
             {
-                removed += await database.Set<SearchEntry>().Where(entry => stale.Contains(entry.Id) && entry.UpdatedAt < started).ExecuteDeleteAsync(cancellationToken);
+                var ids = stale[false].ToList();
+                removed += await database.Set<SearchEntry>().Where(entry => ids.Contains(entry.Id) && entry.UpdatedAt < started).ExecuteDeleteAsync(cancellationToken);
+            }
+
+            // A head is not text, so it is not counted.
+            if (stale[true].Any())
+            {
+                var heads = stale[true].ToList();
+                await database.Set<SearchEntry>().Where(entry => heads.Contains(entry.Id) && entry.UpdatedAt < started).ExecuteDeleteAsync(cancellationToken);
             }
         }
     }

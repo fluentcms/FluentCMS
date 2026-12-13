@@ -456,6 +456,39 @@ public sealed class TransferTests : IDisposable
         target.Footprint().ShouldBe(footprint);
     }
 
+    // A discard writes the published values as a new draft version, so the package's draft equals its published state with
+    // a later number. The import writes that version too, so the draft version it names is in the history, and a second
+    // export gives the package back (#4045).
+    [Fact]
+    public async Task AnEntryWhoseDraftWasDiscardedImportsWithItsDraftVersionInTheHistory()
+    {
+        var id = IdOf(await CreateAsSystemAsync(_source, "author", new ContentDocument { ["name"] = "One" }));
+        await PublishAsync(_source, "author", id, null);
+        await UpdateAsSystemAsync(_source, "author", id, new ContentDocument { ["name"] = "Two" }, "");
+        await _source.AsAsync(Principal.System, services => services.GetRequiredService<IContentService>().DiscardDraftAsync("author", id, null, Token), origin: Origin.Seed);
+        var package = await ExportAsync(_source, new TransferExportRequest { Types = ["author"] });
+        var target = Target();
+
+        await ImportAsync(target, package);
+
+        var row = target.Read(context => context.Documents.AsNoTracking().Single(document => document.DocumentId == id));
+        (row.DraftVersion, row.PublishedVersion, row.Status).ShouldBe((3, (int?)1, EntryStatus.Published));
+        target.Versions(id).Select(version => version.Number).ShouldBe([1, 3]);
+        Entries(await ExportAsync(target, new TransferExportRequest { Types = ["author"] }))[TransferPackage.ContentPath("author")]
+            .ShouldBe(Entries(package)[TransferPackage.ContentPath("author")]);
+
+        await target.AsAsync(Principal.System, async services =>
+        {
+            var content = services.GetRequiredService<IContentService>();
+            (await content.GetVersionAsync("author", id, 1, null, Token)).ShouldNotBeNull()["name"].ShouldBe("One");
+            (await content.GetVersionAsync("author", id, 3, null, Token)).ShouldNotBeNull()["name"].ShouldBe("One");
+
+            (await content.DiffAsync("author", id, 1, 3, null, Token)).ShouldBeEmpty();
+            VersionOf(await content.RestoreVersionAsync("author", id, 3, null, Token)).ShouldBe(4);
+            return 0;
+        }, origin: Origin.Seed);
+    }
+
     [Fact]
     public async Task AnImportCutOffInTheMiddleIsFinishedByRunningItAgain()
     {

@@ -147,7 +147,10 @@ public sealed class SearchHost : IAsyncDisposable
         }
     }
 
-    internal async Task<List<SearchEntry>> RowsAsync()
+    // The rows of text, without the head of each document, locale and state.
+    internal async Task<List<SearchEntry>> RowsAsync() => [.. (await EveryRowAsync()).Where(entry => entry.Field != SearchModel.HeadField)];
+
+    internal async Task<List<SearchEntry>> EveryRowAsync()
     {
         await using var scope = Services.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<PluginDbContext<SearchPlugin>>().Set<SearchEntry>().AsNoTracking().OrderBy(entry => entry.Id).ToListAsync(Token);
