@@ -24,4 +24,7 @@ public sealed class Article : ContentItem
 
     [Media]
     public MediaRef? Image { get; set; }
+
+    [Media]
+    public MediaRefList Gallery { get; set; } = [];
 }
