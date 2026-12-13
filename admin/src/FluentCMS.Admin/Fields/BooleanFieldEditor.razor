@@ -17,7 +17,7 @@
               ValueChanged="ChangeOnAsync"
               ValueExpression="@(() => on)"
               aria-invalid="@(ErrorText is null ? null : "true")"
-              aria-describedby="@FieldFrame.DescribedBy(id, ErrorText, null, null, null)"
+              aria-describedby="@DescribedBy"
               @onblur="OnBlur" />
 </FieldFrame>
 
@@ -33,6 +33,21 @@
     private bool Focusable => ReadOnly && ErrorText is not null;
 
     private string SwitchId => Focusable ? id + "-switch" : id;
+
+    // The error first, then the switch's own description, as FieldFrame.DescribedBy orders a field's; the library keeps the
+    // host's order when the host names its description.
+    private string? DescribedBy
+    {
+        get
+        {
+            var ids = string.Join(' ', new[]
+            {
+                FieldFrame.DescribedBy(id, ErrorText, null, null, null),
+                FieldFrame.Shown(Help) is null ? null : SwitchId + "__description",
+            }.OfType<string>());
+            return ids.Length == 0 ? null : ids;
+        }
+    }
 
     protected override void OnParametersSet() => on = FieldValues.Boolean(Value) ?? false;
 
