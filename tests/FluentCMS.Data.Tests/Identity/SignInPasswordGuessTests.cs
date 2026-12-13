@@ -1,7 +1,11 @@
+using System.Data.Common;
+using FluentCMS.Core.DependencyInjection;
 using FluentCMS.Core.Identity;
 using FluentCMS.Core.Identity.Members;
+using FluentCMS.Core.Storage;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
@@ -16,14 +20,9 @@ public sealed class SignInPasswordGuessTests : IDisposable
 {
     private readonly RecordingHasher<CmsUser> _userHasher = new();
     private readonly RecordingHasher<CmsMember> _memberHasher = new();
-    private readonly IdentityFixture _fixture;
+    private IdentityFixture _fixture;
 
-    public SignInPasswordGuessTests() =>
-        _fixture = new IdentityFixture(cms =>
-        {
-            cms.Services.AddSingleton<IPasswordHasher<CmsUser>>(_userHasher);
-            cms.Services.AddSingleton<IPasswordHasher<CmsMember>>(_memberHasher);
-        });
+    public SignInPasswordGuessTests() => _fixture = NewFixture();
 
     public void Dispose() => _fixture.Dispose();
 
@@ -129,9 +128,67 @@ public sealed class SignInPasswordGuessTests : IDisposable
         (await SignInAsync(member, id, Password)).IsLockedOut.ShouldBeTrue();
     }
 
+    // A host that turns lockout off for new admin users: Identity counts their wrong passwords but locks none of them out,
+    // so each is answered as a wrong password and no lockout end is written (#4034).
+    [Fact]
+    public async Task WrongPasswordsOfAUserWhoseLockoutIsOffAnswerFailedAndSetNoLockout()
+    {
+        UseFixture(cms => cms.Users.Lockout.AllowedForNewUsers = false);
+        var (id, _) = await CreateAsync(member: false);
+        var limit = Limit(member: false);
+
+        for (var guess = 0; guess < limit * 2; guess++)
+        {
+            var answer = await SignInAsync(member: false, id, $"wrong-{guess}");
+            answer.Succeeded.ShouldBeFalse();
+            answer.IsLockedOut.ShouldBeFalse();
+            Stored(member: false, id).End.ShouldBeNull();
+        }
+
+        Verified(member: false).Count.ShouldBe(limit * 2);
+        (await SignInAsync(member: false, id, Password)).Succeeded.ShouldBeTrue();
+        Stored(member: false, id).ShouldBe((0, null));
+    }
+
+    // Every update of the count misses, as when other requests change the row between the two of each try. The account is
+    // not locked out, so the answer is no lockout: the password is refused unchecked, and the next sign-in gets in (#4035).
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACountThatKeepsMissingIsNotAnsweredAsALockout(bool member)
+    {
+        var misses = new MissedCount();
+        UseFixture(cms => cms.Services.ConfigureDbContext<SystemDbContext>(options => options.AddInterceptors(misses)));
+        var (id, _) = await CreateAsync(member);
+
+        misses.Armed = true;
+        var answer = await SignInAsync(member, id, Password);
+        misses.Armed = false;
+
+        answer.Succeeded.ShouldBeFalse();
+        answer.IsLockedOut.ShouldBeFalse();
+        misses.Missed.ShouldBe(6);
+        Verified(member).ShouldBeEmpty();
+        Stored(member, id).ShouldBe((0, null));
+        (await SignInAsync(member, id, Password)).Succeeded.ShouldBeTrue();
+    }
+
     private static int Limit(bool member) => Lockout(member).MaxFailedAccessAttempts;
 
     private static LockoutOptions Lockout(bool member) => member ? new MemberOptions().Lockout : new AdminUserOptions().Lockout;
+
+    private IdentityFixture NewFixture(Action<FluentCmsBuilder>? more = null) => new(cms =>
+    {
+        cms.Services.AddSingleton<IPasswordHasher<CmsUser>>(_userHasher);
+        cms.Services.AddSingleton<IPasswordHasher<CmsMember>>(_memberHasher);
+        more?.Invoke(cms);
+    });
+
+    private void UseFixture(Action<FluentCmsBuilder> more)
+    {
+        _fixture.Dispose();
+        _fixture = NewFixture(more);
+    }
 
     private RecordingHasher Hasher(bool member) => member ? _memberHasher : _userHasher;
 
@@ -228,6 +285,35 @@ public sealed class SignInPasswordGuessTests : IDisposable
             BeforeCheck?.Invoke(providedPassword);
             Verified.Enqueue((hashedPassword, providedPassword));
             return _inner.VerifyHashedPassword(user, hashedPassword, providedPassword);
+        }
+    }
+
+    // While armed, every update of the lockout's count is answered as if it found no row, without being run.
+    private sealed class MissedCount : DbCommandInterceptor
+    {
+        private int _missed;
+
+        public bool Armed { get; set; }
+
+        public int Missed => _missed;
+
+        public override InterceptionResult<int> NonQueryExecuting(DbCommand command, CommandEventData eventData, InterceptionResult<int> result) =>
+            Miss(command) ? InterceptionResult<int>.SuppressWithResult(0) : result;
+
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default) =>
+            ValueTask.FromResult(Miss(command) ? InterceptionResult<int>.SuppressWithResult(0) : result);
+
+        private bool Miss(DbCommand command)
+        {
+            if (!Armed
+                || !command.CommandText.TrimStart().StartsWith("UPDATE", StringComparison.OrdinalIgnoreCase)
+                || !command.CommandText.Contains("access_failed_count", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            Interlocked.Increment(ref _missed);
+            return true;
         }
     }
 
