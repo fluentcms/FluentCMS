@@ -468,18 +468,37 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
         await Expect(checks.Locator("tbody tr").Filter(new LocatorFilterOptions { HasText = "database" })).ToBeVisibleAsync();
     }
 
-    // The Blog settings and the locales of the site are the shared host's: whatever the case leaves, its end puts back.
+    // The Blog settings and the locales of the default site, which the admin opens, are the shared host's: whatever the case
+    // leaves, its end puts back. A failure to put back is logged when the case failed, so that it does not hide the case's own.
     private async Task SettingsAndSitesAsync(AdminTab tab)
     {
+        var token = TestContext.Current.CancellationToken;
         using var api = await Host.ManagementClientAsync();
-        var blog = await api.GetFromJsonAsync<JsonObject>("api/management/v1/settings/blog", TestContext.Current.CancellationToken);
+        var blog = await api.GetFromJsonAsync<JsonObject>("api/management/v1/settings/blog", token);
+        var sites = await api.GetFromJsonAsync<JsonObject>("api/management/v1/sites", token);
+        var site = (string)sites!["items"]!.AsArray().Single(found => (bool)found!["isDefault"]!)!["id"]!;
+        var locales = await api.GetFromJsonAsync<JsonObject>($"api/management/v1/sites/{site}/locales", token);
+        var added = !locales!["items"]!.AsArray().Any(locale => (string?)locale!["code"] == "de");
+        var failed = false;
         try
         {
             await ChangeSettingsAndSitesAsync(tab);
         }
+        catch
+        {
+            failed = true;
+            throw;
+        }
         finally
         {
-            await RestoreAsync(api, blog!);
+            try
+            {
+                await RestoreAsync(api, blog!, added ? site : null);
+            }
+            catch (Exception restore) when (failed)
+            {
+                TestContext.Current.TestOutputHelper?.WriteLine($"Putting back the settings and locales after the case failed failed too: {restore}");
+            }
         }
     }
 
@@ -517,13 +536,13 @@ public sealed class SmokeTests(EndToEndHost host) : BrowserTest(host)
         await Expect(enabled).ToHaveCountAsync(0);
     }
 
-    private static async Task RestoreAsync(HttpClient api, JsonObject blog)
+    // The locale de goes from the site the case added it to, when it did not have it before.
+    private static async Task RestoreAsync(HttpClient api, JsonObject blog, string? addedTo)
     {
         var token = TestContext.Current.CancellationToken;
-        var sites = await api.GetFromJsonAsync<JsonObject>("api/management/v1/sites", token);
-        foreach (var site in sites!["items"]!.AsArray())
+        if (addedTo is not null)
         {
-            using var removed = await api.DeleteAsync($"api/management/v1/sites/{site!["id"]}/locales/de", token);
+            using var removed = await api.DeleteAsync($"api/management/v1/sites/{addedTo}/locales/de", token);
             removed.StatusCode.ShouldBeOneOf(HttpStatusCode.NoContent, HttpStatusCode.NotFound);
         }
 

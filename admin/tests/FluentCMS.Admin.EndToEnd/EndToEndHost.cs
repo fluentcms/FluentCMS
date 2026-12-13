@@ -50,6 +50,7 @@ public sealed partial class EndToEndHost : IAsyncLifetime
     private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory(RootPrefix);
     private readonly Dictionary<string, string?> _environment = [];
     private readonly ConcurrentDictionary<Type, Lazy<Task<Editor>>> _classEditors = new();
+    private readonly Lazy<Task<string>> _readerRole;
     private HostProcess? _host;
     private SmtpSink? _smtp;
     private AiProviderStub? _ai;
@@ -62,6 +63,8 @@ public sealed partial class EndToEndHost : IAsyncLifetime
 
     // The port of the static build's origin, which the host's settings name from the start, held until its server binds it.
     private TcpListener? _staticPort;
+
+    public EndToEndHost() => _readerRole = new(CreateReaderRoleAsync);
 
     public Uri Origin { get; private set; } = null!;
 
@@ -357,26 +360,31 @@ public sealed partial class EndToEndHost : IAsyncLifetime
     }
 
     // A client of the Delivery API with a delivery key of its own, which reads published content only, and with a role that
-    // may read content and nothing else, so that a case sees what a narrow role is shown rather than a Super Admin.
+    // may read content and nothing else, so that a case sees what a narrow role is shown rather than a Super Admin. The role
+    // is made once for the host, so that the calls leave one role on it.
     public async Task<HttpClient> DeliveryClientAsync()
     {
-        var role = $"Reader {Guid.NewGuid():N}";
-        using (var management = await ManagementClientAsync())
-        {
-            using var created = await management.PostAsJsonAsync(
-                new Uri("api/management/v1/roles", UriKind.Relative),
-                new JsonObject { ["name"] = role, ["grants"] = new JsonArray(new JsonObject { ["permission"] = "content.*.read" }) },
-                Token);
-            if (created.StatusCode != HttpStatusCode.Created)
-            {
-                throw new InvalidOperationException($"Creating the role {role} answered {(int)created.StatusCode}: {await created.Content.ReadAsStringAsync(Token)}");
-            }
-        }
-
+        var role = await _readerRole.Value;
         var key = (await CommandAsync(null, secretOutput: true, "apikey", "create", "--name", $"end-to-end-{Guid.NewGuid():N}", "--class", "delivery", "--role", role)).Trim();
         var client = Client();
         client.DefaultRequestHeaders.Add("X-Api-Key", key);
         return client;
+    }
+
+    private async Task<string> CreateReaderRoleAsync()
+    {
+        var role = $"Reader {Guid.NewGuid():N}";
+        using var management = await ManagementClientAsync();
+        using var created = await management.PostAsJsonAsync(
+            new Uri("api/management/v1/roles", UriKind.Relative),
+            new JsonObject { ["name"] = role, ["grants"] = new JsonArray(new JsonObject { ["permission"] = "content.*.read" }) },
+            Token);
+        if (created.StatusCode != HttpStatusCode.Created)
+        {
+            throw new InvalidOperationException($"Creating the role {role} answered {(int)created.StatusCode}: {await created.Content.ReadAsStringAsync(Token)}");
+        }
+
+        return role;
     }
 
     // The fingerprint the browser context accepts, which is this certificate's alone.
