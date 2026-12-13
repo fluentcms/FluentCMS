@@ -193,8 +193,9 @@ public sealed class ApiKeysTests : AdminTestContext
         var app = OpenKey();
 
         Button(app, "Rotate…").Click();
-        app.WaitForAssertion(() => Dialog(app, "key-rotate-dialog").Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "key-rotate-dialog").Instance.Open).ShouldBeTrue());
         app.Find("#key-overlap").Input("3");
+        app.Settle();
         Button(Dialog(app, "key-rotate-dialog").Find("dialog"), "Rotate").Click();
 
         app.WaitForAssertion(() => app.Find("#key-secret-card h2").TextContent.ShouldBe("Copy the new secret"));
