@@ -22,6 +22,9 @@ internal sealed class SqliteFileDatabase(bool writeAheadLog = true) : TestDataba
 
     public Action? AfterSnapshot { get; set; }
 
+    // Called with the database a restore unpacked, before it is checked and moved into place.
+    public Action<string>? BeforeCheck { get; set; }
+
     public override void UseProvider(FluentCmsBuilder cms) => cms.UseDataProvider(new UnflushedSqliteProvider(new SqliteDataProvider(ConnectionString, writeAheadLog), this));
 
     public override void UseDriver(DbContextOptionsBuilder options, Assembly migrationsAssembly, string historyTable) =>
@@ -97,7 +100,11 @@ internal sealed class SqliteFileDatabase(bool writeAheadLog = true) : TestDataba
 
         public IEnumerable<SnapshotOriginal> LocalOriginals(string snapshot) => ((IDatabaseFile)inner).LocalOriginals(snapshot);
 
-        public string? Check(string snapshot) => ((IDatabaseFile)inner).Check(snapshot);
+        public string? Check(string snapshot)
+        {
+            fixture.BeforeCheck?.Invoke(snapshot);
+            return ((IDatabaseFile)inner).Check(snapshot);
+        }
 
         public void Restore(string snapshot) => ((IDatabaseFile)inner).Restore(snapshot);
 

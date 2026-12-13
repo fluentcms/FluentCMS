@@ -62,6 +62,20 @@ internal static class BackupArchive
         return full.StartsWith(Path.TrimEndingDirectorySeparator(root.FullName) + Path.DirectorySeparatorChar, StringComparison.Ordinal) ? full : null;
     }
 
+    // The archive holds password hashes, key hashes, tokens and the key ring, so it, the snapshot of a backup and the database
+    // a restore unpacks are made readable by their owner only, before their first byte, where files have a Unix mode; on
+    // Windows they take the permissions of their folder, which the guide covers. The move over the target keeps the mode.
+    public static FileStream CreateOwnerOnly(string path)
+    {
+        var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None, BufferSize = 81920, Options = FileOptions.Asynchronous };
+        if (!OperatingSystem.IsWindows())
+        {
+            options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        }
+
+        return new FileStream(path, options);
+    }
+
     public static async Task<BackupManifest?> ReadManifestAsync(ZipArchive archive, CancellationToken cancellationToken)
     {
         if (archive.GetEntry(Manifest) is not { } entry)

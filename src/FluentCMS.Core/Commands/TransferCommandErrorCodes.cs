@@ -17,4 +17,5 @@ internal static class TransferCommandErrorCodes
     public const string ImportNotClean = "FCMS3250";
     public const string UnsafeBackupDestination = "FCMS3254";
     public const string IncompleteBackupMedia = "FCMS3255";
+    public const string UnsafeRestoreDestination = "FCMS3256";
 }
