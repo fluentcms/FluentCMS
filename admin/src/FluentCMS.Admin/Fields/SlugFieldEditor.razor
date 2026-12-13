@@ -12,11 +12,11 @@
 <FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@ErrorText" Help="@Help" Note="@Note">
     @if (ReadOnly && string.IsNullOrEmpty(Text))
     {
-        <FlTextInput id="@id" ReadOnly="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => shownEmpty)" />
+        <FlTextInput name="@Field.Name" id="@id" ReadOnly="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => shownEmpty)" />
     }
     else
     {
-        <FlTextInput @ref="input"
+        <FlTextInput @ref="input" name="@Field.Name"
                      id="@id"
                      Mono="true"
                      ReadOnly="@(ReadOnly || locked)"

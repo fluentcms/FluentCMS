@@ -8,6 +8,7 @@ using FluentCMS.Admin.Administration.Common;
 using FluentCMS.Admin.Interop;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Shell;
+using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using Microsoft.Extensions.DependencyInjection;
@@ -312,6 +313,22 @@ public sealed class SettingsPageTests : AdminTestContext
         app.WaitForAssertion(() => Toasts(app).ShouldContain("The settings are saved."));
     }
 
+    // A value typed and not yet left counts, as when Back is pressed straight from the field.
+    [Fact]
+    public void AValueTypedAndNotLeftAsksBeforeTheFormIsLeft()
+    {
+        settings.Areas.Add(FakeSettings.Area("blog", site: true, defaults: false));
+        settings.Add("blog", BlogSchema(), BlogValue());
+        var app = Open("settings/blog");
+        app.WaitForAssertion(() => Source(app).ShouldBe("default"));
+        Input(app, "Site name").Input("Shop news");
+
+        Navigation.NavigateTo("users");
+
+        app.WaitForAssertion(() => OnRenderer(() => LeaveDialog(app).Instance.Open).ShouldBeTrue());
+        Navigation.Uri.ShouldEndWith("/settings/blog");
+    }
+
     // The tabs are the areas the caller manages, each to its scope; the route chooses the area, and an area read from the
     // defaults only opens them without a read of the site's values.
     [Fact]
@@ -390,6 +407,9 @@ public sealed class SettingsPageTests : AdminTestContext
 
     private static IElement Item(IRenderedComponent<AdminApp> app, string text) =>
         app.FindAll("main .fl-menu button").Single(item => item.TextContent.Trim() == text);
+
+    private static IRenderedComponent<FlDialog> LeaveDialog(IRenderedComponent<AdminApp> app) =>
+        app.FindComponents<FlDialog>().Single(dialog => dialog.Find("dialog").Id == "settings-leave-dialog");
 
     private static IElement Input(IRenderedComponent<AdminApp> app, string label)
     {

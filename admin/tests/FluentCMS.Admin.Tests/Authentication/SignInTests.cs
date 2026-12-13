@@ -199,7 +199,7 @@ public sealed class SignInTests : IAsyncDisposable
 
         app.WaitForAssertion(() => loader.Loads.ShouldBe(1));
         tab.Navigation.Uri.ShouldBe("http://localhost/users");
-        app.Find("main#main h1").TextContent.ShouldBe("Signing in");
+        app.Markup.ShouldNotContain("The sign-in did not complete");
         app.FindAll(".fl-app-shell").ShouldBeEmpty();
         tab.Management.Count("me").ShouldBe(1);
 
@@ -230,9 +230,11 @@ public sealed class SignInTests : IAsyncDisposable
         tab.Session.User.ShouldNotBeNull();
     }
 
-    // Back after the sign-in reloads the hosted form, which answers the callback again with the state already used.
+    // Back after the sign-in reloads the hosted form, which answers the callback again with the state already used. Its code
+    // is not redeemed, and may be another user's, who signed in at the form: the tab signs in again, and whoever the server's
+    // session holds is signed in, the tab's earlier session revoked.
     [Fact]
-    public void ACodeIsRedeemedOnceAndItsCallbackAgainGoesOnWithTheTabsSession()
+    public void ACodeIsRedeemedOnceAndItsCallbackAgainSignsInAgain()
     {
         NewTab().StartSignIn(Route);
         var pending = Pending();
@@ -243,11 +245,36 @@ public sealed class SignInTests : IAsyncDisposable
 
         var app = again.Load(CallbackFor(pending.State));
 
+        again.WaitForRedirect(app).GetLeftPart(UriPartial.Path).ShouldBe("https://cms.example.com/connect/authorize");
+        app.Markup.ShouldNotContain("The sign-in did not complete");
+        _authority.Requests.Count(request => request.Path == "/connect/token" && request.Form["grant_type"] == "authorization_code").ShouldBe(1);
+        Pending().State.ShouldNotBe(pending.State);
+        Pending().ReturnRoute.ShouldBe("");
+
+        _authority.Subject = "0193a1b2-0000-7000-8000-000000000002";
+        var other = SignInAgain();
+
+        other.Session.User!.Subject.ShouldBe("0193a1b2-0000-7000-8000-000000000002");
+        _authority.Requests.Where(request => request.Path == "/connect/revoke").Select(request => request["token"]).ShouldBe(["refresh-1"]);
+    }
+
+    // An answer of the form after Back that carries no code leaves nothing to redeem, so the tab goes on with its session.
+    [Fact]
+    public void AnErrorCallbackAgainGoesOnWithTheTabsSession()
+    {
+        NewTab().StartSignIn(Route);
+        var pending = Pending();
+        _authority.Nonce = pending.Nonce;
+        var first = NewTab();
+        first.WaitForSignIn(first.Load(CallbackFor(pending.State)));
+        var again = NewTab();
+
+        var app = again.Load($"authentication/login-callback?error=access_denied&state={Uri.EscapeDataString(pending.State)}");
+
         app.WaitForAssertion(() => again.Navigation.Uri.ShouldBe("http://localhost/"));
         again.Navigation.History.First().Options.ReplaceHistoryEntry.ShouldBeTrue();
         app.WaitForAssertion(() => again.Session.User.ShouldNotBeNull());
-        app.Markup.ShouldNotContain("The sign-in did not complete");
-        _authority.Requests.Count(request => request.Path == "/connect/token" && request.Form["grant_type"] == "authorization_code").ShouldBe(1);
+        again.Navigation.History.ShouldAllBe(entry => !entry.Options.ForceLoad);
     }
 
     [Fact]
@@ -1080,12 +1107,52 @@ public sealed class SignInTests : IAsyncDisposable
         var app = tab.Load(CallbackFor(signIn.State));
 
         app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The sign-in did not complete"));
+        app.Find("main#main p").TextContent.ShouldBe("The storage of this tab has no room left for your sign-in. Open the admin in a new tab.");
+        app.FindAll("main#main button").ShouldBeEmpty();
         tab.Session.User.ShouldBeNull();
         _authority.Requests.Where(request => request.Path == "/connect/revoke").Select(request => request["token"])
             .ShouldBe(["refresh-2", "refresh-1"], ignoreOrder: true);
         var removed = tab.JSInterop.Invocations.Where(call => call.Identifier == "sessionStorage.removeItem").Select(call => (string?)call.Arguments[0]).ToList();
         removed.ShouldContain(AdminSession.SessionKey);
         removed.ShouldContain(AdminSession.SignedInAtKey);
+    }
+
+    // A refused refresh ends the session while the storage has no room for the sign-in's key: the gate shows the storage card
+    // in place of "Signing in…", and the caller gets the refusal of its call.
+    [Fact]
+    public async Task ASessionThatEndsInAFullStorageShowsTheGatesStorageCard()
+    {
+        var server = new ScriptedServer().Problem(HttpStatusCode.Unauthorized, Unauthorized);
+        var tab = SignIn(server, Route);
+        var app = tab.App!;
+        _storage.Full.Add(AdminSession.SignInKey);
+        _authority.RefreshError = "invalid_grant";
+        _time.Now += AdminSession.RepeatWindow;
+
+        await Should.ThrowAsync<ApiProblemException>(() => tab.Services.GetRequiredService<ManagementClient>().GetMeAsync(Token));
+
+        app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The storage of this tab is full"));
+        app.Find("main#main p").TextContent.ShouldStartWith("The admin keeps your sign-in in the storage of this tab, which has no room left");
+        app.FindAll("main#main button").ShouldBeEmpty();
+        tab.Navigation.History.ShouldAllBe(entry => !entry.Options.ForceLoad);
+        _storage[AdminSession.SessionKey].ShouldBeNull();
+    }
+
+    // As above, as a reload restores the session.
+    [Fact]
+    public void AReloadedTabWhoseRefreshIsRefusedInAFullStorageShowsTheGatesStorageCard()
+    {
+        SignIn();
+        _authority.Expire("refresh-1");
+        _time.Now += AdminSession.RepeatWindow;
+        _storage.Full.Add(AdminSession.SignInKey);
+        var tab = NewTab();
+
+        var app = tab.Load(Route);
+
+        app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The storage of this tab is full"));
+        tab.Navigation.History.ShouldAllBe(entry => !entry.Options.ForceLoad);
+        _storage[AdminSession.SessionKey].ShouldBeNull();
     }
 
     private static CancellationToken Token => Xunit.TestContext.Current.CancellationToken;

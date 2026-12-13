@@ -34,4 +34,10 @@ internal static partial class SessionLog
 
     [LoggerMessage(EventId = 19, EventName = "CallbackKeptSession", Level = LogLevel.Debug, Message = "A sign-in callback reached a tab that holds a session and has no sign-in pending; the tab goes on with its session and redeems nothing. Error: {Error}.")]
     public static partial void CallbackKeptSession(ILogger logger, string? error);
+
+    [LoggerMessage(EventId = 20, EventName = "CallbackSignsInAgain", Level = LogLevel.Information, Message = "A sign-in callback with a code reached a tab that holds a session and has no sign-in pending; the tab signs in again rather than go on as its user.")]
+    public static partial void CallbackSignsInAgain(ILogger logger);
+
+    [LoggerMessage(EventId = 21, EventName = "TabStorageFull", Level = LogLevel.Error, Message = "The sign-in could not start: the tab's sessionStorage is full.")]
+    public static partial void TabStorageFull(ILogger logger, Exception exception);
 }

@@ -6,11 +6,11 @@
 <FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@Error" Help="@Help" After="@(ReadOnly ? null : FormatButton)">
     @if (ReadOnly && Value is null)
     {
-        <FlTextInput id="@id" ReadOnly="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => empty)" />
+        <FlTextInput name="@Field.Name" id="@id" ReadOnly="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => empty)" />
     }
     else
     {
-        <FlTextArea @ref="input"
+        <FlTextArea @ref="input" name="@Field.Name"
                     id="@id"
                     Rows="6"
                     Mono="true"

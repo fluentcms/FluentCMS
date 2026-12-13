@@ -17,18 +17,8 @@
 {
     @if (failure is { } reason)
     {
-        <StateCard Standalone Icon="FlIcons.CircleAlert" Heading="@L["Authentication.Callback.FailedHeading"]" Text="@L[$"Authentication.Callback.{reason}"]">
-            <Actions>
-                @if (reason == SignInFailure.StorageRefused)
-                {
-                    <FlButton Variant="FlButtonVariant.Primary" OnClick="StartAgain">@L["Authentication.Callback.StartAgain"]</FlButton>
-                }
-                else
-                {
-                    <FlButton Variant="FlButtonVariant.Primary" OnClick="SignInAgainAsync">@L["Authentication.Callback.SignInAgain"]</FlButton>
-                }
-            </Actions>
-        </StateCard>
+        <StateCard Standalone Icon="FlIcons.CircleAlert" Heading="@L["Authentication.Callback.FailedHeading"]" Text="@L[$"Authentication.Callback.{reason}"]"
+                   Actions="@ActionsOf(reason)" />
     }
     else
     {
@@ -84,6 +74,14 @@
         failure = completion.Failure;
     }
 
+    // A full storage stays full in this tab, so neither a new start nor a new sign-in can help there.
+    private RenderFragment? ActionsOf(SignInFailure reason) => reason switch
+    {
+        SignInFailure.StorageFull => null,
+        SignInFailure.StorageRefused => @<FlButton Variant="FlButtonVariant.Primary" OnClick="StartAgain">@L["Authentication.Callback.StartAgain"]</FlButton>,
+        _ => @<FlButton Variant="FlButtonVariant.Primary" OnClick="SignInAgainAsync">@L["Authentication.Callback.SignInAgain"]</FlButton>,
+    };
+
     private async Task SignInAgainAsync()
     {
         try
@@ -95,9 +93,9 @@
         {
             failure = SignInFailure.Unreachable;
         }
-        catch (TabStorageRefusedException)
+        catch (TabStorageRefusedException exception)
         {
-            failure = SignInFailure.StorageRefused;
+            failure = exception is TabStorageFullException ? SignInFailure.StorageFull : SignInFailure.StorageRefused;
         }
     }
 

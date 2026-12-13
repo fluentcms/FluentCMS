@@ -52,6 +52,9 @@ public abstract class AdminTestContext : BunitContext
 
     // The calls that move focus to the page's heading. The renderer records calls while a test reads them, so they are
     // counted on its dispatcher.
+    // A component's state is the renderer's, so a test reads it on the renderer's thread.
+    protected T OnRenderer<T>(Func<T> read) => Renderer.Dispatcher.InvokeAsync(read).GetAwaiter().GetResult();
+
     protected int HeadingFocuses() =>
         Renderer.Dispatcher.InvokeAsync(() => Document.Invocations.Count(call => call.Identifier == "focusHeading")).GetAwaiter().GetResult();
 

@@ -6,11 +6,11 @@
 <FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@ErrorText" Help="@Help" Note="@L["Content.Form.NoEditor"]">
     @if (Value is null)
     {
-        <FlTextInput @ref="empty" id="@id" ReadOnly="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => none)" aria-required="@(Required ? "true" : null)" />
+        <FlTextInput @ref="empty" name="@Field.Name" id="@id" ReadOnly="true" Value="@L["Content.Form.NoValue"]" ValueExpression="@(() => none)" aria-required="@(Required ? "true" : null)" />
     }
     else
     {
-        <FlTextArea @ref="input"
+        <FlTextArea @ref="input" name="@Field.Name"
                     id="@id"
                     Rows="4"
                     Mono="true"

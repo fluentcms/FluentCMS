@@ -42,12 +42,12 @@ public sealed class ApiKeysTests : AdminTestContext
     {
         var app = Open("api-keys/new");
 
-        app.Find("#key-name").Change("  Newsletter ");
+        app.Find("#key-name").Input("  Newsletter ");
         app.Find("input[type=radio][value=preview]").Change("preview");
         app.Find("#key-role").Change(Reader.ToString("D"));
         app.Find("#key-type-article").Change(true);
         app.Find("#key-rate").Change("120");
-        app.Find("#key-addresses").Change("203.0.113.0/24\n\n 198.51.100.17 ");
+        app.Find("#key-addresses").Input("203.0.113.0/24\n\n 198.51.100.17 ");
         app.Find("#api-key-form").Submit();
 
         app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith($"/api-keys/{KeyId:D}"));
@@ -117,11 +117,14 @@ public sealed class ApiKeysTests : AdminTestContext
         app.FindAll("#key-every-site").Count.ShouldBe(forInstance ? 1 : 0);
     }
 
-    [Fact]
-    public void AFilledNewKeyAsksBeforeItIsLeft()
+    // Text typed and not yet left counts, as when Back is pressed straight from the field.
+    [Theory]
+    [InlineData("#key-name", "Newsletter")]
+    [InlineData("#key-addresses", "203.0.113.0/24")]
+    public void AFilledNewKeyAsksBeforeItIsLeft(string field, string text)
     {
         var app = Open("api-keys/new");
-        app.Find("#key-name").Change("Newsletter");
+        app.Find(field).Input(text);
 
         Navigation.NavigateTo("api-keys");
 
@@ -230,7 +233,7 @@ public sealed class ApiKeysTests : AdminTestContext
     public void AddressesTypedAndNotSavedAskBeforeTheKeyIsLeft()
     {
         var app = OpenKey();
-        app.Find("#key-addresses").Change("203.0.113.0/24");
+        app.Find("#key-addresses").Input("203.0.113.0/24");
 
         Navigation.NavigateTo("api-keys");
 
@@ -324,7 +327,7 @@ public sealed class ApiKeysTests : AdminTestContext
         key["allowedAddresses"] = new JsonArray("203.0.113.0/24");
         var app = OpenKey();
 
-        app.Find("#key-addresses").Change("  ");
+        app.Find("#key-addresses").Input("  ");
         Button(app, "Save addresses").Click();
 
         app.WaitForAssertion(() => Toasts(app).ShouldContain("The allowed addresses were saved."));
@@ -433,7 +436,7 @@ public sealed class ApiKeysTests : AdminTestContext
     private static void Fill(IRenderedComponent<AdminApp> app)
     {
         app.WaitForAssertion(() => app.Find("#key-role"));
-        app.Find("#key-name").Change("Newsletter");
+        app.Find("#key-name").Input("Newsletter");
         app.Find("#key-role").Change(Reader.ToString("D"));
     }
 

@@ -17,7 +17,7 @@ else if (failure is { } reason)
 {
     @* Outside the shell, as the callback of the sign-in. *@
     <StateCard Standalone Icon="FlIcons.Lock" Heading="@L[$"Authentication.Gate.{reason}Heading"]" Text="@WithUnsavedLost(L[$"Authentication.Gate.{reason}Text"])"
-               Actions="@(reason == GateFailure.StorageRefused ? null : TryAgain)" />
+               Actions="@(reason is GateFailure.StorageRefused or GateFailure.StorageFull ? null : TryAgain)" />
 }
 else
 {
@@ -44,6 +44,9 @@ else
 
         // The browser refuses the tab's sessionStorage, without which no sign-in completes; trying again cannot help.
         StorageRefused,
+
+        // The tab's sessionStorage has no room left for the sign-in; a new tab has its own.
+        StorageFull,
     }
 
     [Parameter]
@@ -101,8 +104,7 @@ else
         }
         catch (TabStorageRefusedException exception)
         {
-            SessionLog.TabStorageRefused(Logger, exception);
-            failure = GateFailure.StorageRefused;
+            failure = Refused(exception);
         }
         catch (Exception exception)
         {
@@ -136,14 +138,25 @@ else
         }
         catch (TabStorageRefusedException exception)
         {
-            SessionLog.TabStorageRefused(Logger, exception);
-            failure = GateFailure.StorageRefused;
+            failure = Refused(exception);
         }
         catch (Exception exception)
         {
             SessionLog.SignInUnavailable(Logger, exception);
             failure = GateFailure.Unavailable;
         }
+    }
+
+    private GateFailure Refused(TabStorageRefusedException exception)
+    {
+        if (exception is TabStorageFullException)
+        {
+            SessionLog.TabStorageFull(Logger, exception);
+            return GateFailure.StorageFull;
+        }
+
+        SessionLog.TabStorageRefused(Logger, exception);
+        return GateFailure.StorageRefused;
     }
 
     private void OnChanged() => _ = InvokeAsync(async () =>

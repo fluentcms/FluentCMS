@@ -37,7 +37,7 @@
                 <div class="fl-stack fl-stack--gap-4">
                     <FlField Label="@L["ApiKeys.New.Name"]" Required Help="@L["ApiKeys.New.NameHelp"]" Error="@(nameError ?? Field("name"))" For="key-name">
                         <FlTextInput id="key-name" Value="@name" ValueExpression="@(() => name)" ValueChanged="@(value => (name, nameError) = (value, null))"
-                                     MaxLength="128" Disabled="@busy" autocomplete="off" />
+                                     MaxLength="128" Disabled="@busy" autocomplete="off" UpdateOnInput />
                     </FlField>
                     <FlField Label="@L["ApiKeys.New.Class"]" Error="@Field("class")">
                         <FlRadioGroup Options="@Classes" Value="@keyClass" ValueExpression="@(() => keyClass)" ValueChanged="@((string? value) => keyClass = value ?? Delivery)" name="key-class" />
@@ -96,7 +96,7 @@
                     </FlField>
                     <FlField Label="@L["ApiKeys.New.Addresses"]" Help="@L["ApiKeys.New.AddressesHelp"]" Error="@Field("allowedAddresses")" For="key-addresses">
                         <FlTextArea id="key-addresses" Rows="3" Mono Disabled="@busy" Value="@addresses" ValueExpression="@(() => addresses)"
-                                    ValueChanged="@(value => addresses = value)" spellcheck="false" dir="ltr" />
+                                    ValueChanged="@(value => addresses = value)" UpdateOnInput spellcheck="false" dir="ltr" />
                     </FlField>
                 </div>
             </FlCard>

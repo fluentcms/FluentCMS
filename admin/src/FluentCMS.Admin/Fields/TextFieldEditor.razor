@@ -6,7 +6,7 @@
 @inject IStringLocalizer<AdminResources> L
 
 <FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@Error" Help="@Help">
-    <FlTextInput @ref="input"
+    <FlTextInput @ref="input" name="@Field.Name"
                  id="@id"
                  Type="@InputType"
                  Size="@(Parts?.Title == true ? FlSize.Large : FlSize.Medium)"

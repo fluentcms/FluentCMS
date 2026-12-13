@@ -5,7 +5,7 @@
 @inject IStringLocalizer<AdminResources> L
 
 <FieldFrame Id="@id" Label="@Label" Required="@Required" Error="@ErrorText" Help="@Help">
-    <FlTextArea @ref="input"
+    <FlTextArea @ref="input" name="@Field.Name"
                 id="@id"
                 Rows="2"
                 AutoGrow="true"
