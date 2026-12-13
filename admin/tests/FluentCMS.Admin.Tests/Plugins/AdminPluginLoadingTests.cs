@@ -10,6 +10,7 @@ using FluentCMS.Admin.Pickers;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Plugins.Sample;
 using FluentCMS.Admin.Shell;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Admin.Tests.Shell;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -181,6 +182,7 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
         loader.Loads.ShouldBe(0);
         failing = false;
 
+        app.Settle();
         app.FindAll("main button").Single(button => button.TextContent.Trim() == "Try again").Click();
 
         app.WaitForAssertion(() => app.Find("main .fl-card dd").TextContent.ShouldBe("0"), TimeSpan.FromSeconds(10));
@@ -294,6 +296,7 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
         var app = Load(enabled: true, route: "reviews");
 
         app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("This page could not load"));
+        app.Settle();
         app.FindAll("main button").Single(button => button.TextContent.Trim() == "Try again").Click();
         app.WaitForAssertion(() => app.Find("main .fl-card dd").TextContent.ShouldBe("0"));
         loader.Loads.ShouldBe(2);
@@ -464,6 +467,7 @@ public sealed class AdminPluginLoadingTests : AdminTestContext
             app.WaitForAssertion(() => Context.Status.ShouldBe(ShellStatus.Ready));
         }
 
+        app.Settle();
         return app;
     }
 

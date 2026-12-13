@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json.Nodes;
 using Bunit;
+using FluentCMS.Admin.Testing;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
@@ -56,6 +57,7 @@ public sealed class UserPageTests : UsersTestContext
         Button(Card(app, "Account"), "Deactivate").Click();
         app.WaitForAssertion(() => Alert(Card(app, "Account")).ShouldBe("Not changed: this is the last active Super Admin, and the instance would be left without one."));
 
+        app.Settle();
         Button(Card(app, "Roles"), "Remove the role Super Admin").Click();
         app.WaitForAssertion(() => Alert(Card(app, "Roles")).ShouldBe("Not removed: this is the last active Super Admin, and the instance would be left without one."));
         app.FindAll(".fl-sortable-list__content").Select(item => item.TextContent).ShouldBe(["Super Admin"]);
@@ -73,6 +75,7 @@ public sealed class UserPageTests : UsersTestContext
         Toasts(app).ShouldContain("The role was added.");
         Card(app, "Roles").QuerySelectorAll(".fl-menu__item").Select(item => item.TextContent).ShouldBe(["Super AdminEvery site"]);
 
+        app.Settle();
         Button(Card(app, "Roles"), "Remove the role Editor").Click();
 
         app.WaitForAssertion(() => app.FindAll(".fl-sortable-list__content").Select(item => item.TextContent).ShouldBe(["Author (Main)"]));
@@ -99,8 +102,9 @@ public sealed class UserPageTests : UsersTestContext
         var app = Show(Grace);
 
         Button(Card(app, "Account"), "Reset… two-factor sign-in").Click();
-        app.WaitForAssertion(() => Dialog(app, "reset-dialog").Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "reset-dialog").Instance.Open).ShouldBeTrue());
         Bodies(HttpMethod.Post, $"users/{Grace:D}/two-factor/reset").ShouldBeEmpty();
+        app.Settle();
         Button(Dialog(app, "reset-dialog").Find("dialog"), "Reset two-factor sign-in").Click();
 
         app.WaitForAssertion(() => Toasts(app).ShouldContain("The two-factor sign-in of the user was reset."));
@@ -129,6 +133,7 @@ public sealed class UserPageTests : UsersTestContext
         var app = Show(Grace);
         app.WaitForAssertion(() => Card(app, "Sessions").QuerySelectorAll(".fl-sortable-list__item").ShouldHaveSingleItem());
 
+        app.Settle();
         StartingWith(Card(app, "Sessions"), "End the session of Admin").Click();
         Bodies(HttpMethod.Delete, $"users/{Grace:D}/sessions/{Session:D}").ShouldBeEmpty();
         Button(Dialog(app, "sessions-end-session-dialog").Find("dialog"), "End the session").Click();
@@ -145,6 +150,7 @@ public sealed class UserPageTests : UsersTestContext
         var app = Show(Grace);
         app.WaitForAssertion(() => Card(app, "External logins").QuerySelectorAll(".fl-sortable-list__item").ShouldHaveSingleItem());
 
+        app.Settle();
         Button(Card(app, "External logins"), "Remove the login through Google").Click();
         Button(Dialog(app, "logins-remove-login-dialog").Find("dialog"), "Remove the login").Click();
 
@@ -167,6 +173,7 @@ public sealed class UserPageTests : UsersTestContext
         var app = Load($"users/{user:D}");
         app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe(UserOf(user)["userName"]!.GetValue<string>()));
         app.WaitForAssertion(() => Card(app, "Roles").QuerySelectorAll(".fl-menu__item").ShouldNotBeEmpty());
+        app.Settle();
         return app;
     }
 }

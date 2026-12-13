@@ -7,6 +7,7 @@ using Bunit;
 using FluentCMS.Admin.Administration.Common;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Shell;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -62,6 +63,7 @@ public abstract class SitesTestContext : AdminTestContext
         Services.GetRequiredService<NavigationManager>().NavigateTo(route);
         var app = Render<AdminApp>();
         app.WaitForAssertion(() => app.Find("main h1"));
+        app.Settle();
         return app;
     }
 
@@ -70,6 +72,7 @@ public abstract class SitesTestContext : AdminTestContext
     {
         var app = Load();
         app.WaitForAssertion(() => Rows(app).Length.ShouldBe(Locales.Count));
+        app.Settle();
         return app;
     }
 
@@ -115,7 +118,8 @@ public abstract class SitesTestContext : AdminTestContext
     // The combobox's own list is driven by the library's script, so the codes are chosen as it hands them to its host.
     private protected static void Choose(IRenderedComponent<AdminApp> app, string id, params string[] codes)
     {
-        var box = app.FindComponents<FlCombobox<string[]>>().Single(found => found.Instance.AdditionalAttributes?["id"] as string == id);
+        var box = app.InvokeAsync(() => app.FindComponents<FlCombobox<string[]>>().Single(found => found.Instance.AdditionalAttributes?["id"] as string == id))
+            .GetAwaiter().GetResult();
         box.InvokeAsync(() => box.Instance.ValueChanged.InvokeAsync(codes));
     }
 

@@ -7,6 +7,7 @@ using FluentCMS.Admin.Administration.Common;
 using FluentCMS.Admin.Authentication;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Shell;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Admin.Tests.Authentication;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -56,6 +57,7 @@ public abstract class AccountTestContext : AdminTestContext
             app.Find("main h1").TextContent.ShouldBe("Your account");
             app.FindAll("main [role=status] .fl-icon--spin, main [aria-busy=true]").ShouldBeEmpty();
         });
+        app.Settle();
         return app;
     }
 

@@ -5,6 +5,7 @@ using FluentCMS.Admin.Content;
 using FluentCMS.Admin.Dashboard;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Shell;
+using FluentCMS.Admin.Testing;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -192,6 +193,7 @@ public sealed class DashboardTests : AdminTestContext
         var counts = Management.ContentQueries.Count(query => query.Contains("fields=id", StringComparison.Ordinal));
 
         failing = false;
+        app.Settle();
         app.Find("#card-types .fl-empty-state__actions button").Click();
         app.Find("#card-system .fl-empty-state__actions button").Click();
 
@@ -362,6 +364,7 @@ public sealed class DashboardTests : AdminTestContext
             app.WaitForAssertion(() => app.FindAll("main [aria-busy='true']").ShouldBeEmpty());
         }
 
+        app.Settle();
         return app;
     }
 }

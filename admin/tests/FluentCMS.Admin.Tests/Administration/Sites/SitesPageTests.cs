@@ -1,5 +1,6 @@
 using System.Net;
 using Bunit;
+using FluentCMS.Admin.Testing;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
@@ -51,7 +52,7 @@ public sealed class SitesPageTests : SitesTestContext
         app.WaitForAssertion(() => Context.ContentLocales.ShouldBe(["en", "fr"]));
         Bodies(HttpMethod.Post, $"sites/{MainSite:D}/locales").ShouldBe(["""{"code":"fr","enabled":true,"fallbacks":["en"]}"""]);
         Rows(app)[1].ShouldBe(["fr", "Falls back to en", "on"]);
-        Dialog(app, "add-dialog").Instance.Open.ShouldBeFalse();
+        OnRenderer(() => Dialog(app, "add-dialog").Instance.Open).ShouldBeFalse();
         Toasts(app).ShouldContain("fr is added.");
     }
 
@@ -75,7 +76,7 @@ public sealed class SitesPageTests : SitesTestContext
         Choose(app, "add-dialog-fallbacks", "it");
         app.Find("#add-form").Submit();
         app.WaitForAssertion(() => FieldError(app, "#add-dialog-fallbacks").ShouldBe("Each fallback is another locale of the site, named once."));
-        Dialog(app, "add-dialog").Instance.Open.ShouldBeTrue();
+        OnRenderer(() => Dialog(app, "add-dialog").Instance.Open).ShouldBeTrue();
         Context.ContentLocales.ShouldBe(["en", "fr"]);
     }
 
@@ -116,6 +117,7 @@ public sealed class SitesPageTests : SitesTestContext
         MenuItem(app, "English (en)", "Move up").HasAttribute("aria-disabled").ShouldBeTrue();
 
         // The list's own move, as a drop ends.
+        app.Settle();
         Button(Card(app, "Locales"), "Move English (en) down").Click();
 
         app.WaitForAssertion(() => Rows(app).Select(row => row[0]).ShouldBe(["de", "en", "fr"]));
@@ -205,8 +207,9 @@ public sealed class SitesPageTests : SitesTestContext
         app.WaitForAssertion(() => Rows(app)[2][1].ShouldBe("Falls back to fr, en"));
         Bodies(HttpMethod.Patch, $"sites/{MainSite:D}/locales/fr-CA").ShouldBe(["""{"fallbacks":["fr","en"]}"""]);
         Toasts(app).ShouldContain("The fallbacks of fr-CA are saved.");
-        Dialog(app, "fallbacks-dialog").Instance.Open.ShouldBeFalse();
+        OnRenderer(() => Dialog(app, "fallbacks-dialog").Instance.Open).ShouldBeFalse();
 
+        app.Settle();
         MenuItem(app, "Français (Canada) (fr-CA)", "Change the fallbacks…").Click();
         Choose(app, "fallbacks-dialog-chain");
         app.Find("#fallbacks-form").Submit();
@@ -228,7 +231,7 @@ public sealed class SitesPageTests : SitesTestContext
 
         app.WaitForAssertion(() => FieldError(app, "#fallbacks-dialog-chain").ShouldBe("Each fallback is another locale of the site, named once."));
         Alert(Dialog(app, "fallbacks-dialog").Find("dialog")).ShouldBe("The locale was not changed.");
-        Dialog(app, "fallbacks-dialog").Instance.Open.ShouldBeTrue();
+        OnRenderer(() => Dialog(app, "fallbacks-dialog").Instance.Open).ShouldBeTrue();
     }
 
     [Fact]
@@ -239,7 +242,7 @@ public sealed class SitesPageTests : SitesTestContext
 
         MenuItem(app, "Français (fr)", "Remove…").Click();
 
-        Dialog(app, "remove-dialog").Instance.Title.ShouldBe("Remove the locale Français (fr)?");
+        OnRenderer(() => Dialog(app, "remove-dialog").Instance.Title).ShouldBe("Remove the locale Français (fr)?");
         Bodies(HttpMethod.Delete, $"sites/{MainSite:D}/locales/fr").ShouldBeEmpty();
         Button(Dialog(app, "remove-dialog").Find("dialog"), "Remove").Click();
 
@@ -265,6 +268,7 @@ public sealed class SitesPageTests : SitesTestContext
         app.WaitForAssertion(() => Alert(Card(app, "Locales")).ShouldBe("The locale was not changed.The site has entries in de, so it stays. Disable it instead, or delete its entries first."));
         app.FindAll("dialog[open]").ShouldBeEmpty();
 
+        app.Settle();
         MenuItem(app, "Français (fr)", "Remove…").Click();
         Button(Dialog(app, "remove-dialog").Find("dialog"), "Remove").Click();
 
@@ -292,7 +296,7 @@ public sealed class SitesPageTests : SitesTestContext
         app.WaitForAssertion(() => Context.Site!.Name.ShouldBe("Main street"));
         Bodies(HttpMethod.Patch, $"sites/{MainSite:D}").ShouldBe(["""{"name":"Main street"}"""]);
         Toasts(app).ShouldContain("The site is saved.");
-        Dialog(app, "rename-dialog").Instance.Open.ShouldBeFalse();
+        OnRenderer(() => Dialog(app, "rename-dialog").Instance.Open).ShouldBeFalse();
         Card(app, "Site").QuerySelectorAll("dd")[0].TextContent.ShouldStartWith("Main street");
     }
 
@@ -308,7 +312,7 @@ public sealed class SitesPageTests : SitesTestContext
 
         app.WaitForAssertion(() => FieldError(app, "#rename-dialog-name").ShouldBe("A name has 1 to 128 characters."));
         Alert(Dialog(app, "rename-dialog").Find("dialog")).ShouldBe("The site was not saved.");
-        Dialog(app, "rename-dialog").Instance.Open.ShouldBeTrue();
+        OnRenderer(() => Dialog(app, "rename-dialog").Instance.Open).ShouldBeTrue();
     }
 
     [Fact]
@@ -319,6 +323,7 @@ public sealed class SitesPageTests : SitesTestContext
         app.WaitForAssertion(() => app.Find("[role=alert] .fl-empty-state__title").TextContent.ShouldBe("The site could not be read."));
 
         Management.Answer = null;
+        app.Settle();
         Button(app.Find("main"), "Try again").Click();
 
         app.WaitForAssertion(() => Rows(app).Length.ShouldBe(1));

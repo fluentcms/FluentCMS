@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json.Nodes;
 using Bunit;
+using FluentCMS.Admin.Testing;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
@@ -49,7 +50,7 @@ public sealed class AddMemberTests : MembersTestContext
 
         app.WaitForAssertion(() => FieldError(app, "#add-member-email").ShouldBe("Enter the email address of the member."));
         Bodies(HttpMethod.Post, "members").ShouldBeEmpty();
-        Dialog(app, "add-member-dialog").Instance.Open.ShouldBeTrue();
+        OnRenderer(() => Dialog(app, "add-member-dialog").Instance.Open).ShouldBeTrue();
     }
 
     [Theory]
@@ -65,7 +66,7 @@ public sealed class AddMemberTests : MembersTestContext
         Add(app);
 
         app.WaitForAssertion(() => FieldError(app, input).ShouldBe(text));
-        Dialog(app, "add-member-dialog").Instance.Open.ShouldBeTrue();
+        OnRenderer(() => Dialog(app, "add-member-dialog").Instance.Open).ShouldBeTrue();
         Alert(Dialog(app, "add-member-dialog").Find("dialog")).ShouldBeNull();
     }
 
@@ -93,7 +94,7 @@ public sealed class AddMemberTests : MembersTestContext
 
         await app.InvokeAsync(() => Navigation.NavigateTo("members/groups"));
 
-        app.WaitForAssertion(() => Dialog(app, "add-member-leave-dialog").Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "add-member-leave-dialog").Instance.Open).ShouldBeTrue());
         Navigation.Uri.ShouldEndWith("/members");
     }
 
@@ -101,8 +102,9 @@ public sealed class AddMemberTests : MembersTestContext
     {
         var app = Load("members");
         app.WaitForAssertion(() => app.FindAll("tbody th").Count.ShouldBe(2));
+        app.Settle();
         Button(app.Find(".fl-page-header__actions"), "Add a member").Click();
-        app.WaitForAssertion(() => Dialog(app, "add-member-dialog").Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "add-member-dialog").Instance.Open).ShouldBeTrue());
         return app;
     }
 

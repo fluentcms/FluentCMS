@@ -1,5 +1,6 @@
 using System.Net;
 using Bunit;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Components;
 using Shouldly;
 using Xunit;
@@ -44,6 +45,7 @@ public sealed class JobsPageTests : JobsTestContext
         app.WaitForAssertion(() => RowHeads(app).ShouldBe(["search.rebuild"]));
         app.Find("main .fl-tabs__tab[aria-current=page]").TextContent.ShouldBe("Dead-lettered 1");
 
+        app.Settle();
         Button(app, Retry("search.rebuild")).Click();
 
         app.WaitForAssertion(() => Toasts(app).ShouldBe(["Retried search.rebuild: the job is pending again."]));
@@ -69,6 +71,7 @@ public sealed class JobsPageTests : JobsTestContext
         var app = Load("jobs?tab=dead-letters");
         app.WaitForAssertion(() => RowHeads(app).ShouldBe(["search.rebuild"]));
 
+        app.Settle();
         Button(app, Retry("search.rebuild")).Click();
 
         app.WaitForAssertion(() => Alerts(app).ShouldBe([text]));
@@ -82,15 +85,17 @@ public sealed class JobsPageTests : JobsTestContext
         var app = Load("jobs?tab=deliveries");
         app.WaitForAssertion(() => RowHeads(app).ShouldBe(["EntryPublishedEvent", "EntryTrashedEvent", "EntryPurgedEvent"]));
 
+        app.Settle();
         Button(app, $"Retry{Which("EntryPublishedEvent", "search.content.published")}").Click();
 
         app.WaitForAssertion(() => Toasts(app).ShouldBe(["EntryPublishedEvent is delivered to search.content.published again."]));
         RowHeads(app).ShouldBe(["EntryTrashedEvent", "EntryPurgedEvent"]);
-        Dialog(app, "remove-delivery-dialog").Instance.Open.ShouldBeFalse();
+        OnRenderer(() => Dialog(app, "remove-delivery-dialog").Instance.Open).ShouldBeFalse();
 
+        app.Settle();
         Button(app, $"Remove…{Which("EntryTrashedEvent", "search.content.trashed")}").Click();
 
-        Dialog(app, "remove-delivery-dialog").Instance.Open.ShouldBeTrue();
+        OnRenderer(() => Dialog(app, "remove-delivery-dialog").Instance.Open).ShouldBeTrue();
         app.Find("#remove-delivery-dialog-text").TextContent.ShouldBe("The failed delivery of EntryTrashedEvent to search.content.trashed is removed, and never delivered.");
         Management.Calls.ShouldNotContain(call => call.Method == HttpMethod.Delete);
 
@@ -99,7 +104,7 @@ public sealed class JobsPageTests : JobsTestContext
         app.WaitForAssertion(() => RowHeads(app).ShouldBe(["EntryPurgedEvent"]));
         Management.Calls.ShouldContain(call => call.Method == HttpMethod.Delete && call.Path == $"events/dead-letter/{Trashed:D}");
         Toasts(app).ShouldContain("The failed delivery of EntryTrashedEvent to search.content.trashed is removed.");
-        Dialog(app, "remove-delivery-dialog").Instance.Open.ShouldBeFalse();
+        OnRenderer(() => Dialog(app, "remove-delivery-dialog").Instance.Open).ShouldBeFalse();
     }
 
     [Fact]
@@ -109,6 +114,7 @@ public sealed class JobsPageTests : JobsTestContext
         var app = Load("jobs?tab=deliveries");
         app.WaitForAssertion(() => RowHeads(app).Length.ShouldBe(3));
 
+        app.Settle();
         Button(app, $"Remove…{Which("EntryTrashedEvent", "search.content.trashed")}").Click();
         DialogButton(app, "remove-delivery-dialog", "Remove").Click();
 
@@ -123,9 +129,10 @@ public sealed class JobsPageTests : JobsTestContext
         var app = Load("jobs?tab=deliveries");
         app.WaitForAssertion(() => RowHeads(app).Length.ShouldBe(3));
 
+        app.Settle();
         Button(app, "Purge a handler…").Click();
 
-        Dialog(app, "purge-dialog").Instance.Open.ShouldBeTrue();
+        OnRenderer(() => Dialog(app, "purge-dialog").Instance.Open).ShouldBeTrue();
         app.FindAll("#purge-dialog-handler option").Select(option => option.TextContent).ShouldBe(["Choose a handler", "search.content.published", "search.content.trashed"]);
         DialogButton(app, "purge-dialog", "Purge").HasAttribute("disabled").ShouldBeTrue();
 
@@ -135,7 +142,7 @@ public sealed class JobsPageTests : JobsTestContext
         app.WaitForAssertion(() => Toasts(app).ShouldBe(["6 failed deliveries to search.content.trashed are removed."]));
         Management.Calls.ShouldContain(call => call.Method == HttpMethod.Delete && call.Path == "events/dead-letter");
         RowHeads(app).ShouldBe(["EntryPublishedEvent"]);
-        Dialog(app, "purge-dialog").Instance.Open.ShouldBeFalse();
+        OnRenderer(() => Dialog(app, "purge-dialog").Instance.Open).ShouldBeFalse();
     }
 
     [Fact]
@@ -144,13 +151,14 @@ public sealed class JobsPageTests : JobsTestContext
         Management.Answer = (method, path) => method == HttpMethod.Delete && path == "events/dead-letter" ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) : null;
         var app = Load("jobs?tab=deliveries");
         app.WaitForAssertion(() => RowHeads(app).Length.ShouldBe(3));
+        app.Settle();
         Button(app, "Purge a handler…").Click();
         app.Find("#purge-dialog-handler").Change("search.content.trashed");
 
         DialogButton(app, "purge-dialog", "Purge").Click();
 
         app.WaitForAssertion(() => app.Find("#purge-dialog .fl-alert").TextContent.Trim().ShouldBe("Not purged: the server did not answer. Try again."));
-        Dialog(app, "purge-dialog").Instance.Open.ShouldBeTrue();
+        OnRenderer(() => Dialog(app, "purge-dialog").Instance.Open).ShouldBeTrue();
         RowHeads(app).Length.ShouldBe(3);
         Toasts(app).ShouldBeEmpty();
     }

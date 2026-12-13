@@ -99,8 +99,8 @@ public sealed class AdminAppTests : AdminTestContext
         head.Find("title").TextContent.ShouldBe("Acme");
         // In the place of the built-in icon link, which a second link would outweigh by its order only.
         head.FindAll("link[rel='icon']").ShouldBeEmpty();
-        Document.Invocations["setIcon"].Select(call => call.Arguments.ToArray()).ShouldBe([["favicon.png"]]);
-        Document.Invocations["setProperty"].Select(call => call.Arguments.ToArray())
+        OnRenderer(() => Document.Invocations["setIcon"].ToList()).Select(call => call.Arguments.ToArray()).ShouldBe([["favicon.png"]]);
+        OnRenderer(() => Document.Invocations["setProperty"].ToList()).Select(call => call.Arguments.ToArray())
             .ShouldBe(
             [
                 ["--fl-color-accent", "#0f6cbd"],
@@ -119,8 +119,8 @@ public sealed class AdminAppTests : AdminTestContext
 
         head.Find("title").TextContent.ShouldBe("FluentCMS");
         head.FindAll("link").ShouldBeEmpty();
-        Document.Invocations["setProperty"].ShouldBeEmpty();
-        Document.Invocations["setIcon"].ShouldBeEmpty();
+        OnRenderer(() => Document.Invocations["setProperty"].ToList()).ShouldBeEmpty();
+        OnRenderer(() => Document.Invocations["setIcon"].ToList()).ShouldBeEmpty();
     }
 
     [Fact]
@@ -135,7 +135,7 @@ public sealed class AdminAppTests : AdminTestContext
         shell.QuerySelector("main#shell-main")!.GetAttribute("tabindex").ShouldBe("-1");
         shell.QuerySelector("header #user-menu-button")!.GetAttribute("popovertarget").ShouldBe("user-menu");
         shell.QuerySelectorAll("#user-menu [role=menuitem]")[^1].TextContent.Trim().ShouldBe("Sign out");
-        app.FindComponents<FlToastRegion>().ShouldHaveSingleItem().Instance.Limit.ShouldBe(3);
+        OnRenderer(() => app.FindComponents<FlToastRegion>().ShouldHaveSingleItem().Instance.Limit).ShouldBe(3);
         app.FindAll("[aria-live]").Select(region => region.GetAttribute("aria-live")).Order().ShouldBe(["assertive", "polite"]);
     }
 
@@ -144,11 +144,11 @@ public sealed class AdminAppTests : AdminTestContext
     {
         await Start(new FakeHandler("""{ "apiBaseUrl": "https://cms.example.com" }"""));
         var app = Render<AdminApp>();
-        Document.Invocations["setTheme"].ShouldHaveSingleItem().Arguments.ShouldBe([null]);
+        OnRenderer(() => Document.Invocations["setTheme"].ToList()).ShouldHaveSingleItem().Arguments.ShouldBe([null]);
 
         await app.InvokeAsync(() => Services.GetRequiredService<ShellTheme>().ChooseAsync(FlTheme.Dark));
 
-        app.WaitForAssertion(() => Document.Invocations["setTheme"][^1].Arguments.ShouldBe(["dark"]));
+        app.WaitForAssertion(() => OnRenderer(() => Document.Invocations["setTheme"].ToList())[^1].Arguments.ShouldBe(["dark"]));
     }
 
     // The texts of the component library come from the admin's resources where it has them.

@@ -108,7 +108,7 @@ public sealed class ShellTests : AdminTestContext
         var app = Render<AdminApp>();
 
         app.WaitForAssertion(() => Reloads().ShouldHaveSingleItem());
-        JSInterop.Invocations.Where(call => call.Identifier == "localStorage.removeItem").Select(call => call.Arguments.Single()).ShouldBe([CultureStorageInterop.Key]);
+        OnRenderer(() => JSInterop.Invocations.Where(call => call.Identifier == "localStorage.removeItem").Select(call => call.Arguments.Single()).ToList()).ShouldBe([CultureStorageInterop.Key]);
     }
 
     // A browser that gives back no copy would start in the browser's language each time: the tab reloads for a language once.
@@ -266,7 +266,7 @@ public sealed class ShellTests : AdminTestContext
             link.QuerySelector(".fl-navigation__badge")!.TextContent,
             link.GetAttribute("hreflang"))).ShouldBe([("Switch to English", "EN", "en"), ("Switch to Français", "FR", "fr")]);
         Links(app).ShouldBe(["", "?locale=en", "?locale=fr"]);
-        app.FindComponent<FlCommandPalette>().Instance.Items.Select(item => item.Label).ShouldBe(["Home", "Account"]);
+        OnRenderer(() => app.FindComponent<FlCommandPalette>().Instance.Items.Select(item => item.Label).ToList()).ShouldBe(["Home", "Account"]);
 
         Navigation.NavigateTo(app.FindAll("#admin-nav-elsewhere a")[1].GetAttribute("href")!);
 
@@ -498,14 +498,14 @@ public sealed class ShellTests : AdminTestContext
         ChooseSite(app, "Shop");
 
         var dialog = Dialog(app, "switch-site-dialog");
-        dialog.Instance.Open.ShouldBeTrue();
+        OnRenderer(() => dialog.Instance.Open).ShouldBeTrue();
         Context.Site!.Id.ShouldBe(MainSite);
 
         dialog.FindAll("button").Single(button => button.TextContent.Trim() == "Switch site").Click();
 
         app.WaitForAssertion(() => Context.Site!.Id.ShouldBe(Shop));
         Services.GetRequiredService<IFormDraftStore>().HasUnsavedForms.ShouldBeFalse();
-        Document.Invocations["closeDialog"].Single().Arguments.ShouldBe(["shell-drawer"]);
+        OnRenderer(() => Document.Invocations["closeDialog"].ToList()).Single().Arguments.ShouldBe(["shell-drawer"]);
     }
 
     // "Keep working" closes the question in the browser (command="close"), as Escape does; the dialog then reports it closed.
@@ -522,15 +522,15 @@ public sealed class ShellTests : AdminTestContext
 
         await app.InvokeAsync(() => dialog.Instance.OpenChanged.InvokeAsync(false));
 
-        dialog.Instance.Open.ShouldBeFalse();
+        OnRenderer(() => dialog.Instance.Open).ShouldBeFalse();
         Context.Site!.Id.ShouldBe(MainSite);
         Storage.Items.GetValueOrDefault(TabStorageKeys.Site).ShouldNotBe(Shop.ToString("D"));
         Services.GetRequiredService<IFormDraftStore>().HasUnsavedForms.ShouldBeTrue();
-        Document.Invocations.Count(call => call.Identifier == "closeDialog").ShouldBe(0);
+        OnRenderer(() => Document.Invocations.Count(call => call.Identifier == "closeDialog")).ShouldBe(0);
 
         ChooseSite(app, "Shop");
 
-        dialog.Instance.Open.ShouldBeTrue();
+        OnRenderer(() => dialog.Instance.Open).ShouldBeTrue();
         Context.Site!.Id.ShouldBe(MainSite);
     }
 
@@ -543,7 +543,7 @@ public sealed class ShellTests : AdminTestContext
         ChooseSite(app, "Shop");
 
         app.WaitForAssertion(() => Context.Site!.Id.ShouldBe(Shop));
-        Document.Invocations["closeDialog"].Single().Arguments.ShouldBe(["shell-drawer"]);
+        OnRenderer(() => Document.Invocations["closeDialog"].ToList()).Single().Arguments.ShouldBe(["shell-drawer"]);
     }
 
     [Fact]
@@ -586,13 +586,13 @@ public sealed class ShellTests : AdminTestContext
 
         var app = Load();
 
-        var palette = app.FindComponent<FlCommandPalette>().Instance;
-        palette.Items.Select(item => (item.Label, item.Group)).ShouldBe(
+        var items = OnRenderer(() => app.FindComponent<FlCommandPalette>().Instance.Items.ToList());
+        items.Select(item => (item.Label, item.Group)).ShouldBe(
         [
             ("Home", "Go to"), ("Article", "Go to"), ("Tag", "Go to"), ("Site settings", "Go to"), ("Account", "Go to"),
             ("New entry in Article", "New entry"),
         ]);
-        palette.Items.Single(item => item.Label == "New entry in Article").Href.ShouldBe("content/article/new");
+        items.Single(item => item.Label == "New entry in Article").Href.ShouldBe("content/article/new");
     }
 
     [Theory]
@@ -617,7 +617,7 @@ public sealed class ShellTests : AdminTestContext
 
         MenuItem(app, "Dark theme").Click();
 
-        app.WaitForAssertion(() => Document.Invocations["setTheme"][^1].Arguments.ShouldBe(["dark"]));
+        app.WaitForAssertion(() => OnRenderer(() => Document.Invocations["setTheme"].ToList())[^1].Arguments.ShouldBe(["dark"]));
         Themes(app).ShouldBe([("System theme", "false"), ("Light theme", "false"), ("Dark theme", "true")]);
     }
 
@@ -712,6 +712,7 @@ public sealed class ShellTests : AdminTestContext
         app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("The admin could not load"));
 
         Management.Unavailable = false;
+        app.Settle();
         app.Find("main button").Click();
 
         app.WaitForAssertion(() => Context.Status.ShouldBe(ShellStatus.Ready));
@@ -784,8 +785,8 @@ public sealed class ShellTests : AdminTestContext
 
         Load();
 
-        Document.Invocations["setTheme"].ShouldAllBe(call => (string?)call.Arguments[0] == "light");
-        Document.Invocations["setTheme"].ShouldNotBeEmpty();
+        OnRenderer(() => Document.Invocations["setTheme"].ToList()).ShouldAllBe(call => (string?)call.Arguments[0] == "light");
+        OnRenderer(() => Document.Invocations["setTheme"].ToList()).ShouldNotBeEmpty();
     }
 
     [Fact]
@@ -793,16 +794,16 @@ public sealed class ShellTests : AdminTestContext
     {
         var app = Load();
         var theme = Services.GetRequiredService<ShellTheme>();
-        Document.Invocations["setTheme"].ShouldHaveSingleItem().Arguments.ShouldBe([null]);
+        OnRenderer(() => Document.Invocations["setTheme"].ToList()).ShouldHaveSingleItem().Arguments.ShouldBe([null]);
 
         await app.InvokeAsync(() => theme.ChooseAsync(FlTheme.Dark));
 
-        app.WaitForAssertion(() => Document.Invocations["setTheme"][^1].Arguments.ShouldBe(["dark"]));
+        app.WaitForAssertion(() => OnRenderer(() => Document.Invocations["setTheme"].ToList())[^1].Arguments.ShouldBe(["dark"]));
         JSInterop.VerifyInvoke("localStorage.setItem").Arguments.ShouldBe([ThemeStorageInterop.Key, "dark"]);
 
         await app.InvokeAsync(() => theme.ChooseAsync(null));
 
-        app.WaitForAssertion(() => Document.Invocations["setTheme"][^1].Arguments.ShouldBe([null]));
+        app.WaitForAssertion(() => OnRenderer(() => Document.Invocations["setTheme"].ToList())[^1].Arguments.ShouldBe([null]));
         JSInterop.VerifyInvoke("localStorage.removeItem").Arguments.ShouldBe([ThemeStorageInterop.Key]);
     }
 
@@ -816,7 +817,7 @@ public sealed class ShellTests : AdminTestContext
 
         Load();
 
-        Document.Invocations["setTheme"].ShouldHaveSingleItem().Arguments.ShouldBe([null]);
+        OnRenderer(() => Document.Invocations["setTheme"].ToList()).ShouldHaveSingleItem().Arguments.ShouldBe([null]);
     }
 
     // As in a private window that refuses storage: the choice applies to the page and is not kept.
@@ -826,11 +827,11 @@ public sealed class ShellTests : AdminTestContext
         JSInterop.Setup<string?>("localStorage.getItem", ThemeStorageInterop.Key).SetException(new JSException("The storage is blocked."));
         JSInterop.SetupVoid("localStorage.setItem", _ => true).SetException(new JSException("The storage is blocked."));
         var app = Load();
-        Document.Invocations["setTheme"].ShouldHaveSingleItem().Arguments.ShouldBe([null]);
+        OnRenderer(() => Document.Invocations["setTheme"].ToList()).ShouldHaveSingleItem().Arguments.ShouldBe([null]);
 
         await app.InvokeAsync(() => Services.GetRequiredService<ShellTheme>().ChooseAsync(FlTheme.Dark));
 
-        app.WaitForAssertion(() => Document.Invocations["setTheme"][^1].Arguments.ShouldBe(["dark"]));
+        app.WaitForAssertion(() => OnRenderer(() => Document.Invocations["setTheme"].ToList())[^1].Arguments.ShouldBe(["dark"]));
     }
 
     [Fact]
@@ -863,8 +864,8 @@ public sealed class ShellTests : AdminTestContext
         MenuItem(app, "Sign out").Click();
 
         var dialog = Dialog(app, "sign-out-dialog");
-        dialog.Instance.Open.ShouldBeTrue();
-        dialog.Instance.Title.ShouldBe("Sign out with unsaved changes?");
+        OnRenderer(() => dialog.Instance.Open).ShouldBeTrue();
+        OnRenderer(() => dialog.Instance.Title).ShouldBe("Sign out with unsaved changes?");
         Session.SignOuts.ShouldBe(0);
 
         dialog.FindAll("footer button").Single(button => button.TextContent.Trim() == "Sign out").Click();
@@ -884,7 +885,7 @@ public sealed class ShellTests : AdminTestContext
 
         await app.InvokeAsync(() => dialog.Instance.OpenChanged.InvokeAsync(false));
 
-        dialog.Instance.Open.ShouldBeFalse();
+        OnRenderer(() => dialog.Instance.Open).ShouldBeFalse();
         Session.SignOuts.ShouldBe(0);
         Session.User.ShouldNotBeNull();
         Context.Site!.Id.ShouldBe(MainSite);
@@ -892,7 +893,7 @@ public sealed class ShellTests : AdminTestContext
 
         MenuItem(app, "Sign out").Click();
 
-        dialog.Instance.Open.ShouldBeTrue();
+        OnRenderer(() => dialog.Instance.Open).ShouldBeTrue();
         Session.SignOuts.ShouldBe(0);
     }
 
@@ -938,8 +939,11 @@ public sealed class ShellTests : AdminTestContext
     // The interface languages as assistive technology has them: radio items after the theme's, with their state.
     private static (string, string?)[] Languages(IRenderedComponent<AdminApp> app) => Themes(app)[3..];
 
-    private static void ChooseSite(IRenderedComponent<AdminApp> app, string name) =>
+    private static void ChooseSite(IRenderedComponent<AdminApp> app, string name)
+    {
+        app.Settle();
         app.FindAll("#site-menu [role=menuitemradio]").Single(item => item.QuerySelector(".fl-menu__text")!.ChildNodes[0].TextContent.Trim() == name).Click();
+    }
 
     private static IRenderedComponent<FlDialog> Dialog(IRenderedComponent<AdminApp> app, string id) =>
         app.FindComponents<FlDialog>().Single(dialog => dialog.Find("dialog").Id == id);
@@ -964,7 +968,7 @@ public sealed class ShellTests : AdminTestContext
 
     // The cultures written to the browser's copy.
     private List<string?> CopyWrites() =>
-        [.. JSInterop.Invocations.Where(call => call.Identifier == "localStorage.setItem" && Equals(call.Arguments[0], CultureStorageInterop.Key)).Select(call => call.Arguments[1] as string)];
+        OnRenderer(() => JSInterop.Invocations.Where(call => call.Identifier == "localStorage.setItem" && Equals(call.Arguments[0], CultureStorageInterop.Key)).Select(call => call.Arguments[1] as string).ToList());
 
     private IRenderedComponent<AdminApp> Load(string route = "")
     {
@@ -972,6 +976,7 @@ public sealed class ShellTests : AdminTestContext
         Navigation.NavigateTo(route);
         var app = Render<AdminApp>();
         app.WaitForAssertion(() => Context.Status.ShouldNotBe(ShellStatus.Loading));
+        app.Settle();
         return app;
     }
 

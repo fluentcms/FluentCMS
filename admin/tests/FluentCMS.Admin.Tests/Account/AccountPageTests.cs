@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Bunit;
 using FluentCMS.Admin.Administration.Account;
 using FluentCMS.Admin.Shell;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
@@ -62,6 +63,7 @@ public sealed class AccountPageTests : AccountTestContext
         Choose(app, "account-zone", "Europe/Berlin");
 
         app.WaitForAssertion(() => Button(Card(app, "Language and formats"), "Save preferences").HasAttribute("disabled").ShouldBeFalse());
+        app.Settle();
         Button(Card(app, "Language and formats"), "Save preferences").Click();
 
         app.WaitForAssertion(() => Toasts(app).ShouldContain("The preferences are saved."));
@@ -157,6 +159,7 @@ public sealed class AccountPageTests : AccountTestContext
         buttons[^1].Click();
         app.WaitForAssertion(() => Dialog(app, "account-end-session-dialog").TextContent.ShouldContain("Phone app"));
         Management.Calls.ShouldNotContain(call => call.Method == HttpMethod.Delete);
+        app.Settle();
         Button(Dialog(app, "account-end-session-dialog"), "End the session").Click();
 
         app.WaitForAssertion(() => Toasts(app).ShouldContain("The session of Phone app is ended."));
@@ -228,6 +231,7 @@ public sealed class AccountPageTests : AccountTestContext
 
         Button(Card(app, "External logins"), "Remove…, the login of GitHub").Click();
         app.WaitForAssertion(() => Dialog(app, "account-remove-login-dialog").TextContent.ShouldContain("You can no longer sign in with GitHub."));
+        app.Settle();
         Button(Dialog(app, "account-remove-login-dialog"), "Remove the login").Click();
 
         app.WaitForAssertion(() => SignIns.ShouldBe([AccountPage.Route]));
@@ -307,6 +311,7 @@ public sealed class AccountPageTests : AccountTestContext
 
         Button(card, card.QuerySelector("tbody button")!.TextContent.Trim()).Click();
         app.WaitForAssertion(() => Dialog(app, "end-consent-dialog").TextContent.ShouldContain("End your consent to Desktop agent?"));
+        app.Settle();
         Button(Dialog(app, "end-consent-dialog"), "End consent").Click();
 
         app.WaitForAssertion(() => Toasts(app).ShouldContain("Your consent to Desktop agent is ended."));
@@ -334,6 +339,7 @@ public sealed class AccountPageTests : AccountTestContext
     {
         Card(app, "Sessions").QuerySelector("button")!.Click();
         app.WaitForAssertion(() => Dialog(app, "account-end-session-dialog").TextContent.ShouldContain("FluentCMS admin"));
+        app.Settle();
         Button(Dialog(app, "account-end-session-dialog"), "End the session").Click();
     }
 
@@ -341,7 +347,9 @@ public sealed class AccountPageTests : AccountTestContext
     private static void Choose(IRenderedComponent<AdminApp> app, string id, string option)
     {
         app.Find($"#{id}").Input(option);
-        app.WaitForAssertion(() => app.FindAll("[role=option]").First(item => item.TextContent.Trim() == option).Click());
+        app.WaitForAssertion(() => app.FindAll("[role=option]").First(item => item.TextContent.Trim() == option).ShouldNotBeNull());
+        app.Settle();
+        app.FindAll("[role=option]").First(item => item.TextContent.Trim() == option).Click();
     }
 
     private void AddSession(Guid id, string client) =>

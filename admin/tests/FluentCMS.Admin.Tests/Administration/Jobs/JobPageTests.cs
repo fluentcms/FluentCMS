@@ -1,5 +1,6 @@
 using System.Net;
 using Bunit;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Components;
 using FluentCMS.Admin.Administration.Jobs;
 using Shouldly;
@@ -51,9 +52,10 @@ public sealed class JobPageTests : JobsTestContext
         app.FindAll("main .fl-card__footer [role=status]").ShouldBeEmpty();
         Time.Waits.ShouldBeEmpty();
 
+        app.Settle();
         Button(app, "Cancel the job…").Click();
 
-        app.FindComponents<FlDialog>().Single(dialog => dialog.Find("dialog").Id == "cancel-dialog").Instance.Open.ShouldBeTrue();
+        OnRenderer(() => app.FindComponents<FlDialog>().Single(dialog => dialog.Find("dialog").Id == "cancel-dialog").Instance.Open).ShouldBeTrue();
         Management.Calls.ShouldNotContain(call => call.Method == HttpMethod.Post);
 
         app.FindAll("dialog#cancel-dialog button").Single(button => button.TextContent.Trim() == "Cancel the job").Click();
@@ -71,6 +73,7 @@ public sealed class JobPageTests : JobsTestContext
         var app = Load($"jobs/{Mail:D}");
         app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("mail.send"));
 
+        app.Settle();
         Button(app, "Cancel the job…").Click();
         app.FindAll("dialog#cancel-dialog button").Single(button => button.TextContent.Trim() == "Cancel the job").Click();
 

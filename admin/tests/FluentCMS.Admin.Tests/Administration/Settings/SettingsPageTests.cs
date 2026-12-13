@@ -8,6 +8,7 @@ using FluentCMS.Admin.Administration.Common;
 using FluentCMS.Admin.Interop;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Shell;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
@@ -150,6 +151,7 @@ public sealed class SettingsPageTests : AdminTestContext
         Input(app, "Site name").Input("Shop news");
         SaveButtons(app).ShouldAllBe(button => !button.HasAttribute("disabled"));
         app.Find("main .fl-page-header__meta").TextContent.ShouldContain("Unsaved changes");
+        app.Settle();
         SaveButtons(app)[0].Click();
 
         app.WaitForAssertion(() => Source(app).ShouldBe("site"));
@@ -160,6 +162,7 @@ public sealed class SettingsPageTests : AdminTestContext
         (method, path, ifMatch).ShouldBe((HttpMethod.Put, "settings/blog", "\"0\""));
         JsonNode.DeepEquals(body, BlogValue("Shop news")).ShouldBeTrue(body!.ToJsonString());
 
+        app.Settle();
         Item(app, "Reset to the defaults…").Click();
         var dialog = app.Find("dialog#settings-reset-dialog");
         dialog.QuerySelector(".fl-dialog__title")!.TextContent.ShouldBe("Reset the settings of Blog in this site?");
@@ -207,12 +210,14 @@ public sealed class SettingsPageTests : AdminTestContext
         Badge(app).ShouldBe("The code's defaults");
         AreaTabs(app).ShouldBe([("Blog", "settings/blog/defaults", "page")]);
         Input(app, "Site name").Input("Everywhere");
+        app.Settle();
         SaveButtons(app)[0].Click();
 
         app.WaitForAssertion(() => Source(app).ShouldBe("default"));
         Badge(app).ShouldBe("Set for the instance");
         settings.Writes.ShouldHaveSingleItem().Path.ShouldBe("settings/blog/defaults");
 
+        app.Settle();
         Item(app, "Reset to the code's defaults…").Click();
         app.Find("dialog#settings-reset-dialog .fl-dialog__title").TextContent.ShouldBe("Reset the defaults of the instance of Blog?");
         Button(app, "Reset").Click();
@@ -236,12 +241,14 @@ public sealed class SettingsPageTests : AdminTestContext
         Help(app, "Api key").ShouldBe("Set. A value typed here replaces it.");
 
         Input(app, "Site name").Input("Shop news");
+        app.Settle();
         SaveButtons(app)[0].Click();
         app.WaitForAssertion(() => settings.Writes.Count.ShouldBe(1));
         settings.Writes[0].Body!.Select(property => property.Key).ShouldBe(["siteName", "articlesPerPage"]);
 
         Input(app, "Api key").Input(Typed);
         SaveButtons(app)[0].HasAttribute("disabled").ShouldBeFalse();
+        app.Settle();
         SaveButtons(app)[0].Click();
         app.WaitForAssertion(() => settings.Writes.Count.ShouldBe(2));
         settings.Writes[1].Body!["apiKey"]!.GetValue<string>().ShouldBe(Typed);
@@ -264,6 +271,7 @@ public sealed class SettingsPageTests : AdminTestContext
 
         settings.NextWrite = Problem(HttpStatusCode.UnprocessableEntity, "FCMS2805", "siteName");
         Input(app, "Site name").Input("Shop news");
+        app.Settle();
         SaveButtons(app)[0].Click();
 
         app.WaitForAssertion(() => app.Find("main .fl-card .fl-problem-summary").TextContent.Trim().ShouldStartWith("The settings are not saved: some values are not valid."));
@@ -274,10 +282,12 @@ public sealed class SettingsPageTests : AdminTestContext
         Input(app, "Site name").GetAttribute("aria-invalid").ShouldBe("true");
 
         settings.NextWrite = new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+        app.Settle();
         SaveButtons(app)[0].Click();
         app.WaitForAssertion(() => Alert(app).ShouldBe("The settings could not be saved."));
 
         settings.BeforeWrite = () => (blog.Value, blog.Version) = (BlogValue("Theirs"), 3);
+        app.Settle();
         Item(app, "Reset to the defaults…").Click();
         Button(app, "Reset").Click();
 
@@ -298,12 +308,14 @@ public sealed class SettingsPageTests : AdminTestContext
         settings.BeforeWrite = () => (blog.Value, blog.Version) = (BlogValue("Their name", 30), 4);
         Input(app, "Site name").Input("My name");
         Input(app, "Api key").Input(Typed);
+        app.Settle();
         SaveButtons(app)[0].Click();
 
         app.WaitForAssertion(() => app.Find("dialog#settings-conflict-dialog [data-conflict='siteName']").QuerySelectorAll("dt, dd").Select(cell => cell.TextContent).ShouldBe(["Yours", "My name", "Theirs", "Their name"]));
         app.FindAll("dialog#settings-conflict-dialog [data-conflict]").Count.ShouldBe(1);
         app.Find("dialog#settings-conflict-dialog").TextContent.ShouldNotContain(Typed);
 
+        app.Settle();
         Button(app, "Keep mine").Click();
 
         app.WaitForAssertion(() => settings.Writes.Count.ShouldBe(2));
@@ -387,6 +399,7 @@ public sealed class SettingsPageTests : AdminTestContext
         Navigation.NavigateTo(route);
         var app = Render<AdminApp>();
         app.WaitForAssertion(() => Services.GetRequiredService<AdminContext>().Status.ShouldBe(ShellStatus.Ready));
+        app.Settle();
         return app;
     }
 
