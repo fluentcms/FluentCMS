@@ -122,6 +122,7 @@ public sealed class ApiKeysTests : AdminTestContext
     [Theory]
     [InlineData("#key-name", "Newsletter")]
     [InlineData("#key-addresses", "203.0.113.0/24")]
+    [InlineData("#key-rate", "120")]
     public void AFilledNewKeyAsksBeforeItIsLeft(string field, string text)
     {
         var app = Open("api-keys/new");
@@ -183,6 +184,21 @@ public sealed class ApiKeysTests : AdminTestContext
         app.Find("#key-secret").GetAttribute("value").ShouldBe(RotatedSecret);
         app.Find(".fl-page-header__state").TextContent.Trim().ShouldBe("Secret replaced");
         OnRenderer(() => Dialog(app, "key-rotate-dialog").Instance.Open).ShouldBeFalse();
+    }
+
+    // An overlap typed and not yet left is the one sent, as when Rotate is pressed straight from the field.
+    [Fact]
+    public void ARotationSendsAnOverlapTypedAndNotLeft()
+    {
+        var app = OpenKey();
+
+        Button(app, "Rotate…").Click();
+        app.WaitForAssertion(() => Dialog(app, "key-rotate-dialog").Instance.Open.ShouldBeTrue());
+        app.Find("#key-overlap").Input("3");
+        Button(Dialog(app, "key-rotate-dialog").Find("dialog"), "Rotate").Click();
+
+        app.WaitForAssertion(() => app.Find("#key-secret-card h2").TextContent.ShouldBe("Copy the new secret"));
+        JsonNode.Parse(Bodies(HttpMethod.Post, $"api-keys/{KeyId:D}/rotate").ShouldHaveSingleItem()!)!["overlapSeconds"]!.GetValue<int>().ShouldBe(10800);
     }
 
     [Fact]

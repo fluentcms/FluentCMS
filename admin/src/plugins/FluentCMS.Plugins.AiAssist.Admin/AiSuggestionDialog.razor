@@ -118,7 +118,7 @@
                 <FlButton Variant="FlButtonVariant.Primary" Disabled="@(!Chosen)" OnClick="StartAsync">@L[AsksForLocale ? "Ai.Panel.Translate" : "Ai.Panel.Suggest"]</FlButton>
                 break;
             case Step.Streaming:
-                <FlButton OnClick="@(() => Close(null))">@L["Ai.Panel.Stop"]</FlButton>
+                <FlButton Icon="FlIcons.CircleStop" OnClick="@(() => Close(null))">@L["Ai.Panel.Stop"]</FlButton>
                 <FlButton Variant="FlButtonVariant.Primary" Disabled>@L["Ai.Panel.Accept"]</FlButton>
                 break;
             case Step.Done when seo is not null:

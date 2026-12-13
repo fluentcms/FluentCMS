@@ -171,7 +171,7 @@ else
         new("started", L["Jobs.Job.Started"], attempt => @<time>@Formats.DateTime(attempt.StartedAt)</time>),
         new("finished", L["Jobs.Job.Finished"], attempt => @<text>@if (attempt.FinishedAt is { } finished) { <time>@Formats.DateTime(finished)</time> }</text>),
         new("outcome", L["Jobs.Job.Outcome"], attempt => @<text>@JobTexts.Outcome(attempt.Outcome, L)</text>),
-        new("error", L["Jobs.Job.Error"], attempt => @<span class="admin-wrap">@JobTexts.Error(attempt.Error, L)</span>),
+        new("error", L["Jobs.Job.Error"], attempt => @<span class="fl-table__wrap">@JobTexts.Error(attempt.Error, L)</span>),
     ];
 
     // The page is one instance for every id, so another id reads its job afresh.
