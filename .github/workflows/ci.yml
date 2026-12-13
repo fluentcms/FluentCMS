@@ -424,9 +424,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      # The scope of a pull request, from its changed files: `docs` when each is markdown under docs/ that no test, script
-      # or project names, `admin` when each is under admin/ or such markdown, and `all` otherwise and for every other
-      # event. A backend change stays `all`, because the admin's API and end-to-end tests read the reference host. In the
+      # The scope of a pull request, from its changed files: `docs` when each is markdown under docs/ or at the root
+      # that no test, script or project names, `admin` when each is under admin/ or such markdown, and `all` otherwise
+      # and for every other event. A backend change stays `all`, because the admin's API and end-to-end tests read the reference host. In the
       # `admin` scope the units shard still runs for the architecture rules and plugins-1 for the host's admin tests.
       - name: Choose the scope of the run
         id: scope
@@ -443,13 +443,15 @@ jobs:
             scope=docs
             while IFS= read -r file; do
               case "$file" in
-                docs/*.md)
-                  if git grep -qF -e "$(basename "$file")" -- '*.cs' '*.csproj' '*.props' '*.targets' '*.sh' '*.ps1'; then
-                    scope=all
-                  fi ;;
                 admin/*)
                   if [ "$scope" = docs ]; then
                     scope=admin
+                  fi ;;
+                docs/*.md | *.md)
+                  # `*` matches `/` here, so markdown of any other folder, which may be packed or tested, stays `all`.
+                  if [[ "$file" == */* && "$file" != docs/* ]] ||
+                    git grep -qF -e "$(basename "$file")" -- '*.cs' '*.csproj' '*.props' '*.targets' '*.sh' '*.ps1'; then
+                    scope=all
                   fi ;;
                 *)
                   scope=all ;;
