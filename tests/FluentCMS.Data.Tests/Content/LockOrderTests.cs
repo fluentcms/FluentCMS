@@ -196,6 +196,37 @@ public sealed class LockOrderTests
         database.Document(id).DraftVersion.ShouldBe(2);
     }
 
+    // A removal of references by target writes no version, so a save that read the entry before the removal committed passes
+    // its swap with a copy that still refers to the target. It leaves out what it read and finds removed under its hold, as
+    // had the removal come after it; before, it wrote the reference back (#3996).
+    [Fact]
+    public async Task ASaveThatReadBeforeARemovalOfReferencesByTargetDoesNotWriteThemBack()
+    {
+        Document? english = null;
+        var gate = new CommandGate(command => Locks(english)(command), after: false);
+        using var database = WithGate(gate, new Deadlocks());
+        var media = Guid.CreateVersion7();
+        var id = IdOf(await database.CreateAsync(Editor, new() { ["title"] = "Hello", ["hero"] = media }));
+        english = database.Document(id);
+        var removed = 0;
+
+        var saved = await database.AsAsync(Editor, services =>
+        {
+            var context = services.GetRequiredService<CmsDbContext>();
+            gate.Context = context;
+            gate.At = () => RowLocks.CommittedMeanwhileAsync(context, async () =>
+                removed = await database.AsAsync(Principal.System, scope => scope.GetRequiredService<IContentReferences>().RemoveAsync("media", media, Token)));
+            return services.GetRequiredService<IContentService>().PatchAsync("article", id, new() { ["title"] = "Two" }, 1, Token);
+        });
+
+        gate.Passed.ShouldBeTrue();
+        removed.ShouldBe(1);
+        database.References(id).ShouldNotContain(reference => reference.TargetId == media);
+        saved.GetValueOrDefault("hero").ShouldBeNull();
+        (await database.GetAsync(Editor, id))!["title"].ShouldBe("Two");
+        database.Document(id).DraftVersion.ShouldBe(2);
+    }
+
     // A write decides its own status before its swap. What another request commits just before that swap, while the write
     // holds no row, moves what decides it without moving the version the swap compares, so the swap passes and the status is
     // decided again from what is stored. On SQLite the write lets the one write lock go for that request.

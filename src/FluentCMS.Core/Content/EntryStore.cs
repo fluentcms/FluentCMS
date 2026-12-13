@@ -214,7 +214,7 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
         ApplySystem(entry, row);
         List<(string Field, string Scheme)> stripped = [];
         FillFields(type, type, "", entry, shared, localized, byField, locale, stripped);
-        return new StoredDraft(entry, new StoredRows(shared, localized) { Stripped = stripped }) { References = references };
+        return new StoredDraft(entry, new StoredRows(shared, localized) { Stripped = stripped, References = references });
     }
 
     public static void ApplySystem(ContentDocument entry, Document row)
@@ -474,7 +474,7 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
                     WriteRow(StorageNames.LocaleTable(type), type, row, row.Locale, stored.Where(item => item.Localized), entry, over.Localized);
                 }
 
-                written.AddRange(await ReplaceReferencesAsync(type, row, stored, entry, cancellationToken));
+                written.AddRange(await ReplaceReferencesAsync(type, row, stored, entry, over.References, cancellationToken));
 
                 context.Versions.Add(NewVersion(row, fields, author, message));
             },
@@ -945,11 +945,15 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
 
     // A reference inside JSON or rich text has no output of its own: it is stored under the field that holds it, which
     // the query engine does not read for a relation, so that "what references X" and integrity on publish see it too.
-    private async Task<List<Reference>> ReplaceReferencesAsync(SchemaType type, Document row, IReadOnlyList<StoredField> stored, ContentDocument entry, CancellationToken cancellationToken)
+    // A removal of references by target writes no version, so a write that read the draft before one committed passes its
+    // swap with a copy that still holds the target; what it read and finds removed under its hold stays removed, as had the
+    // removal come after it (#3996).
+    private async Task<List<Reference>> ReplaceReferencesAsync(SchemaType type, Document row, IReadOnlyList<StoredField> stored, ContentDocument entry, IReadOnlyList<Reference> read, CancellationToken cancellationToken)
     {
         var typeName = type.Name;
         var id = row.DocumentId;
         var locale = row.Locale;
+        var removed = await RemovedSinceReadAsync(type, row, read, cancellationToken);
         await DeleteReferencesAsync(type, row, ContentState.Draft, includingShared: true, cancellationToken);
 
         List<Reference> written = [];
@@ -960,15 +964,22 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
             Collect(item.Field, value, targets);
 
             var position = 0;
+            var field = QueryPaths.ApiPath(type, item);
+            var referenceLocale = item.Localized ? locale : "";
             foreach (var (target, targetId) in targets)
             {
+                if (removed.Contains((field, referenceLocale, target, targetId)))
+                {
+                    continue;
+                }
+
                 written.Add(new Reference
                 {
                     SourceType = typeName,
                     SourceDocumentId = id,
                     State = ContentState.Draft,
-                    Locale = item.Localized ? locale : "",
-                    Field = QueryPaths.ApiPath(type, item),
+                    Locale = referenceLocale,
+                    Field = field,
                     Position = position++,
                     TargetType = target,
                     TargetId = targetId,
@@ -978,6 +989,25 @@ internal sealed class EntryStore(CmsDbContext context, SchemaModel schema, RichT
 
         context.References.AddRange(written);
         return written;
+    }
+
+    // The references to targets outside content that the write read and that are gone under its hold. Only such a removal
+    // changes an entry's references without its version, so a draft that read none sends no query.
+    private async Task<HashSet<(string Field, string Locale, string TargetType, Guid TargetId)>> RemovedSinceReadAsync(SchemaType type, Document row, IReadOnlyList<Reference> read, CancellationToken cancellationToken)
+    {
+        var outside = read.Where(reference => schema.FindContentType(reference.TargetType) is null).ToList();
+        if (outside.Count == 0)
+        {
+            return [];
+        }
+
+        List<Guid> targets = [.. outside.Select(reference => reference.TargetId).Distinct()];
+        var current = await ReferencesOf(type, row, ContentState.Draft, includingShared: true).AsNoTracking()
+            .Where(reference => targets.Contains(reference.TargetId))
+            .Select(reference => new { reference.Field, reference.Locale, reference.TargetType, reference.TargetId })
+            .ToListAsync(cancellationToken);
+        HashSet<(string, string, string, Guid)> stays = [.. current.Select(reference => (reference.Field, reference.Locale, reference.TargetType, reference.TargetId))];
+        return [.. outside.Select(reference => (reference.Field, reference.Locale, reference.TargetType, reference.TargetId)).Where(key => !stays.Contains(key))];
     }
 
     private void Collect(SchemaField field, object? value, List<(string Target, Guid Id)> into)
@@ -1135,12 +1165,14 @@ internal sealed record StoredRows(Dictionary<string, object>? Shared, Dictionary
 
     // The fields whose stored value lost a URL that rich text no longer allows when read, with its scheme.
     public IReadOnlyList<(string Field, string Scheme)> Stripped { get; init; } = [];
+
+    // Those of the draft in its locale and the shared ones, in position order.
+    public IReadOnlyList<Reference> References { get; init; } = [];
 }
 
-// References are those of the draft in its locale and the shared ones, in position order.
 internal sealed record StoredDraft(ContentDocument Entry, StoredRows Rows)
 {
-    public IReadOnlyList<Reference> References { get; init; } = [];
+    public IReadOnlyList<Reference> References => Rows.References;
 }
 
 // One reference of an entry. Path is the stored field, Field the top-level field that holds it.

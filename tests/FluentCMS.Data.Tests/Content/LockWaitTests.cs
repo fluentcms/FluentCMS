@@ -93,27 +93,30 @@ public sealed class LockWaitTests
     }
 
     // A connection whose own command timeout is below the lock timeout keeps it for the wait, which is never raised, and
-    // gets it back afterwards.
+    // gets it back afterwards. Only the write is timed, and against a day of lock timeout a bound of 30 seconds still tells
+    // the two apart: with the hold and the scope timed too it once took 16.7 seconds on a loaded machine (#3996).
     [SqliteFact("the busy wait of BEGIN IMMEDIATE, which the connection's default command timeout bounds")]
     public async Task ACommandTimeoutBelowTheLockTimeoutEndsTheWaitOnSqlite()
     {
         using var database = new ServiceDatabase(cms => cms.Services.Configure<ContentWriteOptions>(options => options.LockTimeout = TimeSpan.FromDays(1)));
         var id = IdOf(await database.CreateAsync(Editor, new() { ["title"] = "Hello" }));
 
-        var waited = Stopwatch.StartNew();
+        var waited = new Stopwatch();
         var after = await database.AsAsync(Editor, async services =>
         {
             var connection = (Microsoft.Data.Sqlite.SqliteConnection)services.GetRequiredService<CmsDbContext>().Database.GetDbConnection();
             connection.DefaultTimeout = 1;
             await using (await HoldAsync(database, id))
             {
+                waited.Start();
                 await Should.ThrowAsync<EntryBusyException>(() => services.GetRequiredService<IContentService>().PatchAsync("article", id, new() { ["title"] = "Two" }, 1, Token).WaitAsync(RowLocks.Limit, Token));
+                waited.Stop();
             }
 
             return connection.DefaultTimeout;
         });
 
-        waited.Elapsed.ShouldBeLessThan(GaveUpWithin);
+        waited.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(30));
         after.ShouldBe(1);
     }
 
