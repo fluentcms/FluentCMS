@@ -515,7 +515,7 @@ The endpoints are those of the form (4.5); a block's fields are part of the entr
 Row 3.9; row 1.4.
 
 - A dialog over the target type's list (4.4): search with `q` or a `contains` filter on the label field, the target's filters, multi-select for a multi relation, and order by drag or keys for an `ordered` one.
-- Inline create: a side panel with the target's form (4.5); the new entry is selected when saved.
+- Inline create: a side panel with the target's form (4.5); the new entry is selected when saved. A save that ends after the form loaded another entry, site or locale selects nothing there: each field editor belongs to the load it was drawn in, and a change it raises later is dropped ([#4051]).
 - Open a related entry in a side panel without leaving the form.
 - A relation to a type the caller may not read is absent from the schema, so it is not offered.
 
@@ -1479,3 +1479,4 @@ The draft asked sixteen questions, each with a recommendation. All were decided 
 [#3978]: https://github.com/fluentcms/FluentCMS/issues/3978
 [#4010]: https://github.com/fluentcms/FluentCMS/issues/4010
 [#4050]: https://github.com/fluentcms/FluentCMS/issues/4050
+[#4051]: https://github.com/fluentcms/FluentCMS/issues/4051
