@@ -57,14 +57,14 @@ internal sealed class BackupCommand : HostCommand
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             // SQLite writes the snapshot into the empty file, which keeps its mode.
-            await OwnerOnly(snapshot).DisposeAsync();
+            await BackupArchive.CreateOwnerOnly(snapshot).DisposeAsync();
             database.Snapshot(snapshot);
             var createdAt = DateTimeOffset.UtcNow;
             var originals = database.LocalOriginals(snapshot).ToArray();
             var originalKeys = originals.Select(original => original.Key).ToHashSet(StringComparer.Ordinal);
             var copied = new Dictionary<string, CopiedOriginal>(StringComparer.Ordinal);
 
-            await using (var stream = OwnerOnly(temporary))
+            await using (var stream = BackupArchive.CreateOwnerOnly(temporary))
             await using (var archive = await ZipArchive.CreateAsync(stream, ZipArchiveMode.Create, leaveOpen: false, entryNameEncoding: null, cancellationToken))
             {
                 await AddFileAsync(archive, BackupArchive.Database, snapshot, hash: false, cancellationToken);
@@ -124,20 +124,6 @@ internal sealed class BackupCommand : HostCommand
         }
 
         return CommandExitCodes.Success;
-    }
-
-    // The archive holds password hashes, key hashes, tokens and the key ring, so it and the snapshot are made readable by their
-    // owner only where files have a Unix mode; on Windows they take the permissions of their folder, which the guide covers.
-    // The move over the target keeps the mode.
-    private static FileStream OwnerOnly(string path)
-    {
-        var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None, BufferSize = 81920, Options = FileOptions.Asynchronous };
-        if (!OperatingSystem.IsWindows())
-        {
-            options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
-        }
-
-        return new FileStream(path, options);
     }
 
     // Leave out upload scratch files, but an import can name a real original with a .tmp key. The originals the snapshot
