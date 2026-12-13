@@ -188,8 +188,8 @@ public sealed class KeyringReprotectionTests : IDisposable
     {
         var webhook = await StartAsync(new Stored(Secret: Secret, PreviousSecret: null, Headers: """{"X-Plain":"yes"}""", MediaKey: null, Settings: null, TokenKeys: []));
         var own = new WebhookSigning(_host!.Services.GetRequiredService<IDataProtectionProvider>());
-        await WriteWebhookAsync(webhook, own.Protect(Secret));
-        var interrupting = new InterruptingProvider(_host.Services.GetRequiredService<IDataProtectionProvider>(), () => WriteWebhookAsync(webhook, own.Protect(Secret + "-newer")).GetAwaiter().GetResult());
+        await WriteAsync(webhook, WebhookProtectedValues.SecretColumn, own.Protect(Secret));
+        var interrupting = new InterruptingProvider(_host.Services.GetRequiredService<IDataProtectionProvider>(), () => WriteAsync(webhook, WebhookProtectedValues.SecretColumn, own.Protect(Secret + "-newer")).GetAwaiter().GetResult());
 
         ProtectedValuesReprotected result;
         await using (var scope = _host.Services.CreateAsyncScope())
@@ -202,6 +202,162 @@ public sealed class KeyringReprotectionTests : IDisposable
         var after = await ReadAsync(webhook);
         own.Unprotect(after.Secret).ShouldBe(Secret + "-newer");
         after.Headers.ShouldBe("""{"X-Plain":"yes"}""", "plain headers are under no key and not the pass's to protect");
+    }
+
+    // Only the value named is under the older key. Another writer replaces it under the default key between the pass's read and
+    // its write, where Data Protection tells whether a value needs it, so the pass keeps what that writer wrote and counts nothing.
+    [Theory]
+    [InlineData(WebhookProtectedValues.SecretColumn)]
+    [InlineData(WebhookProtectedValues.PreviousSecretColumn)]
+    [InlineData(WebhookProtectedValues.HeadersColumn)]
+    [InlineData(MediaProtectedValues.KeyColumn)]
+    public async Task AValueThatAnotherWriterReplacedSinceItWasReadIsNotOverwritten(string column)
+    {
+        Stored older;
+        await using (var ring = Ring())
+        {
+            ring.GetRequiredService<IKeyManager>().CreateNewKey(DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddDays(90));
+            older = Protect(ring.GetRequiredService<IDataProtectionProvider>()) with { Settings = null };
+            ring.GetRequiredService<IKeyManager>().CreateNewKey(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(90));
+        }
+
+        Stored current;
+        await using (var ring = Ring())
+        {
+            current = Protect(ring.GetRequiredService<IDataProtectionProvider>()) with { Settings = null };
+        }
+
+        var webhook = await StartAsync(With(current, column, Of(older, column)));
+        var before = await ReadAsync(webhook);
+        var provider = _host!.Services.GetRequiredService<IDataProtectionProvider>();
+        var newer = Of(Protect(provider), column);
+        var interrupting = new InterruptingProvider(provider, () => WriteAsync(webhook, column, newer).GetAwaiter().GetResult(), persisted: true);
+
+        ProtectedValuesReprotected result;
+        await using (var scope = _host.Services.CreateAsyncScope())
+        {
+            var services = scope.ServiceProvider;
+            result = await new ProtectedValueReprotection(interrupting, services.GetServices<IProtectedValueSource>(), services.GetRequiredService<SystemDbContext>(), TimeProvider.System).RunAsync(Token);
+        }
+
+        (result.Values, result.Left.Count).ShouldBe((0, 0));
+        interrupting.Fired.ShouldBeTrue();
+        (await ReadAsync(webhook)).ShouldBe(column switch
+        {
+            WebhookProtectedValues.SecretColumn => before with { Secret = newer },
+            WebhookProtectedValues.PreviousSecretColumn => before with { PreviousSecret = newer },
+            WebhookProtectedValues.HeadersColumn => before with { Headers = newer },
+            _ => before with { MediaKey = newer },
+        });
+    }
+
+    // A replaced secret whose overlap has ended signs nothing, so the pass names it neither as done nor as left, even under a key
+    // the ring cannot unprotect.
+    [Fact]
+    public async Task AnExpiredPreviousSecretIsLeftOutOfThePass()
+    {
+        IKey current;
+        Stored stored;
+        await using (var ring = Ring())
+        {
+            ring.GetRequiredService<IKeyManager>().CreateNewKey(DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddDays(90));
+            stored = Protect(ring.GetRequiredService<IDataProtectionProvider>()) with { PreviousSecret = new WebhookSigning(Foreign).Protect(Previous), Settings = null };
+            current = ring.GetRequiredService<IKeyManager>().CreateNewKey(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(90));
+        }
+
+        var webhook = await StartAsync(stored);
+        await using (var scope = _host!.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<PluginDbContext<WebhooksPlugin>>().Set<Webhook>()
+                .Where(item => item.Id == webhook)
+                .ExecuteUpdateAsync(set => set.SetProperty(item => item.PreviousSecretExpiresAt, DateTimeOffset.UtcNow.AddMinutes(-1)), Token);
+        }
+
+        var (exitCode, output, error) = await CommandAsync("keyring", "reprotect");
+
+        (exitCode, error).ShouldBe((CommandExitCodes.Success, ""));
+        output.ShouldContain($"Protected the secrets of 0 stored settings documents and 3 other stored values again under the default key {current.KeyId:D} of the key ring.");
+        var after = await ReadAsync(webhook);
+        after.PreviousSecret.ShouldBe(stored.PreviousSecret);
+        foreach (var value in (string[])[after.Secret, after.Headers, after.MediaKey!])
+        {
+            KeyIdOf(value).ShouldBe(current.KeyId);
+        }
+    }
+
+    // The pass covers every site, not the default one alone: the webhooks and the settings of a second site leave the older key.
+    [Fact]
+    public async Task TheValuesOfASecondSiteAreProtectedAgainToo()
+    {
+        var site = Guid.CreateVersion7();
+        IKey current;
+        Stored stored;
+        string settings;
+        await using (var ring = Ring())
+        {
+            ring.GetRequiredService<IKeyManager>().CreateNewKey(DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddDays(90));
+            var provider = ring.GetRequiredService<IDataProtectionProvider>();
+            stored = Protect(provider) with { Settings = null };
+            settings = new SettingsProtection(provider, NullLogger<SettingsProtection>.Instance).Protect(Vault, $$"""{"apiKey":"{{ApiKey}}"}""", site);
+            current = ring.GetRequiredService<IKeyManager>().CreateNewKey(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(90));
+        }
+
+        var first = await StartAsync(stored);
+        Guid second;
+        await using (var scope = _host!.Services.CreateAsyncScope())
+        {
+            var system = scope.ServiceProvider.GetRequiredService<SystemDbContext>();
+            system.Add(new Site { Id = site, Name = "Second", Slug = "second", DefaultLocale = "en", CreatedAt = DateTimeOffset.UtcNow });
+            await system.SaveChangesAsync(Token);
+            system.Add(new SettingRow { Id = Guid.CreateVersion7(), SiteId = site, Key = Vault.Area, Json = settings, Version = 1, UpdatedAt = DateTimeOffset.UtcNow });
+            await system.SaveChangesAsync(Token);
+            second = await AddWebhookAsync(scope.ServiceProvider, site, stored);
+        }
+
+        var (exitCode, output, error) = await CommandAsync("keyring", "reprotect");
+
+        (exitCode, error).ShouldBe((CommandExitCodes.Success, ""));
+        output.ShouldContain($"Protected the secrets of 1 stored settings documents and 7 other stored values again under the default key {current.KeyId:D} of the key ring.");
+        foreach (var webhook in (Guid[])[first, second])
+        {
+            var after = await ReadAsync(webhook);
+            foreach (var value in (string[])[after.Secret, after.PreviousSecret!, after.Headers, after.MediaKey!])
+            {
+                KeyIdOf(value).ShouldBe(current.KeyId);
+            }
+        }
+
+        var json = (await ReadAsync(second)).Settings!;
+        KeyIdOf(JsonNode.Parse(json)!["apiKey"]!.GetValue<string>()[SettingsProtection.Prefix.Length..]).ShouldBe(current.KeyId);
+        var protection = new SettingsProtection(_host.Services.GetRequiredService<IDataProtectionProvider>(), NullLogger<SettingsProtection>.Instance);
+        JsonNode.Parse(protection.Unprotect(Vault, json, site))!["apiKey"]!.GetValue<string>().ShouldBe(ApiKey);
+    }
+
+    // Core does not catch what a source throws: the settings pass has written by then, and the command ends with FCMS3302
+    // before it reports anything.
+    [Fact]
+    public async Task ASourceThatThrowsEndsTheCommandWithFcms3302AfterTheSettingsPassHasWrittenAndBeforeAnyReport()
+    {
+        IKey current;
+        Stored stored;
+        await using (var ring = Ring())
+        {
+            ring.GetRequiredService<IKeyManager>().CreateNewKey(DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddDays(90));
+            stored = Protect(ring.GetRequiredService<IDataProtectionProvider>()) with { Secret = null, MediaKey = null };
+            current = ring.GetRequiredService<IKeyManager>().CreateNewKey(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(90));
+        }
+
+        await StartAsync(stored, services => services.AddScoped<IProtectedValueSource, ThrowingSource>());
+
+        var (exitCode, output, error) = await CommandAsync("keyring", "reprotect");
+
+        exitCode.ShouldBe(CommandExitCodes.Failure);
+        output.ShouldBeEmpty();
+        error.ShouldBe($"{CommandErrorCodes.CommandFailed}: 'fluentcms keyring reprotect' failed: InvalidOperationException: {ThrowingSource.Message}{Environment.NewLine}");
+        await using var scope = _host!.Services.CreateAsyncScope();
+        var json = await scope.ServiceProvider.GetRequiredService<SystemDbContext>().Set<SettingRow>().AsNoTracking().Where(item => item.Key == Vault.Area).Select(item => item.Json).SingleAsync(Token);
+        json.ShouldNotBe(stored.Settings);
+        KeyIdOf(JsonNode.Parse(json)!["apiKey"]!.GetValue<string>()[SettingsProtection.Prefix.Length..]).ShouldBe(current.KeyId);
     }
 
     [Fact]
@@ -310,7 +466,7 @@ public sealed class KeyringReprotectionTests : IDisposable
     }
 
     // Builds and migrates the host, which reads the ring only now, and stores the values given; the id of the webhook.
-    private async Task<Guid> StartAsync(Stored stored)
+    private async Task<Guid> StartAsync(Stored stored, Action<IServiceCollection>? more = null)
     {
         _host = _database.CreateHost(
             ArticleSchemas.NoTypes,
@@ -320,6 +476,7 @@ public sealed class KeyringReprotectionTests : IDisposable
             {
                 services.AddDataProtection().PersistKeysToFileSystem(_ring);
                 services.AddSingleton<IDefaultKeyResolver, NewestKeyResolver>();
+                more?.Invoke(services);
             },
             configure: cms =>
             {
@@ -330,20 +487,9 @@ public sealed class KeyringReprotectionTests : IDisposable
         await _host.Services.GetRequiredService<MigrationRunner>().MigrateAsync(Token);
 
         var now = DateTimeOffset.UtcNow;
-        var id = Guid.CreateVersion7();
         await using var scope = _host.Services.CreateAsyncScope();
         var services = scope.ServiceProvider;
-        if (stored.Secret is { } secret)
-        {
-            var webhooks = services.GetRequiredService<PluginDbContext<WebhooksPlugin>>();
-            webhooks.Add(new Webhook
-            {
-                Id = id, SiteId = DefaultSite.Id, Name = "builds", Url = "https://example.com/hook", Secret = secret, PreviousSecret = stored.PreviousSecret,
-                PreviousSecretExpiresAt = stored.PreviousSecret is null ? null : now.AddDays(1), Headers = stored.Headers ?? "{}", Enabled = true,
-                CreatedAt = now, UpdatedAt = now,
-            });
-            await webhooks.SaveChangesAsync(Token);
-        }
+        var id = stored.Secret is null ? Guid.Empty : await AddWebhookAsync(services, DefaultSite.Id, stored);
 
         if (stored.MediaKey is { } key)
         {
@@ -367,12 +513,59 @@ public sealed class KeyringReprotectionTests : IDisposable
         return id;
     }
 
-    private async Task WriteWebhookAsync(Guid id, string secret)
+    private static Stored With(Stored stored, string column, string value) => column switch
+    {
+        WebhookProtectedValues.SecretColumn => stored with { Secret = value },
+        WebhookProtectedValues.PreviousSecretColumn => stored with { PreviousSecret = value },
+        WebhookProtectedValues.HeadersColumn => stored with { Headers = value },
+        _ => stored with { MediaKey = value },
+    };
+
+    private static string Of(Stored stored, string column) => column switch
+    {
+        WebhookProtectedValues.SecretColumn => stored.Secret!,
+        WebhookProtectedValues.PreviousSecretColumn => stored.PreviousSecret!,
+        WebhookProtectedValues.HeadersColumn => stored.Headers!,
+        _ => stored.MediaKey!,
+    };
+
+    private static async Task<Guid> AddWebhookAsync(IServiceProvider services, Guid site, Stored stored)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var id = Guid.CreateVersion7();
+        var webhooks = services.GetRequiredService<PluginDbContext<WebhooksPlugin>>();
+        webhooks.Add(new Webhook
+        {
+            Id = id, SiteId = site, Name = "builds", Url = "https://example.com/hook", Secret = stored.Secret!, PreviousSecret = stored.PreviousSecret,
+            PreviousSecretExpiresAt = stored.PreviousSecret is null ? null : now.AddDays(1), Headers = stored.Headers ?? "{}", Enabled = true,
+            CreatedAt = now, UpdatedAt = now,
+        });
+        await webhooks.SaveChangesAsync(Token);
+        return id;
+    }
+
+    private async Task WriteAsync(Guid id, string column, string value)
     {
         await using var scope = _host!.Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<PluginDbContext<WebhooksPlugin>>().Set<Webhook>()
-            .Where(webhook => webhook.Id == id)
-            .ExecuteUpdateAsync(set => set.SetProperty(webhook => webhook.Secret, secret), Token);
+        var services = scope.ServiceProvider;
+        var webhooks = services.GetRequiredService<PluginDbContext<WebhooksPlugin>>().Set<Webhook>().Where(webhook => webhook.Id == id);
+        switch (column)
+        {
+            case WebhookProtectedValues.SecretColumn:
+                await webhooks.ExecuteUpdateAsync(set => set.SetProperty(webhook => webhook.Secret, value), Token);
+                break;
+            case WebhookProtectedValues.PreviousSecretColumn:
+                await webhooks.ExecuteUpdateAsync(set => set.SetProperty(webhook => webhook.PreviousSecret, value), Token);
+                break;
+            case WebhookProtectedValues.HeadersColumn:
+                await webhooks.ExecuteUpdateAsync(set => set.SetProperty(webhook => webhook.Headers, value), Token);
+                break;
+            default:
+                await services.GetRequiredService<PluginDbContext<MediaPlugin>>().Set<MediaKey>()
+                    .Where(key => key.Id == MediaSigning.KeyId)
+                    .ExecuteUpdateAsync(set => set.SetProperty(key => key.Key, value), Token);
+                break;
+        }
     }
 
     private async Task<Read> ReadAsync(Guid webhook)
@@ -438,18 +631,34 @@ public sealed class KeyringReprotectionTests : IDisposable
         }
     }
 
-    // Runs the action once, the first time it protects a value, between the pass's read of a value and its write.
-    private sealed class InterruptingProvider(IDataProtectionProvider inner, Action action) : IDataProtectionProvider
+    private sealed class ThrowingSource : IProtectedValueSource
+    {
+        public const string Message = "The vendor table cannot be read.";
+
+        public Task<IReadOnlyList<ProtectedValue>> ReadAsync(CancellationToken cancellationToken) => throw new InvalidOperationException(Message);
+
+        public Task<bool> WriteAsync(ProtectedValue value, string reprotected, CancellationToken cancellationToken) => throw new InvalidOperationException(Message);
+    }
+
+    // Runs the action once, the first time it protects a value, between the pass's read of a value and its write. Persisted, it
+    // tells as Data Protection does whether a value needs protecting again; otherwise the pass takes every value to need it.
+    private sealed class InterruptingProvider(IDataProtectionProvider inner, Action action, bool persisted = false) : IDataProtectionProvider
     {
         private Action? _pending = action;
 
-        public IDataProtector CreateProtector(string purpose) => new Protector(inner.CreateProtector(purpose), this);
+        public bool Fired => Volatile.Read(ref _pending) is null;
+
+        public IDataProtector CreateProtector(string purpose) => Wrap(inner.CreateProtector(purpose));
+
+        private IDataProtector Wrap(IDataProtector protector) => persisted ? new PersistedProtector(protector, this) : new Protector(protector, this);
 
         private void Fire() => Interlocked.Exchange(ref _pending, null)?.Invoke();
 
-        private sealed class Protector(IDataProtector inner, InterruptingProvider owner) : IDataProtector
+        private class Protector(IDataProtector inner, InterruptingProvider owner) : IDataProtector
         {
-            public IDataProtector CreateProtector(string purpose) => new Protector(inner.CreateProtector(purpose), owner);
+            protected IDataProtector Inner => inner;
+
+            public IDataProtector CreateProtector(string purpose) => owner.Wrap(inner.CreateProtector(purpose));
 
             public byte[] Protect(byte[] plaintext)
             {
@@ -458,6 +667,12 @@ public sealed class KeyringReprotectionTests : IDisposable
             }
 
             public byte[] Unprotect(byte[] protectedData) => inner.Unprotect(protectedData);
+        }
+
+        private sealed class PersistedProtector(IDataProtector inner, InterruptingProvider owner) : Protector(inner, owner), IPersistedDataProtector
+        {
+            public byte[] DangerousUnprotect(byte[] protectedData, bool ignoreRevocationErrors, out bool requiresMigration, out bool wasRevoked) =>
+                ((IPersistedDataProtector)Inner).DangerousUnprotect(protectedData, ignoreRevocationErrors, out requiresMigration, out wasRevoked);
         }
     }
 

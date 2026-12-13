@@ -6,6 +6,7 @@ using FluentCMS.Admin.Forms;
 using FluentCMS.Admin.Interop;
 using FluentCMS.Admin.Localization;
 using FluentCMS.Admin.Shell;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Admin.Tests.Authentication;
 using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
@@ -359,7 +360,7 @@ public sealed class ShellTests : AdminTestContext
         held.SetResult();
 
         (await firstSite).ShouldBe(["fr"]);
-        await app.InvokeAsync(() => { });
+        app.Settle();
         app.FindAll("#admin-nav-elsewhere").ShouldBeEmpty();
     }
 

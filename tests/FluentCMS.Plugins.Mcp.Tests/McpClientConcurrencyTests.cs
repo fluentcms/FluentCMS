@@ -389,7 +389,8 @@ public sealed class McpClientConcurrencyTests(McpClientHookFixture fixture) : IC
     }
 
     // The lock of the consents not free within its wait is a defined answer: the consent page ends on the error page with
-    // temporarily_unavailable and records nothing, and the end of a consent is the unavailable problem and ends nothing.
+    // temporarily_unavailable and records nothing, and the end of a consent is the unavailable problem, with Retry-After, and
+    // ends nothing.
     [Fact]
     public async Task ALockOfTheConsentsThatIsNotFreeIsAnsweredAsABusyServer()
     {
@@ -428,6 +429,7 @@ public sealed class McpClientConcurrencyTests(McpClientHookFixture fixture) : IC
         {
             busy.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable, await busy.Content.ReadAsStringAsync(Token));
             (await CodeAsync(busy)).ShouldBe("FCMS3106");
+            busy.Headers.RetryAfter.ShouldNotBeNull().Delta.ShouldBe(TimeSpan.FromSeconds(ClientConsents.BusyRetryAfterSeconds));
         }
 
         fixture.Logs.Lines.Count(line => line.Id == 9025 && line.Level == LogLevel.Warning && line.Message.Contains(ClientConsents.LockName, StringComparison.Ordinal)).ShouldBe(logged + 2);

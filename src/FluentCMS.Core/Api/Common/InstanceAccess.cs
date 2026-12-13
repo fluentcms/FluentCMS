@@ -5,8 +5,11 @@ namespace FluentCMS.Core.Api.Common;
 
 internal sealed class InstanceAccessDeniedException(string message) : Exception(message);
 
-// An endpoint that cannot answer yet, a 503.
-internal sealed class ServiceUnavailableException(string message) : Exception(message);
+// An endpoint that cannot answer yet, a 503, with Retry-After only when the thrower knows when to try again.
+internal sealed class ServiceUnavailableException(string message, int? retryAfterSeconds = null) : Exception(message)
+{
+    public int? RetryAfterSeconds { get; } = retryAfterSeconds;
+}
 
 // A permission the instance holds as a whole, such as system.read, and not for a site: a role of one site, a grant limited
 // to sites and a key bound to sites do not reach it.

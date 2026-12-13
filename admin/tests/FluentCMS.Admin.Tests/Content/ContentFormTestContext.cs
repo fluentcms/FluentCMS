@@ -85,8 +85,10 @@ public abstract class ContentFormTestContext : AdminTestContext
         app.Find($"[id='{Uri.UnescapeDataString(link.GetAttribute("href")!.Split('#', 2)[1])}']").Focus();
     }
 
-    protected string? Focused() =>
-        JSInterop.Invocations.Where(call => call.Identifier == "Blazor._internal.domWrapper.focus").Select(call => call.Arguments[0]).LastOrDefault() is ElementReference element ? element.Id : null;
+    // Read on the renderer, which records the calls, once it is idle.
+    protected string? Focused() => Renderer.Dispatcher.InvokeAsync(() =>
+        JSInterop.Invocations.Where(call => call.Identifier == "Blazor._internal.domWrapper.focus").Select(call => call.Arguments[0]).LastOrDefault() is ElementReference element ? element.Id : null)
+        .GetAwaiter().GetResult();
 
     // The element a component holds a reference to, which bUnit's markup does not name once the element has rendered again.
     protected static string? Reference(object component, string member) =>
@@ -94,7 +96,11 @@ public abstract class ContentFormTestContext : AdminTestContext
 
     private protected async Task Shortcut(FormShortcut shortcut)
     {
-        var target = Document.Invocations.Last(call => call.Identifier == "listenForShortcuts").Arguments[0].ShouldBeOfType<DotNetObjectReference<DocumentInterop.ShortcutTarget>>();
-        await target.Value.RunAsync(shortcut.ToString().ToLowerInvariant());
+        // The browser calls the target on the renderer, as this does.
+        await Renderer.Dispatcher.InvokeAsync(() =>
+        {
+            var target = Document.Invocations.Last(call => call.Identifier == "listenForShortcuts").Arguments[0].ShouldBeOfType<DotNetObjectReference<DocumentInterop.ShortcutTarget>>();
+            return target.Value.RunAsync(shortcut.ToString().ToLowerInvariant());
+        });
     }
 }

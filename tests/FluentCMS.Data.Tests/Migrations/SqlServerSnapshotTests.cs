@@ -21,21 +21,15 @@ public sealed class SqlServerSnapshotTests : IDisposable
 
     private string Name => new SqlConnectionStringBuilder(_database.ConnectionString).InitialCatalog;
 
+    // The database goes back on as the next test expects it. Doing so is best effort: a connection the test's ALTER ended can
+    // fail it, and the pool then drops a database whose options differ from the template's rather than hand it on.
     public void Dispose()
     {
         try
         {
             if (TestProvider.IsSqlServer)
             {
-                if (_login is not null)
-                {
-                    Run(Admin, $"DROP USER IF EXISTS [{_login}]; DROP LOGIN [{_login}];");
-                }
-
-                if (!IsOn())
-                {
-                    SetSnapshot(true);
-                }
+                Restore();
             }
         }
         finally
@@ -92,6 +86,25 @@ public sealed class SqlServerSnapshotTests : IDisposable
 
         // EF creates its history table before it applies anything.
         Strings("SELECT name FROM sys.tables").ShouldBe([SystemDbContext.HistoryTable]);
+    }
+
+    private void Restore()
+    {
+        try
+        {
+            if (_login is not null)
+            {
+                Run(Admin, $"DROP USER IF EXISTS [{_login}]; DROP LOGIN [{_login}];");
+            }
+
+            if (!IsOn())
+            {
+                SetSnapshot(true);
+            }
+        }
+        catch (SqlException)
+        {
+        }
     }
 
     private static string Baseline()

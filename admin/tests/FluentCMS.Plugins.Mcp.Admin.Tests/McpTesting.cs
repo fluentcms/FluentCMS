@@ -7,6 +7,7 @@ using AngleSharp.Dom;
 using Bunit;
 using FluentCMS.Admin;
 using FluentCMS.Admin.Api;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -46,13 +47,20 @@ public abstract class McpTestContext : BunitContext
     protected static IElement Button(IElement scope, string name) =>
         scope.QuerySelectorAll("button, a.fl-button").Single(button => (button.GetAttribute("aria-label") ?? button.TextContent.Trim()) == name);
 
+    // The helpers that take the page settle it first, and a scope is read from a settled page.
     protected static IElement Button<T>(IRenderedComponent<T> cut, string name)
-        where T : IComponent =>
-        Button(cut.Find(".fl-app-shell__page"), name);
+        where T : IComponent
+    {
+        cut.Settle();
+        return Button(cut.Find(".fl-app-shell__page"), name);
+    }
 
     protected static IElement Dialog<T>(IRenderedComponent<T> cut, string id)
-        where T : IComponent =>
-        cut.Find($"#{id}");
+        where T : IComponent
+    {
+        cut.Settle();
+        return cut.Find($"#{id}");
+    }
 
     // The control a label names, inside a scope.
     protected static IElement Field(IElement scope, string label)
@@ -63,8 +71,11 @@ public abstract class McpTestContext : BunitContext
 
     // The menu item of a row's menu, by its text.
     protected static IElement MenuItem<T>(IRenderedComponent<T> cut, string menu, string text)
-        where T : IComponent =>
-        cut.Find($"#{menu}").QuerySelectorAll("[role=menuitem]").Single(item => item.TextContent.Trim() == text);
+        where T : IComponent
+    {
+        cut.Settle();
+        return cut.Find($"#{menu}").QuerySelectorAll("[role=menuitem]").Single(item => item.TextContent.Trim() == text);
+    }
 
     internal static ApiProblemException Problem(int status, string code, string? path = null) =>
         new(new ApiProblem { Status = status, Code = code, Errors = path is null ? [] : [new ApiProblemError { Path = path, Code = code, Message = "Refused." }] });

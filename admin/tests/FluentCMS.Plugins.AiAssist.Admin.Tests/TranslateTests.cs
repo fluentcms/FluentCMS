@@ -55,7 +55,7 @@ public sealed class TranslateTests : AiTestContext
         Announcer.Messages.ShouldBe(["Writing a suggestion.", "The translation is ready. Accept it to put it into the field in español (es), or decline it."]);
         var sent = Server.Requests.Single(request => request.Path == "ai/actions/translate");
         JsonNode.DeepEquals(sent.Body, new JsonObject { ["type"] = "article", ["field"] = "title", ["locale"] = "en", ["text"] = "Ships are big boats.", ["options"] = new JsonObject { ["targetLocale"] = "es" } }).ShouldBeTrue(sent.Body!.ToJsonString());
-        panel.WaitForAssertion(() => Overlays.Shown.ShouldBeEmpty());
+        ShouldHaveLeft(panel);
     }
 
     // The locales are read for the caller's access in each: one where it may not change the field is not offered, and with
@@ -73,7 +73,7 @@ public sealed class TranslateTests : AiTestContext
         await ClickAsync(panel, "Cancel");
 
         (await result).ShouldBeSameAs(FieldActionResult.Unchanged);
-        panel.WaitForAssertion(() => Overlays.Shown.ShouldBeEmpty());
+        ShouldHaveLeft(panel);
     }
 
     // A type that is not localized, an entry not created yet, a side panel, an empty field and a site where the caller may

@@ -379,8 +379,10 @@ public sealed class MediaFieldEditorTests : MediaTestContext
 
     private IReadOnlyList<Guid> Written() => changes.Count == 0 ? [] : [.. changes[^1]!.AsArray().Select(id => Guid.Parse(id!.GetValue<string>()))];
 
-    private string? Focused() =>
-        JSInterop.Invocations.LastOrDefault(call => call.Identifier == "Blazor._internal.domWrapper.focus") is { Arguments: [ElementReference reference, ..] } ? reference.Id : null;
+    // Read on the renderer, which records the calls, once it is idle.
+    private string? Focused() => Renderer.Dispatcher.InvokeAsync(() =>
+        JSInterop.Invocations.LastOrDefault(call => call.Identifier == "Blazor._internal.domWrapper.focus") is { Arguments: [ElementReference reference, ..] } ? reference.Id : null)
+        .GetAwaiter().GetResult();
 
     // The element reference a component keeps, read from its field, since bUnit writes no reference into the markup.
     private static string? ReferenceOf(object component) => component.GetType()

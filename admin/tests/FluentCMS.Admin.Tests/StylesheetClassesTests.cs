@@ -19,7 +19,7 @@ public sealed partial class StylesheetClassesTests
     public void EveryClassOfTheAdminStylesheetHasAMatchInTheCode()
     {
         var stylesheet = File.ReadAllText(Path.Combine(Root, "admin", "src", "FluentCMS.Admin", "wwwroot", "fluentcms-admin.css"));
-        var code = string.Join('\n', Sources().Select(File.ReadAllText));
+        var code = string.Join('\n', Sources().Select(file => SourceText.WithoutComments(File.ReadAllText(file), script: Path.GetExtension(file) == ".js")));
 
         var classes = Classes(stylesheet);
         var unmatched = classes.Where(name => !IsUsed(name, code)).ToList();
@@ -43,11 +43,30 @@ public sealed partial class StylesheetClassesTests
         IsUsed("admin-gone2", code).ShouldBeFalse();
     }
 
+    // An id, a reference to one, or a name in a comment is no use of a class.
+    [Fact]
+    public void TheClassCheckTakesNoIdOrCommentForAUse()
+    {
+        const string razor = """
+            <div id="admin-pane" aria-controls="admin-list"><label for="admin-field"></label></div> @* <p class="admin-razor"> *@
+            <!-- <p class="admin-html"> --> // admin-line
+            <div class="admin-used"></div>
+            """;
+        const string script = "document.querySelector('#admin-script'); el.classList.add('admin-added'); // admin-line2";
+        var code = SourceText.WithoutComments(razor) + "\n" + SourceText.WithoutComments(script, script: true);
+
+        string[] unused = ["admin-pane", "admin-list", "admin-field", "admin-razor", "admin-html", "admin-line", "admin-script", "admin-line2"];
+        unused.Where(name => IsUsed(name, code)).ShouldBeEmpty();
+        IsUsed("admin-used", code).ShouldBeTrue();
+        IsUsed("admin-added", code).ShouldBeTrue();
+    }
+
     private static List<string> Classes(string stylesheet) =>
         [.. Selector().Matches(Comment().Replace(stylesheet, "")).Select(match => match.Groups[1].Value).Distinct().Order(StringComparer.Ordinal)];
 
+    // A whole name that is not an id, a selector of one, or the reference of an attribute to one.
     private static bool IsUsed(string name, string code) =>
-        Regex.IsMatch(code, $@"(?<![A-Za-z0-9_-]){Regex.Escape(name)}(?![A-Za-z0-9_-])")
+        Regex.IsMatch(code, $@"(?<![A-Za-z0-9_#-])(?<!\b(?:id|for|href|aria-[a-z]+)\s*=\s*[""']){Regex.Escape(name)}(?![A-Za-z0-9_-])")
         || Built.Any(prefix => name.StartsWith(prefix, StringComparison.Ordinal) && code.Contains(prefix + "{", StringComparison.Ordinal));
 
     private static IEnumerable<string> Sources() =>

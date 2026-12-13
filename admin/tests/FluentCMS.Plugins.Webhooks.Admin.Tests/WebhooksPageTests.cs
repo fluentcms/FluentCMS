@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Bunit;
 using FluentCMS.Components;
+using FluentCMS.Plugins.Webhooks.Admin.Api;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -51,7 +52,7 @@ public sealed class WebhooksPageTests : WebhooksTestContext
     public void TheSwitchOfAWebhookWhoseStoredSettingsTheServerRefusesSaysToEditIt()
     {
         Server.Add("Search sync", "https://search.example.com/in", ["content.published"]);
-        Server.Refuse = request => request.Method == HttpMethod.Post ? Problem(400, "FCMS1560", "types[0]") : null;
+        Server.Refuse = request => request.Method == HttpMethod.Post ? Problem(422, WebhookProblems.InvalidField, "types[0]") : null;
         var cut = Render<WebhooksPage>();
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("https://search.example.com/in"));
 

@@ -420,6 +420,23 @@ public sealed class AdminPluginManifestTests
         ]);
     }
 
+    [Fact]
+    public void TitleOrGroupTextsOfAPageWithoutATitleOrGroupAreNamed()
+    {
+        var declared = Labelled(AdminPluginManifestCheck.FromAssembly(Half));
+        var texts = new Dictionary<string, string> { ["en"] = "Reviews" };
+        var manifest = declared with
+        {
+            Pages = [.. declared.Pages.Select(page => page.Route == "/reviews" ? page with { TitleLabels = texts, GroupLabels = texts } : page)],
+        };
+
+        AdminPluginManifestCheck.Compare(manifest, declared).Where(difference => difference.StartsWith("page ", StringComparison.Ordinal)).ShouldBe(
+        [
+            $"page '/reviews' of {typeof(ReviewsPage).FullName}: titleLabels without a title, which the breadcrumbs never show",
+            $"page '/reviews' of {typeof(ReviewsPage).FullName}: groupLabels without a group, which the breadcrumbs never show",
+        ]);
+    }
+
     // The texts of the menu items, which only the file has.
     private static AdminPluginManifest Labelled(AdminPluginManifest manifest) => manifest with
     {

@@ -36,7 +36,7 @@ public sealed class PluginStoreTests : IDisposable
             {
                 cms.Services.AddSingleton<TimeProvider>(_clock);
                 cms.Services.ConfigureDbContext<SystemDbContext>(options => options.AddInterceptors(_statements));
-                cms.AddPlugin<StoreAlphaPlugin>().AddPlugin<StoreBetaPlugin>();
+                cms.AddPlugin<StoreAlphaPlugin>().AddPlugin<StoreBetaPlugin>().AddPlugin<StoreTablePlugin>();
             });
             using var scope = _services.CreateScope();
             _database.CreateSystemTables(scope.ServiceProvider.GetRequiredService<SystemDbContext>());
@@ -337,6 +337,49 @@ public sealed class PluginStoreTests : IDisposable
         (await store.TryAddAsync(Key, "after", Token)).ShouldNotBeNull();
     }
 
+    // A transaction on any context of the caller's scope, core's or a plugin's, refuses every member before a statement.
+    [Theory]
+    [InlineData("content")]
+    [InlineData("system")]
+    [InlineData("plugin")]
+    public async Task EveryMemberIsRefusedInsideATransactionOnAnyContextOfTheCaller(string held)
+    {
+        var version = (await Store<StoreAlphaPlugin>().TryAddAsync(Key, "before", Token)).ShouldNotBeNull().Version;
+        await using var scope = _services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var store = services.GetRequiredService<IPluginStore<StoreAlphaPlugin>>();
+        DbContext context = held switch
+        {
+            "content" => services.GetRequiredService<CmsDbContext>(),
+            "system" => services.GetRequiredService<SystemDbContext>(),
+            _ => services.GetRequiredService<PluginDbContext<StoreTablePlugin>>(),
+        };
+
+        await using (var transaction = await context.Database.BeginTransactionAsync(Token))
+        {
+            var before = _statements.Count;
+            Func<Task>[] calls =
+            [
+                () => store.GetAsync(Key, Token),
+                () => store.TryAddAsync("other.key", "in", Token),
+                () => store.TrySetAsync(Key, "in", version, Token),
+                () => store.DeleteAsync(Key, cancellationToken: Token),
+                () => store.DeleteAsync(Key, version, Token),
+            ];
+            foreach (var call in calls)
+            {
+                (await Should.ThrowAsync<InvalidOperationException>(call)).Message.ShouldStartWith("A plugin's store is read and written outside a transaction");
+            }
+
+            _statements.Count.ShouldBe(before);
+            await transaction.RollbackAsync(Token);
+        }
+
+        var after = (await store.GetAsync(Key, Token)).ShouldNotBeNull();
+        (after.Value, after.Version).ShouldBe(("before", version));
+        (await store.GetAsync("other.key", Token)).ShouldBeNull();
+    }
+
     // Under an ambient TransactionScope the call's connection would enlist, so a value told as written could roll back.
     [Fact]
     public async Task ACallUnderAnAmbientTransactionScopeIsRefused()
@@ -431,4 +474,31 @@ public sealed class StoreGammaPlugin : IPlugin
     public void Configure(IPluginAppBuilder app)
     {
     }
+}
+
+// A plugin with a model, so that it has a context of its own.
+[FluentCmsPlugin("store-table", SdkRange = "[1.0.0,2.0.0)")]
+public sealed class StoreTablePlugin : IPlugin
+{
+    public void ConfigureServices(IPluginServiceBuilder plugin) => plugin.AddModel<StoreTableModel>();
+
+    public void Configure(IPluginAppBuilder app)
+    {
+    }
+}
+
+public sealed class StoreTableModel : IPluginModelContributor
+{
+    public void Configure(ModelBuilder modelBuilder) =>
+        modelBuilder.Entity<StoreTableRow>(row =>
+        {
+            row.ToTable("cms_store_table_row");
+            row.HasKey(item => item.Id);
+            row.Property(item => item.Id).HasColumnName("id").ValueGeneratedNever();
+        });
+}
+
+public sealed class StoreTableRow
+{
+    public Guid Id { get; set; }
 }

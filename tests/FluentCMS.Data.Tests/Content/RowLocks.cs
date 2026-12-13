@@ -162,25 +162,152 @@ internal sealed class CommandGate(Func<DbCommand, bool> matches, bool after = tr
         return result;
     }
 
-    // A read has run its one statement once its reader is open, and a locking read holds its rows from then.
-    public override async ValueTask<DbDataReader> ReaderExecutedAsync(DbCommand command, CommandExecutedEventData eventData, DbDataReader result, CancellationToken cancellationToken = default)
-    {
-        if (after && command.CommandText.StartsWith("SELECT ", StringComparison.Ordinal))
-        {
-            await PassAsync(command, eventData.Context);
-        }
-
-        return result;
-    }
+    // A reader can be open before the server has locked a row, which a locking read does as it sends the row, so a read is held
+    // once its first row has been read, or once it is known to have none.
+    public override ValueTask<DbDataReader> ReaderExecutedAsync(DbCommand command, CommandExecutedEventData eventData, DbDataReader result, CancellationToken cancellationToken = default) =>
+        ValueTask.FromResult(after && command.CommandText.StartsWith("SELECT ", StringComparison.Ordinal) && Take(command, eventData.Context) is { } at
+            ? new FirstRowGate(result, at)
+            : result);
 
     private async Task PassAsync(DbCommand command, DbContext? context)
     {
-        if (context is null || !ReferenceEquals(context, Context) || At is not { } at || !matches(command) || Interlocked.Exchange(ref _passed, 1) == 1)
+        if (Take(command, context) is { } at)
         {
-            return;
+            await at().WaitAsync(RowLocks.Limit, ServiceDatabase.Token);
+        }
+    }
+
+    private Func<Task>? Take(DbCommand command, DbContext? context) =>
+        context is not null && ReferenceEquals(context, Context) && At is { } at && matches(command) && Interlocked.Exchange(ref _passed, 1) == 0 ? at : null;
+
+    private sealed class FirstRowGate(DbDataReader inner, Func<Task> at) : DbDataReader
+    {
+        private Func<Task>? _pending = at;
+        private int _disposed;
+
+        public override int Depth => inner.Depth;
+
+        public override int FieldCount => inner.FieldCount;
+
+        public override bool HasRows => inner.HasRows;
+
+        public override bool IsClosed => inner.IsClosed;
+
+        public override int RecordsAffected => inner.RecordsAffected;
+
+        public override int VisibleFieldCount => inner.VisibleFieldCount;
+
+        public override object this[int ordinal] => inner[ordinal];
+
+        public override object this[string name] => inner[name];
+
+        public override bool Read()
+        {
+            var read = inner.Read();
+            Interlocked.Exchange(ref _pending, null)?.Invoke().WaitAsync(RowLocks.Limit, ServiceDatabase.Token).GetAwaiter().GetResult();
+            return read;
         }
 
-        await at().WaitAsync(RowLocks.Limit, ServiceDatabase.Token);
+        public override async Task<bool> ReadAsync(CancellationToken cancellationToken)
+        {
+            var read = await inner.ReadAsync(cancellationToken);
+            if (Interlocked.Exchange(ref _pending, null) is { } pending)
+            {
+                await pending().WaitAsync(RowLocks.Limit, ServiceDatabase.Token);
+            }
+
+            return read;
+        }
+
+        public override bool NextResult() => inner.NextResult();
+
+        public override Task<bool> NextResultAsync(CancellationToken cancellationToken) => inner.NextResultAsync(cancellationToken);
+
+        public override bool GetBoolean(int ordinal) => inner.GetBoolean(ordinal);
+
+        public override byte GetByte(int ordinal) => inner.GetByte(ordinal);
+
+        public override long GetBytes(int ordinal, long dataOffset, byte[]? buffer, int bufferOffset, int length) => inner.GetBytes(ordinal, dataOffset, buffer, bufferOffset, length);
+
+        public override char GetChar(int ordinal) => inner.GetChar(ordinal);
+
+        public override long GetChars(int ordinal, long dataOffset, char[]? buffer, int bufferOffset, int length) => inner.GetChars(ordinal, dataOffset, buffer, bufferOffset, length);
+
+        public override string GetDataTypeName(int ordinal) => inner.GetDataTypeName(ordinal);
+
+        public override DateTime GetDateTime(int ordinal) => inner.GetDateTime(ordinal);
+
+        public override decimal GetDecimal(int ordinal) => inner.GetDecimal(ordinal);
+
+        public override double GetDouble(int ordinal) => inner.GetDouble(ordinal);
+
+        public override Type GetFieldType(int ordinal) => inner.GetFieldType(ordinal);
+
+        public override T GetFieldValue<T>(int ordinal) => inner.GetFieldValue<T>(ordinal);
+
+        public override Task<T> GetFieldValueAsync<T>(int ordinal, CancellationToken cancellationToken) => inner.GetFieldValueAsync<T>(ordinal, cancellationToken);
+
+        public override float GetFloat(int ordinal) => inner.GetFloat(ordinal);
+
+        public override Guid GetGuid(int ordinal) => inner.GetGuid(ordinal);
+
+        public override short GetInt16(int ordinal) => inner.GetInt16(ordinal);
+
+        public override int GetInt32(int ordinal) => inner.GetInt32(ordinal);
+
+        public override long GetInt64(int ordinal) => inner.GetInt64(ordinal);
+
+        public override string GetName(int ordinal) => inner.GetName(ordinal);
+
+        public override int GetOrdinal(string name) => inner.GetOrdinal(name);
+
+        public override string GetString(int ordinal) => inner.GetString(ordinal);
+
+        public override Stream GetStream(int ordinal) => inner.GetStream(ordinal);
+
+        public override TextReader GetTextReader(int ordinal) => inner.GetTextReader(ordinal);
+
+        public override object GetValue(int ordinal) => inner.GetValue(ordinal);
+
+        public override int GetValues(object[] values) => inner.GetValues(values);
+
+        public override bool IsDBNull(int ordinal) => inner.IsDBNull(ordinal);
+
+        public override Task<bool> IsDBNullAsync(int ordinal, CancellationToken cancellationToken) => inner.IsDBNullAsync(ordinal, cancellationToken);
+
+        public override DataTable? GetSchemaTable() => inner.GetSchemaTable();
+
+        public override System.Collections.IEnumerator GetEnumerator() => ((System.Collections.IEnumerable)inner).GetEnumerator();
+
+        public override void Close()
+        {
+            if (Volatile.Read(ref _disposed) == 0)
+            {
+                inner.Close();
+            }
+        }
+
+        public override Task CloseAsync() => Volatile.Read(ref _disposed) == 0 ? inner.CloseAsync() : Task.CompletedTask;
+
+        public override async ValueTask DisposeAsync()
+        {
+            if (Interlocked.Exchange(ref _disposed, 1) == 0)
+            {
+                await inner.DisposeAsync();
+            }
+
+            await base.DisposeAsync();
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && Interlocked.Exchange(ref _disposed, 1) == 0)
+            {
+                inner.Dispose();
+            }
+
+            base.Dispose(disposing);
+        }
     }
 }
 
