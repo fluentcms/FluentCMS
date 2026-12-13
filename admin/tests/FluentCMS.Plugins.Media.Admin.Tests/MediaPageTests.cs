@@ -1,4 +1,5 @@
 using Bunit;
+using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,6 +13,7 @@ public sealed class MediaPageTests : MediaTestContext
 {
     public MediaPageTests()
     {
+        Services.AddSingleton<IFlTextProvider>(new MarkedTexts());
         UseComponents();
         Services.GetRequiredService<NavigationManager>().NavigateTo("media");
     }
@@ -84,7 +86,7 @@ public sealed class MediaPageTests : MediaTestContext
         page.FindComponents<InputFile>()[0].UploadFiles([.. Enumerable.Range(1, 101).Select(index => InputFileContent.CreateFromText("png", $"photo-{index}.png", contentType: "image/png"))]);
 
         page.WaitForAssertion(() => Library.Uploads.Count.ShouldBe(100), TimeSpan.FromSeconds(30));
-        page.Find(".fl-page-header__actions .fl-file-drop-zone__more").TextContent.Trim().ShouldBe("1 more file was not added.");
+        page.Find(".fl-page-header__actions .fl-file-drop-zone__more").TextContent.Trim().ShouldBe(nameof(FlText.FileOneMoreNotAdded));
     }
 
     // The tree holds every folder the server lists, past the library's default of 10,000 items.
@@ -234,4 +236,10 @@ public sealed class MediaPageTests : MediaTestContext
 
     private static IReadOnlyList<string> Texts(IRenderedComponent<MediaPage> page, string selector) =>
         [.. page.FindAll(selector).Select(element => element.TextContent.Trim())];
+
+    // The note of the files left out is the library's text, so the test names it by its key and not by its English words.
+    private sealed class MarkedTexts : IFlTextProvider
+    {
+        public string? GetText(FlText text) => text is FlText.FileOneMoreNotAdded or FlText.FileMoreNotAdded ? text.ToString() : null;
+    }
 }

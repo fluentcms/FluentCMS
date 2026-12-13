@@ -207,7 +207,9 @@
     }
 
     // Focus that moves between the field's buttons raises focusout before focusin; only leaving the field is a blur, and
-    // focus that moves into the field's own picker, or that a removed asset's button lost, has not left it.
+    // focus that moves into the field's own picker, or that a removed asset's button lost, has not left it. The 1 ms wait
+    // lets that focusin run first on WebAssembly, where the browser hands both events over at once; under a server
+    // circuit they arrive apart, and the wait does not cover the gap.
     private async Task LeftAsync()
     {
         var left = ++focusGeneration;

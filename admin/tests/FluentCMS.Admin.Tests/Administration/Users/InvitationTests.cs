@@ -107,6 +107,34 @@ public sealed class InvitationTests : UsersTestContext
         Management.Count("roles").ShouldBe(reads + 1);
     }
 
+    // A role gone reads the roles again past a read that runs, and the older read ending does not let "Try again" start a
+    // third beside the newer one (#3986).
+    [Fact]
+    public async Task ARoleGoneWhileTheRolesAreReadStartsANewReadThatTheOlderOneDoesNotEnd()
+    {
+        Management.Answer = (method, route) => method == HttpMethod.Post && route == "invitations" ? Problem(HttpStatusCode.BadRequest, "FCMS3004", "roleIds") : null;
+        var app = Open();
+        var reads = Management.Count("roles");
+        Type(app, "new@example.com");
+        Choose(app, Editor);
+        var (older, newer) = (new TaskCompletionSource(), new TaskCompletionSource());
+        var held = 0;
+        Management.HoldPath = path => path == "/api/management/v1/roles" ? (Interlocked.Increment(ref held) == 1 ? older.Task : newer.Task) : null;
+        var retry = app.FindComponent<InviteDialog>().Instance.OnRetryRoles;
+        var running = app.InvokeAsync(() => retry.InvokeAsync());
+        app.WaitForAssertion(() => Management.Count("roles").ShouldBe(reads + 1));
+
+        Send(app);
+        app.WaitForAssertion(() => Management.Count("roles").ShouldBe(reads + 2));
+        older.SetResult();
+        await running;
+        await app.InvokeAsync(() => { _ = retry.InvokeAsync(); });
+
+        newer.SetResult();
+        app.WaitForAssertion(() => app.FindComponent<RoleCombobox>());
+        Management.Count("roles").ShouldBe(reads + 2);
+    }
+
     [Fact]
     public void CancelDropsWhatWasTypedWithoutAQuestion()
     {
