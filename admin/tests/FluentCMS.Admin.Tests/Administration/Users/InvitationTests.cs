@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using Bunit;
 using FluentCMS.Admin.Administration.Common;
 using FluentCMS.Admin.Administration.Users;
+using FluentCMS.Admin.Testing;
 using Microsoft.AspNetCore.Components;
 using Shouldly;
 using Xunit;
@@ -24,7 +25,7 @@ public sealed class InvitationTests : UsersTestContext
         Choose(app, Editor, Author);
         Send(app);
 
-        app.WaitForAssertion(() => Dialog(app, "invite-dialog").Instance.Open.ShouldBeFalse());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "invite-dialog").Instance.Open).ShouldBeFalse());
         var sent = JsonNode.Parse(Bodies(HttpMethod.Post, "invitations").ShouldHaveSingleItem()!)!;
         sent["email"]!.GetValue<string>().ShouldBe("new@example.com");
         sent["roleIds"]!.AsArray().Select(role => role!.GetValue<Guid>()).ShouldBe([Editor, Author]);
@@ -54,7 +55,7 @@ public sealed class InvitationTests : UsersTestContext
 
         app.WaitForAssertion(() => FieldError(app).ShouldBe("Enter the email address to send the invitation to."));
         Bodies(HttpMethod.Post, "invitations").ShouldBeEmpty();
-        Dialog(app, "invite-dialog").Instance.Open.ShouldBeTrue();
+        OnRenderer(() => Dialog(app, "invite-dialog").Instance.Open).ShouldBeTrue();
     }
 
     [Theory]
@@ -69,7 +70,7 @@ public sealed class InvitationTests : UsersTestContext
         Send(app);
 
         app.WaitForAssertion(() => FieldError(app).ShouldBe(text));
-        Dialog(app, "invite-dialog").Instance.Open.ShouldBeTrue();
+        OnRenderer(() => Dialog(app, "invite-dialog").Instance.Open).ShouldBeTrue();
         Alert(Dialog(app, "invite-dialog").Find("dialog")).ShouldBeNull();
     }
 
@@ -86,9 +87,9 @@ public sealed class InvitationTests : UsersTestContext
         Send(app);
 
         app.WaitForAssertion(() => Alert(Dialog(app, "invite-dialog").Find("dialog")).ShouldBe(text));
-        Dialog(app, "invite-dialog").Instance.Open.ShouldBeTrue();
+        OnRenderer(() => Dialog(app, "invite-dialog").Instance.Open).ShouldBeTrue();
         app.Find("#invite-email").GetAttribute("value").ShouldBe("new@example.com");
-        app.FindComponent<RoleCombobox>().Instance.Value.ShouldBe([Editor]);
+        OnRenderer(() => app.FindComponent<RoleCombobox>().Instance.Value).ShouldBe([Editor]);
     }
 
     [Fact]
@@ -103,7 +104,7 @@ public sealed class InvitationTests : UsersTestContext
         Send(app);
 
         app.WaitForAssertion(() => Alert(Dialog(app, "invite-dialog").Find("dialog")).ShouldBe("Not sent: one of the roles no longer exists. Choose the roles again."));
-        app.WaitForAssertion(() => app.FindComponent<RoleCombobox>().Instance.Value.ShouldBeEmpty());
+        app.WaitForAssertion(() => OnRenderer(() => app.FindComponent<RoleCombobox>().Instance.Value).ShouldBeEmpty());
         Management.Count("roles").ShouldBe(reads + 1);
     }
 
@@ -120,7 +121,7 @@ public sealed class InvitationTests : UsersTestContext
         var (older, newer) = (new TaskCompletionSource(), new TaskCompletionSource());
         var held = 0;
         Management.HoldPath = path => path == "/api/management/v1/roles" ? (Interlocked.Increment(ref held) == 1 ? older.Task : newer.Task) : null;
-        var retry = app.FindComponent<InviteDialog>().Instance.OnRetryRoles;
+        var retry = OnRenderer(() => app.FindComponent<InviteDialog>().Instance.OnRetryRoles);
         var running = app.InvokeAsync(() => retry.InvokeAsync());
         app.WaitForAssertion(() => Management.Count("roles").ShouldBe(reads + 1));
 
@@ -143,7 +144,8 @@ public sealed class InvitationTests : UsersTestContext
 
         Button(Dialog(app, "invite-dialog").Find("dialog"), "Cancel").Click();
 
-        app.WaitForAssertion(() => Dialog(app, "invite-dialog").Instance.Open.ShouldBeFalse());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "invite-dialog").Instance.Open).ShouldBeFalse());
+        app.Settle();
         Button(app.Find(".fl-page-header__actions"), "Invite a user").Click();
         app.WaitForAssertion(() => app.Find("#invite-email").GetAttribute("value").ShouldBeNullOrEmpty());
     }
@@ -157,9 +159,10 @@ public sealed class InvitationTests : UsersTestContext
 
         await app.InvokeAsync(() => Navigation.NavigateTo("roles"));
 
-        app.WaitForAssertion(() => Dialog(app, "invite-leave-dialog").Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "invite-leave-dialog").Instance.Open).ShouldBeTrue());
+        app.Settle();
         Button(Dialog(app, "invite-leave-dialog").Find("dialog"), "Keep editing").Click();
-        app.WaitForAssertion(() => Dialog(app, "invite-leave-dialog").Instance.Open.ShouldBeFalse());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "invite-leave-dialog").Instance.Open).ShouldBeFalse());
         Navigation.Uri.ShouldEndWith("/users");
         app.Find("#invite-email").GetAttribute("value").ShouldBe("new@example.com");
     }
@@ -172,11 +175,13 @@ public sealed class InvitationTests : UsersTestContext
         var clean = await Guards(app);
         Type(app, "new@example.com");
         await app.InvokeAsync(() => Navigation.NavigateTo("roles"));
-        app.WaitForAssertion(() => Dialog(app, "invite-leave-dialog").Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "invite-leave-dialog").Instance.Open).ShouldBeTrue());
+        app.Settle();
         Button(Dialog(app, "invite-leave-dialog").Find("dialog"), "Keep editing").Click();
-        app.WaitForAssertion(() => Dialog(app, "invite-leave-dialog").Instance.Open.ShouldBeFalse());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "invite-leave-dialog").Instance.Open).ShouldBeFalse());
+        app.Settle();
         Button(Dialog(app, "invite-dialog").Find("dialog"), "Cancel").Click();
-        app.WaitForAssertion(() => Dialog(app, "invite-dialog").Instance.Open.ShouldBeFalse());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "invite-dialog").Instance.Open).ShouldBeFalse());
         (await Guards(app)).ShouldBe(clean);
 
         await app.InvokeAsync(() => Navigation.NavigateTo("roles"));
@@ -190,17 +195,18 @@ public sealed class InvitationTests : UsersTestContext
         Management.Answer = (method, route) => method == HttpMethod.Get && route == "roles" ? new HttpResponseMessage(HttpStatusCode.InternalServerError) : null;
         var app = Load("users");
         app.WaitForAssertion(() => app.FindAll("tbody th").Count.ShouldBe(2));
+        app.Settle();
         Button(app.Find(".fl-page-header__actions"), "Invite a user").Click();
         app.WaitForAssertion(() => Management.Count("roles").ShouldBe(1));
         var dialog = app.FindComponent<InviteDialog>();
-        app.WaitForAssertion(() => dialog.Instance.RolesFailed.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => dialog.Instance.RolesFailed).ShouldBeTrue());
         Management.Answer = null;
         var held = new TaskCompletionSource();
         Management.HoldPath = path => path == "/api/management/v1/roles" ? held.Task : null;
 
         await app.InvokeAsync(async () =>
         {
-            var retry = dialog.Instance.OnRetryRoles;
+            var retry = OnRenderer(() => dialog.Instance.OnRetryRoles);
             var first = retry.InvokeAsync();
             var second = retry.InvokeAsync();
             held.SetResult();
@@ -218,6 +224,7 @@ public sealed class InvitationTests : UsersTestContext
         app.WaitForAssertion(() => app.FindAll("tbody th").Count.ShouldBe(2));
         Management.Count("roles").ShouldBe(0);
 
+        app.Settle();
         Button(app.Find(".fl-page-header__actions"), "Invite a user").Click();
 
         app.WaitForAssertion(() => app.FindComponent<RoleCombobox>());
@@ -228,6 +235,7 @@ public sealed class InvitationTests : UsersTestContext
     {
         var app = Load("users");
         app.WaitForAssertion(() => app.FindAll("tbody th").Count.ShouldBe(2));
+        app.Settle();
         Button(app.Find(".fl-page-header__actions"), "Invite a user").Click();
         app.WaitForAssertion(() => app.FindComponent<RoleCombobox>());
         return app;

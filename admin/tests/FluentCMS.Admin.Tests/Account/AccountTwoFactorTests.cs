@@ -5,6 +5,7 @@ using Bunit;
 using FluentCMS.Admin.Administration.Account;
 using FluentCMS.Admin.Authentication;
 using FluentCMS.Admin.Interop;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Admin.Tests.Authentication;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -49,6 +50,7 @@ public sealed class AccountTwoFactorTests : AccountTestContext
         Management.Calls.ShouldContain(call => call.Method == HttpMethod.Post && call.Path == "me/two-factor/verify" && call.Body == """{"code":"123456"}""");
         SignIns.ShouldBeEmpty();
 
+        app.Settle();
         Button(codes, "I have saved them").Click();
 
         app.WaitForAssertion(() => SignIns.ShouldBe([AccountPage.Route]));
@@ -85,6 +87,7 @@ public sealed class AccountTwoFactorTests : AccountTestContext
         app.WaitForAssertion(() => Dialog(app, "set-up-dialog").TextContent.ShouldContain("The code is not right"));
         app.Find("#set-up-code").GetAttribute("aria-invalid").ShouldBe("true");
 
+        app.Settle();
         Button(Dialog(app, "set-up-dialog"), "Cancel").Click();
 
         app.WaitForAssertion(() => app.FindAll("#set-up-form").ShouldBeEmpty());
@@ -168,6 +171,7 @@ public sealed class AccountTwoFactorTests : AccountTestContext
         Button(Card(app, Heading), "Set up two-factor sign-in").Click();
 
         app.WaitForAssertion(() => Alert(Card(app, Heading))!.ShouldStartWith("Setting up two-factor sign-in needs a recent sign-in"));
+        app.Settle();
         Button(Card(app, Heading), "Sign in again").Click();
 
         Reauthentications.ShouldBe([ReturnRoute]);
@@ -185,6 +189,7 @@ public sealed class AccountTwoFactorTests : AccountTestContext
         Button(Card(app, Heading), "Set up two-factor sign-in").Click();
         app.WaitForAssertion(() => Alert(Card(app, Heading))!.ShouldStartWith("Setting up two-factor sign-in needs a recent sign-in"));
 
+        app.Settle();
         Button(Card(app, Heading), "Sign in again").Click();
 
         app.WaitForAssertion(() => Alert(Card(app, Heading))!.ShouldStartWith("The sign-in server could not be reached, so you are still signed in as before."));
@@ -255,6 +260,7 @@ public sealed class AccountTwoFactorTests : AccountTestContext
 
         app.WaitForAssertion(() => app.Find("#codes-dialog-codes").GetAttribute("value").ShouldBe(string.Join("  ", Codes)));
         Dialog(app, "codes-dialog").QuerySelector("h2")!.TextContent.ShouldBe("Save your recovery codes");
+        app.Settle();
         Button(Dialog(app, "codes-dialog"), "I have saved them").Click();
 
         app.WaitForAssertion(() => AssertNoSecretShown(app));
@@ -338,8 +344,8 @@ public sealed class AccountTwoFactorTests : AccountTestContext
     {
         HoldsASecret(Navigation.Uri).ShouldBeFalse();
         Storage.Items.Values.Where(HoldsASecret).ShouldBeEmpty();
-        JSInterop.Invocations.Where(invocation => invocation.Identifier != "copyText")
-            .SelectMany(invocation => invocation.Arguments).SelectMany(Texts).Where(HoldsASecret).ShouldBeEmpty();
+        OnRenderer(() => JSInterop.Invocations.Where(invocation => invocation.Identifier != "copyText").SelectMany(invocation => invocation.Arguments).ToList())
+            .SelectMany(Texts).Where(HoldsASecret).ShouldBeEmpty();
     }
 
     private static HttpResponseMessage CodesAnswer() =>

@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json.Nodes;
 using Bunit;
 using FluentCMS.Admin.Administration.Common;
+using FluentCMS.Admin.Testing;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
@@ -26,7 +27,7 @@ public sealed class MemberGroupsPageTests : MembersTestContext
         sent["name"]!.GetValue<string>().ShouldBe("editors");
         sent["description"].ShouldBeNull();
         sent["roleId"]!.GetValue<string>().ShouldBe(Author.ToString("D"));
-        Dialog(app, "group-dialog").Instance.Open.ShouldBeFalse();
+        OnRenderer(() => Dialog(app, "group-dialog").Instance.Open).ShouldBeFalse();
         Toasts(app).ShouldContain("The group editors was created.");
     }
 
@@ -55,7 +56,7 @@ public sealed class MemberGroupsPageTests : MembersTestContext
         Save(app);
 
         app.WaitForAssertion(() => FieldError(app, "#group-dialog-name").ShouldBe("A group has this name already."));
-        Dialog(app, "group-dialog").Instance.Open.ShouldBeTrue();
+        OnRenderer(() => Dialog(app, "group-dialog").Instance.Open).ShouldBeTrue();
     }
 
     [Fact]
@@ -72,7 +73,7 @@ public sealed class MemberGroupsPageTests : MembersTestContext
 
         app.WaitForAssertion(() => Alert(Dialog(app, "group-dialog").Find("dialog")).ShouldBe(
             "Not saved: the role gives a permission you do not hold. Making or changing a group needs every grant of its role, the one it has and the one it gets."));
-        Dialog(app, "group-dialog").Instance.Open.ShouldBeTrue();
+        OnRenderer(() => Dialog(app, "group-dialog").Instance.Open).ShouldBeTrue();
     }
 
     [Fact]
@@ -128,7 +129,7 @@ public sealed class MemberGroupsPageTests : MembersTestContext
 
         await app.InvokeAsync(() => Navigation.NavigateTo("members"));
 
-        app.WaitForAssertion(() => Dialog(app, "group-leave-dialog").Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "group-leave-dialog").Instance.Open).ShouldBeTrue());
         Navigation.Uri.ShouldEndWith("/members/groups");
     }
 
@@ -136,6 +137,7 @@ public sealed class MemberGroupsPageTests : MembersTestContext
     {
         var app = Load("members/groups");
         app.WaitForAssertion(() => Names(app).ShouldBe(["readers", "writers"]));
+        app.Settle();
         return app;
     }
 }

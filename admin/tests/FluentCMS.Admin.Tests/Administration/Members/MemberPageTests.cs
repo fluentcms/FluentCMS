@@ -24,6 +24,7 @@ public sealed class MemberPageTests : MembersTestContext
         Toasts(app).ShouldContain("The member was put in the group writers.");
         Card(app, "Groups").QuerySelectorAll(".fl-menu__item").ShouldBeEmpty();
 
+        app.Settle();
         Button(Card(app, "Groups"), "Take the member out of the group readers").Click();
 
         app.WaitForAssertion(() => GroupNames(app).ShouldBe(["writers"]));
@@ -69,7 +70,7 @@ public sealed class MemberPageTests : MembersTestContext
 
         app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("Ada Lovelace"));
         JsonNode.Parse(Bodies(HttpMethod.Patch, $"members/{Ada:D}").ShouldHaveSingleItem()!)!["displayName"]!.GetValue<string>().ShouldBe("Ada Lovelace");
-        Dialog(app, "name-dialog").Instance.Open.ShouldBeFalse();
+        OnRenderer(() => Dialog(app, "name-dialog").Instance.Open).ShouldBeFalse();
         Toasts(app).ShouldContain("The display name was saved.");
     }
 
@@ -82,7 +83,7 @@ public sealed class MemberPageTests : MembersTestContext
 
         await app.InvokeAsync(() => Navigation.NavigateTo("members"));
 
-        app.WaitForAssertion(() => Dialog(app, "name-leave-dialog").Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "name-leave-dialog").Instance.Open).ShouldBeTrue());
         Navigation.Uri.ShouldEndWith($"/members/{Ada:D}");
     }
 
@@ -97,7 +98,7 @@ public sealed class MemberPageTests : MembersTestContext
         app.Find("#name-form").Submit();
 
         app.WaitForAssertion(() => FieldError(app, "#name-dialog-name").ShouldBe("A display name has at most 128 characters and no control character."));
-        Dialog(app, "name-dialog").Instance.Open.ShouldBeTrue();
+        OnRenderer(() => Dialog(app, "name-dialog").Instance.Open).ShouldBeTrue();
         MemberOf(Ada)["displayName"]!.GetValue<string>().ShouldBe("Ada");
     }
 
@@ -143,7 +144,7 @@ public sealed class MemberPageTests : MembersTestContext
         Button(Dialog(app, "delete-dialog").Find("dialog"), "Delete the member").Click();
 
         app.WaitForAssertion(() => app.Find(".fl-app-shell__page > .fl-alert--danger").TextContent.Trim().ShouldBe("The member could not be deleted. Try again."));
-        Dialog(app, "delete-dialog").Instance.Open.ShouldBeFalse();
+        OnRenderer(() => Dialog(app, "delete-dialog").Instance.Open).ShouldBeFalse();
     }
 
     private static string[] GroupNames(IRenderedComponent<AdminApp> app) =>
@@ -158,6 +159,7 @@ public sealed class MemberPageTests : MembersTestContext
         var app = Load($"members/{member:D}");
         app.WaitForAssertion(() => app.FindAll(".fl-page-header__back").ShouldNotBeEmpty());
         app.WaitForAssertion(() => Card(app, "Groups").QuerySelectorAll(".fl-menu__item").ShouldNotBeEmpty());
+        app.Settle();
         return app;
     }
 }

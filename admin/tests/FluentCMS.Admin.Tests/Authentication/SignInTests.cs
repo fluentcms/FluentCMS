@@ -12,6 +12,7 @@ using FluentCMS.Admin.Forms;
 using FluentCMS.Admin.Interop;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Shell;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Admin.Tests.Api;
 using FluentCMS.Admin.Tests.Shell;
 using Microsoft.Extensions.DependencyInjection;
@@ -617,7 +618,8 @@ public sealed class SignInTests : IAsyncDisposable
         var form = tab.Render<DraftForm>(parameters => parameters.Add(p => p.Id, EntryId));
 
         form.WaitForAssertion(() => form.Find("input.title").GetAttribute("value").ShouldBe("Hello, world"));
-        form.Instance.Restored.ShouldBeTrue();
+        (await form.InvokeAsync(() => form.Instance.Restored)).ShouldBeTrue();
+        form.Settle();
         await form.Find("button.save").ClickAsync(new());
         form.WaitForAssertion(() => _storage[FormDrafts.StorageKey].ShouldBeNull());
         var save = server.Requests.Last();
@@ -636,7 +638,7 @@ public sealed class SignInTests : IAsyncDisposable
         var form = tab.Render<DraftForm>(parameters => parameters.Add(p => p.Id, EntryId));
 
         form.WaitForAssertion(() => form.Find("input.title").GetAttribute("value").ShouldBe("Hello"));
-        form.Instance.Restored.ShouldBeFalse();
+        (await form.InvokeAsync(() => form.Instance.Restored)).ShouldBeFalse();
         _storage[FormDrafts.StorageKey].ShouldBeNull();
     }
 
@@ -804,6 +806,7 @@ public sealed class SignInTests : IAsyncDisposable
         app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The sign-in is not set up correctly"));
         _authority.DiscoveredIssuer = FakeAuthority.Issuer;
 
+        app.Settle();
         app.Find("main#main button").Click();
 
         tab.WaitForRedirect(app).GetLeftPart(UriPartial.Path).ShouldBe("https://cms.example.com/connect/authorize");
@@ -831,6 +834,7 @@ public sealed class SignInTests : IAsyncDisposable
         app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The sign-in did not complete"));
         _authority.DiscoveryHangs = true;
 
+        app.Settle();
         app.Find("main#main button").Click();
 
         app.WaitForAssertion(() => app.Find("main#main p").TextContent.ShouldBe("The server that signs you in could not be reached."), TimeSpan.FromSeconds(10));
@@ -851,10 +855,10 @@ public sealed class SignInTests : IAsyncDisposable
         app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The browser blocks the storage of this tab"));
         app.Find("main#main p").TextContent.ShouldStartWith("The admin keeps your sign-in in the storage of this tab");
         app.FindAll("main#main button").ShouldBeEmpty();
-        var calls = tab.JSInterop.Invocations.Count(call => call.Identifier.StartsWith("sessionStorage.", StringComparison.Ordinal));
+        var calls = tab.Calls().Count(call => call.Identifier.StartsWith("sessionStorage.", StringComparison.Ordinal));
         tab.Navigation.NavigateTo("http://localhost/users");
         app.WaitForAssertion(() => app.Find("main#main h1").TextContent.ShouldBe("The browser blocks the storage of this tab"));
-        tab.JSInterop.Invocations.Count(call => call.Identifier.StartsWith("sessionStorage.", StringComparison.Ordinal)).ShouldBe(calls);
+        tab.Calls().Count(call => call.Identifier.StartsWith("sessionStorage.", StringComparison.Ordinal)).ShouldBe(calls);
         tab.Navigation.History.ShouldAllBe(entry => !entry.Options.ForceLoad);
         _authority.Requests.ShouldNotContain(request => request.Path == "/connect/token");
         tab.Session.User.ShouldBeNull();
@@ -877,6 +881,7 @@ public sealed class SignInTests : IAsyncDisposable
         var startAgain = app.Find("main#main button");
         startAgain.TextContent.Trim().ShouldBe("Start again");
 
+        app.Settle();
         startAgain.Click();
 
         var reload = tab.Navigation.History.First();
@@ -913,6 +918,7 @@ public sealed class SignInTests : IAsyncDisposable
         tab.Navigation.History.First().Options.ForceLoad.ShouldBeFalse();
         _storage[AdminSession.SessionKey].ShouldBeNull();
 
+        app.Settle();
         app.Find("main#main button").Click();
 
         tab.WaitForRedirect(app).GetLeftPart(UriPartial.Path).ShouldBe("https://cms.example.com/connect/authorize");
@@ -1080,9 +1086,9 @@ public sealed class SignInTests : IAsyncDisposable
         foreach (var tabOfTest in new[] { start, tab })
         {
             // localStorage holds the theme only.
-            tabOfTest.JSInterop.Invocations.ShouldAllBe(call =>
+            tabOfTest.Calls().ShouldAllBe(call =>
                 !call.Identifier.StartsWith("localStorage", StringComparison.Ordinal) || (string?)call.Arguments[0] == ThemeStorageInterop.Key);
-            tabOfTest.JSInterop.Invocations.SelectMany(call => call.Arguments).OfType<string>().ShouldAllBe(argument => !argument.Contains("access-1", StringComparison.Ordinal));
+            tabOfTest.Calls().SelectMany(call => call.Arguments).OfType<string>().ShouldAllBe(argument => !argument.Contains("access-1", StringComparison.Ordinal));
         }
     }
 
@@ -1112,7 +1118,7 @@ public sealed class SignInTests : IAsyncDisposable
         tab.Session.User.ShouldBeNull();
         _authority.Requests.Where(request => request.Path == "/connect/revoke").Select(request => request["token"])
             .ShouldBe(["refresh-2", "refresh-1"], ignoreOrder: true);
-        var removed = tab.JSInterop.Invocations.Where(call => call.Identifier == "sessionStorage.removeItem").Select(call => (string?)call.Arguments[0]).ToList();
+        var removed = tab.Calls().Where(call => call.Identifier == "sessionStorage.removeItem").Select(call => (string?)call.Arguments[0]).ToList();
         removed.ShouldContain(AdminSession.SessionKey);
         removed.ShouldContain(AdminSession.SignedInAtKey);
     }
@@ -1305,10 +1311,13 @@ public sealed class SignInTests : IAsyncDisposable
             Services.GetRequiredService<AdminContext>().Status.ShouldBe(ShellStatus.Ready);
         });
 
+        // The calls to the browser, read on the renderer, which records them.
+        public List<JSRuntimeInvocation> Calls() => OnRenderer(() => JSInterop.Invocations.ToList());
+
         // The setItem calls on sessionStorage, as key and value.
         public List<string[]> StorageWrites() =>
         [
-            .. JSInterop.Invocations
+            .. Calls()
                 .Where(call => call.Identifier == "sessionStorage.setItem")
                 .Select(call => call.Arguments.Select(argument => (string)argument!).ToArray()),
         ];

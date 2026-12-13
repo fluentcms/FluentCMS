@@ -1,5 +1,6 @@
 using Bunit;
 using FluentCMS.Admin.Shell;
+using FluentCMS.Admin.Testing;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -76,6 +77,7 @@ public sealed class ReadPluginsTests : AdminTestContext
         Services.GetRequiredService<NavigationManager>().NavigateTo("");
         var app = Render<AdminApp>();
         app.WaitForAssertion(() => Context.Status.ShouldBe(ShellStatus.Ready));
+        app.Settle();
         return app;
     }
 }

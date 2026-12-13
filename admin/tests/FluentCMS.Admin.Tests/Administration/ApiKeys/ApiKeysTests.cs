@@ -8,6 +8,7 @@ using FluentCMS.Admin.Administration.ApiKeys;
 using FluentCMS.Admin.Administration.Common;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Shell;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -128,8 +129,8 @@ public sealed class ApiKeysTests : AdminTestContext
 
         Navigation.NavigateTo("api-keys");
 
-        app.WaitForAssertion(() => Dialog(app, "key-leave-dialog").Instance.Open.ShouldBeTrue());
-        Dialog(app, "key-leave-dialog").Instance.Title.ShouldBe("Leave with unsaved changes?");
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "key-leave-dialog").Instance.Open).ShouldBeTrue());
+        OnRenderer(() => Dialog(app, "key-leave-dialog").Instance.Title).ShouldBe("Leave with unsaved changes?");
     }
 
     // The secret is in no field of the admin once the user left it, after a question, or ended it with Done.
@@ -143,19 +144,22 @@ public sealed class ApiKeysTests : AdminTestContext
         if (leave)
         {
             Navigation.NavigateTo("api-keys");
-            app.WaitForAssertion(() => Dialog(app, "key-secret-leave-dialog").Instance.Open.ShouldBeTrue());
-            Dialog(app, "key-secret-leave-dialog").Instance.Title.ShouldBe("Leave this page?");
+            app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "key-secret-leave-dialog").Instance.Open).ShouldBeTrue());
+            OnRenderer(() => Dialog(app, "key-secret-leave-dialog").Instance.Title).ShouldBe("Leave this page?");
+            app.Settle();
             Button(app, "Stay").Click();
-            app.WaitForAssertion(() => Dialog(app, "key-secret-leave-dialog").Instance.Open.ShouldBeFalse());
+            app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "key-secret-leave-dialog").Instance.Open).ShouldBeFalse());
             Navigation.Uri.ShouldEndWith($"/api-keys/{KeyId:D}");
 
             Navigation.NavigateTo("api-keys");
-            app.WaitForAssertion(() => Dialog(app, "key-secret-leave-dialog").Instance.Open.ShouldBeTrue());
+            app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "key-secret-leave-dialog").Instance.Open).ShouldBeTrue());
+            app.Settle();
             Button(app, "Leave").Click();
             app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("/api-keys"));
         }
         else
         {
+            app.Settle();
             Button(app, "Done").Click();
             app.WaitForAssertion(() => app.FindAll("#key-secret-card").ShouldBeEmpty());
         }
@@ -169,15 +173,16 @@ public sealed class ApiKeysTests : AdminTestContext
         var app = OpenKey();
 
         Button(app, "Rotate…").Click();
-        app.WaitForAssertion(() => Dialog(app, "key-rotate-dialog").Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "key-rotate-dialog").Instance.Open).ShouldBeTrue());
         app.Find("#key-overlap").Change("2");
+        app.Settle();
         Button(Dialog(app, "key-rotate-dialog").Find("dialog"), "Rotate").Click();
 
         app.WaitForAssertion(() => app.Find("#key-secret-card h2").TextContent.ShouldBe("Copy the new secret"));
         JsonNode.Parse(Bodies(HttpMethod.Post, $"api-keys/{KeyId:D}/rotate").ShouldHaveSingleItem()!)!["overlapSeconds"]!.GetValue<int>().ShouldBe(7200);
         app.Find("#key-secret").GetAttribute("value").ShouldBe(RotatedSecret);
         app.Find(".fl-page-header__state").TextContent.Trim().ShouldBe("Secret replaced");
-        Dialog(app, "key-rotate-dialog").Instance.Open.ShouldBeFalse();
+        OnRenderer(() => Dialog(app, "key-rotate-dialog").Instance.Open).ShouldBeFalse();
     }
 
     [Fact]
@@ -186,13 +191,13 @@ public sealed class ApiKeysTests : AdminTestContext
         var app = OpenKey();
         Change(app, "rotate");
         app.WaitForAssertion(() => app.Find("#key-secret-card"));
-        var first = app.FindComponent<ApiKeySecretCard>().Instance;
+        var first = OnRenderer(() => app.FindComponent<ApiKeySecretCard>().Instance);
 
         Change(app, "rotate");
 
         // The script shows a secret on its own button, so a new card, with a new field, is what hides the next one.
         app.WaitForAssertion(() => Bodies(HttpMethod.Post, $"api-keys/{KeyId:D}/rotate").Length.ShouldBe(2));
-        app.WaitForAssertion(() => app.FindComponent<ApiKeySecretCard>().Instance.ShouldNotBeSameAs(first));
+        app.WaitForAssertion(() => OnRenderer(() => app.FindComponent<ApiKeySecretCard>().Instance).ShouldNotBeSameAs(first));
         Button(app.Find("#key-secret-card"), "Show value").GetAttribute("aria-pressed").ShouldBe("false");
     }
 
@@ -206,7 +211,8 @@ public sealed class ApiKeysTests : AdminTestContext
 
         await app.InvokeAsync(() => Navigation.NavigateTo("api-keys"));
 
-        app.WaitForAssertion(() => Dialog(app, "key-leave-dialog").Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "key-leave-dialog").Instance.Open).ShouldBeTrue());
+        app.Settle();
         Button(Dialog(app, "key-leave-dialog").Find("dialog"), "Keep editing").Click();
         held.SetResult();
         app.WaitForAssertion(() => app.Find("#key-secret").GetAttribute("value").ShouldBe(Secret));
@@ -222,7 +228,8 @@ public sealed class ApiKeysTests : AdminTestContext
 
         await app.InvokeAsync(() => Navigation.NavigateTo("api-keys"));
 
-        app.WaitForAssertion(() => Dialog(app, "key-secret-leave-dialog").Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "key-secret-leave-dialog").Instance.Open).ShouldBeTrue());
+        app.Settle();
         Button(Dialog(app, "key-secret-leave-dialog").Find("dialog"), "Stay").Click();
         held.SetResult();
         app.WaitForAssertion(() => app.Find("#key-secret").GetAttribute("value").ShouldBe(RotatedSecret));
@@ -237,8 +244,9 @@ public sealed class ApiKeysTests : AdminTestContext
 
         Navigation.NavigateTo("api-keys");
 
-        app.WaitForAssertion(() => Dialog(app, "key-secret-leave-dialog").Instance.Open.ShouldBeTrue());
-        Dialog(app, "key-secret-leave-dialog").Instance.Description.ShouldBe("This page has changes that are not saved. They are lost when you leave.");
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "key-secret-leave-dialog").Instance.Open).ShouldBeTrue());
+        OnRenderer(() => Dialog(app, "key-secret-leave-dialog").Instance.Description).ShouldBe("This page has changes that are not saved. They are lost when you leave.");
+        app.Settle();
         Button(Dialog(app, "key-secret-leave-dialog").Find("dialog"), "Leave").Click();
         app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("/api-keys"));
     }
@@ -265,7 +273,7 @@ public sealed class ApiKeysTests : AdminTestContext
         Button(Dialog(app, "key-rotate-dialog").Find("dialog"), "Rotate").Click();
 
         app.WaitForAssertion(() => FieldError(app, "#key-overlap").ShouldBe("The overlap is longer than the server allows, or below 0."));
-        Dialog(app, "key-rotate-dialog").Instance.Open.ShouldBeTrue();
+        OnRenderer(() => Dialog(app, "key-rotate-dialog").Instance.Open).ShouldBeTrue();
         app.FindAll("#key-secret-card").ShouldBeEmpty();
     }
 
@@ -283,7 +291,7 @@ public sealed class ApiKeysTests : AdminTestContext
         Change(app, change);
 
         app.WaitForAssertion(() => PageAlert(app).ShouldBe("Your roles do not hold every grant of this key's role as the key is bound, so you may not rotate, expire or revoke it or change its addresses."));
-        app.FindComponents<FlDialog>().ShouldAllBe(dialog => !dialog.Instance.Open);
+        OnRenderer(() => app.FindComponents<FlDialog>().Select(dialog => dialog.Instance.Open).ToList()).ShouldAllBe(open => !open);
     }
 
     [Fact]
@@ -305,11 +313,12 @@ public sealed class ApiKeysTests : AdminTestContext
         var app = OpenKey();
 
         Menu(app, "Revoke…");
-        app.WaitForAssertion(() => Dialog(app, "key-revoke-dialog").Instance.Open.ShouldBeTrue());
-        Dialog(app, "key-revoke-dialog").Instance.Title.ShouldBe("Revoke Shop reader?");
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "key-revoke-dialog").Instance.Open).ShouldBeTrue());
+        OnRenderer(() => Dialog(app, "key-revoke-dialog").Instance.Title).ShouldBe("Revoke Shop reader?");
+        app.Settle();
         Button(Dialog(app, "key-revoke-dialog").Find("dialog"), "Cancel").Click();
 
-        app.WaitForAssertion(() => Dialog(app, "key-revoke-dialog").Instance.Open.ShouldBeFalse());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "key-revoke-dialog").Instance.Open).ShouldBeFalse());
         Bodies(HttpMethod.Delete, $"api-keys/{KeyId:D}").ShouldBeEmpty();
         Toasts(app).ShouldBeEmpty();
         app.FindAll(".fl-alert--danger").ShouldBeEmpty();
@@ -405,6 +414,7 @@ public sealed class ApiKeysTests : AdminTestContext
         var app = Render<AdminApp>();
         app.WaitForAssertion(() => Services.GetRequiredService<AdminContext>().Status.ShouldBe(ShellStatus.Ready));
         app.WaitForAssertion(() => app.Find("main h1"));
+        app.Settle();
         return app;
     }
 
@@ -421,6 +431,7 @@ public sealed class ApiKeysTests : AdminTestContext
     {
         var app = Open($"api-keys/{KeyId:D}");
         app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("Shop reader"));
+        app.Settle();
         return app;
     }
 
@@ -430,6 +441,7 @@ public sealed class ApiKeysTests : AdminTestContext
         Fill(app);
         app.Find("#api-key-form").Submit();
         app.WaitForAssertion(() => app.Find("#key-secret-card"));
+        app.Settle();
         return app;
     }
 
@@ -442,6 +454,7 @@ public sealed class ApiKeysTests : AdminTestContext
 
     private static void Change(IRenderedComponent<AdminApp> app, string change)
     {
+        app.Settle();
         switch (change)
         {
             case "rotate":
@@ -462,8 +475,11 @@ public sealed class ApiKeysTests : AdminTestContext
         }
     }
 
-    private static void Menu(IRenderedComponent<AdminApp> app, string item) =>
+    private static void Menu(IRenderedComponent<AdminApp> app, string item)
+    {
+        app.Settle();
         app.FindAll("#key-menu button").Single(button => button.TextContent.Trim() == item).Click();
+    }
 
     private static IElement Button(IRenderedComponent<AdminApp> app, string name) =>
         app.FindAll("button").Single(button => (button.GetAttribute("aria-label") ?? button.TextContent.Trim()) == name);

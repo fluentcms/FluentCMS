@@ -2,6 +2,7 @@ using System.Net;
 using Bunit;
 using FluentCMS.Admin.Interop;
 using FluentCMS.Admin.Shell;
+using FluentCMS.Admin.Testing;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -131,6 +132,7 @@ public sealed class ReadSitesTests : AdminTestContext
 
         Management.Answer = null;
         Management.Requests.Clear();
+        app.Settle();
         app.Find("main button").Click();
 
         app.WaitForAssertion(() => Context.Status.ShouldBe(ShellStatus.Ready));
@@ -239,6 +241,7 @@ public sealed class ReadSitesTests : AdminTestContext
         Services.GetRequiredService<NavigationManager>().NavigateTo(route);
         var app = Render<AdminApp>();
         app.WaitForAssertion(() => Context.Status.ShouldBe(ShellStatus.Ready));
+        app.Settle();
         return app;
     }
 }

@@ -6,6 +6,7 @@ using Bunit;
 using FluentCMS.Admin.Administration.Plugins;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Shell;
+using FluentCMS.Admin.Testing;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -68,6 +69,7 @@ public abstract class PluginsTestContext : AdminTestContext
         Services.GetRequiredService<NavigationManager>().NavigateTo(route);
         var app = Render<AdminApp>();
         app.WaitForAssertion(() => Services.GetRequiredService<AdminContext>().Status.ShouldBe(ShellStatus.Ready));
+        app.Settle();
         return app;
     }
 

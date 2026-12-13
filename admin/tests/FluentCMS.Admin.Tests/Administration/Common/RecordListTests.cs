@@ -1,6 +1,7 @@
 using Bunit;
 using FluentCMS.Admin.Administration.Common;
 using FluentCMS.Admin.Api;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -176,6 +177,7 @@ public sealed class RecordListTests : AdminTestContext
         list.Find(".fl-page-header__count").TextContent.ShouldBe("0 users match the search and filters");
         list.FindAll(".fl-table__empty button").Select(button => button.TextContent.Trim()).ShouldBe(["Clear the search", "Clear filters"]);
 
+        list.Settle();
         Button(list, "Clear filters").Click();
 
         list.WaitForAssertion(() => list.Find(".fl-table__empty .fl-empty-state__title").TextContent.ShouldBe("Nothing matches the search."));
@@ -196,6 +198,7 @@ public sealed class RecordListTests : AdminTestContext
 
         list.WaitForAssertion(() => list.Find(".fl-table__empty .fl-empty-state__title").TextContent.ShouldBe("Nothing matches the search."));
         list.Find(".fl-page-header__count").TextContent.ShouldBe("0 users match the search");
+        list.Settle();
         list.FindAll(".fl-table__empty .fl-empty-state__actions button").Single(button => button.TextContent == "Clear the search").Click();
         list.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("/users"));
     }
@@ -241,6 +244,7 @@ public sealed class RecordListTests : AdminTestContext
         list.FindAll("input[type=search]").Count.ShouldBe(1);
         failing = false;
 
+        list.Settle();
         Button(list, "Try again").Click();
 
         list.WaitForAssertion(() => Names(list).ShouldBe(["Ada"]));
@@ -258,6 +262,7 @@ public sealed class RecordListTests : AdminTestContext
         list.FindAll("[role=alert] a").Single(link => link.TextContent == "Go to the first page").GetAttribute("href")!.ShouldEndWith("/users");
 
         problem = new ApiProblem { Status = 422, Code = "FCMS1712", Title = "The filter is too long", Detail = "At most 256 characters.", TraceId = "00-def" };
+        list.Settle();
         Button(list, "Try again").Click();
 
         list.WaitForAssertion(() => list.Find("[role=alert] .fl-empty-state__title").TextContent.ShouldBe("The filter is too long"));
@@ -349,7 +354,7 @@ public sealed class RecordListTests : AdminTestContext
 
         list.WaitForAssertion(() => Names(list).ShouldBe(["/mail out page 1"]));
         reads.Count.ShouldBe(3);
-        Should.Throw<ArgumentException>(() => list.Instance.SetFilter("other", "y"));
+        OnRenderer(() => Should.Throw<ArgumentException>(() => list.Instance.SetFilter("other", "y")));
     }
 
     [Fact]
