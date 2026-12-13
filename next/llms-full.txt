@@ -5482,7 +5482,7 @@ The 0.0.x releases of 2024 belong to the earlier code, which stays under `archiv
 
 Source: [releases/1.1.0.md](releases/1.1.0.md)
 
-The first minor release after 1.0.0. It carries the follow-ups of the reviews of 1.0.0, the command `fluentcms settings remove-area`, and the admin on `FluentCMS.Components` 1.0.0. Every package is on nuget.org as `1.1.0`, the twelve of the admin among them, and the image of the reference host is `ghcr.io/fluentcms/fluentcms:1.1.0`, also tagged `latest`, for `linux/amd64` and `linux/arm64`; the prebuilt static build of the admin, `fluentcms-admin-1.1.0.zip`, is on the GitHub release; `@fluentcms/client` for TypeScript is on npm as `@fluentcms/client@1.1.0` under the dist-tag `latest`.
+The first minor release after 1.0.0. It carries the follow-ups of the reviews of 1.0.0, the command `fluentcms settings remove-area`, and the admin on `FluentCMS.Components` 1.1.0. Every package is on nuget.org as `1.1.0`, the twelve of the admin among them, and the image of the reference host is `ghcr.io/fluentcms/fluentcms:1.1.0`, also tagged `latest`, for `linux/amd64` and `linux/arm64`; the prebuilt static build of the admin, `fluentcms-admin-1.1.0.zip`, is on the GitHub release; `@fluentcms/client` for TypeScript is on npm as `@fluentcms/client@1.1.0` under the dist-tag `latest`.
 
 These notes name the changes since 1.0.0: what to do when upgrading first, then what was added and what was fixed.
 
@@ -5496,7 +5496,7 @@ No migration of the system stream or of a plugin's stream changed since 1.0.0, s
 
 - Move every FluentCMS package of a host, the `fluentcms` tool of `.config/dotnet-tools.json` among them, to `1.1.0` at once, as for 1.0.0 ([notes of 1.0.0](releases/1.0.0.md#hosts-plugins-and-admin-halves)). Install the templates of the release with `dotnet new install FluentCMS.Templates@1.1.0`.
 - No public member of `FluentCMS.Sdk`, `FluentCMS.Plugins.Abstractions`, `FluentCMS.Client` or `FluentCMS.Admin.Abstractions` was removed or changed since 1.0.0; the new members are below. A plugin, a host or an admin half built against 1.0.0 compiles against 1.1.0 without a change of code.
-- The admin and its halves reference `FluentCMS.Components` at exactly `1.0.0`, the library's first stable version, where 1.0.0 had `0.1.0-preview.8`. A half or an app of `dotnet new fluentcms-admin` that references the library itself moves to that version; the `fluentcms-plugin` template references it. The admin packages no longer depend on a pre-release.
+- The admin and its halves reference `FluentCMS.Components` at exactly `1.1.0`, a stable version of the library, where 1.0.0 had `0.1.0-preview.8`. A half or an app of `dotnet new fluentcms-admin` that references the library itself moves to that version; the `fluentcms-plugin` template references it. The admin packages no longer depend on a pre-release.
 - `AdminPluginManifestCheck`, the test helper of an admin half, names a page of `fluentcms-admin.json` that has `titleLabels` without a `title`, or `groupLabels` without a `group`, which the breadcrumbs never show. A half's manifest test that passed with such a page fails until those labels are removed from the manifest; nothing changes in the running admin ([writing an admin half](admin-plugins.md)).
 - Log event 9243 of the webhooks plugin now means only that an attempt was not sent because its webhook is deleted. An attempt not sent because the site of the webhook is deleted is event 9253, and because the webhook is disabled event 9254. A host that watches 9243 for those cases watches the new events too.
 
@@ -5530,6 +5530,9 @@ No migration of the system stream or of a plugin's stream changed since 1.0.0, s
 - MCP: a role the server refused is no longer offered when the roles cannot be read again.
 - The settings page of the `fluentcms-plugin` template says so when another user saved the same value meanwhile.
 - The address of the invitation dialog and the name and allowed addresses of an API key are taken as they are typed, so leaving with a value typed and not yet left asks first, as the settings form already did.
+- The rate limit of a new API key and the overlap of a rotation are taken as they are typed too, so leaving a new key with a rate limit typed and not yet left asks first, and Rotate pressed straight from the overlap sends the overlap typed.
+- A boolean field reads its error before its help, as the other field editors do, where its switch named the help first.
+- The Stop buttons of a bulk run and of the AI assist panel carry the stop icon.
 - The controls of the field editors are named after their field, where they carried a name of the editor's own, such as `on` for a switch.
 - Back to the hosted sign-in form after a sign-in, then a sign-in there as another user, signs the tab in as that user, where the tab went on as the earlier one.
 - A full storage of the tab at sign-in says so, and to open the admin in a new tab, where it said that the browser blocks the storage. A session that ends while the storage refuses the sign-in's key shows that card, where it stayed on "Signing in…".
