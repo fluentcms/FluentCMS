@@ -314,6 +314,17 @@ public sealed class FieldEditorTests : AdminTestContext
         toggle.GetAttribute("aria-describedby").ShouldBe(editor.Find(".fl-switch__description").Id);
     }
 
+    [Fact]
+    public void ASwitchNamesItsErrorBeforeItsHelp()
+    {
+        Begin();
+        var field = FieldOf("boolean") with { Display = new FieldDisplayDescription { Label = "Online", Help = "The event has a stream." } };
+        var editor = RenderEditor(field, parameters: new() { [nameof(FieldEditorBase.Errors)] = new List<ApiProblemError> { new() { Path = "field", Message = "Required" } } });
+
+        var described = editor.Find("input[role=switch]").GetAttribute("aria-describedby")!.Split(' ');
+        described.ShouldBe([editor.Find(".fl-field__error").Id!, editor.Find(".fl-switch__description").Id!]);
+    }
+
     // As before the rebuild, a required switch has the required mark, and the form's mark of a value per locale follows it inside
     // its label.
     [Fact]

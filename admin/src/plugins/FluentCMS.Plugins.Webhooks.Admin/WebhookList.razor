@@ -149,7 +149,7 @@
     private RenderFragment NameCell(WebhookRecord webhook) => __builder =>
     {
         <span class="fl-table__title"><a class="fl-link fl-link--quiet" href="@WebhookRoutes.Webhook(webhook.Id)">@webhook.Name</a></span>
-        <span class="fl-table__meta"><span class="admin-wrap" dir="ltr">@webhook.Url</span></span>
+        <span class="fl-table__meta"><span class="fl-table__wrap" dir="ltr">@webhook.Url</span></span>
         @if (webhook.HeadersUnreadable)
         {
             <span class="fl-table__meta"><FlBadge Tone="FlTone.Warning">@L["Webhooks.List.HeadersUnreadable"]</FlBadge></span>

@@ -36,7 +36,7 @@
                         <FlAlert Tone="FlTone.Warning" Assertive Title="@L["Content.Bulk.StopQuestion.Title"]">
                             <ChildContent>@L["Content.Bulk.StopQuestion.Text"]</ChildContent>
                             <Actions>
-                                <FlButton Size="FlSize.Small" OnClick="StopAsked">@L["Content.Bulk.Stop"]</FlButton>
+                                <FlButton Size="FlSize.Small" Icon="FlIcons.CircleStop" OnClick="StopAsked">@L["Content.Bulk.Stop"]</FlButton>
                                 <FlButton Size="FlSize.Small" Variant="FlButtonVariant.Subtle" OnClick="KeepRunning">@L["Content.Bulk.KeepRunning"]</FlButton>
                             </Actions>
                         </FlAlert>
@@ -47,7 +47,7 @@
                             <ChildContent>@question.Text</ChildContent>
                             <Actions>
                                 <FlButton Size="FlSize.Small" OnClick="@(() => Answer(progress, true))">@L["Content.Bulk.TryAgain"]</FlButton>
-                                <FlButton Size="FlSize.Small" Variant="FlButtonVariant.Subtle" OnClick="@(() => Answer(progress, false))">@L["Content.Bulk.Stop"]</FlButton>
+                                <FlButton Size="FlSize.Small" Variant="FlButtonVariant.Subtle" Icon="FlIcons.CircleStop" OnClick="@(() => Answer(progress, false))">@L["Content.Bulk.Stop"]</FlButton>
                             </Actions>
                         </FlAlert>
                     }

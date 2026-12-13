@@ -92,7 +92,7 @@
                     </FlField>
                     <FlField Label="@L["ApiKeys.New.RateLimit"]" Help="@L["ApiKeys.New.RateLimitHelp"]" Error="@Field("rateLimit")" For="key-rate">
                         <FlNumberInput TValue="decimal?" id="key-rate" class="fl-input--short" Min="1" Step="1" Disabled="@busy" Value="@rateLimit" ValueExpression="@(() => rateLimit)"
-                                       ValueChanged="@((decimal? value) => rateLimit = value)" />
+                                       ValueChanged="@((decimal? value) => rateLimit = value)" UpdateOnInput />
                     </FlField>
                     <FlField Label="@L["ApiKeys.New.Addresses"]" Help="@L["ApiKeys.New.AddressesHelp"]" Error="@Field("allowedAddresses")" For="key-addresses">
                         <FlTextArea id="key-addresses" Rows="3" Mono Disabled="@busy" Value="@addresses" ValueExpression="@(() => addresses)"
