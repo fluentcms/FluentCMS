@@ -8,6 +8,7 @@ using FluentCMS.Core.Authorization;
 using FluentCMS.Core.Identity;
 using FluentCMS.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Shouldly;
 using Xunit;
 
@@ -91,6 +92,7 @@ public sealed class SignInTests : IAsyncLifetime
         (await tab.Session.CompleteSignInAsync(query["code"], query["state"], null, AdminHost.Token)).ShouldBe(SignInCompletion.Succeeded(""));
 
         counts.GetValueOrDefault("POST /connect/token").ShouldBe(tokenRequests);
+        tab.Logs.Entries.ShouldContain((19, LogLevel.Debug));
         tab.RefreshToken.ShouldBe(refreshToken);
         (await tab.Session.GetAccessTokenAsync(AdminHost.Token)).ShouldBe(access);
         tab.Session.User.ShouldNotBeNull().Subject.ShouldBe(editor.Id.ToString("D"));

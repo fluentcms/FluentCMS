@@ -10,6 +10,7 @@ using FluentCMS.Testing;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Shouldly;
 
 namespace FluentCMS.Admin.ApiTests;
@@ -27,7 +28,10 @@ internal sealed class AdminTab : IDisposable
     public AdminTab(FluentCmsTestHost host, Func<HttpMessageHandler> server)
     {
         var services = new ServiceCollection();
-        services.AddLogging();
+        services.AddLogging(logging => logging
+            .SetMinimumLevel(LogLevel.Debug)
+            .AddProvider(Logs)
+            .AddFilter<LogCapture>((category, _) => category == typeof(AdminSession).FullName));
         // As config.json writes it by default: the API's origin, so the issuer is compared without its trailing slash.
         services.AddSingleton(new AdminConfiguration { ApiBaseUrl = new Uri("https://localhost/"), Authority = new Uri("https://localhost", UriKind.Absolute) });
         services.AddSingleton<NavigationManager>(Navigation);
@@ -49,6 +53,9 @@ internal sealed class AdminTab : IDisposable
     public RecordingNavigation Navigation { get; } = new();
 
     public TabStorage Storage { get; } = new();
+
+    // What the tab's session logs.
+    public LogCapture Logs { get; } = new();
 
     public AdminSession Session => _scope.ServiceProvider.GetRequiredService<AdminSession>();
 

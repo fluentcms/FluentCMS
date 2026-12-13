@@ -161,6 +161,7 @@ internal sealed class AdminSession(
             // holds a session goes on with it, and the code is not redeemed.
             if (pending is null && await ReadAsync(SessionKey, Json.StoredSession) is { RefreshToken: { Length: > 0 }, User.Subject: { Length: > 0 } })
             {
+                SessionLog.CallbackKeptSession(logger, error);
                 return SignInCompletion.Succeeded("");
             }
 
