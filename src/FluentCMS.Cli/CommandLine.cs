@@ -142,6 +142,7 @@ internal sealed partial class CommandLine(TextWriter output, TextWriter error, I
         Settings(),
         Keyring(),
         Keys(),
+        Clients(),
         Mcp(),
         Export(),
         Import(),

@@ -184,6 +184,7 @@ public sealed partial class AuthorizationServerTests
             var kept = logs.Entries.Where(entry => entry.EventId.Id == OidcLog.ClientsKeptId).ShouldHaveSingleItem();
             kept.Level.ShouldBe(LogLevel.Warning);
             ((string)kept.State["ClientIds"]!).Split(", ").ShouldBe([ServiceClientId, FluentCmsTestHost.OAuthClientId, FluentCmsTestHost.OAuthMemberClientId], ignoreOrder: true);
+            kept.Message.ShouldEndWith("with 'fluentcms clients remove-stale <client-id>'.");
 
             using var client = second.CreateSecureClient();
             (await TokenAsync(client, ClientCredentials("management"), Token)).AccessToken.ShouldNotBeNullOrEmpty();
