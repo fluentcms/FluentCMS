@@ -206,7 +206,7 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
         var entries = rows.Select(row => Materialize(compiled.Plan, row, new ContentDocument(), parent: null)).ToList();
         var readable = known?.Readable ?? new ReadableTargets();
         var resolvable = new ResolvableReferences(schema, resolvers);
-        await FillReferencesAsync(compiled.Scope, compiled.Plan, entries, readable, resolvable, cancellationToken, known?.References);
+        await FillReferencesAsync(compiled.Scope, compiled.Plan, entries, readable, resolvable, cancellationToken, KnownReferences(entries, known));
         await FilterNestedTargetsAsync(compiled.Scope, compiled.Type, entries, readable, cancellationToken);
         await resolvable.ResolveAsync(compiled.Scope.Locale, cancellationToken);
 
@@ -217,6 +217,13 @@ internal sealed class ContentQueryEngine(CmsDbContext context, SchemaModel schem
     private static object?[]? KnownRow(CompiledQuery compiled, KnownEntry? known) =>
         known?.Row is { } row && compiled.Hits is null && !compiled.WithTotal && !compiled.Scope.ReachesTrash && compiled.Scope.Access.RowRule(compiled.Type) is null
             ? InMemoryProjection.Run(compiled.Plan.Projection(), row)
+            : null;
+
+    // A read without the version cannot tell which revision it has, so it reads the references too (#4044).
+    private static IReadOnlyList<Reference>? KnownReferences(List<Materialized> entries, KnownEntry? known) =>
+        known?.References is { } references && entries is [{ } entry] && entry.Document.TryGetValue("version", out var version)
+            && version is int read && read == known.ReferencesVersion
+            ? references
             : null;
 
     // Separate from running it, so that a test can read the SQL.
