@@ -718,6 +718,7 @@ public sealed class ReferenceHostTests : IAsyncDisposable
         line.Split(old.Thumbprint).Length.ShouldBe(2);
         line.ShouldNotContain(current.Thumbprint);
         Operator.InsecureDefaults(report).ShouldNotContain("data-protection-keys-unencrypted");
+        Operator.InsecureDefaults(report).ShouldNotContain("data-protection-stored-keys-unencrypted");
 
         // The capture holds Data Protection's own Debug and Trace lines, so the assertions below cover them too.
         logs.Lines.ShouldContain(entry => entry.Category.StartsWith("Microsoft.AspNetCore.DataProtection", StringComparison.Ordinal) && entry.Level <= LogLevel.Debug);
