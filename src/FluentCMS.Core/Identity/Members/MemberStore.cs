@@ -143,6 +143,12 @@ internal sealed class MemberStore(SystemDbContext context, IdentityChanges chang
         return true;
     }
 
+    public Task<FailurePlace?> TakeFailurePlaceAsync(CmsMember user, LockoutOptions lockout, CancellationToken cancellationToken) =>
+        FailurePlaces.TakeAsync(Context, user, lockout, time, cancellationToken);
+
+    public Task GiveBackFailurePlaceAsync(CmsMember user, FailurePlace place, bool reset, LockoutOptions lockout, CancellationToken cancellationToken) =>
+        FailurePlaces.GiveBackAsync(Context, user, place, reset, lockout, cancellationToken);
+
     private static NotSupportedException NoClaims() => new("A member has no claims of its own; its groups are rows of cms_member_group_member.");
 
     // The member as it is stored. A tracked member keeps what was read; one the caller built is read again.

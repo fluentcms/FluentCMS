@@ -107,8 +107,9 @@ internal sealed class MemberSignInManager : SignInManager<CmsMember>
         return result.Succeeded ? member : null;
     }
 
-    // A member who may not sign in is refused before Identity checks the password, so the hash runs anyway: the answer
-    // takes as long as for a wrong password or an unknown address.
+    // A member who may not sign in is refused before the password is checked, so the hash runs anyway: the answer takes as
+    // long as for a wrong password or an unknown address. With lockout, the failure is counted before the check, so that
+    // wrong passwords sent at once check no more than the lockout's limit (CountedPasswordCheck).
     public override async Task<SignInResult> CheckPasswordSignInAsync(CmsMember user, string password, bool lockoutOnFailure)
     {
         ArgumentNullException.ThrowIfNull(user);
@@ -120,7 +121,9 @@ internal sealed class MemberSignInManager : SignInManager<CmsMember>
             return refused;
         }
 
-        return await base.CheckPasswordSignInAsync(user, password, lockoutOnFailure);
+        return lockoutOnFailure
+            ? await CountedPasswordCheck.CheckAsync(_members, user, password, () => Task.FromResult(true))
+            : await base.CheckPasswordSignInAsync(user, password, lockoutOnFailure);
     }
 
     // Every sign-in that makes a new cookie comes here. The time of the sign-in and the id of its server session are kept

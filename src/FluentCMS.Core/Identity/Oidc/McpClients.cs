@@ -520,7 +520,7 @@ internal sealed class McpClients(
         }
 
         await using var held = await consents.LockAsync(cancellationToken)
-            ?? throw new ServiceUnavailableException($"Other consents to MCP clients are being changed, so the consent to {id:D} was not ended; try again in a moment.");
+            ?? throw new ServiceUnavailableException($"Other consents to MCP clients are being changed, so the consent to {id:D} was not ended; try again in a moment.", ClientConsents.BusyRetryAfterSeconds);
         var deletingConsent = false;
         try
         {

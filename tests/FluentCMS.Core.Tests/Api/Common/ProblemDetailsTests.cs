@@ -54,6 +54,8 @@ public sealed class ProblemDetailsTests : IAsyncLifetime
         ["bad-request"] = () => new BadHttpRequestException("The JSON is not valid.", StatusCodes.Status400BadRequest),
         ["media-type"] = () => new BadHttpRequestException("The body must be application/json.", StatusCodes.Status415UnsupportedMediaType),
         ["unexpected"] = () => new InvalidOperationException("connection string password=hunter2"),
+        ["unavailable"] = () => new ServiceUnavailableException("The startup report is not ready yet."),
+        ["unavailable-retry"] = () => new ServiceUnavailableException("Other consents are being changed.", 5),
     };
 
     private WebApplication app = null!;
@@ -107,6 +109,8 @@ public sealed class ProblemDetailsTests : IAsyncLifetime
     [InlineData("bad-request", 400, "FCMS3101")]
     [InlineData("media-type", 415, "FCMS3107")]
     [InlineData("unexpected", 500, "FCMS3199")]
+    [InlineData("unavailable", 503, "FCMS3106")]
+    [InlineData("unavailable-retry", 503, "FCMS3106")]
     public async Task AnExceptionBecomesItsStatusAndCode(string name, int status, string code)
     {
         var (response, problem) = await Get(name);
@@ -199,6 +203,19 @@ public sealed class ProblemDetailsTests : IAsyncLifetime
 
         problem.TryGetProperty("current", out _).ShouldBeFalse();
         problem.TryGetProperty("errors", out _).ShouldBe(name == "required");
+    }
+
+    // A 503 says when to try again only when its thrower knows, as the lock of the consents to MCP clients does (#4015).
+    [Theory]
+    [InlineData("unavailable", null)]
+    [InlineData("unavailable-retry", 5)]
+    public async Task A503CarriesRetryAfterOnlyWhenItsExceptionHasOne(string name, int? seconds)
+    {
+        var (response, _) = await Get(name);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+        response.Headers.RetryAfter?.Delta.ShouldBe(seconds is null ? null : TimeSpan.FromSeconds(seconds.Value));
+        response.Headers.Contains("Retry-After").ShouldBe(seconds is not null);
     }
 
     [Fact]
