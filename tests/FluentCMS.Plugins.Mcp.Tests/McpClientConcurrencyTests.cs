@@ -488,6 +488,35 @@ public sealed class McpClientConcurrencyTests(McpClientHookFixture fixture) : IC
         (await SessionsEndedAsync(host, reader, user.Id)).Count.ShouldBe(2);
     }
 
+    // A database that chooses the end as the victim of a deadlock, as SQL Server may with a refresh's insert of a token: the
+    // end is a conflict, the delete rolls back whole with the place still taken, and the call again frees it.
+    [Fact]
+    public async Task AnEndOfAConsentThatADeadlockEndsIsAConflictAndTheCallAgainFreesThePlace()
+    {
+        var host = fixture.Host;
+        await SetPolicyAsync(host, McpClientRegistrationMode.Open, BuiltInRoles.EditorName);
+        using var agent = new McpAgent(host, "10.5.0.17");
+        using var admin = await KeyAsync(host);
+        var user = await host.CreateUserAsync(BuiltInRoles.EditorName, cancellationToken: Token);
+        var clientId = await agent.RegisteredAsync();
+        await agent.TokensAsync(clientId, user);
+        var id = await IdOfAsync(admin, clientId);
+        using var asUser = await host.AsUserAsync(user);
+
+        fixture.Hooks.DeadlockNextAuthorizationDelete();
+        using var victim = await EndConsentAsync(asUser, id);
+        var left = await ConsentStatusesAsync(host, user.Id, id);
+        var usedBy = (await StateAsync(host, id)).UsedBy;
+        using var again = await EndConsentAsync(asUser, id);
+
+        victim.StatusCode.ShouldBe(HttpStatusCode.Conflict, await victim.Content.ReadAsStringAsync(Token));
+        (await CodeAsync(victim)).ShouldBe("FCMS1609");
+        left.ShouldBe([OpenIddictConstants.Statuses.Revoked]);
+        usedBy.ShouldBe(user.Id);
+        again.StatusCode.ShouldBe(HttpStatusCode.NoContent, await again.Content.ReadAsStringAsync(Token));
+        (await ConsentStatusesAsync(host, user.Id, id)).ShouldBeEmpty();
+    }
+
     // A refusal that is no race of a consent, here by the store of the client whose first use the end clears, is not
     // answered as a change meanwhile: the call fails, the delete rolls back whole, and the call again frees the place.
     [Fact]

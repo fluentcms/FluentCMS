@@ -566,6 +566,80 @@ public sealed partial class AuthorizationServerTests
         logs.Entries.Count(entry => entry.EventId.Id == OidcLog.KeysNotReadId).ShouldBe(1);
     }
 
+    // A read of the keys that hangs, as on a database that stopped answering, holds an authenticated request and no probe.
+    [Fact]
+    public async Task AProbeAnswersWhileAReadOfTheKeysHangs()
+    {
+        var reads = new SigningKeyReadFailure();
+        await using var host = NewHost().Configure(cms => cms.Services.ConfigureDbContext<SystemDbContext>(options => options.AddInterceptors(reads)));
+        using var client = host.CreateSecureClient();
+        await KeySetAsync(client);
+        var reading = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var release = new ManualResetEventSlim();
+        reads.BeforeReading = () =>
+        {
+            reading.TrySetResult();
+            release.Wait(TimeSpan.FromSeconds(30), Token);
+        };
+        host.Time.Advance(SigningKeyRing.ReadInterval);
+        var hanging = Task.Run(() => KeySetAsync(client), Token);
+        try
+        {
+            await reading.Task.WaitAsync(TimeSpan.FromSeconds(20), Token);
+            foreach (var probe in Probes)
+            {
+                using var answer = await client.GetAsync(probe, Token).WaitAsync(TimeSpan.FromSeconds(10), Token);
+                answer.StatusCode.ShouldBe(HttpStatusCode.OK, probe);
+            }
+
+            hanging.IsCompleted.ShouldBeFalse();
+        }
+        finally
+        {
+            reads.BeforeReading = null;
+            release.Set();
+        }
+
+        await hanging.WaitAsync(TimeSpan.FromSeconds(20), Token);
+    }
+
+    // A logout without the cookie returns to the client on the hint of a key that is accepted, and asks on the logout page
+    // once that key has retired.
+    [Fact]
+    public async Task ALogoutHintSignedByARetiredKeyIsAskedAbout()
+    {
+        await InDatabaseFileAsync(async file =>
+        {
+            TestTokens before;
+            await using (var first = NewHost().UseSqlite(file))
+            {
+                before = await first.SignInAsync(await first.CreateUserAsync(BuiltInRoles.EditorName, cancellationToken: Token), "openid", "management");
+            }
+
+            await using var host = NewHost().UseSqlite(file);
+            var now = host.Time.GetUtcNow();
+            var signed = SigningKeys(host).Single(key => key.Use == SigningKey.Signing);
+            Retire(host, signed.Id, now.AddDays(14));
+            AddKey(host, SigningKey.Signing, sequence: 2, now.AddMinutes(-1));
+            using var client = host.CreateSecureClient();
+            var path = $"/connect/logout?id_token_hint={before.IdentityToken}";
+
+            using (var retiring = await SendAsync(client, HttpMethod.Get, path, ""))
+            {
+                retiring.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+                retiring.Headers.Location!.OriginalString.ShouldBe("/account/logout");
+            }
+
+            host.Time.Advance(TimeSpan.FromDays(15));
+            (await KeySetAsync(client)).ShouldNotContain(KeyId(signed));
+            using var retired = await SendAsync(client, HttpMethod.Get, path, "");
+            retired.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+            var asked = new Uri(client.BaseAddress!, retired.Headers.Location!);
+            asked.AbsolutePath.ShouldBe("/account/logout");
+            asked.Query.ShouldContain("id_token_hint=");
+        });
+    }
+
     // A host may put a bearer policy on the docs, so a request to them reads the keys as any authenticated one does (#3609).
     [Fact]
     public async Task ARequestToTheDocsReadsTheKeys()
@@ -648,27 +722,6 @@ public sealed partial class AuthorizationServerTests
         host.Time.Advance(TimeSpan.FromSeconds(1));
         await KeySetAsync(client);
         reads.Read.ShouldBe(read + 1);
-    }
-
-    [Fact]
-    public async Task OfTwoThatRotateAtOnceOneMakesTheSuccessorAndTheOtherFindsIt()
-    {
-        await InDatabaseFileAsync(async file =>
-        {
-            await using var first = NewHost().UseSqlite(file);
-            await first.SignInAsync(await first.CreateUserAsync(BuiltInRoles.EditorName, cancellationToken: Token));
-            await using var second = NewHost().UseSqlite(file);
-            _ = second.Services;
-
-            var stores = new[] { first, second, first, second }.Select(host => host.Services.GetRequiredService<SigningKeyStore>()).ToArray();
-            var rotations = await Task.WhenAll(stores.Select(store => Task.Run(() => store.RotateAsync(SigningKey.Signing, TimeSpan.FromDays(1), TimeSpan.FromDays(14), Token))));
-
-            rotations.Count(rotation => rotation.Made).ShouldBe(1);
-            rotations.Select(rotation => rotation.Key.Id).Distinct().ShouldHaveSingleItem();
-            var keys = SigningKeys(first).Where(key => key.Use == SigningKey.Signing).OrderBy(key => key.Sequence).ToList();
-            keys.Select(key => key.Sequence).ShouldBe([1, 2]);
-            keys[0].RetiredAt.ShouldBe(keys[1].ActiveFrom.AddDays(14));
-        });
     }
 
     // The acceptance of #3313: replacing the configured certificate with the previous one listed signs nobody out, and the

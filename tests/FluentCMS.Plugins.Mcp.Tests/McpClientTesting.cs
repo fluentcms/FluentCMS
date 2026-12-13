@@ -66,6 +66,8 @@ public sealed class McpClientHookFixture : IAsyncDisposable
             services.AddScoped<OpenIddictAuthorizationManager<OpenIddictEntityFrameworkCoreAuthorization<Guid>>, HookedAuthorizationManager>();
             services.AddSingleton<IDistributedLock>(provider => new ArrivalsLock(ActivatorUtilities.CreateInstance<DatabaseDistributedLock>(provider), Consents));
             services.AddSingleton<ILoggerProvider>(Logs);
+            // Before core's own, which it adds only when none is there, so that the ends of a consent can meet a deadlock.
+            services.AddScoped<IMcpClients>(provider => ActivatorUtilities.CreateInstance<McpClients>(provider, DeadlockingProvider.Around(provider.GetRequiredService<IDataProvider>())));
         }).Configure(cms => cms.Events.AddHandler<UserSessionsEndedEvent, SessionsEndedHook>());
     }
 
@@ -152,6 +154,18 @@ public sealed class ApplicationManagerHooks
     // A refusal of a delete of an authorization by its foreign key, as when a token of it was issued meanwhile: the next
     // one, or the one after as many as passed go through.
     public void FailNextAuthorizationDelete(int passed = 0) => _failAuthorizationDelete = passed + 1;
+
+    // The next delete of an authorization ends as the victim of a deadlock, as SQL Server may choose it, and not with a
+    // DbUpdateException, as for a deadlock raised by a read.
+    public void DeadlockNextAuthorizationDelete()
+    {
+        _deadlockAuthorizationDelete = 1;
+        _failAuthorizationDelete = 1;
+    }
+
+    private int _deadlockAuthorizationDelete;
+
+    internal bool TakeDeadlockAuthorizationDelete() => Interlocked.Exchange(ref _deadlockAuthorizationDelete, 0) == 1;
 
     // Work once the next end of a session has committed, as UserSessionsEndedEvent is heard after its commit.
     public void AfterNextSessionsEnded(Func<Task> work) => _afterSessionsEnded = work;
@@ -297,9 +311,31 @@ internal sealed class HookedAuthorizationManager(
     }
 
     public override ValueTask DeleteAsync(OpenIddictEntityFrameworkCoreAuthorization<Guid> authorization, CancellationToken cancellationToken = default) =>
-        hooks.TakeFailAuthorizationDelete()
-            ? ValueTask.FromException(new DbUpdateException("The delete crossed a token issued under the authorization.", new SqliteException("SQLite Error 19: 'FOREIGN KEY constraint failed'.", 19, 787)))
-            : base.DeleteAsync(authorization, cancellationToken);
+        !hooks.TakeFailAuthorizationDelete() ? base.DeleteAsync(authorization, cancellationToken)
+        : hooks.TakeDeadlockAuthorizationDelete() ? ValueTask.FromException(new DeadlockingProvider.Victim())
+        : ValueTask.FromException(new DbUpdateException("The delete crossed a token issued under the authorization.", new SqliteException("SQLite Error 19: 'FOREIGN KEY constraint failed'.", 19, 787)));
+}
+
+// The provider of the host, which also takes a Victim for a deadlock, as SQLite never reports one.
+#pragma warning disable CA1852 // DispatchProxy derives from it.
+internal class DeadlockingProvider : System.Reflection.DispatchProxy
+#pragma warning restore CA1852
+{
+    private IDataProvider _inner = null!;
+
+    public static IDataProvider Around(IDataProvider inner)
+    {
+        var proxy = Create<IDataProvider, DeadlockingProvider>();
+        ((DeadlockingProvider)(object)proxy)._inner = inner;
+        return proxy;
+    }
+
+    protected override object? Invoke(System.Reflection.MethodInfo? targetMethod, object?[]? args) =>
+        targetMethod!.Name == nameof(IDataProvider.IsDeadlock) && args![0] is Victim
+            ? true
+            : targetMethod.Invoke(_inner, System.Reflection.BindingFlags.DoNotWrapExceptions, null, args, null);
+
+    public sealed class Victim() : InvalidOperationException("The database chose the transaction as the victim of a deadlock.");
 }
 
 internal sealed class HookedApplicationManager(

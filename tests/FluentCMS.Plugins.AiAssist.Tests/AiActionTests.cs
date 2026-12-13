@@ -494,6 +494,44 @@ public sealed class AiActionTests : IClassFixture<AiHost>
         (await JsonAsync(inEnglish, HttpStatusCode.UnprocessableEntity))["errors"]![0]!["path"]!.GetValue<string>().ShouldBe("options.mediaId");
     }
 
+    // The shapes that tie an image to an entry beyond a single media field and a paragraph: a media field that holds a list,
+    // and a media node in a list item or a blockquote. An image the entry does not refer to takes nothing from the call
+    // limit, and an entry with no row in the locale of the suggestion refers to none there.
+    [Fact]
+    public async Task AltTextForAFieldFindsAnImageInAListAndBelowAListOrABlockquote()
+    {
+        var site = await _ai.SiteAsync(settings => (settings.CallsPerMinute, settings.AssetAltText) = (1, true), "fr");
+        using var admin = await _ai.AdminAsync(site);
+        var first = await UploadAsync(admin, "first.png", Picture(40, 20));
+        var second = await UploadAsync(admin, "second.png", Picture(40, 20));
+        var listed = await UploadAsync(admin, "listed.png", Picture(40, 20));
+        var quoted = await UploadAsync(admin, "quoted.png", Picture(40, 20));
+        var elsewhere = await UploadAsync(admin, "elsewhere.png", Picture(40, 20));
+        var body = JsonNode.Parse($$$"""
+            {"type":"doc","content":[
+              {"type":"bulletList","content":[{"type":"listItem","content":[{"type":"paragraph","content":[{"type":"media","attrs":{"mediaId":"{{{listed:D}}}"}}]}]}]},
+              {"type":"blockquote","content":[{"type":"paragraph","content":[{"type":"media","attrs":{"mediaId":"{{{quoted:D}}}"}}]}]}]}
+            """)!;
+        var entry = await ArticleAsync(admin, new { title = "Harbour", gallery = new[] { first, second }, body });
+
+        for (var refused = 0; refused < 3; refused++)
+        {
+            using var notReferred = await ActAsync(admin, "altText", new { type = "article", field = "summary", documentId = entry, options = new { mediaId = elsewhere } });
+            (await RefusedAsync(notReferred, HttpStatusCode.UnprocessableEntity)).ShouldBe("FCMS1680");
+            using var noFrenchRow = await ActAsync(admin, "altText", new { type = "article", field = "summary", locale = "fr", documentId = entry, options = new { mediaId = second } });
+            noFrenchRow.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        }
+
+        foreach (var image in new[] { second, listed, quoted })
+        {
+            (await SuggestAsync(admin, "altText", new { type = "article", field = "summary", documentId = entry, options = new { mediaId = image } }))["suggestion"]!.GetValue<string>().ShouldBe("A suggestion.");
+            _ai.Host.Time.Advance(TimeSpan.FromSeconds(61));
+        }
+
+        _ai.Chat.Calls.Count.ShouldBe(3);
+        (await _ai.UsageAsync(site)).Count.ShouldBe(3);
+    }
+
     // #3449: altText sends an image of the media library that no field opted in, for an asset alone or for a field, so the
     // site turns it on with assetAltText, which is off by default. Off, the call is refused as a field that is not opted in
     // before the asset is looked at: the answer is the same for an asset that does not exist, the media library is not read,
