@@ -4,6 +4,7 @@ using Bunit;
 using FluentCMS.Admin.Content;
 using FluentCMS.Admin.Editor;
 using FluentCMS.Admin.Interop;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Admin.Tests.Authentication;
 using FluentCMS.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -82,7 +83,7 @@ public sealed class EntryPreviewTests : ContentFormTestContext
         Pane(app).QuerySelector("p[role='status']")!.TextContent.ShouldBe($"Showing www.example.com/posts/{id:D}");
         Widths(app).Select(width => width.ParentElement!.TextContent.Trim()).ShouldBe(["Phone (390 pixels)", "Tablet (820 pixels)", "Full width"]);
         Widths(app)[0].HasAttribute("checked").ShouldBeTrue();
-        Published(app).Instance.Disabled.ShouldBeTrue();
+        OnRenderer(() => Published(app).Instance.Disabled).ShouldBeTrue();
     }
 
     [Fact]
@@ -101,7 +102,7 @@ public sealed class EntryPreviewTests : ContentFormTestContext
         Widths(app)[2].Change(EntryPreview.Full);
 
         app.WaitForAssertion(() => Frame(app).ClassList.ShouldBe(["admin-preview__frame"]));
-        Published(app).Instance.Disabled.ShouldBeFalse();
+        OnRenderer(() => Published(app).Instance.Disabled).ShouldBeFalse();
         app.InvokeAsync(() => Published(app).Instance.ValueChanged.InvokeAsync(true));
         app.WaitForAssertion(() => Frame(app).GetAttribute("src").ShouldBe($"{FrontEnd}/posts/{id:D}"));
     }
@@ -139,6 +140,7 @@ public sealed class EntryPreviewTests : ContentFormTestContext
         Pane(app).QuerySelector("iframe").ShouldBeNull();
 
         Content.PreviewUnavailable = false;
+        app.Settle();
         Alert(app).QuerySelectorAll("button").Single(button => button.TextContent.Trim() == "Reload").Click();
 
         app.WaitForAssertion(() => Frame(app));
@@ -177,8 +179,8 @@ public sealed class EntryPreviewTests : ContentFormTestContext
         Input(app, "title").Input("Changed");
         Save(app);
 
-        app.WaitForAssertion(() => _preview.Invocations.Count(call => call.Identifier == "post").ShouldBe(1));
-        var sent = _preview.Invocations.Single(call => call.Identifier == "post");
+        app.WaitForAssertion(() => OnRenderer(() => _preview.Invocations.Count(call => call.Identifier == "post")).ShouldBe(1));
+        var sent = OnRenderer(() => _preview.Invocations.Single(call => call.Identifier == "post"));
         sent.Arguments[1].ShouldBe(FrontEnd);
         JsonNode.Parse((string)sent.Arguments[2]!)!["type"]!.GetValue<string>().ShouldBe("refresh");
         Frame(app).GetAttribute("src").ShouldBe(loaded);
@@ -280,7 +282,7 @@ public sealed class EntryPreviewTests : ContentFormTestContext
 
         foreach (var name in (string[])["answer", "answerDeadline", "frameUrl", "frameToken", "frameDeadline"])
         {
-            typeof(EntryPreview).GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(instance).ShouldBeNull(name);
+            OnRenderer(() => typeof(EntryPreview).GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(instance)).ShouldBeNull(name);
         }
     }
 
@@ -297,6 +299,7 @@ public sealed class EntryPreviewTests : ContentFormTestContext
         var held = new TaskCompletionSource();
         Management.HoldPath = path => path.Contains($"/content/post/{id:D}?", StringComparison.Ordinal) ? held.Task : null;
 
+        app.Settle();
         ReloadButton(app).Click();
 
         app.WaitForAssertion(() => app.Find(".fl-app-shell__page > .fl-empty-state[role='status']"));
@@ -325,6 +328,7 @@ public sealed class EntryPreviewTests : ContentFormTestContext
         Frame(app).GetAttribute("src").ShouldBe($"{FrontEnd}/posts/{id:D}?preview=token-1");
         app.Find(".admin-preview > .fl-card[role='alert']").ShouldNotBeNull();
         Management.Answer = null;
+        app.Settle();
         app.FindAll("#entry-state button").Single(button => button.TextContent.Trim() == "Try again").Click();
 
         app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("Theirs"));
@@ -344,11 +348,13 @@ public sealed class EntryPreviewTests : ContentFormTestContext
         app.WaitForAssertion(() => app.Find("#entry-state"));
         var focuses = HeadingFocuses();
 
+        app.Settle();
         Pane(app).QuerySelectorAll("button").Single(button => button.GetAttribute("aria-label") == "Close preview").Click();
 
         app.WaitForAssertion(() => app.FindAll("#preview-pane").ShouldBeEmpty());
         HeadingFocuses().ShouldBe(focuses + 1);
         Management.Answer = null;
+        app.Settle();
         app.FindAll("#entry-state button").Single(button => button.TextContent.Trim() == "Try again").Click();
         app.WaitForAssertion(() => HeaderButton(app, "Preview").GetAttribute("aria-pressed").ShouldBe("false"));
         app.FindAll("#preview-pane").ShouldBeEmpty();
@@ -391,7 +397,7 @@ public sealed class EntryPreviewTests : ContentFormTestContext
 
         app.WaitForAssertion(() => Pane(app).QuerySelectorAll(".fl-alert").ShouldBeEmpty());
         Frame(app).ShouldNotBeSameAs(frame);
-        _preview.Invocations.Where(call => call.Identifier == "post").ShouldBeEmpty();
+        OnRenderer(() => _preview.Invocations.Where(call => call.Identifier == "post").ToList()).ShouldBeEmpty();
     }
 
     [Fact]
@@ -413,6 +419,7 @@ public sealed class EntryPreviewTests : ContentFormTestContext
         Navigation.NavigateTo(route);
         var app = Render<AdminApp>();
         app.WaitForAssertion(() => app.Find("main h1"));
+        app.Settle();
         return app;
     }
 
@@ -420,11 +427,12 @@ public sealed class EntryPreviewTests : ContentFormTestContext
     {
         HeaderButton(app, "Preview").Click();
         app.WaitForAssertion(() => Frame(app));
+        app.Settle();
         return app;
     }
 
-    private PreviewInterop.MessageTarget Target() =>
-        _preview.Invocations.Last(call => call.Identifier == "listen").Arguments[1].ShouldBeOfType<Microsoft.JSInterop.DotNetObjectReference<PreviewInterop.MessageTarget>>().Value;
+    private PreviewInterop.MessageTarget Target() => OnRenderer(() =>
+        _preview.Invocations.Last(call => call.Identifier == "listen").Arguments[1].ShouldBeOfType<Microsoft.JSInterop.DotNetObjectReference<PreviewInterop.MessageTarget>>().Value);
 
     private void Post(IRenderedComponent<AdminApp> app, string origin, string message) =>
         app.InvokeAsync(() => Target().ReceiveAsync(origin, message)).GetAwaiter().GetResult();
@@ -433,10 +441,10 @@ public sealed class EntryPreviewTests : ContentFormTestContext
         new JsonObject { ["protocol"] = protocol, ["version"] = version, ["type"] = type, ["url"] = url }.ToJsonString();
 
     // The messages of a type the pane posted to the frame.
-    private List<JsonObject> Posted(string type) =>
-        [.. _preview.Invocations.Where(call => call.Identifier == "post")
-            .Select(call => JsonNode.Parse((string)call.Arguments[2]!)!.AsObject())
-            .Where(message => (string?)message["type"] == type)];
+    private List<JsonObject> Posted(string type) => OnRenderer(() => _preview.Invocations.Where(call => call.Identifier == "post")
+        .Select(call => JsonNode.Parse((string)call.Arguments[2]!)!.AsObject())
+        .Where(message => (string?)message["type"] == type)
+        .ToList());
 
     // Another tab's save makes the form's save a 412, whose notice offers to read the entry again.
     private void Conflict(IRenderedComponent<AdminApp> app, Guid id)
@@ -461,5 +469,5 @@ public sealed class EntryPreviewTests : ContentFormTestContext
     private static List<IElement> Widths(IRenderedComponent<AdminApp> app) => [.. app.FindAll("#preview-pane [role='radiogroup'] input")];
 
     private static IRenderedComponent<FlSwitch> Published(IRenderedComponent<AdminApp> app) =>
-        app.FindComponents<FlSwitch>().Single(toggle => toggle.Instance.Label == "Published page");
+        app.InvokeAsync(() => app.FindComponents<FlSwitch>().Single(toggle => toggle.Instance.Label == "Published page")).GetAwaiter().GetResult();
 }

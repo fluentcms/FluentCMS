@@ -4,6 +4,7 @@ using Bunit;
 using FluentCMS.Admin.Api;
 using FluentCMS.Admin.Content;
 using FluentCMS.Admin.Pickers;
+using FluentCMS.Admin.Testing;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -34,6 +35,7 @@ public sealed class RelationPickerTests : RelationTesting
         Picker.QuerySelector("h2")!.TextContent.ShouldBe(Text("Content.Relation.PickerTitleOne", "Author"));
         Picker.QuerySelector("input:checked")!.GetAttribute("aria-label").ShouldBe(Text("Content.Relation.ChooseRow", "Ada Lovelace"));
         Choose("Grace Hopper");
+        App.Settle();
         Button(Footer, Text("Content.Relation.Choose")).Click();
         var chosen = await picking.WaitAsync(TimeSpan.FromSeconds(10), Token);
         chosen.ShouldNotBeNull().Single().Id.ShouldBe(grace);
@@ -41,6 +43,7 @@ public sealed class RelationPickerTests : RelationTesting
         picking = Open(new RelationPickerRequest { Type = "author" });
         App.WaitForAssertion(() => Rows().Count.ShouldBe(2));
         Choose("Ada Lovelace");
+        App.Settle();
         Button(Footer, Text("Content.Relation.Cancel")).Click();
         (await picking.WaitAsync(TimeSpan.FromSeconds(10), Token)).ShouldBeNull();
     }
@@ -61,6 +64,7 @@ public sealed class RelationPickerTests : RelationTesting
         Content.Reads.Last().ShouldContain("filter[name][contains]=net");
         Content.Reads.Last().ShouldNotContain("q=");
 
+        App.Settle();
         Button(App.Find("#relation-picker-status-menu"), Text("Content.Status.published")).Click();
         App.WaitForAssertion(() => Content.Reads.Last().ShouldContain("filter[status][eq]=published"));
         Content.Reads.Last().ShouldContain("filter[name][contains]=net");
@@ -92,6 +96,7 @@ public sealed class RelationPickerTests : RelationTesting
         var picking = Open(new RelationPickerRequest { Type = "tag" });
         App.WaitForAssertion(() => Rows().Count.ShouldBe(1));
         App.Find("dialog#relation-picker input[type='search']").Input("not sent");
+        App.Settle();
         Button(Footer, Text("Content.Relation.Cancel")).Click();
         (await picking.WaitAsync(TimeSpan.FromSeconds(10), Token)).ShouldBeNull();
 
@@ -123,6 +128,7 @@ public sealed class RelationPickerTests : RelationTesting
         Open(new RelationPickerRequest { Type = "tag", Multiple = true });
         App.WaitForAssertion(() => Rows().Count.ShouldBe(25));
 
+        App.Settle();
         Button(Picker, Text("Content.Relation.LoadMore")).Click();
 
         App.WaitForAssertion(() => Rows().Count.ShouldBe(30));
@@ -148,6 +154,7 @@ public sealed class RelationPickerTests : RelationTesting
         Search("zzz");
         App.WaitForAssertion(() => Picker.QuerySelector(".fl-empty-state__title")!.TextContent.ShouldBe(Text("Content.List.NoMatch")));
         Button(Footer, Text("Content.Relation.Choose")).HasAttribute("disabled").ShouldBeFalse();
+        App.Settle();
         Button(Picker, Text("Content.Filter.Clear")).Click();
         App.WaitForAssertion(() => Rows().ShouldBe(["Ada Lovelace"]));
 
@@ -156,6 +163,7 @@ public sealed class RelationPickerTests : RelationTesting
         App.WaitForAssertion(() => Picker.QuerySelector("[role='alert'] .fl-empty-state__title")!.TextContent.ShouldBe(Text("Content.List.Failed")));
         Button(Footer, Text("Content.Relation.Choose")).HasAttribute("disabled").ShouldBeTrue();
         Management.Answer = null;
+        App.Settle();
         Button(Picker, Text("Content.List.TryAgain")).Click();
         App.WaitForAssertion(() => Rows().ShouldBe(["Ada Lovelace"]));
     }
@@ -172,13 +180,18 @@ public sealed class RelationPickerTests : RelationTesting
         var navigation = Services.GetRequiredService<NavigationManager>();
         App.WaitForAssertion(() => App.FindAll("main .fl-toolbar").ShouldNotBeEmpty());
 
+        App.Settle();
         Button(App.Find("main .fl-toolbar"), Text("Content.Filter.Add")).Click();
         App.Find("#filter-dialog select").Change("author");
-        App.WaitForAssertion(() => Button(App.Find("#filter-dialog"), Text("Content.Relation.ChooseEntry")).Click());
+        App.WaitForAssertion(() => Button(App.Find("#filter-dialog"), Text("Content.Relation.ChooseEntry")));
+        App.Settle();
+        Button(App.Find("#filter-dialog"), Text("Content.Relation.ChooseEntry")).Click();
         App.WaitForAssertion(() => Rows().ShouldBe(["Ada Lovelace"]));
         Choose("Ada Lovelace");
+        App.Settle();
         Button(Footer, Text("Content.Relation.Choose")).Click();
         App.WaitForAssertion(() => App.Find("#filter-dialog").TextContent.ShouldContain("Ada Lovelace"));
+        App.Settle();
         Button(App.Find("#filter-dialog"), Text("Content.Filter.Apply")).Click();
 
         App.WaitForAssertion(() => Uri.UnescapeDataString(navigation.Uri).ShouldContain($"filter[author][eq]={ada:D}"));
@@ -198,6 +211,7 @@ public sealed class RelationPickerTests : RelationTesting
         Open(new RelationPickerRequest { Type = "article", Multiple = true });
         App.WaitForAssertion(() => Rows().Count.ShouldBe(1));
 
+        App.Settle();
         Button(Picker.QuerySelector(".fl-toolbar")!, Text("Content.Filter.Add")).Click();
         App.Find("#relation-picker-filter-dialog select").Change("author");
         App.WaitForAssertion(() => App.Find("#relation-picker-filter-dialog input[role='combobox']").Input("Ada"));
@@ -206,6 +220,7 @@ public sealed class RelationPickerTests : RelationTesting
         dialog.QuerySelectorAll("button").ShouldNotContain(button => button.TextContent.Trim() == Text("Content.Relation.ChooseEntry"));
         App.WaitForAssertion(() => Content.Reads.Last().ShouldContain("filter[name][contains]=Ada"));
         App.WaitForAssertion(() => App.Find("#relation-picker-filter-dialog [role='option']").TextContent.ShouldContain("Ada Lovelace"));
+        App.Settle();
         App.Find("#relation-picker-filter-dialog [role='option']").Click();
         Button(App.Find("#relation-picker-filter-dialog"), Text("Content.Filter.Apply")).Click();
 
@@ -232,6 +247,7 @@ public sealed class RelationPickerTests : RelationTesting
         Open(new RelationPickerRequest { Type = "article", Multiple = true });
         App.WaitForAssertion(() => Rows().Count.ShouldBe(1));
 
+        App.Settle();
         Button(Picker.QuerySelector(".fl-toolbar")!, Text("Content.Filter.Add")).Click();
         App.Find("#relation-picker-filter-dialog select").Change("author");
         App.WaitForAssertion(() => App.Find("#relation-picker-filter-dialog input[role='combobox']").Input("Ada"));
@@ -253,6 +269,7 @@ public sealed class RelationPickerTests : RelationTesting
         Open(new RelationPickerRequest { Type = "article", Multiple = true });
         App.WaitForAssertion(() => Rows().Count.ShouldBe(1));
 
+        App.Settle();
         Button(Picker.QuerySelector(".fl-toolbar")!, Text("Content.Filter.Add")).Click();
         App.Find("#relation-picker-filter-dialog select").Change("author");
 

@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using AngleSharp.Dom;
 using Bunit;
 using FluentCMS.Admin.Fields;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
@@ -48,7 +49,7 @@ public sealed class BlockEditorTests : ContentFormTestContext
         app.FindComponents<RatingStub>().ShouldBeEmpty();
         gate.SetResult(typeof(RatingStub));
 
-        app.WaitForAssertion(() => Focused().ShouldBe(app.FindComponent<RatingStub>().Instance.Element.Id));
+        app.WaitForAssertion(() => Focused().ShouldBe(OnRenderer(() => app.FindComponent<RatingStub>().Instance.Element.Id)));
     }
 
     [Fact]
@@ -58,12 +59,14 @@ public sealed class BlockEditorTests : ContentFormTestContext
         var app = Open($"content/page/{id:D}", editors => editors.AddLazy("rating", () => true, _ => Task.FromResult(typeof(RatingStub))));
         app.WaitForAssertion(() => Items(app).Count.ShouldBe(3));
 
+        app.Settle();
         Press(Items(app)[0], "Remove");
 
         app.WaitForAssertion(() => Items(app).Count.ShouldBe(2));
-        app.WaitForAssertion(() => Focused().ShouldBe(ElementOf(ActionsButton(app, 0))));
+        app.WaitForAssertion(() => Focused().ShouldBe(OnRenderer(() => ElementOf(ActionsButton(app, 0)))));
+        app.Settle();
         Press(Items(app)[1], "Remove");
-        app.WaitForAssertion(() => Focused().ShouldBe(ElementOf(ActionsButton(app, 0))));
+        app.WaitForAssertion(() => Focused().ShouldBe(OnRenderer(() => ElementOf(ActionsButton(app, 0)))));
     }
 
     [Fact]
@@ -78,6 +81,7 @@ public sealed class BlockEditorTests : ContentFormTestContext
 
         app.WaitForAssertion(() => app.FindComponent<RelationFieldEditor>().Find(".fl-sortable-list__content").TextContent.ShouldContain("Ada Lovelace"));
         app.Find("input.rating-stub").Change("5");
+        app.Settle();
         app.FindComponent<RelationFieldEditor>().FindAll("button").Single(button => button.GetAttribute("aria-label") == Text("Content.Relation.Remove", "Ada Lovelace")).Click();
         Save(app);
 
@@ -130,6 +134,7 @@ public sealed class BlockEditorTests : ContentFormTestContext
         Navigation.NavigateTo(route);
         var app = Render<AdminApp>();
         app.WaitForAssertion(() => app.Find("main h1"));
+        app.Settle();
         return app;
     }
 
@@ -146,7 +151,8 @@ public sealed class BlockEditorTests : ContentFormTestContext
 
     // The items of the page's blocks, without those of the blocks they hold.
     private static List<IElement> Items(IRenderedComponent<AdminApp> app) =>
-        app.FindComponents<NestedFieldEditor>().Single(editor => editor.Instance.Field.Name == "sections").Find("ol.fl-sortable-list") is { } list
+        app.InvokeAsync(() => app.FindComponents<NestedFieldEditor>().Single(editor => editor.Instance.Field.Name == "sections")).GetAwaiter().GetResult()
+            .Find("ol.fl-sortable-list") is { } list
             ? [.. list.Children.Where(child => child.ClassList.Contains("fl-sortable-list__item"))]
             : [];
 

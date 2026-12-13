@@ -6,6 +6,7 @@ using FluentCMS.Admin.Dashboard;
 using FluentCMS.Admin.Editor;
 using FluentCMS.Admin.Localization;
 using FluentCMS.Admin.Shell;
+using FluentCMS.Admin.Testing;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
@@ -152,6 +153,7 @@ public sealed class ContentListPageTests : AdminTestContext
         var focused = HeadingFocuses();
         failing = false;
 
+        app.Settle();
         app.FindAll("[role='alert'] button").Single(button => button.TextContent.Trim() == Text("Content.List.TryAgain")).Click();
 
         app.WaitForAssertion(() => app.FindAll("tbody tr").Count.ShouldBe(2));
@@ -177,7 +179,7 @@ public sealed class ContentListPageTests : AdminTestContext
         app.Find("h1").TextContent.ShouldBe(Text("Content.List.NotFoundHeading"));
 
         Navigation.NavigateTo("content/homepage");
-        app.WaitForAssertion(() => app.FindComponent<ContentForm>().Instance.Type.ShouldBe("homepage"));
+        app.WaitForAssertion(() => OnRenderer(() => app.FindComponent<ContentForm>().Instance.Type).ShouldBe("homepage"));
         app.FindAll("table").ShouldBeEmpty();
     }
 
@@ -218,6 +220,7 @@ public sealed class ContentListPageTests : AdminTestContext
 
         app.WaitForAssertion(() => app.Find(".fl-toolbar__count").TextContent.ShouldBe(Text("Content.List.AllMatchingSelected", "120")));
         app.FindAll("input[name='selected']").ShouldAllBe(box => box.HasAttribute("checked"));
+        app.Settle();
         app.FindAll(".fl-toolbar--selection .fl-toolbar__group button").First(button => button.TextContent.Trim() == Text("Content.Bulk.Delete")).Click();
         app.WaitForAssertion(() => app.Find("#confirm-bulk-text").TextContent.ShouldContain("2"));
         Management.ContentQueries.Count(query => query.Contains("fields=id,title", StringComparison.Ordinal)).ShouldBe(1);
@@ -271,6 +274,7 @@ public sealed class ContentListPageTests : AdminTestContext
         app.Find("#filter-dialog select").Change("online");
         app.WaitForAssertion(() => app.FindAll("#filter-dialog select").Count.ShouldBe(3));
         app.FindAll("#filter-dialog select")[2].GetAttribute("value").ShouldBeNullOrEmpty();
+        app.Settle();
         app.FindAll("#filter-dialog button").First(button => button.TextContent.Trim() == Text("Content.Filter.Apply")).Click();
 
         app.WaitForAssertion(() => app.Find("#filter-dialog").TextContent.ShouldContain(Text("Content.Filter.Invalid")));
@@ -458,6 +462,7 @@ public sealed class ContentListPageTests : AdminTestContext
         app.WaitForAssertion(() => Services.GetRequiredService<AdminContext>().Status.ShouldBe(ShellStatus.Ready));
         app.WaitForAssertion(() => app.FindAll("main [aria-busy='true']").ShouldBeEmpty());
         app.WaitForAssertion(() => app.FindAll("main h1").ShouldNotBeEmpty());
+        app.Settle();
         return app;
     }
 

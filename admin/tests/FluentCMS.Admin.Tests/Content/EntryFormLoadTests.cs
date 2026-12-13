@@ -52,6 +52,7 @@ public sealed class EntryFormLoadTests : ContentFormTestContext
         var other = Render<EntryForm>(parameters => parameters.Add(p => p.Type, "article").Add(p => p.Id, id));
         other.WaitForAssertion(() => other.Find("[role=alert]").ShouldNotBeNull());
 
+        other.Settle();
         app.FindAll("main button").Single(button => button.TextContent.Trim() == Text("Shell.Start.TryAgain")).Click();
 
         app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("Hello"));

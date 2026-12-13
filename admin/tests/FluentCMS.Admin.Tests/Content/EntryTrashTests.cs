@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Bunit;
 using FluentCMS.Admin.Content;
 using FluentCMS.Admin.Editor;
+using FluentCMS.Admin.Testing;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
@@ -32,7 +33,7 @@ public sealed class EntryTrashTests : ContentFormTestContext
         Controls(app)[^1].ShouldBe("Move to trash");
         MenuItem(app, "Move to trash").Click();
         var dialog = Dialog(app, "Move this entry to the trash?");
-        dialog.Instance.Open.ShouldBeTrue();
+        OnRenderer(() => dialog.Instance.Open).ShouldBeTrue();
         dialog.Find("#trash-dialog-text").TextContent.ShouldContain("30 days");
         dialog.Find(".fl-button--danger").TextContent.Trim().ShouldBe("Move to trash");
         Content.Writes.ShouldBeEmpty();
@@ -73,6 +74,7 @@ public sealed class EntryTrashTests : ContentFormTestContext
         text.ShouldContain("Hello");
         text.ShouldContain("Nov 19, 2026");
         text.ShouldContain("Dec 19, 2026");
+        app.Settle();
         app.FindAll("#entry-state button").Single(button => button.TextContent.Trim() == "Restore").Click();
 
         app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("Hello"));
@@ -112,6 +114,7 @@ public sealed class EntryTrashTests : ContentFormTestContext
         app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("This entry is in the trash"));
         Content.NextWrite = _ => ServerProblem(status, code, "Not restored", "The server says no.");
 
+        app.Settle();
         app.FindAll("#entry-state button").Single(button => button.TextContent.Trim() == "Restore").Click();
 
         app.WaitForAssertion(() => app.Find(".fl-app-shell__page .fl-alert--danger").TextContent.ShouldContain("The server says no."));
@@ -131,9 +134,10 @@ public sealed class EntryTrashTests : ContentFormTestContext
         MenuItem(app, "Move to trash").Click();
         Dialog(app, "Move this entry to the trash?").Find("#trash-dialog-text").TextContent.ShouldNotContain(unsaved);
         Answer(app, "Move this entry to the trash?", "Cancel");
-        app.WaitForAssertion(() => Dialog(app, "Move this entry to the trash?").Instance.Open.ShouldBeFalse());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "Move this entry to the trash?").Instance.Open).ShouldBeFalse());
 
         Input(app, "title").Input("Mine");
+        app.Settle();
         MenuItem(app, "Move to trash").Click();
 
         Dialog(app, "Move this entry to the trash?").Find("#trash-dialog-text").TextContent.ShouldBe($"{Text("Content.Form.Trash.Text", 30)} {unsaved}");
@@ -223,6 +227,7 @@ public sealed class EntryTrashTests : ContentFormTestContext
 
         app.WaitForAssertion(() => app.Find("main h1").TextContent.ShouldBe("This entry is in the trash"));
         Content.ReadLocales.Where(read => read.Read.Contains("/trash?", StringComparison.Ordinal)).Select(read => read.Locale).ShouldBe(["en", "de", "fr"]);
+        app.Settle();
         app.FindAll("#entry-state button").Single(button => button.TextContent.Trim() == "Restore").Click();
         app.WaitForAssertion(() => Content.Writes.ShouldHaveSingleItem().Locale.ShouldBe("fr"));
     }
