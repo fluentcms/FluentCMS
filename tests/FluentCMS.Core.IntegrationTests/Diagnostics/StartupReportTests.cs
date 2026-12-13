@@ -1,6 +1,8 @@
 using System.Net;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Xml.Linq;
 using FluentCMS.Content;
 using FluentCMS.Core.Authorization;
 using FluentCMS.Core.DependencyInjection;
@@ -12,12 +14,14 @@ using FluentCMS.Sites;
 using FluentCMS.Testing;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.DataProtection.XmlEncryption;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Shouldly;
 using Xunit;
 
@@ -81,6 +85,35 @@ public sealed class StartupReportTests(CmsWebHosts webHosts, NoteHostFixture fix
         insecure.ShouldNotContain("data-protection-keys-unencrypted");
         insecure.ShouldNotContain("FCMS1102");
         insecure.ShouldNotContain("generated-signing-key");
+    }
+
+    // An encryptor protects the keys made after it was added; the older ones stay plaintext in the database, and the report
+    // counts those not revoked, never showing their material (#4065).
+    [Fact]
+    public async Task PlaintextKeysStoredBeforeTheEncryptorAreCountedUntilRevoked()
+    {
+        await using var host = new FluentCmsTestHost().WithServices(services => services.Configure<KeyManagementOptions>(options => options.XmlEncryptor = new NullXmlEncryptor()));
+        host.Services.GetRequiredService<IDataProtectionProvider>().CreateProtector("test").Protect("payload");
+        host.Services.GetRequiredService<StartupReportHolder>().Current!.InsecureDefaults.Select(item => item.Id).ShouldNotContain(StartupReportFactory.StoredKeysUnencrypted);
+
+        var repository = host.Services.GetRequiredService<IOptions<KeyManagementOptions>>().Value.XmlRepository!;
+        var now = DateTimeOffset.UtcNow;
+        var revoked = Guid.NewGuid();
+        repository.StoreElement(PlaintextKey(Guid.NewGuid(), now.AddDays(-1)), "live");
+        repository.StoreElement(PlaintextKey(revoked, now.AddDays(-2)), "revoked");
+        repository.StoreElement(PlaintextKey(Guid.NewGuid(), now.AddDays(-30)), "revoked-by-date");
+        repository.StoreElement(Revocation(revoked.ToString(), now), "revocation");
+        repository.StoreElement(Revocation("*", now.AddDays(-20)), "revocation-by-date");
+
+        var report = await host.Services.GetRequiredService<StartupReportFactory>().CreateAsync(Token);
+
+        var item = report.InsecureDefaults.Single(item => item.Id == StartupReportFactory.StoredKeysUnencrypted);
+        item.Message.ShouldContain("1 stored key is still unencrypted");
+        item.Message.ShouldNotContain(KeyMaterial);
+        report.InsecureDefaults.Select(item => item.Id).ShouldNotContain("data-protection-keys-unencrypted");
+
+        repository.StoreElement(Revocation("*", now), "revocation-of-all");
+        (await host.Services.GetRequiredService<StartupReportFactory>().CreateAsync(Token)).InsecureDefaults.Select(item => item.Id).ShouldNotContain(StartupReportFactory.StoredKeysUnencrypted);
     }
 
     [Fact]
@@ -444,6 +477,35 @@ public sealed class StartupReportTests(CmsWebHosts webHosts, NoteHostFixture fix
 
     private static async Task<string?> Code(HttpResponseMessage response) =>
         JsonDocument.Parse(await response.Content.ReadAsStringAsync(Token)).RootElement.GetProperty("code").GetString();
+
+    private static readonly string KeyMaterial = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
+
+    // A key as Data Protection stores it without an encryptor.
+    private static XElement PlaintextKey(Guid id, DateTimeOffset created) => XElement.Parse($"""
+        <key id="{id}" version="1">
+          <creationDate>{created:O}</creationDate>
+          <activationDate>{created:O}</activationDate>
+          <expirationDate>{created.AddDays(90):O}</expirationDate>
+          <descriptor deserializerType="Microsoft.AspNetCore.DataProtection.AuthenticatedEncryption.ConfigurationModel.AuthenticatedEncryptorDescriptorDeserializer, Microsoft.AspNetCore.DataProtection">
+            <descriptor>
+              <encryption algorithm="AES_256_CBC" />
+              <validation algorithm="HMACSHA256" />
+              <masterKey p4:requiresEncryption="true" xmlns:p4="http://schemas.asp.net/2015/03/dataProtection">
+                <!-- Warning: the key below is in an unencrypted form. -->
+                <value>{KeyMaterial}</value>
+              </masterKey>
+            </descriptor>
+          </descriptor>
+        </key>
+        """);
+
+    private static XElement Revocation(string id, DateTimeOffset date) => XElement.Parse($"""
+        <revocation version="1">
+          <revocationDate>{date:O}</revocationDate>
+          <key id="{id}" />
+          <reason>test</reason>
+        </revocation>
+        """);
 
     private sealed class CertificateKey : ISigningKeyStatus
     {
