@@ -300,6 +300,44 @@ internal sealed class RoleService(
         return TransferOutcome.Created;
     }
 
+    // For the start of the host: the roles that hold a grant outside content with a locale limit, which FCMS3053 refuses
+    // since #3609 and a role saved before still holds. The grant is kept and evaluated as it is (#3997). A role of a site is
+    // named with the site, since names repeat across sites. The JSON is read here, as PostgreSQL keeps it as jsonb.
+    public async Task<IReadOnlyList<string>> LocaleLimitsOutsideContentAsync(CancellationToken cancellationToken)
+    {
+        var grants = await context.Set<RoleGrant>().AsNoTracking()
+            .Where(grant => grant.Constraints != null)
+            .Select(grant => new { grant.RoleId, grant.Permission, grant.Constraints })
+            .ToListAsync(cancellationToken);
+        var roleIds = grants
+            .Where(grant => PermissionPattern.Intersect(grant.Permission, FluentCMS.Authorization.Permission.ContentPrefix + ".*.*") is null && HasLocales(grant.Constraints))
+            .Select(grant => grant.RoleId)
+            .ToHashSet();
+        if (roleIds.Count == 0)
+        {
+            return [];
+        }
+
+        var roles = await context.Set<Role>().AsNoTracking()
+            .Where(role => roleIds.Contains(role.Id))
+            .Select(role => new { role.Name, role.SiteId })
+            .ToListAsync(cancellationToken);
+        return [.. roles.Select(role => role.SiteId is { } site ? $"{role.Name} (site {site:D})" : role.Name).Order(StringComparer.Ordinal)];
+
+        // A row this version cannot read fails where the role is loaded; the warning leaves it out.
+        static bool HasLocales(string? json)
+        {
+            try
+            {
+                return PermissionConstraints.FromJson(json).Locales is not null;
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                return false;
+            }
+        }
+    }
+
     // For the start of the host, as the system: the defaults this instance has not applied are given and recorded in
     // cms_default_grant, so that none is given twice and a grant an operator took away is not given again. A role that holds
     // a grant of the permission, limited or not, or a limited grant of any permission of the same plugin gets nothing new, so

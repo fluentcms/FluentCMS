@@ -448,6 +448,11 @@ public static class ErrorCodeRegistry
         Startup(CommandErrorCodes.SettingsAreaRegistered, "Settings area registered"),
         Startup(CommandErrorCodes.SettingsAreaRemovalNotConfirmed, "Settings area removal not confirmed"),
         Startup(CommandErrorCodes.SettingsAreaChanged, "Settings area changed during removal"),
+        // and clients remove-stale
+        Startup(CommandErrorCodes.ClientConfigured, "Client listed in the options"),
+        Startup(CommandErrorCodes.UnknownClient, "Unknown client"),
+        Startup(CommandErrorCodes.ClientNotFromOptions, "Client not registered from the options"),
+        Startup(CommandErrorCodes.ClientRemovalNotConfirmed, "Client removal not confirmed"),
     ];
 
     private static readonly FrozenDictionary<string, ErrorCodeInfo> byCode = All.ToFrozenDictionary(info => info.Code);

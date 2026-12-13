@@ -230,6 +230,30 @@ internal sealed partial class CommandLine
         return command;
     }
 
+    private Command Clients() => new("clients", "OAuth clients: list and remove the ones the options registered and no longer list, such as the admin's client under an old client id, in the host project.")
+    {
+        ClientsListStale(),
+        ClientsRemoveStale(),
+    };
+
+    private Command ClientsListStale()
+    {
+        var command = new Command("list-stale", "Lists the OAuth clients that the options registered and no longer list, with the count of their sessions, consents and tokens. In the host project only.");
+        var project = ProjectOptions.AddTo(command);
+        command.SetAction((result, cancellationToken) => HandOverAsync(result, project, ["clients", "list-stale"], cancellationToken));
+        return command;
+    }
+
+    private Command ClientsRemoveStale()
+    {
+        var clientId = new Argument<string>("client-id") { Description = "The client id, as 'clients list-stale' lists it." };
+        var yes = new Option<bool>("--yes") { Description = "Removes the client. Without it the command removes nothing." };
+        var command = new Command("remove-stale", "Removes an OAuth client that the options registered and no longer list, with its sessions, consents and tokens, and says what it ends without --yes; refuses a client the options list and one registered some other way. In the host project only.") { clientId, yes };
+        var project = ProjectOptions.AddTo(command);
+        command.SetAction((result, cancellationToken) => HandOverAsync(result, project, ["clients", "remove-stale", result.GetValue(clientId)!, .. Flag(result, yes)], cancellationToken));
+        return command;
+    }
+
     private Command Keyring() => new("keyring", "The Data Protection key ring: protect every stored value again under its current key, in the host project.")
     {
         KeyringReprotect(),
