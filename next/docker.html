@@ -399,6 +399,10 @@ docker start fluentcms
 <td>lists the stored rows of a settings area no settings class registers, by scope and never a value, and removes them with <code>--yes</code>, so that <code>settings reprotect</code> no longer names them; changes nothing without <code>--yes</code> (<code>FCMS3393</code>), refuses a registered area (<code>FCMS3392</code>) and rolls back when the rows changed in between (<code>FCMS3394</code>); read the listing first, since a plugin that is only not loaded looks the same as a removed one (see <a href="host-configuration.html#replacing-the-key-ring-certificate">replacing the key ring certificate</a>)</td>
 </tr>
 <tr>
+<td><code>fluentcms clients list-stale</code>, <code>fluentcms clients remove-stale &lt;client-id&gt; [--yes]</code></td>
+<td>lists the OAuth clients the host registered from <code>FluentCms:Clients</code> and no longer lists, such as the admin's client under an old <code>AdminClientId</code>, and removes one with its sessions, consents and tokens with <code>--yes</code>; changes nothing without <code>--yes</code> (<code>FCMS3398</code>) and refuses a client the configuration lists (<code>FCMS3395</code>) or one registered some other way (<code>FCMS3397</code>) (see <a href="host-configuration.html#authorization-server">authorization server</a>)</td>
+</tr>
+<tr>
 <td><code>fluentcms keyring reprotect</code></td>
 <td>does the same for every stored value Data Protection protects in place, the secret settings by that pass, webhook secrets and headers and the media signing key, and counts the token keys still under an older ring key, which leave it by rotation; a value it cannot unprotect is left as it is and named by table and id, and anything left ends it with <code>FCMS3308</code>; run it before removing a previous ring certificate (see <a href="host-configuration.html#replacing-the-key-ring-certificate">replacing the key ring certificate</a>)</td>
 </tr>
