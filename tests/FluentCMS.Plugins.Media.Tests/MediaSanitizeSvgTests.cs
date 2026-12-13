@@ -229,8 +229,7 @@ public sealed class MediaSanitizeSvgTests
         var result = await media.Host.RunCommandAsync("media", "sanitize-svg");
 
         result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain($"Left logo.svg (asset {id:D} of site {DefaultSite.Id:D}), of ");
-        result.Error.ShouldContain($"as it is: it is over the site's maxSvgFileSize of {Legacy.Length + 10} bytes, so it was not parsed");
+        result.Error.ShouldContain($"Left logo.svg (asset {id:D} of site {DefaultSite.Id:D}) as it is: its stored file is larger than its recorded size of {Legacy.Length} bytes, at more than the site's maxSvgFileSize of {Legacy.Length + 10} bytes, so it was not parsed");
         result.Output.ShouldContain("1 are left as they are: 1 over maxSvgFileSize, 0 that the pass refuses and 0 not read or not replaced.");
         var after = await RowAsync(media, id);
         (after.StorageKey, after.Checksum, after.Version).ShouldBe((before.StorageKey, before.Checksum, before.Version));
