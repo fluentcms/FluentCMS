@@ -1041,7 +1041,7 @@ internal sealed class MediaService(
     // stays in its site and goes with the cleanup as it is, so it is not held.
     internal static async Task SaveHeldAsync(PluginDbContext<MediaPlugin> database, Guid site, CancellationToken cancellationToken)
     {
-        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        await using var transaction = await database.BeginWriteAsync(cancellationToken);
         await database.HoldSiteAsync(new SiteId(site), cancellationToken);
         await database.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(CancellationToken.None);

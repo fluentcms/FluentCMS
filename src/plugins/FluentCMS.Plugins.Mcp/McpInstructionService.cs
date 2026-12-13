@@ -79,7 +79,7 @@ internal sealed class McpInstructionService(
             {
                 // A new row holds its site to its commit, so that the site's deletion waits for it and it goes with
                 // DeletedSiteMcpData, or it finds the site gone and is refused with FCMS2301 (#3586).
-                await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+                await using var transaction = await database.BeginWriteAsync(cancellationToken);
                 await database.HoldSiteAsync(site, cancellationToken);
                 await database.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(CancellationToken.None);

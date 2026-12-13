@@ -160,7 +160,7 @@ internal sealed partial class McpPromptService(
         {
             if (added)
             {
-                await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+                await using var transaction = await database.BeginWriteAsync(cancellationToken);
                 await database.HoldSiteAsync(site, cancellationToken);
                 await database.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(CancellationToken.None);

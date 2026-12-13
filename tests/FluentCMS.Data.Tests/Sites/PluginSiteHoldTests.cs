@@ -170,6 +170,27 @@ public sealed class PluginSiteHoldTests : IDisposable
         }
     }
 
+    // #4018: on SQLite a plugin's write waits for the one write lock at the beginning of its transaction, behind any writer, a
+    // site's deletion among them. BeginWriteAsync bounds that wait as a content write's, so it gives up with FCMS2411 well
+    // before the command timeout, and leaves the context no transaction.
+    [SqliteFact("the busy wait of BEGIN IMMEDIATE for the one write lock")]
+    public async Task AWriteThatWaitsPastTheLockTimeoutToBeginIsBusyOnSqlite()
+    {
+        await CreateSiteAsync();
+        var hold = new PluginSiteHold(_host.Services.GetRequiredService<IDataProvider>(), TimeSpan.FromSeconds(1));
+        await using var writer = _host.Services.CreateAsyncScope();
+        await using var writing = await writer.ServiceProvider.GetRequiredService<CmsDbContext>().Database.BeginTransactionAsync(Token);
+
+        await using var scope = _host.Services.CreateAsyncScope();
+        var media = scope.ServiceProvider.GetRequiredService<PluginDbContext<MediaPlugin>>();
+        var waited = Stopwatch.StartNew();
+        var busy = await Should.ThrowAsync<EntryBusyException>(() => hold.BeginAsync(media, Token).WaitAsync(RowLocks.Limit, Token));
+
+        waited.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(15));
+        TestProvider.Offline().IsLockTimeout(busy.InnerException!).ShouldBeTrue(busy.InnerException!.ToString());
+        media.Database.CurrentTransaction.ShouldBeNull();
+    }
+
     // A hold that ended with its statement would guard nothing, so the member opens no transaction of its own.
     [Fact]
     public async Task AHoldOutsideATransactionIsRefused()
@@ -388,7 +409,7 @@ public sealed class PluginSiteHoldTests : IDisposable
     {
         await using var scope = _host.Services.CreateAsyncScope();
         var media = scope.ServiceProvider.GetRequiredService<PluginDbContext<MediaPlugin>>();
-        await using var transaction = await media.Database.BeginTransactionAsync(Token);
+        await using var transaction = await media.BeginWriteAsync(Token);
         await media.HoldSiteAsync(new SiteId(site), Token);
         media.Add(Folder(site));
         await media.SaveChangesAsync(Token);

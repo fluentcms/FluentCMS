@@ -531,6 +531,29 @@ public sealed class OutboxFailureTests
         }
     }
 
+    // Once armed, runs the next claim's update itself, outside EF and any transaction, so that it commits, and then fails it,
+    // as a connection lost before its answer does: the claim knows nothing of what it won.
+    private sealed class LostClaim : DbCommandInterceptor
+    {
+        private int _armed;
+        private int _landed;
+
+        public int Landed => Volatile.Read(ref _landed);
+
+        public void Arm() => Volatile.Write(ref _armed, 1);
+
+        public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (command.Transaction is null && command.CommandText.Contains($"{TestProvider.Quote("attempts")} + 1", StringComparison.Ordinal) && Interlocked.Exchange(ref _armed, 0) == 1)
+            {
+                Volatile.Write(ref _landed, await command.ExecuteNonQueryAsync(cancellationToken));
+                throw new InvalidOperationException("The connection was lost.");
+            }
+
+            return result;
+        }
+    }
+
     // Once armed, fails the read-back of the next claim whose update landed as a busy database does, and the release that gives
     // back what that claim took.
     private sealed class BusyReadBack : DbCommandInterceptor
@@ -2048,6 +2071,32 @@ public sealed class OutboxFailureTests
 
         seen.Deliveries.Select(delivery => delivery.Key).ShouldBe(database.Rows().Select(row => row.Id));
         seen.Deliveries.Select(delivery => delivery.Attempt).ShouldBe([2, 2, 1, 1]);
+    }
+
+    // Batches of two rows. The first claim's update lands and then throws, with nothing of it read back (#4018). What it took
+    // goes back with the attempt it counted, so the next claim takes those two rows first, rather than the two after them.
+    [Fact]
+    public async Task AClaimWhoseUpdateLandsAndThenThrowsGivesBackWhatItTook()
+    {
+        var seen = new Seen();
+        var lost = new LostClaim();
+        using var database = new ServiceDatabase(EventRegistrations.With(seen, Fast(cms =>
+        {
+            cms.Services.ConfigureDbContext<SystemDbContext>(options => options.AddInterceptors(lost));
+            cms.Events.Outbox.BatchSize = 2;
+        })));
+        for (var index = 0; index < 4; index++)
+        {
+            await database.CreateAsync(Editor, Titled($"T{index}"));
+        }
+
+        lost.Arm();
+        await DrainAsync(database.Database.Services);
+        await DrainAsync(database.Database.Services);
+
+        lost.Landed.ShouldBe(2);
+        seen.Deliveries.Select(delivery => delivery.Key).ShouldBe(database.Rows().Select(row => row.Id));
+        seen.Deliveries.Select(delivery => delivery.Attempt).ShouldBe([1, 1, 1, 1]);
     }
 
     // The prune is a job of its own, run hourly, so that the table is not walked for old rows on every drain.
