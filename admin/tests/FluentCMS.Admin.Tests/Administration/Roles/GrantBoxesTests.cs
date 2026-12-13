@@ -22,6 +22,20 @@ public sealed class GrantBoxesTests
     public void APatternCoversWhatItNames(string pattern, string permission, bool covers) =>
         GrantBoxes.Covers(pattern, permission).ShouldBe(covers);
 
+    // As the server tells it for FCMS3053: a grant whose name meets content.*.* takes a locale limit.
+    [Theory]
+    [InlineData("*", true)]
+    [InlineData("content.*.*", true)]
+    [InlineData("content.article.read", true)]
+    [InlineData("*.*.read", true)]
+    [InlineData("*.article.*", true)]
+    [InlineData("media.read", false)]
+    [InlineData("*.read", false)]
+    [InlineData("content.*", false)]
+    [InlineData("settings.media.manage", false)]
+    public void AGrantTakesALocaleLimitWhenItNamesAContentPermission(string permission, bool takes) =>
+        GrantCatalogue.TakesLocales(permission).ShouldBe(takes);
+
     [Fact]
     public void ACellIsNamedByItsTypeAndOperationOrTheirPatterns()
     {

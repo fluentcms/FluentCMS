@@ -5,6 +5,9 @@ using FluentCMS.Admin.Administration.Roles;
 using FluentCMS.Admin.Api;
 using FluentCMS.Core.Authorization;
 using FluentCMS.Core.Sites;
+using FluentCMS.Core.Storage;
+using FluentCMS.Core.Storage.Entities;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
 
@@ -118,6 +121,47 @@ public sealed class RolesContractTests
         refused.Problem.Errors.ShouldContain(error => error.Code == RoleProblems.InvalidGrant);
         var index = read.Grants.FindIndex(grant => grant.Permission == "content.article.read");
         RoleProblems.RefusedGrants(refused).ShouldBe([(index, "constraints.rowRule")]);
+    }
+
+    // A locale limit outside content stored before FCMS3053: the server refuses a save that still has it, on the grant's locales,
+    // and takes the role once the editor keeps the grant without the limit, which keeps its other limits (#3997, 13 Dec 2026).
+    [Fact]
+    public async Task AnOldLocaleLimitOutsideContentIsRefusedUntilTheEditorKeepsTheGrantWithoutIt()
+    {
+        await using var admin = new AdminHost();
+        var role = await admin.Host.CreateRoleAsync("Old locales", [CorePermissions.SchemaRead], Token);
+        await using (var scope = admin.Host.Services.CreateAsyncScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<CmsDbContext>();
+            context.Set<RoleGrant>().Add(new RoleGrant
+            {
+                Id = Guid.CreateVersion7(),
+                RoleId = role,
+                Permission = "media.read",
+                Constraints = new PermissionConstraints { Locales = ["en"], Resources = ["folder-1"] }.ToJson(),
+            });
+            await context.SaveChangesAsync(Token);
+        }
+
+        using var super = await admin.SignInAsync(BuiltInRoles.SuperAdminName);
+        var read = await super.Api.GetRoleAsync(role, Token);
+        var draft = RoleDraft.From(read);
+        draft.Grants.Single(grant => grant.Permission == "media.read").LocalesOutsideContent.ShouldBeTrue();
+        draft.Grants.Single(grant => grant.Permission == CorePermissions.SchemaRead).LocalesOutsideContent.ShouldBeFalse();
+        draft.Description = "Reads the schema";
+
+        var refused = await Should.ThrowAsync<ApiProblemException>(() => super.Api.UpdateRoleAsync(role, draft.ToJson(), Token));
+        var index = draft.Grants.FindIndex(grant => grant.Permission == "media.read");
+        refused.Problem.Errors.ShouldContain(error => error.Code == "FCMS3053" && error.Path == $"grants[{index}].constraints.locales");
+        RoleProblems.RefusedGrants(refused).ShouldBe([(index, "constraints.locales")]);
+
+        draft.DropLocales(draft.Grants[index]);
+        var saved = await super.Api.UpdateRoleAsync(role, draft.ToJson(), Token);
+
+        var media = saved.Grants.Single(grant => grant.Permission == "media.read");
+        media.Constraints!["locales"].ShouldBeNull();
+        JsonNode.DeepEquals(media.Constraints["resources"], new JsonArray("folder-1")).ShouldBeTrue(media.Constraints.ToJsonString());
+        RoleDraft.From(saved).Grants.ShouldAllBe(grant => !grant.LocalesOutsideContent);
     }
 
     // The Public role of a site is what anyone reads without signing in (row 4.8).

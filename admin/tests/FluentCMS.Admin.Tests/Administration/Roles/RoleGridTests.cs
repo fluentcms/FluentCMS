@@ -37,11 +37,11 @@ public sealed class RoleGridTests : RolesTestContext
         LastWrite(HttpMethod.Put)["grants"]!.ToJsonString().ShouldBe("""[{"permission":"content.article.read"}]""");
     }
 
-    // A box that ticks a row or a column ticks only the plain boxes the caller holds (#3610): no pattern of the row or the column
-    // of every type or action, nothing the caller does not hold, no cell of several grants. Clearing it takes away the grants of
-    // the boxes of its row or column, a locked one included, as a clear of that box does (A19).
+    // A box that ticks a row or a column ticks and clears only the plain boxes the caller holds (#3610; #3986, 13 Dec 2026): no
+    // pattern of the row or the column of every type or action, nothing the caller does not hold, no locked grant, no cell of
+    // several grants.
     [Fact]
-    public void SelectAllOfARowOrAColumnTicksNoPatternAndNothingUnheld()
+    public void SelectAllOfARowOrAColumnTicksAndClearsNoPatternNothingUnheldAndNoLockedGrant()
     {
         Roles.Add(Role(Grid, MainSite, "Grid", builtIn: false,
             Grant("content.tag.read"),
@@ -67,18 +67,17 @@ public sealed class RoleGridTests : RolesTestContext
         AllInColumn(app, "content.tag.read").Change(false);
         Save(app);
         app.WaitForAssertion(() => Writes.Count.ShouldBe(2));
-        JsonArray expected = [.. Sent(read).Where(grant => (string)grant!["permission"]! != "content.tag.read").Select(grant => grant!.DeepClone())];
-        JsonNode.DeepEquals(LastWrite(HttpMethod.Put)["grants"], expected).ShouldBeTrue(LastWrite(HttpMethod.Put)["grants"]!.ToJsonString());
+        JsonNode.DeepEquals(LastWrite(HttpMethod.Put)["grants"], Sent(read)).ShouldBeTrue(LastWrite(HttpMethod.Put)["grants"]!.ToJsonString());
 
         AllInColumn(app, "content.tag.read").Change(true);
         Save(app);
         app.WaitForAssertion(() => Writes.Count.ShouldBe(3));
-        SentNames(LastWrite(HttpMethod.Put)).ShouldBe(["content.article.update", "content.article.update", "content.article.read"]);
+        SentNames(LastWrite(HttpMethod.Put)).ShouldBe(["content.tag.read", "content.article.update", "content.article.update", "content.article.read"]);
     }
 
-    // A locked grant in a row stays as it is under the row's select-all, and once cleared it does not come back through it.
+    // A locked grant in a row stays as it is when the row's select-all ticks or clears it.
     [Fact]
-    public void SelectAllOfARowLeavesItsLockedCellAndDoesNotBringItBack()
+    public void SelectAllOfARowLeavesItsLockedCellWhetherItTicksOrClears()
     {
         Management.Access[MainSite]["types"]!["article"]!["create"] = false;
         Roles.Add(Role(Grid, MainSite, "Grid", builtIn: false, Grant("content.article.create")));
@@ -92,10 +91,35 @@ public sealed class RoleGridTests : RolesTestContext
         SentNames(LastWrite(HttpMethod.Put)).ShouldBe(["content.article.create", "content.article.read", "content.article.update"]);
 
         AllInRow(app, "content.article.read").Change(false);
-        AllInRow(app, "content.article.read").Change(true);
         Save(app);
         app.WaitForAssertion(() => Writes.Count.ShouldBe(2));
-        SentNames(LastWrite(HttpMethod.Put)).ShouldBe(["content.article.read", "content.article.update"]);
+        SentNames(LastWrite(HttpMethod.Put)).ShouldBe(["content.article.create"]);
+    }
+
+    // A tick-all leaves a locked grant as it was, with its limits, and its lock; it is cleared one by one (#3986, 13 Dec 2026).
+    [Fact]
+    public void ATickAllLeavesALockedGrantAsItWas()
+    {
+        Roles.Add(Role(Grid, MainSite, "Grid", builtIn: false,
+            Grant("content.tag.read", new JsonObject { ["fields"] = new JsonArray("name") }),
+            Grant("content.article.read")));
+        var read = RoleOf(Grid)["grants"]!.DeepClone().AsArray();
+        var app = Open($"roles/{Grid:D}");
+        app.WaitForAssertion(() => Box(app, "content.tag.read"));
+
+        AllInColumn(app, "content.tag.read").Change(false);
+        AllInRow(app, "content.tag.read").Change(false);
+        Tick(app, "content.tag.read").HasAttribute("checked").ShouldBeTrue();
+        Box(app, "content.tag.read").QuerySelector(".fl-checkbox-grid__lock").ShouldNotBeNull();
+        AllInColumn(app, "content.tag.read").Change(true);
+        Save(app);
+        app.WaitForAssertion(() => Writes.Count.ShouldBe(1));
+        JsonNode.DeepEquals(LastWrite(HttpMethod.Put)["grants"], Sent(read)).ShouldBeTrue(LastWrite(HttpMethod.Put)["grants"]!.ToJsonString());
+
+        Tick(app, "content.tag.read").Change(false);
+        Save(app);
+        app.WaitForAssertion(() => Writes.Count.ShouldBe(2));
+        LastWrite(HttpMethod.Put)["grants"]!.ToJsonString().ShouldBe("""[{"permission":"content.article.read"}]""");
     }
 
     // A caller who holds part of a row and of a column gets by select-all what it holds of them, and the same grants as ticking
@@ -125,8 +149,8 @@ public sealed class RoleGridTests : RolesTestContext
         JsonNode.DeepEquals(LastWrite(HttpMethod.Put)["grants"], atOnce).ShouldBeTrue(LastWrite(HttpMethod.Put)["grants"]!.ToJsonString());
     }
 
-    // A pattern and a box the caller does not hold are ticked one by one. The box of a row with them left proposes them alone and
-    // ticks nothing; so does a tick of the last box of a full row, which the grid proposes as that box would.
+    // A pattern and a box the caller does not hold are ticked one by one, and the box of their row leaves them out. Since a row's
+    // box never proposes them, the pattern of a full row is ticked by its own box (fluentcms/FluentCMS.Components#328).
     [Fact]
     public void APatternIsTickedAloneAndNotByTheBoxOfItsRow()
     {
@@ -140,11 +164,11 @@ public sealed class RoleGridTests : RolesTestContext
         AllInRow(app, "content.article.read").Change(true);
         Tick(app, "content.article.*").HasAttribute("checked").ShouldBeFalse();
         Tick(app, "content.article.*").Change(true);
-        app.FindAll(".fl-toast .fl-toast__title").Select(toast => toast.TextContent.Trim()).ShouldBe(["content.article.* was not ticked.", "content.article.* was not ticked."]);
+        app.FindAll(".fl-toast").ShouldBeEmpty();
         Save(app);
 
         app.WaitForAssertion(() => Writes.Count.ShouldBe(1));
-        SentNames(LastWrite(HttpMethod.Put)).ShouldBe(["content.*.read", "content.tag.read", "content.article.read", "content.article.create", "content.article.update"]);
+        SentNames(LastWrite(HttpMethod.Put)).ShouldBe(["content.*.read", "content.tag.read", "content.article.read", "content.article.create", "content.article.update", "content.article.*"]);
     }
 
     // The box of a column whose one box left is its pattern of every type proposes that box alone, and adds nothing.
@@ -157,7 +181,6 @@ public sealed class RoleGridTests : RolesTestContext
         app.WaitForAssertion(() => Box(app, "content.article.read"));
 
         AllInColumn(app, "content.article.read").Change(true);
-        app.FindAll(".fl-toast .fl-toast__title").Select(toast => toast.TextContent.Trim()).ShouldBe(["content.*.read was not ticked."]);
         Save(app);
 
         app.WaitForAssertion(() => Writes.Count.ShouldBe(1));
@@ -178,7 +201,6 @@ public sealed class RoleGridTests : RolesTestContext
         app.WaitForAssertion(() => Box(app, "content.article.update"));
 
         AllInRow(app, "content.article.read").Change(true);
-        app.FindAll(".fl-toast .fl-toast__title").Select(toast => toast.TextContent.Trim()).ShouldBe(["content.article.* was not ticked."]);
         Save(app);
 
         app.WaitForAssertion(() => Writes.Count.ShouldBe(1));
@@ -218,7 +240,7 @@ public sealed class RoleGridTests : RolesTestContext
     {
         Roles.Add(Role(Grid, MainSite, "Grid", builtIn: false,
             Grant("content.article.read", new JsonObject { ["locales"] = new JsonArray("fr") }),
-            Grant("schema.read", new JsonObject { ["locales"] = new JsonArray("en") })));
+            Grant("schema.read", new JsonObject { ["sites"] = new JsonArray(MainSite.ToString("D")) })));
         var read = RoleOf(Grid)["grants"]!.DeepClone().AsArray();
         var app = Open($"roles/{Grid:D}");
         app.WaitForAssertion(() => Box(app, "content.article.read"));

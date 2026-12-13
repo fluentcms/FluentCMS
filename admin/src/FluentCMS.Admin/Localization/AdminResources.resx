@@ -455,6 +455,30 @@
     <value>{0}, place {1:N0} of {2:N0}</value>
     <comment>Announced after an item of an ordered list is moved by its handle: {0} is the item's label, {1} its new place, {2} the number of items.</comment>
   </data>
+  <data name="Shell.Library.SortableLifted" xml:space="preserve">
+    <value>{0} picked up, place {1:N0} of {2:N0}</value>
+    <comment>Announced when an item of an ordered list is picked up by its handle with Space: {0} is the item's label, {1} its place, {2} the number of items.</comment>
+  </data>
+  <data name="Shell.Library.SortableDropped" xml:space="preserve">
+    <value>{0} dropped, place {1:N0} of {2:N0}</value>
+    <comment>Announced when an item picked up by its handle is dropped with Space: {0} is the item's label, {1} its new place, {2} the number of items.</comment>
+  </data>
+  <data name="Shell.Library.SortableCancelled" xml:space="preserve">
+    <value>{0} put back, place {1:N0} of {2:N0}</value>
+    <comment>Announced when a move by an item's handle is given up with Escape and the item goes back: {0} is the item's label, {1} its place, {2} the number of items.</comment>
+  </data>
+  <data name="Shell.Library.SortableMoveUp" xml:space="preserve">
+    <value>Move {0} up</value>
+    <comment>The button that moves an item of an ordered list one place up: {0} is the item's label.</comment>
+  </data>
+  <data name="Shell.Library.SortableMoveDown" xml:space="preserve">
+    <value>Move {0} down</value>
+    <comment>The button that moves an item of an ordered list one place down: {0} is the item's label.</comment>
+  </data>
+  <data name="Shell.Library.SortableHelp" xml:space="preserve">
+    <value>Press Space to pick up an item, the arrow keys to move it, Space again to drop it, or Escape to put it back.</value>
+    <comment>The help of the handle of an item of an ordered list, read by a screen reader.</comment>
+  </data>
   <data name="Content.List.NotFoundHeading" xml:space="preserve">
     <value>Content type not found</value>
   </data>
