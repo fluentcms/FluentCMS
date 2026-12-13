@@ -6,6 +6,7 @@ using FluentCMS.Core.Authorization;
 using FluentCMS.Core.Content;
 using FluentCMS.Core.Storage;
 using FluentCMS.Core.Tests.Schema;
+using FluentCMS.Hooks;
 using FluentCMS.Schema;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -385,5 +386,36 @@ public sealed partial class BlockIdTests : IDisposable
         after[0]!["internal"]!.GetValue<string>().ShouldBe("plain-secret");
         after[1]!["id"]!.GetValue<string>().ShouldBe(tileId);
         after[1]!["internal"]!.GetValue<string>().ShouldBe("tile-secret");
+    }
+
+    private sealed class AddsCard : IBeforePublishHook<ContentDocument>
+    {
+        public ValueTask BeforePublishAsync(HookContext<ContentDocument> context, CancellationToken cancellationToken)
+        {
+            var cards = (JsonArray)Json(context.Entry["cards"]);
+            cards.Add(JsonNode.Parse(Card("From the hook")));
+            context.Entry["cards"] = cards;
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    [Fact]
+    public async Task ABlockAPublishHookAddsIsStoredWithTheSameIdInTheDraftThePublishedRowAndTheVersion()
+    {
+        using var database = new ServiceDatabase(cms => cms.Services.AddSingleton<IBeforePublishHook<ContentDocument>, AddsCard>(), Model());
+        var id = IdOf(await database.CreateAsync(Editor, new() { ["title"] = "T", ["cards"] = List(Card("A")) }));
+        var first = JsonNode.Parse((string)database.Row("cms_article", id)["cards"])![0]!["id"]!.GetValue<string>();
+
+        await database.PublishAsync(Editor, id);
+
+        var draft = JsonNode.Parse((string)database.Row("cms_article", id)["cards"])!;
+        var published = JsonNode.Parse((string)database.PublishedRow("cms_article", id)!["cards"])!;
+        var snapshot = JsonNode.Parse(database.Versions(id).Last().Snapshot)!["cards"]!;
+        draft[0]!["id"]!.GetValue<string>().ShouldBe(first);
+        var added = draft[1]!["id"]!.GetValue<string>();
+        AssignedId().IsMatch(added).ShouldBeTrue();
+        added.ShouldNotBe(first);
+        published[1]!["id"]!.GetValue<string>().ShouldBe(added);
+        snapshot[1]!["id"]!.GetValue<string>().ShouldBe(added);
     }
 }

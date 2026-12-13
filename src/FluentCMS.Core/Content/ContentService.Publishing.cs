@@ -69,6 +69,8 @@ internal sealed partial class ContentService
                     }
                 }
 
+                AssignBlockIds(write, working, settled);
+
                 Task<Exception> LostAsync(string locale) => SwapLostAsync(write, id, locale, read, movedBefore, ownsTransaction, cancellationToken);
 
                 // A hook can call the service. What it saved, in another locale too, would go out with the shared row unvalidated,
@@ -185,6 +187,8 @@ internal sealed partial class ContentService
                 var (documents, document, target) = await ReachLocaleAsync(write, ContentOperation.Unpublish, id, cancellationToken);
                 ThrowIfNotPublished(write, document);
 
+                // The swap below takes the row offline only at this published version, so the event names what was live.
+                var live = document.PublishedVersion!.Value;
                 await CheckUnpublishGrantAsync(write, document, target, cancellationToken);
 
                 var published = await store.ReadAsync(write.Type, document, ContentState.Published, cancellationToken);
@@ -209,7 +213,7 @@ internal sealed partial class ContentService
                 await store.DeletePublishedAsync(write.Type, document, isLast, cancellationToken);
 
                 await hooks.RunAsync(HookKind.AfterUnpublish, write.Type, write.Operation, working, ContentCopy.Of(published), cancellationToken);
-                _pending.Add(new EntryChange(EntryChangeKind.Unpublished, write.Type.Name, id, document.Locale, document.DraftVersion, write.Operation));
+                _pending.Add(new EntryChange(EntryChangeKind.Unpublished, write.Type.Name, id, document.Locale, live, write.Operation));
                 return document;
             },
             cancellationToken);
