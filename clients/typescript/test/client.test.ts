@@ -198,6 +198,36 @@ test("a call is aborted by its signal and by timeoutMs", async () => {
   }
 });
 
+test("timeoutMs and the signal cover the headers, and a call stopped while they resolve sends nothing later", { timeout: 5_000 }, async () => {
+  let calls = 0;
+  const fetch = (async () => {
+    calls++;
+    return new Response("{}", { status: 200 });
+  }) as typeof globalThis.fetch;
+  const pending: Array<(headers: Record<string, string>) => void> = [];
+  const headers = () => new Promise<Record<string, string>>((resolve) => pending.push(resolve));
+
+  const timed = new FluentCmsClient({ baseUrl: "https://cms.example.com/", fetch, headers, timeoutMs: 10 });
+  await assert.rejects(timed.get("article", "1"), (error) => error instanceof DOMException && error.name === "TimeoutError");
+
+  const client = new FluentCmsClient({ baseUrl: "https://cms.example.com/", fetch, headers });
+  const controller = new AbortController();
+  const listing = client.list("article", undefined, { signal: controller.signal });
+  controller.abort(new Error("stopped"));
+  await assert.rejects(listing, (error) => error instanceof Error && error.message === "stopped");
+
+  const early = new AbortController();
+  early.abort(new Error("before"));
+  await assert.rejects(client.list("article", undefined, { signal: early.signal }), (error) => error instanceof Error && error.message === "before");
+
+  for (const resolve of pending) {
+    resolve({ Authorization: "ApiKey late" });
+  }
+
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(calls, 0);
+});
+
 test("a problem has the Retry-After of the answer, in seconds", async () => {
   const problem = async (headers: Record<string, string>): Promise<FluentCmsProblem> => {
     const client = new FluentCmsClient({ baseUrl: "https://cms.example.com/", fetch: answering(429, { code: "FCMS3101" }, "application/problem+json", headers).fetch });
