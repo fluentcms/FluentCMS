@@ -180,7 +180,8 @@ a change made meanwhile is a 412 and not overwritten: <code>&quot;0&quot;</code>
 entry did not have yet, as the read reports it, and null for an entry that is not created yet, whose save creates it.</p>
 </dd>
     <dt><code>Fields</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.nodes.jsonobject">JsonObject</a></dt>
-    <dd><p>The values of the form's fields, as the form would save them.</p>
+    <dd><p>The values of the form's fields, as the form would save them. A form may keep only the fields the user changed, and put
+them over a fresh read when it restores the draft.</p>
 </dd>
   </dl>
 
@@ -240,7 +241,8 @@ entry did not have yet, as the read reports it, and null for an entry that is no
   <a class="header-action link-secondary" title="View Source" href="https://github.com/fluentcms/FluentCMS/blob/main/admin/src/FluentCMS.Admin.Abstractions/Forms/FormDraft.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>The values of the form's fields, as the form would save them.</p>
+  <div class="markdown level1 summary"><p>The values of the form's fields, as the form would save them. A form may keep only the fields the user changed, and put
+them over a fresh read when it restores the draft.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
