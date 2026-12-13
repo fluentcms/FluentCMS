@@ -1,4 +1,8 @@
+using System.Net;
+using System.Net.Http.Headers;
 using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json.Nodes;
 using FluentCMS.Content;
 using FluentCMS.Core.Commands;
 using FluentCMS.Core.Events;
@@ -6,6 +10,7 @@ using FluentCMS.Core.Jobs;
 using FluentCMS.Core.Sites;
 using FluentCMS.Events;
 using FluentCMS.Jobs;
+using FluentCMS.Media;
 using FluentCMS.Settings;
 using FluentCMS.Sites;
 using FluentCMS.Testing;
@@ -177,8 +182,10 @@ public sealed class MediaSanitizeSvgTests
         (await File.ReadAllBytesAsync(Path.Combine(media.StorageRoot, after.StorageKey), Token)).ShouldBe(large);
     }
 
-    [Fact]
-    public async Task AFileThePassNoLongerTakesAsAnSvgIsListedAndNeitherReplacedNorDeleted()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AFileThePassNoLongerTakesAsAnSvgIsListedAndNeitherReplacedNorDeleted(bool dryRun)
     {
         await using var media = new PerSiteMediaHost();
         using var admin = await media.AdminAsync();
@@ -186,15 +193,156 @@ public sealed class MediaSanitizeSvgTests
         byte[] markup = [.. "<div>no drawing</div>"u8];
         var id = await LegacyAsync(media, admin, markup);
         var before = await RowAsync(media, id);
+        var files = StoredFiles(media);
 
-        var result = await media.Host.RunCommandAsync("media", "sanitize-svg");
+        var result = await media.Host.RunCommandAsync(dryRun ? ["media", "sanitize-svg", "--dry-run"] : ["media", "sanitize-svg"]);
 
         result.ExitCode.ShouldBe(1);
         result.Error.ShouldContain($"Left logo.svg (asset {id:D} of site {DefaultSite.Id:D}) as it is: the pass no longer takes it as an SVG");
+        result.Error.ShouldContain($"{CommandErrorCodes.SvgsNotSanitized}: 1 stored SVGs are left as they are");
         result.Output.ShouldContain("0 over maxSvgFileSize, 1 that the pass refuses");
         var after = await RowAsync(media, id);
         (after.StorageKey, after.Version, after.DeletedAt).ShouldBe((before.StorageKey, before.Version, (DateTimeOffset?)null));
         (await File.ReadAllBytesAsync(Path.Combine(media.StorageRoot, after.StorageKey), Token)).ShouldBe(markup);
+        StoredFiles(media).ShouldBe(files);
+    }
+
+    // The row records a size under the limit and the file is over it: the file is read to one buffer past the limit, and
+    // left as one over it.
+    [Fact]
+    public async Task AFileLargerThanItsRecordedSizeIsLeftAsOverTheSvgLimit()
+    {
+        await using var media = new PerSiteMediaHost();
+        using var admin = await media.AdminAsync();
+        await ConfigureAsync(media, DefaultSite.Id, settings => settings.Svg = SvgHandling.Sanitize);
+        var large = Files.Svg("""<style>rect{fill:red}</style><rect id="dot" width="5" height="5"/>""" + new string(' ', 400));
+        var id = await LegacyAsync(media, admin, large);
+        await using (var scope = media.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<PluginDbContext<MediaPlugin>>().Set<Asset>().Where(asset => asset.Id == id)
+                .ExecuteUpdateAsync(set => set.SetProperty(asset => asset.Size, Legacy.Length), Token);
+        }
+
+        await ConfigureAsync(media, DefaultSite.Id, settings => settings.MaxSvgFileSize = Legacy.Length + 10);
+        var before = await RowAsync(media, id);
+
+        var result = await media.Host.RunCommandAsync("media", "sanitize-svg");
+
+        result.ExitCode.ShouldBe(1);
+        result.Error.ShouldContain($"Left logo.svg (asset {id:D} of site {DefaultSite.Id:D}), of ");
+        result.Error.ShouldContain($"as it is: it is over the site's maxSvgFileSize of {Legacy.Length + 10} bytes, so it was not parsed");
+        result.Output.ShouldContain("1 are left as they are: 1 over maxSvgFileSize, 0 that the pass refuses and 0 not read or not replaced.");
+        var after = await RowAsync(media, id);
+        (after.StorageKey, after.Checksum, after.Version).ShouldBe((before.StorageKey, before.Checksum, before.Version));
+        (await File.ReadAllBytesAsync(Path.Combine(media.StorageRoot, after.StorageKey), Token)).ShouldBe(large);
+    }
+
+    // A replace or a delete between the read of the list and the replace of the run is refused as for a user, named with
+    // its code and counted, and the run goes on with the next SVG.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnSvgReplacedOrDeletedDuringTheRunIsListedWithItsCodeAndLeft(bool deleted)
+    {
+        await using var media = new PerSiteMediaHost();
+        var changed = Guid.Empty;
+        async Task ChangeAsync()
+        {
+            await using var scope = media.Services.CreateAsyncScope();
+            var assets = scope.ServiceProvider.GetRequiredService<PluginDbContext<MediaPlugin>>().Set<Asset>().Where(asset => asset.Id == changed);
+            await (deleted
+                ? assets.ExecuteUpdateAsync(set => set.SetProperty(asset => asset.DeletedAt, media.Host.Time.GetUtcNow()), Token)
+                : assets.ExecuteUpdateAsync(set => set.SetProperty(asset => asset.Version, asset => asset.Version + 1), Token));
+        }
+
+        media.Host.WithServices(services => services.AddKeyedSingleton<IFileStorage>(ChangingStorage.Name, (provider, _) => new ChangingStorage(provider.GetRequiredService<IFileStorage>(), ChangeAsync)));
+        using var admin = await media.AdminAsync();
+        await ConfigureAsync(media, DefaultSite.Id, settings => settings.Svg = SvgHandling.Sanitize);
+        changed = await LegacyAsync(media, admin, Legacy);
+        var other = await LegacyAsync(media, admin, Legacy);
+        await using (var scope = media.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<PluginDbContext<MediaPlugin>>().Set<Asset>().Where(asset => asset.Id == changed)
+                .ExecuteUpdateAsync(set => set.SetProperty(asset => asset.StorageProvider, ChangingStorage.Name), Token);
+        }
+
+        var before = await RowAsync(media, changed);
+
+        var result = await media.Host.RunCommandAsync("media", "sanitize-svg");
+
+        result.ExitCode.ShouldBe(1);
+        result.Error.ShouldContain(deleted
+            ? $"Left logo.svg (asset {changed:D} of site {DefaultSite.Id:D}) as it is: {MediaErrorCodes.AssetNotFound}: The site has no media asset {changed:D}."
+            : $"Left logo.svg (asset {changed:D} of site {DefaultSite.Id:D}) as it is: {MediaErrorCodes.VersionConflict}: ");
+        result.Output.ShouldContain($"Sanitised logo.svg (asset {other:D} of site {DefaultSite.Id:D})");
+        result.Output.ShouldContain("Sanitised 1 stored SVGs again and 0 were as the pass writes them; 1 are left as they are: 0 over maxSvgFileSize, 0 that the pass refuses and 1 not read or not replaced.");
+        var after = await RowAsync(media, changed);
+        (after.StorageKey, after.Checksum).ShouldBe((before.StorageKey, before.Checksum));
+        Directory.GetFiles(Path.Combine(media.StorageRoot, $"{DefaultSite.Id:N}", $"{changed:N}")).Select(Path.GetFileName).ShouldBe([Path.GetFileName(before.StorageKey)]);
+        (await File.ReadAllBytesAsync(Path.Combine(media.StorageRoot, before.StorageKey), Token)).ShouldBe(Legacy);
+    }
+
+    // With a shared library the service finds the default site's rows only, so the rows another site kept from PerSite are
+    // neither read nor counted.
+    [Fact]
+    public async Task WithASharedLibraryTheRowsOfAnotherSiteAreLeftOut()
+    {
+        await using var media = new MediaHost();
+        using var admin = await media.AdminAsync();
+        var site = await MediaLibraryTesting.CreateSiteAsync(media);
+        await ConfigureAsync(media, DefaultSite.Id, settings => settings.Svg = SvgHandling.Sanitize);
+        await ConfigureAsync(media, site, settings => settings.Svg = SvgHandling.Sanitize);
+        var own = await LegacyAsync(media, admin, Legacy);
+        var kept = await LegacyAsync(media, admin, Legacy);
+        await using (var scope = media.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<PluginDbContext<MediaPlugin>>().Set<Asset>().Where(asset => asset.Id == kept)
+                .ExecuteUpdateAsync(set => set.SetProperty(asset => asset.SiteId, site), Token);
+        }
+
+        var before = await RowAsync(media, kept);
+
+        var result = await media.Host.RunCommandAsync("media", "sanitize-svg");
+
+        result.ExitCode.ShouldBe(0, result.Error);
+        result.Output.ShouldContain($"Sanitised logo.svg (asset {own:D} of site {DefaultSite.Id:D})");
+        result.Output.ShouldNotContain(kept.ToString("D"));
+        result.Error.ShouldNotContain(kept.ToString("D"));
+        result.Output.ShouldContain("Sanitised 1 stored SVGs again and 0 were as the pass writes them; 0 are left as they are");
+        var after = await RowAsync(media, kept);
+        (after.SiteId, after.StorageKey, after.Checksum, after.Version).ShouldBe((site, before.StorageKey, before.Checksum, before.Version));
+        (await File.ReadAllBytesAsync(Path.Combine(media.StorageRoot, after.StorageKey), Token)).ShouldBe(Legacy);
+    }
+
+    // An export made before a run names the key of each SVG as it was, which the run replaced and deleted, so its line is
+    // refused with FCMS3220 and the asset keeps its sanitised file.
+    [Fact]
+    public async Task AnImportLineThatNamesAKeyTheRunReplacedIsRefused()
+    {
+        await using var media = new PerSiteMediaHost();
+        using var admin = await media.AdminAsync();
+        await ConfigureAsync(media, DefaultSite.Id, settings => settings.Svg = SvgHandling.Sanitize);
+        var id = await LegacyAsync(media, admin, Legacy);
+        var old = (await RowAsync(media, id)).StorageKey;
+        using var exported = await admin.PostAsync(new Uri("/api/management/v1/transfer/export", UriKind.Relative), new StringContent("{}", Encoding.UTF8, "application/json"), Token);
+        exported.StatusCode.ShouldBe(HttpStatusCode.OK, await exported.Content.ReadAsStringAsync(Token));
+        var package = await exported.Content.ReadAsByteArrayAsync(Token);
+        (await media.Host.RunCommandAsync("media", "sanitize-svg")).ExitCode.ShouldBe(0);
+        var sanitised = await RowAsync(media, id);
+
+        using var body = new ByteArrayContent(package);
+        body.Headers.ContentType = new MediaTypeHeaderValue("application/zip");
+        using var imported = await admin.PostAsync(new Uri("/api/management/v1/transfer/import?overwrite=true", UriKind.Relative), body, Token);
+        var text = await imported.Content.ReadAsStringAsync(Token);
+        imported.StatusCode.ShouldBe(HttpStatusCode.OK, text);
+
+        var item = JsonNode.Parse(text.Split('\n', StringSplitOptions.RemoveEmptyEntries)[^1])!["report"]!["items"]!.AsArray()
+            .Single(item => item!["id"]!.GetValue<string>() == id.ToString("D"))!;
+        (item["outcome"]!.GetValue<string>(), item["code"]!.GetValue<string>()).ShouldBe(("error", MediaErrorCodes.TransferFileMissing));
+        item["message"]!.GetValue<string>().ShouldContain("is neither in the package nor in the storage of this instance");
+        File.Exists(Path.Combine(media.StorageRoot, old)).ShouldBeFalse();
+        var after = await RowAsync(media, id);
+        (after.StorageKey, after.Checksum, after.Version).ShouldBe((sanitised.StorageKey, sanitised.Checksum, sanitised.Version));
     }
 
     [Fact]
@@ -409,6 +557,34 @@ public sealed class MediaSanitizeSvgTests
         while (await executor.RunNextAsync(JobRunnerOptions.DefaultQueue, "test", Token))
         {
         }
+    }
+
+    // The local disk under another name, which runs the change before its first read.
+    private sealed class ChangingStorage(IFileStorage inner, Func<Task> change) : IFileStorage
+    {
+        public const string Name = "changing";
+
+        private int _armed = 1;
+
+        string IFileStorage.Name => Name;
+
+        public async Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken = default)
+        {
+            if (Interlocked.Exchange(ref _armed, 0) == 1)
+            {
+                await change();
+            }
+
+            return await inner.OpenReadAsync(key, cancellationToken);
+        }
+
+        public Task WriteAsync(string key, Stream content, CancellationToken cancellationToken = default) => inner.WriteAsync(key, content, cancellationToken);
+
+        public Task<bool> DeleteAsync(string key, CancellationToken cancellationToken = default) => inner.DeleteAsync(key, cancellationToken);
+
+        public Task<bool> ExistsAsync(string key, CancellationToken cancellationToken = default) => inner.ExistsAsync(key, cancellationToken);
+
+        public Task<FileStorageMetadata?> GetMetadataAsync(string key, CancellationToken cancellationToken = default) => inner.GetMetadataAsync(key, cancellationToken);
     }
 
     // Runs the action before it publishes a MediaAssetReplacedEvent, and passes every event on.

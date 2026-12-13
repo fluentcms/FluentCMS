@@ -5,6 +5,7 @@ using FluentCMS.Core.Plugins;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.Routing.Patterns;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -70,6 +71,49 @@ public sealed class PackageSurfaceTests : IAsyncDisposable
         (await StatusAsync(client, "/things/other")).ShouldBe(HttpStatusCode.OK);
         (await StatusAsync(client, "/things/")).ShouldBe(HttpStatusCode.TooManyRequests);
         (await StatusAsync(client, "/api/delivery/v1/missing")).ShouldBe(HttpStatusCode.TooManyRequests);
+    }
+
+    // The overloads for one endpoint, which a convention over a whole mapping calls as the admin's over MapStaticAssets does,
+    // mark that endpoint alone: the page gets its policy and the coarse limit, the file neither.
+    [Fact]
+    public async Task TheOverloadsForOneEndpointOfAConventionMarkThatEndpointAlone()
+    {
+        var client = await StartAsync(new Dictionary<string, string?>
+        {
+            ["FluentCms:RateLimits:PreAuth:PermitLimit"] = "2",
+            ["FluentCms:RateLimits:Delivery:PermitLimit"] = "2",
+            ["FluentCms:RateLimits:Delivery:MaxKeyLimit"] = "2",
+            ["FluentCms:RateLimits:StaticFiles:PermitLimit"] = "5",
+        });
+
+        for (var request = 0; request < 5; request++)
+        {
+            using var file = await client.GetAsync(new Uri("/things/mapped/app.css", UriKind.Relative), Token);
+            file.StatusCode.ShouldBe(HttpStatusCode.OK);
+            file.Headers.Contains("Content-Security-Policy").ShouldBeFalse();
+        }
+
+        (await StatusAsync(client, "/things/mapped/app.css")).ShouldBe(HttpStatusCode.TooManyRequests);
+        using (var page = await client.GetAsync(new Uri("/things/mapped/page", UriKind.Relative), Token))
+        {
+            page.StatusCode.ShouldBe(HttpStatusCode.OK);
+            page.Headers.GetValues("Content-Security-Policy").ShouldHaveSingleItem().ShouldBe(Policy);
+        }
+
+        (await StatusAsync(client, "/things/mapped/page")).ShouldBe(HttpStatusCode.OK);
+        (await StatusAsync(client, "/things/mapped/page")).ShouldBe(HttpStatusCode.TooManyRequests);
+    }
+
+    [Fact]
+    public void TheOverloadsForOneEndpointRefuseANullEndpointOrPolicy()
+    {
+        var endpoint = new RouteEndpointBuilder(_ => Task.CompletedTask, RoutePatternFactory.Parse("/things"), 0);
+
+        Should.Throw<ArgumentNullException>(() => ((EndpointBuilder)null!).WithFluentCmsStaticFiles()).ParamName.ShouldBe("endpoint");
+        Should.Throw<ArgumentNullException>(() => ((EndpointBuilder)null!).WithContentSecurityPolicy(_ => Policy)).ParamName.ShouldBe("endpoint");
+        Should.Throw<ArgumentNullException>(() => endpoint.WithContentSecurityPolicy(null!)).ParamName.ShouldBe("policy");
+        endpoint.WithFluentCmsStaticFiles().ShouldBeSameAs(endpoint);
+        endpoint.Metadata.ShouldContain(FluentCmsStaticFileMetadata.Instance);
     }
 
     [Fact]
@@ -179,6 +223,20 @@ public sealed class PackageSurfaceTests : IAsyncDisposable
                 things.MapGet("/", () => "page").WithContentSecurityPolicy(_ => Policy);
                 things.MapGet("/other", () => "page");
                 things.MapGet("/app.js", () => "file").WithFluentCmsStaticFiles();
+                var mapped = things.MapGroup("/mapped");
+                mapped.MapGet("/page", () => "page");
+                mapped.MapGet("/app.css", () => "file");
+                ((IEndpointConventionBuilder)mapped).Add(endpoint =>
+                {
+                    if (((RouteEndpointBuilder)endpoint).RoutePattern.RawText!.EndsWith(".css", StringComparison.Ordinal))
+                    {
+                        endpoint.WithFluentCmsStaticFiles();
+                    }
+                    else
+                    {
+                        endpoint.WithContentSecurityPolicy(_ => Policy);
+                    }
+                });
                 app.MapGet("/own", () => "own");
             });
         await _app.StartAsync(Token);

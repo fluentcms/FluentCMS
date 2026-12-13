@@ -225,9 +225,15 @@ public sealed class MediaTransferTests(MediaHost media) : IClassFixture<MediaHos
             [ids[1]] = ("error", MediaErrorCodes.TransferFileMissing),
             [ids[3]] = ("error", MediaErrorCodes.TransferFileMissing),
         });
-        (await AssetAsync(ids[0])).ShouldNotBeNull();
+        var first = (await AssetAsync(ids[0])).ShouldNotBeNull();
+        first.OwnsFile.ShouldBeTrue();
+        (await File.ReadAllBytesAsync(Path.Combine(media.StorageRoot, first.StorageKey), Token)).ShouldBe(png);
         (await AssetAsync(ids[1])).ShouldBeNull();
-        (await AssetAsync(ids[2])).ShouldNotBeNull().StorageKey.ShouldNotBe(key);
+        var keyed = (await AssetAsync(ids[2])).ShouldNotBeNull();
+        keyed.StorageKey.ShouldNotBe(key);
+        keyed.OwnsFile.ShouldBeTrue();
+        (await File.ReadAllBytesAsync(Path.Combine(media.StorageRoot, keyed.StorageKey), Token)).ShouldBe(png);
+        (await File.ReadAllBytesAsync(Path.Combine(media.StorageRoot, key), Token)).ShouldBe(png);
         (await AssetAsync(ids[3])).ShouldBeNull();
     }
 

@@ -413,6 +413,111 @@ public sealed class HostingStartTests : IAsyncDisposable
         (await reader.ReadToEndAsync(AdminHost.Token)).ShouldBe(Script);
     }
 
+    // A file of the package's build with no compressed copy is served as it is, whatever encodings the request accepts.
+    [Fact]
+    public async Task APlainFileOfThePackagesBuildIsServedAsItIs()
+    {
+        const string Script = "console.log('The admin');";
+        var client = await StartAsync(Settings(enabled: true), endpoints: [Endpoint(Package + "index.html"), Asset(Package + "app.js", Package + "app.js", Script.Length)], files: new()
+        {
+            [Package + "index.html"] = """<html><head><base href="/" /></head></html>""",
+            [Package + "app.js"] = Script,
+        });
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri("/admin/app.js", UriKind.Relative));
+        request.Headers.AcceptEncoding.ParseAdd("gzip, br");
+        using var response = await client.SendAsync(request, AdminHost.Token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        response.Content.Headers.ContentEncoding.ShouldBeEmpty();
+        response.Content.Headers.ContentType!.MediaType.ShouldBe("text/javascript");
+        response.Headers.GetValues("X-Content-Type-Options").ShouldHaveSingleItem().ShouldBe("nosniff");
+        response.Headers.Contains("Content-Security-Policy").ShouldBeFalse();
+        (await response.Content.ReadAsStringAsync(AdminHost.Token)).ShouldBe(Script);
+    }
+
+    // A compressed copy requested by its own name, as a build's manifest lists it beside the original, is sent as stored under
+    // its encoding and the original's type, and the original without Accept-Encoding is sent plain.
+    [Fact]
+    public async Task ACompressedCopyOfAFileOfThePackagesBuildRequestedByItsNameIsServedAsStored()
+    {
+        const string Script = "console.log('The admin');";
+        var brotli = Compress(Script);
+        var gzip = Gzip(Script);
+        await WriteAsync(Package + "app.js.br", brotli);
+        await WriteAsync(Package + "app.js.gz", gzip);
+        var client = await StartAsync(Settings(enabled: true), endpoints:
+        [
+            Endpoint(Package + "index.html"),
+            Asset(Package + "app.js", Package + "app.js", Script.Length),
+            Asset(Package + "app.js", Package + "app.js.br", brotli.Length, "br"),
+            Asset(Package + "app.js", Package + "app.js.gz", gzip.Length, "gzip"),
+            Asset(Package + "app.js.br", Package + "app.js.br", brotli.Length, "br"),
+            Asset(Package + "app.js.gz", Package + "app.js.gz", gzip.Length, "gzip"),
+        ], files: new()
+        {
+            [Package + "index.html"] = """<html><head><base href="/" /></head></html>""",
+            [Package + "app.js"] = Script,
+        });
+
+        using var plain = await client.GetAsync(new Uri("/admin/app.js", UriKind.Relative), AdminHost.Token);
+        plain.StatusCode.ShouldBe(HttpStatusCode.OK);
+        plain.Content.Headers.ContentEncoding.ShouldBeEmpty();
+        (await plain.Content.ReadAsStringAsync(AdminHost.Token)).ShouldBe(Script);
+
+        foreach (var (path, encoding, stored) in new[] { ("/admin/app.js.br", "br", brotli), ("/admin/app.js.gz", "gzip", gzip) })
+        {
+            using var response = await client.GetAsync(new Uri(path, UriKind.Relative), AdminHost.Token);
+            response.StatusCode.ShouldBe(HttpStatusCode.OK, path);
+            response.Content.Headers.ContentEncoding.ShouldBe([encoding], path);
+            response.Content.Headers.ContentType!.MediaType.ShouldBe("text/javascript", path);
+            response.Headers.Contains("Content-Security-Policy").ShouldBeFalse(path);
+            (await response.Content.ReadAsByteArrayAsync(AdminHost.Token)).ShouldBe(stored, path);
+        }
+    }
+
+    // index.html and config.json are answered only at their own names, also where a compressed copy is at hand; the copies at
+    // their own names are not served, so that neither the sample configuration nor a page without its base gets out.
+    [Fact]
+    public async Task ACompressedCopyOfTheIndexOrTheConfigurationOfThePackagesBuildRequestedByItsNameIsNotFound()
+    {
+        const string Index = """<html><head><base href="/" /></head><body>The admin</body></html>""";
+        const string Sample = """{ "authority": "https://sample.example.com/" }""";
+        List<string> endpoints = [Endpoint(Package + "index.html"), Endpoint(Package + "config.json")];
+        foreach (var (file, content) in new[] { ("index.html", Index), ("config.json", Sample) })
+        {
+            foreach (var (extension, encoding, stored) in new[] { ("br", "br", Compress(content)), ("gz", "gzip", Gzip(content)) })
+            {
+                await WriteAsync($"{Package}{file}.{extension}", stored);
+                endpoints.Add(Asset(Package + file, $"{Package}{file}.{extension}", stored.Length, encoding));
+                endpoints.Add(Asset($"{Package}{file}.{extension}", $"{Package}{file}.{extension}", stored.Length, encoding));
+            }
+        }
+
+        var client = await StartAsync(Settings(enabled: true), endpoints: [.. endpoints], files: new()
+        {
+            [Package + "index.html"] = Index,
+            [Package + "config.json"] = Sample,
+        });
+
+        foreach (var path in new[] { "/admin/index.html.br", "/admin/index.html.gz", "/admin/config.json.br", "/admin/config.json.gz" })
+        {
+            using var missing = await client.GetAsync(new Uri(path, UriKind.Relative), AdminHost.Token);
+            missing.StatusCode.ShouldBe(HttpStatusCode.NotFound, path);
+        }
+
+        foreach (var path in new[] { "/admin/index.html", "/admin/config.json" })
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(path, UriKind.Relative));
+            request.Headers.AcceptEncoding.ParseAdd("gzip, br");
+            using var response = await client.SendAsync(request, AdminHost.Token);
+            response.StatusCode.ShouldBe(HttpStatusCode.OK, path);
+            response.Content.Headers.ContentEncoding.ShouldBeEmpty(path);
+            response.Headers.CacheControl?.NoStore.ShouldBe(true, path);
+            (await response.Content.ReadAsStringAsync(AdminHost.Token)).ShouldNotContain("sample.example.com", Case.Sensitive, path);
+        }
+    }
+
     public async ValueTask DisposeAsync()
     {
         await StopAsync();
@@ -505,6 +610,17 @@ public sealed class HostingStartTests : IAsyncDisposable
     private static string BrotliEndpoint(string file, int length) =>
         $$"""{ "Route": "{{file}}", "AssetFile": "{{file}}.br", "Selectors": [{ "Name": "Content-Encoding", "Value": "br", "Quality": "0.5" }], "ResponseHeaders": [{ "Name": "Content-Encoding", "Value": "br" }, { "Name": "ETag", "Value": "\"{{file}}.br\"" }, { "Name": "Content-Length", "Value": "{{length}}" }, { "Name": "Last-Modified", "Value": "Mon, 07 Dec 2026 00:00:00 GMT" }, { "Name": "Vary", "Value": "Accept-Encoding" }], "EndpointProperties": [{ "Name": "original-resource", "Value": "\"{{file}}\"" }] }""";
 
+    // An endpoint as a build's manifest lists it, with the file's type: the original, a compressed copy content negotiation
+    // picks at the original's route, or a compressed copy at a route of its own, which no selector guards.
+    private static string Asset(string route, string file, int length, string? encoding = null)
+    {
+        var negotiated = encoding is not null && route != file;
+        var selectors = negotiated ? $$"""[{ "Name": "Content-Encoding", "Value": "{{encoding}}", "Quality": "0.5" }]""" : "[]";
+        var contentEncoding = encoding is null ? "" : $$"""{ "Name": "Content-Encoding", "Value": "{{encoding}}" }, """;
+        var properties = negotiated ? $$"""[{ "Name": "original-resource", "Value": "\"{{route}}\"" }]""" : "[]";
+        return $$"""{ "Route": "{{route}}", "AssetFile": "{{file}}", "Selectors": {{selectors}}, "ResponseHeaders": [{{contentEncoding}}{ "Name": "Content-Length", "Value": "{{length}}" }, { "Name": "Content-Type", "Value": "text/javascript" }, { "Name": "ETag", "Value": "\"{{file}}\"" }, { "Name": "Last-Modified", "Value": "Mon, 07 Dec 2026 00:00:00 GMT" }, { "Name": "Vary", "Value": "Accept-Encoding" }], "EndpointProperties": {{properties}} }""";
+    }
+
     private static byte[] Compress(string text)
     {
         using var stream = new MemoryStream();
@@ -514,6 +630,24 @@ public sealed class HostingStartTests : IAsyncDisposable
         }
 
         return stream.ToArray();
+    }
+
+    private static byte[] Gzip(string text)
+    {
+        using var stream = new MemoryStream();
+        using (var gzip = new GZipStream(stream, CompressionLevel.Optimal))
+        {
+            gzip.Write(Encoding.UTF8.GetBytes(text));
+        }
+
+        return stream.ToArray();
+    }
+
+    private async Task WriteAsync(string name, byte[] content)
+    {
+        var path = Path.Combine(_directory.FullName, "wwwroot", name);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        await File.WriteAllBytesAsync(path, content, AdminHost.Token);
     }
 
     private static List<FluentCmsConfigurationException> Refusals(Exception exception) => exception switch
