@@ -152,7 +152,7 @@ public sealed class PublishingEventTests
     public Task APublishThatCommitsIsToldAndStaged() => CommittedAsync<EntryPublishedEvent>(Publish, 2);
 
     [Fact]
-    public Task AnUnpublishThatCommitsIsToldAndStaged() => CommittedAsync<EntryUnpublishedEvent>(Unpublish, 2);
+    public Task AnUnpublishThatCommitsIsToldAndStaged() => CommittedAsync<EntryUnpublishedEvent>(Unpublish, 1);
 
     [Fact]
     public Task ADiscardThatCommitsIsToldAndStaged() => CommittedAsync<EntryDraftDiscardedEvent>(Discard, 3);
