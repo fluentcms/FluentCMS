@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using AngleSharp.Dom;
 using Bunit;
 using FluentCMS.Admin.Fields;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Components;
 using Shouldly;
 using Xunit;
@@ -38,6 +39,7 @@ public sealed partial class NestedFieldTests : ContentFormTestContext
         var app = Load($"content/page/{id:D}");
         app.WaitForAssertion(() => Titles(app).ShouldBe(["Hero 1: Welcome"]));
 
+        app.Settle();
         AddMenuItem(app, "Quote").Click();
         app.WaitForAssertion(() => Titles(app).ShouldBe(["Hero 1: Welcome", "Quote 2"]));
         Items(app)[1].QuerySelector("textarea")!.Input("Less is more");
@@ -59,10 +61,12 @@ public sealed partial class NestedFieldTests : ContentFormTestContext
         var app = Load("content/page/new");
         app.WaitForAssertion(() => AddMenu(app).ShouldBe(["Hero", "Quote", "Section"]));
 
+        app.Settle();
         AddMenuItem(app, "Section").Click();
         app.WaitForAssertion(() => Titles(app).ShouldBe(["Section 1"]));
         var cards = Cluster(FrameOf(Items(app)[0], "Cards"));
         cards.QuerySelectorAll(".fl-menu").ShouldBeEmpty();
+        app.Settle();
         cards.QuerySelectorAll("button").Single(button => button.TextContent.Trim() == "Add Card").Click();
 
         app.WaitForAssertion(() => Items(FrameOf(Items(app)[0], "Cards")).Count.ShouldBe(1));
@@ -76,8 +80,10 @@ public sealed partial class NestedFieldTests : ContentFormTestContext
         var app = Load($"content/page/{id:D}");
         app.WaitForAssertion(() => Titles(app).Count.ShouldBe(3));
 
+        app.Settle();
         Sections(app).QuerySelector("button[aria-label='Move Hero 1 down']")!.Click();
         app.WaitForAssertion(() => Headings(app).ShouldBe(["B", "A", "C"]));
+        app.Settle();
         Press(Items(app)[2], "Move up");
         app.WaitForAssertion(() => Headings(app).ShouldBe(["B", "C", "A"]));
         Items(app)[0].QuerySelector("input")!.Input("Bee");
@@ -117,6 +123,7 @@ public sealed partial class NestedFieldTests : ContentFormTestContext
         var app = Load($"content/page/{id:D}");
         app.WaitForAssertion(() => Titles(app).ShouldBe(["Section 1: Team"]));
 
+        app.Settle();
         Press(Items(app)[0], "Duplicate");
         app.WaitForAssertion(() => Titles(app).ShouldBe(["Section 1: Team", "Section 2: Team"]));
         Save(app);
@@ -141,8 +148,10 @@ public sealed partial class NestedFieldTests : ContentFormTestContext
         var app = Load($"content/page/{id:D}");
         app.WaitForAssertion(() => Sections(app).QuerySelector(".fl-field__help")!.TextContent.ShouldBe(Text("Content.Nested.None")));
 
+        app.Settle();
         AddMenuItem(app, "Hero").Click();
         app.WaitForAssertion(() => Titles(app).ShouldBe(["Hero 1"]));
+        app.Settle();
         Press(Items(app)[0], "Remove");
         app.WaitForAssertion(() => Sections(app).QuerySelector("ol").ShouldBeNull());
         Save(app);
@@ -184,6 +193,7 @@ public sealed partial class NestedFieldTests : ContentFormTestContext
         var id = Page(Hero("aaaaaaaaaaaa", "A"), section);
         var app = Load($"content/page/{id:D}");
         app.WaitForAssertion(() => Titles(app).Count.ShouldBe(2));
+        app.Settle();
         Cluster(Sections(app)).QuerySelectorAll("button").Single(button => button.TextContent.Trim() == "Collapse all").Click();
         app.WaitForAssertion(() => Items(app).ShouldAllBe(item => item.QuerySelector(".admin-fields") == null));
         Content.NextWrite = _ => FakeContent.Invalid(("sections[1].cards[0].link.label", "The label is too short."), ("sections[1].id", "The block id is used twice."));
@@ -192,8 +202,8 @@ public sealed partial class NestedFieldTests : ContentFormTestContext
 
         app.WaitForAssertion(() => Items(app)[1].QuerySelector(".admin-fields").ShouldNotBeNull());
         Items(app)[0].QuerySelector(".admin-fields").ShouldBeNull();
-        var label = app.FindComponents<TextFieldEditor>().Single(editor => editor.Instance.Field.Name == "label");
-        label.Instance.Errors.ShouldHaveSingleItem().Path.ShouldBe("label");
+        var label = OnRenderer(() => app.FindComponents<TextFieldEditor>().Single(editor => editor.Instance.Field.Name == "label"));
+        OnRenderer(() => label.Instance.Errors).ShouldHaveSingleItem().Path.ShouldBe("label");
         label.Find(".fl-field__error").TextContent.ShouldContain("The label is too short.");
         Items(app)[1].QuerySelector(".admin-fields > .fl-field__error")!.TextContent.ShouldContain("The block id is used twice.");
     }
@@ -206,17 +216,20 @@ public sealed partial class NestedFieldTests : ContentFormTestContext
         var seo = app.Find(".fl-disclosure--bordered");
         seo.QuerySelector(".fl-disclosure__label")!.TextContent.Trim().ShouldBe("Seo");
         seo.QuerySelector("input")!.Input("Home");
-        var fold = app.FindComponents<FlDisclosure>().Single(found => found.Instance.Bordered);
+        var fold = OnRenderer(() => app.FindComponents<FlDisclosure>().Single(found => found.Instance.Bordered));
         await fold.InvokeAsync(() => fold.Instance.OpenChanged.InvokeAsync(false));
         app.WaitForAssertion(() => app.Find(".fl-disclosure--bordered").QuerySelector("input").ShouldBeNull());
 
+        app.Settle();
         AddButton(Links(app), "Add Link").Click();
         app.WaitForAssertion(() => Items(Links(app)).Count.ShouldBe(1));
         Items(Links(app))[0].QuerySelector("input")!.Input("First");
+        app.Settle();
         AddButton(Links(app), "Add Link").Click();
         app.WaitForAssertion(() => Items(Links(app)).Count.ShouldBe(2));
         Items(Links(app))[1].QuerySelector("input")!.Input("Second");
         MenuItemsOf(Items(Links(app))[1]).ShouldBe(["Move Link 2 up", "Move Link 2 down", "Remove Link 2"]);
+        app.Settle();
         Press(Items(Links(app))[1], "Move up");
         app.WaitForAssertion(() => Items(Links(app))[0].QuerySelector(".fl-disclosure__label")!.TextContent.Trim().ShouldBe("Link 1: Second"));
         Input(app, "title").Input("Home");
@@ -272,10 +285,12 @@ public sealed partial class NestedFieldTests : ContentFormTestContext
             published: new JsonObject { ["title"] = "Home", ["sections"] = new JsonArray(Hero("bbbbbbbbbbbb", "Published"), Quote("cccccccccccc", "Q")) });
         var app = Load($"content/page/{id:D}");
         app.WaitForAssertion(() => Titles(app).Count.ShouldBe(1));
+        app.Settle();
         AddMenuItem(app, "Quote").Click();
         app.WaitForAssertion(() => Titles(app).Count.ShouldBe(2));
         Items(app)[0].QuerySelector("input")!.Input("Unsaved");
 
+        app.Settle();
         MenuItem(app, "Discard changes").Click();
         Answer(app, "Discard the changes?", "Discard changes");
 
@@ -298,13 +313,16 @@ public sealed partial class NestedFieldTests : ContentFormTestContext
             published: new JsonObject { ["title"] = "Home", ["sections"] = new JsonArray(Hero("aaaaaaaaaaaa", "A"), Hero("bbbbbbbbbbbb", "B")) });
         var app = Load($"content/page/{id:D}");
         app.WaitForAssertion(() => Titles(app).Count.ShouldBe(2));
+        app.Settle();
         Press(Items(app)[1], "Move up");
         app.WaitForAssertion(() => Headings(app).ShouldBe(["B", "A"]));
 
+        app.Settle();
         MenuItem(app, "Discard changes").Click();
         Answer(app, "Discard the changes?", "Discard changes");
 
         app.WaitForAssertion(() => Headings(app).ShouldBe(["A", "B"]));
+        app.Settle();
         Press(Items(app)[0], "Remove");
         app.WaitForAssertion(() => Headings(app).ShouldBe(["B"]));
         Save(app);
@@ -349,11 +367,13 @@ public sealed partial class NestedFieldTests : ContentFormTestContext
         Save(app);
         app.WaitForAssertion(() => Items(app)[1].TextContent.ShouldContain("Too plain."));
 
+        app.Settle();
         Press(Items(app)[1], "Move up");
 
         app.WaitForAssertion(() => Headings(app).ShouldBe(["B", "A"]));
         Items(app)[0].TextContent.ShouldContain("Too plain.");
         Items(app)[1].TextContent.ShouldNotContain("Too plain.");
+        app.Settle();
         Press(Items(app)[0], "Remove");
         app.WaitForAssertion(() => Headings(app).ShouldBe(["A"]));
         Items(app)[0].TextContent.ShouldNotContain("Too plain.");
@@ -374,17 +394,17 @@ public sealed partial class NestedFieldTests : ContentFormTestContext
         var id = Page(section);
         var app = Load($"content/page/{id:D}");
         app.WaitForAssertion(() => Titles(app).Count.ShouldBe(1));
-        var cards = app.FindComponents<FlDisclosure>().Where(found => !found.Instance.Bordered).ToList();
+        var cards = OnRenderer(() => app.FindComponents<FlDisclosure>().Where(found => !found.Instance.Bordered).ToList());
         var first = cards.Single(found => found.Find(".fl-disclosure__label").TextContent.Trim().StartsWith("Card 1", StringComparison.Ordinal));
         first.InvokeAsync(() => first.Instance.OpenChanged.InvokeAsync(false));
         app.WaitForAssertion(() => Items(FrameOf(Items(app)[0], "Cards"))[0].QuerySelector(".fl-disclosure__content input").ShouldBeNull());
-        var two = app.FindComponents<TextFieldEditor>().Single(editor => editor.Instance.Value?.GetValue<string>() == "Two").Instance;
+        var two = OnRenderer(() => app.FindComponents<TextFieldEditor>().Single(editor => editor.Instance.Value?.GetValue<string>() == "Two").Instance);
 
         Items(app)[0].QuerySelector("input")!.Input("Team and friends");
 
         app.WaitForAssertion(() => Titles(app).ShouldBe(["Section 1: Team and friends"]));
         Items(FrameOf(Items(app)[0], "Cards"))[0].QuerySelector(".fl-disclosure__content input").ShouldBeNull();
-        app.FindComponents<TextFieldEditor>().Single(editor => editor.Instance.Value?.GetValue<string>() == "Two").Instance.ShouldBeSameAs(two);
+        OnRenderer(() => app.FindComponents<TextFieldEditor>().Single(editor => editor.Instance.Value?.GetValue<string>() == "Two").Instance).ShouldBeSameAs(two);
         Save(app);
         app.WaitForAssertion(() => Content.Writes.ShouldHaveSingleItem());
         Content.Writes[0].Body["sections"]![0]!["cards"]!.ToJsonString().ShouldBe(section["cards"]!.ToJsonString());
@@ -403,10 +423,13 @@ public sealed partial class NestedFieldTests : ContentFormTestContext
         var id = Page(Section("sectionAAAAA", "A", "cardA0000001", "cardA0000002"), Section("sectionBBBBB", "B", "cardB0000001"));
         var app = Load($"content/page/{id:D}");
         app.WaitForAssertion(() => Titles(app).Count.ShouldBe(2));
+        app.Settle();
         Press(Items(app)[1], "Move up");
         app.WaitForAssertion(() => Titles(app).ShouldBe(["Section 1: B", "Section 2: A"]));
+        app.Settle();
         Press(Items(FrameOf(Items(app)[1], "Cards"))[1], "Move up");
         app.WaitForAssertion(() => Items(FrameOf(Items(app)[1], "Cards"))[0].QuerySelector(".fl-disclosure__label")!.TextContent.Trim().ShouldBe("Card 1: cardA0000002"));
+        app.Settle();
         Press(Items(FrameOf(Items(app)[0], "Cards"))[0], "Duplicate");
         app.WaitForAssertion(() => Items(FrameOf(Items(app)[0], "Cards")).Count.ShouldBe(2));
         Save(app);
@@ -435,6 +458,7 @@ public sealed partial class NestedFieldTests : ContentFormTestContext
         app.WaitForAssertion(() => Titles(app).Count.ShouldBe(2));
         Items(app)[1].QuerySelectorAll("label").Select(label => label.TextContent.Trim()).ShouldNotContain("Secret");
         app.FindComponents<ReadOnlyFieldView>().ShouldNotBeEmpty();
+        app.Settle();
         Press(Items(app)[1], "Move up");
         app.WaitForAssertion(() => Titles(app)[0].ShouldStartWith("Secretive 1"));
         Items(app)[0].QuerySelector("input")!.Input("H2");
@@ -473,15 +497,18 @@ public sealed partial class NestedFieldTests : ContentFormTestContext
         Content.AddVersion(id, 2, new JsonObject { ["title"] = "Home", ["sections"] = new JsonArray(Hero("aaaaaaaaaaaa", "A"), Hero("bbbbbbbbbbbb", "B")) });
         var app = Load($"content/page/{id:D}");
         app.WaitForAssertion(() => Titles(app).Count.ShouldBe(2));
+        app.Settle();
         Press(Items(app)[1], "Move up");
         app.WaitForAssertion(() => Headings(app).ShouldBe(["B", "A"]));
 
         app.WaitForAssertion(() => MenuItem(app, "Version history"));
+        app.Settle();
         MenuItem(app, "Version history").Click();
-        var panel = app.FindComponents<FlDrawer>().Single(drawer => drawer.Instance.Title == "Version history");
+        var panel = OnRenderer(() => app.FindComponents<FlDrawer>().Single(drawer => drawer.Instance.Title == "Version history"));
         panel.WaitForAssertion(() => panel.FindAll("tbody tr").Count.ShouldBe(2));
+        panel.Settle();
         panel.FindAll("tbody tr")[1].QuerySelector("button")!.Click();
-        app.WaitForAssertion(() => Dialog(app, "Restore Version 1?").Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "Restore Version 1?").Instance.Open).ShouldBeTrue());
         Answer(app, "Restore Version 1?", "Restore Version 1");
 
         app.WaitForAssertion(() => Headings(app).ShouldBe(["A", "B"]));
@@ -507,12 +534,14 @@ public sealed partial class NestedFieldTests : ContentFormTestContext
         var id = Page(Hero("aaaaaaaaaaaa", "Hello"), Quote("bbbbbbbbbbbb", "Q"));
         var app = Load($"content/page/{id:D}?locale=fr");
         app.WaitForAssertion(() => AddMenu(app).ShouldNotBeEmpty());
+        app.Settle();
         AddMenuItem(app, "Hero").Click();
         app.WaitForAssertion(() => Titles(app).ShouldBe(["Hero 1"]));
         var copy = Text("Content.Form.CopyFrom", "English");
+        app.Settle();
         app.Find(".fl-app-shell__page > .fl-alert--info").QuerySelectorAll("button").Single(button => button.TextContent.Trim() == copy).Click();
         var question = Text("Content.Form.Copy.Title");
-        app.WaitForAssertion(() => Dialog(app, question).Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, question).Instance.Open).ShouldBeTrue());
         Answer(app, question, Text("Content.Form.Copy.Confirm", "English"));
 
         app.WaitForAssertion(() => Titles(app).ShouldBe(["Hero 1: Hello", "Quote 2: Q"]));

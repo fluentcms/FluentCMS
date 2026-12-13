@@ -92,12 +92,12 @@ public sealed class FieldActionFormTests : ContentFormTestContext
         Open(app, "title");
         app.WaitForAssertion(() => Items(app, "title").ShouldBe(["Shout"]));
         loader.Loads.ShouldBe(1);
-        Form(app).HasUnsavedChanges.ShouldBeFalse();
+        OnRenderer(() => Form(app).HasUnsavedChanges).ShouldBeFalse();
 
         Run(app, "title", "Shout");
 
         app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("GREAT"));
-        Form(app).HasUnsavedChanges.ShouldBeTrue();
+        OnRenderer(() => Form(app).HasUnsavedChanges).ShouldBeTrue();
         app.WaitForAssertion(() => Toasts(app).ShouldContain(Text("Content.FieldActions.Changed", "Shout", "Title")));
         Content.Writes.ShouldBeEmpty();
 
@@ -117,20 +117,20 @@ public sealed class FieldActionFormTests : ContentFormTestContext
         app.WaitForAssertion(() => Items(app, "title").ShouldBe(["Clear"]));
 
         Run(app, "title", "Clear");
-        app.WaitForAssertion(() => Dialog(app, "Clear").Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "Clear").Instance.Open).ShouldBeTrue());
         Dialog(app, "Clear").Find("p").TextContent.ShouldBe("Clear title?");
         Answer(app, "Clear", Text("Content.FieldActions.Cancel"));
 
-        app.WaitForAssertion(() => app.FindComponents<FlDialog>().ShouldNotContain(found => found.Instance.Open));
+        app.WaitForAssertion(() => OnRenderer(() => app.FindComponents<FlDialog>().Any(found => found.Instance.Open)).ShouldBeFalse());
         Input(app, "title").GetAttribute("value").ShouldBe("great");
-        Form(app).HasUnsavedChanges.ShouldBeFalse();
+        OnRenderer(() => Form(app).HasUnsavedChanges).ShouldBeFalse();
 
         Run(app, "title", "Clear");
-        app.WaitForAssertion(() => Dialog(app, "Clear").Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "Clear").Instance.Open).ShouldBeTrue());
         Answer(app, "Clear", "Clear");
 
         app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBeNullOrEmpty());
-        Form(app).HasUnsavedChanges.ShouldBeTrue();
+        OnRenderer(() => Form(app).HasUnsavedChanges).ShouldBeTrue();
     }
 
     // The "…" of a label says the item asks first; the texts about what the action did name it without.
@@ -159,7 +159,7 @@ public sealed class FieldActionFormTests : ContentFormTestContext
 
         app.WaitForAssertion(() => Toasts(app).ShouldContain(Text(said)));
         Input(app, "title").GetAttribute("value").ShouldBe("great");
-        Form(app).HasUnsavedChanges.ShouldBeFalse();
+        OnRenderer(() => Form(app).HasUnsavedChanges).ShouldBeFalse();
     }
 
     [Fact]
@@ -225,7 +225,7 @@ public sealed class FieldActionFormTests : ContentFormTestContext
         app.Settle();
         Toasts(app).ShouldNotContain(text => text.StartsWith("Held changed", StringComparison.Ordinal));
         Input(app, "title").GetAttribute("value").ShouldBe("poor");
-        Form(app).HasUnsavedChanges.ShouldBeFalse();
+        OnRenderer(() => Form(app).HasUnsavedChanges).ShouldBeFalse();
     }
 
     // An action that throws ObjectDisposedException once its menu went with the entry was stopped, not failed.
@@ -261,7 +261,7 @@ public sealed class FieldActionFormTests : ContentFormTestContext
         app.WaitForAssertion(() => Navigation.Uri.ShouldBe($"http://localhost/content/review/{review:D}?locale=fr"));
         app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("ailleurs"));
         Input(app, "body").GetAttribute("value").ShouldBe("Un bel endroit.");
-        Form(app).HasUnsavedChanges.ShouldBeTrue();
+        OnRenderer(() => Form(app).HasUnsavedChanges).ShouldBeTrue();
         ElsewhereFieldAction.InSidePanel[review].ShouldBeFalse();
         Content.Writes.ShouldBeEmpty();
 
@@ -278,7 +278,7 @@ public sealed class FieldActionFormTests : ContentFormTestContext
         Input(app, "body").Input("Mine");
 
         RunElsewhere(app);
-        app.WaitForAssertion(() => Dialog(app, Text("Content.Form.Leave.Title")).Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, Text("Content.Form.Leave.Title")).Instance.Open).ShouldBeTrue());
         Answer(app, Text("Content.Form.Leave.Title"), Text("Content.Form.Leave.Cancel"));
 
         app.WaitForAssertion(() => Toasts(app).ShouldContain(Text("Content.FieldActions.Stayed", "Elsewhere", "fr")));
@@ -361,7 +361,7 @@ public sealed class FieldActionFormTests : ContentFormTestContext
         return app;
     }
 
-    private static void RunElsewhere(IRenderedComponent<AdminApp> app)
+    private void RunElsewhere(IRenderedComponent<AdminApp> app)
     {
         Open(app, "title");
         app.WaitForAssertion(() => Items(app, "title").ShouldBe(["Elsewhere"]));
@@ -371,11 +371,12 @@ public sealed class FieldActionFormTests : ContentFormTestContext
     private static ContentForm Form(IRenderedComponent<AdminApp> app) => app.FindComponent<ContentForm>().Instance;
 
     // The fields with a menu of actions, by name.
-    private static string[] Menus(IRenderedComponent<AdminApp> app) =>
-        [.. app.FindComponents<FieldActionMenu>().Select(menu => menu.Instance.FieldLabel.ToLowerInvariant())];
+    private string[] Menus(IRenderedComponent<AdminApp> app) =>
+        OnRenderer(() => app.FindComponents<FieldActionMenu>().Select(menu => menu.Instance.FieldLabel.ToLowerInvariant()).ToArray());
 
     private static IRenderedComponent<FieldActionMenu> Menu(IRenderedComponent<AdminApp> app, string field) =>
-        app.FindComponents<FieldActionMenu>().Single(menu => string.Equals(menu.Instance.FieldLabel, field, StringComparison.OrdinalIgnoreCase));
+        app.InvokeAsync(() => app.FindComponents<FieldActionMenu>().Single(menu => string.Equals(menu.Instance.FieldLabel, field, StringComparison.OrdinalIgnoreCase)))
+            .GetAwaiter().GetResult();
 
     // The menu's button, which opens the library's popover and reads the actions that apply.
     private static void Open(IRenderedComponent<AdminApp> app, string field)
@@ -384,8 +385,8 @@ public sealed class FieldActionFormTests : ContentFormTestContext
         _ = menu.InvokeAsync(() => menu.FindComponents<FlButton>()[0].Instance.OnClick.InvokeAsync());
     }
 
-    private static string[] Items(IRenderedComponent<AdminApp> app, string field) =>
-        [.. Menu(app, field).FindComponents<FlMenuItem>().Where(item => !item.Instance.Disabled && !item.Instance.Busy).Select(item => item.Find(".fl-menu__text").TextContent.Trim())];
+    private string[] Items(IRenderedComponent<AdminApp> app, string field) => OnRenderer(() =>
+        Menu(app, field).FindComponents<FlMenuItem>().Where(item => !item.Instance.Disabled && !item.Instance.Busy).Select(item => item.Find(".fl-menu__text").TextContent.Trim()).ToArray());
 
     private static void Run(IRenderedComponent<AdminApp> app, string field, string label)
     {

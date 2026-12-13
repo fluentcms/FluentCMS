@@ -7,6 +7,7 @@ using FluentCMS.Admin.Editor;
 using FluentCMS.Admin.Forms;
 using FluentCMS.Admin.Interop;
 using FluentCMS.Admin.Shell;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Admin.Tests.Authentication;
 using FluentCMS.Admin.Tests.Shell;
 using FluentCMS.Components;
@@ -269,6 +270,7 @@ public sealed class ContentFormBehaviourTests : ContentFormTestContext
         var (compare, title) = OnRenderer(this, () => (ComparisonOf(app), TitleChoice(app)));
         OnRenderer(this, () => title.Instance.Value).ShouldBe("mine");
         await app.InvokeAsync(() => title.Instance.ValueChanged.InvokeAsync("theirs"));
+        app.Settle();
         compare.FindAll("button").Single(button => button.TextContent.Trim() == "Save the chosen values").Click();
 
         app.WaitForAssertion(() => Content.Writes.Count.ShouldBe(2));
@@ -291,6 +293,7 @@ public sealed class ContentFormBehaviourTests : ContentFormTestContext
         var (compare, title) = OnRenderer(this, () => (ComparisonOf(app), TitleChoice(app)));
         await app.InvokeAsync(() => title.Instance.ValueChanged.InvokeAsync("mine"));
         Content.NextWrite = _ => FakeContent.Invalid(("title", "Refused."));
+        app.Settle();
         compare.FindAll("button").Single(button => button.TextContent.Trim() == "Save the chosen values").Click();
 
         app.WaitForAssertion(() => Content.Writes.Count.ShouldBe(2));

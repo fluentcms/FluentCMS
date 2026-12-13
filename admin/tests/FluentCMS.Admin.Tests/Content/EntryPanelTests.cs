@@ -6,6 +6,7 @@ using FluentCMS.Admin.Editor;
 using FluentCMS.Admin.Interop;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Plugins.Sample;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -38,7 +39,7 @@ public sealed class EntryPanelTests : ContentFormTestContext
         var lists = ListReads();
         Close(app);
 
-        app.WaitForAssertion(() => Drawer(app).Instance.Open.ShouldBeFalse());
+        app.WaitForAssertion(() => OnRenderer(() => Drawer(app).Instance.Open).ShouldBeFalse());
         app.WaitForAssertion(() => ListReads().ShouldBeGreaterThan(lists));
     }
 
@@ -79,16 +80,16 @@ public sealed class EntryPanelTests : ContentFormTestContext
         Input(app, "title").Input("Changed");
 
         Close(app);
-        app.WaitForAssertion(() => Dialog(app, "Close with unsaved changes?").Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "Close with unsaved changes?").Instance.Open).ShouldBeTrue());
         Answer(app, "Close with unsaved changes?", "Keep editing");
-        app.WaitForAssertion(() => Drawer(app).Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => Drawer(app).Instance.Open).ShouldBeTrue());
         Input(app, "title").GetAttribute("value").ShouldBe("Changed");
 
         Close(app);
-        app.WaitForAssertion(() => Dialog(app, "Close with unsaved changes?").Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "Close with unsaved changes?").Instance.Open).ShouldBeTrue());
         Answer(app, "Close with unsaved changes?", "Close without saving");
 
-        app.WaitForAssertion(() => Drawer(app).Instance.Open.ShouldBeFalse());
+        app.WaitForAssertion(() => OnRenderer(() => Drawer(app).Instance.Open).ShouldBeFalse());
         Content.Writes.ShouldBeEmpty();
     }
 
@@ -106,7 +107,7 @@ public sealed class EntryPanelTests : ContentFormTestContext
 
         app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("Other"));
         await Task.Delay(DocumentInterop.DialogFocusDelay * 3, Xunit.TestContext.Current.CancellationToken);
-        Drawer(app).Instance.Open.ShouldBeTrue();
+        OnRenderer(() => Drawer(app).Instance.Open).ShouldBeTrue();
         app.Find("dialog#entry-panel .fl-drawer__title").TextContent.ShouldBe("Other");
     }
 
@@ -121,9 +122,9 @@ public sealed class EntryPanelTests : ContentFormTestContext
         Management.HoldPath = path => path.EndsWith($"content/article/{id:D}?fallback=none", StringComparison.Ordinal) ? held.Task : null;
         FootButton(app, "Save").Click();
         Close(app);
-        app.WaitForAssertion(() => Dialog(app, "Close with unsaved changes?").Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "Close with unsaved changes?").Instance.Open).ShouldBeTrue());
         Answer(app, "Close with unsaved changes?", "Close without saving");
-        app.WaitForAssertion(() => Drawer(app).Instance.Open.ShouldBeFalse());
+        app.WaitForAssertion(() => OnRenderer(() => Drawer(app).Instance.Open).ShouldBeFalse());
         var lists = ListReads();
 
         held.SetResult();
@@ -135,7 +136,9 @@ public sealed class EntryPanelTests : ContentFormTestContext
     private IRenderedComponent<AdminApp> Open(string title)
     {
         var app = Load("content/article");
-        app.WaitForAssertion(() => app.Find($"button[aria-label='Open {title} in a side panel']").Click());
+        app.WaitForAssertion(() => app.Find($"button[aria-label='Open {title} in a side panel']"));
+        app.Settle();
+        app.Find($"button[aria-label='Open {title} in a side panel']").Click();
         app.WaitForAssertion(() => Input(app, "title"));
         return app;
     }
@@ -172,7 +175,9 @@ public sealed class RelationPanelTests : RelationTesting
         StartShell();
         var editor = Editor(Relation("author", "author"));
 
-        editor.WaitForAssertion(() => Button(editor.Find(".fl-cluster"), "New Author").Click());
+        editor.WaitForAssertion(() => Button(editor.Find(".fl-cluster"), "New Author"));
+        editor.Settle();
+        Button(editor.Find(".fl-cluster"), "New Author").Click();
         WaitForPanel(editor);
         editor.Find("dialog.fl-drawer .fl-drawer__title").TextContent.ShouldBe("Author: new entry");
         editor.Find("dialog.fl-drawer input").Input("Marco Rossi");
@@ -198,7 +203,7 @@ public sealed class RelationPanelTests : RelationTesting
         var create = App.FindComponents<FlButton>().Single(button => button.Find("button").TextContent.Trim() == "New Tag");
         await App.InvokeAsync(() => create.Instance.OnClick.InvokeAsync());
 
-        App.WaitForAssertion(() => App.FindComponents<FlDialog>().Single(dialog => dialog.Find("dialog").Id == "relation-picker").Instance.Open.ShouldBeFalse());
+        App.WaitForAssertion(() => OnRenderer(() => App.FindComponents<FlDialog>().Single(dialog => dialog.Find("dialog").Id == "relation-picker").Instance.Open).ShouldBeFalse());
         WaitForPanel(editor);
         editor.Find("dialog.fl-drawer input").Input("news");
         await SaveInPanel(editor);
@@ -213,7 +218,9 @@ public sealed class RelationPanelTests : RelationTesting
         StartShell();
         var editor = Editor(Relation("author", "author"));
 
-        editor.WaitForAssertion(() => Button(editor.Find(".fl-cluster"), "Choose an entry").Click());
+        editor.WaitForAssertion(() => Button(editor.Find(".fl-cluster"), "Choose an entry"));
+        editor.Settle();
+        Button(editor.Find(".fl-cluster"), "Choose an entry").Click();
         App.WaitForAssertion(() => Picker.TextContent.ShouldContain("No entries yet."));
 
         editor.FindAll("button").ShouldNotContain(button => button.TextContent.Trim() == "New Author");
@@ -227,7 +234,9 @@ public sealed class RelationPanelTests : RelationTesting
         StartShell();
         var editor = Editor(Relation("author", "author"), JsonValue.Create(id.ToString("D")));
 
-        editor.WaitForAssertion(() => editor.FindAll("button").First(button => button.TextContent.Trim() == "Jonas Weber, open in a side panel").Click());
+        editor.WaitForAssertion(() => editor.FindAll("button").First(button => button.TextContent.Trim() == "Jonas Weber, open in a side panel").ShouldNotBeNull());
+        editor.Settle();
+        editor.FindAll("button").First(button => button.TextContent.Trim() == "Jonas Weber, open in a side panel").Click();
         WaitForPanel(editor);
 
         editor.Find("dialog.fl-drawer .fl-drawer__title").TextContent.ShouldBe("Jonas Weber");
@@ -247,7 +256,9 @@ public sealed class RelationPanelTests : RelationTesting
         StartShell();
         var editor = Editor(Relation("author", "author"), JsonValue.Create(id.ToString("D")));
 
-        editor.WaitForAssertion(() => editor.FindAll("button").First(button => button.TextContent.Trim() == "Jonas Weber, open in a side panel").Click());
+        editor.WaitForAssertion(() => editor.FindAll("button").First(button => button.TextContent.Trim() == "Jonas Weber, open in a side panel").ShouldNotBeNull());
+        editor.Settle();
+        editor.FindAll("button").First(button => button.TextContent.Trim() == "Jonas Weber, open in a side panel").Click();
         WaitForPanel(editor);
 
         var panel = editor.Find("dialog.fl-drawer").Id;
@@ -260,7 +271,7 @@ public sealed class RelationPanelTests : RelationTesting
 
         await editor.InvokeAsync(() =>
             editor.FindComponents<FlButton>().Last(button => button.FindAll("button") is [var element, ..] && element.TextContent.Trim() == "Unpublish").Instance.OnClick.InvokeAsync());
-        editor.WaitForAssertion(() => editor.FindComponents<FlDialog>().Single(dialog => dialog.Instance.Title == "Unpublish this entry?").Instance.Open.ShouldBeTrue());
+        editor.WaitForAssertion(() => OnRenderer(() => editor.FindComponents<FlDialog>().Single(dialog => dialog.Instance.Title == "Unpublish this entry?").Instance.Open).ShouldBeTrue());
     }
 
     // A field action that answers a value for another locale would move the page under the panel there, so the panel
@@ -287,7 +298,9 @@ public sealed class RelationPanelTests : RelationTesting
         var navigation = Services.GetRequiredService<NavigationManager>();
         var address = navigation.Uri;
         var editor = Editor(Relation("author", "author"), JsonValue.Create(id.ToString("D")));
-        editor.WaitForAssertion(() => editor.FindAll("button").First(button => button.TextContent.Trim() == "Jonas Weber, open in a side panel").Click());
+        editor.WaitForAssertion(() => editor.FindAll("button").First(button => button.TextContent.Trim() == "Jonas Weber, open in a side panel").ShouldNotBeNull());
+        editor.Settle();
+        editor.FindAll("button").First(button => button.TextContent.Trim() == "Jonas Weber, open in a side panel").Click();
         WaitForPanel(editor);
 
         var menu = editor.FindComponent<FieldActionMenu>();
@@ -351,8 +364,9 @@ public sealed class RelatedPanelTests : ContentFormTestContext
 
         Navigation.NavigateTo("not-found");
 
-        app.WaitForAssertion(() => app.FindComponents<FlDialog>().Count(dialog => dialog.Instance.Title == Leave && dialog.Instance.Open).ShouldBe(1));
-        app.FindComponents<FlDialog>().Single(dialog => dialog.Instance.Title == Leave && dialog.Instance.Open).FindAll("button").Single(button => button.TextContent.Trim() == "Leave").Click();
+        app.WaitForAssertion(() => OnRenderer(() => app.FindComponents<FlDialog>().Count(dialog => dialog.Instance.Title == Leave && dialog.Instance.Open)).ShouldBe(1));
+        app.Settle();
+        OnRenderer(() => app.FindComponents<FlDialog>().Single(dialog => dialog.Instance.Title == Leave && dialog.Instance.Open)).FindAll("button").Single(button => button.TextContent.Trim() == "Leave").Click();
 
         app.WaitForAssertion(() => Navigation.Uri.ShouldBe("http://localhost/not-found"));
         Services.GetRequiredService<FluentCMS.Admin.Forms.IFormDraftStore>().HasUnsavedForms.ShouldBeFalse();
@@ -363,7 +377,9 @@ public sealed class RelatedPanelTests : ContentFormTestContext
     {
         var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
         var app = Load($"content/article/{id:D}");
-        app.WaitForAssertion(() => app.FindAll("button").Single(button => button.TextContent.Trim() == "New Author").Click());
+        app.WaitForAssertion(() => app.FindAll("button").Single(button => button.TextContent.Trim() == "New Author").ShouldNotBeNull());
+        app.Settle();
+        app.FindAll("button").Single(button => button.TextContent.Trim() == "New Author").Click();
         app.WaitForAssertion(() => PanelInput(app));
         PanelInput(app).Input("Marco Rossi");
 
@@ -379,7 +395,9 @@ public sealed class RelatedPanelTests : ContentFormTestContext
     {
         var id = Content.Add("article", new JsonObject { ["title"] = "Hello" });
         var app = Load($"content/article/{id:D}");
-        app.WaitForAssertion(() => app.FindAll("button").Single(button => button.TextContent.Trim() == "New Author").Click());
+        app.WaitForAssertion(() => app.FindAll("button").Single(button => button.TextContent.Trim() == "New Author").ShouldNotBeNull());
+        app.Settle();
+        app.FindAll("button").Single(button => button.TextContent.Trim() == "New Author").Click();
         app.WaitForAssertion(() => PanelInput(app));
         PanelInput(app).Input("Marco Rossi");
         var held = new TaskCompletionSource();
@@ -387,7 +405,7 @@ public sealed class RelatedPanelTests : ContentFormTestContext
         _ = PanelSave(app);
         var drawer = app.FindComponents<FlDrawer>().Single(found => found.Find("dialog").Id?.StartsWith("related-panel", StringComparison.Ordinal) == true);
         await drawer.InvokeAsync(() => drawer.Instance.OpenChanged.InvokeAsync(false));
-        app.WaitForAssertion(() => Dialog(app, "Close with unsaved changes?").Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, "Close with unsaved changes?").Instance.Open).ShouldBeTrue());
         Answer(app, "Close with unsaved changes?", "Close without saving");
         app.WaitForAssertion(() => app.FindAll("dialog[id^='related-panel']").ShouldBeEmpty());
 
@@ -419,7 +437,9 @@ public sealed class RelatedPanelTests : ContentFormTestContext
 
         var app = Load($"content/article/{id:D}");
         var label = trashed ? author.ToString("D") : "Jonas Weber";
-        app.WaitForAssertion(() => app.FindAll("button").First(button => button.TextContent.Trim() == $"{label}, open in a side panel").Click());
+        app.WaitForAssertion(() => app.FindAll("button").First(button => button.TextContent.Trim() == $"{label}, open in a side panel").ShouldNotBeNull());
+        app.Settle();
+        app.FindAll("button").First(button => button.TextContent.Trim() == $"{label}, open in a side panel").Click();
         app.WaitForAssertion(() => app.Find(trashed ? "dialog[id^='related-panel'] .fl-empty-state" : "dialog[id^='related-panel'] input"), TimeSpan.FromSeconds(3));
         return app;
     }

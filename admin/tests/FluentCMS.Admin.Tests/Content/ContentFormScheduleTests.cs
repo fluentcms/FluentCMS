@@ -3,6 +3,7 @@ using AngleSharp.Dom;
 using Bunit;
 using FluentCMS.Admin.Dashboard;
 using FluentCMS.Admin.Localization;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Admin.Tests.Authentication;
 using FluentCMS.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -60,7 +61,7 @@ public sealed class ContentFormScheduleTests : ContentFormTestContext
         var write = Content.Writes.ShouldHaveSingleItem();
         (write.Method, write.Path).ShouldBe((HttpMethod.Post, $"content/post/{id:D}/schedule"));
         write.Body.ToJsonString().ShouldBe("""{"action":"publish","at":"2030-07-01T09:00:00","timeZone":"Europe/Berlin"}""");
-        app.WaitForAssertion(() => popover.Instance.Open.ShouldBeFalse());
+        app.WaitForAssertion(() => OnRenderer(() => popover.Instance.Open).ShouldBeFalse());
         Formats.Local(at).ShouldBe(new DateTime(2030, 7, 1, 9, 0, 0));
         Notices(app).ShouldBe([$"Publishes {Full(at)} Europe/Berlin · In the locale EN.", "An unpublish can be scheduled too."]);
         NoticeButtons(app).ShouldBe(["Move the publish", "Cancel the publish", "Schedule"]);
@@ -83,7 +84,7 @@ public sealed class ContentFormScheduleTests : ContentFormTestContext
         Formats.Local(at).ShouldBe(new DateTime(2030, 1, 16, 10, 0, 0));
 
         var popover = Open(app, "Move the scheduled unpublish");
-        popover.FindComponent<FlDateInput<DateTime?>>().Instance.Value.ShouldBe(new DateTime(2030, 1, 16, 10, 0, 0));
+        OnRenderer(() => popover.FindComponent<FlDateInput<DateTime?>>().Instance.Value).ShouldBe(new DateTime(2030, 1, 16, 10, 0, 0));
         popover.FindComponents<FlRadioGroup>().ShouldBeEmpty();
         Enter(popover, new DateTime(2030, 1, 16, 11, 0, 0));
         Submit(popover, "Move");
@@ -109,7 +110,7 @@ public sealed class ContentFormScheduleTests : ContentFormTestContext
 
         app.WaitForAssertion(() => popover.Find(".fl-field__error").TextContent.Trim().ShouldBe(Text("Content.Schedule.Past")));
         Content.Writes.ShouldBeEmpty();
-        popover.Instance.Open.ShouldBeTrue();
+        OnRenderer(() => popover.Instance.Open).ShouldBeTrue();
     }
 
     [Theory]
@@ -126,7 +127,7 @@ public sealed class ContentFormScheduleTests : ContentFormTestContext
 
         app.WaitForAssertion(() => popover.Find(".fl-field__error").TextContent.Trim().ShouldBe(message));
         popover.FindAll(".fl-alert--danger").ShouldBeEmpty();
-        popover.Instance.Open.ShouldBeTrue();
+        OnRenderer(() => popover.Instance.Open).ShouldBeTrue();
         Content.Scheduled(id, "publish").ShouldBeNull();
     }
 
@@ -140,7 +141,7 @@ public sealed class ContentFormScheduleTests : ContentFormTestContext
 
         var popover = Open(app, NewTitle);
 
-        popover.FindComponent<FlDateInput<DateTime?>>().Instance.Value.ShouldBe(new DateTime(2026, 11, 19, 14, 0, 0));
+        OnRenderer(() => popover.FindComponent<FlDateInput<DateTime?>>().Instance.Value).ShouldBe(new DateTime(2026, 11, 19, 14, 0, 0));
     }
 
     // At 01:30 on the night Berlin goes to summer time, the next hour, 02:00, does not exist; 03:00 is the next that does.
@@ -154,7 +155,7 @@ public sealed class ContentFormScheduleTests : ContentFormTestContext
 
         var popover = Open(app, NewTitle);
 
-        popover.FindComponent<FlDateInput<DateTime?>>().Instance.Value.ShouldBe(new DateTime(2030, 3, 31, 3, 0, 0));
+        OnRenderer(() => popover.FindComponent<FlDateInput<DateTime?>>().Instance.Value).ShouldBe(new DateTime(2030, 3, 31, 3, 0, 0));
     }
 
     // 02:30 happens twice in Berlin as summer time ends; the popover says the first, at +02:00, is used, as the server does.
@@ -201,7 +202,7 @@ public sealed class ContentFormScheduleTests : ContentFormTestContext
 
         app.WaitForAssertion(() => popover.Find(".fl-alert--danger[role=alert]").TextContent.ShouldContain("The caller may not schedule this entry."));
         popover.FindAll(".fl-field__error").ShouldBeEmpty();
-        popover.Instance.Open.ShouldBeTrue();
+        OnRenderer(() => popover.Instance.Open).ShouldBeTrue();
     }
 
     // A refusal that names nothing more than its status still says the schedule was not set.
@@ -292,11 +293,12 @@ public sealed class ContentFormScheduleTests : ContentFormTestContext
     }
 
     // The popover opens as its button's popovertarget opens it in the browser.
-    private static IRenderedComponent<FlPopover> Open(IRenderedComponent<AdminApp> app, string title)
+    private IRenderedComponent<FlPopover> Open(IRenderedComponent<AdminApp> app, string title)
     {
-        var popover = app.FindComponents<FlPopover>().Single(found => found.Instance.Title == title);
+        var popover = app.InvokeAsync(() => app.FindComponents<FlPopover>().Single(found => found.Instance.Title == title)).GetAwaiter().GetResult();
         popover.InvokeAsync(() => popover.Instance.OpenChanged.InvokeAsync(true));
-        app.WaitForAssertion(() => popover.Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => popover.Instance.Open).ShouldBeTrue());
+        app.Settle();
         return popover;
     }
 
@@ -306,8 +308,11 @@ public sealed class ContentFormScheduleTests : ContentFormTestContext
         input.InvokeAsync(() => input.Instance.ValueChanged.InvokeAsync(at));
     }
 
-    private static void Submit(IRenderedComponent<FlPopover> popover, string text) =>
+    private static void Submit(IRenderedComponent<FlPopover> popover, string text)
+    {
+        popover.Settle();
         popover.FindAll(".fl-popover__footer button").Single(button => button.TextContent.Trim() == text).Click();
+    }
 
     private static string[] Notices(IRenderedComponent<AdminApp> app) =>
         [.. app.FindAll("#card-status .fl-alert").Select(alert => Normalize(string.Join(' ', alert.QuerySelectorAll(".fl-alert__title, .fl-alert__text").Select(part => part.TextContent))))];

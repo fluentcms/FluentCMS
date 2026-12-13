@@ -3,6 +3,7 @@ using AngleSharp.Dom;
 using Bunit;
 using FluentCMS.Admin.Fields;
 using FluentCMS.Admin.Interop;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,10 +31,15 @@ public abstract class ContentFormTestContext : AdminTestContext
         Navigation.NavigateTo(route);
         var app = Render<AdminApp>();
         app.WaitForAssertion(() => app.Find("main h1"));
+        app.Settle();
         return app;
     }
 
-    protected static void Save(IRenderedComponent<AdminApp> app) => HeaderButton(app, "Save").Click();
+    protected static void Save(IRenderedComponent<AdminApp> app)
+    {
+        app.Settle();
+        HeaderButton(app, "Save").Click();
+    }
 
     protected static IElement HeaderButton(IRenderedComponent<AdminApp> app, string text) =>
         app.FindAll(".fl-page-header__actions button").Single(button => button.TextContent.Trim() == text);
@@ -53,14 +59,18 @@ public abstract class ContentFormTestContext : AdminTestContext
         app.FindAll("#card-status .fl-card__footer button").Single(button => button.TextContent.Trim() == text);
 
     protected static IRenderedComponent<FlDialog> Dialog(IRenderedComponent<AdminApp> app, string title) =>
-        app.FindComponents<FlDialog>().Where(found => found.Instance.Title == title).OrderByDescending(found => found.Instance.Open).First();
+        app.InvokeAsync(() => app.FindComponents<FlDialog>().Where(found => found.Instance.Title == title).OrderByDescending(found => found.Instance.Open).First())
+            .GetAwaiter().GetResult();
 
-    protected static void Answer(IRenderedComponent<AdminApp> app, string title, string button) =>
+    protected static void Answer(IRenderedComponent<AdminApp> app, string title, string button)
+    {
+        app.Settle();
         Dialog(app, title).FindAll("button").Single(found => found.TextContent.Trim() == button).Click();
+    }
 
     // The editor of a field, which draws the field's frame as its root.
     protected static IRenderedComponent<FieldEditorBase>? Editor(IRenderedComponent<AdminApp> app, string field) =>
-        app.FindComponents<FieldEditorBase>().SingleOrDefault(editor => editor.Instance.Field.Name == field);
+        app.InvokeAsync(() => app.FindComponents<FieldEditorBase>().SingleOrDefault(editor => editor.Instance.Field.Name == field)).GetAwaiter().GetResult();
 
     // The control of a field and its frame, as the page holds them.
     protected static IElement Control(IRenderedComponent<AdminApp> app, string field) =>

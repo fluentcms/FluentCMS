@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Bunit;
 using FluentCMS.Admin.Api;
 using FluentCMS.Admin.Fields;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Components;
 using Microsoft.AspNetCore.Components;
 using Shouldly;
@@ -26,6 +27,7 @@ public sealed class RelationFieldEditorTests : RelationTesting
         App.WaitForAssertion(() => Rows().ShouldBe(["Ada Lovelace", "Grace Hopper"]));
         Picker.QuerySelectorAll("input[type='radio']").Length.ShouldBe(2);
         Choose("Grace Hopper");
+        App.Settle();
         Button(Footer, Text("Content.Relation.Choose")).Click();
 
         editor.WaitForAssertion(() => Written!.GetValue<string>().ShouldBe(grace.ToString("D")));
@@ -43,12 +45,14 @@ public sealed class RelationFieldEditorTests : RelationTesting
         var editor = Editor(Relation("tags", "tag", multiple: true, ordered: true), Ids(third));
         editor.WaitForAssertion(() => Labels(editor).ShouldBe(["third"]));
 
+        editor.Settle();
         Button(editor.Find(".fl-field"), Text("Content.Relation.ChooseEntries")).Click();
         App.WaitForAssertion(() => Rows().Count.ShouldBe(3));
         Picker.QuerySelectorAll("input[type='checkbox']:checked").Length.ShouldBe(1);
         Choose("second");
         Choose("first");
         App.WaitForAssertion(() => Footer.QuerySelector("[role='status']")!.TextContent.ShouldBe(Text("Content.Relation.Chosen", 3)));
+        App.Settle();
         Button(Footer, Text("Content.Relation.Choose")).Click();
 
         editor.WaitForAssertion(() => Strings(Written).ShouldBe([third.ToString("D"), second.ToString("D"), first.ToString("D")]));
@@ -66,10 +70,12 @@ public sealed class RelationFieldEditorTests : RelationTesting
         editor.WaitForAssertion(() => Labels(editor).ShouldBe(["a", "b", "c"]));
         editor.FindAll(".fl-sortable-list__handle").Count.ShouldBe(3);
 
+        editor.Settle();
         editor.FindAll(".fl-sortable-list__item")[0].QuerySelectorAll(".fl-sortable-list__actions button")[1].Click();
         editor.WaitForAssertion(() => Strings(Written).ShouldBe([b.ToString("D"), a.ToString("D"), c.ToString("D")]));
         editor.WaitForAssertion(() => Labels(editor).ShouldBe(["b", "a", "c"]));
 
+        editor.Settle();
         Button(editor.Find(".fl-field"), Text("Content.Relation.Remove", "a")).Click();
         editor.WaitForAssertion(() => Strings(Written).ShouldBe([b.ToString("D"), c.ToString("D")]));
         editor.WaitForAssertion(() => Labels(editor).ShouldBe(["b", "c"]));
@@ -85,15 +91,18 @@ public sealed class RelationFieldEditorTests : RelationTesting
         var editor = Editor(Relation("tags", "tag", multiple: true, ordered: ordered), Ids(ids));
         editor.WaitForAssertion(() => Labels(editor).Count.ShouldBe(5));
 
+        editor.Settle();
         Button(editor.Find(".fl-field"), Text("Content.Relation.Remove", "t1")).Click();
         editor.WaitForAssertion(() => Labels(editor).ShouldBe(["t2", "t3", "t4", "t5"]));
         editor.WaitForAssertion(() => FocusedReference.ShouldBe(ButtonReference(editor, Text("Content.Relation.Remove", "t2"))));
 
+        editor.Settle();
         Button(editor.Find(".fl-field"), Text("Content.Relation.Remove", "t5")).Click();
         editor.WaitForAssertion(() => FocusedReference.ShouldBe(ButtonReference(editor, Text("Content.Relation.Remove", "t4"))));
 
         foreach (var label in new[] { "t2", "t3", "t4" })
         {
+            editor.Settle();
             Button(editor.Find(".fl-field"), Text("Content.Relation.Remove", label)).Click();
         }
 
@@ -114,12 +123,13 @@ public sealed class RelationFieldEditorTests : RelationTesting
         editor.WaitForAssertion(() => Labels(editor).ShouldBe(["a", "a", "b"]));
         var copies = RemoveButtons(editor, "a");
 
+        editor.Settle();
         editor.FindAll("button").First(button => button.GetAttribute("aria-label") == Text("Content.Relation.Remove", "a")).Click();
 
         editor.WaitForAssertion(() => Strings(Written).ShouldBe([a.ToString("D"), b.ToString("D")]));
         editor.WaitForAssertion(() => Labels(editor).ShouldBe(["a", "b"]));
         RemoveButtons(editor, "a").ShouldBe([copies[1]]);
-        editor.WaitForAssertion(() => FocusedReference.ShouldBe(ReferenceOf(copies[1])));
+        editor.WaitForAssertion(() => FocusedReference.ShouldBe(OnRenderer(() => ReferenceOf(copies[1]))));
     }
 
     // The labels of a localized target are read in the content locale, and again in another.

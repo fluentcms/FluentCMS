@@ -129,9 +129,9 @@ public sealed class EntryDetailsTests : ContentFormTestContext
 
         Navigation.NavigateTo($"content/post/{id:D}?locale=fr");
 
-        app.WaitForAssertion(() => Dialog(app, leave).Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, leave).Instance.Open).ShouldBeTrue());
         Answer(app, leave, Text("Content.Form.Leave.Cancel"));
-        app.WaitForAssertion(() => Dialog(app, leave).Instance.Open.ShouldBeFalse());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, leave).Instance.Open).ShouldBeFalse());
         Navigation.Uri.ShouldBe(entry);
         Input(app, "title").GetAttribute("value").ShouldBe("Mine");
     }
@@ -164,15 +164,17 @@ public sealed class EntryDetailsTests : ContentFormTestContext
         Copied(app).ShouldBeTrue();
 
         Input(app, "title").Input("Mine");
+        app.Settle();
         NoticeButton(app, copy).Click();
         var question = Text("Content.Form.Copy.Title");
-        app.WaitForAssertion(() => Dialog(app, question).Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, question).Instance.Open).ShouldBeTrue());
         Answer(app, question, Text("Content.Form.Copy.Cancel"));
-        app.WaitForAssertion(() => Dialog(app, question).Instance.Open.ShouldBeFalse());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, question).Instance.Open).ShouldBeFalse());
         Input(app, "title").GetAttribute("value").ShouldBe("Mine");
 
+        app.Settle();
         NoticeButton(app, copy).Click();
-        app.WaitForAssertion(() => Dialog(app, question).Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => Dialog(app, question).Instance.Open).ShouldBeTrue());
         Answer(app, question, Text("Content.Form.Copy.Confirm", "English"));
         app.WaitForAssertion(() => Input(app, "title").GetAttribute("value").ShouldBe("Hello"));
 
@@ -203,6 +205,7 @@ public sealed class EntryDetailsTests : ContentFormTestContext
         Input(app, "title").Input("Bonjour le monde");
         Input(app, "slug").GetAttribute("value").ShouldBe("hello");
 
+        app.Settle();
         Lock(app).Click();
 
         app.WaitForAssertion(() => Input(app, "slug").GetAttribute("value").ShouldBe("bonjour-le-monde"));
@@ -296,7 +299,7 @@ public sealed class EntryDetailsTests : ContentFormTestContext
 
         app.WaitForAssertion(() => Twins(app).Count.ShouldBe(1));
         var twin = Twins(app)[0];
-        twin.Instance.Field.Display!.Label.ShouldBe(Text("Content.Form.Compare.Field", "Title", "AR"));
+        OnRenderer(() => twin.Instance.Field.Display!.Label).ShouldBe(Text("Content.Form.Compare.Field", "Title", "AR"));
         var other = twin.Find("input");
         (other.GetAttribute("value"), other.GetAttribute("lang"), other.GetAttribute("dir"), other.HasAttribute("readonly")).ShouldBe(("مرحبا", "ar", "rtl", true));
         OwnFrame(app, "title").ClassList.ShouldContain("admin-span-6");
@@ -330,7 +333,7 @@ public sealed class EntryDetailsTests : ContentFormTestContext
 
         app.WaitForAssertion(() => OwnInput(app, "title").GetAttribute("value").ShouldBe("Hallo"));
         Twins(app).ShouldBeEmpty();
-        app.FindComponents<FlSelect>().Single(found => found.Find("select").Id == "side-by-side").Instance.Value.ShouldBeNull();
+        OnRenderer(() => app.FindComponents<FlSelect>().Single(found => found.Find("select").Id == "side-by-side").Instance.Value).ShouldBeNull();
         OwnFrame(app, "title").ClassList.ShouldNotContain("admin-span-6");
     }
 
@@ -382,7 +385,7 @@ public sealed class EntryDetailsTests : ContentFormTestContext
         app.Find("#card-info .fl-input__action").Click();
 
         app.WaitForAssertion(() => Toasts(app).ShouldContain(Text("Content.Info.Copied")));
-        Document.Invocations.Single(call => call.Identifier == "copyText").Arguments[0].ShouldBe(id.ToString());
+        OnRenderer(() => Document.Invocations.Single(call => call.Identifier == "copyText")).Arguments[0].ShouldBe(id.ToString());
     }
 
     // Unpublish and Discard sit at the card's foot, each as the access allows (admin/design/entry-limited.html).
@@ -483,7 +486,7 @@ public sealed class EntryDetailsTests : ContentFormTestContext
 
     // The form's own control of a field, not the one of the other locale beside it, which has the field's name too.
     private static IElement OwnInput(IRenderedComponent<AdminApp> app, string field) =>
-        app.Find($"[id='{app.FindComponents<FluentCMS.Admin.Fields.FieldEditorBase>().First(editor => editor.Instance.Field.Name == field).Find("input, textarea, select").Id}']");
+        app.Find($"[id='{app.InvokeAsync(() => app.FindComponents<FluentCMS.Admin.Fields.FieldEditorBase>().First(editor => editor.Instance.Field.Name == field)).GetAwaiter().GetResult().Find("input, textarea, select").Id}']");
 
     private static IElement OwnFrame(IRenderedComponent<AdminApp> app, string field) => OwnInput(app, field).Closest(".fl-field").ShouldNotBeNull();
 
