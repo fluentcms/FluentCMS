@@ -2,8 +2,16 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
+using FluentCMS.Content;
+using FluentCMS.Core.Authorization;
+using FluentCMS.Core.Settings;
+using FluentCMS.Core.Storage;
+using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Media;
+using FluentCMS.Settings;
+using FluentCMS.Sites;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
@@ -168,6 +176,88 @@ public sealed class MediaUploadTests(MediaHost media) : IClassFixture<MediaHost>
         (await CodeAsync(refused)).ShouldBe(MediaErrorCodes.TooLarge);
     }
 
+    // A request aborted while a file is read, or at the save once every file is written, saves no row and leaves no file.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACancelledUploadLeavesNoFileAndNoRow(bool atSave)
+    {
+        using var cancel = new CancellationTokenSource();
+        await using var host = new MediaHost();
+        var written = 0;
+        var save = new CancellingSave(cancel, () => written = Directory.GetFiles(host.StorageRoot, "*", SearchOption.AllDirectories).Length);
+        host.Host.Configure(cms => cms.Services.ConfigureDbContext<PluginDbContext<MediaPlugin>>(options => options.AddInterceptors(save)));
+        var admin = host.Host.As(await host.Host.CreateUserAsync(BuiltInRoles.SuperAdminName, cancellationToken: Token));
+        await using var sanitised = await host.ConfigureAsync(settings => settings.Svg = SvgHandling.Sanitize);
+        var svg = Files.Svg("""<rect width="5" height="5"/>""");
+        save.Armed = atSave;
+
+        await Should.ThrowAsync<OperationCanceledException>(admin.RunAsync<IMediaService, IReadOnlyList<MediaAsset>>(service => service.UploadAsync(
+            new MediaUpload(null, [new MediaUploadFile("photo.png", new MemoryStream(Files.Png(2, 2))), new MediaUploadFile("logo.svg", atSave ? new MemoryStream(svg) : new CancellingStream(svg, cancel))]),
+            cancel.Token)));
+
+        cancel.IsCancellationRequested.ShouldBeTrue();
+        written.ShouldBe(atSave ? 2 : 0);
+        Directory.GetFiles(host.StorageRoot, "*", SearchOption.AllDirectories).ShouldBeEmpty();
+        await using var scope = host.Services.CreateAsyncScope();
+        (await scope.ServiceProvider.GetRequiredService<PluginDbContext<MediaPlugin>>().Set<Asset>().CountAsync(Token)).ShouldBe(0);
+    }
+
+    // The SVG limit is 1 MB unless a site sets another, from 1 byte up.
+    [Fact]
+    public async Task TheSvgLimitIsOneMegabyteByDefaultAndFromOneByteUp()
+    {
+        var site = await MediaLibraryTesting.CreateSiteAsync(media);
+
+        (await SiteSettingsAsync(site)).MaxSvgFileSize.ShouldBe(1024 * 1024);
+        new MediaSettings().MaxSvgFileSize.ShouldBe(1024 * 1024);
+        foreach (var refused in (long[])[0, -1, long.MinValue])
+        {
+            var error = (await Should.ThrowAsync<ValidationException>(() => SetSiteSettingsAsync(site, settings => settings.MaxSvgFileSize = refused))).Errors.ShouldHaveSingleItem();
+            (error.Path, error.Code).ShouldBe(("maxSvgFileSize", SettingsErrorCodes.InvalidValue));
+        }
+
+        foreach (var taken in (long[])[1, long.MaxValue])
+        {
+            await SetSiteSettingsAsync(site, settings => settings.MaxSvgFileSize = taken);
+            (await SiteSettingsAsync(site)).MaxSvgFileSize.ShouldBe(taken);
+        }
+    }
+
+    // A document stored before the setting was added has no maxSvgFileSize, so the site's SVGs are held to 1 MB.
+    [Fact]
+    public async Task AStoredSettingsDocumentWithoutTheSvgLimitHoldsSvgsToOneMegabyte()
+    {
+        var site = await MediaLibraryTesting.CreateSiteAsync(media);
+        using var client = await MediaLibraryTesting.InSiteAsync(media, site);
+        await SetSiteSettingsAsync(site, settings =>
+        {
+            settings.Svg = SvgHandling.Sanitize;
+            settings.MaxSvgFileSize = 5;
+        });
+        await using (var scope = media.Services.CreateAsyncScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<SystemDbContext>();
+            var row = await database.Set<SettingRow>().SingleAsync(row => row.Key == "media" && row.SiteId == site, Token);
+            var document = JsonNode.Parse(row.Json)!.AsObject();
+            document.Remove("maxSvgFileSize").ShouldBeTrue();
+            row.Json = document.ToJsonString();
+            await database.SaveChangesAsync(Token);
+        }
+
+        var empty = Files.Svg("""<rect width="5" height="5"/>""");
+        var svg = Files.Svg("""<rect width="5" height="5"/>""" + new string(' ', (1024 * 1024) - empty.Length));
+
+        var read = await SiteSettingsAsync(site);
+        using var over = await UploadAsync(client, null, ("logo.svg", [.. svg, (byte)' ']));
+        using var at = await UploadAsync(client, null, ("logo.svg", svg));
+
+        (read.Svg, read.MaxSvgFileSize).ShouldBe((SvgHandling.Sanitize, 1024L * 1024));
+        over.StatusCode.ShouldBe(HttpStatusCode.RequestEntityTooLarge);
+        (await CodeAsync(over)).ShouldBe(MediaErrorCodes.TooLarge);
+        at.StatusCode.ShouldBe(HttpStatusCode.Created, await at.Content.ReadAsStringAsync(Token));
+    }
+
     [Fact]
     public async Task AnUploadNeedsFilesAndAFolderOfTheSite()
     {
@@ -191,4 +281,52 @@ public sealed class MediaUploadTests(MediaHost media) : IClassFixture<MediaHost>
     private static string Sha256(byte[] bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
 
     private List<string> StoredFiles(string pattern = "*") => [.. Directory.EnumerateFiles(media.StorageRoot, pattern, SearchOption.AllDirectories)];
+
+    private async Task<MediaSettings> SiteSettingsAsync(Guid site)
+    {
+        await using var scope = media.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<ISettings<MediaSettings>>().GetAsync(new SiteId(site), Token);
+    }
+
+    private async Task SetSiteSettingsAsync(Guid site, Action<MediaSettings> change)
+    {
+        await using var scope = media.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        using (SystemOperation.Begin(services.GetRequiredService<IOperationContextAccessor>(), services.GetRequiredService<TimeProvider>(), Origin.Seed, new SiteId(site)))
+        {
+            var settings = services.GetRequiredService<ISettings<MediaSettings>>();
+            var current = await settings.GetAsync(new SiteId(site), Token);
+            change(current);
+            await settings.SetAsync(new SiteId(site), current, Token);
+        }
+    }
+
+    // Cancels the token at the read of the file, as an aborted request does.
+    private sealed class CancellingStream(byte[] bytes, CancellationTokenSource source) : MemoryStream(bytes)
+    {
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            source.Cancel();
+            return base.Read(buffer, offset, count);
+        }
+    }
+
+    // When armed, the save of new assets runs the action, then cancels the token it was given, as an aborted request does.
+    private sealed class CancellingSave(CancellationTokenSource source, Action before) : SaveChangesInterceptor
+    {
+        public bool Armed { get; set; }
+
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (Armed && eventData.Context!.ChangeTracker.Entries<Asset>().Any(entry => entry.State == EntityState.Added))
+            {
+                Armed = false;
+                before();
+                source.Cancel();
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+
+            return base.SavingChangesAsync(eventData, result, cancellationToken);
+        }
+    }
 }
