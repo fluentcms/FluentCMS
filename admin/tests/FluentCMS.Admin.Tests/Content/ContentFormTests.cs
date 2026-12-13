@@ -6,6 +6,7 @@ using FluentCMS.Admin.Forms;
 using FluentCMS.Admin.Interop;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Plugins.Sample;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -398,7 +399,7 @@ public sealed class ContentFormTests : ContentFormTestContext
         held.SetResult();
 
         app.WaitForAssertion(() => Content.Version(first).ShouldBe(2));
-        await app.InvokeAsync(() => { });
+        app.Settle();
         Navigation.Uri.ShouldBe($"http://localhost/content/article/{second:D}");
         Input(app, "title").GetAttribute("value").ShouldBe("Second");
         app.FindAll(".fl-app-shell__page .fl-alert--danger").ShouldBeEmpty();
@@ -425,7 +426,7 @@ public sealed class ContentFormTests : ContentFormTestContext
         held.SetResult();
 
         app.WaitForAssertion(() => failed.ShouldBeTrue());
-        await app.InvokeAsync(() => { });
+        app.Settle();
         Renderer.UnhandledException.IsCompleted.ShouldBeFalse();
         Input(app, "title").GetAttribute("value").ShouldBe("Second");
         app.FindAll(".fl-app-shell__page .fl-alert--danger").ShouldBeEmpty();

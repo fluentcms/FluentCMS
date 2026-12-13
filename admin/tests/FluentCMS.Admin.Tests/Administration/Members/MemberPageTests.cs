@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json.Nodes;
 using Bunit;
+using FluentCMS.Admin.Testing;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Admin.Tests.Shell.FakeManagementServer;
@@ -128,7 +129,7 @@ public sealed class MemberPageTests : MembersTestContext
         held.SetResult();
 
         app.WaitForAssertion(() => Toasts(app).ShouldContain("The member Ada (ada@example.com) was deleted."));
-        await app.InvokeAsync(() => { });
+        app.Settle();
         Navigation.Uri.ShouldEndWith($"/members/{Grace:D}");
     }
 
