@@ -61,11 +61,11 @@ internal sealed class DecimalFieldType()
     }
 
     // Precision counts all significant digits and scale those after the decimal point. A precision without a scale
-    // limits only the total number of digits.
+    // means scale 0, as the column is stored, so a fraction would be lost there.
     private static string? Fits(decimal number, SchemaField field)
     {
-        var scale = SettingValues.Int(field, FieldSettings.Scale);
         var precision = SettingValues.Int(field, FieldSettings.Precision);
+        var scale = SettingValues.Int(field, FieldSettings.Scale) ?? (precision is null ? null : 0);
 
         var fraction = (decimal.GetBits(number)[3] >> 16) & 0xFF;
         var whole = decimal.Truncate(Math.Abs(number));

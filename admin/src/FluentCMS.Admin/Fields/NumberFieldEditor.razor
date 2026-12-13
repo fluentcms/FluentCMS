@@ -1,7 +1,7 @@
 @* The editor of an integer or decimal field: the browser's number input, in the browser's format, with the field's minimum and
-   maximum. An integer steps by one, a decimal by its scale (settings.scale) and shows that many decimals; a decimal without a
-   scale takes any value and has no steps. The value sent is a JSON number. A fraction in an integer field is refused here,
-   as before the rebuild, and stays shown to be corrected; the form keeps the last whole number meanwhile. *@
+   maximum. An integer steps by one, a decimal by its scale (settings.scale) and shows that many decimals; a precision without a
+   scale is scale 0, and a decimal with neither takes any value and has no steps. The value sent is a JSON number. A fraction
+   in an integer field is refused here, as before the rebuild, and stays shown to be corrected; the form keeps the last whole number meanwhile. *@
 @using System.Globalization
 @inherits FieldEditorBase
 @inject IStringLocalizer<AdminResources> L
@@ -46,7 +46,10 @@
 
     private bool IsInteger => Field.Type == "integer";
 
-    private int? Scale => !IsInteger && Field.Settings["scale"] is JsonValue scale && scale.TryGetValue<int>(out var places) && places is >= 0 and <= 28 ? places : null;
+    private int? Scale => IsInteger ? null
+        : Field.Settings["scale"] is JsonValue scale && scale.TryGetValue<int>(out var places) && places is >= 0 and <= 28 ? places
+        : Field.Settings["precision"] is not null ? 0
+        : null;
 
     private decimal? Step => IsInteger ? 1m : Scale is { } places ? new decimal(1, 0, 0, false, (byte)places) : null;
 

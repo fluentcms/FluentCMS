@@ -97,14 +97,17 @@ public class ScalarFieldTypeTests
     }
 
     [Fact]
-    public void DecimalWithOnlyAPrecisionLimitsTheTotalDigits()
+    public void DecimalWithOnlyAPrecisionHasScaleZero()
     {
         void Configure(FluentCMS.Schema.IFieldBuilder field) => field.Setting("precision", 4);
 
         TestFields.Coerce("decimal", 1234m, Configure).ShouldBe(1234m);
-        TestFields.Coerce("decimal", 123.4m, Configure).ShouldBe(123.4m);
+        TestFields.Coerce("decimal", -1234m, Configure).ShouldBe(-1234m);
+        ((decimal)TestFields.Coerce("decimal", "123.00", Configure)!).ToString(CultureInfo.InvariantCulture).ShouldBe("123");
+        TestFields.Coerce("decimal", 123.0m, Configure).ShouldBe(123m);
+        TestFields.Reject("decimal", 123.4m, Configure).ShouldBe("has 1 decimal places, more than the 0 the field allows");
+        TestFields.Reject("decimal", 0.5m, Configure).ShouldBe("has 1 decimal places, more than the 0 the field allows");
         TestFields.Reject("decimal", 12345m, Configure).ShouldBe("has more than the 4 significant digits the field allows");
-        TestFields.Reject("decimal", 123.45m, Configure).ShouldBe("has more than the 4 significant digits the field allows");
     }
 
     [Fact]
