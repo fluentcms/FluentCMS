@@ -368,6 +368,10 @@
     private string? site;
     private string? locale;
     private JsonObject fields = [];
+
+    // The values the fields started from, as the read or the defaults of a new entry or locale have them: a draft keeps only
+    // what differs, so a restore over a newer read keeps another editor's change to a field this one did not touch.
+    private JsonObject baseline = [];
     private IDisposable? tracking;
     private bool restored;
 
@@ -537,7 +541,21 @@
 
     private string BackLabel => L["Content.Form.BackTo", type is null ? Type : AdminLabels.Type(type, L)];
 
-    public FormDraft CaptureDraft() => new(Key, read?.EntityTag, fields.DeepClone().AsObject());
+    public FormDraft CaptureDraft() => new(Key, read?.EntityTag, Changes());
+
+    private JsonObject Changes()
+    {
+        var changes = new JsonObject();
+        foreach (var (name, value) in fields)
+        {
+            if (!baseline.TryGetPropertyValue(name, out var start) || !JsonNode.DeepEquals(value, start))
+            {
+                changes[name] = value?.DeepClone();
+            }
+        }
+
+        return changes;
+    }
 
     public async ValueTask DisposeAsync()
     {
@@ -758,6 +776,7 @@
                 { IsNewLocale: true } => NewLocaleFields(found),
                 _ => CreatableDefaults(found),
             };
+            baseline = fields.DeepClone().AsObject();
             await RestoreDraftAsync(current);
             if (current == generation)
             {
@@ -941,6 +960,7 @@
     }
 
     // A draft kept when the session ended; its base version is what the next save sends, so a change made meanwhile is a 412.
+    // It holds the fields the user changed, put over the read; a draft of an earlier admin holds every field, all put back.
     private async Task RestoreDraftAsync(int current)
     {
         if (await Drafts.FindAsync(Key, CancellationToken.None) is not { } draft || current != generation)
@@ -949,7 +969,11 @@
         }
 
         keptFields = [.. draft.Fields.Select(member => member.Key).Where(name => !JsonNode.DeepEquals(draft.Fields[name], fields[name]))];
-        fields = draft.Fields.DeepClone().AsObject();
+        foreach (var (name, value) in draft.Fields)
+        {
+            fields[name] = value?.DeepClone();
+        }
+
         if (read is not null && draft.BaseVersion is { } baseVersion)
         {
             read = read with { EntityTag = baseVersion };
@@ -1121,7 +1145,7 @@
             }
 
             pendingCreate = null;
-            (read, entryId) = (saved, saved.Entry!.Id);
+            (read, entryId, baseline) = (saved, saved.Entry!.Id, saved.Entry.Fields.DeepClone().AsObject());
             locales ??= HasLocales ? new Dictionary<string, ContentEntry>() : null;
             restored = false;
 
@@ -1327,7 +1351,7 @@
                 return;
             }
 
-            read = answer;
+            (read, baseline) = (answer, answer.Entry!.Fields.DeepClone().AsObject());
             await OnSaved.InvokeAsync(answer.Entry);
             if (action is EntryAction.Discard or EntryAction.Restore || !IsDirty)
             {
@@ -1614,7 +1638,7 @@
 
     private void Rebase(EntryRead current, JsonObject values)
     {
-        (read, fields) = (current, values);
+        (read, fields, baseline) = (current, values, current.Entry!.Fields.DeepClone().AsObject());
         (conflict, conflictOpen, comparing, conflictReopened, saveFailure) = (null, false, false, false, null);
         ClearErrors();
     }

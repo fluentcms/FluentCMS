@@ -196,6 +196,28 @@ public sealed class ContentFormBehaviourTests : ContentFormTestContext
     }
 
     [Fact]
+    public async Task KeepMineAfterARestoredDraftKeepsAnotherEditorsChangeToAFieldTheUserDidNotTouch()
+    {
+        var id = Content.Add("link", new JsonObject { ["title"] = "Hello", ["summary"] = "Before" });
+        var app = Load($"content/link/{id:D}");
+        Input(app, "title").Input("Mine");
+        await Services.GetRequiredService<FormDrafts>().SaveTrackedAsync(SignedInUser);
+        Content.ChangeElsewhere(id, "summary", "Theirs");
+
+        await using var tab = new Tab(Storage, Management);
+        var again = tab.Load($"content/link/{id:D}");
+        again.WaitForAssertion(() => Input(again, "title").GetAttribute("value").ShouldBe("Mine"));
+        Input(again, "summary").GetAttribute("value").ShouldBe("Theirs");
+        Save(again);
+        again.WaitForAssertion(() => OnRenderer(tab, () => Dialog(again, Conflict).Instance.Open).ShouldBeTrue());
+
+        Answer(again, Conflict, "Keep mine");
+
+        again.WaitForAssertion(() => Content.Version(id).ShouldBe(3));
+        (Content.Fields(id)["title"]!.GetValue<string>(), Content.Fields(id)["summary"]!.GetValue<string>()).ShouldBe(("Mine", "Theirs"));
+    }
+
+    [Fact]
     public async Task CtrlSSavesAndQuestionMarkListsTheShortcuts()
     {
         var id = Content.Add("link", new JsonObject { ["title"] = "Hello" });
