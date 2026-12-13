@@ -73,8 +73,9 @@ public sealed class SignInTests : IAsyncLifetime
         replay.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
+    // The code of a repeated callback is not redeemed: the tab signs in again, which the server's session answers at once.
     [Fact]
-    public async Task ACallbackRepeatedInTheTabThatSignedInGoesOnWithItsSessionAndRedeemsNothing()
+    public async Task ACallbackRepeatedInTheTabThatSignedInRedeemsNothingAndSignsInAgain()
     {
         var editor = await Host.CreateUserAsync(BuiltInRoles.EditorName, cancellationToken: AdminHost.Token);
         var counts = new ConcurrentDictionary<string, int>(StringComparer.Ordinal);
@@ -89,19 +90,22 @@ public sealed class SignInTests : IAsyncLifetime
         var tokenRequests = counts.GetValueOrDefault("POST /connect/token");
         tokenRequests.ShouldBe(1);
 
-        (await tab.Session.CompleteSignInAsync(query["code"], query["state"], null, AdminHost.Token)).ShouldBe(SignInCompletion.Succeeded(""));
+        (await tab.Session.CompleteSignInAsync(query["code"], query["state"], null, AdminHost.Token)).ShouldBe(SignInCompletion.Redirected);
 
         counts.GetValueOrDefault("POST /connect/token").ShouldBe(tokenRequests);
-        tab.Logs.Entries.ShouldContain((19, LogLevel.Debug));
-        tab.RefreshToken.ShouldBe(refreshToken);
-        (await tab.Session.GetAccessTokenAsync(AdminHost.Token)).ShouldBe(access);
+        tab.Logs.Entries.ShouldContain((20, LogLevel.Information));
+        var again = HttpUtility.ParseQueryString((await browser.FollowToAsync(tab.Navigation.Last!.PathAndQuery, AdminTab.AdminBase)).Query);
+        (await tab.Session.CompleteSignInAsync(again["code"], again["state"], null, AdminHost.Token)).ShouldBe(SignInCompletion.Succeeded(""));
+        tab.RefreshToken.ShouldNotBe(refreshToken);
+        (await tab.Session.GetAccessTokenAsync(AdminHost.Token)).ShouldNotBe(access);
         tab.Session.User.ShouldNotBeNull().Subject.ShouldBe(editor.Id.ToString("D"));
         (await tab.Client.GetMeAsync(AdminHost.Token)).Name.ShouldBe(editor.Email);
     }
 
-    // As a load of the callback page again makes it: the new session holds no user in memory, only the tab's storage.
+    // As a load of the callback page again makes it, after Back to the hosted form where another user signed in: the new page
+    // holds no user in memory, only the tab's storage, and the new sign-in is answered with the other user.
     [Fact]
-    public async Task ACallbackRepeatedAfterThePageLoadsAgainGoesOnWithTheStoredSessionAndRedeemsNothing()
+    public async Task ACallbackRepeatedAfterThePageLoadsAgainSignsInWhoeverTheServersSessionHolds()
     {
         var editor = await Host.CreateUserAsync(BuiltInRoles.EditorName, cancellationToken: AdminHost.Token);
         var counts = new ConcurrentDictionary<string, int>(StringComparer.Ordinal);
@@ -116,13 +120,16 @@ public sealed class SignInTests : IAsyncLifetime
 
         tab.Reload();
         tab.Session.User.ShouldBeNull();
-        (await tab.Session.CompleteSignInAsync(query["code"], query["state"], null, AdminHost.Token)).ShouldBe(SignInCompletion.Succeeded(""));
+        (await tab.Session.CompleteSignInAsync(query["code"], query["state"], null, AdminHost.Token)).ShouldBe(SignInCompletion.Redirected);
 
         counts.GetValueOrDefault("POST /connect/token").ShouldBe(1);
-        tab.RefreshToken.ShouldBe(refreshToken);
-        (await tab.Session.EnsureSignedInAsync(AdminHost.Token)).ShouldBeTrue();
-        tab.Session.User.ShouldNotBeNull().Subject.ShouldBe(editor.Id.ToString("D"));
-        (await tab.Client.GetMeAsync(AdminHost.Token)).Name.ShouldBe(editor.Email);
+        var author = await Host.CreateUserAsync(BuiltInRoles.EditorName, cancellationToken: AdminHost.Token);
+        using var other = await BrowserAsync(author);
+        var again = HttpUtility.ParseQueryString((await other.FollowToAsync(tab.Navigation.Last!.PathAndQuery, AdminTab.AdminBase)).Query);
+        (await tab.Session.CompleteSignInAsync(again["code"], again["state"], null, AdminHost.Token)).ShouldBe(SignInCompletion.Succeeded(""));
+        tab.RefreshToken.ShouldNotBe(refreshToken);
+        tab.Session.User.ShouldNotBeNull().Subject.ShouldBe(author.Id.ToString("D"));
+        (await tab.Client.GetMeAsync(AdminHost.Token)).Name.ShouldBe(author.Email);
     }
 
     [Fact]
