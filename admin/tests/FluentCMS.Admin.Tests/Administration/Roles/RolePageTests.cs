@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json.Nodes;
 using AngleSharp.Dom;
 using Bunit;
+using FluentCMS.Admin.Testing;
 using FluentCMS.Components;
 using Shouldly;
 using Xunit;
@@ -139,6 +140,7 @@ public sealed class RolePageTests : RolesTestContext
         var app = Open($"roles/{Desk:D}");
         app.WaitForAssertion(() => Box(app, "content.article.update"));
 
+        app.Settle();
         Box(app, "content.article.update").QuerySelector("button")!.Click();
 
         var drawer = app.Find("dialog#role-drawer");
@@ -147,6 +149,7 @@ public sealed class RolePageTests : RolesTestContext
         drawer.TextContent.ShouldContain("Fields: title");
         Button(app, "Add a grant of this permission").Click();
         app.WaitForAssertion(() => app.Find("dialog#role-drawer").TextContent.ShouldContain("Limits of content.article.update"));
+        app.Settle();
         Button(app, "Done").Click();
         Box(app, "content.article.update").TextContent.ShouldContain("3 grants");
 
@@ -171,6 +174,7 @@ public sealed class RolePageTests : RolesTestContext
         app.WaitForAssertion(() => Box(app, "content.article.read"));
         app.Find("main").TextContent.ShouldContain("No grant of this role is limited.");
 
+        app.Settle();
         Button(app, "Limits of content.article.read").Click();
         app.Find("dialog#role-drawer input[type=checkbox]").Change(true);
         Button(app, "Done").Click();
@@ -191,6 +195,7 @@ public sealed class RolePageTests : RolesTestContext
         var app = Open($"roles/{Reviewers:D}");
         app.WaitForAssertion(() => Box(app, "content.article.read"));
 
+        app.Settle();
         app.Find("main [data-limited='content.article.read'] button").Click();
         app.Find("dialog#role-drawer").TextContent.ShouldContain("kept as they are");
         app.Find("dialog#role-drawer input[type=checkbox]").Change(true);
@@ -252,10 +257,12 @@ public sealed class RolePageTests : RolesTestContext
         app.Find("dialog#role-drawer [data-outside-content='schema.read']").TextContent.ShouldContain("Without the limit, holders of this role get schema.read.");
         app.Find("dialog#role-drawer .fl-field__error").TextContent.Trim().ShouldBe(Reason);
 
+        app.Settle();
         Button(app, "Keep it without the locale limit").Click();
         Save(app);
         app.WaitForAssertion(() => app.Find("dialog#role-drawer [data-outside-content='media.read']"));
         Writes.ShouldBeEmpty();
+        app.Settle();
         Button(app, "Remove the grant").Click();
         Save(app);
 
@@ -275,6 +282,7 @@ public sealed class RolePageTests : RolesTestContext
 
         Save(app);
         app.WaitForAssertion(() => Button(app, "Keep it without the locale limit"));
+        app.Settle();
         Button(app, "Keep it without the locale limit").Click();
         Save(app);
 
@@ -309,6 +317,7 @@ public sealed class RolePageTests : RolesTestContext
         }
         else
         {
+            app.Settle();
             Button(app, "Delete the role…").Click();
             app.Find("dialog#role-delete-dialog").TextContent.ShouldContain("The role Reviewers of Main is deleted, with its 2 grants.");
             app.FindAll("dialog#role-delete-dialog button").Single(button => button.TextContent.Trim() == "Delete the role").Click();
@@ -450,13 +459,15 @@ public sealed class RolePageTests : RolesTestContext
 
         Navigation.NavigateTo("roles");
 
-        app.WaitForAssertion(() => LeaveDialog(app).Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => LeaveDialog(app).Instance.Open).ShouldBeTrue());
+        app.Settle();
         LeaveDialog(app).FindAll("button").Single(button => button.TextContent.Trim() == "Keep editing").Click();
-        app.WaitForAssertion(() => LeaveDialog(app).Instance.Open.ShouldBeFalse());
+        app.WaitForAssertion(() => OnRenderer(() => LeaveDialog(app).Instance.Open).ShouldBeFalse());
         Navigation.Uri.ShouldBe(role);
 
         Navigation.NavigateTo("roles");
-        app.WaitForAssertion(() => LeaveDialog(app).Instance.Open.ShouldBeTrue());
+        app.WaitForAssertion(() => OnRenderer(() => LeaveDialog(app).Instance.Open).ShouldBeTrue());
+        app.Settle();
         LeaveDialog(app).FindAll("button").Single(button => button.TextContent.Trim() == "Leave").Click();
         app.WaitForAssertion(() => Navigation.Uri.ShouldEndWith("/roles"));
     }
@@ -464,6 +475,6 @@ public sealed class RolePageTests : RolesTestContext
     private static IElement AddForm(IRenderedComponent<AdminApp> app) =>
         app.FindAll("main form").Single(form => form.QuerySelector("[role=combobox]") is not null);
 
-    private static IRenderedComponent<FlDialog> LeaveDialog(IRenderedComponent<AdminApp> app) =>
-        app.FindComponents<FlDialog>().Single(dialog => dialog.Instance.Title == "Leave with unsaved changes?");
+    private IRenderedComponent<FlDialog> LeaveDialog(IRenderedComponent<AdminApp> app) =>
+        OnRenderer(() => app.FindComponents<FlDialog>().Single(dialog => dialog.Instance.Title == "Leave with unsaved changes?"));
 }

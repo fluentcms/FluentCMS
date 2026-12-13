@@ -6,6 +6,7 @@ using Bunit;
 using FluentCMS.Admin.Administration.Common;
 using FluentCMS.Admin.Plugins;
 using FluentCMS.Admin.Shell;
+using FluentCMS.Admin.Testing;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -112,6 +113,7 @@ public abstract class RolesTestContext : AdminTestContext
         Navigation.NavigateTo(route);
         var app = Render<AdminApp>();
         app.WaitForAssertion(() => Services.GetRequiredService<AdminContext>().Status.ShouldBe(ShellStatus.Ready));
+        app.Settle();
         return app;
     }
 
@@ -148,7 +150,11 @@ public abstract class RolesTestContext : AdminTestContext
     internal static IElement AllInColumn(IRenderedComponent<AdminApp> app, string permission) =>
         app.Find($"main thead input[data-fl-grid-all='column'][data-fl-grid-column='{Tick(app, permission).GetAttribute("data-fl-grid-column")}']");
 
-    internal static void Save(IRenderedComponent<AdminApp> app) => app.FindAll("main .fl-page-header__actions button")[0].Click();
+    internal static void Save(IRenderedComponent<AdminApp> app)
+    {
+        app.Settle();
+        app.FindAll("main .fl-page-header__actions button")[0].Click();
+    }
 
     // The outcome at the top of the page.
     internal static string Alert(IRenderedComponent<AdminApp> app) => app.Find(".fl-app-shell__page > div > [role=alert]").TextContent.Trim();
