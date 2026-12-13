@@ -33,6 +33,8 @@ internal static class CommandRegistry
         new KeysListCommand(),
         new KeysRotateCommand(),
         new KeysRevokeCommand(),
+        new ClientsListStaleCommand(),
+        new ClientsRemoveStaleCommand(),
         new ExportCommand(),
         new ImportCommand(),
         new BackupCommand(),

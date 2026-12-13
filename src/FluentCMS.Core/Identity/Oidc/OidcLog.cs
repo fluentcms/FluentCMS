@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 namespace FluentCMS.Core.Identity.Oidc;
 
 // 90xx, the event ids of the identity family (FCMS30xx); the authorization server has 9001 to 9003, 9005, 9006, 9008, 9009,
-// 9013 and 9025, and its keys 9014 to 9023. A key is named by its id, use and dates, never by its material or protected_key.
+// 9013, 9025 and 9026, and its keys 9014 to 9023. A key is named by its id, use and dates, never by its material or protected_key.
 internal static partial class OidcLog
 {
     public const int PruneScheduleFailedId = 9001;
@@ -25,6 +25,7 @@ internal static partial class OidcLog
     public const int KeysScheduleFailedId = 9022;
     public const int KeyRetirementSetId = 9023;
     public const int ConsentsBusyId = 9025;
+    public const int StaleClientRemovedId = 9026;
 
     [LoggerMessage(EventId = PruneScheduleFailedId, EventName = "OidcPruneScheduleFailed", Level = LogLevel.Error, Message = "Could not register the recurring prune job of the authorization server; used tokens stay until it is registered.")]
     public static partial void PruneScheduleFailed(ILogger logger, Exception exception);
@@ -32,7 +33,7 @@ internal static partial class OidcLog
     [LoggerMessage(EventId = ClientDeletedId, EventName = "OidcClientDeleted", Level = LogLevel.Warning, Message = "Deleted the OAuth client {ClientId}, with its sessions and tokens, because cms.Clients no longer lists it.")]
     public static partial void ClientDeleted(ILogger logger, string clientId);
 
-    [LoggerMessage(EventId = ClientsKeptId, EventName = "OidcClientsKept", Level = LogLevel.Warning, Message = "cms.Clients lists no client, so the clients it registered before are kept: {ClientIds}. A configuration that failed to load would otherwise sign everyone out.")]
+    [LoggerMessage(EventId = ClientsKeptId, EventName = "OidcClientsKept", Level = LogLevel.Warning, Message = "cms.Clients lists no client, so the clients it registered before are kept: {ClientIds}. A configuration that failed to load would otherwise sign everyone out. Remove one that is no longer used, such as the admin's client under an old FluentCms:Clients:AdminClientId, with 'fluentcms clients remove-stale <client-id>'.")]
     public static partial void ClientsKept(ILogger logger, string clientIds);
 
     [LoggerMessage(EventId = ClientRegistrationCappedId, EventName = "OidcClientRegistrationCapped", Level = LogLevel.Warning, Message = "Refused the registration of an MCP client: {MaxPendingClients} clients wait for approval already. Approve, reject or delete them.")]
@@ -83,4 +84,7 @@ internal static partial class OidcLog
 
     [LoggerMessage(EventId = ConsentsBusyId, EventName = "OidcConsentsBusy", Level = LogLevel.Warning, Message = "The lock {Name} of the consents to MCP clients was not free within {Timeout}, so nothing that waited for it changed: a consent was not given or ended, or the cleanup wrote no first use.")]
     public static partial void ConsentsBusy(ILogger logger, string name, TimeSpan timeout);
+
+    [LoggerMessage(EventId = StaleClientRemovedId, EventName = "OidcStaleClientRemoved", Level = LogLevel.Information, Message = "The command clients remove-stale removed the OAuth client {ClientId}, which cms.Clients no longer lists, with its {Authorizations} sessions and consents and {Tokens} tokens.")]
+    public static partial void StaleClientRemoved(ILogger logger, string clientId, int authorizations, int tokens);
 }
