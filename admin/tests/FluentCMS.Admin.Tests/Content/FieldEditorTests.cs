@@ -287,6 +287,17 @@ public sealed class FieldEditorTests : AdminTestContext
     }
 
     [Fact]
+    public void ADecimalWithOnlyAPrecisionStepsByWholeNumbers()
+    {
+        Begin();
+        var count = FieldOf("decimal") with { Settings = new JsonObject { ["precision"] = 4 } };
+        var editor = RenderEditor(count, JsonValue.Create(12));
+
+        var input = editor.Find("input");
+        (input.GetAttribute("value"), input.GetAttribute("step")).ShouldBe(("12", "1"));
+    }
+
+    [Fact]
     public void AMalformedNumberOrDateIsShownAsNone()
     {
         Begin();

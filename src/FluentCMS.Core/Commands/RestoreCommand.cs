@@ -12,8 +12,8 @@ namespace FluentCMS.Core.Commands;
 // the local storage's root. Everything that refuses is asked before the database is touched: an archive that is no backup or
 // is of a newer FluentCMS, a backup of another schema or of migrations the host does not have unless
 // --allow-schema-mismatch is given, a database that exists unless --force is given, one that something has open, media
-// files with no local storage to take them, and a database in the archive that SQLite does not read whole. Then it says
-// which migrations the host has that the backup had not.
+// files with no local storage to take them, a link below the media root on the way to a media file, and a database in the
+// archive that SQLite does not read whole. Then it says which migrations the host has that the backup had not.
 internal sealed class RestoreCommand : HostCommand
 {
     public const string Force = "--force";
@@ -114,6 +114,11 @@ internal sealed class RestoreCommand : HostCommand
                         $"{root.FullName} has files; pass {Force} to write the media files of the backup over them.");
                 }
 
+                if (targets.Select(target => UnsafeMediaTarget(root!, target.Path)).FirstOrDefault(reason => reason is not null) is { } unsafeTarget)
+                {
+                    throw new CommandException(TransferCommandErrorCodes.UnsafeRestoreDestination, $"{unsafeTarget}; nothing was restored. Remove the link and run 'fluentcms restore' again.");
+                }
+
                 await RestoreDatabaseAsync(database, databasePath, snapshot, path, cancellationToken);
                 if (mismatch is not null)
                 {
@@ -125,8 +130,13 @@ internal sealed class RestoreCommand : HostCommand
                 {
                     foreach (var (entry, target) in targets)
                     {
-                        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                        await entry.ExtractToFileAsync(target, overwrite: true, cancellationToken);
+                        if (await RestoreMediaFileAsync(root!, entry, target, cancellationToken) is { } reason)
+                        {
+                            throw new CommandException(
+                                TransferCommandErrorCodes.UnsafeRestoreDestination,
+                                $"the database is restored and {written} of {targets.Count} media files, then {reason}; remove the link and run 'fluentcms restore' again with {Force}.");
+                        }
+
                         written++;
                     }
                 }
@@ -197,7 +207,8 @@ internal sealed class RestoreCommand : HostCommand
     private static string Listed(List<string> ids) => ids.Count <= 3 ? string.Join(", ", ids) : $"{string.Join(", ", ids.Take(3))} and {ids.Count - 3} more";
 
     // Unpacked beside the database, so that it is moved into place on the same volume, and checked before the database is
-    // touched, so that an entry that is not a SQLite database, or one cut off, never replaces it.
+    // touched, so that an entry that is not a SQLite database, or one cut off, never replaces it. The move keeps the
+    // owner-only mode it is created with, so a restore never leaves the database readable by others.
     private static async Task RestoreDatabaseAsync(IDatabaseFile database, string databasePath, ZipArchiveEntry snapshot, string archive, CancellationToken cancellationToken)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(databasePath)!);
@@ -206,7 +217,9 @@ internal sealed class RestoreCommand : HostCommand
         {
             try
             {
-                await snapshot.ExtractToFileAsync(unpacked, overwrite: false, cancellationToken);
+                await using var target = BackupArchive.CreateOwnerOnly(unpacked);
+                await using var source = await snapshot.OpenAsync(cancellationToken);
+                await source.CopyToAsync(target, cancellationToken);
             }
             catch (InvalidDataException exception)
             {
@@ -231,6 +244,62 @@ internal sealed class RestoreCommand : HostCommand
         {
             File.Delete(unpacked);
         }
+    }
+
+    // Checked again once its folders exist, then unpacked into a new file beside it and moved over it: the move replaces a
+    // link or a hard link that appears at the file in the meantime rather than writing through it. Why it is unsafe when a link is found.
+    private static async Task<string?> RestoreMediaFileAsync(DirectoryInfo root, ZipArchiveEntry entry, string target, CancellationToken cancellationToken)
+    {
+        var folder = Path.GetDirectoryName(target)!;
+        Directory.CreateDirectory(folder);
+        if (UnsafeMediaTarget(root, target) is { } reason)
+        {
+            return reason;
+        }
+
+        var unpacked = Path.Combine(folder, $".{Guid.NewGuid():N}.restore");
+        try
+        {
+            await entry.ExtractToFileAsync(unpacked, overwrite: false, cancellationToken);
+            File.Move(unpacked, target, overwrite: true);
+            return null;
+        }
+        finally
+        {
+            File.Delete(unpacked);
+        }
+    }
+
+    // The folders below the media root on the way to a media file, and the file, must not be links: a directory symlink, a
+    // junction or a file symlink there would take the write outside the root. The root itself may be a link, as for a backup.
+    // Why the path is unsafe, or null when it is safe.
+    private static string? UnsafeMediaTarget(DirectoryInfo root, string target)
+    {
+        var path = Path.TrimEndingDirectorySeparator(root.FullName);
+        foreach (var segment in target[(path.Length + 1)..].Split(Path.DirectorySeparatorChar))
+        {
+            path = Path.Combine(path, segment);
+            FileAttributes attributes;
+            try
+            {
+                attributes = File.GetAttributes(path);
+            }
+            catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+            {
+                return null;
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                return $"{path} could not be checked for a link: {exception.Message}";
+            }
+
+            if ((attributes & FileAttributes.ReparsePoint) != 0)
+            {
+                return $"{path} is a link below the media root {root.FullName}, and restore does not write through links there, which could lead outside it";
+            }
+        }
+
+        return null;
     }
 
     private static async Task WritePendingAsync(CommandContext context, CancellationToken cancellationToken)

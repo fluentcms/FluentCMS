@@ -8,14 +8,17 @@ namespace FluentCMS.Core.Content.Query;
 
 // What a write has already read or written of the one entry a read by id asks for, in the read's state and locale, so
 // that the read does not ask the database for it again. Row is the entry's rows as the database holds them; References
-// are its references in that state and locale, in position order. Readable is what the reads given this have found
-// readable, which holds for every read in the same scope. The engine takes the row only where its query has nothing to
-// filter it by but the id: no row rule and no search.
+// are its references in that state and locale, in position order, as of draft version ReferencesVersion: another writer
+// may have committed since, so the engine takes them only for a row of that version. Readable is what the reads given
+// this have found readable, which holds for every read in the same scope. The engine takes the row only where its query
+// has nothing to filter it by but the id: no row rule and no search.
 internal sealed class KnownEntry
 {
     public QueryRow? Row { get; set; }
 
     public IReadOnlyList<Reference>? References { get; set; }
+
+    public int? ReferencesVersion { get; set; }
 
     public ReadableTargets Readable { get; } = new();
 }
