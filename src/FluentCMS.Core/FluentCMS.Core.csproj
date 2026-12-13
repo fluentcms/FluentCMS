@@ -33,6 +33,8 @@
     <InternalsVisibleTo Include="FluentCMS.Generators.Tests" />
     <!-- For the database file slot of backup and restore, IDatabaseFile, which only the SQLite provider fills. -->
     <InternalsVisibleTo Include="FluentCMS.Data.Sqlite" />
+    <!-- For IExactTextEquality, which only the SQL Server provider fills. -->
+    <InternalsVisibleTo Include="FluentCMS.Data.SqlServer" />
   </ItemGroup>
 
   <ItemGroup>

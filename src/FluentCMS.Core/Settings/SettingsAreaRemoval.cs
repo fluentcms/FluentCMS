@@ -52,7 +52,7 @@ internal sealed class SettingsAreaRemoval(SystemDbContext context, SettingsRegis
 
     private Expression<Func<SettingRow, bool>> Exactly(string area)
     {
-        var condition = provider.EqualsExactly(area);
+        Expression<Func<string, bool>> condition = provider is IExactTextEquality exact ? exact.EqualsExactly(area) : text => text == area;
         var row = Expression.Parameter(typeof(SettingRow), "row");
         var body = ReplacingExpressionVisitor.Replace(condition.Parameters[0], Expression.Property(row, nameof(SettingRow.Key)), condition.Body);
         return Expression.Lambda<Func<SettingRow, bool>>(body, row);

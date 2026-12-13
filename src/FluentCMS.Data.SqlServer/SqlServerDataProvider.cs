@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 namespace FluentCMS.Data.SqlServer;
 
-public sealed class SqlServerDataProvider(string connectionString) : IDataProvider
+public sealed class SqlServerDataProvider(string connectionString) : IDataProvider, IExactTextEquality
 {
     public string Name => "SQL Server";
 
@@ -246,7 +246,7 @@ public sealed class SqlServerDataProvider(string connectionString) : IDataProvid
     }
 
     // = ignores trailing spaces under every collation, so the length in bytes is compared too; nvarchar holds UTF-16.
-    public Expression<Func<string, bool>> EqualsExactly(string value)
+    Expression<Func<string, bool>> IExactTextEquality.EqualsExactly(string value)
     {
         var bytes = value.Length * sizeof(char);
         return text => EF.Functions.Collate(text, SqlServerStorageConventions.BinaryCollation) == value && EF.Functions.DataLength(text) == bytes;
