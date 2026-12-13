@@ -38,6 +38,10 @@ public sealed class GrantDraft
 
     public string Identity => IdentityOf(Permission, Constraints);
 
+    // A locale limit outside content, stored before the server refused it (FCMS3053). It gives nothing, so dropping it widens
+    // the role: the page marks it and saves the role only once the editor removed the grant or its limit (#3997, 13 Dec 2026).
+    public bool LocalesOutsideContent => Constraints?["locales"] is not null && !GrantCatalogue.TakesLocales(Permission);
+
     // The grant as the server tells grants apart once it has stored them: the known members in a fixed order, each list
     // as a set as the server compares it (sites as ids, locales in any case, every list distinct), and a member that
     // is null, or an object with none, as no constraint, which the server stores as null. A member it does not know is kept
@@ -114,6 +118,24 @@ internal sealed class RoleDraft
         var draft = new RoleDraft { Name = role.Name, Description = role.Description, RequireTwoFactor = role.RequireTwoFactor };
         draft.Grants.AddRange(role.Grants.Select(GrantDraft.From));
         return draft;
+    }
+
+    // A grant's locale limit outside content taken away by the editor: the grant then gives its permission. Where the role
+    // has that grant without the limit already, this one goes, as a second one would be the same grant.
+    public void DropLocales(GrantDraft grant)
+    {
+        var rest = grant.Constraints?.DeepClone().AsObject() ?? [];
+        rest.Remove("locales");
+        var constraints = rest.Count > 0 ? rest : null;
+        if (Grants.Any(other => other != grant && other.Identity == GrantDraft.IdentityOf(grant.Permission, constraints)))
+        {
+            Grants.Remove(grant);
+            return;
+        }
+
+        grant.Refusals = [.. grant.Refusals.Where(path => path != "constraints" && !path.StartsWith("constraints.locales", StringComparison.Ordinal))];
+        grant.LimitsRefused = grant.Refusals.Any(path => path.StartsWith("constraints", StringComparison.Ordinal));
+        grant.Constraints = constraints;
     }
 
     // The body of PUT /roles/{id}; a create adds the site.

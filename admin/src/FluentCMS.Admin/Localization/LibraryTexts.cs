@@ -32,6 +32,12 @@ internal sealed class LibraryTexts(IStringLocalizer<AdminResources> texts) : IFl
         FlText.TabStatus => "Shell.Library.TabStatus",
         FlText.CheckboxGridAll => "Shell.Library.CheckboxGridAll",
         FlText.SortableMoved => "Shell.Library.SortableMoved",
+        FlText.SortableLifted => "Shell.Library.SortableLifted",
+        FlText.SortableDropped => "Shell.Library.SortableDropped",
+        FlText.SortableCancelled => "Shell.Library.SortableCancelled",
+        FlText.SortableMoveUp => "Shell.Library.SortableMoveUp",
+        FlText.SortableMoveDown => "Shell.Library.SortableMoveDown",
+        FlText.SortableHelp => "Shell.Library.SortableHelp",
         FlText.ComboboxSearchFailed => "Shell.Library.ComboboxSearchFailed",
         _ => null,
     };

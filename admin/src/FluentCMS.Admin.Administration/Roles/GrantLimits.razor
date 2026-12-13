@@ -110,8 +110,10 @@
     {
         var noneChecked = Strings(Grant.Constraints, member) is not { Count: > 0 };
         var helpText = noneChecked ? help is null ? L["Roles.Constraints.NoneChecked"].Value : L["Roles.Constraints.NoneCheckedWith", help].Value : help;
-        var refused = Refused(member);
-        <FlField Label="@legend" Group Help="@(refused ? null : helpText)" Error="@(refused ? L["Roles.Constraints.LimitRefused"].Value : null)">
+        var error = Refused(member) ? L["Roles.Constraints.LimitRefused"].Value
+            : member == Locales && Grant.LocalesOutsideContent ? L["Roles.Grants.LocalesOutsideContent"].Value
+            : null;
+        <FlField Label="@legend" Group Help="@(error is null ? helpText : null)" Error="@error">
             <div class="fl-cluster fl-cluster--gap-4">
                 @foreach (var choice in choices)
                 {
