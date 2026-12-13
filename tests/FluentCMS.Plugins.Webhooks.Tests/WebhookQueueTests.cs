@@ -1,4 +1,7 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Globalization;
+using System.Text;
 using System.Text.Json.Nodes;
 using FluentCMS.Core.Authorization;
 using FluentCMS.Core.Content;
@@ -8,8 +11,10 @@ using FluentCMS.Core.Storage.Entities;
 using FluentCMS.Events;
 using FluentCMS.Publishing;
 using FluentCMS.Testing;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Shouldly;
 using Xunit;
 using static FluentCMS.Plugins.Webhooks.Tests.WebhookTesting;
@@ -78,6 +83,7 @@ public sealed class WebhookQueueTests(WebhookFixture hosts) : IClassFixture<Webh
         await using var receiver = await TestReceiver.StartAsync();
         receiver.Hold();
         var published = new Published();
+        var logs = new LogCapture();
         await using var host = new FluentCmsTestHost()
             .WithContentTypes<Article, Page>()
             .WithServices(services =>
@@ -89,6 +95,7 @@ public sealed class WebhookQueueTests(WebhookFixture hosts) : IClassFixture<Webh
                     options.Workers = 2;
                 });
                 services.AddSingleton(published);
+                services.AddSingleton<ILoggerProvider>(logs);
             })
             .Configure(cms =>
             {
@@ -109,7 +116,7 @@ public sealed class WebhookQueueTests(WebhookFixture hosts) : IClassFixture<Webh
         await articles.ScheduleAsync(scheduled.Id, ScheduleRequest.At(ScheduleAction.Publish, host.Time.GetUtcNow().AddSeconds(30)), cancellationToken: Token);
         host.Time.Advance(TimeSpan.FromSeconds(30));
 
-        await PublishedAsync(host, published.Of(scheduled.Id));
+        await PublishedAsync(host, published.Of(scheduled.Id), logs);
         receiver.Requests.Count.ShouldBe(2, "the receiver holds both workers of the webhooks queue, and the third delivery waits for one");
         receiver.Release();
     }
@@ -238,9 +245,10 @@ public sealed class WebhookQueueTests(WebhookFixture hosts) : IClassFixture<Webh
     // The clock goes on while the test waits, so that a failed attempt of the publish, or a job put back for a poll, comes due
     // again rather than past the test. Two minutes take the first two retries and stay far inside the lease and the timeout of
     // the held deliveries. The errors of earlier attempts are written out, and a publish that never runs reports its job.
-    private static async Task PublishedAsync(FluentCmsTestHost host, Task published)
+    private static async Task PublishedAsync(FluentCmsTestHost host, Task published, LogCapture logs)
     {
         var moved = TimeSpan.Zero;
+        var waited = Stopwatch.StartNew();
         using var patience = CancellationTokenSource.CreateLinkedTokenSource(Token);
         patience.CancelAfter(Patience);
         while (!published.IsCompleted && !patience.IsCancellationRequested)
@@ -258,15 +266,75 @@ public sealed class WebhookQueueTests(WebhookFixture hosts) : IClassFixture<Webh
         await using var scope = host.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<SystemDbContext>();
         var job = await context.Set<Job>().AsNoTracking().SingleAsync(row => row.Type == ScheduledPublishJob.Type, Token);
-        var errors = await context.Set<JobAttempt>().AsNoTracking().Where(row => row.JobId == job.Id && row.Error != null).Select(row => row.Error).ToListAsync(Token);
+        var attempts = await context.Set<JobAttempt>().AsNoTracking().Where(row => row.JobId == job.Id).OrderBy(row => row.Attempt).ToListAsync(Token);
+        var errors = attempts.Where(row => row.Error != null).Select(row => row.Error).ToList();
         if (!published.IsCompleted)
         {
-            throw new TimeoutException($"The scheduled publish did not run: its job is {job.Status} after {job.Attempts} attempts, due at {job.RunAt:O} on a clock at {host.Time.GetUtcNow():O}; errors: {string.Join(" | ", errors)}");
+            throw new TimeoutException(await StuckAsync(host, job, attempts, logs, waited.Elapsed));
         }
 
         if (job.Attempts > 1)
         {
             TestContext.Current.TestOutputHelper?.WriteLine($"The scheduled publish ran on attempt {job.Attempts}; earlier errors: {string.Join(" | ", errors)}");
+        }
+    }
+
+    // What a next failure needs to tell a publish that waits on something from one that never got a worker or a thread (#4038).
+    private static async Task<string> StuckAsync(FluentCmsTestHost host, Job job, List<JobAttempt> attempts, LogCapture logs, TimeSpan waited)
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        var system = scope.ServiceProvider.GetRequiredService<SystemDbContext>();
+        var others = await system.Set<Job>().AsNoTracking()
+            .Where(row => row.Id != job.Id && row.Status != JobStatus.Succeeded)
+            .OrderBy(row => row.Queue).ThenBy(row => row.RunAt)
+            .Select(row => new { row.Type, row.Queue, row.Status, row.Attempts, row.RunAt, row.LeaseOwner, row.LeaseUntil })
+            .ToListAsync(Token);
+        var schedule = await scope.ServiceProvider.GetRequiredService<CmsDbContext>().Set<ScheduleRow>().AsNoTracking()
+            .Where(row => row.JobId == job.Id)
+            .Select(row => new { row.Status, row.Error })
+            .FirstOrDefaultAsync(Token);
+        ThreadPool.GetAvailableThreads(out var workers, out _);
+        var report = new StringBuilder()
+            .AppendLine(CultureInfo.InvariantCulture, $"The scheduled publish did not run within {waited.TotalSeconds:F1} s: its job is {job.Status} after {job.Attempts} attempts, due at {job.RunAt:O} on a clock at {host.Time.GetUtcNow():O}, held by {job.LeaseOwner ?? "nobody"} until {job.LeaseUntil:O}, last error: {job.LastError ?? "none"}.")
+            .AppendLine(CultureInfo.InvariantCulture, $"Its schedule: {schedule?.Status ?? "missing"} {schedule?.Error}")
+            .AppendLine(CultureInfo.InvariantCulture, $"Attempts: {string.Join(" | ", attempts.Select(row => $"{row.Attempt} from {row.StartedAt:O} to {row.FinishedAt:O} {row.Outcome} {row.Error}"))}")
+            .AppendLine(CultureInfo.InvariantCulture, $"Thread pool: {ThreadPool.ThreadCount} threads, {workers} more available, {ThreadPool.PendingWorkItemCount} work items waiting.")
+            .AppendLine(CultureInfo.InvariantCulture, $"The write lock of the database: {WriteLockOf(system.Database.GetConnectionString()!)}")
+            .AppendLine("Unfinished jobs:");
+        foreach (var other in others)
+        {
+            report.AppendLine(CultureInfo.InvariantCulture, $"  {other.Type} on {other.Queue}: {other.Status} after {other.Attempts}, due {other.RunAt:O}, held by {other.LeaseOwner ?? "nobody"} until {other.LeaseUntil:O}");
+        }
+
+        report.AppendLine("Webhook claims:");
+        foreach (var delivery in await DeliveriesAsync(host))
+        {
+            report.AppendLine(CultureInfo.InvariantCulture, $"  {delivery.WebhookId} attempt {delivery.Attempt}: {delivery.State} since {delivery.CreatedAt:O}");
+        }
+
+        report.AppendLine("Warnings:");
+        foreach (var warning in logs.Warnings.TakeLast(40))
+        {
+            report.AppendLine(CultureInfo.InvariantCulture, $"  {warning}");
+        }
+
+        return report.ToString();
+    }
+
+    // SQLite has one write lock, which a writer that waits on something else would hold.
+    private static string WriteLockOf(string connectionString)
+    {
+        using var connection = new SqliteConnection(connectionString) { DefaultTimeout = 1 };
+        connection.Open();
+        try
+        {
+            using var transaction = connection.BeginTransaction();
+            transaction.Rollback();
+            return "free";
+        }
+        catch (SqliteException exception)
+        {
+            return $"held ({exception.Message})";
         }
     }
 
